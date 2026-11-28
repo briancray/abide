@@ -169,6 +169,15 @@ export const trace = Object.assign(
     },
 )
 
+/** A new span's id, and the span it opens under: the current one, or `''` outside every scope. */
+export function openedSpan(): { id: string; parent: string } {
+    const scope = currentRequestScope()
+    return {
+        id: hex(8),
+        parent: scope === undefined ? '' : currentSpan(scope),
+    }
+}
+
 /**
  * Writes the request's own span, answered at `status` after `duration` milliseconds, under `namespace`
  * as a `debug` line — or hands it to the exporter alone where it is not `written` — its id the one

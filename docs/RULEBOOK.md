@@ -5574,6 +5574,18 @@ make them again at its next reach.
 
 47.53 A `table` MUST NOT record per 47.23 an update leaving every column of the row as it was.
 
+47.54 Where `abide:sql` is enabled, each call of an opener's `sql` MUST be written as an `internal`
+span under the span it ran in, closing as an error where running its statement threw.
+
+47.55 Where `abide:sql` is enabled, each read, `delete` and write a `table` makes MUST be written as
+one `internal` span, however many rows the write is handed.
+
+47.56 A span 47.54 or 47.55 writes on `abide:sql` MUST carry the text of each statement it ran and the
+count of rows they answered or wrote, and MUST NOT carry a value bound to them.
+
+47.57 A statement abide runs for a `table`'s change log, its triggers or its watch MUST NOT be written
+per 47.54 or 47.55.
+
 # 48. Problem reports
 
 48.1 `report` MUST answer a `ReportDraft` holding among its `traces` the trace it was given, and the

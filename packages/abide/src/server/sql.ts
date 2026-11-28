@@ -18,6 +18,7 @@ import { isPlainData } from '#shared/isPlainData.ts'
 
 import { bindList, listText, slotsOf } from './boundList.ts'
 import { codecOf, type CodedColumn, decodeRows } from './columnCodec.ts'
+import { ranAsSpan } from './ranAsSpan.ts'
 
 /** The tag an opener's `sql` is: rows, typed as the caller says they are. */
 export type Sql = <Row = Record<string, unknown>>(
@@ -32,8 +33,8 @@ type SqlValue =
     // An interface carries no index signature, so a record type would refuse one; `object` admits it.
     | object
 
-/** A call site's statement, and the columns of its rows it decodes. */
-type Prepared = { statement: Statement; coded: CodedColumn[] }
+/** A call site's statement, its text, and the columns of its rows it decodes. */
+type Prepared = { statement: Statement; text: string; coded: CodedColumn[] }
 
 /**
  * 47.29, 47.34 — what each call site's statement is on each `Database`, per the slots of the lists
@@ -71,17 +72,23 @@ export function sqlOver(acquire: () => Database): Sql {
         }
         let prepared = perShape.get(shape)
         if (prepared === undefined) {
-            const statement = db.prepare(textOf(strings, values))
-            prepared = { statement, coded: codedOf(statement) }
+            const text = textOf(strings, values)
+            const statement = db.prepare(text)
+            prepared = { statement, text, coded: codedOf(statement) }
             perShape.set(shape, prepared)
         }
         const bound =
             shape === '' ? (values as SQLQueryBindings[]) : flattened(values)
-        return decodeRows(
-            prepared.statement.all(...bound) as Row[],
-            prepared.coded,
+        const { statement, coded } = prepared
+        // 47.54.
+        return ranAsSpan(prepared.text, rowCount, () =>
+            decodeRows(statement.all(...bound) as Row[], coded),
         )
     }
+}
+
+function rowCount(rows: readonly unknown[]): number {
+    return rows.length
 }
 
 /** 47.38 — the columns a statement reads straight from a column declared `BOOLEAN` or `JSON`. */

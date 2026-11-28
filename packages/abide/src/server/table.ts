@@ -38,6 +38,7 @@ import {
     scalarsOf,
 } from './matchGate.ts'
 import type { Typed, Untyped } from './MigratedTables.ts'
+import { ranAsSpan } from './ranAsSpan.ts'
 import { SQL_IDENTIFIER } from './SQL_IDENTIFIER.ts'
 import {
     lastSql,
@@ -414,14 +415,20 @@ function selects<Row>(
     rows: (match?: Match<Row>) => Row[]
     remove: (db: Database, match: Match<Row>) => number
 } {
-    const statements = new Map<string, ReturnType<Database['query']>>()
+    const statements = new Map<
+        string,
+        { statement: ReturnType<Database['query']>; text: string }
+    >()
     let preparedOn: Database | undefined
     const shaped = (
         db: Database,
         description: Description,
         match: Match<Row> | undefined,
         verb: 'SELECT *' | 'DELETE',
-    ): [ReturnType<Database['query']>, unknown[]] => {
+    ): [
+        { statement: ReturnType<Database['query']>; text: string },
+        unknown[],
+    ] => {
         if (db !== preparedOn) {
             statements.clear()
             preparedOn = db
@@ -447,42 +454,57 @@ function selects<Row>(
                 )
             }
         const shape = `${verb}|${conditions.join(' AND ')}`
-        let statement = statements.get(shape)
-        if (statement === undefined) {
-            statement = db.query(
+        let prepared = statements.get(shape)
+        if (prepared === undefined) {
+            const text =
                 conditions.length === 0
                     ? `${verb} FROM ${name}`
-                    : `${verb} FROM ${name} WHERE ${conditions.join(' AND ')}`,
-            )
-            statements.set(shape, statement)
+                    : `${verb} FROM ${name} WHERE ${conditions.join(' AND ')}`
+            prepared = { statement: db.query(text), text }
+            statements.set(shape, prepared)
         }
-        return [statement, values]
+        return [prepared, values]
     }
     return {
         rows: (match) => {
             const db = acquire()
             const description = describe(db, name)
-            const [statement, values] = shaped(
+            const [{ statement, text }, values] = shaped(
                 db,
                 description,
                 match,
                 'SELECT *',
             )
-            return decodeRows(
-                statement.all(...(values as never[])) as Row[],
-                description.coded,
+            // 47.55.
+            return ranAsSpan(text, rowCount, () =>
+                decodeRows(
+                    statement.all(...(values as never[])) as Row[],
+                    description.coded,
+                ),
             )
         },
         remove: (db, match) => {
-            const [statement, values] = shaped(
+            const [{ statement, text }, values] = shaped(
                 db,
                 describe(db, name),
                 match,
                 'DELETE',
             )
-            return statement.run(...(values as never[])).changes
+            return ranAsSpan(
+                text,
+                countOf,
+                () => statement.run(...(values as never[])).changes,
+            )
         },
     }
+}
+
+function rowCount(rows: readonly unknown[]): number {
+    return rows.length
+}
+
+function countOf(count: number): number {
+    return count
 }
 
 /** One row or a list of them, as a list. */
@@ -831,6 +853,7 @@ function rowWrites<Row extends Record<string, unknown>>(
             columns: string[]
             codecs: (ColumnCodec | undefined)[]
             statement: ReturnType<Database['query']>
+            text: string
         }
     >()
     // A statement is its database's: a `connection` handing back another starts the map over.
@@ -888,22 +911,26 @@ function rowWrites<Row extends Record<string, unknown>>(
                 columns.length === 0
                     ? `INSERT INTO ${name} DEFAULT VALUES`
                     : `INSERT INTO ${name} (${quoted.join(', ')}) VALUES (${slots.join(', ')})`
+            const text =
+                mode === 'update'
+                    ? `UPDATE ${name} SET ${sets.join(', ')} WHERE ${where}`
+                    : mode === 'insert'
+                      ? `${inserted} RETURNING *`
+                      : `${inserted} ON CONFLICT(${target}) ${conflict}`
             prepared = {
                 columns: ordered,
                 codecs: ordered.map((column) => description.codecs.get(column)),
-                statement: db.query(
-                    mode === 'update'
-                        ? `UPDATE ${name} SET ${sets.join(', ')} WHERE ${where}`
-                        : mode === 'insert'
-                          ? `${inserted} RETURNING *`
-                          : `${inserted} ON CONFLICT(${target}) ${conflict}`,
-                ),
+                statement: db.query(text),
+                text,
             }
             statements.set(shape, prepared)
         }
         return prepared
     }
-    /** Each row's statement run with its values, encoded per 47.39, in one transaction. */
+    /**
+     * Each row's statement run with its values, encoded per 47.39, in one transaction, written as one
+     * span carrying each statement the batch ran (47.55).
+     */
     const each = (
         db: Database,
         rows: readonly Partial<Row>[],
@@ -915,26 +942,35 @@ function rowWrites<Row extends Record<string, unknown>>(
     ): void => {
         const description = describe(db, name)
         const keys = keyColumns(description, key).length
-        db.transaction(() => {
-            for (const row of rows) {
-                // An update naming no column but its key changes nothing.
-                if (mode === 'update' && definedCount(row) <= keys) continue
-                const { columns, codecs, statement } = statementFor(
-                    db,
-                    description,
-                    row,
-                    mode,
-                )
-                const values = new Array<unknown>(columns.length)
-                for (let at = 0; at < columns.length; at += 1) {
-                    const value = row[columns[at] as string]
-                    const codec = codecs[at]
-                    values[at] =
-                        codec === undefined ? value : encoded(codec, value)
+        const texts = new Set<string>()
+        ranAsSpan(
+            texts,
+            countOf,
+            db.transaction(() => {
+                let written = 0
+                for (const row of rows) {
+                    // An update naming no column but its key changes nothing.
+                    if (mode === 'update' && definedCount(row) <= keys) continue
+                    const { columns, codecs, statement, text } = statementFor(
+                        db,
+                        description,
+                        row,
+                        mode,
+                    )
+                    const values = new Array<unknown>(columns.length)
+                    for (let at = 0; at < columns.length; at += 1) {
+                        const value = row[columns[at] as string]
+                        const codec = codecs[at]
+                        values[at] =
+                            codec === undefined ? value : encoded(codec, value)
+                    }
+                    texts.add(text)
+                    ran(statement, values)
+                    written += 1
                 }
-                ran(statement, values)
-            }
-        })()
+                return written
+            }),
+        )
     }
     const run = (
         statement: ReturnType<Database['query']>,
