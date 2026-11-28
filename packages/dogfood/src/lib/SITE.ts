@@ -514,6 +514,7 @@ const WRITTEN: readonly {
                 title: '`select`',
                 description:
                     'Spread a field that picks one or many from a list, never typed in, onto markup.',
+                tagline: 'Pick one or many from a list, never typed.',
                 where: 'component',
                 subgroup: 'Inputs',
             },

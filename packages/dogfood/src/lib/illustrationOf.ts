@@ -215,6 +215,16 @@ const DRAWN: Readonly<Record<string, string>> = {
         text(28, 41, 54) +
         text(28, 57, 70) +
         text(28, 72, 46),
+    '/headless/select':
+        rect(30, 10, 100, 18, 'fill-paper stroke-signal') +
+        text(38, 17, 44) +
+        stroke('M114 16l4 4l4 -4', 'stroke-ink/50') +
+        box(30, 32, 100, 52) +
+        text(42, 40, 50) +
+        tint(34, 50, 92, 12) +
+        text(42, 54, 40) +
+        stroke('M112 56l3 3l6 -6') +
+        text(42, 71, 56),
     '/headless/toggle':
         rect(24, 34, 48, 26, 'fill-signal', 13) +
         dot(59, 47, 9, 'fill-paper') +
