@@ -51,6 +51,8 @@ export type SitePage = {
     where: Where
     /** The run of pages in its group it is listed under in the nav, where the group has runs. */
     subgroup: string | undefined
+    /** A few words: what it is, on a card of its section's gallery (40.55). */
+    tagline: string | undefined
 }
 
 /**
@@ -62,8 +64,23 @@ export type SitePage = {
 export type Form =
     'reference' | 'authoring' | 'anatomy' | 'work' | 'exchange' | 'transcript'
 
+/**
+ * THE SITE'S SECTIONS, each a link of the site bar, in its order (40.54): a section is the groups a
+ * reader works in together, and the nav lists only the groups of the section the page shown is in.
+ */
+export const SECTIONS = [
+    'Language',
+    'Components',
+    'Server',
+    'App',
+    'Tooling',
+] as const
+
+export type Section = (typeof SECTIONS)[number]
+
 export type SiteGroup = {
     group: string
+    section: Section
     /** One sentence: what the pages in it have in common. */
     description: string
     form: Form
@@ -72,21 +89,27 @@ export type SiteGroup = {
 
 // A page as written: `nav` and `registry` are its `title` unless it says otherwise.
 // A guide documents no section, so its `registry` is `''`.
-type WrittenPage = Omit<SitePage, 'nav' | 'registry' | 'subgroup' | 'guide'> & {
+type WrittenPage = Omit<
+    SitePage,
+    'nav' | 'registry' | 'subgroup' | 'guide' | 'tagline'
+> & {
     nav?: string
     registry?: string
     subgroup?: string
     guide?: true
+    tagline?: string
 }
 
 const WRITTEN: readonly {
     group: string
+    section: Section
     description: string
     form: Form
     pages: readonly WrittenPage[]
 }[] = [
     {
         group: '`.abide` files',
+        section: 'Language',
         description:
             'A component is a `.abide` file: script blocks, markup, and the reactive values it reads by name.',
         form: 'authoring',
@@ -160,6 +183,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Pages and routing',
+        section: 'Language',
         description:
             'A file under `src` is a page at the address its path spells, inside the layouts above it, and a page reads where it is and goes elsewhere.',
         form: 'authoring',
@@ -228,6 +252,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Reactive primitives',
+        section: 'Language',
         description:
             'One value that loads, reloads, streams and fails, and the effects and selections over it.',
         form: 'work',
@@ -308,16 +333,17 @@ const WRITTEN: readonly {
     },
     {
         group: 'Headless components',
+        section: 'Components',
         description:
             'Dialogs, pickers, tables and charts as parts a component spreads onto markup of its own, with the keyboard, the ARIA and the state handled and the look left to the app.',
         form: 'anatomy',
         pages: [
             {
                 route: '/headless',
-                title: 'Styling a headless component',
-                nav: 'Styling headless parts',
+                title: 'Headless components',
+                nav: 'Headless components',
                 description:
-                    "Style the parts a headless component spreads by the `data-` attributes they carry, with Tailwind's variants or plain CSS.",
+                    "Every headless component at a glance, and how to style the parts each spreads by the `data-` attributes they carry, with Tailwind's variants or plain CSS.",
                 where: 'component',
                 guide: true,
             },
@@ -326,6 +352,7 @@ const WRITTEN: readonly {
                 title: '`dialog`',
                 description:
                     'Spread a native modal onto a `<dialog>`, opened and closed by a value you hold.',
+                tagline: 'A modal opened by a value you hold.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -334,6 +361,7 @@ const WRITTEN: readonly {
                 title: '`prompts`',
                 description:
                     'Ask a yes-or-no question, show a message or ask for a line of text, and await the answer.',
+                tagline: 'Confirm, alert or ask for text, and await it.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -342,6 +370,7 @@ const WRITTEN: readonly {
                 title: '`notices`',
                 description:
                     'Build a list of notices: a banner seeded on the server, its dismissals remembered for as long as you say.',
+                tagline: 'Banners dismissed for as long as you say.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -350,6 +379,7 @@ const WRITTEN: readonly {
                 title: '`toasts`',
                 description:
                     'Show a notice that takes itself down, offer one action on it, or dismiss it by its id.',
+                tagline: 'Notices that take themselves down.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -358,6 +388,7 @@ const WRITTEN: readonly {
                 title: '`announce`',
                 description:
                     'Tell a screen reader what changed where nothing on screen says it, politely or interrupting.',
+                tagline: 'Tell a screen reader what changed.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -366,6 +397,7 @@ const WRITTEN: readonly {
                 title: '`tooltip`',
                 description:
                     'Show a text hint for the element it is bound to, on hover and on focus, placed where it fits.',
+                tagline: 'A hint on hover and focus, placed to fit.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -374,6 +406,7 @@ const WRITTEN: readonly {
                 title: '`menu`',
                 description:
                     'Open a list of actions from a button, walked by the arrow keys and closed by a pick.',
+                tagline: 'A list of actions opened from a button.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -382,6 +415,7 @@ const WRITTEN: readonly {
                 title: '`toolbar`',
                 description:
                     'Gather controls, or the menus of a menubar, behind one tab stop the arrow keys move along.',
+                tagline: 'Controls behind one tab stop.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -390,6 +424,7 @@ const WRITTEN: readonly {
                 title: '`popover`',
                 description:
                     'Open a panel in the top layer against the button or field it belongs to, and keep it there as the page moves.',
+                tagline: 'A panel anchored to its trigger.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -398,6 +433,7 @@ const WRITTEN: readonly {
                 title: '`drawer`',
                 description:
                     'Open a dialog from an edge of the page, sized from a handle on its inner edge and settling at the sizes you give.',
+                tagline: 'A dialog from an edge, sized by a handle.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -406,6 +442,7 @@ const WRITTEN: readonly {
                 title: '`lightbox`',
                 description:
                     'Open a set of pictures full-screen, resting on the one picked, stepped with the arrow keys.',
+                tagline: 'Pictures full-screen, stepped by key.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -414,6 +451,7 @@ const WRITTEN: readonly {
                 title: '`commandPalette`',
                 description:
                     'Spread a search over commands onto a dialog and a list, opened on one key.',
+                tagline: 'Search commands, opened on one key.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -422,6 +460,7 @@ const WRITTEN: readonly {
                 title: '`outlet`',
                 description:
                     "Leave a named place in a layout, a toolbar or a side panel, and fill it with the page's own markup from below.",
+                tagline: 'A place in a layout a page fills.',
                 where: 'component',
                 subgroup: 'Overlays',
             },
@@ -430,6 +469,7 @@ const WRITTEN: readonly {
                 title: '`form`',
                 description:
                     'Check a form against the handler it submits to before calling it, show what is wrong beside each field, and mark what an edit changed.',
+                tagline: 'Checked against its handler before it submits.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -438,6 +478,7 @@ const WRITTEN: readonly {
                 title: '`dropzone`',
                 description:
                     'Take the files dropped on an element, or pasted into it, filtered by type, and highlight the target while files hover.',
+                tagline: 'Files dropped or pasted, filtered by type.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -446,6 +487,7 @@ const WRITTEN: readonly {
                 title: '`inlineEdit`',
                 description:
                     'Edit a value where it stands: text that a press turns into a field, saved on Enter and undone by Escape.',
+                tagline: 'Text that turns into a field where it stands.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -454,6 +496,7 @@ const WRITTEN: readonly {
                 title: '`spinbutton`',
                 description:
                     'Step a number up and down from a field and two buttons, kept to its bounds and its step.',
+                tagline: 'A number stepped within its bounds.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -462,6 +505,7 @@ const WRITTEN: readonly {
                 title: '`combobox`',
                 description:
                     'Spread a field that lists what matches onto markup, each option and chip written by you.',
+                tagline: 'A field listing what matches.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -470,6 +514,7 @@ const WRITTEN: readonly {
                 title: '`toggle`',
                 description:
                     'Spread a button that stays pressed, or an on/off switch, onto a button.',
+                tagline: 'A button that stays pressed, or a switch.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -478,6 +523,7 @@ const WRITTEN: readonly {
                 title: '`toggleGroup`',
                 description:
                     'Pick one key from a segmented control, or many from a row of chips, spread onto buttons.',
+                tagline: 'Pick one or many from a row of buttons.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -486,6 +532,7 @@ const WRITTEN: readonly {
                 title: '`playback`',
                 description:
                     'Replay anything over time from a play button, a scrubber and speeds, driven by one clock.',
+                tagline: 'Play, scrub and speed over one clock.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -494,6 +541,7 @@ const WRITTEN: readonly {
                 title: '`slider`',
                 description:
                     'Spread a slider onto markup, picking one value or a range between two thumbs.',
+                tagline: 'One value, or a range between two thumbs.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -502,6 +550,7 @@ const WRITTEN: readonly {
                 title: '`listbox`',
                 description:
                     'Put arrow-key, Home, End, Enter and Escape handling on a list of options you render yourself.',
+                tagline: 'Options picked by the keys.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -510,6 +559,7 @@ const WRITTEN: readonly {
                 title: '`calendar`',
                 description:
                     'Spread months of days onto grids, a day or a range picked by click or by the arrow keys.',
+                tagline: 'A day or a range picked from months.',
                 where: 'component',
                 subgroup: 'Inputs',
             },
@@ -518,6 +568,7 @@ const WRITTEN: readonly {
                 title: '`sortableList`',
                 description:
                     'Put a list in order by dragging a handle or with the keys, each move read out to a screen reader.',
+                tagline: 'Put a list in order by drag or by key.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -526,6 +577,7 @@ const WRITTEN: readonly {
                 title: '`tree`',
                 description:
                     'Show nested records as a tree that the arrow keys open, close and move through.',
+                tagline: 'Nested records the arrow keys walk.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -534,6 +586,7 @@ const WRITTEN: readonly {
                 title: '`jsonInspector`',
                 description:
                     'Search a JSON value and open it row by row in a tree, each row told apart by its pointer.',
+                tagline: 'A JSON value opened row by row.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -542,6 +595,7 @@ const WRITTEN: readonly {
                 title: '`carousel`',
                 description:
                     'Swipe through records in a row that snaps to each one, resting on the one picked and saying which is current as you scroll.',
+                tagline: 'A row that snaps to each record.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -550,6 +604,7 @@ const WRITTEN: readonly {
                 title: '`sortableTable`',
                 description:
                     'Spread a sortable table onto markup, writing every cell, with rows picked by checkbox.',
+                tagline: 'Sort columns and pick rows.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -558,6 +613,7 @@ const WRITTEN: readonly {
                 title: '`virtualList`',
                 description:
                     'Render only the items of a long list or grid that are in view, measured from your own markup, with a jump to each section.',
+                tagline: 'Only the rows in view are rendered.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -566,6 +622,7 @@ const WRITTEN: readonly {
                 title: '`time`',
                 description:
                     'Spread a time kept current onto a `<time>`, one per row of a list.',
+                tagline: 'A time kept current as it passes.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -574,6 +631,7 @@ const WRITTEN: readonly {
                 title: '`chat`',
                 description:
                     'Spread a streaming conversation with your assistant handler onto markup: its messages, a composer, Stop and tool permissions.',
+                tagline: 'A streaming conversation and its composer.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -582,6 +640,7 @@ const WRITTEN: readonly {
                 title: '`autoscroll`',
                 description:
                     'Keep a scrolling log or transcript at its newest line as lines arrive, until the reader scrolls up to an earlier one.',
+                tagline: 'A log kept at its newest line.',
                 where: 'component',
                 subgroup: 'Data',
             },
@@ -590,6 +649,7 @@ const WRITTEN: readonly {
                 title: '`tabs`',
                 description:
                     'Switch between views from a row of tabs that the arrow keys move along.',
+                tagline: 'Switch views from a row of tabs.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -598,6 +658,7 @@ const WRITTEN: readonly {
                 title: '`disclosure`',
                 description:
                     'Show and hide a region from a button, the region still found by find in page.',
+                tagline: 'Show and hide a region from a button.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -606,6 +667,7 @@ const WRITTEN: readonly {
                 title: '`accordion`',
                 description:
                     'Stack sections that open one at a time, or several at once, each a disclosure.',
+                tagline: 'Sections that open one at a time.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -614,6 +676,7 @@ const WRITTEN: readonly {
                 title: '`clamp`',
                 description:
                     'Cut text to a few lines, and show the rest from a button only where there is more.',
+                tagline: 'Text cut to a few lines, the rest a press away.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -622,6 +685,7 @@ const WRITTEN: readonly {
                 title: '`spoiler`',
                 description:
                     'Cover content with a button in its place, hidden from find in page and screen readers until pressed.',
+                tagline: 'Content covered until pressed.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -630,6 +694,7 @@ const WRITTEN: readonly {
                 title: '`pagination`',
                 description:
                     'Page through a long list with numbered links or buttons, the far pages folded into gaps.',
+                tagline: 'Numbered pages, the far ones folded.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -638,6 +703,7 @@ const WRITTEN: readonly {
                 title: '`breadcrumbs`',
                 description:
                     'Show where a page stands as a trail of links, the middle folded into a menu when it runs long.',
+                tagline: 'A trail of links to where a page stands.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -646,6 +712,7 @@ const WRITTEN: readonly {
                 title: '`scrollSpy`',
                 description:
                     'Mark the section of a long page scrolled to in a nav of links, each landing its section below any sticky header.',
+                tagline: 'A nav marking the section in view.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -654,6 +721,7 @@ const WRITTEN: readonly {
                 title: '`wizard`',
                 description:
                     'Take a task in steps, going on only once each is done, with a meter of how far it has come.',
+                tagline: 'A task in steps, with how far it has come.',
                 where: 'component',
                 subgroup: 'Navigation',
             },
@@ -662,6 +730,7 @@ const WRITTEN: readonly {
                 title: '`resizable`',
                 description:
                     'Size a panel by dragging its edge or with the arrow keys, kept within the room its parent leaves.',
+                tagline: 'A panel sized by dragging its edge.',
                 where: 'component',
                 subgroup: 'Layout',
             },
@@ -670,6 +739,7 @@ const WRITTEN: readonly {
                 title: '`panZoom`',
                 description:
                     'Move and magnify a map, a plan or a drawing with the wheel, a drag, a pinch or the keys.',
+                tagline: 'Move and magnify a drawing.',
                 where: 'component',
                 subgroup: 'Layout',
             },
@@ -678,6 +748,7 @@ const WRITTEN: readonly {
                 title: '`chart`',
                 description:
                     'Draw a chart in markup from the geometry and parts it hands back, or compute its ticks, scales and paths yourself.',
+                tagline: 'Lines, bars and areas from geometry it hands back.',
                 where: 'component',
                 subgroup: 'Charts',
             },
@@ -686,6 +757,7 @@ const WRITTEN: readonly {
                 title: '`pie`',
                 description:
                     'Draw shares of a whole in markup from the slices and parts it hands back.',
+                tagline: 'Shares of a whole as slices.',
                 where: 'component',
                 subgroup: 'Charts',
             },
@@ -694,6 +766,7 @@ const WRITTEN: readonly {
                 title: '`sparkline`',
                 description:
                     'Draw a trend with no axes in markup from the parts it hands back.',
+                tagline: 'A trend with no axes.',
                 where: 'component',
                 subgroup: 'Charts',
             },
@@ -702,6 +775,7 @@ const WRITTEN: readonly {
                 title: '`meter`',
                 description:
                     'Show a value within its range, or progress toward an end, as a track and a fill.',
+                tagline: 'A value within its range, as a fill.',
                 where: 'component',
                 subgroup: 'Charts',
             },
@@ -709,6 +783,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Element behaviors',
+        section: 'Components',
         description:
             'One behavior added to an element the app already has: dismissing, copying, keys, scroll edges and observing.',
         form: 'anatomy',
@@ -773,6 +848,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Helpers',
+        section: 'Language',
         description:
             'Plain functions over data: refusals and telling them apart, formatting, sorting, markdown, wall-clock times, key labels and JSON Schema validation.',
         form: 'reference',
@@ -879,6 +955,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Handlers',
+        section: 'Server',
         description:
             'An `rpc` is a server function a page calls by name, with its type the same on both sides, and the same handler is an OpenAPI operation, an MCP tool and a CLI command.',
         form: 'exchange',
@@ -939,6 +1016,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Middleware and guards',
+        section: 'Server',
         description:
             'Rungs run around the requests a route answers: who is signed in, the role they hold, the identities a server trusts, and what a page may write and load.',
         form: 'exchange',
@@ -998,6 +1076,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Ambients',
+        section: 'Server',
         description:
             'What is true of the work being done — the request, the response, the cookies, the person, the signal that says stop — read without passing it in.',
         form: 'exchange',
@@ -1069,6 +1148,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Browser context',
+        section: 'Language',
         description:
             'What is true of the browser a page stands in: whether it is online, what the screen matches, and the calls it has not delivered yet.',
         form: 'reference',
@@ -1098,6 +1178,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'App and lifecycle',
+        section: 'App',
         description:
             'The app object, its environment, and the functions it registers to run around its boot, its errors, its config and its people.',
         form: 'reference',
@@ -1200,6 +1281,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Data and I/O',
+        section: 'Server',
         description:
             'Where a value is kept past the process, the database and its tables as streams of changes, and fetches of other services read as their content type says.',
         form: 'reference',
@@ -1245,6 +1327,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Orchestration',
+        section: 'Server',
         description:
             'Values kept per set of args, and work run in steps a few items at a time, on a schedule, or in a thread of its own.',
         form: 'authoring',
@@ -1288,6 +1371,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Assistant',
+        section: 'Server',
         description:
             'A conversation with a model that calls your handlers as tools, as the same person who asked.',
         form: 'reference',
@@ -1340,6 +1424,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'The native app',
+        section: 'App',
         description:
             'The desktop app an abide app compiles to: its window, its menu bar and its updates.',
         form: 'reference',
@@ -1376,6 +1461,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Operating',
+        section: 'App',
         description:
             'Logs, problem reports, traces and health checks for an app that is running.',
         form: 'exchange',
@@ -1412,6 +1498,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Testing and measurement',
+        section: 'Tooling',
         description:
             'Mount a component in `bun test`, wait for what it loads, and count, time and gate what it does with the harness abide is measured with.',
         form: 'reference',
@@ -1690,6 +1777,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'CLI',
+        section: 'Tooling',
         description:
             'The `abide` command and the bridge that connects Claude Code to a site.',
         form: 'transcript',
@@ -1715,13 +1803,17 @@ const WRITTEN: readonly {
 ]
 
 /** Every group of the site, each page's `nav`, `registry` and `subgroup` filled in. */
-export const SITE: readonly SiteGroup[] = WRITTEN.map((written) => ({
-    ...written,
-    pages: written.pages.map((page) => ({
-        ...page,
-        nav: page.nav ?? page.title,
-        registry: page.guide ? '' : (page.registry ?? page.title),
-        subgroup: page.subgroup,
-        guide: page.guide === true,
+// In section order, each section's groups as written, so reading order walks a section through.
+export const SITE: readonly SiteGroup[] = SECTIONS.flatMap((section) =>
+    WRITTEN.filter((written) => written.section === section).map((written) => ({
+        ...written,
+        pages: written.pages.map((page) => ({
+            ...page,
+            nav: page.nav ?? page.title,
+            registry: page.guide ? '' : (page.registry ?? page.title),
+            subgroup: page.subgroup,
+            guide: page.guide === true,
+            tagline: page.tagline,
+        })),
     })),
-}))
+)

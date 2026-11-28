@@ -247,44 +247,150 @@
         @apply rounded-b-none;
     }
 
-    /* AN ANATOMY EXAMPLE'S VIEWS: the running frame, the markup it made and the CSS that reaches it,
-       as tabs on the strip between the fence and the frame, the selected one underlined. */
-    .example-tabs {
-        @apply flex gap-tight border-x border-rule bg-raised px-4;
+    /* AN ANATOMY EXAMPLE IS A PLAYGROUND (40.41), the body of its section's card: the stage across the
+       top, then the source beside the inspector, parted by hairlines — the gap is the rule showing
+       through. The bottom row is of fixed height, each pane scrolling inside it, so a long file never
+       stretches the card. Where the page is narrow the three stack. */
+    .playground {
+        @apply grid grid-cols-2 grid-rows-[auto_20rem] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-xl:grid-cols-1 max-xl:grid-rows-none;
     }
 
-    .example-tabs button {
-        @apply border-0 border-b-2 border-transparent bg-transparent px-1 py-2 font-mono text-chrome font-medium text-muted;
+    /* THE STAGE: the bar, then the example in a centered column, on the dot grid that says "this is
+       running" before anything in it moves. */
+    .playground > .stage {
+        @apply col-span-full flex min-h-72 flex-col;
+        /* the dot grid's period and dot size — a pattern rather than a box, so no utility spells it */
+        background:
+            radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 1px, transparent 1.5px) 0 0 / 1rem 1rem,
+            var(--color-paper);
     }
 
-    .example-tabs button[data-selected] {
-        @apply border-signal text-ink;
+    .stage-bar {
+        @apply flex min-h-11 items-center gap-flow border-b border-rule bg-paper/80 px-4 py-2;
     }
 
-    .example-view {
-        @apply rounded-t-none border-t-0;
+    .stage-bar .live {
+        @apply flex flex-none items-center gap-tight font-mono text-micro/6 font-medium tracking-caps text-muted uppercase;
     }
 
-    /* THE FRAME STAYS LAID OUT WHILE ANOTHER VIEW SHOWS: hidden by `display: none`, a chart sized by
-       what it measures would read 0x0 and redraw empty, and the live markup would show that. */
-    .example {
-        @apply relative;
+    .stage-bar .live::before {
+        content: '';
+        @apply size-2 rounded-full bg-good;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-good) 20%, transparent);
     }
 
-    .example .result[hidden] {
-        @apply pointer-events-none invisible absolute inset-x-0 block;
+    .stage-bar .states {
+        @apply m-0 flex min-w-0 flex-1 list-none flex-row flex-wrap items-center gap-hair p-0;
     }
 
-    div.example-view {
-        @apply flex flex-col gap-snug rounded-b-lg border border-t-0 border-rule p-4;
+    .stage-bar .states li {
+        @apply m-0 w-auto rounded-sm bg-signal/12 px-1.5 py-px font-mono text-micro/5 text-signal;
     }
 
-    div.example-view .snippet + .snippet {
-        @apply mt-0;
+    .stage-bar button {
+        @apply flex-none rounded-md border border-rule bg-raised px-3 py-1 font-mono text-chrome text-muted hover:border-signal hover:text-ink;
     }
 
-    .example-view pre {
-        @apply max-h-96 overflow-auto;
+    .playground .result {
+        @apply mx-auto my-auto w-full max-w-2xl rounded-none border-0 px-8 py-10 max-lg:px-5;
+        background: none;
+    }
+
+    .playground .result::before,
+    .playground .result::after {
+        content: none;
+    }
+
+    .playground > .pane {
+        @apply relative min-h-0 min-w-0 bg-raised max-xl:h-80;
+    }
+
+    .playground .scroll {
+        @apply absolute inset-0 overflow-auto;
+    }
+
+    /* A pane's code is the pane: no card of its own, its caption the pane's header, held in view as
+       the pane scrolls. A snippet clips elsewhere, and a sticky caption inside a box that clips
+       sticks to that box rather than to the pane, so here it does not. */
+    .playground .snippet {
+        @apply overflow-visible rounded-none border-0 bg-transparent;
+    }
+
+    .playground .snippet + .snippet {
+        @apply mt-0 border-t border-rule;
+    }
+
+    /* A pane's header is a shade of ink over the code's ground, so it reads as the pane's chrome
+       rather than the code's first line. Mixed rather than translucent: the source's is sticky, and
+       a translucent header would show the code scrolling under it. */
+    .playground .snippet figcaption,
+    .inspector-bar {
+        @apply sticky top-0 z-1 bg-[color-mix(in_srgb,var(--color-ink)_6%,var(--color-raised))];
+    }
+
+    /* THE INSPECTOR'S HEADER IS THE SOURCE'S, in its type and its height: the two views named as
+       captions are, the one showing in ink behind the side dot, the other recessive; Copy at its end
+       copies the view showing. */
+    .playground > .inspector {
+        @apply flex flex-col;
+    }
+
+    .inspector-bar {
+        @apply flex flex-none items-center gap-flow border-b border-rule px-4 py-3 font-mono text-chrome/3 font-medium;
+    }
+
+    /* The CRM draws every tab list as a segmented control; these are captions, so none of it. */
+    .inspector-tabs {
+        @apply flex items-center gap-flow rounded-none bg-transparent p-0;
+    }
+
+    .inspector-tabs button {
+        @apply flex cursor-pointer items-center gap-tight border-0 bg-transparent p-0 font-mono text-chrome/3 font-medium text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .inspector-tabs button::before {
+        content: '';
+        @apply size-2 flex-none rounded-full bg-rule;
+    }
+
+    .inspector-tabs button[data-selected] {
+        @apply bg-transparent text-ink shadow-none;
+    }
+
+    .inspector-tabs button[data-selected]::before {
+        @apply bg-cool;
+    }
+
+    .inspector-copy {
+        @apply ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink;
+    }
+
+    .inspector-panel {
+        @apply relative min-h-0 flex-1;
+    }
+
+    .inspector-panel pre {
+        @apply m-0 rounded-none border-0 bg-transparent;
+    }
+
+    /* AN EXAMPLE OF A PLAYGROUND IS ONE CARD: the section's heading and prose its header, the
+       playground its body. Read off the section holding a playground, so the markup and the page's
+       twin stay a section like any other. */
+    .flow:has(> .playground) {
+        @apply relative gap-snug overflow-hidden rounded-xl border border-rule bg-raised pt-5 shadow-sm;
+    }
+
+    .flow:has(> .playground) > :not(.playground) {
+        @apply px-6;
+    }
+
+    .flow:has(> .playground) > .playground {
+        @apply mt-3 rounded-none border-0 border-t shadow-none;
+    }
+
+    /* A WIDE PAGE'S PROSE keeps the measure a narrow page's has; its examples take the width. */
+    main.wide :is(header, .flow) > p {
+        @apply max-w-176;
     }
 
     /* AN EXCHANGE: the request, then the answer under it, one block. */

@@ -4229,8 +4229,8 @@ label, description and `registry` MUST be its `SITE` entry's alone.
 
 40.9 A page documenting a section MUST render its Syntax, being the rows directly under its
 section; a heading per `###` of its section, holding that heading's rows; its Examples; its Types;
-its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` group MUST
-render its Examples first.
+its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` or an
+`anatomy` group MUST render its Examples first.
 
 40.10 A page's rows MUST be read from REGISTRY as the page renders.
 
@@ -4293,8 +4293,9 @@ link to an address other than a page of the site, an anchor, a web address or a 
 40.30 The documentation site's native app MUST file every page in its menu bar through `onMenu`,
 grouped as the sidebar groups them.
 
-40.31 An example shown from a `.abide` file MUST mount that same file beneath its fence, and the
-page's `.md` twin MUST carry the fence and nothing the file renders.
+40.31 An example shown from a `.abide` file MUST mount that same file beside its fence — beneath it,
+or above it on a stage under 40.41 — and the page's `.md` twin MUST carry the fence and nothing the
+file renders.
 
 40.32 A page's Syntax and the headings under it MUST show each row's `Signature` cell in a short form
 derived from REGISTRY's, and its Types MUST show every row carrying a `Signature` cell with the cell in
@@ -4338,10 +4339,11 @@ linked from its group's heading in the nav rather than listed beneath it.
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example of an `anatomy` group MUST show, beside its running frame, the markup the mounted
-file made, read from the live document as the reader works it, and the CSS reaching that markup:
-each part and state its `data-` attributes carry as a selector, and the example app's stylesheet's
-rule for each class the file writes.
+40.41 An example of an `anatomy` group MUST show its running frame across the top, under the states
+its parts hold as the reader works it, and beneath the frame its fence beside the markup the mounted
+file made, read from the live document, and the CSS reaching that markup — each part and state its
+`data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
+file writes. A page of an `anatomy` group MUST take the width a rail beside it would.
 
 40.42 An example of a `work` group MUST show, under its running frame, the bindings, the effects and
 the values the reader's last interaction with it ran, read from the counters 43.21 publishes.
@@ -4379,6 +4381,14 @@ shown.
 40.52 A headless component MUST be filed under `Layout` where it sizes or moves a view.
 
 40.53 A headless component MUST be filed under `Charts` where it draws values as a figure.
+
+40.54 Every group MUST name in its `SITE` entry one of the site's sections, the site bar MUST link
+each section to the first page of its first group, marking the section of the page shown, and the
+nav MUST list only the groups of that section, or every group on a page in none.
+
+40.55 The guide of `Headless components` MUST open with a card per page of its group but itself, in
+the runs of 40.47, each linked to its page and showing a drawing of the component, its nav label and
+its `SITE` entry's `tagline`.
 
 # 41. Rendering and hydration
 

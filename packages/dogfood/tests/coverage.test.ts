@@ -7,13 +7,14 @@
 import { beforeAll, expect, test } from 'bun:test'
 
 import { cellsOf } from '../src/lib/cellsOf.ts'
+import { illustrationOf } from '../src/lib/illustrationOf.ts'
 import { registryRows } from '../src/lib/registryRows.ts'
 import {
     discriminating,
     membersOf,
     shortSignature,
 } from '../src/lib/shortSignature.ts'
-import { SITE } from '../src/lib/SITE.ts'
+import { SECTIONS, SITE } from '../src/lib/SITE.ts'
 import { isFramed } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
 import { declaredExports, scopeOf } from './declaredExports.ts'
@@ -481,6 +482,34 @@ test('headless components are filed in the runs 40.47 names, in its order', () =
     expect(wrong).toEqual([])
 })
 
+// 40.55 — EVERY HEADLESS COMPONENT IS A CARD ON ITS GROUP'S GUIDE, with a drawing and a tagline, and
+// the guide links each. THE REVERT: drop `/headless/pie` from `illustrationOf`'s drawings, or its
+// `tagline` from `SITE`, and it is named; render `runsOf(shown)` with no cards, and every page is.
+test('every headless component is a card on its guide, drawn and taglined', async () => {
+    const headless = SITE.find((group) => group.group === 'Headless components')
+    const guide = (await renderedMarkdown()).get('/headless') ?? ''
+    const bare: string[] = []
+    for (const page of headless?.pages ?? []) {
+        if (page.guide) continue
+        if (illustrationOf(page.route) === undefined)
+            bare.push(`${page.route}: no drawing`)
+        if (!page.tagline) bare.push(`${page.route}: no tagline`)
+        if (!guide.includes(`${page.route}.md)`))
+            bare.push(`${page.route}: no card`)
+    }
+    expect(bare).toEqual([])
+})
+
+// 40.54 — EVERY SECTION HOLDS A GROUP, so no link of the site bar lands on a page of another section.
+// `SITE` lists the groups section by section, so each section's are one run. THE REVERT: file `CLI`
+// and `Testing and measurement` under `App`, and `Tooling` is missing.
+test('every section holds a group, its groups in one run', () => {
+    const seen: string[] = []
+    for (const group of SITE)
+        if (seen.at(-1) !== group.section) seen.push(group.section)
+    expect(seen).toEqual([...SECTIONS])
+})
+
 // docs/BRAND.md, Documentation structure: "A label stands alone." A nav label is read with no
 // sentence around it, so a preposition and a single word waits for a noun the reader does not have.
 const BARE_PREPOSITIONAL =
@@ -714,9 +743,10 @@ test('a page documenting an export is titled with its name', () => {
 // 40.9 — EVERY PAGE IN ITS GROUP'S ORDER, read off its markdown: a reader who has found Tests on one
 // page finds it in the same place on the next, and a construct's page opens on how it is written.
 // THE REVERT: render `<SeeAlso>` after `<Tests>` in `Doc`, and every page with both is named; render
-// the Examples after the Syntax on every form, and every page of an `authoring` group is named.
+// the Examples after the Syntax on every form, and every page of an `authoring` or an `anatomy` group
+// is named.
 const ORDER = ['Syntax', 'Examples', 'Types', 'See also', 'Tests', 'Rules']
-const AUTHORING_ORDER = [
+const EXAMPLES_FIRST = [
     'Examples',
     'Syntax',
     'Types',
@@ -732,8 +762,9 @@ test("every page renders its parts in its group's order", async () => {
     const disordered: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         if (route === '/') continue
+        const form = formOf.get(route)
         const order =
-            formOf.get(route) === 'authoring' ? AUTHORING_ORDER : ORDER
+            form === 'authoring' || form === 'anatomy' ? EXAMPLES_FIRST : ORDER
         const fixed: string[] = []
         for (const part of partsOf(body))
             if (order.includes(part)) fixed.push(part)

@@ -10,7 +10,7 @@ const deal = menu({ group: bar.id, side: 'right' })
 const view = menu({ group: bar.id, side: 'right' })
 </script>
 
-<nav {...bar.toolbar} class="fields stacked">
+<nav {...bar.toolbar} class="fields stacked w-fit">
     <button type="button" {...deal.trigger} {...bar.item}>Deal</button>
     <button type="button" {...view.trigger} {...bar.item}>View</button>
 </nav>

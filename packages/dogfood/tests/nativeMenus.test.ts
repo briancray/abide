@@ -39,12 +39,10 @@ test('the native menu bar files every page, grouped as the sidebar groups them â
 
     const { base } = await servedDocs()
     const document = await (await Bun.fetch(`${base}/`)).text()
-    const nav = document.slice(
-        document.indexOf('<nav class="sidebar'),
-        document.indexOf('</nav>'),
-    )
-    // The sidebar's Documents section links the rulebook, which is no page of `SITE`: the menu bar
-    // files it under Help, so it is asked for there, below, rather than as a group.
+    // The home page is in no section, so its sidebar lists every group (40.54). The rulebook, which
+    // is no page of `SITE`, is linked from the site bar, and the menu bar files it under Help.
+    const start = document.indexOf('<nav class="sidebar')
+    const nav = document.slice(start, document.indexOf('</nav>', start))
     const routes = new Set<string>()
     for (const page of PAGES) routes.add(page.route)
     const sidebar: [string, string[]][] = []

@@ -195,7 +195,7 @@ test('every code caption names a syntax or a file', async () => {
     expect([...new Set(vague)]).toEqual([])
 })
 
-// 40.31 — AN EXAMPLE THAT RUNS IS MOUNTED UNDER ITS FENCE, and its twin is the fence alone: the chart
+// 40.31 — AN EXAMPLE THAT RUNS IS MOUNTED BESIDE ITS FENCE, and its twin is the fence alone: the chart
 // the first example of `/headless/chart` draws is in the page, and none of its tick labels is in
 // the twin. THE REVERT: drop the `data-result` skip from `markdownOf`, and `$40K` is in the twin.
 test("an example's file is mounted under its fence, and only the fence is in the twin", async () => {
@@ -204,7 +204,7 @@ test("an example's file is mounted under its fence, and only the fence is in the
         (await renderedMarkdown()).get('/headless/chart') ?? '',
     )
     expect(page).toMatch(
-        /data-result[^>]*>(?:<!--[^>]*-->)*<svg[^>]*aria-label="Won revenue against target"/,
+        /class="result"[^>]*>(?:<!--[^>]*-->)*<svg[^>]*aria-label="Won revenue against target"/,
     )
     expect(twin).toContain('    x: MONTHS,')
     expect(twin).not.toContain('$40K')

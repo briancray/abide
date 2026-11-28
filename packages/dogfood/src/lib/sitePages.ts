@@ -1,4 +1,4 @@
-import { SITE, type SiteGroup, type SitePage } from './SITE.ts'
+import { type Section, SITE, type SiteGroup, type SitePage } from './SITE.ts'
 
 /** The home page: the index of every group, under the prompt. Not a primitive, so not in `SITE`. */
 const HOME: SitePage = {
@@ -10,6 +10,7 @@ const HOME: SitePage = {
     registry: '',
     where: 'anywhere',
     subgroup: undefined,
+    tagline: undefined,
     guide: false,
 }
 
@@ -18,13 +19,17 @@ const ORDER: SitePage[] = [HOME]
 const INDEX_OF = new Map<string, number>([[HOME.route, 0]])
 const GROUP_OF = new Map<string, SiteGroup>()
 const ROUTE_OF_SECTION = new Map<string, string>()
-for (const group of SITE)
+const LANDING_OF = new Map<Section, string>()
+for (const group of SITE) {
+    if (!LANDING_OF.has(group.section))
+        LANDING_OF.set(group.section, group.pages[0]?.route ?? '/')
     for (const page of group.pages) {
         INDEX_OF.set(page.route, ORDER.length)
         ORDER.push(page)
         GROUP_OF.set(page.route, group)
         ROUTE_OF_SECTION.set(page.registry, page.route)
     }
+}
 
 /** Every page in reading order, the home page first: what the markdown bundle walks. */
 export const PAGES: readonly SitePage[] = ORDER
@@ -50,6 +55,16 @@ export function routeOfSection(section: string): string {
 /** The group a page is listed under, or `undefined` for the home page. */
 export function groupOf(route: string): SiteGroup | undefined {
     return GROUP_OF.get(route)
+}
+
+/** The section a page is in, or `undefined` for the home page and the rulebook (40.54). */
+export function sectionOf(route: string): Section | undefined {
+    return GROUP_OF.get(route)?.section
+}
+
+/** Where a section's link in the site bar lands: the first page of its first group. */
+export function landingOf(section: Section): string {
+    return LANDING_OF.get(section) ?? '/'
 }
 
 /** The pages before and after `route` in reading order. */
