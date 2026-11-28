@@ -23,12 +23,11 @@ const recorded: Provider = {
     },
 }
 
-export const askAssistant = rpc(
+export const askAssistant = rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
         yield* assistant(messages, recorded, { tools: true })
     },
     {
-        methods: ['POST'],
         description: 'Asks the CRM assistant.',
         clients: { mcp: false },
     },

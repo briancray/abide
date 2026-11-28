@@ -265,13 +265,10 @@ test('a home first reached inside an owner outlives it — 12.17', async () => {
 // where 0 are due — each handler's, once outside every request and once inside one.
 test('a handler no call has reached runs nothing when triggered — 13.19, 16.64', async () => {
     let runs = 0
-    const save = rpc(
-        async () => {
-            runs += 1
-            return runs
-        },
-        { methods: ['POST'] },
-    )
+    const save = rpc.POST(async () => {
+        runs += 1
+        return runs
+    })
     const feed = rpc(() => {
         runs += 1
         return runs
@@ -707,8 +704,7 @@ for (const shape of ['plain', 'streamed'] as const)
                       order.push('body')
                       yield 'swept'
                   }
-        const sweep = rpc(body as () => Promise<string>, {
-            methods: ['POST'],
+        const sweep = rpc.POST(body as () => Promise<string>, {
             middleware: [
                 async () => {
                     order.push('rung')
@@ -738,8 +734,7 @@ for (const shape of ['plain', 'streamed'] as const)
                       order.push('body')
                       yield 'swept'
                   }
-        const sweep = rpc(body as () => Promise<string>, {
-            methods: ['POST'],
+        const sweep = rpc.POST(body as () => Promise<string>, {
             middleware: [
                 async (next) => {
                     order.push('rung')

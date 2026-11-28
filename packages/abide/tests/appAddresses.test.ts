@@ -131,9 +131,9 @@ test('a handler file answers at its path, and a private handler below /__abide/h
         appFixture({
             'media/[id]/index.abide': `${SERVED('export const rate = () => 1')}<p>one</p>`,
             'media/[id]/save.server.ts':
-                "import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: string }) => id, { methods: ['POST'] })\n",
+                "import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id }: { id: string }) => id)\n",
             'media/[id]/comments/addComment.server.ts':
-                "import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: string }) => id, { methods: ['POST'] })\n",
+                "import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id }: { id: string }) => id)\n",
             'admin/lib/Panel.abide': `${SERVED('export const recent = () => 1')}<p>panel</p>`,
             'admin/index.abide': SERVED(''),
             'health.server.ts':
@@ -193,7 +193,7 @@ test('a handler whose args do not declare its route parameter is refused — 16.
 // name at a time, each its component's to call (16.70), and a re-export declares none. THE REVERT:
 // skip `export` in `projectShadow`'s `refuseExport`; the `.abide` builds.
 test('export * is refused from a server block — 34.17', async () => {
-    const charges = `import { rpc } from '@abide/abide/server'\n\nexport const charge = rpc(() => 1, { methods: ['POST'] })\nexport const helper = 2\n`
+    const charges = `import { rpc } from '@abide/abide/server'\n\nexport const charge = rpc.POST(() => 1)\nexport const helper = 2\n`
     const block = await refusal(
         compileApp(
             appFixture({
@@ -466,7 +466,7 @@ test('a server block importing rpc does not compile, and an rpc over an rpc is r
                 'index.abide': `<script server>
 import { rpc } from '@abide/abide/server'
 
-export const count = rpc(() => 1, { methods: ['POST'] })
+export const count = rpc.POST(() => 1)
 </script>
 
 <p>count</p>`,
@@ -716,9 +716,7 @@ test('a handler is named on MCP and OpenAPI by its method and its route — 20.1
 // THE REVERT: name the tool by `rpc.address` as it stands — under `/docs` it reads
 // `post_docs_figures_draw` where `post_figures_draw` is due.
 test('rpc.tool is the name MCP lists the handler by, under a mount too — 20.24', () => {
-    const draw = rpc(({ shape }: { shape: string }) => shape, {
-        methods: ['POST'],
-    })
+    const draw = rpc.POST(({ shape }: { shape: string }) => shape)
     expect(draw.tool).toBeUndefined()
     draw.address = '/figures/draw'
     expect(draw.tool).toBe('post_figures_draw')
@@ -756,8 +754,8 @@ beforeAll(async () => {
     const fixture = appFixture({
         'index.abide': '<p>home</p>',
         'media/[id]/index.abide': '<p id="page">a film</p>',
-        'media/new.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ title }: { title: string }) => ({ made: title }), { methods: ['POST'] })\n`,
-        'media/[id]/note.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id, note }: { id: number; note: string }) => ({ id, note }), { methods: ['POST'] })\n`,
+        'media/new.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ title }: { title: string }) => ({ made: title }))\n`,
+        'media/[id]/note.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id, note }: { id: number; note: string }) => ({ id, note }))\n`,
         'media/[id]/read.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: number }) => ({ id, type: typeof id }))\n`,
         'media/public/poster.txt': 'a poster',
         // 35.2 — an error page answers for its own route and what lies below it.
@@ -798,7 +796,7 @@ export default rpc(({ id }: { id: string }) => {
         'commentRuns.server.ts': `import { rpc } from '@abide/abide/server'
 import { runs } from './lib/runs.server.ts'
 
-export default rpc(() => runs.count, { methods: ['POST'] })
+export default rpc.POST(() => runs.count)
 `,
         'uncommented/index.abide': `<script>
 import { reactive } from '@abide/abide'
@@ -829,8 +827,8 @@ export default rpc(() => ({
 }))
 `,
         // 16.69 — two handlers under a rest, each answering at its own name.
-        'docs/[...path]/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ path }: { path: string[] }) => ({ saved: path }), { methods: ['POST'] })\n`,
-        'docs/[...path]/remove.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ path }: { path: string[] }) => ({ removed: path }), { methods: ['POST'] })\n`,
+        'docs/[...path]/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ saved: path }))\n`,
+        'docs/[...path]/remove.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ removed: path }))\n`,
         'errors.server.ts': `import { rpc } from '@abide/abide/server'
 import { seen } from './vault/lib/seen.server.ts'
 
@@ -1079,8 +1077,7 @@ const NEW_DEAL = jsonSchema<{ company: string; amount: number }>({
     },
 })
 
-export default rpc(({ company }: { company: string; amount: number }) => company, { methods: ['POST'],
-    args: NEW_DEAL,
+export default rpc.POST(({ company }: { company: string; amount: number }) => company, { args: NEW_DEAL,
 })
 `,
             'deals/getDeal.server.ts': `import { rpc } from '@abide/abide/server'
@@ -1122,7 +1119,7 @@ const DB = { rows: [1, 2] }
 export default rpc(() => DB.rows)
 export const stages = rpc(() => ['lead', 'won'])
 export const v1 = rpc(() => DB.rows, { address: '/api/v1/grid' })
-export const save = rpc(() => 1, { methods: ['POST'] })
+export const save = rpc.POST(() => 1)
 export const db = DB
 `,
         }),
@@ -1172,7 +1169,7 @@ test('a file exporting a default rpc and one named for it is refused — 16.2', 
                 'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => [1, 2])
-export const getGrid = rpc(() => 1, { methods: ['POST'] })
+export const getGrid = rpc.POST(() => 1)
 `,
             }),
         ),

@@ -39,7 +39,7 @@ function held(): () => void {
 // How many times the handler ran, so a wait that ran the write again shows.
 let recorded = 0
 
-const recordBalance = rpc(
+const recordBalance = rpc.POST(
     async ({ account, amount }: Balance) => {
         recorded += 1
         await answer
@@ -47,7 +47,6 @@ const recordBalance = rpc(
         return { account, amount }
     },
     {
-        methods: ['POST'],
         args: jsonSchema<Balance>({
             type: 'object',
             required: ['account', 'amount'],
@@ -307,14 +306,11 @@ test('a kept call is let go by keeping one nothing has written — 11.16, 11.49,
     expect(call.error()?.name).toBe('AccountClosed')
 })
 
-const closeAccount = rpc(
-    async ({ account }: { account: string }) => {
-        await answer
-        if (account === 'closed') return AccountClosed({ account })
-        return undefined
-    },
-    { methods: ['POST'] },
-)
+const closeAccount = rpc.POST(async ({ account }: { account: string }) => {
+    await answer
+    if (account === 'closed') return AccountClosed({ account })
+    return undefined
+})
 
 // 4.19 FOR A UNION — ONE BUSY AND ONE ERROR FOR A FLOW CALLING ONE OF SEVERAL HANDLERS: the value is
 // typed over every call it may keep, its failures the union of theirs, and each call is adopted as
@@ -368,7 +364,7 @@ process.on('unhandledRejection', () => {
     reported += 1
 })
 const Closed = refuse.named('Closed', { status: 409 })
-const save = rpc(async ({ ok }) => (ok ? { ok } : Closed()), { methods: ['POST'] })
+const save = rpc.POST(async ({ ok }) => (ok ? { ok } : Closed()))
 const saving = reactive()
 const keep = (call) => {
     saving.set(call)
@@ -544,7 +540,7 @@ let reported = 0
 process.on('unhandledRejection', () => {
     reported += 1
 })
-const save = rpc(async () => ({ saved: true }), { methods: ['POST'] })
+const save = rpc.POST(async () => ({ saved: true }))
 const step = ${
             reachedStepReported
                 ? '(call, next) => call.then((value) => { try { return next(value) } catch (error) { Promise.reject(error); throw error } })'

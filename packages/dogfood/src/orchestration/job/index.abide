@@ -131,7 +131,7 @@ import Section from '#src/lib/Section.abide'
             import { rpc } from '@abide/abide/server'
             import { digest } from './lib/digest.server.ts'
 
-            export const sendDigest = rpc(() => digest.run(), { methods: ['POST'] })
+            export const sendDigest = rpc.POST(() => digest.run())
         `} />
     </Section>
 
@@ -154,13 +154,12 @@ import Section from '#src/lib/Section.abide'
                 message: 'An import is already running.',
             })
 
-            export const importDeals = rpc(
+            export const importDeals = rpc.POST(
                 async () => {
                     if ((await dealImport.status()).running) return importRunning()
                     void dealImport.run()
                     return dealImport.status()
                 },
-                { methods: ['POST'] },
             )
         `} />
     </Section>
@@ -188,9 +187,8 @@ import Section from '#src/lib/Section.abide'
                 },
             })
 
-            export const importDeals = rpc((options: { stage?: string } = {}) =>
-                dealImport.run(options),
-             { methods: ['POST'] },)
+            export const importDeals = rpc.POST((options: { stage?: string } = {}) =>
+                dealImport.run(options),)
         `} />
     </Section>
 

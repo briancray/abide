@@ -30,13 +30,12 @@ const recorded: Provider = {
 }
 
 /** Answers at /ops/askReport: the assistant, handed the draft. */
-export const askReport = rpc(
+export const askReport = rpc.POST(
     async function* ({ draft }: { draft: string }) {
         const content = `Write my problem report from this draft:\n\n${draft}`
         yield* assistant([{ role: 'user', content }], recorded, { tools: true })
     },
     {
-        methods: ['POST'],
         description: 'Asks the assistant to write a report.',
         clients: { mcp: false },
     },

@@ -12,7 +12,6 @@ const DEAL = jsonSchema<Deal>({
     },
 })
 
-export const addDeal = rpc((deal: Deal) => deal, {
-    methods: ['POST'],
+export const addDeal = rpc.POST((deal: Deal) => deal, {
     args: DEAL,
 })

@@ -108,7 +108,7 @@ const COLUMN = { key: 'name', label: 'Name' } as const
 const ROW: Row = { id: 'ada', name: 'Ada' }
 const COMMAND = { label: 'Open', run: () => {} }
 // A handler, as `form` is handed one: what it posts to and how it is called.
-const ADD = rpc((args: { name: string }) => args, { methods: ['POST'] })
+const ADD = rpc.POST((args: { name: string }) => args)
 addressed(ADD, '/deals/shape')
 
 // 49.9 — the members a parts type may not have: a function taking nothing that answers a value, or

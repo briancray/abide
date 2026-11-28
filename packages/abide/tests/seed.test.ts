@@ -75,9 +75,9 @@ const SHELF = `import { rpc } from '@abide/abide/server'
 
 export const books = rpc((): string[] => ['dune'], { global: true })
 
-export const shelve = rpc(async ({ title }: { title: string }) => {
+export const shelve = rpc.POST(async ({ title }: { title: string }) => {
     books.set([...(await books()), title])
-}, { methods: ['POST'] })
+})
 `
 
 // 41.13 — A STREAM STILL RUNNING WHEN THE PAGE IS ANSWERED, which the browser's call then joins.

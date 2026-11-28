@@ -39,14 +39,13 @@ const missing = undefined as unknown as { boom: string }
 // 16.38 — handlers a form posts to with no script on the page.
 const SAVE = `import { refuse, rpc } from '@abide/abide/server'
 
-export default rpc(({ amount }: { amount: string | string[] }) =>
-    Number(amount) > 0 ? { saved: amount } : refuse(422, 'The amount has to be above zero.'),
- { methods: ['POST'] },)
+export default rpc.POST(({ amount }: { amount: string | string[] }) =>
+    Number(amount) > 0 ? { saved: amount } : refuse(422, 'The amount has to be above zero.'),)
 `
 
 const MOVE = `import { response, rpc } from '@abide/abide/server'
 
-export default rpc(() => response.redirect('/elsewhere', 303), { methods: ['POST'] })
+export default rpc.POST(() => response.redirect('/elsewhere', 303))
 `
 
 // 41.1, 35.2 — A DETAIL PAGE WHOSE RECORD IS NOT THERE. The handler refuses, the page reads the

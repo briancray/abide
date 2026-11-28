@@ -33,9 +33,9 @@ export default rpc((): string[] => ['dune'], { global: true })
     'library/shelve.server.ts': `import { rpc } from '@abide/abide/server'
 import books from './books.server.ts'
 
-export default rpc(async ({ title }: { title: string }) => {
+export default rpc.POST(async ({ title }: { title: string }) => {
     books.set([...(await books()), title])
-}, { methods: ['POST'] })
+})
 `,
     'library/held.server.ts': `import { rpc } from '@abide/abide/server'
 import { held } from './lib/state.ts'
@@ -49,9 +49,9 @@ export default rpc(async function* () {
     'library/release.server.ts': `import { rpc } from '@abide/abide/server'
 import { release } from './lib/state.ts'
 
-export default rpc(() => {
+export default rpc.POST(() => {
     release()
-}, { methods: ['POST'] })
+})
 `,
     // Counts a 64 KB chunk per pull, forever — large, so the socket's own buffer fills in a few — and
     // \`howFar\` says how far it got. A \`Response\` of its own (16.36) rather than a generator: a

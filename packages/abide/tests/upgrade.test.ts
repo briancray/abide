@@ -15,6 +15,7 @@ import { toFetchAndHandle } from '#compiler/toFetchAndHandle.ts'
 import { toFetchOptions } from '#compiler/toFetchOptions.ts'
 import { toMemo } from '#compiler/toMemo.ts'
 import { toRpcText } from '#compiler/toRpc.ts'
+import { toVerbed } from '#compiler/toVerbed.ts'
 import { upgrade } from '#compiler/upgrade.ts'
 import { ABIDE_DIRECTORY } from '#server/ABIDE_DIRECTORY.ts'
 
@@ -416,7 +417,7 @@ export const named = job({ name: NAME, every: 0, run: mail })
 export const queued = queue.job('kept', { run: mail })
 export const moved = job({ name: 'moved', every: 0, run: mail })
 const { runNow } = legacy
-export default rpc(() => digest.run(), { methods: ['POST'], tags: ['digest'] })
+export default rpc.POST(() => digest.run(), { tags: ['digest'] })
 export const maybe = () => nightly?.run()
 `)
     expect(after('src/index.abide')).toBe(`<script>
@@ -1081,7 +1082,9 @@ export const listed = GET(rows)
 // `export const listNotes = rpc(` in the server block. Dropping `namedHandlerImports` leaves
 // `import getDeal from` a file with no default (16.2); dropping `declarable`'s reserved-word check
 // writes `export const delete`.
-test('abide upgrade moves the five verbs to rpc and a handler file to a server file — 38.231, 38.200', async () => {
+// 38.238 — and a file 38.231 moved is the next migration's to rewrite at its new path. THE REVERT:
+// answer the scan alone from `sources` in `upgrade`; `moveDeal.server.ts` keeps `methods: ['POST']`.
+test('abide upgrade moves the five verbs to rpc and a handler file to a server file — 38.231, 38.200, 38.238', async () => {
     const app = temporaryModule({
         'src/deals/getDeal.handler.ts': `import { GET } from '@abide/abide/server'
 
@@ -1132,17 +1135,17 @@ export default DELETE(() => 1)
 export const getDeal = rpc(({ id }: { id: string }) => id, { description: 'One deal.' })
 `)
     expect(after('src/deals/moveDeal.server.ts')).toContain(
-        "export const moveDeal = rpc(({ id }: { id: string }) => id, { methods: ['POST'], ...OPTIONS })",
+        'export const moveDeal = rpc.POST(({ id }: { id: string }) => id, { ...OPTIONS })',
     )
     expect(after('src/deals/index.abide')).toContain(
-        "export const rename = rpc(({ name }: { name: string }) => name, { methods: ['PATCH'] })",
+        'export const rename = rpc.PATCH(({ name }: { name: string }) => name)',
     )
     expect(after('src/deals/index.abide')).toContain(
         "import { getDeal } from './getDeal.server.ts'",
     )
     // `const delete` is no declaration: the file keeps its default, and its import with it.
     expect(after('src/deals/delete.server.ts')).toContain(
-        "export default rpc(() => 1, { methods: ['DELETE'] })",
+        'export default rpc.DELETE(() => 1)',
     )
     expect(after('src/deals/index.abide')).toContain(
         "import remove from './delete.server.ts'",
@@ -1288,6 +1291,45 @@ const listNotes = GET(({ id }: { id: string }) => [id])
     )
     expect(notes).toEqual([
         'this listed answered GET alone, and exported bare from a <script server> it would also answer the writes its value derives where that is a table, a job, a pipe or a ledger',
+    ])
+})
+
+// 38.237 — ONE VERB IS THE MEMBER'S: `methods` naming one verb moves onto the callee, the options
+// going with it where it was all they held and keeping a spread beside it; two verbs stay, and a
+// `methods` the scan cannot read is noted. THE REVERTS: count `properties` for `alone` in `toVerbed`
+// again; the spread's options go with `methods`, `rpc.POST(f)` where `{ ...OPTIONS }` is due. Drop the
+// `noted.push`; no note is given.
+test('abide upgrade moves a methods naming one verb onto the rpc member — 38.237', () => {
+    const notes: string[] = []
+    const migrated = toVerbed(
+        `import { rpc } from '@abide/abide/server'
+
+export const save = rpc(({ id }: { id: string }) => id, { methods: ['POST'] })
+export const moved = rpc<number>(() => 1, {
+    methods: ['PATCH'],
+    description: 'Moves.',
+})
+export const spread = rpc(() => 1, { methods: ['DELETE'], ...OPTIONS })
+export const rows = rpc(deals, { methods: ['GET'] })
+export const writable = rpc(deals, { methods: ['GET', 'PUT'] })
+export const unread = rpc(() => 1, { methods: [verb] })
+`,
+        'src/x.server.ts',
+        (_line, message) => notes.push(message.split(' — ')[0] as string),
+    )
+    expect(migrated).toBe(`import { rpc } from '@abide/abide/server'
+
+export const save = rpc.POST(({ id }: { id: string }) => id)
+export const moved = rpc.PATCH<number>(() => 1, {
+    description: 'Moves.',
+})
+export const spread = rpc.DELETE(() => 1, { ...OPTIONS })
+export const rows = rpc.GET(deals)
+export const writable = rpc(deals, { methods: ['GET', 'PUT'] })
+export const unread = rpc(() => 1, { methods: [verb] })
+`)
+    expect(notes).toEqual([
+        "`methods` here is no list of verbs the upgrade can read: over a function it names one verb, which is the member's now",
     ])
 })
 

@@ -21,6 +21,7 @@ import { toRpc } from './toRpc.ts'
 import { toServedValues } from './toServedValues.ts'
 import { toShared } from './toShared.ts'
 import { toSourceOptions } from './toSourceOptions.ts'
+import { toVerbed } from './toVerbed.ts'
 
 /** A file's text before and after `abide upgrade`: `null` after, for a file it moves away from. */
 export type Edit = { path: string; before: string; after: string | null }
@@ -101,6 +102,8 @@ const MIGRATIONS: Migration[] = [
     { version: '0.145.0', migrate: eachSource(toReactive) },
     // 38.234 — `fetchAndHandle` asks once: a `timeout` is the `signal`'s, and asking again a `pipe`'s.
     { version: '0.145.0', migrate: eachSource(toFetchOptions) },
+    // 38.237 — one verb is `rpc`'s member's, never `methods`'.
+    { version: '0.151.0', migrate: eachSource(toVerbed) },
 ]
 
 /**
@@ -128,14 +131,25 @@ export async function upgrade(
         }
         return before.get(path)
     }
-    let listed: string[] | undefined
+    let listed: Set<string> | undefined
+    // The app's files as the migrations so far left them: one an earlier migration moved a file to
+    // is a later one's to rewrite, and one it moved away from is not.
     const sources = async (): Promise<string[]> => {
-        if (listed !== undefined) return listed
-        listed = []
-        for await (const path of SOURCES.scan({ cwd: directory, dot: false }))
-            if (!NOT_SOURCES.test(path)) listed.push(path)
-        listed.sort()
-        return listed
+        if (listed === undefined) {
+            listed = new Set()
+            for await (const path of SOURCES.scan({
+                cwd: directory,
+                dot: false,
+            }))
+                if (!NOT_SOURCES.test(path)) listed.add(path)
+        }
+        const current: string[] = []
+        for (const path of listed)
+            if (after.get(path) !== null) current.push(path)
+        for (const [path, text] of after)
+            if (text !== null && !listed.has(path) && SOURCES.match(path))
+                current.push(path)
+        return current.sort()
     }
     let noted: { path: string; line: string; message: string }[] = []
     const note = (path: string, line: string, message: string): void => {

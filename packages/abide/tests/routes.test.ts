@@ -40,8 +40,7 @@ export const audited: Middleware = (next) => next()
         'media/saveGrid.server.ts': `import { rpc } from '@abide/abide/server'
 import { audited, homeAccess } from './lib/homeAccess.ts'
 
-export default rpc(() => 'saved', { methods: ['POST'],
-    middleware: [...homeAccess(), audited, (next) => next()],
+export default rpc.POST(() => 'saved', { middleware: [...homeAccess(), audited, (next) => next()],
 })
 `,
         'media/dropGrid.server.ts': `import { rpc } from '@abide/abide/server'
@@ -49,12 +48,12 @@ import { homeAccess } from './lib/homeAccess.ts'
 
 const OPTIONS = { middleware: homeAccess() }
 
-export default rpc(() => 'dropped', { methods: ['DELETE'], ...OPTIONS })
+export default rpc.DELETE(() => 'dropped', { ...OPTIONS })
 `,
         'media/openGrid.server.ts': `import { rpc } from '@abide/abide/server'
 import { homeAccess } from './lib/homeAccess.ts'
 
-export default rpc(() => 'opened', { methods: ['PUT'], middleware: homeAccess() })
+export default rpc.PUT(() => 'opened', { middleware: homeAccess() })
 `,
         // 16.70 — exported bare from a server block: the component's own, answered below `/__abide/handlers/`.
         'media/lib/Card.abide': `<script server>

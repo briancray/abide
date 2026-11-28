@@ -32,10 +32,10 @@ onStop(async (stop) => {
 // its body runs where it is declared — at boot.
 const FAULT = `import { rpc } from '@abide/abide/server'
 
-export default rpc((args: { reason: string; abort?: boolean }) => {
+export default rpc.POST((args: { reason: string; abort?: boolean }) => {
     void Promise.reject(args.abort ? new DOMException(args.reason, 'AbortError') : new Error(args.reason))
     return 'answered'
-}, { methods: ['POST'] })
+})
 `
 
 let app = ''
@@ -50,7 +50,7 @@ ${HOOKS}</script>
         // A request that never finishes, for the drain to wait on.
         'probe/hang.server.ts': `import { rpc } from '@abide/abide/server'
 
-export default rpc(() => new Promise(() => {}), { methods: ['POST'] })
+export default rpc.POST(() => new Promise(() => {}))
 `,
     })
     const built = await buildApp(app)

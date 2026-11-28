@@ -5,7 +5,7 @@ import {
     rpc,
 } from '@abide/abide/server'
 
-export const askClaudeCode = rpc(
+export const askClaudeCode = rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
         yield* assistant(
             messages,
@@ -14,7 +14,6 @@ export const askClaudeCode = rpc(
         )
     },
     {
-        methods: ['POST'],
         description: "Asks the visitor's Claude Code.",
         clients: { mcp: false },
     },

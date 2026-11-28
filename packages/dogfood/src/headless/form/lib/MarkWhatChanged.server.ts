@@ -1,5 +1,5 @@
 import { rpc } from '@abide/abide/server'
 
-export const saveDeal = rpc((deal: { name: string; amount: number }) => deal, {
-    methods: ['POST'],
-})
+export const saveDeal = rpc.POST(
+    (deal: { name: string; amount: number }) => deal,
+)

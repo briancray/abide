@@ -186,7 +186,7 @@ function pageLines(value: unknown): LogRecord[] {
 
 // 48.6 — A BROWSER'S DRAFT: what it wrote and its own lines, with the server's for its traces added
 // back where it is the native app's window, as its draft showed them (48.4).
-const sendHandler = rpc(
+const sendHandler = rpc.POST(
     async (body: {
         id?: unknown
         summary?: unknown
@@ -223,7 +223,7 @@ const sendHandler = rpc(
         })
         return id
     },
-    { ...NO_SURFACE, methods: ['POST'] },
+    { ...NO_SURFACE },
 )
 
 /** The handlers abide mounts itself for a report: its lines, and its send. */

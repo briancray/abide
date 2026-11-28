@@ -1,7 +1,7 @@
 import { cookies, rpc } from '@abide/abide/server'
 
 /** Remembers the pipeline a member last opened, on the answer's set-cookie. */
-export const rememberPipeline = rpc(
+export const rememberPipeline = rpc.POST(
     ({ pipeline }: { pipeline: string }) => {
         cookies().set('pipeline', pipeline, {
             maxAge: 60 * 60 * 24 * 365,
@@ -9,7 +9,6 @@ export const rememberPipeline = rpc(
         })
     },
     {
-        methods: ['POST'],
         description: 'Remembers the pipeline the caller last opened.',
     },
 )

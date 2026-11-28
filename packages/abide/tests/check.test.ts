@@ -1272,9 +1272,9 @@ test('a probe takes a prop typed by its value alone — 33.27', async () => {
     const probed = appFixture({
         'runs/sweep.server.ts': `import { rpc } from '@abide/abide/server'
 
-export default rpc(async function* () {
+export default rpc.POST(async function* () {
     yield { step: 1, label: 'start' }
-}, { methods: ['POST'] })
+})
 `,
         'lib/Status.abide': `<script>
 import { busy, props } from '@abide/abide'
@@ -1637,7 +1637,7 @@ export default rpc(() => ({ points: [1, undefined, 3] }))
 `,
         'charts/getPair.server.ts': `import { rpc } from '@abide/abide/server'
 
-export default rpc(({ at }: { at: number }): { pair: [number, string | undefined] } => ({ pair: [at, undefined] }), { methods: ['POST'] })
+export default rpc.POST(({ at }: { at: number }): { pair: [number, string | undefined] } => ({ pair: [at, undefined] }))
 `,
         'charts/getKept.server.ts': `import { rpc } from '@abide/abide/server'
 

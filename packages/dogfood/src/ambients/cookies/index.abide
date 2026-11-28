@@ -48,12 +48,14 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { cookies, rpc } from '@abide/abide/server'
 
-            export const rememberPipeline = rpc(({ pipeline }: { pipeline: string }) => {
-                cookies().set('pipeline', pipeline, {
-                    maxAge: 60 * 60 * 24 * 365,
-                    httpOnly: true,
-                })
-            }, { methods: ['POST'] })
+            export const rememberPipeline = rpc.POST(
+                ({ pipeline }: { pipeline: string }) => {
+                    cookies().set('pipeline', pipeline, {
+                        maxAge: 60 * 60 * 24 * 365,
+                        httpOnly: true,
+                    })
+                },
+            )
         `} />
         <p>The CRM's, posted when this page loaded. The answer has no body, and carries the
             cookie:</p>

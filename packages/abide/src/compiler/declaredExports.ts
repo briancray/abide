@@ -310,39 +310,26 @@ async function declaredBy(
     call: CallExpression,
     abide: Abide,
 ): ReturnType<typeof declaringMethod> {
-    const callee = calleeNameOf(call)
-    const named = await checker.getSymbolAtLocation(callee)
-    if (named === undefined) return undefined
-    const declarer = await aliasedSymbol(checker, named)
     // 16.70 — `rpc(x)` over an `x` an `rpc` declared already is that one, as the runtime has it.
     const inner = await declarationOf(checker, call.arguments[0])
     if (
         call.arguments.length === 1 &&
         inner !== undefined &&
         isCallExpression(inner) &&
-        inner !== call
-    ) {
-        const innerCallee = calleeNameOf(inner)
-        const innerNamed = await checker.getSymbolAtLocation(innerCallee)
-        if (
-            innerNamed !== undefined &&
-            (await aliasedSymbol(checker, innerNamed)).name === 'rpc'
-        )
-            return declaredBy(checker, inner, abide)
-    }
+        inner !== call &&
+        (await rpcVerbOf(checker, inner, abide)) !== null
+    )
+        return declaredBy(checker, inner, abide)
+    const pinned = await rpcVerbOf(checker, call, abide)
+    if (pinned === null) return undefined
     const ui = declaredFor(call, 'ui') ?? true
     const description = describedAs(call)
-    if (
-        declarer.name !== 'rpc' ||
-        abide.methods === undefined ||
-        declarer.valueDeclaration?.path !== abide.methods
-    )
-        return undefined
-    // 16.111, 16.112, 16.117 — the verbs it answers: the ones `methods` names, or the ones its value
-    // does, and the members a source's copy writes by.
+    // 16.111, 16.112, 16.117, 16.122 — the verbs it answers: the one its member names, the ones
+    // `methods` names, or the ones its value does, and the members a source's copy writes by.
     const { methods, faces, held, stream } = await declaredMethods(
         checker,
         call,
+        pinned,
     )
     const method = methods[0] as Method
     const declared =
@@ -384,6 +371,40 @@ async function declaredBy(
         document: await declaredDocument(checker, call, abide),
     }
 }
+
+/**
+ * 16.122 — the verb `call` is an `rpc` under — `POST` for `rpc.POST(…)`, `undefined` for `rpc(…)` —
+ * or `null` where it calls anything but abide's `rpc`.
+ */
+async function rpcVerbOf(
+    checker: Checker,
+    call: CallExpression,
+    abide: Abide,
+): Promise<Method | undefined | null> {
+    const callee = call.expression
+    // `rpc(…)` and `abide.rpc(…)`, or `rpc.POST(…)` and `abide.rpc.POST(…)`.
+    if (
+        isPropertyAccessExpression(callee) &&
+        RPC_VERBS.has(callee.name.text as Method)
+    ) {
+        const under = callee.expression
+        const named = isPropertyAccessExpression(under) ? under.name : under
+        return (await namesAbide(checker, named, 'rpc', abide.methods))
+            ? (callee.name.text as Method)
+            : null
+    }
+    return (await namesAbide(checker, calleeNameOf(call), 'rpc', abide.methods))
+        ? undefined
+        : null
+}
+
+const RPC_VERBS: ReadonlySet<Method> = new Set([
+    'GET',
+    'POST',
+    'PUT',
+    'PATCH',
+    'DELETE',
+])
 
 /**
  * The document a handler's `args` declares, where it is `jsonSchema(…)` over a literal: written inline
@@ -700,6 +721,7 @@ async function sourceKindOf(
 async function declaredMethods(
     checker: Checker,
     call: CallExpression,
+    pinned: Method | undefined,
 ): Promise<{
     methods: Method[]
     faces: Record<string, Method> | undefined
@@ -726,7 +748,9 @@ async function declaredMethods(
     }
     const options = inlineOptions(call)
     const written =
-        options === undefined ? undefined : optionNamed(options, 'methods')
+        options === undefined || pinned !== undefined
+            ? undefined
+            : optionNamed(options, 'methods')
     // 16.111 — with no `methods`, a value and a memo answer their read alone. Options the build cannot
     // read — built elsewhere, or spread — may name any verb the value can answer by, so its copy keeps
     // every member.
@@ -736,11 +760,13 @@ async function declaredMethods(
             (written === undefined &&
                 options.properties.some(isSpreadAssignment)))
     let methods: Method[] =
-        written === undefined &&
-        !unread &&
-        !SOURCE_MEMBERS[kind ?? 'value'].written
-            ? ['GET']
-            : able
+        pinned !== undefined
+            ? [pinned]
+            : written === undefined &&
+                !unread &&
+                !SOURCE_MEMBERS[kind ?? 'value'].written
+              ? ['GET']
+              : able
     if (written !== undefined && isArrayLiteralExpression(written)) {
         const named: Method[] = []
         for (const element of written.elements)

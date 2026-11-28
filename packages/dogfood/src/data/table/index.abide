@@ -194,6 +194,13 @@ import Section from '#src/lib/Section.abide'
 
             export const listTargets = rpc(targets, { columns: ['id', 'target'] })
         `} />
+        <p><code>rpc.GET</code> answers the rows alone, so no page can write them.</p>
+        <Code language="ts" caption="server" code={`
+            import { rpc } from '@abide/abide/server'
+            import { targets } from './lib/targets.server.ts'
+
+            export const readTargets = rpc.GET(targets)
+        `} />
     </Section>
 
     <Section level={3} title="Read every change to the targets as it commits">

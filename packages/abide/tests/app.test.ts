@@ -37,12 +37,12 @@ const HANDLERS: Record<string, string> = {
     }
 })
 `,
-    'probe/remember.server.ts': `${IMPORTS}export default rpc(() => {
+    'probe/remember.server.ts': `${IMPORTS}export default rpc.POST(() => {
     const theme = cookies().get('theme')
     cookies().set('seen', '1')
     cookies().set('session', 'abc', { httpOnly: true })
     return theme
-}, { methods: ['POST'] })
+})
 `,
     'probe/seen.server.ts': `${IMPORTS}export default rpc(() => response().headers.get('x-rung') ?? 'none')
 `,

@@ -10,9 +10,6 @@ export const getStage = rpc(async ({ stage }: { stage: string }) => {
     return { value }
 })
 
-export const moveAcme = rpc(
-    () => {
-        ACME.stage = ACME.stage === 'lead' ? 'won' : 'lead'
-    },
-    { methods: ['POST'] },
-)
+export const moveAcme = rpc.POST(() => {
+    ACME.stage = ACME.stage === 'lead' ? 'won' : 'lead'
+})

@@ -9,14 +9,13 @@ const importRunning = refuse.named('ImportRunning', {
 })
 
 /** Starts the import from the old CRM, every deal or those at one stage, and answers at once with where it stands. */
-export const importDeals = rpc(
+export const importDeals = rpc.POST(
     async (options: { stage?: string } = {}) => {
         if ((await dealImport.status()).running) return importRunning()
         void dealImport.run(options)
         return dealImport.status()
     },
     {
-        methods: ['POST'],
         description:
             'Starts importing deals from the old CRM, every one or those at one stage.',
     },

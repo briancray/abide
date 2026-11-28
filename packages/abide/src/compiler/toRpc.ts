@@ -41,7 +41,7 @@ const TAKEN =
 
 /** 38.231 — a server block's `GET` over a value that may answer writes bare, by its export's name. */
 const READ_ONLY = (name: string): string =>
-    `this ${name} answered GET alone, and exported bare from a <script server> it would also answer the writes its value derives where that is a table, a job, a pipe or a ledger: move it to a <Component>.server.ts beside the component as \`export const ${name} = rpc(…, { methods: ['GET'], clients: { mcp: false, cli: false, openapi: false } })\`, and import it where it is called. RULEBOOK 16.117, 16.119, 38.231.`
+    `this ${name} answered GET alone, and exported bare from a <script server> it would also answer the writes its value derives where that is a table, a job, a pipe or a ledger: move it to a <Component>.server.ts beside the component as \`export const ${name} = rpc.GET(…, { clients: { mcp: false, cli: false, openapi: false } })\`, and import it where it is called. RULEBOOK 16.117, 16.119, 16.122, 38.231.`
 
 const OPTIONED =
     "a <script server> exports bare values, and `rpc` with options is a server file's: move this one to a <name>.server.ts beside the component, and import it where it is called. RULEBOOK 16.119, 38.231."

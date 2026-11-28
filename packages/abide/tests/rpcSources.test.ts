@@ -72,7 +72,7 @@ test("an rpc answers the verbs a source's members write by — 16.111, 16.117", 
         ).methods,
         rpc(memo(() => 1)).methods,
         rpc(deals).methods,
-        rpc(deals, { methods: ['GET'] }).methods,
+        rpc.GET(deals).methods,
         rpc(digest).methods,
         rpc(pipe([(n: number) => n + 1])).methods,
         rpc(ledger<string>()).methods,
@@ -110,7 +110,7 @@ test("an rpc's members are typed by the verbs it answers — 16.111, 16.117", ()
     const theme = rpc({ mode: 'dark' })
     const settable = rpc({ mode: 'dark' }, { methods: ['GET', 'PUT'] })
     const deals = rpc(table<Deal>(crm(), 'deals'), { methods: ['GET', 'PUT'] })
-    const notes = rpc(ledger<string>(), { methods: ['GET'] })
+    const notes = rpc.GET(ledger<string>())
     // @ts-expect-error a memo answering `GET` alone is set by no verb
     void board.set
     // @ts-expect-error nor patched

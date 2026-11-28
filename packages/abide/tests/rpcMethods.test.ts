@@ -1,5 +1,5 @@
-// 16.111-16.116 — ONE `rpc`, ITS VERBS READ OFF ITS VALUE: a function and a value are read by `GET`,
-// and `methods` names others — a value's `PUT` and `PATCH` among them. A `GET` whose args outgrow its
+// 16.111-16.116, 16.122 — ONE `rpc`, ITS VERBS READ OFF ITS VALUE: a function and a value are read by
+// `GET`, a function's one other verb is its member's — `rpc.POST` — and `methods` names a value's others — a value's `PUT` and `PATCH` among them. A `GET` whose args outgrow its
 // URL is sent as `QUERY`, and a browser's write of a value is the server's.
 
 import { afterEach, expect, test } from 'bun:test'
@@ -16,12 +16,14 @@ afterEach(() => {
     globalThis.fetch = unstubbedFetch
 })
 
-// 16.111, 16.112 — THE VERBS ARE THE VALUE'S, or the ones `methods` names, and one it cannot answer by
-// is refused where it is declared. THE REVERT: drop the checks in `calledVerbs` and `sourceVerbs`; the three refusals
-// below are `ok` where `RULEBOOK 16.112` is due.
-test('an rpc answers the verbs its value does, or the ones methods names — 16.111, 16.112', () => {
+// 16.111, 16.112, 16.122 — THE VERBS ARE THE VALUE'S, the one its member names, or the ones `methods`
+// names, and one it cannot answer by is refused where it is declared. THE REVERT: drop the checks in
+// `declared` and `sourceVerbs`; the refusals below are `ok` where their clause is due.
+test('an rpc answers the verbs its value does, its member names, or methods names — 16.111, 16.112, 16.122', () => {
     expect(rpc(() => 1).methods).toEqual(['GET'])
-    expect(rpc(() => 1, { methods: ['POST'] }).method).toBe('POST')
+    expect(rpc.POST(() => 1).methods).toEqual(['POST'])
+    expect(rpc.DELETE(() => 1).method).toBe('DELETE')
+    expect(rpc.GET({ theme: 'dark' }).methods).toEqual(['GET'])
     expect(
         rpc({ theme: 'dark' }, { methods: ['PATCH', 'GET', 'PUT'] }).methods,
     ).toEqual(['GET', 'PATCH', 'PUT'])
@@ -30,16 +32,28 @@ test('an rpc answers the verbs its value does, or the ones methods names — 16.
             declare()
             return 'ok'
         } catch (thrown) {
-            return /RULEBOOK 16\.112/.test(String(thrown))
-                ? 'RULEBOOK 16.112'
-                : String(thrown)
+            return (
+                String(thrown).match(/RULEBOOK [\d., ]+\d/)?.[0] ??
+                String(thrown)
+            )
         }
     }
     expect([
-        refused(() => rpc(() => 1, { methods: ['GET', 'POST'] })),
-        refused(() => rpc(1, { methods: ['POST'] })),
-        refused(() => rpc(1, { methods: ['PUT'] })),
-    ]).toEqual(['RULEBOOK 16.112', 'RULEBOOK 16.112', 'RULEBOOK 16.112'])
+        // @ts-expect-error — a function's one verb is its member's (16.122).
+        refused(() => rpc(() => 1, { methods: ['POST'] })),
+        refused(() => rpc({ theme: 'dark' }, { methods: ['GET'] })),
+        // @ts-expect-error — a value is read by `GET`.
+        refused(() => rpc.POST(1)),
+        // @ts-expect-error — `rpc.GET` names its verb.
+        refused(() => rpc.GET(1, { methods: ['GET', 'PUT'] })),
+        refused(() => rpc(1, { methods: ['PUT', 'PATCH'] })),
+    ]).toEqual([
+        'RULEBOOK 16.112, 16.122',
+        'RULEBOOK 16.112, 16.122',
+        'RULEBOOK 16.112, 16.122',
+        'RULEBOOK 16.122',
+        'RULEBOOK 16.112',
+    ])
 })
 
 // 16.114 — A `GET` WHOSE ARGS OUTGROW ITS URL IS SENT AS `QUERY`, its args in the body, and the server

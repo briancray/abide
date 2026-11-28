@@ -6,8 +6,8 @@ import { expect, test } from 'bun:test'
 import { servedDocs } from './docsPages.ts'
 
 // THE REVERT: make `filesUnder` wait on its links again (the HEAD per page it answered after); a lone
-// request renders no table, `false` where `true` is due. And read the verb off `export default GET(`
-// as it was; savePhone is listed as `GET`.
+// request renders no table, `false` where `true` is due. And read the verb off `methods` alone,
+// not `rpc.POST(`; savePhone is listed as `GET`.
 test('a lone request renders the directory, each handler at its address by its verb — 40.44', async () => {
     const { base } = await servedDocs()
     const html = await (await fetch(`${base}/pages`)).text()

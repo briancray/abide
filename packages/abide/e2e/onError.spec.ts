@@ -13,14 +13,14 @@ test.describe.configure({ mode: 'default' })
 
 const HANDLER = `import { refuse, rpc } from '@abide/abide/server'
 
-export default rpc(() => {
+export default rpc.POST(() => {
     throw refuse(409, 'already taken')
-}, { methods: ['POST'] })
+})
 `
 
 const ANSWERED = `import { rpc } from '@abide/abide/server'
 
-export default rpc(() => ({ answered: true }), { methods: ['POST'] })
+export default rpc.POST(() => ({ answered: true }))
 `
 
 // What the layout's hook hears, painted in a list the test reads.

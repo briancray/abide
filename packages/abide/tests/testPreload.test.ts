@@ -37,9 +37,9 @@ export default rpc(() => 'thing')
         'src/media/signIn.server.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc(async () => {
+export default rpc.POST(async () => {
     await principal.set({ id: 'ada' })
-}, { methods: ['POST'] })
+})
 `,
         'src/media/tests/badge.test.ts': `import { expect, test } from 'bun:test'
 import { createApp, render } from '@abide/abide/server'
@@ -402,15 +402,14 @@ test("a test's calls share one session, and a sign-in is the next call's — 38.
         'src/account/signIn.server.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc(async () => {
+export default rpc.POST(async () => {
     await principal.set({ id: 'ada' })
-}, { methods: ['POST'] })
+})
 `,
         'src/account/whoAmI.server.ts': `import { principal } from '@abide/abide'
 import { rpc, signedIn } from '@abide/abide/server'
 
-export default rpc(async () => String((await principal.resolved).id), {
-    methods: ['POST'],
+export default rpc.POST(async () => String((await principal.resolved).id), {
     middleware: [signedIn],
 })
 `,
@@ -753,10 +752,10 @@ test('a call in a test is held to the handler annotation — 15.8, 19.9, 38.121'
 
 const runs = globalThis as { tallied?: number }
 
-export default rpc(({ id, n }: { id: number; n: number }) => {
+export default rpc.POST(({ id, n }: { id: number; n: number }) => {
     runs.tallied = (runs.tallied ?? 0) + 1
     return id + n
-}, { methods: ['POST'] })
+})
 `,
         'src/lib/Form.abide': `<script server>
 let saved = 0

@@ -3,7 +3,7 @@ import { response, rpc } from '@abide/abide/server'
 let nextId = 4031
 
 /** Answers 201, and where the new contact lives. */
-export const addContact = rpc(
+export const addContact = rpc.POST(
     async ({ name }: { name: string }) => {
         const contact = { id: String(nextId), name }
         nextId += 1
@@ -11,5 +11,5 @@ export const addContact = rpc(
         response().headers.set('location', `/contacts/${contact.id}`)
         return contact
     },
-    { methods: ['POST'], description: 'Adds a contact.' },
+    { description: 'Adds a contact.' },
 )

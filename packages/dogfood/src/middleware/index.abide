@@ -70,7 +70,7 @@ const callTool = (name: string) =>
             import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
             import { adminsOnly } from './lib/adminsOnly.ts'
 
-            export const exportContacts = rpc(async () => CONTACTS, { methods: ['POST'],
+            export const exportContacts = rpc.POST(async () => CONTACTS, {
                 middleware: [adminsOnly],
             })
         `} />

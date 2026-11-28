@@ -65,13 +65,10 @@ test('a mutation runs again on a later call, where a read serves what it holds �
         reads += 1
         return id
     })
-    const payInvoice = rpc(
-        ({ id }: { id: string }) => {
-            payments += 1
-            return id
-        },
-        { methods: ['POST'] },
-    )
+    const payInvoice = rpc.POST(({ id }: { id: string }) => {
+        payments += 1
+        return id
+    })
 
     await readInvoice({ id: '42' })
     await payInvoice({ id: '42' })
@@ -88,12 +85,12 @@ test('a mutation runs again on a later call, where a read serves what it holds �
 // the first one's answer and the body runs 1 time where 2 are due.
 test('a mutation given a ttl of undefined still runs again on a later call — 59.1, 16.7', async () => {
     let payments = 0
-    const payInvoice = rpc(
+    const payInvoice = rpc.POST(
         ({ id }: { id: string }) => {
             payments += 1
             return id
         },
-        { methods: ['POST'], ttl: undefined },
+        { ttl: undefined },
     )
 
     await payInvoice({ id: '42' })
@@ -108,21 +105,15 @@ test('a mutation given a ttl of undefined still runs again on a later call — 5
 // keyed reach and the `dropExpired` in `rpc.ts`; each body runs 1 time where 2 are due.
 test('a mutation called again in the same turn runs again — 16.7', async () => {
     let payments = 0
-    const payInvoice = rpc(
-        ({ id }: { id: string }) => {
-            payments += 1
-            return id
-        },
-        { methods: ['POST'] },
-    )
+    const payInvoice = rpc.POST(({ id }: { id: string }) => {
+        payments += 1
+        return id
+    })
     let pings = 0
-    const ping = rpc(
-        () => {
-            pings += 1
-            return pings
-        },
-        { methods: ['POST'] },
-    )
+    const ping = rpc.POST(() => {
+        pings += 1
+        return pings
+    })
 
     await payInvoice({ id: '42' })
     await payInvoice({ id: '42' })
@@ -165,12 +156,12 @@ test("a plain handler's options build its value too — 16.6", async () => {
     expect(await getInvoice({ id: 4 })).toBe(8)
 
     let payments = 0
-    const payInvoice = rpc(
+    const payInvoice = rpc.POST(
         ({ id }: { id: string }) => {
             payments += 1
             return id
         },
-        { methods: ['POST'], ttl: 60_000 },
+        { ttl: 60_000 },
     )
     await payInvoice({ id: '42' })
     await Bun.sleep(0)
@@ -249,11 +240,10 @@ test("a rung's named refusal is on the Rpc's failures, and narrows by name — 1
             ? next()
             : notYours({ owner: 'someone' })
     const open: Middleware = async (next) => next()
-    const save = rpc(
+    const save = rpc.POST(
         async ({ home }: { home: string; fresh: boolean }) =>
             home === 'stale' ? stale() : home,
         {
-            methods: ['POST'],
             middleware: [
                 open,
                 owned,
@@ -316,24 +306,20 @@ test("a helper's rungs carry their refusals, and take the handler's args — 16.
     const names: string[] = []
     const failure: unknown = refuse.named('NotYours', { status: 403 })()
     for (const handler of [
-        rpc(({ home }: { home: string }) => home, {
-            methods: ['POST'],
+        rpc.POST(({ home }: { home: string }) => home, {
             middleware: listed(),
         }),
-        rpc(({ home }: { home: string }) => home, {
-            methods: ['POST'],
+        rpc.POST(({ home }: { home: string }) => home, {
             middleware: tupled(),
         }),
-        rpc(({ home }: { home: string }) => home, {
-            methods: ['POST'],
+        rpc.POST(({ home }: { home: string }) => home, {
             middleware: [...listed()],
         }),
         rpc(realms as never, { middleware: [owned] }),
         rpc(realms as never, { middleware: listed() }),
     ])
         if (handler.isError(failure, 'NotYours')) names.push(failure.name)
-    const guarded = rpc(({ home }: { home: string }) => home, {
-        methods: ['POST'],
+    const guarded = rpc.POST(({ home }: { home: string }) => home, {
         middleware: forArgs(),
     })
     expect([names, guarded.method]).toEqual([
@@ -349,12 +335,12 @@ test("a helper's rungs carry their refusals, and take the handler's args — 16.
 // both reads fail typecheck, `any` assigned to `never`.
 test("a declared args types the handler's parameter — 16.87", async () => {
     type Typed<Value> = 0 extends 1 & Value ? never : Value
-    const double = rpc(
+    const double = rpc.POST(
         ({ n }) => {
             const read: Typed<typeof n> = n
             return read * 2
         },
-        { methods: ['POST'], args: (value: unknown) => value as { n: number } },
+        { args: (value: unknown) => value as { n: number } },
     )
     const greet = rpc(
         ({ name }) => {
@@ -378,11 +364,9 @@ test("a declared args types the handler's parameter — 16.87", async () => {
 // `| Annotated<Args>` from both of `Rpc`'s failure unions in `rpc.ts` — the three reads fail
 // typecheck, `.data` on `never`.
 test("a handler the annotation checks carries the wire's ValidationError — 16.8, 19.9", () => {
-    const double = rpc(async ({ n }: { n: number }) => n * 2, {
-        methods: ['POST'],
-    })
+    const double = rpc.POST(async ({ n }: { n: number }) => n * 2)
     const page = rpc(({ size = 10 }: { size?: number } = {}) => size)
-    const keyed = rpc(({ id }: { id: string }) => id, { methods: ['POST'] })
+    const keyed = rpc.POST(({ id }: { id: string }) => id)
     const refused: unknown = refuse.validation<{ n: number }>({
         n: ['must be number'],
     })
@@ -392,12 +376,10 @@ test("a handler the annotation checks carries the wire's ValidationError — 16.
     if (keyed.isError(refused, 'ValidationError')) read.push(refused.data.id)
     expect(read).toEqual([['must be number'], undefined, undefined])
 
-    const bare = rpc(async () => 1, { methods: ['POST'] })
-    const scalar = rpc(async (count: number) => count, { methods: ['POST'] })
-    const either = rpc(async (_pick: { a: number } | { b: string }) => 1, {
-        methods: ['POST'],
-    })
-    const loose = rpc(async (_anything: unknown) => 1, { methods: ['POST'] })
+    const bare = rpc.POST(async () => 1)
+    const scalar = rpc.POST(async (count: number) => count)
+    const either = rpc.POST(async (_pick: { a: number } | { b: string }) => 1)
+    const loose = rpc.POST(async (_anything: unknown) => 1)
     if (bare.isError(refused, 'ValidationError'))
         // @ts-expect-error no args, no schema derived, no refusal carried
         read.push(refused.data)
@@ -428,15 +410,12 @@ test('a generator handler streams, and the value is its chunks', async () => {
 // throws what cut it off. THE REVERT is the live cursor this replaced, which waited on the next run:
 // the first loop never ends, and the test times out.
 test('for await over a streamed call ends with the stream, and throws what failed it — 2.6, 9.15', async () => {
-    const ask = rpc(
-        async function* ({ fail }: { fail: boolean }) {
-            yield { type: 'text', text: 'a' }
-            await Bun.sleep(1)
-            if (fail) throw new Error('cut off')
-            yield { type: 'done' }
-        },
-        { methods: ['POST'] },
-    )
+    const ask = rpc.POST(async function* ({ fail }: { fail: boolean }) {
+        yield { type: 'text', text: 'a' }
+        await Bun.sleep(1)
+        if (fail) throw new Error('cut off')
+        yield { type: 'done' }
+    })
     const seen: string[] = []
     for await (const event of ask({ fail: false })) seen.push(event.type)
     expect(seen).toEqual(['text', 'done'])
@@ -458,12 +437,12 @@ test('for await over a streamed call ends with the stream, and throws what faile
 // `| Failed<'HttpError', undefined>` from the call's `CallAnswer` in `rpc.ts` — four reads fail
 // typecheck, `.message`, `.status` and `.data` on `never`.
 test('every rpc carries the transport refusal in its failures — 16.8', async () => {
-    const ask = rpc(
+    const ask = rpc.POST(
         async function* (_args: { question: string }) {
             await new Promise(() => {})
             yield { type: 'text', text: '' }
         },
-        { methods: ['POST'], timeout: 20 },
+        { timeout: 20 },
     )
     const events = reachOf(ask, { question: 'why' }) as Reactive<
         unknown,
@@ -515,12 +494,9 @@ test('every rpc carries the transport refusal in its failures — 16.8', async (
 // back to `Reactive<Accepted>` in `Reactive.ts` — the `set` below fails typecheck, failures `never`.
 test('a value adopts an rpc call whose failures it carries — 11.60, 16.8', async () => {
     const getContact = rpc(async (_args: { id: string }) => ({ phone: '1' }))
-    const updatePhone = rpc(
-        async ({ phone }: { phone: string }) => ({
-            phone,
-        }),
-        { methods: ['POST'] },
-    )
+    const updatePhone = rpc.POST(async ({ phone }: { phone: string }) => ({
+        phone,
+    }))
     const contact = reactive(() => getContact({ id: '4021' }))
     await contact
     contact.set(updatePhone({ phone: '2' }))
@@ -530,7 +506,7 @@ test('a value adopts an rpc call whose failures it carries — 11.60, 16.8', asy
 
 test('an rpc carries its method and description', () => {
     const read = rpc(() => 1, { description: 'One.' })
-    const write = rpc(() => 1, { methods: ['POST'] })
+    const write = rpc.POST(() => 1)
     expect(read.method).toBe('GET')
     expect(read.description).toBe('One.')
     expect(write.method).toBe('POST')

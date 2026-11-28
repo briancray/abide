@@ -4,7 +4,7 @@ import { rpc, trace } from '@abide/abide/server'
 import { billing } from './lib/billing.ts'
 
 /** Answers at /ops/syncContact: syncs a contact, with its trace's lines. */
-export const syncContact = rpc(
+export const syncContact = rpc.POST(
     async ({ id }: { id: string }) => {
         log(`contact ${id} loaded`)
         await billing.notify(id)
@@ -13,5 +13,5 @@ export const syncContact = rpc(
             if (record.trace === trace()) lines.push(record.message)
         return { trace: trace(), lines }
     },
-    { methods: ['POST'], description: 'Syncs a contact to billing.' },
+    { description: 'Syncs a contact to billing.' },
 )

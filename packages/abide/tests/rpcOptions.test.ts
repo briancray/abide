@@ -54,9 +54,9 @@ const inner = rpc(() => 'inner value', {
 
 export const callsInner = rpc(async () => [await inner(), innerRuns])
 
-export const pay = rpc(({ amount }: { amount: number }) => ({ paid: amount }), { methods: ['POST'], maxBodySize: 32 })
+export const pay = rpc.POST(({ amount }: { amount: number }) => ({ paid: amount }), { maxBodySize: 32 })
 
-export const shared = rpc(() => 'shared', { methods: ['POST'], crossOrigin: ['https://partner.example'] })
+export const shared = rpc.POST(() => 'shared', { crossOrigin: ['https://partner.example'] })
 
 export const untimed = rpc(() => 1)
 
@@ -119,10 +119,10 @@ export const optionallyAnnotated = rpc(
 
 let tallied = 0
 
-export const tally = rpc(({ id, n }: { id: number; n: number }) => {
+export const tally = rpc.POST(({ id, n }: { id: number; n: number }) => {
     tallied += 1
     return id + n
-}, { methods: ['POST'] })
+})
 
 export const tallyInProcess = rpc(async () => {
     let refused = { name: '', status: 0, data: undefined as unknown }
@@ -144,10 +144,9 @@ export const featured = rpc(
     ({ category, q }: { category: string | undefined; q: string }) => \`\${category ?? '-'}:\${q}\`,
 )
 
-export const filed = rpc(
+export const filed = rpc.POST(
     ({ deal, tags }: { deal: { name: string; note?: string }; tags: { label: string; hint?: string }[] }) =>
-        \`\${deal.name}:\${deal.note ?? '-'}:\${tags[0]?.label}:\${tags[0]?.hint ?? '-'}\`,
- { methods: ['POST'] },)
+        \`\${deal.name}:\${deal.note ?? '-'}:\${tags[0]?.label}:\${tags[0]?.hint ?? '-'}\`,)
 
 export const undefinedInProcess = rpc(async () => {
     const answered = async (call: () => Promise<unknown>) => {

@@ -18,9 +18,8 @@ const calls = ledger<Call>()
 const getCalls = rpc(async function* ({ after }: { after: number }) {
     yield* calls(after)
 })
-const logCall = rpc(
-    ({ call, key }: { call: Call; key: string }) => calls.append(call, { key }),
-    { methods: ['POST'] },
+const logCall = rpc.POST(({ call, key }: { call: Call; key: string }) =>
+    calls.append(call, { key }),
 )
 
 test('a ledger read across the wire is handed every entry, then each one appended after — 58.4, 58.5', async () => {

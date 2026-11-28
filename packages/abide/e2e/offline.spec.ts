@@ -51,9 +51,9 @@ export default rpc(() => asked.count)
             'data/addMeeting.server.ts': `import { rpc } from '@abide/abide/server'
 import { meetings } from './lib/meetings.ts'
 
-export default rpc((args: { title: string }) => {
+export default rpc.POST((args: { title: string }) => {
     meetings.push(args.title)
-}, { methods: ['POST'] })
+})
 `,
             'meetings/index.abide': `<script>
 import { reactive } from '@abide/abide'
@@ -82,11 +82,11 @@ async function add() {
             'data/addNote.server.ts': `import { request, rpc } from '@abide/abide/server'
 import { added } from './lib/added.ts'
 
-export default rpc((args: { text: string }) => {
+export default rpc.POST((args: { text: string }) => {
     const key = request().headers.get('idempotency-key') ?? ''
     added.set(key, (added.get(key) ?? 0) + 1)
     return { text: args.text, from: 'server' }
-}, { methods: ['POST'] })
+})
 `,
             'data/getAdded.server.ts': `import { rpc } from '@abide/abide/server'
 import { added } from './lib/added.ts'

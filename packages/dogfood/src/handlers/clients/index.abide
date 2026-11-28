@@ -61,13 +61,12 @@ const callExport = JSON.stringify(
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const winDeal = rpc(
+            export const winDeal = rpc.POST(
                 ({ id }: { id: string }) => {
                     const deal = DEALS.find((each) => each.id === id)
                     if (deal) deal.stage = 'won'
                 },
-                { methods: ['POST'],
-                    description: 'Wins a deal, from the e-signature service.',
+                { description: 'Wins a deal, from the e-signature service.',
                     clients: { ui: false },
                 },
             )

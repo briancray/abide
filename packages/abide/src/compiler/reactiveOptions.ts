@@ -9,6 +9,7 @@ import {
     isFunctionExpression,
     isIdentifier,
     isObjectLiteralExpression,
+    isPropertyAccessExpression,
     isPropertyAssignment,
 } from 'typescript/unstable/ast/is'
 
@@ -55,9 +56,15 @@ export function isReactiveCall(call: Node & { expression: Node }): boolean {
  * read by the spelling `isReactiveCall` reads `reactive` by (16.111).
  */
 function isDeclaredOverBody(call: CallExpression): boolean {
+    // 16.122 — `rpc.POST(…)` as well as `rpc(…)`.
+    const callee =
+        isPropertyAccessExpression(call.expression) &&
+        /^(GET|POST|PUT|PATCH|DELETE)$/.test(call.expression.name.text)
+            ? call.expression.expression
+            : call.expression
     return (
-        isIdentifier(call.expression) &&
-        call.expression.text === 'rpc' &&
+        isIdentifier(callee) &&
+        callee.text === 'rpc' &&
         isWrittenInPlace(call.arguments[0])
     )
 }
