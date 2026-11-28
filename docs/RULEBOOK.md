@@ -5421,8 +5421,10 @@ columns `logged` names, with those every other `table` of that name in the proce
 47.41 A write through a `table`'s `insert`, `upsert`, `update` or `delete` made inside an open transaction MUST
 refresh nothing at once, and its commit MUST refresh what 47.26 names on the watch's next look.
 
-47.42 A `table`'s `readable` MUST error, naming this clause, where another process removed a change
-it had still to read, and MUST NOT count as still to read a change removed before it was reached.
+47.42 A `table`'s `readable` MUST be a read of its change log as a `ledger` reads one (58.5), and so
+MUST error per 58.15 where another process removed a change it had still to read and per 58.17 where
+its opener opens a file holding another log, read on across a reopen of the same file, and MUST NOT
+count as still to read a change removed before it was reached.
 
 47.43 The migrations `database` runs per 47.6 MUST run with foreign keys unenforced, and MUST throw
 per 47.7 where a row references a row that is not there once the last of them has run.
@@ -5460,9 +5462,6 @@ column's own does not admit.
 make them again at its next reach.
 
 47.53 A `table` MUST NOT record per 47.23 an update leaving every column of the row as it was.
-
-47.54 A `table`'s `readable` whose opener opens its database again MUST read on where the file holds
-the change log it was reading, and MUST error, naming this clause, where it holds another.
 
 # 48. Problem reports
 
@@ -5898,6 +5897,8 @@ does.
 gone, a new line where a line break or a rule stands or a block, a list item or a table row ends, a
 space where a table cell ends, and each character reference read as its character.
 
+50.88 A `menu`'s `item` part MUST carry `role="menuitem"` and `data-menu="item"`.
+
 # 51. Lists and tables
 
 51.1 `listbox` MUST keep active the option a pointer holds active as 51.94 names, and otherwise the
@@ -6214,15 +6215,15 @@ overlap or touch carrying it as one run.
 51.108 `toggle`'s `button` part MUST flip `pressed` on a click.
 
 51.109 `toggle`'s `button` part MUST carry `aria-pressed` naming `pressed`, or, where `role` is
-`switch`, `role="switch"` and `aria-checked` naming it, and MUST carry `data-pressed` while `pressed`
-holds.
+`switch`, `role="switch"` and `aria-checked` naming it, and MUST carry `data-checked` while
+`pressed` holds.
 
 51.110 A `toggleGroup` that is `multiple` MUST answer each key's `item` with a `toggle`'s `button`
 part whose `pressed` holds while `value` holds the key, and whose flip adds the key to `value` or
 takes it out.
 
 51.111 A `toggleGroup` that is not `multiple` MUST answer each key's `item` with `role="radio"`, and
-`aria-checked` naming whether `value` is that key, carrying `data-pressed` while it is.
+`aria-checked` naming whether `value` is that key, carrying `data-checked` while it is.
 
 51.112 A click on the `item` of a `toggleGroup` that is not `multiple` MUST set `value` to its key,
 and MUST NOT clear `value` where it is that key already — save where the group is given
@@ -6882,6 +6883,14 @@ those outside that range, where `xAxis` is `'values'`; and otherwise at most `xT
 positions, spread evenly from the first to the last.
 
 52.121 `chart` declaring `xZero` MUST take zero into the range of its x positions.
+
+52.122 `chart`'s root part MUST carry `width="100%"`, and `height` as the `height` option, 240
+where it gives none, and MUST carry no `viewBox`; `chart` MUST draw at one unit per CSS pixel from the
+top-left of the root's box, at `width` by `height` until the root is measured and at its measured size
+after.
+
+52.123 `chart`'s `measured` MUST answer `false` until its root part is first measured, and `true`
+from then on, and its root part MUST carry `data-measured` while `measured` holds.
 
 # 53. Keys, element behaviors and chat
 
@@ -7659,11 +7668,19 @@ server.
 58.14 Where `ttl` is given, an entry MUST be let go once `ttl` milliseconds have passed since it was
 appended, and a read MUST NOT hand on an entry let go.
 
-58.15 A read that would hand on an entry numbered more than one past the last it handed on MUST
-error with a refusal at status 410 naming the entries it missed; a read from 0, or from a cursor
-never moved, MUST start at the oldest entry kept.
+58.15 A read that would hand on an entry numbered more than one past the last it handed on, or that
+finds no entry kept past its position while the last number is past it, MUST error with a refusal at
+status 410 naming the entries it missed; a read from 0, or from a cursor never moved, MUST start at
+the oldest entry kept.
 
 58.16 An entry a `ledger` lets go MUST take the key it was appended under with it.
+
+58.17 A read whose store answers through its `origin` from another log than the one the read began
+on MUST error with a refusal at status 410 naming this clause.
+
+58.18 `store.sqlite`'s `watch` MUST call what it is handed once a commit on any connection has moved
+its log's last number, looked for every 50 milliseconds from the log's first use while the app runs,
+and MUST number on past every entry a trim let go (58.2).
 
 # 59. Options
 
