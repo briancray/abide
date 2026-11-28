@@ -259,6 +259,8 @@ export type RpcOptions<
     Args = unknown,
     Answers extends readonly unknown[] = unknown[],
 > = {
+    /** 16.112 — the verbs answered, in place of the ones the value is answered by (16.111). */
+    methods?: readonly Method[] | undefined
     /** 16.113 — the address answered at, in place of the handler file's route. */
     address?: string | undefined
     /** 16.118 — for a table: the columns its rows are read with, and the only ones a write may name. */
@@ -348,13 +350,17 @@ type OptionsOf<
  * 16.92 — `Writes` is false for `GET` alone, whose options have no `refreshes`. 16.122 — `Read` is
  * true for `rpc.GET`, whose verbs are its read alone and whose options name none.
  */
-type Declare<
-    Writes extends boolean,
-    Read extends boolean = false,
-> = Body<Writes> & Served<Writes, Read>
+type Declare<Writes extends boolean, Read extends boolean = false> = Body<
+    Writes,
+    Read
+> &
+    Served<Writes, Read>
 
-/** 16.111 — the body form alone: `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` (16.122). */
-type Body<Writes extends boolean> = {
+/**
+ * 16.111 — the body form alone: `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` (16.122), whose
+ * options name no `methods` (`Read`).
+ */
+type Body<Writes extends boolean, Read extends boolean = false> = {
     // 11.2 — keyed where the body declares a parameter, an optional one included; 16.87 — `Args`
     // read off the `args` the options declare where the parameter carries no annotation. A body
     // declaring none infers nothing, and `undefined` is the key an unkeyed `Rpc` is called with.
@@ -379,7 +385,8 @@ type Body<Writes extends boolean> = {
             Gate,
             ArgsGate
         > &
-            OptionsOf<Writes, Args, Answers>,
+            OptionsOf<Writes, Args, Answers> &
+            Verbs<Read, readonly Method[]>,
     ): Rpc<
         Kept<Shaped>,
         Args,
@@ -522,8 +529,8 @@ type Served<Writes extends boolean, Read extends boolean> = {
 }
 
 /**
- * 16.112, 16.122 — the `methods` a form's options name: the verbs, or none under `rpc.GET`, whose
- * verb is its read.
+ * 16.112, 16.122 — the `methods` a form's options name: the verbs, or none under one of `rpc`'s verb
+ * members (`Read`), whose member names its verb.
  */
 type Verbs<Read extends boolean, Methods> = [Read] extends [true]
     ? { methods?: never | undefined }
@@ -913,6 +920,9 @@ export function declare<Declared extends Method>(
 /** 16.115, 16.116 — the faces a value answers its writes over the wire by, keyed by their verb. */
 export const FACES = Symbol('abide.faces')
 
+/** What a function's or a built value's `methods` may name: one verb, its call's. */
+const ONE_VERB: readonly Method[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+
 /** 16.117 — a kind of addressable value whose writes are members of its face. */
 type SourceKind = keyof typeof SOURCE_MEMBERS
 
@@ -932,10 +942,10 @@ type SourceBrand = {
  */
 type Verbed = {
     readonly GET: Declare<false, true>
-    readonly POST: Body<true>
-    readonly PUT: Body<true>
-    readonly PATCH: Body<true>
-    readonly DELETE: Body<true>
+    readonly POST: Body<true, true>
+    readonly PUT: Body<true, true>
+    readonly PATCH: Body<true, true>
+    readonly DELETE: Body<true, true>
 }
 
 /**
@@ -961,11 +971,10 @@ function verbed(
     return (value, options) => declared(value, options, verb)
 }
 
-/** `rpc`, its verb named by its member (16.122), or derived from the value where `pinned` is `undefined`. */
+/** `rpc`, its verb named by its member (16.122) where `pinned` is one, as `methods` names it. */
 function declared(
     value: unknown,
-    options:
-        (RpcOptions & { methods?: readonly Method[] | undefined }) | undefined,
+    options: RpcOptions | undefined,
     pinned: Method | undefined,
 ): unknown {
     // 16.119 — an `rpc` is answered at the one address it was declared at: a server block exporting
@@ -982,24 +991,16 @@ function declared(
         columns,
         ...rest
     } = options ?? {}
-    // 16.112, 16.122 — ONE VERB IS NAMED BY THE MEMBER, never by `methods`: `rpc.POST(…)`, and
-    // `rpc.GET(…)` for a value's read alone.
+    // 16.122 — a member names its verb, which `methods` beside it would name again.
     if (named !== undefined && pinned !== undefined)
         throw new Error(
-            `abide: \`rpc.${pinned}\` was declared with \`methods\`, and its member names its verb. Write \`rpc\` with \`methods\` for more than one. RULEBOOK 16.122.`,
+            `abide: \`rpc.${pinned}\` was declared with \`methods\`, and its member names its verb. Write \`rpc\` with \`methods\` in place of the member. RULEBOOK 16.122.`,
         )
-    if (named?.length === 1)
-        throw new Error(
-            `abide: an \`rpc\` was declared with \`methods\` naming one verb, which its member names: write \`rpc.${named[0]}(…)\`. RULEBOOK 16.112, 16.122.`,
-        )
+    const methods = pinned === undefined ? named : [pinned]
     const brand = brandOf(value)
     if (brand === undefined && typeof value === 'function') {
         if (columns !== undefined) refuseColumns()
-        if (named !== undefined)
-            throw new Error(
-                `abide: an \`rpc\` over a function was declared with \`methods\`, and a function is called by one verb: write \`rpc.${named[0]}(…)\`. RULEBOOK 16.112, 16.122.`,
-            )
-        const verbs: readonly Method[] = [pinned ?? 'GET']
+        const verbs = calledVerbs(methods)
         const main = declare(verbs[0] as Method)(
             value as never,
             rest as never,
@@ -1015,15 +1016,7 @@ function declared(
         kind === 'memo' && isForwarder(keyedOf(value))
             ? {}
             : SOURCE_MEMBERS[kind].members
-    if (pinned !== undefined && pinned !== 'GET')
-        throw new Error(
-            `abide: \`rpc.${pinned}\` was declared over a value, which is read by \`GET\`: write \`rpc\` with \`methods\` naming \`GET\` and \`${pinned}\`. RULEBOOK 16.112, 16.122.`,
-        )
-    const verbs = sourceVerbs(
-        members,
-        pinned === undefined ? named : ['GET'],
-        SOURCE_MEMBERS[kind].written,
-    )
+    const verbs = sourceVerbs(members, methods, SOURCE_MEMBERS[kind].written)
     // 16.89 — `refreshes` is the writes', each face's. A value answering `GET` alone hands it to its
     // read, which refuses it (16.92).
     const { refreshes: _writes, ...read } = rest
@@ -1116,6 +1109,23 @@ function brandOf(value: unknown): SourceBrand | undefined {
         return undefined
     if (isMemo(value)) return { kind: 'memo' }
     return (value as Record<symbol, SourceBrand | undefined>)[SOURCE_KIND]
+}
+
+/** 16.111, 16.112 — a function's one verb: `GET`, or the one `methods` names. */
+function calledVerbs(
+    declared: readonly Method[] | undefined,
+): readonly Method[] {
+    if (declared === undefined) return ['GET']
+    for (const verb of declared)
+        if (!ONE_VERB.includes(verb))
+            throw new Error(
+                `abide: an \`rpc\` was declared with \`methods\` naming ${JSON.stringify(verb)}, which a function does not answer by. RULEBOOK 16.112.`,
+            )
+    if (declared.length !== 1)
+        throw new Error(
+            `abide: an \`rpc\` over a function was declared with \`methods\` naming ${declared.length} verbs, and a function is called by one. RULEBOOK 16.112.`,
+        )
+    return declared
 }
 
 /**

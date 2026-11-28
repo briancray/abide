@@ -1467,9 +1467,9 @@ members — or, where its options declare `methods`, the verbs `methods` names, 
 its verb members, the verb 16.122 gives it, and a call of it MUST be sent as the first of them; and
 its type MUST carry a member writing by a verb only where it answers that verb.
 
-16.112 `methods` naming a verb its value cannot answer by — a function any verb, a plain value any
-verb but `GET`, `PUT` and `PATCH`, a source any verb but `GET` and its members' (16.117), or none of
-them `GET` — and `methods` naming one verb alone MUST be refused as it is declared.
+16.112 `methods` naming a verb its value cannot answer by — a function more than one verb, a plain
+value any verb but `GET`, `PUT` and `PATCH`, a source any verb but `GET` and its members' (16.117),
+or none of them `GET` — MUST be refused as it is declared.
 
 16.113 `address` MUST put an `rpc` at that address in place of the one 16.2 gives it.
 
@@ -1505,9 +1505,8 @@ or not 16.48 ends the load it reached.
 16.121 A rung's `ctx.request` MUST be read from the scope when the rung reads it, so a call whose
 rungs never read it MUST run in a scope made without a request (42.8).
 
-16.122 `rpc.GET`, `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` MUST each be `rpc` answering
-its own verb alone, and MUST refuse, as it is declared, `methods` in its options and any value but a
-function save `rpc.GET`'s.
+16.122 `rpc.GET`, `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` MUST each be `rpc` whose
+`methods` names its own verb alone, and MUST refuse `methods` in its options as it is declared.
 
 # 17. Response helpers
 
@@ -4132,12 +4131,7 @@ arrive at each entry it reaches before the `navigate` settles.
 one session per test, at the document's address as the test begins and carrying no cookie then,
 whose cookie jar keeps what each call writes for the next.
 
-38.237 The migration keyed to 0.151.0 MUST rewrite each call of abide's `rpc` whose options, written
-in place, name one verb in `methods` as a call of that verb's member (16.122), the options going with
-`methods` where it was all they held, and MUST note, by 38.226, each call whose `methods` is no list
-of verbs written in place.
-
-38.238 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
+38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
 left them, a file one of them moved among them at its new path.
 
 # 39. Head and view transitions

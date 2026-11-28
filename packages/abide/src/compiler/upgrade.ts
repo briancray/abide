@@ -21,7 +21,6 @@ import { toRpc } from './toRpc.ts'
 import { toServedValues } from './toServedValues.ts'
 import { toShared } from './toShared.ts'
 import { toSourceOptions } from './toSourceOptions.ts'
-import { toVerbed } from './toVerbed.ts'
 
 /** A file's text before and after `abide upgrade`: `null` after, for a file it moves away from. */
 export type Edit = { path: string; before: string; after: string | null }
@@ -102,8 +101,6 @@ const MIGRATIONS: Migration[] = [
     { version: '0.145.0', migrate: eachSource(toReactive) },
     // 38.234 — `fetchAndHandle` asks once: a `timeout` is the `signal`'s, and asking again a `pipe`'s.
     { version: '0.145.0', migrate: eachSource(toFetchOptions) },
-    // 38.237 — one verb is `rpc`'s member's, never `methods`'.
-    { version: '0.151.0', migrate: eachSource(toVerbed) },
 ]
 
 /**
