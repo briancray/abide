@@ -14,11 +14,12 @@
 
 import { ARGS_DOCUMENT } from './ARGS_DOCUMENT.ts'
 import { checkParts } from './checkParts.ts'
-import { coerceArgs, collapsed, type Document } from './coerceArgs.ts'
+import { coerceArgs, type Document } from './coerceArgs.ts'
 import type { Issues } from './Issues.ts'
 import { jsonSchema } from './jsonSchema.ts'
 import type { JsonValue } from './JsonValue.ts'
 import { madeId } from './madeId.ts'
+import { collapsed } from './queryText.ts'
 import {
     type CallOf,
     type Reactive,

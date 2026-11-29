@@ -36,12 +36,12 @@ export function holdWindowCredential(secret: string): void {
 }
 
 /** The native app's window credential, or `undefined` outside the native app. 44.79, 44.100. */
-export function windowCredential(): string | undefined {
+function windowCredential(): string | undefined {
     return WINDOW.secret === '' ? undefined : WINDOW.secret
 }
 
 /** Whether `given` carries the native app's window credential. 44.79. */
-export function carriesWindowCredential(given: Request): boolean {
+function carriesWindowCredential(given: Request): boolean {
     if (WINDOW.secret === '') return false
     return cookieOf(given, NATIVE_COOKIE) === WINDOW.secret
 }

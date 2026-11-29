@@ -53,15 +53,47 @@ function copyPublished(record: Work): void {
     }
 }
 
-/** Runs `body` inside an armed case and returns the `Work` it did. */
-export function measure(body: () => void): Work {
+/**
+ * Runs `body` inside an armed case and returns the `Work` it did.
+ *
+ * A body answering a thenable keeps the case armed until it settles, so the answer is a promise of
+ * the record, and every counted call in that window lands in it, the body's or not (43.50).
+ */
+export function measure(body: () => PromiseLike<unknown>): Promise<Work>
+export function measure(body: () => void): Work
+export function measure(body: () => unknown): Work | Promise<Work> {
     const record = blankWork()
     zeroPublished()
     arm(record)
+    let answer: unknown
     // The case is closed before a throw leaves, or the next `measure()` reports that one is
     // already armed and the real failure is two frames down.
     try {
-        body()
+        answer = body()
+    } catch (error) {
+        disarm()
+        throw error
+    }
+    if (isThenable(answer)) return closeAfter(answer, record)
+    disarm()
+    copyPublished(record)
+    return record
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+    return (
+        value !== null &&
+        (typeof value === 'object' || typeof value === 'function') &&
+        typeof (value as { then?: unknown }).then === 'function'
+    )
+}
+
+async function closeAfter(
+    pending: PromiseLike<unknown>,
+    record: Work,
+): Promise<Work> {
+    try {
+        await pending
     } finally {
         disarm()
     }

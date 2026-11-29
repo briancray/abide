@@ -16,7 +16,7 @@ const SAVED_DEAL = jsonSchema<SavedDeal>({
     },
 })
 
-export const saveDeal = rpc(
+export const saveDeal = rpc.POST(
     ({ id, name, company, amount }) => {
         const deal = DEALS.find((each) => each.id === id)
         if (deal === undefined) return refuse(404)
@@ -24,7 +24,6 @@ export const saveDeal = rpc(
         return { ...deal }
     },
     {
-        methods: ['POST'],
         args: SAVED_DEAL,
         description: "Saves a deal's name, company and amount.",
     },

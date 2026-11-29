@@ -75,6 +75,17 @@ export async function handlersUnder(
         try {
             let atRoute: string | undefined
             for (const each of exported) {
+                // 16.124 — an `Rpc` a function of the app's returned: its verb, its address and its
+                // options are the call's, which the build reads at the export and finds none of. A
+                // member of one's face answers at the `rpc`'s address, never at one of its own.
+                if (each.undeclaredRpc === 'member')
+                    throw new Error(
+                        `abide: ${relative} — \`${each.name}\` is a member of an \`Rpc\`'s face, which answers at that \`rpc\`'s address by its verb and at none of its own, so it would answer nowhere. Export the \`rpc\` over the source, and reach \`${each.name}\` through it. RULEBOOK 16.117, 16.124.`,
+                    )
+                if (each.undeclaredRpc === 'rpc')
+                    throw new Error(
+                        `abide: ${relative} — \`${each.name}\` is an \`Rpc\` no call of abide's \`rpc\` declares, so the build cannot read its verb, its address or its options, and it would answer nowhere. Declare it at the export — \`export const ${each.name} = rpc(…)\` or \`rpc.POST(…)\` — with a factory returning the handler and its options rather than the \`Rpc\`. RULEBOOK 16.124.`,
+                    )
                 if (each.method === undefined) continue
                 // 16.73, 16.113 — the default or the one named for the file at the file's route, any
                 // other named one below it by its name, or wherever its `address` says.
@@ -110,24 +121,7 @@ export async function handlersUnder(
                             {
                                 ...each,
                                 method,
-                                copy:
-                                    method === each.method
-                                        ? each.copy
-                                        : undefined,
-                                result:
-                                    method === each.method
-                                        ? each.result
-                                        : undefined,
-                                // 16.117 — a write's face takes what its member is given, which
-                                // the read's args say nothing of.
-                                args:
-                                    method === each.method
-                                        ? each.args
-                                        : undefined,
-                                defaults:
-                                    method === each.method
-                                        ? each.defaults
-                                        : undefined,
+                                ...ownVerb(each, method),
                             },
                             each.name,
                         ),
@@ -165,16 +159,39 @@ export async function handlersUnder(
                     mcp: false,
                     description: each.description,
                     middleware: each.middleware,
-                    copy: method === each.method ? each.copy : undefined,
-                    defaults:
-                        method === each.method ? each.defaults : undefined,
-                    args: method === each.method ? each.args : undefined,
-                    result: method === each.method ? each.result : undefined,
+                    ...ownVerb(each, method),
                 })
             diagnostics.warn(each.unread)
         }
     }
     return mounts
+}
+
+/**
+ * What only the verb `each` declares carries, `undefined` on every other verb it mounts: 16.117 — a
+ * write's face takes what its member is given, which the read's args say nothing of.
+ */
+function ownVerb<
+    Declared extends {
+        method: unknown
+        copy: unknown
+        result: unknown
+        args: unknown
+        defaults: unknown
+    },
+>(
+    each: Declared,
+    method: unknown,
+): {
+    [Key in 'copy' | 'result' | 'args' | 'defaults']: Declared[Key] | undefined
+} {
+    const own = method === each.method
+    return {
+        copy: own ? each.copy : undefined,
+        result: own ? each.result : undefined,
+        args: own ? each.args : undefined,
+        defaults: own ? each.defaults : undefined,
+    }
 }
 
 /**

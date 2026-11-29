@@ -3,9 +3,10 @@ import { format, reactive, toggleGroup } from '@abide/abide'
 
 import { summarizeStage } from './summarizeStage.ts'
 
+const SHOWN = ['qualified', 'proposal']
 let stage = reactive('qualified')
 const stages = toggleGroup({
-    items: ['qualified', 'proposal'],
+    items: SHOWN,
     value: stage,
     label: 'Stage',
 })
@@ -13,7 +14,7 @@ const summary = reactive(() => summarizeStage(stage))
 </script>
 
 <div class="tabs" {...stages.group}>
-    {#for choice of ['qualified', 'proposal']}
+    {#for choice of SHOWN}
         <button {...stages.item(choice)}>{choice}</button>
     {/for}
 </div>

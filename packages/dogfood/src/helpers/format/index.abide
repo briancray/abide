@@ -103,7 +103,8 @@ import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
     </Section>
     <Section level={3} title="Put the weekday on a meeting time">
         <p>Pass any of <code>Intl.DateTimeFormat</code>'s options beside <code>style</code>, and
-            the style keeps every part you leave alone.</p>
+            the style keeps every part you leave alone. A part given <code>false</code> is left
+            out, and the <code>'weekday'</code> style writes the weekday alone.</p>
         <Code language="ts" caption="shared" code={`
             import { format } from '@abide/abide'
 
@@ -111,6 +112,10 @@ import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
 
             // 'Tue, Dec 15, 2026, 2:30 PM'
             format.date(meeting.at, { style: 'dateTime', weekday: 'short' })
+            // 'Dec 15, 2:30 PM'
+            format.date(meeting.at, { style: 'dateTime', year: false })
+            // 'Tue'
+            format.date(meeting.at, { style: 'weekday' })
         `} />
     </Section>
 

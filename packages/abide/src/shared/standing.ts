@@ -31,12 +31,13 @@ export function standing(host: string, logger: string) {
             return () => hosts.get().at(-1) === host
         },
         /**
-         * Warns once where a request is made with no host standing to show it — looked at a microtask
-         * on, since a root layout renders its host after the `<slot />` whose page may ask while it
-         * mounts, and the host stands in that same mount.
+         * Warns once where a request is made with no host standing to show it — a host standing at
+         * the request is in time, and where none does, looked at again a microtask on, since a root
+         * layout renders its host after the `<slot />` whose page may ask while it mounts, and the
+         * host stands in that same mount.
          */
         asked(): void {
-            if (warned) return
+            if (warned || (hosts.peek()?.length ?? 0) > 0) return
             queueMicrotask(() => {
                 if (warned || (hosts.peek()?.length ?? 0) > 0) return
                 warned = true

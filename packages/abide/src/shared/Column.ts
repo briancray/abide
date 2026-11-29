@@ -1,3 +1,5 @@
+import type { Sort } from './Sort.ts'
+
 /** One column of a sortable table: what its header says, what it sorts by, and what its cells show. */
 export type Column<Row> = {
     /** Names the column in a `Sort`, and is the row field read where `value` is absent. */
@@ -13,5 +15,5 @@ export type Column<Row> = {
     /** `false` for a column whose header does not sort. */
     sortable?: boolean | undefined
     /** 51.50 — the direction a first press of the header sorts in: `'descending'` for a count read most-first. `'ascending'` by default. */
-    firstDirection?: 'ascending' | 'descending' | undefined
+    firstDirection?: Sort['direction'] | undefined
 }

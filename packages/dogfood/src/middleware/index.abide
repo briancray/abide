@@ -4,21 +4,9 @@ import { url } from '@abide/abide'
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Exchange from '#src/lib/Exchange.abide'
+import { toolCall } from '#src/lib/mcpMessage.ts'
 import Section from '#src/lib/Section.abide'
 import SiteTree from '#src/lib/SiteTree.abide'
-
-// A model's client calling one tool, as the JSON-RPC body it posts.
-const callTool = (name: string) =>
-    JSON.stringify(
-        {
-            jsonrpc: '2.0',
-            id: 1,
-            method: 'tools/call',
-            params: { name, arguments: {} },
-        },
-        null,
-        2,
-    )
 </script>
 
 <Doc
@@ -70,7 +58,7 @@ const callTool = (name: string) =>
             import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
             import { adminsOnly } from './lib/adminsOnly.ts'
 
-            export const exportContacts = rpc(async () => CONTACTS, { methods: ['POST'],
+            export const exportContacts = rpc.POST(async () => CONTACTS, {
                 middleware: [adminsOnly],
             })
         `} />
@@ -106,7 +94,7 @@ const callTool = (name: string) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={callTool('get_account_admin_getTeam')}
+            body={toolCall('get_account_admin_getTeam')}
          />
     </Section>
 

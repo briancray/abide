@@ -820,10 +820,10 @@ import { headings } from '${TYPED_ROOT}src/shelf.ts'
 
 const { title } = props<{ title: string }>()
 const listed = headings()
-watch(() => {
-    listed.set([...(listed.peek() ?? []), title])
-    return () => listed.set((listed.peek() ?? []).filter((each) => each !== title))
-})
+listed.set([...(listed.peek() ?? []), title])
+// 12.19 — the server's render runs no watch, so the entry is written by the setup and taken out by
+// the watch's disposer alone.
+watch(() => () => listed.set((listed.peek() ?? []).filter((each) => each !== title)))
 </script>
 
 <h2>{title}</h2>`
@@ -1186,8 +1186,8 @@ function add() {
 // THE SHAPES A ROW CAN TAKE, BUILT AND PAINTED, COMPARED — the gate for the direction the adopt
 // gate cannot see.
 //
-// `corpusRuns.test.ts` checks that a row the SERVER painted can be adopted by the client's
-// addressing. Nothing checked the other direction: that a row the BROWSER built is the same
+// Adopting is one direction: a row the SERVER painted, read by the client's addressing, which
+// `dogfood/e2e/app.spec.ts` holds over every docs page in a browser. This is the other: that a row the BROWSER built is the same
 // document the server would have written. The build and the markup now read ONE description —
 // the positions the markup walk places, and the attributes `classifyAttributes` lists — but what
 // each writes is still two spellings of one answer (a `createTextNode` against bytes the parser

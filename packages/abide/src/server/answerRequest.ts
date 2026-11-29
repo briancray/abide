@@ -165,8 +165,7 @@ export async function answerRequest(
     adoptRequest(request)
     const url = new URL(request.url)
     const asked = url.pathname
-    // 16.114 — a `QUERY` is the `GET` whose args outgrew its URL.
-    const method = readsAsGet(request.method) ? 'GET' : request.method
+    const method = answeredAs(request.method)
 
     const arm = armOf(app, request, asked)
     switch (arm.kind) {
@@ -339,9 +338,7 @@ function routed(
     // request carries one) and so no handler's: the route answers 15.17's 405 with what it allows.
     const asking = preflight
         ? request.headers.get('access-control-request-method')
-        : readsAsGet(request.method)
-          ? 'GET'
-          : request.method
+        : answeredAs(request.method)
     let allowed: Set<string> | undefined
     for (const route of app.routes) {
         const params = matchOf(route.segments, parts)
@@ -557,7 +554,10 @@ function publicResponse(
     )
 }
 
-/** 16.50, 16.114 — whether a request is answered by the `GET` at its address: a `HEAD` or a `QUERY`. */
-function readsAsGet(method: string): boolean {
-    return method === 'HEAD' || method === 'QUERY'
+/**
+ * The method a request is answered by: 16.50, 16.114 — a `HEAD` or a `QUERY` (the `GET` whose args
+ * outgrew its URL) by the `GET` at its address, any other by its own.
+ */
+function answeredAs(method: string): string {
+    return method === 'HEAD' || method === 'QUERY' ? 'GET' : method
 }

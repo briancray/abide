@@ -4,20 +4,8 @@ import { url } from '@abide/abide'
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Exchange from '#src/lib/Exchange.abide'
+import { toolCall } from '#src/lib/mcpMessage.ts'
 import Section from '#src/lib/Section.abide'
-
-// A model's client calling one tool, as the JSON-RPC body it posts.
-const callTool = (name: string, args: Record<string, string>) =>
-    JSON.stringify(
-        {
-            jsonrpc: '2.0',
-            id: 1,
-            method: 'tools/call',
-            params: { name, arguments: args },
-        },
-        null,
-        2,
-    )
 </script>
 
 <Doc
@@ -107,7 +95,7 @@ const callTool = (name: string, args: Record<string, string>) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={callTool('get_deals_getDeal', { id: 'd1' })}
+            body={toolCall('get_deals_getDeal', { id: 'd1' })}
          />
     </Section>
 
@@ -145,7 +133,7 @@ const callTool = (name: string, args: Record<string, string>) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={callTool('get_account_getCommission', {})}
+            body={toolCall('get_account_getCommission')}
          />
     </Section>
 
@@ -166,7 +154,7 @@ const callTool = (name: string, args: Record<string, string>) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={callTool('get_assistant_exportContacts', {})}
+            body={toolCall('get_assistant_exportContacts')}
          />
     </Section>
 </Doc>

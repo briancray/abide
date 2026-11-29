@@ -2,6 +2,7 @@ import { ABIDE_DIRECTORY } from '#server/ABIDE_DIRECTORY.ts'
 import { tablePath } from '#server/abideModules.ts'
 import type { AppPackage } from '#server/config.ts'
 import type { SourceMaps } from '#server/installSourceMaps.ts'
+import type { NativeBuild } from '#server/runNative.ts'
 import { SERVER_TABLE } from '#server/TABLES.ts'
 
 import abidePackage from '../../package.json' with { type: 'json' }
@@ -64,15 +65,7 @@ export function compiledEntry(app: {
      * `launcher.abide` where that file has markup of its own; `undefined` for `abide compile`.
      */
     native:
-        | {
-              /** 38.87 — the name the app shows, read as `abide native` built it. */
-              name: string
-              launch: string | undefined
-              document: string
-              icon: string | undefined
-              accent: string | undefined
-              publicKey: string
-          }
+        | (Omit<NativeBuild, 'launch'> & { launch: string | undefined })
         | undefined
     /** The app's root, below which the server's table is served (`abideModules`). */
     root: string

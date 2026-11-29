@@ -89,20 +89,14 @@ export async function ambientReadsIn(
     const candidates: Node[] = []
     const collect = (node: Node): void => {
         if (isIdentifier(node) && isUse(node)) candidates.push(node)
-        node.forEachChild((child) => {
-            collect(child)
-            return undefined
-        })
+        node.forEachChild(collect)
     }
     const visit = (node: Node): void => {
         if (isCallExpression(node) && isGlobalReactive(node)) {
             const body = node.arguments[0]
             if (body !== undefined) collect(body)
         }
-        node.forEachChild((child) => {
-            visit(child)
-            return undefined
-        })
+        node.forEachChild(visit)
     }
     visit(sourceFile)
     if (candidates.length === 0) return []

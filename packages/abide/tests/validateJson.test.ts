@@ -734,12 +734,11 @@ test('a member left undefined is absent — 19.25', async () => {
 // THE REVERT: drop the `Rpc` arm of `Issues`. Over a function it is then the record arm keyed by
 // the function's own members, and both `@ts-expect-error` lines go unused.
 test('Issues over an Rpc is the Issues of its args', () => {
-    const save = rpc(
+    const save = rpc.POST(
         (args: { name: string; amount: number }) =>
             `${args.name}${args.amount}`,
-        { methods: ['POST'] },
     )
-    const rename = rpc((name: string) => name, { methods: ['POST'] })
+    const rename = rpc.POST((name: string) => name)
     const keyed: Issues<typeof save> = { name: ['required'], '': ['whole'] }
     // @ts-expect-error — not a field of `save`'s args.
     const stray: Issues<typeof save> = { nope: ['x'] }

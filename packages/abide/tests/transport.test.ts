@@ -25,7 +25,7 @@ export const agingKeyed = rpc((args: { n: number }) => ({ n: args.n }), { global
 
 export const agingGuarded = rpc((args: { n: number }) => ({ n: args.n }), { global: true, ttl: 60_500, middleware: [async (next) => next()] })
 
-export const sharedWrite = rpc(() => ({ n: 1 }), { methods: ['POST'], global: true, ttl: 90_000 })
+export const sharedWrite = rpc.POST(() => ({ n: 1 }), { global: true, ttl: 90_000 })
 
 export const local = rpc(() => ({ n: 1 }), { ttl: 90_000 })
 
@@ -49,9 +49,9 @@ export const held = rpc(async function* () {
     yield { n: 2 }
 })
 
-export const release = rpc(() => {
+export const release = rpc.POST(() => {
     open()
-}, { methods: ['POST'] })
+})
 
 export const late = rpc(async function* () {
     await Bun.sleep(150)
@@ -76,11 +76,11 @@ export const streamedDoc = rpc(() =>
     ),
 )
 
-export const moved = rpc(() => response.redirect('/there', 303), { methods: ['POST'] })
+export const moved = rpc.POST(() => response.redirect('/there', 303))
 
-export const nothing = rpc(() => undefined, { methods: ['POST'] })
+export const nothing = rpc.POST(() => undefined)
 
-export const nothingAsJson = rpc(() => response.json(undefined), { methods: ['POST'] })
+export const nothingAsJson = rpc.POST(() => response.json(undefined))
 
 export const partial = rpc(() => {
     response().status = 206
@@ -98,7 +98,7 @@ export const gone = rpc(
         ),
 )
 
-export const reports = rpc(() => reported.count, { methods: ['POST'] })
+export const reports = rpc.POST(() => reported.count)
 
 `
 

@@ -1,7 +1,7 @@
 // THE ONE WALK. `placeTemplate` turns a template into the positions its nodes stand at, and the
 // markup, the build and the mount are all rendered from those positions. Whether a position is
 // the RIGHT node is gated where a document exists to check it against: `nesting.test.ts`'s
-// build-versus-paint gates and `corpusRuns.test.ts`'s 83 apps.
+// build-versus-paint gates, and every docs page adopted in a browser (`dogfood/e2e/app.spec.ts`).
 //
 // What is asserted HERE is the walk itself: its spelling, and that it accounts for every node the
 // template has, once. WHAT WOULD FAIL IT: a run of adjacent text and expressions placed once per

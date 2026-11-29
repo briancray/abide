@@ -82,7 +82,7 @@ type Bridge = {
 }
 
 /** A pairing as a status stream says it: whether a bridge is paired, the code that pairs one, and what it cannot give. */
-export type PairingState = { paired: boolean; code: string; missing: string[] }
+type PairingState = { paired: boolean; code: string; missing: string[] }
 
 const RELAY_LOG = namedLogger('abide:assistant')
 

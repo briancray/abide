@@ -6,7 +6,13 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
 import { store } from '#server'
-import { jsonSchema, ledger, type LogStore, reactive } from '#shared'
+import {
+    jsonSchema,
+    ledger,
+    type Logged,
+    type LogStore,
+    reactive,
+} from '#shared'
 
 /**
  * The numbers of the entries `log` keeps, in order: read from 0 until a turn passes with nothing
@@ -289,4 +295,58 @@ test('store.sqlite appends at an expected number only where it is still the last
         kept.appendAt('second', 1, 3),
     ]
     expect(answers.join(',')).toBe('1,,2')
+})
+
+/** Every entry `stream` hands on until it ends, or `still open` after them where 50ms pass first. */
+async function untilEnded<Entry>(
+    stream: ReadableStream<Logged<Entry>>,
+): Promise<string> {
+    const reader = stream.getReader()
+    const out: string[] = []
+    for (;;) {
+        const next = await Promise.race([
+            reader.read(),
+            Bun.sleep(50).then(() => undefined),
+        ])
+        if (next === undefined) {
+            await reader.cancel()
+            return `${out.join(',')} still open`
+        }
+        if (next.done) return out.join(',')
+        out.push(`${next.value.seq}:${String(next.value.entry)}`)
+    }
+}
+
+// 58.19 — A READ THAT IS NOT LIVE ENDS AT THE LAST ENTRY HELD AS IT BEGAN: an entry appended once it
+// has been pulled is not handed on. THE REVERT: never set `end`, and the read is `still open` with
+// `3:c` handed on.
+test('a read with live false ends at the last entry held as it began — 58.19', async () => {
+    const notes = ledger<string>()
+    await notes.append('a')
+    await notes.append('b')
+    const stream = notes({ live: false })
+    const reader = stream.getReader()
+    const first = await reader.read()
+    await notes.append('c')
+    reader.releaseLock()
+    const rest = await untilEnded(stream)
+    expect(`${first.value?.seq}:${first.value?.entry},${rest}`).toBe('1:a,2:b')
+    expect(await untilEnded(notes({ from: 1, live: false }))).toBe('2:b,3:c')
+    expect(await untilEnded(ledger<string>()({ live: false }))).toBe('')
+})
+
+// 58.19, 58.6 — A CURSOR READ THAT IS NOT LIVE MOVES THE CURSOR AS ANY READ DOES: read to its end, the
+// cursor stands past the last entry, and the next read hands on only what was appended since. THE
+// REVERT: close the stream before moving the cursor past what it delivered, and the second read
+// hands `2:b` on again.
+test('a cursor read with live false moves the cursor past every entry it handed on — 58.19, 58.6', async () => {
+    const inbox = ledger<string>()
+    await inbox.append('a')
+    await inbox.append('b')
+    const first = await untilEnded(inbox({ cursor: 'digest', live: false }))
+    await inbox.append('c')
+    const second = await untilEnded(inbox({ cursor: 'digest', live: false }))
+    expect(`first: ${first}; second: ${second}`).toBe(
+        'first: 1:a,2:b; second: 3:c',
+    )
 })

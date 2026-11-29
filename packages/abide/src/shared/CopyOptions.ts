@@ -1,3 +1,5 @@
+import type { Method } from './rpc.ts'
+
 /**
  * What a `GET`'s browser copy has to behave by, as the build writes it into the wrapper.
  *
@@ -23,9 +25,7 @@ export type CopyOptions = {
      * 16.117 — the members a source's copy writes by, each to the verb it sends: `set`, `patch`,
      * `delete`, `run`, `push` or `append`, as its kind has them.
      */
-    faces?:
-        | Readonly<Record<string, 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>>
-        | undefined
+    faces?: Readonly<Record<string, Method>> | undefined
     /** 16.117 — the copy's `set` and `patch` write the value it holds, as a memo's do. */
     held?: true | undefined
 }

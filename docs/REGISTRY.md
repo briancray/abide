@@ -171,7 +171,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
-| `**/<name>.server.ts` | A server file: each `rpc` it exports answers at its path, the one named for the file there, every other below that by its name; one exporting none answers nowhere. | 16.2, 16.28, 16.73, 16.74, 16.113, 19.1, 23.14, 23.22, 23.23 |
+| `**/<name>.server.ts` | A server file: each `rpc` it exports answers at its path, the one named for the file there, every other below that by its name; one exporting none answers nowhere. | 16.2, 16.28, 16.73, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.23 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 37.2, 41.11, 41.19, 41.23 |
 | `src/native/` | The native app's own pages, which are no routes of the app's. | 23.15, 23.33 |
 | `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 38.80, 38.82, 38.84, 38.85, 38.107 |
@@ -210,7 +210,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `route.name` | `Reactive<string>` | The resolution path, the same under any mount path. | 23.1, 23.6, 23.14, 31.15 |
 | `route.index` | `Reactive<number>` | The place of the entry the address bar stands at in the history this app's router wrote. | 23.1, 23.28, 23.29, 31.15 |
 | `route.navigating` | `Reactive<boolean>` | Whether a navigation is in flight. | 23.1, 31.15 |
-| `route.query` | `<Defaults extends Record<string, string \| number \| boolean \| readonly string[]>>(defaults: Defaults) => Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>`, or `(name: string, fallback: string \| number \| boolean \| readonly string[]) => Reactive<string \| number \| boolean \| string[]>` | The address's query as one value of its defaults' shape, or one member of it as a value of its own, typed as its default is. | 30.41, 30.42, 30.43, 30.44, 30.45, 30.46, 30.47, 30.48, 30.49, 31.8 |
+| `route.query` | `<Defaults extends Record<string, string \| number \| boolean \| readonly string[]>>(defaults: Defaults, options?: { separator?: string; replace?: boolean }) => Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>`, or `(name: string, fallback: string \| number \| boolean \| readonly string[], options?: { separator?: string; replace?: boolean }) => Reactive<string \| number \| boolean \| string[]>` | The address's query as one value of its defaults' shape, or one member of it as a value of its own, typed as its default is. | 5.27, 30.41, 30.42, 30.43, 30.44, 30.45, 30.46, 30.47, 30.48, 30.49, 30.50, 31.8 |
 
 The alias `route.query` widens its defaults through is declared rather than listed, not being a
 name an app writes:
@@ -305,8 +305,8 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `s.set` | `(value: Accepted \| Promise<Accepted> \| Reactive<Accepted, unknown, Failures, unknown>) => void \| Failures` | Write the current value here, gated by `identity`. | 3.6, 4.1, 4.2, 4.9, 4.13, 4.17, 4.18, 5.6, 9.4, 9.11, 9.12, 11.58, 11.60, 11.64, 11.65, 11.69 |
-| `s.patch` | `(mutate: (value: Stored) => void) => void` | Mutate the value in place. | 5.7, 5.22, 5.26, 9.13, 11.58, 18.11, 18.13, 32.33 |
+| `s.set` | `(value: Accepted \| Promise<Accepted> \| CallAnswer<Accepted, unknown, unknown> \| Reactive<Accepted, unknown, Failures, unknown>) => void \| Failures` | Write the current value here, gated by `identity`. | 3.6, 4.1, 4.2, 4.9, 4.13, 4.17, 4.18, 5.6, 9.4, 9.11, 9.12, 11.58, 11.60, 11.64, 11.65, 11.69, 16.107 |
+| `s.patch` | `(mutate: (value: Stored) => void) => void` | Mutate the value in place. | 5.7, 5.22, 5.26, 5.27, 9.13, 11.58, 18.11, 18.13, 32.33 |
 
 ### Probes
 
@@ -338,7 +338,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | --- | --- | --- | --- |
 | `Disposer` | `() => void` | What tears down the previous run. | 12.1 |
 | `Effect` | `() => void \| Disposer` | What runs on change. | 12.2, 12.8, 14.6 |
-| `watch` | `(effect: Effect) => () => void` | Begins a watch over whatever the effect reads. | 12.2, 12.4, 12.5, 12.6, 12.7, 12.10, 12.13, 12.15, 12.18 |
+| `watch` | `(effect: Effect) => () => void` | Begins a watch over whatever the effect reads. | 12.2, 12.4, 12.5, 12.6, 12.7, 12.10, 12.13, 12.15, 12.18, 12.19, 12.20 |
 | `watch` | `(sources: Reactive<unknown, never, unknown, unknown> \| Reactive<unknown, never, unknown, unknown>[], effect: Effect) => () => void` | The narrowed form, over named sources. | 12.3 |
 
 ## `busy`
@@ -399,8 +399,8 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `dialog` | `(options?: DialogOptions) => DialogParts` | A native modal as a part an app spreads onto a `<dialog>` of its own, opened and closed by `open`. | 50.1, 50.2, 50.3, 50.4, 49.2, 49.4, 49.5, 49.6 |
-| `DialogOptions` | `{ open?: Bindable<boolean>; modal?: boolean \| (() => boolean); dismissible?: boolean \| (() => boolean); onclose?: (returnValue: string) => void }` | Whether the dialog shows, and how it opens and closes. | 50.1, 50.2, 50.3, 49.19 |
+| `dialog` | `(options?: DialogOptions) => DialogParts` | A native modal as a part an app spreads onto a `<dialog>` of its own, opened and closed by `open`. | 50.1, 50.2, 50.3, 50.4, 53.15, 49.2, 49.4, 49.5, 49.6 |
+| `DialogOptions` | `{ open?: Bindable<boolean>; modal?: boolean \| (() => boolean); dismissible?: boolean \| (() => boolean); escape?: boolean \| (() => boolean); outside?: boolean \| (() => boolean); onclose?: (returnValue: string) => void }` | Whether the dialog shows, and how it opens and closes. | 50.1, 50.2, 50.3, 49.19 |
 | `DialogParts` | `{ readonly dialog: Record<string, unknown>; readonly backdrop: Record<string, unknown>; readonly open: Reactive<boolean> }` | The `<dialog>`'s part, the part for an element inside it standing for its backdrop, and whether it is showing. | 32.11, 32.99, 50.3, 49.3, 49.8, 49.9 |
 
 ## `prompts`
@@ -412,7 +412,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `prompts.prompt` | `(asked: string \| PromptOptions) => Promise<string \| undefined>` | A line of text asked for where the app spreads `prompts.host`. | 50.5, 50.7, 50.11, 50.33, 50.36, 11.32 |
 | `PromptOptions` | `{ title?: string; body?: string; confirm?: string; cancel?: string; danger?: boolean; mustType?: string; value?: string; placeholder?: string; input?: Record<string, string>; signal?: AbortSignal; modal?: boolean; run?: (answer: string) => unknown }` | What a prompt shows, what its buttons say, the attributes its input carries, what withdraws it, whether it is modal, and the call confirming makes. | 50.7, 50.10, 50.34, 50.43, 50.44, 50.45, 50.83 |
 | `prompts.host` | `() => PromptsHost` | The `<dialog>` the queued prompts show in, as parts an app spreads onto markup of its own, from the script of the one component that shows them. | 50.6, 50.8, 50.9, 50.10, 50.34, 50.36, 50.45, 50.1, 50.2, 50.3, 50.4, 49.2, 49.4, 49.5, 49.6 |
-| `PromptsHost` | `{ readonly dialog: Record<string, unknown>; readonly form: Record<string, unknown>; get current(): ShownPrompt \| undefined; get typing(): boolean; readonly title: Record<string, unknown>; readonly body: Record<string, unknown>; readonly field: Record<string, unknown>; readonly input: Record<string, unknown>; get failed(): string \| undefined; readonly error: Record<string, unknown>; readonly confirm: Record<string, unknown>; readonly cancel: Record<string, unknown>; readonly actions: Record<string, unknown> }` | The dialog's, the form's, the title's, the body's, the field's, the input's, the error's, the two buttons' and their holder's parts, the prompt showing, whether it asks for text, and what its `run` failed with. | 32.11, 32.99, 50.6, 50.10, 50.34, 50.45, 50.83, 49.3, 49.9 |
+| `PromptsHost` | `{ readonly dialog: Record<string, unknown>; readonly form: Record<string, unknown>; get current(): ShownPrompt \| undefined; get typing(): boolean; get busy(): boolean; readonly title: Record<string, unknown>; readonly body: Record<string, unknown>; readonly field: Record<string, unknown>; readonly input: Record<string, unknown>; get failed(): string \| undefined; readonly error: Record<string, unknown>; readonly confirm: Record<string, unknown>; readonly cancel: Record<string, unknown>; readonly actions: Record<string, unknown> }` | The dialog's, the form's, the title's, the body's, the field's, the input's, the error's, the two buttons' and their holder's parts, the prompt showing, whether it asks for text, whether its `run` is in flight, and what that `run` failed with. | 32.11, 32.99, 50.6, 50.10, 50.34, 50.45, 50.83, 49.3, 49.9 |
 | `ShownPrompt` | `Readonly<{ title: string \| undefined; body: string; confirm: string; cancel: string; danger: boolean; mustType: string \| undefined; value: string; placeholder: string \| undefined; input: Record<string, string>; modal: boolean; kind: 'confirm' \| 'alert' \| 'prompt' }>` | The prompt showing, as markup reads it. | 50.6 |
 
 ## `notices`
@@ -533,7 +533,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `combobox` | `<Item>(options: ComboboxOptions<Item>) => ComboboxParts<Item>` | WAI-ARIA's combobox with a list popup as parts an app spreads onto an input, a popup and options of its own. | 51.13, 51.14, 51.15, 51.16, 51.17, 51.18, 51.19, 51.20, 51.21, 51.22, 51.23, 51.24, 51.25, 51.26, 51.27, 51.28, 51.29, 51.30, 51.31, 51.32, 51.33, 51.55, 51.56, 51.57, 51.92, 51.93, 51.106, 51.190, 51.191, 49.7, 49.14, 49.2, 49.4, 49.5, 49.6 |
-| `ComboboxOptions` | `<Item, Multiple extends boolean = false>{ id?: string; options?: readonly Item[] \| (() => readonly Item[]); search?(query: string): readonly Item[] \| PromiseLike<readonly Item[]> \| Reactive<readonly Item[], unknown, unknown, unknown>; create?(text: string): Item; debounce?: number; key?(item: Item): string \| number; label?(item: Item): string; multiple?: Multiple; value?: Bindable<Picked<Item, Multiple>> }` | What a combobox lists, what it makes of text nothing listed carries, how an item is told apart and written, and the pick it holds. | 51.15, 51.16, 51.18, 51.24, 51.55, 51.190, 49.8, 49.10, 49.11, 49.16, 49.19, 49.21 |
+| `ComboboxOptions` | `<Item, Multiple extends boolean = false>{ side?: Side \| (() => Side); align?: 'start' \| 'center' \| 'end' \| (() => 'start' \| 'center' \| 'end'); offset?: number \| (() => number); margin?: number \| (() => number); arrowInset?: number \| (() => number); id?: string; options?: readonly Item[] \| (() => readonly Item[]); search?(query: string): readonly Item[] \| PromiseLike<readonly Item[]> \| Reactive<readonly Item[], unknown, unknown, unknown>; create?(text: string): Item; debounce?: number; key?(item: Item): string \| number; label?(item: Item): string; multiple?: Multiple; value?: Bindable<Picked<Item, Multiple>> }` | What a combobox lists, what it makes of text nothing listed carries, how an item is told apart and written, the pick it holds, and where its popup opens. | 51.15, 51.16, 51.18, 51.24, 51.55, 51.57, 51.190, 49.8, 49.10, 49.11, 49.16, 49.19, 49.21 |
 | `ComboboxParts` | `<Item, Multiple extends boolean = false>{ readonly id: string; readonly root: Record<string, unknown>; readonly input: Record<string, unknown>; readonly open: Reactive<boolean>; readonly popup: Record<string, unknown>; readonly listbox: Record<string, unknown>; get items(): readonly Item[]; get creating(): Item \| undefined; option(item: Item): Record<string, unknown>; runs(item: Item): readonly LabelRun[]; get nothingFound(): boolean; readonly empty: Record<string, unknown>; readonly value: Reactive<Picked<Item, Multiple>>; readonly chips: Record<string, unknown>; chip(item: Item): ComboboxChip }` | The parts `combobox` hands back: its id, the field's wrapper, the input, whether it is open, the popup, the list, the item made of what was typed, an option, an item's label in runs, the empty status, the pick, the element holding the chips and a picked item's chip. | 51.26, 51.30, 51.31, 51.56, 51.57, 51.106, 51.191, 32.99, 49.3, 49.8, 49.9, 49.17 |
 | `ComboboxChip` | `{ readonly chip: Record<string, unknown>; readonly remove: Record<string, unknown> }` | A picked item's chip, and the button taking it out. | 51.56, 49.3 |
 | `Picked` | `Picked<Item, Multiple extends boolean> = Multiple extends true ? readonly Item[] : Item \| undefined` | What a pick holds: every one picked where it picks many, else the one picked or none. | 51.55, 51.98 |
@@ -547,7 +547,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `select` | `<Item>(options: SelectOptions<Item>) => SelectParts<Item>` | WAI-ARIA's select-only combobox as parts an app spreads onto a trigger, a popup and options of its own: a list picked from by the keys and the pointer, never typed in. | 51.193, 51.194, 51.195, 51.196, 51.197, 51.198, 51.199, 51.200, 51.202, 51.203, 51.204, 50.19, 50.26, 50.27, 49.7, 49.14, 49.2, 49.4, 49.5, 49.6 |
-| `SelectOptions` | `<Item, Multiple extends boolean = false>{ id?: string; options: readonly Item[] \| (() => readonly Item[]); key?(item: Item): string \| number; label?(item: Item): string; multiple?: Multiple; value?: Bindable<Picked<Item, Multiple>>; name?: string \| (() => string \| undefined) }` | What a select lists, how an item is told apart and written, whether it picks many, the pick it holds, and the name it submits under. | 51.196, 51.201, 51.204, 49.8, 49.10, 49.11, 49.16, 49.19, 49.21 |
+| `SelectOptions` | `<Item, Multiple extends boolean = false>{ side?: Side \| (() => Side); align?: 'start' \| 'center' \| 'end' \| (() => 'start' \| 'center' \| 'end'); offset?: number \| (() => number); margin?: number \| (() => number); arrowInset?: number \| (() => number); id?: string; options: readonly Item[] \| (() => readonly Item[]); key?(item: Item): string \| number; label?(item: Item): string; multiple?: Multiple; value?: Bindable<Picked<Item, Multiple>>; name?: string \| (() => string \| undefined) }` | What a select lists, how an item is told apart and written, whether it picks many, the pick it holds, the name it submits under, and where its popup opens. | 51.196, 51.201, 51.202, 51.204, 49.8, 49.10, 49.11, 49.16, 49.19, 49.21 |
 | `SelectParts` | `<Item, Multiple extends boolean = false>{ readonly id: string; readonly root: Record<string, unknown>; readonly trigger: Record<string, unknown>; readonly open: Reactive<boolean>; readonly popup: Record<string, unknown>; readonly listbox: Record<string, unknown>; get items(): readonly Item[]; option(item: Item): Record<string, unknown>; readonly input: Multiple extends true ? (item: Item) => Record<string, unknown> : Record<string, unknown>; readonly value: Reactive<Picked<Item, Multiple>> }` | The parts `select` hands back: its id, the field's wrapper, the trigger, whether it is open, the popup, the list, the items, an option, the hidden field or a picked item's, and the pick. | 51.200, 51.201, 51.202, 32.99, 49.3, 49.8, 49.9, 49.17, 49.18 |
 
 ## `tabs`
@@ -791,7 +791,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `meter` | `(options: MeterOptions) => Meter` | WAI-ARIA's meter, or its progress bar, as parts an app spreads onto a track and a fill of its own. | 52.106, 52.107, 52.108, 52.109, 49.2, 49.4, 49.5, 49.6, 52.117 |
-| `MeterOptions` | `{ value: number \| undefined \| (() => number \| undefined); min?: number \| (() => number); max?: number \| (() => number); low?: number \| (() => number); high?: number \| (() => number); role?: 'meter' \| 'progressbar' \| (() => 'meter' \| 'progressbar'); label?: string \| (() => string) }` | The value, the range it falls in, the bands marking it low or high, whether it is progress, and its accessible name. | 52.106, 52.107, 52.109, 49.10, 49.11 |
+| `MeterOptions` | `{ value: number \| undefined \| (() => number \| undefined); min?: number \| (() => number); max?: number \| (() => number); low?: number \| (() => number); high?: number \| (() => number); role?: 'meter' \| 'progressbar' \| (() => 'meter' \| 'progressbar'); label?: string \| (() => string) }` | The value, the range it falls in, `0` to `1` where none is given, the bands marking it low or high, whether it is progress, and its accessible name. | 52.106, 52.107, 52.108, 52.109, 49.10, 49.11 |
 | `Meter` | `{ readonly meter: Record<string, unknown>; readonly fill: Record<string, unknown>; get fraction(): number \| undefined }` | The track's part, the fill's, and how far along the range the value is. | 32.11, 52.106, 52.108, 49.3, 49.9, 52.117 |
 
 ## `dropzone`
@@ -928,11 +928,11 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `format.number` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | A number with its thousands grouped. | 52.1, 52.2, 52.6, 52.112, 52.114 |
 | `format.plural` | `(value: unknown, one: string, many?: string, options?: { locale?: string }) => string` | A count and the word for what it counts. | 52.1, 52.2, 52.6 |
 | `format.list` | `(value: unknown, options?: Intl.ListFormatOptions & { locale?: string }) => string` | A list of items as a sentence says it. | 52.1, 52.2, 52.6, 52.112 |
-| `format.date` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone'> & { style?: 'day' \| 'monthDay' \| 'month' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => string` | A date, a time or both, from a `Date`, epoch milliseconds or an ISO string. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115 |
-| `format.dateParts` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone'> & { style?: 'day' \| 'monthDay' \| 'month' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => Intl.DateTimeFormatPart[]` | What `format.date` writes, as the pieces `Intl` names each part of it. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115 |
+| `format.date` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => string` | A date, a time or both, from a `Date`, epoch milliseconds or an ISO string. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
+| `format.dateParts` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => Intl.DateTimeFormatPart[]` | What `format.date` writes, as the pieces `Intl` names each part of it. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
 | `format.timeZone` | `Reactive<string \| undefined>` | The zone the app pins every date to where its caller names none, or `undefined` for the visitor's own. | 52.3, 52.44, 52.45 |
 | `format.duration` | `(value: unknown, options?: { locale?: string }) => string` | A length of time in milliseconds, in its two largest units. | 52.1, 52.2, 52.4, 52.6 |
-| `format.relative` | `(value: unknown, options?: { now?: number; locale?: string; style?: 'long' \| 'short' \| 'narrow'; numeric?: 'auto' \| 'always' }) => string` | How long before or after now a time is. | 52.1, 52.2, 52.5, 52.6, 52.32, 52.113 |
+| `format.relative` | `(value: unknown, options?: { now?: number; locale?: string; style?: 'long' \| 'short' \| 'narrow'; numeric?: 'auto' \| 'always' }) => string` | How long before or after now a time is. | 52.1, 52.2, 52.5, 52.6, 52.32, 52.113, 52.127 |
 | `format.bytes` | `(value: unknown, options?: { minimumFractionDigits?: number; maximumFractionDigits?: number; locale?: string }) => string` | A size in bytes, in the largest unit it fills. | 52.1, 52.2, 52.6, 52.7, 52.112 |
 
 ## `highlight`
@@ -970,8 +970,9 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `markdown` | `(text: string, options?: { schemes?: readonly string[]; headingLevel?: number; href?: (address: string) => string \| LinkTarget \| undefined; blocks?: Readonly<Record<string, (source: string, info: string) => string>>; inline?: boolean; streaming?: boolean }) => string` | Markdown as HTML safe to hand `raw`. | 52.8, 52.9, 52.10, 52.11, 52.12, 52.13, 52.14, 52.15, 52.16, 52.40, 52.41, 52.42, 52.46, 52.47, 52.48, 52.49, 52.50 |
-| `markdown.incremental` | `(options: { source: string \| (() => string); schemes?: readonly string[] \| (() => readonly string[] \| undefined); headingLevel?: number \| (() => number \| undefined); href?: (address: string) => string \| LinkTarget \| undefined; blocks?: readonly string[] \| (() => readonly string[] \| undefined); streaming?: boolean \| (() => boolean \| undefined) }) => { readonly sections: readonly MarkdownSection[] }` | Markdown as sections an app renders itself, each kept while text only grows past it. | 52.17, 52.18, 52.40, 52.41, 52.43, 52.50, 49.10, 49.11 |
+| `markdown` | `(text: string, options?: { schemes?: readonly string[]; headingLevel?: number; href?: (address: string) => string \| LinkTarget \| undefined; blocks?: Readonly<Record<string, (source: string, info: string) => string>>; inline?: boolean; streaming?: boolean }) => string` | Markdown as HTML safe to hand `raw`. | 52.8, 52.9, 52.10, 52.11, 52.12, 52.13, 52.14, 52.15, 52.16, 52.40, 52.41, 52.42, 52.46, 52.47, 52.48, 52.49, 52.50, 52.125 |
+| `markdown.incremental` | `(options: { source: string \| (() => string); schemes?: readonly string[] \| (() => readonly string[] \| undefined); headingLevel?: number \| (() => number \| undefined); href?: (address: string) => string \| LinkTarget \| undefined; blocks?: readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| (() => readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| undefined); streaming?: boolean \| (() => boolean \| undefined) }) => { readonly sections: readonly MarkdownSection[] }` | Markdown as sections an app renders itself, each kept while text only grows past it. | 52.17, 52.18, 52.40, 52.41, 52.42, 52.43, 52.50, 49.10, 49.11 |
+| `markdown.split` | `(text: string) => string[]` | The source of each section markdown cuts `text` into. | 52.43, 52.124 |
 | `MarkdownSection` | `{ readonly html: string; readonly block: { name: string; source: string; info: string } \| undefined }` | One section of a document: its markup, or the fenced block an app renders in its place. | 52.17, 52.43 |
 | `LinkTarget` | `{ href: string; target?: string; rel?: string }` | Where a link `markdown` writes goes: its address, and the `target` and `rel` it opens with. | 52.40 |
 
@@ -1008,7 +1009,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `JsonValue` | `null \| boolean \| number \| string \| JsonValue[] \| { [k: string]: JsonValue }` | What an `Args` may hold. | — |
-| `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.14 |
+| `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.31, 19.14 |
 | `jsonSchema` | `<T>(document: JsonSchema) => StandardSchemaV1<T>` | A JSON Schema document as a `Schema`, carrying its validator. | 19.13, 19.14, 19.23, 20.11, 19.28 |
 
 # Handlers
@@ -1017,25 +1018,30 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `Rpc` | `<Value, Args, Failures = never, Produced = Value>(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value }) => CallAnswer<Value, Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, Produced>` | A handler reached over http, or in process on a server. | 1.1, 11.23, 11.54, 16.3, 16.107, 16.108, 16.4, 16.8, 16.11, 16.25, 16.26, 16.27, 16.28, 16.29, 16.33, 16.43, 16.48, 16.49, 16.62, 41.5, 41.7, 41.12, 41.21, 41.22, 41.25, 41.26, 41.27, 41.33, 16.79, 16.80, 16.85, 16.106, 16.120 |
+| `Rpc` | `<Value, Args, Failures = never, Produced = Value, Sent extends Method = Method, Answered extends Method = Sent>(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value }) => CallAnswer<Value, Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, Produced>` | A handler reached over http, or in process on a server. | 1.1, 11.23, 11.54, 16.3, 16.107, 16.108, 16.4, 16.8, 16.11, 16.25, 16.26, 16.27, 16.28, 16.29, 16.33, 16.43, 16.48, 16.49, 16.62, 41.5, 41.7, 41.12, 41.21, 41.22, 41.25, 41.26, 41.27, 41.33, 16.79, 16.80, 16.85, 16.106, 16.120 |
 | `CallAnswer` | `<Value, Failures, Produced>Promise<Value> \| AsyncIterable<Produced>`, the stream where the handler's body is an async generator | What one call of an `Rpc` answers: the promise of the handler's value, rejected with its refusal, or the stream of its chunks. | 16.3, 16.107 |
 | `offline` | `(args: Args) => Value` | What a call settles to where a browser could not get its answer. | 16.81, 16.82, 16.83, 16.84 |
 | `Value` | `unknown` | What the addressed `Reactive` holds. | 16.3, 16.30 |
 | `Produced` | `unknown` | What the handler yields per production, per the unit rule. | 1.2, 16.3 |
 | `Args` | `Record<string, JsonValue> \| undefined` | The arguments, in the body on a mutation and in the URL on a `GET` or `DELETE`. | 11.24, 16.18, 19.15, 19.27, 30.28 |
 | `Middleware` | `Middleware<Answer = never, Extra extends object = object, Refused extends Failed<string, unknown> = Failed<string, unknown>> = <Given extends { request: Request } & Extra, Result extends {} \| null \| undefined>(next: (ctx?: Given) => Promise<Result>, ctx: Given) => Result \| Answer \| Refused \| Promise<Result \| Answer \| Refused>` | One rung, written once for every lane whose context carries `Extra`. | 16.8, 16.14, 16.15, 16.16, 16.21, 16.86, 16.121, 37.14, 37.15 |
-| `rpc` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers>) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>>` | Declares a handler any surface may call, from a body or a `memo`, answering the verbs its value answers by or the ones `methods` names: a value kept per args, a stream where it hands back an async iterable, its options (`ttl`, `global`, `store` and the rest, a `memo`'s) building the value it becomes beside its address. | 16.1, 16.2, 16.5, 16.6, 16.30, 16.31, 16.32, 16.68, 16.76, 16.34, 16.35, 16.36, 16.37, 16.39, 16.105, 16.44, 16.45, 16.46, 16.47, 16.75, 16.50, 16.51, 16.52, 16.64, 12.17, 18.1, 18.3, 18.6, 18.8, 18.10, 18.12, 18.21, 18.24, 18.27, 16.92, 16.93, 16.94, 16.95, 16.96, 16.97, 16.98, 16.99, 16.100, 16.7, 11.2, 16.87, 16.109, 18.40, 18.41, 18.42, 18.43, 18.44, 18.45, 18.46, 18.47, 18.48, 18.49, 16.110, 16.38, 16.53, 19.29, 16.111, 16.112, 16.113, 16.114, 16.119 |
-| `rpc` | `<Built extends ((args: never) => unknown) & { invalidate: unknown }, Answers extends readonly unknown[] = unknown[]>(handler: Built, options?: RpcOptions<BuiltArgs<Built>, Answers>) => BuiltRpc<Built, Answers>` | The built form, for a `memo`, a `table`, a `job`, a `pipe` or a `ledger` given an address: its read by `GET`, each other member by its own verb — a memo's only where `methods` names it; a `Reactive` is refused (16.109). | 11.2, 16.1, 16.3, 16.6, 16.111, 16.117 |
-| `rpc` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>, Answers extends readonly unknown[] = unknown[]>(handler: Held<Accepted>, options?: Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & { store?: KeptIn<undefined, Kept<Shaped>> } & RpcOptions<undefined, Answers>) => Rpc<Kept<Shaped>, undefined, Refusals<Shaped, Gate, Accepted> \| RungRefusals<Answers>>` | The value form, for what the handler owns outright, whose options build the value it becomes: read by `GET`, and set and patched where `methods` names `PUT` and `PATCH`. | 16.1, 16.6, 16.7, 16.111, 16.115, 16.116 |
+| `rpc` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, Methods[number]>` | Declares a handler any surface may call, from a body or a `memo`, answering the verbs its value answers by or the ones `methods` names: a value kept per args, a stream where it hands back an async iterable, its options (`ttl`, `global`, `store` and the rest, a `memo`'s) building the value it becomes beside its address. | 16.1, 16.2, 16.5, 16.6, 16.30, 16.31, 16.32, 16.68, 16.76, 16.34, 16.35, 16.36, 16.37, 16.39, 16.105, 16.44, 16.45, 16.46, 16.47, 16.75, 16.50, 16.51, 16.52, 16.64, 12.17, 18.1, 18.3, 18.6, 18.8, 18.10, 18.12, 18.21, 18.24, 18.27, 16.92, 16.93, 16.94, 16.95, 16.96, 16.97, 16.98, 16.99, 16.100, 16.7, 11.2, 16.87, 16.109, 18.40, 18.41, 18.42, 18.43, 18.44, 18.45, 18.46, 18.47, 18.48, 18.49, 16.110, 16.38, 16.53, 19.29, 16.111, 16.112, 16.113, 16.114, 16.119, 16.122 |
+| `rpc` | `<Built extends ((args: never) => unknown) & { invalidate: unknown }, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[]>(handler: Built, options?: RpcOptions<BuiltArgs<Built>, Answers> & { methods?: Methods }) => BuiltRpc<Built, Answers, Methods>` | The built form, for a `memo`, a `table`, a `job`, a `pipe` or a `ledger` given an address: its read by `GET`, each other member by its own verb — a memo's only where `methods` names it; a `Reactive` is refused (16.109). | 11.2, 16.1, 16.3, 16.6, 16.111, 16.117, 16.123, 16.125 |
+| `rpc` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(handler: Held<Accepted>, options?: Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & { store?: KeptIn<undefined, Kept<Shaped>> } & RpcOptions<undefined, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, undefined, Refusals<Shaped, Gate, Accepted> \| RungRefusals<Answers>, Kept<Shaped>, 'GET', Methods[number]>` | The value form, for what the handler owns outright, whose options build the value it becomes: read by `GET`, and set and patched where `methods` names `PUT` and `PATCH`. | 16.1, 16.6, 16.7, 16.111, 16.115, 16.116 |
+| `rpc.GET` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & Omit<RpcOptions<Args, Answers>, 'refreshes'> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'GET'>` | `rpc` answering its value's read alone, its built and value forms beside this one. | 16.111, 16.122 |
+| `rpc.POST` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'POST'>` | `rpc` over a function answering `POST`. | 16.122 |
+| `rpc.PUT` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'PUT'>` | `rpc` over a function answering `PUT`. | 16.122 |
+| `rpc.PATCH` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'PATCH'>` | `rpc` over a function answering `PATCH`. | 16.122 |
+| `rpc.DELETE` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'DELETE'>` | `rpc` over a function answering `DELETE`. | 16.122 |
 | `rpc.invalidate` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void` | `invalidate` narrowed to the handler's matching entries. | 7.2, 7.3, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
-| `rpc.refresh` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void` | `refresh` narrowed to the handler's matching entries. | 7.4, 7.5, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
+| `rpc.refresh` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void`, `Sends<'POST', …>` over a `memo` where `methods` names its verb | `refresh` narrowed to the handler's matching entries. | 7.4, 7.5, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
 | `rpc.isError` | `<Name extends string>(error: unknown, name: Name) => error is Extract<Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, { name: Name }>` | Whether a caught failure is the one named. | 16.8 |
-| `rpc.set` | `(args: Args, value: Value) => void` | The owner's write of the handler's value for those args, past every rung — over a value or a `memo`, only where `methods` names `PUT`. | 11.76, 11.80, 16.111 |
-| `rpc.patch` | `(args: Args, mutate: (value: Value) => void) => void` | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
+| `rpc.set` | `(args: Args, value: Value) => void`, `Sends<'PUT', …>` where `methods` names its verb | The owner's write of the handler's value for those args, past every rung — over a value or a `memo`, only where `methods` names `PUT`. | 11.76, 11.80, 16.111 |
+| `rpc.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
 | `rpc.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
 | `rpc.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
-| `rpc.method` | `string` | The verb a call is sent with. | 16.2, 16.111 |
-| `rpc.methods` | `readonly string[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
+| `rpc.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.239 |
+| `rpc.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
 | `rpc.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
 | `rpc.address` | `string \| undefined` | Where the handler answers. | 16.88 |
 | `rpc.tool` | `string \| undefined` | The name MCP and OpenAPI list the handler by. | 20.13, 20.24 |
@@ -1054,7 +1060,9 @@ type Sourced<Args> = { ttl?: number; staleIfError?: number; throttle?: number; d
 type KeptIn<Args, Value> = Store<Value> | Store<unknown> | ((args: Args) => Store<Value> | Store<unknown>)
 type Refusals<Shaped, Gate, Stored, ArgsGate = Schema<never>, Args = never> = Refused<Shaped> | Gated<Gate, Stored> | Gated<ArgsGate, Args>
 type BuiltArgs<Built> = Built extends Memo<unknown, infer Args, unknown, unknown> ? Args : undefined
-type BuiltRpc<Built, Answers extends readonly unknown[]> = Built extends Memo<infer Value, infer Args, infer Failures, infer Produced> ? Rpc<Value, Args, Failures | RungRefusals<Answers>, Produced> : never
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+type Sends<Verb extends Method, Write> = Write & { readonly method: Verb }
+type BuiltRpc<Built, Answers extends readonly unknown[], Methods extends readonly Method[]> = Built extends Memo<infer Value, infer Args, infer Failures, infer Produced> ? Rpc<Value, Args, Failures | RungRefusals<Answers>, Produced, 'GET', Methods[number]> : never
 type RungRefusals<Answers extends readonly unknown[]> = Answers[number] extends infer Answer ? Answer extends Failed<infer Name, unknown> ? string extends Name ? never : Answer : never : never
 type Reached = { readonly [REACHED]: true }
 ```
@@ -1063,7 +1071,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `methods` | `readonly ('GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE')[]` | The verbs it answers, in place of the ones its value answers by. | 16.111, 16.112, 16.117 |
+| `methods` | `readonly ('GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE')[]` | The verbs it answers, in place of the ones its value answers by. | 16.111, 16.112, 16.117, 16.122 |
 | `columns` | `readonly string[]` | For a table, the columns its rows are read with, and the only ones a write or a match may name. | 16.118 |
 | `address` | `string` | Where it answers, in place of its file's route. | 16.113 |
 | `description` | `string` | The human description carried onto every generated surface. | 16.28 |
@@ -1081,7 +1089,7 @@ type Reached = { readonly [REACHED]: true }
 | `users/getUser.server.ts` | `export const getUser = rpc(…)` | `/users/getUser` | 16.2, 16.73, 19.1, 19.20, 23.14 |
 | `users/getUser.server.ts` | `export const avatar = rpc(…)` | `/users/getUser/avatar` | 16.2, 16.73 |
 | `health.server.ts` | `export const health = rpc(…)` | `/health` | 16.2, 23.14 |
-| `media/[id]/save.server.ts` | `export const save = rpc(…, { methods: ['POST'] })` | `/media/[id]/save`, `id` reaching its `Args` | 16.2, 16.65, 16.66, 16.67, 16.69, 16.111 |
+| `media/[id]/save.server.ts` | `export const save = rpc.POST(…)` | `/media/[id]/save`, `id` reaching its `Args` | 16.2, 16.65, 16.66, 16.67, 16.69, 16.111, 16.122 |
 | `media/[id]/lib/Comments.abide` | `export const addComment = …` in its `<script server>` | `/__abide/handlers/media/id/lib/Comments/addComment` | 16.70, 16.71, 16.72, 34.17 |
 | any `rpc` | `{ address: '/api/v1/deals/[id]' }` | that address | 16.113 |
 | a `GET` | its args past 2048 characters of URL | the same address, sent as `QUERY` | 16.114 |
@@ -1155,7 +1163,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `trustedIdentity` | `(options: { header: string; proxies: readonly string[]; claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
+| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
 
 ## `readOnly`
 
@@ -1211,6 +1219,7 @@ type Reached = { readonly [REACHED]: true }
 | `principal.resolved` | `Reactive<Principal>` | What `onPrincipal` returned, merged over the baseline. | 26.1, 26.4, 26.25, 26.26 |
 | `principal.caller` | `Reactive<string>` | Which browser, as against who they are. | 22.10, 26.5, 26.6, 26.7, 26.19, 26.22 |
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
+| `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
@@ -1270,7 +1279,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 41.32 |
+| `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 38.238, 41.32 |
 
 ## `outbox`
 
@@ -1456,10 +1465,10 @@ type Reached = { readonly [REACHED]: true }
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `pipe` | `<const Steps extends readonly [Step, ...Step[]]>(steps: Steps, options?: PipeOptions<FirstIn<Steps>>) => Pipe<FirstIn<Steps>, LastOut<Steps>, AnyFans<Steps>>` | Steps an item runs through in order, at most `concurrency` items at once, as a function to call and a stream pair to pipe through. | 57.1, 57.2, 57.3, 57.4, 57.6, 57.7, 57.8, 57.9, 57.10, 57.11, 57.12, 57.13, 57.14 |
-| `Pipe` | `Pipe<In, Out, Fanned extends boolean = false> = ((input: In, signal?: AbortSignal) => Promise<(Fanned extends true ? Out[] : Out) \| Failed<string, unknown>>) & { readonly readable: ReadableStream<Out \| Failed<string, unknown>>; readonly writable: WritableStream<In>; readonly status: Memo<PipeStatus>; stop(): Promise<void> }` | What `pipe` hands back: an async function answering its item or its refusal, and the stream pair. | 57.5, 57.13, 57.15, 57.16, 57.19, 57.20 |
+| `Pipe` | `Pipe<In, Out, Fanned extends boolean = false> = ((input: In, signal?: AbortSignal) => Promise<(Fanned extends true ? Out[] : Out) \| Failed<string, unknown>>) & { readonly readable: ReadableStream<Out \| Failed<string, unknown>>; readonly writable: WritableStream<In>; readonly status: Memo<PipeStatus>; stop(): Promise<void> }` | What `pipe` hands back: an async function answering its item or its refusal, and the stream pair. | 57.5, 57.13, 57.15, 57.16, 57.19, 57.20, 57.23, 57.24 |
 | `Pipe.status` | `Memo<PipeStatus>` | Where the pipe's items stand, one value for every caller. | 57.21 |
 | `Pipe.stop` | `() => Promise<void>` | The end of the pipe, and of every attempt in flight. | 57.18 |
-| `PipeOptions` | `<In = unknown>{ concurrency?: number; group?: (input: In) => string; ordered?: boolean; retries?: number; backoff?: number \| ((retry: number, failure: unknown) => number); timeout?: number; paused?: Reactive<boolean> \| (() => boolean) }` | How many items run at once and in what groups, the order they leave in, each step's retries, their spacing and its deadline, and what holds the pipe. | 57.6, 57.7, 57.9, 57.10, 57.12, 57.16, 57.17 |
+| `PipeOptions` | `<In = unknown>{ concurrency?: number; group?: (input: In) => string; key?: (input: In) => string; ordered?: boolean; retries?: number \| ((retry: number, failure: unknown) => boolean); backoff?: number \| ((retry: number, failure: unknown) => number); timeout?: number; paused?: Reactive<boolean> \| (() => boolean) }` | How many items run at once and in what groups, what makes two calls one item, the order they leave in, each step's retries, their spacing and its deadline, and what holds the pipe. | 57.6, 57.7, 57.9, 57.10, 57.12, 57.16, 57.17, 57.22 |
 | `PipeStatus` | `{ waiting: number; running: number; done: number; failed: number; paused: boolean }` | How many items wait, run, are done and failed, and whether the pipe is paused. | 57.21 |
 
 The aliases `pipe` reads its steps through — what one place in the steps holds, what a step hands on,
@@ -1480,10 +1489,10 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `ledger` | `<Entry>(options?: LedgerOptions<Entry>) => Ledger<Entry>` | Entries appended and never coalesced, read in order from a position or a named cursor. | 58.1, 58.8, 58.9, 58.10, 58.11, 58.12 |
-| `Ledger` | `<Entry>((from?: number \| { cursor: string }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16 |
+| `Ledger` | `<Entry>((from?: number \| { from?: number; live?: boolean } \| { cursor: string; live?: boolean }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order, live or as they stand; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16, 58.19 |
 | `LedgerOptions` | `<Entry>{ store?: LogStore; retain?: number; ttl?: number; schema?: Schema<Entry> }` | Where the entries are kept, how many are and for how long, and what an entry must be. | 58.3, 58.9, 58.10, 58.14 |
 | `Logged` | `<Entry>{ seq: number; at: number; entry: Entry }` | One entry as a ledger keeps it: its number, when it was appended, and what it holds. | 58.2 |
-| `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17 |
+| `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; hold?: () => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17, 58.18 |
 
 ## `job`
 
@@ -1533,6 +1542,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | --- | --- | --- | --- |
 | `assistantMessage` | `(role: 'user' \| 'assistant', parts: readonly (string \| Blob \| URL \| AssistantContent)[]) => Promise<AssistantMessage & { content: AssistantContent[] }>` | A message as the Messages API holds it: what was written and attached, in the order given. | 44.37, 44.52, 44.53, 44.54, 44.55 |
 | `assistantMessage` | `(role: 'assistant', events: readonly AssistantEvent[]) => AssistantMessage[]` | The answer form, the messages an answer's events amount to. | 44.105, 44.106 |
+
+## `ATTACHABLE`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `ATTACHABLE` | `string` | Every file `assistantMessage` makes a block of, as an `<input accept>` writes it. | 44.55, 53.39 |
 
 ## `provider`
 
@@ -1675,7 +1690,7 @@ rows a runner prints, and an adapter for an abide app.
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `measure` | `(body: () => void) => Work` | The work `body` did to the DOM, and what every published source counted while it ran. | 43.1, 43.3, 43.4, 43.6, 43.15, 43.19 |
+| `measure` | `{ (body: () => PromiseLike<unknown>): Promise<Work>; (body: () => void): Work }` | The work `body` did to the DOM, and what every published source counted while it ran, until it settles. | 43.1, 43.3, 43.4, 43.6, 43.15, 43.19, 43.50, 43.51 |
 | `Work` | `{ elementsMoved: number; markersMoved: number; textMoved: number; nodesCreated: number; attributesSet: number; classWrites: number; styleWrites: number; dataWrites: number; redundantDataWrites: number; listenersBound: number; published: PublishedWork }` | What an op did, one count per row. | 43.2, 43.6, 43.19 |
 
 ## `publishedBy` — `@abide/harness/measure`
@@ -1871,14 +1886,14 @@ rows a runner prints, and an adapter for an abide app.
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `measure` | `(body: () => void) => AbideWork` | The work an op did to the DOM, with abide's own counters beside it. | 43.1, 43.19, 43.20, 43.23 |
+| `measure` | `{ (body: () => PromiseLike<unknown>): Promise<AbideWork>; (body: () => void): AbideWork }` | The work an op did to the DOM, with abide's own counters beside it. | 43.1, 43.19, 43.20, 43.23, 43.50, 43.51 |
 | `AbideWork` | `Work & { wakes: number \| null; bindingRuns: number \| null; descents: number \| null }` | What `measure` hands back. | 43.23 |
 
 ## `@abide/harness/abide/preload`
 
 | Name | Meaning | Rules |
 | --- | --- | --- |
-| `preload = ["@abide/harness/abide/preload"]` | The `[test]` preload that registers a DOM a test mounts into and measures, then abide's own. | 38.109, 38.119, 38.133, 38.236 |
+| `preload = ["@abide/harness/abide/preload"]` | The `[test]` preload that registers a DOM a test mounts into and measures, then abide's own. | 38.109, 38.119, 38.133, 38.236, 38.238 |
 
 # CLI
 
@@ -1888,7 +1903,7 @@ rows a runner prints, and an adapter for an abide app.
 | --- | --- | --- |
 | `abide scaffold <name>` | Writes a starter project. | 38.1, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.218 |
 | `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.211 |
-| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.209, 38.210, 38.212, 38.218 |
+| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.209, 38.210, 38.212, 38.218, 38.239 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135 |
 | `abide dev [--port <n>] [--hostname <host>]` | Watches the project and keeps the app up. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 54.11 |
@@ -1902,7 +1917,7 @@ rows a runner prints, and an adapter for an abide app.
 | `abide compile [--target] [--out] [--platforms]` | One standalone executable. | 37.8, 37.10, 37.11, 37.12, 38.10, 38.25, 38.26, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.93, 38.97, 38.123, 38.136, 38.181 |
 | `abide native [--out] [--required] [--notes <file>]` | A native app for the host platform, with a window on the app, and the update that installs it. | 38.10, 38.25, 38.26, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.101, 38.102, 38.123, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 44.77, 44.80 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130 |
-| `abide upgrade [--check] [--from <version>]` | The migrations that move an app's own files past what each release since `--from` changed. | 38.25, 38.26, 38.198, 38.199, 38.200, 38.201, 38.202, 38.203, 38.215, 38.217, 38.219, 38.220, 38.221, 38.222, 38.223, 38.224, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234 |
+| `abide upgrade [--check] [--from <version>]` | The migrations that move an app's own files past what each release since `--from` changed. | 38.25, 38.26, 38.198, 38.199, 38.200, 38.201, 38.202, 38.203, 38.215, 38.217, 38.219, 38.220, 38.221, 38.222, 38.223, 38.224, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.237 |
 | `--help` · `-h` · `abide help` | Usage, generated from the command list. | 38.12, 38.113, 38.114 |
 | `--version` · `-v` | The version of abide, or of the app a compiled executable holds. | 38.115 |
 

@@ -33,10 +33,7 @@ export function slotValue(read: () => unknown): unknown {
     } catch (thrown) {
         // 2.14 — a `NotLanded` and a `Failed` are distinguishable by brand, and only the first is
         // "not yet". A producer that FAILED is 2.2's throw and belongs to whoever is rendering.
-        if (thrown instanceof NotLanded) {
-            aborted += 1
-            return undefined
-        }
+        if (abortedBy(thrown)) return undefined
         throw thrown
     }
 }

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import DealSideMenus from './DealSideMenus.abide'
 
@@ -24,7 +24,6 @@ function key(name: string) {
     )
     flushSync()
 }
-const settled = () => new Promise((resolve) => queueMicrotask(() => resolve(0)))
 
 // 50.32, 51.187 — DOWN A VERTICAL MENUBAR, ArrowDown walks the bar and ArrowRight opens the menu to
 // the right of the item focused. THE REVERT: open on ArrowDown whatever the side, and ArrowDown on

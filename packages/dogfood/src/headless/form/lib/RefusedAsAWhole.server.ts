@@ -6,8 +6,6 @@ const nameTaken = refuse.named('NameTaken', {
     message: 'A deal of that name is open.',
 })
 
-export const addDeal = rpc(
-    ({ name }: { name: string }) =>
-        name === 'Ledger audit' ? nameTaken() : { name },
-    { methods: ['POST'] },
+export const addDeal = rpc.POST(({ name }: { name: string }) =>
+    name === 'Ledger audit' ? nameTaken() : { name },
 )

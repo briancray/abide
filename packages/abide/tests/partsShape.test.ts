@@ -108,7 +108,7 @@ const COLUMN = { key: 'name', label: 'Name' } as const
 const ROW: Row = { id: 'ada', name: 'Ada' }
 const COMMAND = { label: 'Open', run: () => {} }
 // A handler, as `form` is handed one: what it posts to and how it is called.
-const ADD = rpc((args: { name: string }) => args, { methods: ['POST'] })
+const ADD = rpc.POST((args: { name: string }) => args)
 addressed(ADD, '/deals/shape')
 
 // 49.9 — the members a parts type may not have: a function taking nothing that answers a value, or
@@ -840,4 +840,21 @@ test('nothing the package ships is a stylesheet — 49.4', async () => {
     }
     expect(files).toContain('src')
     expect(stylesheets).toEqual([])
+})
+
+// 51.55 — A COMBOBOX PICKING MANY SAYS WHAT IS PICKED: its listbox is `aria-multiselectable`, so each
+// option's `aria-selected` is whether its item is held, not whether the arrows are on it. THE REVERT:
+// drop the `aria-selected` override from `combobox`'s option — the held option reads `'false'`.
+test("a combobox picking many writes each option's aria-selected from what it holds — 51.55", () => {
+    const parts = combobox({
+        options: ['Lead', 'Won', 'Lost'],
+        multiple: true,
+        value: reactive(['Won', 'Lost']),
+    })
+    const selected = (item: string) => parts.option(item)['aria-selected']
+    expect([selected('Lead'), selected('Won'), selected('Lost')]).toEqual([
+        'false',
+        'true',
+        'true',
+    ])
 })

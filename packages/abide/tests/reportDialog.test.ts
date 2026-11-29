@@ -47,7 +47,7 @@ beforeAll(() => {
                       type: 'about:blank',
                       title: 'HttpError',
                       status: sendStatus,
-                      detail: 'the report was not delivered',
+                      detail: 'the tracker is down; try again shortly',
                   },
                   {
                       status: sendStatus,
@@ -120,7 +120,7 @@ test('a refused send leaves the dialog open on its draft, saying why, and Cancel
     await settle()
     expect(dialog.isConnected).toBe(true)
     expect(dialog.querySelector('[role="status"]')?.textContent).toBe(
-        'Not sent: the report was not delivered',
+        'Not sent: the tracker is down; try again shortly',
     )
     expect((dialog.querySelector('input') as HTMLInputElement).value).toBe(
         'Still failing',

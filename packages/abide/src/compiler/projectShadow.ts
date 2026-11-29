@@ -14,6 +14,7 @@ import {
     type PositionKind,
     PositionTable,
 } from './PositionTable.ts'
+import type { Splice } from './rewriteCode.ts'
 import {
     attributedImports,
     IMPORT_ATTRIBUTES,
@@ -33,7 +34,13 @@ import type {
     Setup,
     TemplateNode,
 } from './TemplateNode.ts'
-import { closerOf, nesting, type Token, tokenize } from './tokenize.ts'
+import {
+    closerOf,
+    endsOperand,
+    nesting,
+    type Token,
+    tokenize,
+} from './tokenize.ts'
 
 export type Span = { start: number; end: number }
 
@@ -159,7 +166,7 @@ function project(file: AbideFile): Projection {
         drops: (statement: ImportStatement, binding: ImportBinding) => boolean,
         served = false,
     ): void => {
-        const edits: { start: number; end: number; written: string }[] = []
+        const edits: Splice[] = []
         // 16.70 — a server block's export is read as its component's browser receives it.
         if (served)
             for (const edit of servedExports(body).edits) edits.push(edit)
@@ -167,14 +174,14 @@ function project(file: AbideFile): Projection {
             edits.push({
                 start: one.literalStart,
                 end: one.end,
-                written: `'${one.specifier}${SOURCE_SUFFIX}'`,
+                text: `'${one.specifier}${SOURCE_SUFFIX}'`,
             })
         // 23.19 — a mount is the build's to read, and no module of the checker's or bun's.
         for (const one of attributedImports(body, 'routes'))
             edits.push({
                 start: one.start,
                 end: one.end,
-                written: `;${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
+                text: `;${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
             })
         for (const one of importStatements(body)) {
             const kept = keptImport(one, drops)
@@ -182,7 +189,7 @@ function project(file: AbideFile): Projection {
             edits.push({
                 start: one.start,
                 end: one.end,
-                written: `${kept === '' ? ';' : kept}${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
+                text: `${kept === '' ? ';' : kept}${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
             })
         }
         edits.sort((one, two) => one.start - two.start)
@@ -194,7 +201,7 @@ function project(file: AbideFile): Projection {
                 origin === undefined ? undefined : origin + from,
             )
             place(origin === undefined ? undefined : origin + edit.start, 0)
-            text += edit.written
+            text += edit.text
             from = edit.end
         }
         copied(
@@ -934,10 +941,10 @@ const REEXPORT_REFUSAL =
  * build mounts (`privateExports`), so the two cannot disagree on a spelling.
  */
 function servedExports(body: string): {
-    edits: { start: number; end: number; written: string }[]
+    edits: Splice[]
     names: string[]
 } {
-    const edits: { start: number; end: number; written: string }[] = []
+    const edits: Splice[] = []
     const names: string[] = []
     if (!body.includes(EXPORT)) return { edits, names }
     const tokens = tokenize(body)
@@ -970,10 +977,10 @@ function servedExports(body: string): {
             edits.push({
                 start: (tokens[first] as Token).start,
                 end: (tokens[first] as Token).start,
-                written: `${PRIVATE_RPC}(`,
+                text: `${PRIVATE_RPC}(`,
             })
             const end = (tokens[last] as Token).end
-            edits.push({ start: end, end, written: ')' })
+            edits.push({ start: end, end, text: ')' })
             continue
         }
         const keyword = head.text === 'async' ? tokens[index + 2] : head
@@ -995,17 +1002,19 @@ function servedExports(body: string): {
         edits.push({
             start: head.start,
             end: head.start,
-            written: `const ${name.text} = ${PRIVATE_RPC}(`,
+            text: `const ${name.text} = ${PRIVATE_RPC}(`,
         })
         const end = (tokens[close] as Token).end
-        edits.push({ start: end, end, written: ')' })
+        edits.push({ start: end, end, text: ')' })
     }
     return { edits, names }
 }
 
 /**
- * The index of the last token of the expression starting at `first`: up to a `;` at its depth, or
- * the token before a line opening the next top-level statement.
+ * The index of the last token of the expression starting at `first`: up to a `;` at its depth, or a
+ * line break where automatic semicolon insertion ends it — the token before the break completes an
+ * operand and the one after cannot continue one, so `f\n(x)` is a call and `f\nconsole.log(f)` two
+ * statements, as JavaScript reads them.
  */
 function statementEnd(
     body: string,
@@ -1016,6 +1025,15 @@ function statementEnd(
     for (let at = first; at < tokens.length; at += 1) {
         const token = tokens[at] as Token
         const moved = nesting(token.kind)
+        if (depth === 0 && at > first) {
+            const previous = tokens[at - 1] as Token
+            if (
+                endsExpression(previous.kind) &&
+                !continuesExpression(token.kind) &&
+                body.slice(previous.end, token.start).includes('\n')
+            )
+                return at - 1
+        }
         if (moved !== 0) {
             depth += moved
             if (depth < 0) return at - 1
@@ -1023,36 +1041,61 @@ function statementEnd(
         }
         if (depth !== 0) continue
         if (token.kind === SyntaxKind.SemicolonToken) return at - 1
-        if (
-            at > first &&
-            STATEMENT_HEADS.has(token.text) &&
-            body
-                .slice((tokens[at - 1] as Token).end, token.start)
-                .includes('\n')
-        )
-            return at - 1
     }
     return tokens.length - 1
 }
 
-/** What opens a top-level statement, where a line starting with one ends the expression above it. */
-const STATEMENT_HEADS = new Set([
-    'export',
-    'import',
-    'const',
-    'let',
-    'var',
-    'function',
-    'async',
-    'type',
-    'interface',
-    'class',
-    'enum',
-    'declare',
-    'if',
-    'for',
-    'while',
-])
+/** Whether an expression can end at a token of `kind` — a closer, a postfix, or an operand. */
+function endsExpression(kind: SyntaxKind): boolean {
+    switch (kind) {
+        case SyntaxKind.CloseParenToken:
+        case SyntaxKind.CloseBracketToken:
+        case SyntaxKind.CloseBraceToken:
+        case SyntaxKind.TemplateTail:
+        case SyntaxKind.PlusPlusToken:
+        case SyntaxKind.MinusMinusToken:
+            return true
+        // Contextual keywords a type or a value still follows.
+        case SyntaxKind.AsKeyword:
+        case SyntaxKind.SatisfiesKeyword:
+        case SyntaxKind.KeyOfKeyword:
+            return false
+        default:
+            return endsOperand(kind)
+    }
+}
+
+/**
+ * Whether a token of `kind` opening a line continues the expression above it: a binary operator, a
+ * member access, a call, an index or a tagged template. `!`, `++` and `--` there are prefixes, and
+ * `as` / `satisfies` take no line break before them, so none of those does.
+ */
+function continuesExpression(kind: SyntaxKind): boolean {
+    switch (kind) {
+        case SyntaxKind.OpenParenToken:
+        case SyntaxKind.OpenBracketToken:
+        case SyntaxKind.DotToken:
+        case SyntaxKind.QuestionDotToken:
+        case SyntaxKind.CommaToken:
+        case SyntaxKind.TemplateHead:
+        case SyntaxKind.NoSubstitutionTemplateLiteral:
+        case SyntaxKind.InKeyword:
+        case SyntaxKind.InstanceOfKeyword:
+            return true
+        case SyntaxKind.ExclamationToken:
+        case SyntaxKind.PlusPlusToken:
+        case SyntaxKind.MinusMinusToken:
+        case SyntaxKind.AtToken:
+        case SyntaxKind.HashToken:
+        case SyntaxKind.BacktickToken:
+            return false
+        default:
+            return (
+                kind >= SyntaxKind.FirstBinaryOperator &&
+                kind <= SyntaxKind.LastBinaryOperator
+            )
+    }
+}
 
 /**
  * 16.70 — each name a server block EXPORTS, given an address under a name no author writes: its

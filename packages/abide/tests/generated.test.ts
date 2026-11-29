@@ -12,18 +12,17 @@ export const listInvoices = rpc(() => [{ id: 1 }], { description: 'Every invoice
 
 export const getInvoice = rpc(async ({ id }: { id: number }) => ({ id, total: id * 10 }), { args: jsonSchema({ type: 'object', properties: { id: { type: 'integer' } }, required: ['id'] }), description: 'One invoice.' })
 
-export const pay = rpc(({ amount }: { amount: number }) => ({ paid: amount }), { methods: ['POST'], description: 'Pay.' })
+export const pay = rpc.POST(({ amount }: { amount: number }) => ({ paid: amount }), { description: 'Pay.' })
 
 export const hidden = rpc(() => 'secret', { clients: { mcp: false, openapi: false } })
 
-export const guarded = rpc(() => 'never', { methods: ['POST'],
-    description: 'Refused by its rung.',
+export const guarded = rpc.POST(() => 'never', { description: 'Refused by its rung.',
     middleware: [async () => refuse(401, 'no')],
 })
 
-export const shout = rpc(({ text }: { text: string }) => {
+export const shout = rpc.POST(({ text }: { text: string }) => {
     log(text)
-}, { methods: ['POST'] })
+})
 
 export const playlist = rpc(async ({ id }: { id: string }) => new Response(\`#EXTM3U \${id}\`), {
     description: 'A playlist.',
@@ -36,8 +35,7 @@ export const traced = rpc(
     { clients: { mcp: false, openapi: false } },
 )
 
-export const tagged = rpc(({ id }: { id: string }) => Response.json({ id }), { methods: ['POST'],
-    description: 'Back on.',
+export const tagged = rpc.POST(({ id }: { id: string }) => Response.json({ id }), { description: 'Back on.',
     clients: { mcp: true },
 })
 

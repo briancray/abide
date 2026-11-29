@@ -67,7 +67,7 @@ export const optioned = rpc(() => [{ isbn: '1' }], {
     key: 'isbn',
     description: 'Books.',
 })
-export const change = rpc(() => undefined, { methods: ['POST'] })
+export const change = rpc.POST(() => undefined)
 `
 
 // THE REVERTS: hand back `undefined` from `declaredCopy`; every wrapper is written without a record,
@@ -227,7 +227,7 @@ test("the build writes a handler's parameter defaults into its wrapper, and refu
 
 export const list = rpc(async ({ page = 1, q = 'all' }: { page?: number; q?: string }) => [page, q])
 export const kept = rpc(({ size = 20 }: { size?: number }) => size, { key: 'id' })
-export const save = rpc(async ({ draft = true }: { draft?: boolean }) => draft, { methods: ['POST'] })
+export const save = rpc.POST(async ({ draft = true }: { draft?: boolean }) => draft)
 export const plain = rpc(async ({ id }: { id: string }) => id)
 `,
     })
@@ -433,8 +433,7 @@ export const shelf = rpc(
         schema: jsonSchema<{ id: string }[]>({ type: 'array', minItems: 7731 }),
     }),
 )
-export const rename = rpc(({ name }: { name: string }) => name, {
-    methods: ['POST'],
+export const rename = rpc.POST(({ name }: { name: string }) => name, {
     args: jsonSchema<{ name: string }>({ type: 'object', properties: { name: { type: 'string', minLength: 4417 } } }),
 })
 `,

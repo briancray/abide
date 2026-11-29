@@ -8,6 +8,7 @@ import { installFormReset } from './installFormReset.ts'
 import { installLeadingNewline } from './installLeadingNewline.ts'
 import { installPopover } from './installPopover.ts'
 import { installSelect } from './installSelect.ts'
+import { symbolNamed } from './symbolNamed.ts'
 
 // A child spawned with this env would paint its output in ANSI off a pipe (bun's console, and
 // abide's own log under RULEBOOK 36.9), and the suites compare that output as text. A terminal
@@ -77,9 +78,7 @@ function bridgeFiles(): void {
     const RuntimeBlob = native.Blob as typeof Blob
     const RuntimeFile = native.File as typeof File
     const RuntimeFormData = native.FormData as typeof FormData
-    const BYTES = Object.getOwnPropertySymbols(
-        Reflect.construct(DomBlob, []),
-    ).find((symbol) => symbol.description === 'buffer') as symbol
+    const BYTES = symbolNamed(Reflect.construct(DomBlob, []), 'buffer', '43.37')
     const bytesOf = (parts: readonly unknown[]): Buffer | undefined => {
         const buffers: Buffer[] = []
         for (const part of parts) {

@@ -5,7 +5,7 @@ import { feed } from './feed.server.ts'
 const KINDS = ['Call', 'Email', 'Meeting']
 
 /** The server writes the entry, so a caller only picks its kind. */
-export const logToFeed = rpc(
+export const logToFeed = rpc.POST(
     ({ account, kind }: { account: string; kind: string }) => {
         if (!KINDS.includes(kind)) return
         feed.patch({ account }, (entries) => {
@@ -17,5 +17,5 @@ export const logToFeed = rpc(
             if (entries.length > 5) entries.shift()
         })
     },
-    { methods: ['POST'], description: "Adds an entry to an account's feed." },
+    { description: "Adds an entry to an account's feed." },
 )

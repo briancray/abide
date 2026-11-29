@@ -14,16 +14,16 @@ const HANDLERS = `import { jsonSchema, memo, refuse, rpc } from '@abide/abide/se
 
 export const echo = rpc((args: { id: string }) => ({ id: args.id }))
 
-export const add = rpc(({ a, b }: { a: number; b: number }) => a + b, { methods: ['POST'] })
+export const add = rpc.POST(({ a, b }: { a: number; b: number }) => a + b)
 
-export const refused = rpc(() => refuse(409, 'taken'), { methods: ['POST'] })
+export const refused = rpc.POST(() => refuse(409, 'taken'))
 
 export const faulted = rpc((): string => {
     throw new Error('the database is on fire')
 })
 
 // A gate whose schema declares what the annotation leaves open.
-export const kindOf = rpc((args: { n: unknown }) => typeof args.n, { methods: ['POST'], args: jsonSchema({ type: 'object', properties: { n: { type: 'number' } } }) })
+export const kindOf = rpc.POST((args: { n: unknown }) => typeof args.n, { args: jsonSchema({ type: 'object', properties: { n: { type: 'number' } } }) })
 `
 
 let base = ''

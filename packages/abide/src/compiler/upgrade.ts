@@ -128,14 +128,25 @@ export async function upgrade(
         }
         return before.get(path)
     }
-    let listed: string[] | undefined
+    let listed: Set<string> | undefined
+    // The app's files as the migrations so far left them: one an earlier migration moved a file to
+    // is a later one's to rewrite, and one it moved away from is not.
     const sources = async (): Promise<string[]> => {
-        if (listed !== undefined) return listed
-        listed = []
-        for await (const path of SOURCES.scan({ cwd: directory, dot: false }))
-            if (!NOT_SOURCES.test(path)) listed.push(path)
-        listed.sort()
-        return listed
+        if (listed === undefined) {
+            listed = new Set()
+            for await (const path of SOURCES.scan({
+                cwd: directory,
+                dot: false,
+            }))
+                if (!NOT_SOURCES.test(path)) listed.add(path)
+        }
+        const current: string[] = []
+        for (const path of listed)
+            if (after.get(path) !== null) current.push(path)
+        for (const [path, text] of after)
+            if (text !== null && !listed.has(path) && SOURCES.match(path))
+                current.push(path)
+        return current.sort()
     }
     let noted: { path: string; line: string; message: string }[] = []
     const note = (path: string, line: string, message: string): void => {

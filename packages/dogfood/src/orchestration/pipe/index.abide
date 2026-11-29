@@ -43,6 +43,24 @@ import Section from '#src/lib/Section.abide'
                 "test('the stream face keeps the order written and closes once drained — 57.16, 57.19, 57.20'",
             ],
         },
+        {
+            path: 'packages/abide/tests/pipe.test.ts',
+            from: [
+                "test('a retries function decides each retry by its number and the failure — 57.9'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/pipe.test.ts',
+            from: [
+                "test('calls with one key join the item waiting or running, and a later call starts anew — 57.22, 57.23, 57.21'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/pipe.test.ts',
+            from: [
+                "test('a joined call aborting rejects alone, and the item ends once every call has left — 57.13, 57.24'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Tidy a deal's name and save the deal">
@@ -151,6 +169,62 @@ import Section from '#src/lib/Section.abide'
                 backoff: 1_000,
                 timeout: 10_000,
             })
+        `} />
+    </Section>
+
+    <Section level={3} title="Ask a busy service again, and a broken one never">
+        <p><code>retries</code> can be a function instead of a count. It is handed the retry's
+            number, from 1, and what the attempt before it failed with, and answers whether to
+            ask again. Here a busy registry is asked up to three more times, and anything the
+            step throws is not asked again.</p>
+        <Code language="ts" caption="server" code={`
+            import { fetchAndHandle, pipe } from '@abide/abide/server'
+            import { registryOrigin } from './registryOrigin.server.ts'
+
+            const lookup = (id: string, signal: AbortSignal) =>
+                fetchAndHandle(\`\${registryOrigin()}/companies/\${id}\`, { signal })
+
+            export const askRegistry = pipe([lookup], {
+                retries: (retry, failure) =>
+                    fetchAndHandle.isError(failure, 'FetchFailed') && retry <= 3,
+            })
+        `} />
+    </Section>
+
+    <Section level={3} title="Ask the registry once, however many ask">
+        <p>Where <code>key</code> is given, a call whose key matches an item still waiting or
+            running joins that item: the step runs once, every caller gets its answer, and
+            <code>status</code> counts one item. Once the item ends, the next call starts a new
+            one. A caller whose signal aborts stops waiting on its own, and the item ends only
+            once every caller has left.</p>
+        <Code language="ts" caption="server" code={`
+            import { fetchAndHandle, pipe } from '@abide/abide/server'
+            import { registryOrigin } from './registryOrigin.server.ts'
+
+            const lookup = (id: string, signal: AbortSignal) =>
+                fetchAndHandle(\`\${registryOrigin()}/companies/\${id}\`, { signal })
+
+            export const askRegistry = pipe([lookup], {
+                concurrency: 4,
+                key: (id: string) => id,
+            })
+            const twice = [askRegistry('hopper-and-co'), askRegistry('hopper-and-co')]
+            await Promise.all(twice) // one request to the registry
+        `} />
+    </Section>
+
+    <Section level={3} title="Stop asking once the tab hangs up">
+        <p>A pipe called inside a request with no signal of its own takes that request's
+            <a href={url('/ambients/abort-signal')}><code>abortSignal</code></a>: when the tab
+            that asked hangs up, the item ends and its step's fetch is aborted. Pass a signal
+            as the second argument and the item ends on that one instead.</p>
+        <Code language="ts" caption="server" code={`
+            import { rpc } from '@abide/abide/server'
+            import { askRegistry } from './askRegistry.server.ts'
+
+            export const getRegistration = rpc(({ id }: { id: string }) =>
+                askRegistry(id),
+            )
         `} />
     </Section>
 

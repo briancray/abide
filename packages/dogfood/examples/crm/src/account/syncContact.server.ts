@@ -4,7 +4,7 @@ import { reachable, rpc } from '@abide/abide/server'
 import { billingOrigin } from './lib/billingOrigin.server.ts'
 
 /** Refuses at once while billing is down, rather than waiting on every call. */
-export const syncContact = rpc(
+export const syncContact = rpc.POST(
     async ({ id }: { id: string }) => {
         const origin = billingOrigin()
         const asked = performance.now()
@@ -18,7 +18,6 @@ export const syncContact = rpc(
         await fetch(`${origin}/contacts/${id}`, { method: 'POST' })
     },
     {
-        methods: ['POST'],
         description: 'Copies a contact to billing, where billing is reachable.',
     },
 )

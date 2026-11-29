@@ -33,9 +33,8 @@ const getPipeline = rpc(() => 'pipeline', {
         authorize({ groups: ['sales'], region: { codes: ['emea', 'apac'] } }),
     ],
 })
-const signIn = rpc(() => 'signed in', { methods: ['POST'] })
-const archive = rpc(() => 'archived', {
-    methods: ['POST'],
+const signIn = rpc.POST(() => 'signed in')
+const archive = rpc.POST(() => 'archived', {
     middleware: [readOnly({ allow: [signIn] })],
 })
 

@@ -62,8 +62,7 @@ const plot = chart({
 {#if plot.readout}
     <span
         {...plot.tip}
-        class="m-0 grid w-max gap-0.5 rounded-md border border-rule bg-raised px-3 py-2
-        text-chrome text-ink shadow-sm"
+        class="tip"
     >
         <span {...plot.readout?.heading} class="text-muted">{plot.readout?.label}</span>
         {#for point of plot.readout?.values ?? []}

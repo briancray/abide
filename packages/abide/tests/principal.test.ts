@@ -8,10 +8,10 @@ import { removeTemporaryModules } from './temporaryModule.ts'
 const HANDLERS = `import { principal, rpc } from '@abide/abide/server'
 import { RESOLVED } from '#src/lib/RESOLVED.server.ts'
 
-export const signIn = rpc(async ({ name }: { name: string }) => {
+export const signIn = rpc.POST(async ({ name }: { name: string }) => {
     await principal.set({ name, ticket: 'sealed' })
     return principal.authenticated.get()
-}, { methods: ['POST'] })
+})
 
 export const whoami = rpc(async () => ({
     authenticated: await principal.authenticated,
@@ -19,10 +19,10 @@ export const whoami = rpc(async () => ({
     caller: principal.caller.get(),
 }))
 
-export const signOut = rpc(() => {
+export const signOut = rpc.POST(() => {
     principal.clear()
     return principal.authenticated.get()
-}, { methods: ['POST'] })
+})
 
 export const resolutions = rpc(() => RESOLVED.count)
 `

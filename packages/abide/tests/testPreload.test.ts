@@ -37,9 +37,9 @@ export default rpc(() => 'thing')
         'src/media/signIn.server.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc(async () => {
+export default rpc.POST(async () => {
     await principal.set({ id: 'ada' })
-}, { methods: ['POST'] })
+})
 `,
         'src/media/tests/badge.test.ts': `import { expect, test } from 'bun:test'
 import { createApp, render } from '@abide/abide/server'
@@ -402,15 +402,14 @@ test("a test's calls share one session, and a sign-in is the next call's — 38.
         'src/account/signIn.server.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc(async () => {
+export default rpc.POST(async () => {
     await principal.set({ id: 'ada' })
-}, { methods: ['POST'] })
+})
 `,
         'src/account/whoAmI.server.ts': `import { principal } from '@abide/abide'
 import { rpc, signedIn } from '@abide/abide/server'
 
-export default rpc(async () => String((await principal.resolved).id), {
-    methods: ['POST'],
+export default rpc.POST(async () => String((await principal.resolved).id), {
     middleware: [signedIn],
 })
 `,
@@ -485,14 +484,59 @@ test('the next test is a fresh browser, signed out', async () => {
     )
 }, 90_000)
 
-// 12.5, 38.119 — THE SERVER PASS'S WATCH STOPS WITH IT. `mount` renders as a request does, and a
-// request's scope is torn down once its document is written: the watch the render opened runs its
-// disposer, and the one the hydration opened is the only one left live — until `stop` ends it too.
-// THE REVERT: have `serverStops` answer a request's stops alone; the server pass's watch is owned by
-// nothing, its listener stays on `window` beside the hydration's and outlives `stop` — "2 3", exit 1,
-// `0 pass`. The server pass is torn down BEFORE the hydration, and a streamed `GET` the two share is
-// started again by the hydration's read (12.14) — crm-05's `ActivityHistory` is the case.
-test("a mounted component's server-pass watch is torn down with the render — 12.5, 38.119", async () => {
+// 41.32, 38.119 — A MOUNT HYDRATES AS A PAGE LOAD DOES: a `media` the server cannot answer reads the
+// server's answer while the component hydrates, so its `{#if}` adopts the arm the server painted and
+// then swaps to the browser's, with no mismatch warned. THE REVERT: drop `beginHydration` and
+// `endHydration` from `mount`; the hydration reads the browser's answer, rebuilds the region and warns
+// "server painted arm 1 … client chose arm 0" — exit 1, `0 pass`.
+test('a mounted block reading media picks the arm the server painted, then the browser’s — 41.32, 38.119', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'media-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/lib/Layout.abide': `<script>
+import { media } from '@abide/abide'
+
+const wide = media('(min-width: 1px)')
+</script>
+
+{#if wide}<p id="layout">wide</p>{:else}<p id="layout">narrow</p>{/if}`,
+        'src/tests/Layout.test.ts': `import { expect, test } from 'bun:test'
+import { mount } from '@abide/harness/abide'
+import Layout from '../lib/Layout.abide'
+
+test('the painted arm is adopted, and the browser answer swaps it', async () => {
+    const warned: string[] = []
+    const warn = console.warn
+    console.warn = (...given: unknown[]) => { warned.push(given.join(' ')) }
+    try {
+        using _layout = await mount(Layout({}))
+        expect(document.querySelector('#layout')?.textContent).toBe('wide')
+    } finally {
+        console.warn = warn
+    }
+    expect(warned.filter((line) => line.includes('41.24'))).toEqual([])
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/Layout.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
+// 12.19, 38.119 — THE SERVER PASS OPENS NO WATCH, AND THE HYDRATION'S RUNS, in a test as at the top
+// level and inside `App.run`, where `isServer` is true (22.11) and a watch guarded by it never ran.
+// The one listener on `window` is the hydration's, until `stop` ends it. THE REVERT: have
+// `setUpComponent` call the component without marking it — inside `App.run` the server pass's
+// listener stands beside the hydration's until the run's teardown (12.5), "2 3" where "1 1" is due.
+test("a mounted component's watch runs in its hydration and not its server pass — 12.19, 38.119", async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'watch-fixture',
@@ -515,16 +559,27 @@ watch(() => {
 
 <p>analytics</p>`,
         'src/tests/Analytics.test.ts': `import { expect, test } from 'bun:test'
+import { createApp } from '@abide/abide/server'
 import { mount } from '@abide/harness/abide'
 import Analytics from '../lib/Analytics.abide'
 
-test('one listener is live while mounted, and none once stopped', async () => {
+const heard = async (): Promise<string> => {
+    ;(globalThis as { heard?: number }).heard = undefined
     const analytics = await mount(Analytics({}))
     window.dispatchEvent(new Event('identify'))
     const mounted = (globalThis as { heard?: number }).heard
     analytics.stop()
     window.dispatchEvent(new Event('identify'))
-    expect(\`\${mounted} \${(globalThis as { heard?: number }).heard}\`).toBe('1 1')
+    return \`\${mounted} \${(globalThis as { heard?: number }).heard}\`
+}
+
+test('one listener is live while mounted, and none once stopped', async () => {
+    expect(await heard()).toBe('1 1')
+})
+
+test('and the same inside App.run', async () => {
+    await using app = await createApp()
+    expect(await app.run(heard)).toBe('1 1')
 })
 `,
     })
@@ -534,7 +589,7 @@ test('one listener is live while mounted, and none once stopped', async () => {
             cwd,
         },
     )
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
 }, 90_000)
@@ -614,6 +669,60 @@ test('the next file waits for its own answer', async () => {
         { cwd },
     )
     expect(`${ran.exitCode} ${ran.stderr.includes('3 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
+// 38.238 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
+// not match, and the second installs one that does and asks the same query. THE REVERT: drop
+// `forgetMediaQueries()` from the preload's `beforeEach`; the second test reads the first one's
+// list — `matches false, first list listening 1` where `matches true, first list listening 0` is
+// due — exit 1, `1 pass`.
+test("a test's matchMedia fake is asked, though an earlier test asked the same query — 38.238", async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'media-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/tests/media.test.ts': `import { expect, test } from 'bun:test'
+import { media } from '@abide/abide'
+
+const QUERY = '(prefers-color-scheme: dark)'
+
+function fakeList(matches: boolean) {
+    const listeners = new Set<unknown>()
+    const list = {
+        matches,
+        listeners,
+        addEventListener: (_type: string, listener: unknown) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: unknown) => listeners.delete(listener),
+    }
+    window.matchMedia = (() => list) as never
+    return list
+}
+
+let first: ReturnType<typeof fakeList>
+
+test('a light screen', () => {
+    first = fakeList(false)
+    expect(media(QUERY).get()).toBe(false)
+})
+
+test('a dark screen', () => {
+    fakeList(true)
+    expect(
+        \`matches \${media(QUERY).get()}, first list listening \${first.listeners.size}\`,
+    ).toBe('matches true, first list listening 0')
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/media.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
 }, 90_000)
@@ -753,10 +862,10 @@ test('a call in a test is held to the handler annotation — 15.8, 19.9, 38.121'
 
 const runs = globalThis as { tallied?: number }
 
-export default rpc(({ id, n }: { id: number; n: number }) => {
+export default rpc.POST(({ id, n }: { id: number; n: number }) => {
     runs.tallied = (runs.tallied ?? 0) + 1
     return id + n
-}, { methods: ['POST'] })
+})
 `,
         'src/lib/Form.abide': `<script server>
 let saved = 0

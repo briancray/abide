@@ -6,7 +6,7 @@
 
 import { filledSegments } from './filledSegments.ts'
 import { mounted } from './mount.ts'
-import { queryText } from './queryText.ts'
+import { collapsed, queryText } from './queryText.ts'
 import { parseRoutePattern, type Segment } from './routePattern.ts'
 
 type Parts<P extends string> = P extends `${infer Head}/${infer Tail}`
@@ -148,19 +148,7 @@ export function url<P extends RouteLiteral>(
             : query instanceof URLSearchParams
               ? defaults === undefined
                   ? query.toString()
-                  : queryText(membersOf(query), defaults)
+                  : queryText(collapsed(query), defaults)
               : queryText(query, defaults)
     return search === '' ? address : `${address}?${search}`
-}
-
-/** A `URLSearchParams` as a record: a name given once its text, and one given more its list. */
-function membersOf(query: URLSearchParams): Record<string, unknown> {
-    // NO PROTOTYPE, so a member named `constructor` or `__proto__` is a member like any other.
-    const members: Record<string, unknown> = Object.create(null)
-    for (const name of query.keys()) {
-        if (name in members) continue
-        const values = query.getAll(name)
-        members[name] = values.length === 1 ? values[0] : values
-    }
-    return members
 }

@@ -18,9 +18,9 @@ const HANDLERS = `import { response, rpc } from '@abide/abide/server'
 
 export const price = rpc((): number => 1, { global: true })
 
-export const reprice = rpc(async () => {
+export const reprice = rpc.POST(async () => {
     price.set((await price()) + 1)
-}, { methods: ['POST'] })
+})
 
 export const report = rpc(async () => {
     await Bun.sleep(${PAST_REAPING})
@@ -73,7 +73,7 @@ export const lines = rpc(
         ),
 )
 
-export const echo = rpc((args: { text: string }) => args.text, { methods: ['POST'] })
+export const echo = rpc.POST((args: { text: string }) => args.text)
 `
 
 let base = ''

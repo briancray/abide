@@ -323,6 +323,9 @@ function sendsMembers(
 ): void {
     const setHere = copy.set.bind(copy)
     const patchHere = copy.patch.bind(copy)
+    // Taken before the loop: a memo whose `methods` names `POST` has a `refresh` face, and a reload
+    // read off `copy` after it was replaced would send the face again.
+    const refreshHere = copy.refresh.bind(copy)
     const send = (
         verb: Method,
         body: Record<string, unknown>,
@@ -332,6 +335,18 @@ function sendsMembers(
         // (26.24), and no answer is a 503 (16.79).
         return Promise.resolve(answeredValue(request))
     }
+    // 16.116, 16.117 — a held write keeps what the server answered, and reads again where it failed.
+    const sendHeld = (
+        verb: Method,
+        body: Record<string, unknown>,
+        args: unknown[],
+    ): void => {
+        void send(verb, body).then(
+            (value) =>
+                isFailed(value) ? refreshHere() : setHere(...args, value),
+            () => refreshHere(),
+        )
+    }
     for (const member in faces) {
         const verb = faces[member] as Method
         if (!methods.includes(verb)) continue
@@ -339,13 +354,7 @@ function sendsMembers(
             copy.set = (...given: unknown[]): void => {
                 setHere(...given)
                 const args = given.slice(0, -1)
-                void send(verb, { given }).then(
-                    (value) =>
-                        isFailed(value)
-                            ? copy.refresh()
-                            : setHere(...args, value),
-                    () => copy.refresh(),
-                )
+                sendHeld(verb, { given }, args)
             }
         else if (held && member === 'patch')
             copy.patch = (...given: unknown[]): void => {
@@ -359,17 +368,12 @@ function sendsMembers(
                     ops = diffOps(before, value, null)
                 })
                 if (ops.length === 0) return
-                void send(verb, { given: args, ops }).then(
-                    (value) =>
-                        isFailed(value)
-                            ? copy.refresh()
-                            : setHere(...args, value),
-                    () => copy.refresh(),
-                )
+                sendHeld(verb, { given: args, ops }, args)
             }
         else
             copy[member] = (...given: unknown[]): Promise<unknown> =>
-                send(verb, { given }).finally(() => copy.refresh())
+                send(verb, { given }).finally(() => refreshHere())
+        ;(copy[member] as { method: Method }).method = verb
     }
 }
 

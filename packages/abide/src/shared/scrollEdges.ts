@@ -1,6 +1,7 @@
 // 32.101-32.108 — a scrolling element marked with the edges it can still scroll toward, for a
 // stylesheet to fade or shadow.
 
+import { CONTENT_CHANGES, CONTENT_LOADS } from './CONTENT_CHANGES.ts'
 import { resized } from './element/resized.ts'
 import type { Disposer } from './reactive/watch.ts'
 
@@ -31,14 +32,6 @@ const observedBy = new WeakMap<MutationObserver, Edged>()
 const owed = new Set<Edged>()
 let frame = 0
 const SCROLLING: AddEventListenerOptions = { passive: true }
-// 32.103 — `load` does not bubble, so an image or a frame loading inside is heard in capture.
-const LOADING: AddEventListenerOptions = { capture: true, passive: true }
-const CONTENT: MutationObserverInit = {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-}
 // The frame's readings, kept between frames so a frame allocates no array.
 const read: Edged[] = []
 const readings: string[] = []
@@ -67,16 +60,16 @@ function edgesOf(element: Element): Disposer {
         )
     const edged = new Edged(element)
     bound.set(element, edged)
-    edged.mutations.observe(element, CONTENT)
+    edged.mutations.observe(element, CONTENT_CHANGES)
     element.addEventListener('scroll', listened, SCROLLING)
-    element.addEventListener('load', listened, LOADING)
+    element.addEventListener('load', listened, CONTENT_LOADS)
     owe(edged)
     return () => {
         if (bound.get(element) !== edged) return
         bound.delete(element)
         owed.delete(edged)
         element.removeEventListener('scroll', listened, SCROLLING)
-        element.removeEventListener('load', listened, LOADING)
+        element.removeEventListener('load', listened, CONTENT_LOADS)
         edged.mutations.disconnect()
         edged.unresize()
         element.removeAttribute('data-scrollable')

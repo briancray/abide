@@ -31,11 +31,12 @@ import {
 import type { Mount } from '#server/mountHandlers.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
+import { METHODS } from '#shared/METHODS.ts'
 import {
     type Defaults,
     defaultsInSource,
 } from '#shared/reactive/parameterDefaults.ts'
-import type { Method } from '#shared/rpc.ts'
+import type { Method, SourceKind } from '#shared/rpc.ts'
 import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
 import { aliasedSymbol, calleeNameOf, namesAbide } from './aliasedSymbol.ts'
@@ -185,6 +186,14 @@ async function exportsIn(
                         return {
                             name: exported.name,
                             method: declared?.method,
+                            undeclaredRpc:
+                                declared === undefined
+                                    ? await rpcKindOf(
+                                          checker,
+                                          abide.methods,
+                                          await checker.getTypeOfSymbol(target),
+                                      )
+                                    : undefined,
                             methods: declared?.methods ?? [],
                             address: declared?.address,
                             ui: declared?.ui ?? true,
@@ -245,6 +254,11 @@ type DeclaredExport = Pick<
     | 'middleware'
 > & {
     method: Declared | undefined
+    /**
+     * 16.124 — an `Rpc`, or a member of one's face, by its type, that no call of abide's `rpc`
+     * declares.
+     */
+    undeclaredRpc: 'rpc' | 'member' | undefined
     /** 16.111 — every verb it answers, `method` first. */
     methods: Method[]
     /** 16.113 — the address its options name, where they name one as a literal. */
@@ -310,39 +324,26 @@ async function declaredBy(
     call: CallExpression,
     abide: Abide,
 ): ReturnType<typeof declaringMethod> {
-    const callee = calleeNameOf(call)
-    const named = await checker.getSymbolAtLocation(callee)
-    if (named === undefined) return undefined
-    const declarer = await aliasedSymbol(checker, named)
     // 16.70 — `rpc(x)` over an `x` an `rpc` declared already is that one, as the runtime has it.
     const inner = await declarationOf(checker, call.arguments[0])
     if (
         call.arguments.length === 1 &&
         inner !== undefined &&
         isCallExpression(inner) &&
-        inner !== call
-    ) {
-        const innerCallee = calleeNameOf(inner)
-        const innerNamed = await checker.getSymbolAtLocation(innerCallee)
-        if (
-            innerNamed !== undefined &&
-            (await aliasedSymbol(checker, innerNamed)).name === 'rpc'
-        )
-            return declaredBy(checker, inner, abide)
-    }
-    const ui = declaredFor(call, 'ui') ?? true
-    const description = describedAs(call)
-    if (
-        declarer.name !== 'rpc' ||
-        abide.methods === undefined ||
-        declarer.valueDeclaration?.path !== abide.methods
+        inner !== call &&
+        (await rpcVerbOf(checker, inner, abide)) !== null
     )
-        return undefined
-    // 16.111, 16.112, 16.117 — the verbs it answers: the ones `methods` names, or the ones its value
-    // does, and the members a source's copy writes by.
+        return declaredBy(checker, inner, abide)
+    const pinned = await rpcVerbOf(checker, call, abide)
+    if (pinned === null) return undefined
+    const ui = declaredFor(call, 'ui') ?? true
+    const description = literalOption(call, 'description')
+    // 16.111, 16.112, 16.117, 16.122 — the verbs it answers: the one its member names, the ones
+    // `methods` names, or the ones its value does, and the members a source's copy writes by.
     const { methods, faces, held, stream } = await declaredMethods(
         checker,
         call,
+        pinned,
     )
     const method = methods[0] as Method
     const declared =
@@ -372,7 +373,7 @@ async function declaredBy(
     return {
         method,
         methods,
-        address: declaredAddress(call),
+        address: literalOption(call, 'address'),
         ui,
         cli: declaredFor(call, 'cli') ?? !answersResponse,
         mcp: declaredFor(call, 'mcp') ?? !answersResponse,
@@ -383,6 +384,48 @@ async function declaredBy(
         defaults: literalDefaults(body) ?? undefined,
         document: await declaredDocument(checker, call, abide),
     }
+}
+
+/**
+ * 16.122 — the verb `call` is an `rpc` under — `POST` for `rpc.POST(…)`, `undefined` for `rpc(…)` —
+ * or `null` where it calls anything but abide's `rpc`.
+ */
+async function rpcVerbOf(
+    checker: Checker,
+    call: CallExpression,
+    abide: Abide,
+): Promise<Method | undefined | null> {
+    const callee = call.expression
+    // `rpc(…)` and `abide.rpc(…)`, or `rpc.POST(…)` and `abide.rpc.POST(…)`.
+    if (
+        isPropertyAccessExpression(callee) &&
+        (METHODS as readonly string[]).includes(callee.name.text)
+    ) {
+        const under = callee.expression
+        const named = isPropertyAccessExpression(under) ? under.name : under
+        return (await namesAbide(checker, named, 'rpc', abide.methods))
+            ? (callee.name.text as Method)
+            : null
+    }
+    return (await namesAbide(checker, calleeNameOf(call), 'rpc', abide.methods))
+        ? undefined
+        : null
+}
+
+/**
+ * 16.124 — what of an `rpc` `type` is: an `Rpc`, carrying the `methods` abide's `rpc` file declares,
+ * a member of its face, carrying that file's `method` alone (16.117), or neither.
+ */
+async function rpcKindOf(
+    checker: Checker,
+    methods: string | undefined,
+    type: Type | undefined,
+): Promise<'rpc' | 'member' | undefined> {
+    if (methods === undefined || type === undefined) return undefined
+    const answered = await checker.getPropertyOfType(type, 'methods')
+    if (answered?.valueDeclaration?.path === methods) return 'rpc'
+    const sent = await checker.getPropertyOfType(type, 'method')
+    return sent?.valueDeclaration?.path === methods ? 'member' : undefined
 }
 
 /**
@@ -640,9 +683,6 @@ async function stringLiteralsOf(
     return names
 }
 
-/** 16.117 — a kind of addressable value whose writes are members of its face. */
-type SourceKind = keyof typeof SOURCE_MEMBERS
-
 /**
  * 16.117 — the members each source's TYPE answers by, which tell its kind apart without running it: a
  * memo's owner writes and triggers with no address (an `Rpc` has `url`), a table's rows upserted and
@@ -700,6 +740,7 @@ async function sourceKindOf(
 async function declaredMethods(
     checker: Checker,
     call: CallExpression,
+    pinned: Method | undefined,
 ): Promise<{
     methods: Method[]
     faces: Record<string, Method> | undefined
@@ -726,7 +767,9 @@ async function declaredMethods(
     }
     const options = inlineOptions(call)
     const written =
-        options === undefined ? undefined : optionNamed(options, 'methods')
+        options === undefined || pinned !== undefined
+            ? undefined
+            : optionNamed(options, 'methods')
     // 16.111 — with no `methods`, a value and a memo answer their read alone. Options the build cannot
     // read — built elsewhere, or spread — may name any verb the value can answer by, so its copy keeps
     // every member.
@@ -736,11 +779,13 @@ async function declaredMethods(
             (written === undefined &&
                 options.properties.some(isSpreadAssignment)))
     let methods: Method[] =
-        written === undefined &&
-        !unread &&
-        !SOURCE_MEMBERS[kind ?? 'value'].written
-            ? ['GET']
-            : able
+        pinned !== undefined
+            ? [pinned]
+            : written === undefined &&
+                !unread &&
+                !SOURCE_MEMBERS[kind ?? 'value'].written
+              ? ['GET']
+              : able
     if (written !== undefined && isArrayLiteralExpression(written)) {
         const named: Method[] = []
         for (const element of written.elements)
@@ -780,36 +825,23 @@ async function declaresGlobal(
     return global?.kind === SyntaxKind.TrueKeyword
 }
 
-/** 16.113 — the `address` an `rpc`'s options write as a literal, or `undefined`. */
-function declaredAddress(
-    call: Node & { arguments?: readonly Node[] | undefined },
-): string | undefined {
-    const options = inlineOptions(call)
-    if (options === undefined) return undefined
-    const address = optionNamed(options, 'address')
-    return address !== undefined &&
-        (isStringLiteral(address) || isNoSubstitutionTemplateLiteral(address))
-        ? address.text
-        : undefined
-}
-
 /**
- * The `description` a handler call declares inline, where it is written as a literal.
+ * The option `name` a handler call's inline options write as a string literal, or `undefined`.
  *
- * What the build can read without running the handler, as `declaredFor` reads `clients` — for
- * the shell, which lists the table the build wrote. A description built at run time still reaches
- * OpenAPI and MCP off the handler itself, and is not in the table.
+ * What the build can read without running the handler, as `declaredFor` reads `clients`: 16.113's
+ * `address`, and the `description` the shell lists from the table the build wrote. One built at
+ * run time still reaches OpenAPI and MCP off the handler itself, and is not in the table.
  */
-function describedAs(
+function literalOption(
     call: Node & { arguments?: readonly Node[] | undefined },
+    name: string,
 ): string | undefined {
     const options = inlineOptions(call)
     if (options === undefined) return undefined
-    const description = optionNamed(options, 'description')
-    return description !== undefined &&
-        (isStringLiteral(description) ||
-            isNoSubstitutionTemplateLiteral(description))
-        ? description.text
+    const option = optionNamed(options, name)
+    return option !== undefined &&
+        (isStringLiteral(option) || isNoSubstitutionTemplateLiteral(option))
+        ? option.text
         : undefined
 }
 

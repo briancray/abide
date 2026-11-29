@@ -26,6 +26,12 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
+            path: 'packages/abide/tests/principalPresume.test.ts',
+            from: [
+                "test('principal.presume signs one request in through onPrincipal",
+            ],
+        },
+        {
             path: 'packages/dogfood/examples/crm/src/account/lib/ContactCard.test.ts',
             from: ["test('sales reads the rest of the contact'"],
         },
@@ -40,11 +46,11 @@ import Section from '#src/lib/Section.abide'
             import { rpc } from '@abide/abide/server'
             import { TEAM } from './lib/TEAM.server.ts'
 
-            export const signIn = rpc(async ({ email }: { email: string }) => {
+            export const signIn = rpc.POST(async ({ email }: { email: string }) => {
                 const member = TEAM.find((one) => one.email === email)
                 if (member === undefined) return refuse(401, 'No such account.')
                 await principal.set({ id: member.id })
-            }, { methods: ['POST'] })
+            })
         `} />
         <p>The CRM's, given an email no member has. It is refused, and no cookie is set:</p>
         <Exchange
@@ -52,6 +58,25 @@ import Section from '#src/lib/Section.abide'
             path="/account/signIn"
             body={'{ "email": "nobody@crm.example" }'}
          />
+    </Section>
+
+    <Section level={3} title="Sign in one request that carries an API key">
+        <p><code>principal.presume</code> signs the caller in for the request being served and
+            seals nothing, so a script sending a key on every call never holds a cookie. The claims
+            go through your <code>onPrincipal</code> as sealed ones do. Call it in a rung ahead of
+            the ones that check the caller.</p>
+        <Code language="ts" caption="server" code={`
+            import { type Middleware, principal } from '@abide/abide'
+
+            // A stand-in: the CRM signs in by email, not by key.
+            const KEYS = new Map([['key-for-maya', { id: 'maya' }]])
+
+            export const apiKey: Middleware = async (next, { request }) => {
+                const member = KEYS.get(request.headers.get('x-api-key') ?? '')
+                if (member !== undefined) await principal.presume({ id: member.id })
+                return next()
+            }
+        `} />
     </Section>
 
     <Section level={3} title="Show the sign-in button that fits the caller">

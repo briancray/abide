@@ -110,17 +110,10 @@ test('no page points at another part of itself by position', async () => {
     expect(offenders).toEqual([])
 })
 
-// A THIRD RULEBOOK HAD GROWN IN THE PAGES. RULEBOOK format rule 2 says a rule is stated exactly
-// once, and `rulebook.test.ts` enforces that across the four documents in `docs/` — which is every
-// place anybody thought to look. Two pages were meanwhile carrying 77 RFC-2119 requirements under
-// their OWN clause numbers, and those numbers collide: their 6.3 was about a global body reading
-// an ambient where the RULEBOOK's clause of that number governed something else. One requirement had no clause behind it at
-// all and lived only there, which is 11.52 now.
-//
-// Both were in the writing-styles experiment, demonstrating RFC 2119 AS A STYLE, and they were
-// exempted by name for exactly as long as they existed. The experiment is gone and the exemption
-// went with it rather than staying as a list nothing is in — so this now binds on every page,
-// which is what it was always meant to mean.
+// NO THIRD RULEBOOK IN THE PAGES. RULEBOOK format rule 2 says a rule is stated exactly once, and
+// `rulebook.test.ts` enforces that across the documents in `docs/`. A page stating RFC-2119
+// requirements under its own clause numbers is a rulebook nobody checks, and its numbers collide
+// with the RULEBOOK's: its 6.3 governing one thing where the RULEBOOK's 6.3 governs another.
 test("no guide states a requirement in the rulebook's keywords", async () => {
     const offenders: string[] = []
     for (const page of await written()) {

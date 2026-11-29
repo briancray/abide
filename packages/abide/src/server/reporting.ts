@@ -3,6 +3,7 @@
 // (48.10), and the send, to every `onReport` (48.6).
 
 import { REPORT_ADDRESS, REPORT_LINES_ADDRESS } from '#shared/ADDRESSES.ts'
+import { isFailed } from '#shared/Failed.ts'
 import { log, type LogRecord, namedLogger } from '#shared/log.ts'
 import { refuse } from '#shared/refuse.ts'
 import {
@@ -83,7 +84,7 @@ function serverLines(traces: readonly string[]): LogRecord[] {
 
 /**
  * 48.6, 48.8 — hands `report`, its secrets taken out, to every `onReport`, every one even where one
- * throws, and refuses where none is filed or any threw.
+ * throws, and refuses where none is filed or any threw — saying what a `Failed` thrown said.
  */
 async function deliver(given: Report): Promise<void> {
     const hooks = inOrder(HOOKS.reports)
@@ -115,14 +116,18 @@ async function deliver(given: Report): Promise<void> {
         ),
     }
     let failed = false
+    // 48.8 — what the first `onReport` throwing a `Failed` said, for the sender to read.
+    let said: string | undefined
     for (const send of hooks)
         try {
             await send(report)
         } catch (thrown) {
             failed = true
+            if (said === undefined && isFailed(thrown))
+                said = redacted(thrown.message, held)
             REPORT_LOG.error('an onReport threw', thrown)
         }
-    if (failed) throw refuse(502, 'the report was not delivered')
+    if (failed) throw refuse(502, said ?? 'the report was not delivered')
 }
 
 /** What a draft made on a server holds beside what was written: the app's version, and where. */
@@ -186,7 +191,7 @@ function pageLines(value: unknown): LogRecord[] {
 
 // 48.6 — A BROWSER'S DRAFT: what it wrote and its own lines, with the server's for its traces added
 // back where it is the native app's window, as its draft showed them (48.4).
-const sendHandler = rpc(
+const sendHandler = rpc.POST(
     async (body: {
         id?: unknown
         summary?: unknown
@@ -223,7 +228,7 @@ const sendHandler = rpc(
         })
         return id
     },
-    { ...NO_SURFACE, methods: ['POST'] },
+    { ...NO_SURFACE },
 )
 
 /** The handlers abide mounts itself for a report: its lines, and its send. */

@@ -65,12 +65,12 @@ export default rpc(async ({ id }: { id: string }) => {
     throw new Error('the database is on fire')
 })
 `,
-    'invoices/payInvoice.server.ts': `${SERVER}export default rpc(async ({ id, amount }: { id: string; amount: number }) => ({ id, paid: amount }), { methods: ['POST'] })\n`,
-    'invoices/created.server.ts': `${SERVER}export default rpc(() => {
+    'invoices/payInvoice.server.ts': `${SERVER}export default rpc.POST(async ({ id, amount }: { id: string; amount: number }) => ({ id, paid: amount }))\n`,
+    'invoices/created.server.ts': `${SERVER}export default rpc.POST(() => {
     response().status = 201
     response().headers.set('location', '/invoices/9')
     return { id: '9' }
-}, { methods: ['POST'] })
+})
 `,
     // 15.19, 15.23 — a rate limit: refused for now, the first time saying for how long.
     'invoices/limited.server.ts': `${SERVER}import { limits } from './lib/shared.ts'
@@ -90,9 +90,9 @@ export default rpc(() => {
     yield 1
 })
 `,
-    'invoices/postLines.server.ts': `${SERVER}export default rpc(async function* () {
+    'invoices/postLines.server.ts': `${SERVER}export default rpc.POST(async function* () {
     yield 1
-}, { methods: ['POST'] })
+})
 `,
     'invoices/pairing.server.ts': `${SERVER}import { provider } from './lib/shared.ts'
 
@@ -124,9 +124,9 @@ export default rpc(async function* () {
 `,
     'invoices/releaseRows.server.ts': `${SERVER}import { latch } from './lib/shared.ts'
 
-export default rpc(() => {
+export default rpc.POST(() => {
     latch.sendRest()
-}, { methods: ['POST'] })
+})
 `,
 }
 
@@ -420,13 +420,13 @@ test('two files answering one route do not build, and both files are named — 1
 test('a handler declared any way the language allows is mounted with its method — 16.73', async () => {
     const app = appFixture({
         'index.abide': '<p>home</p>',
-        'lib/shared.ts': `import { rpc } from '@abide/abide/server'\n\nexport const touch = rpc(() => 1, { methods: ['PATCH'] })\n`,
+        'lib/shared.ts': `import { rpc } from '@abide/abide/server'\n\nexport const touch = rpc.PATCH(() => 1)\n`,
         'later/find.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst find = rpc(() => 1)\nexport default find\n`,
         'later/lookup.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst find = rpc(() => 1)\nexport { find as default }\n`,
-        'renamed/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1, { methods: ['POST'] })\n`,
-        'spaced/replace.server.ts': `import * as abide from '@abide/abide/server'\n\nexport default abide.rpc(() => 1, { methods: ['PUT'] })\n`,
+        'renamed/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(() => 1)\n`,
+        'spaced/replace.server.ts': `import * as abide from '@abide/abide/server'\n\nexport default abide.rpc.PUT(() => 1)\n`,
         'passed/touch.server.ts': `export { touch as default } from '#src/lib/shared.ts'\n`,
-        'named/named.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst drop = rpc(() => 1, { methods: ['DELETE'] })\nexport default drop\nexport type Dropped = { id: string }\n`,
+        'named/named.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst drop = rpc.DELETE(() => 1)\nexport default drop\nexport type Dropped = { id: string }\n`,
     })
     const built = await buildApp(app)
     expect(built.stderr).toBe('')

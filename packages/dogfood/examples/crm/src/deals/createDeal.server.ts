@@ -22,7 +22,7 @@ const nameTaken = refuse.named('NameTaken', {
     message: 'A deal of that name is open.',
 })
 
-export const createDeal = rpc(
+export const createDeal = rpc.POST(
     ({ name, company, amount }) => {
         if (DEALS.some((each) => each.name === name)) return nameTaken()
         // Every caller shares one list: past ten, the newest replaces the last.
@@ -38,7 +38,6 @@ export const createDeal = rpc(
         return { ...deal }
     },
     {
-        methods: ['POST'],
         args: NEW_DEAL,
         description: 'Adds a deal, as a lead.',
     },

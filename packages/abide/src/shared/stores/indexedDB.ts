@@ -109,11 +109,7 @@ function logFace(table: string, log: () => string): LogStore {
                 seq,
             ])
             if (key !== undefined) keyed.put(seq, [log(), key])
-            await new Promise<void>((done, failed) => {
-                transaction.oncomplete = () => done()
-                transaction.onerror = () => failed(transaction.error)
-                transaction.onabort = () => failed(transaction.error)
-            })
+            await committed(transaction)
             channelOf().postMessage({ table: entries, key: log() })
             return seq
         },
@@ -133,11 +129,7 @@ function logFace(table: string, log: () => string): LogStore {
                 },
                 [log(), expected + 1],
             )
-            await new Promise<void>((done, failed) => {
-                transaction.oncomplete = () => done()
-                transaction.onerror = () => failed(transaction.error)
-                transaction.onabort = () => failed(transaction.error)
-            })
+            await committed(transaction)
             channelOf().postMessage({ table: entries, key: log() })
             return expected + 1
         },
@@ -197,11 +189,7 @@ function logFace(table: string, log: () => string): LogStore {
             for (const record of going)
                 if (record.key !== undefined) keyed.delete([log(), record.key])
             kept.delete(range(0, through))
-            await new Promise<void>((done, failed) => {
-                transaction.oncomplete = () => done()
-                transaction.onerror = () => failed(transaction.error)
-                transaction.onabort = () => failed(transaction.error)
-            })
+            await committed(transaction)
         },
     }
 }
@@ -290,5 +278,14 @@ function opened(
             database = undefined
         }
         return db
+    })
+}
+
+/** Settles once `transaction` commits, and fails with its error where it errs or aborts. */
+function committed(transaction: IDBTransaction): Promise<void> {
+    return new Promise<void>((done, failed) => {
+        transaction.oncomplete = () => done()
+        transaction.onerror = () => failed(transaction.error)
+        transaction.onabort = () => failed(transaction.error)
     })
 }

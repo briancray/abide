@@ -183,8 +183,6 @@ export class Cursor {
     /** The positions at the region's own root, in order — what a renderer starts from. */
     readonly top: PlacedNode[] = []
     /**
-     * Whether this region can be made more than once in one document.
-     *
      * WHETHER THIS REGION CAN BE MADE MORE THAN ONCE IN ONE DOCUMENT — a row, anything inside one,
      * and all of an invoked component, which can itself stand in a row. What decides how the
      * browser makes it (`emitMaker`): the parser invoked once for a region made once costs what

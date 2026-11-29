@@ -310,7 +310,7 @@ export function isContextualKeyword(kind: SyntaxKind): boolean {
  * keyword is a name — `type / 2`, `get / 2` — except the two that take an operand after them,
  * `await` and `of`, after which a `/` opens a literal.
  */
-function endsOperand(kind: SyntaxKind): boolean {
+export function endsOperand(kind: SyntaxKind): boolean {
     if (
         kind >= SyntaxKind.FirstLiteralToken &&
         kind <= SyntaxKind.LastLiteralToken

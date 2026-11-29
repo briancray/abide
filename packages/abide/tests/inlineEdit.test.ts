@@ -29,8 +29,7 @@ function standing(options: InlineEditOptions) {
         [view, name.view],
         [input, name.input],
     ] as const) {
-        bindSpread(element, () => part, [], scope)
-        bindSpreadElement(element, () => part, scope)
+        bindSpreadElement(bindSpread(element, () => part, [], scope))
     }
     bound.push(() => scope.stop())
     const type = async (text: string, key: string) => {

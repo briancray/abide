@@ -10,6 +10,8 @@
 // happy-dom keeps selectedness under its own symbols, which no export names; they are found by their
 // descriptions, as `bridgeFiles` finds the one a `Blob` keeps its bytes under.
 
+import { symbolNamed } from './symbolNamed.ts'
+
 export function installSelect(): void {
     const optionPrototype = HTMLOptionElement.prototype
     if (Object.getOwnPropertyDescriptor(optionPrototype, 'defaultSelected'))
@@ -23,21 +25,12 @@ export function installSelect(): void {
             this.toggleAttribute('selected', Boolean(selected))
         },
     })
-    const symbolNamed = (holder: object, description: string): symbol => {
-        const found = Object.getOwnPropertySymbols(holder).find(
-            (symbol) => symbol.description === description,
-        )
-        if (found === undefined)
-            throw new Error(
-                `@abide/harness: happy-dom no longer keeps a select's '${description}' where installSelect reads it. RULEBOOK 43.47.`,
-            )
-        return found
-    }
     const selectPrototype = HTMLSelectElement.prototype
-    const UPDATE = symbolNamed(selectPrototype, 'updateSelectedness')
+    const UPDATE = symbolNamed(selectPrototype, 'updateSelectedness', '43.47')
     const SELECTEDNESS = symbolNamed(
         document.createElement('option'),
         'selectedness',
+        '43.47',
     )
     type Held = HTMLOptionElement & Record<symbol, boolean>
     const optionsOf = (select: HTMLSelectElement): Held[] =>

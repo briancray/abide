@@ -41,6 +41,18 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
                 "test('a ledger in store.sqlite keeps a row per entry, and its cursors — 58.9'",
             ],
         },
+        {
+            path: 'packages/abide/tests/ledger.test.ts',
+            from: [
+                "test('a read with live false ends at the last entry held as it began — 58.19'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/ledger.test.ts',
+            from: [
+                "test('a cursor read with live false moves the cursor past every entry it handed on — 58.19, 58.6'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Log every call a rep makes">
@@ -89,6 +101,39 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
         `} />
     </Section>
 
+    <Section level={3} title="Read the call log as it stands, and stop">
+        <p>Called with <code>live: false</code>, a read ends at the last entry kept as it was first
+            read, rather than waiting for the next. A call appended after is not handed on, so the
+            read is the whole log as it stood.</p>
+        <Code language="ts" caption="shared" code={`
+            import { ledger } from '@abide/abide'
+
+            const calls = ledger<{ contact: string; minutes: number }>()
+
+            const logged = await Array.fromAsync(calls({ live: false }))
+        `} />
+    </Section>
+
+    <Section level={3} title="Count the calls since the last digest">
+        <p>A cursor read with <code>live: false</code> moves the cursor as any read does, so read to
+            its end it stands past the last entry, and the next digest is handed only the calls
+            appended since.</p>
+        <Code language="ts" caption="server" code={`
+            import { job, ledger } from '@abide/abide/server'
+
+            const calls = ledger<{ contact: string; minutes: number }>()
+
+            job({
+                name: 'callDigest',
+                cron: '0 8 * * 1-5',
+                run: async () => {
+                    const since = calls({ cursor: 'digest', live: false })
+                    return (await Array.fromAsync(since)).length
+                },
+            })
+        `} />
+    </Section>
+
     <Section level={3} title="Follow the call log from a page">
         <p>Serve a read with a streaming <code>GET</code>, and a page reading it is handed every
             entry kept, then each one appended. An append is a <code>POST</code> whose
@@ -101,9 +146,8 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
             export const listCalls = rpc(async function* () {
                 yield* calls()
             })
-            export const logCall = rpc(
+            export const logCall = rpc.POST(
                 ({ call, key }) => calls.append(call, { key }),
-                { methods: ['POST'] },
             )
         `} />
     </Section>

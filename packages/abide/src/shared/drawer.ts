@@ -82,7 +82,7 @@ export function drawer(options: DrawerOptions = {}): Drawer {
         let lastAt = 0
         let speed = 0
         const panelOf = () =>
-            globalThis.document?.getElementById(`${sized.id}-panel`)
+            globalThis.document?.getElementById(sized.panel.id as string)
         const measured = (): number => {
             const now = sized.size.peek()
             if (now !== undefined) return now

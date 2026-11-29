@@ -548,6 +548,13 @@ export const FUNCTIONS: ReadonlySet<SyntaxKind> = new Set([
     SyntaxKind.ClassStaticBlockDeclaration,
 ])
 
+/** The operators whose value is one of their two sides: `&&`, `||` and `??`. */
+export const LOGICAL: ReadonlySet<SyntaxKind> = new Set([
+    SyntaxKind.AmpersandAmpersandToken,
+    SyntaxKind.BarBarToken,
+    SyntaxKind.QuestionQuestionToken,
+])
+
 /**
  * The wrappers whose value is the expression they wrap: parentheses, and the ones that only say
  * what type it is. `typeof` and `void` are not among them — each makes a value of its own.

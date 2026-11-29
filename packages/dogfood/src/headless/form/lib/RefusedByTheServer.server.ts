@@ -3,10 +3,8 @@ import { rpc } from '@abide/abide/server'
 
 const TAKEN = ['Ledger audit']
 
-export const addDeal = rpc(
-    ({ name }: { name: string }) =>
-        TAKEN.includes(name)
-            ? refuse.validation<{ name: string }>({ name: ['is taken'] })
-            : { name },
-    { methods: ['POST'] },
+export const addDeal = rpc.POST(({ name }: { name: string }) =>
+    TAKEN.includes(name)
+        ? refuse.validation<{ name: string }>({ name: ['is taken'] })
+        : { name },
 )

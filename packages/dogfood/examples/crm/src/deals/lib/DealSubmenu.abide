@@ -13,14 +13,12 @@ const move = menu({ side: 'right' })
 <button type="button" {...actions.trigger}>Actions</button>
 <div
     {...actions.menu}
-    class="m-0 flex-col gap-hair rounded-lg border border-rule bg-raised
-    p-tight open:flex"
+    class="menu"
 >
     <button {...actions.item} {...move.trigger}>Move to</button>
     <div
         {...move.menu}
-        class="m-0 flex-col gap-hair rounded-lg border border-rule bg-raised
-        p-tight open:flex"
+        class="menu"
     >
         {#for next of STAGES}
             <button {...move.item} onclick={() => (stage = next)}>{next}</button>

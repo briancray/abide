@@ -14,7 +14,7 @@ import {
     type HoverAndFocusOptions,
     type OpenedBy,
 } from './hoverAndFocus.ts'
-import type { Live } from './live.ts'
+import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import type { PlaceOptions } from './place.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -71,6 +71,8 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
     show(by: OpenedBy | undefined): boolean
     /** Closes it; false where its `open` refused the write. */
     hide(): boolean
+    /** Closes it and focuses its trigger or anchor, where its `open` takes the write (50.31, 50.60). */
+    hideToAnchor(): void
 } {
     const open = bindable(options.open) ?? reactive(false)
     // Hydration runs setup again (41.6), and every attribute naming one is bound to it, so the ids are
@@ -97,15 +99,38 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
         openedBy = undefined
         return true
     }
+    const anchorOf = () => document.getElementById(anchorId)
+    const hideToAnchor = (): void => {
+        if (hide()) anchorOf()?.focus()
+    }
+    // 50.60 — a dismissal from focus inside the popover hands focus back: always for Escape, and for
+    // a press outside only where the press moved focus nowhere else, which is known once it lands.
+    const dismissed = (
+        floating: HTMLElement,
+        event: PointerEvent | KeyboardEvent,
+    ): void => {
+        if (!floating.contains(document.activeElement)) {
+            hide()
+            return
+        }
+        if (event.type === 'keydown') return hideToAnchor()
+        if (!hide()) return
+        setTimeout(() => {
+            const focused = document.activeElement
+            if (
+                focused === null ||
+                focused === document.body ||
+                floating.contains(focused)
+            )
+                anchorOf()?.focus()
+        })
+    }
     const opens = hoverAndFocus(options, {
         isOpen: () => open.peek() === true,
         openedBy: () => openedBy,
         show,
         hide,
-        inside: () => [
-            document.getElementById(anchorId),
-            document.getElementById(id),
-        ],
+        inside: () => [anchorOf(), document.getElementById(id)],
     })
     // What the trigger and the anchor share: their state, and what opens and closes on them.
     const anchoring = (part: 'trigger' | 'anchor') => ({
@@ -141,6 +166,7 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
         openedBy: () => openedBy,
         show,
         hide,
+        hideToAnchor,
         popover: {
             id,
             popover: 'manual',
@@ -153,18 +179,19 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
             onfocusout: opens.blurred,
             'bind:element': (element: Element): Disposer =>
                 watch(() => {
-                    const at = open.get()
-                        ? document.getElementById(anchorId)
-                        : null
+                    const at = open.get() ? anchorOf() : null
                     if (at === null) return
                     const floating = element as HTMLElement
                     const stop = anchored(at, floating, options)
                     // 50.60 — the trigger or the anchor is inside: pressing it again is its to answer.
-                    const unstack = dismissing(() => open.set(false), {
-                        escape: options.escape ?? true,
-                        outside: options.outside ?? true,
-                        inside: [at],
-                    })(floating)
+                    const unstack = dismissing(
+                        (event) => dismissed(floating, event),
+                        {
+                            escape: options.escape,
+                            outside: options.outside,
+                            inside: [at],
+                        },
+                    )(floating)
                     return () => {
                         unstack()
                         stop()
@@ -178,17 +205,28 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
     }
 }
 
-/** The binding showing an element against `anchor`, for a part of the framework's own that opens an element it holds. */
+/**
+ * The binding showing an element against `anchor`, for a part of the framework's own that opens a list
+ * it holds: `combobox`'s and `select`'s popup, under the app's placement, `bottom`, `start` and `4` by
+ * default.
+ */
 export function popoverOn(
     anchor: Element,
-    options: PlaceOptions = {},
+    options: PlaceOptions,
 ): (element: Element) => Disposer {
+    const placement: PlaceOptions = {
+        side: () => live(options.side) ?? 'bottom',
+        align: () => live(options.align) ?? 'start',
+        offset: () => live(options.offset) ?? 4,
+        margin: options.margin,
+        arrowInset: options.arrowInset,
+    }
     return (element) => {
         const floating = element as HTMLElement
         // 50.48 — a manual popover, which no press elsewhere and no other popover closes: what opens
         // and closes it is the binding.
         if (!floating.hasAttribute('popover'))
             floating.setAttribute('popover', 'manual')
-        return anchored(anchor, floating, options)
+        return anchored(anchor, floating, placement)
     }
 }

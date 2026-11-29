@@ -3,8 +3,7 @@ import { rpc } from '@abide/abide/server'
 
 type Deal = { name: string; company: string; amount: number }
 
-export const saveDeal = rpc((deal: Deal) => deal, {
-    methods: ['POST'],
+export const saveDeal = rpc.POST((deal: Deal) => deal, {
     args: jsonSchema<Deal>({
         type: 'object',
         properties: {

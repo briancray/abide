@@ -9,8 +9,11 @@ import {
     isFunctionExpression,
     isIdentifier,
     isObjectLiteralExpression,
+    isPropertyAccessExpression,
     isPropertyAssignment,
 } from 'typescript/unstable/ast/is'
+
+import { METHODS } from '#shared/METHODS.ts'
 
 /**
  * The options object literal a value is built with — `reactive(x, { … })`, or `rpc(f, { … })` over
@@ -55,9 +58,15 @@ export function isReactiveCall(call: Node & { expression: Node }): boolean {
  * read by the spelling `isReactiveCall` reads `reactive` by (16.111).
  */
 function isDeclaredOverBody(call: CallExpression): boolean {
+    // 16.122 — `rpc.POST(…)` as well as `rpc(…)`.
+    const callee =
+        isPropertyAccessExpression(call.expression) &&
+        (METHODS as readonly string[]).includes(call.expression.name.text)
+            ? call.expression.expression
+            : call.expression
     return (
-        isIdentifier(call.expression) &&
-        call.expression.text === 'rpc' &&
+        isIdentifier(callee) &&
+        callee.text === 'rpc' &&
         isWrittenInPlace(call.arguments[0])
     )
 }

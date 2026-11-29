@@ -27,7 +27,8 @@ const REPS = [
 ]
 
 let months = reactive('6')
-const spans = toggleGroup({ items: ['6', '3'], value: months, label: 'Months' })
+const SPANS = ['6', '3']
+const spans = toggleGroup({ items: SPANS, value: months, label: 'Months' })
 
 // Each rep's two trends, over the months shown.
 const ROWS = REPS.map((rep) => ({
@@ -47,7 +48,7 @@ const ROWS = REPS.map((rep) => ({
 </script>
 
 <div class="tabs" {...spans.group}>
-    {#for choice of ['6', '3']}
+    {#for choice of SPANS}
         <button {...spans.item(choice)}>{choice} months</button>
     {/for}
 </div>

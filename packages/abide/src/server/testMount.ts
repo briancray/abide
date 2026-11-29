@@ -13,11 +13,13 @@
 // the navigation, and no spy records it a second time.
 
 import { CURRENT_ROUTER, type Navigable } from '#shared/CURRENT_ROUTER.ts'
+import { beginHydration, endHydration } from '#shared/hydrating.ts'
 import { startMadeIds } from '#shared/madeId.ts'
 import { matchOf, type Params, partsOf } from '#shared/matchRoute.ts'
 import { flushSync } from '#shared/reactive/Reactive.ts'
 import { arrive } from '#shared/route.ts'
 import { parseRoutePattern } from '#shared/routePattern.ts'
+import { paintedCallsLanded } from '#shared/takeEarlyCall.ts'
 
 import { MOUNTABLE } from './MOUNTABLE.ts'
 import { type Component, render } from './render.ts'
@@ -72,7 +74,8 @@ async function mounted(
     const served = new URL(location.href)
     served.hash = ''
     arrive(served.href, nameOf(served.pathname), paramsOf(served.pathname), 0)
-    // 12.5 — the server pass's watches stop once its document is written, as any render's do.
+    // 12.5 — what the server pass opened stops once its document is written, as any render's does;
+    // 12.19 — its components' watches it never ran, and the hydration runs them.
     const html = new TextDecoder().decode(await render(component))
     // After the `<body …>` open tag, whatever attributes the component wrote onto it (35.15).
     const markup = document.createElement('template')
@@ -82,14 +85,30 @@ async function mounted(
     )
     const added = [...markup.content.childNodes]
     document.body.append(markup.content)
-    // LOADED HERE, not at the top: the preload this module is part of runs in processes with no DOM.
-    const [{ default: hydrate }, { pageRegion, removeUntil }] =
-        await Promise.all([mountable.client(), import('#ui/regions.ts')])
-    const region = pageRegion(document.body, added[0] ?? null)
-    arrived()
-    // 41.36 — the ids its parts make counted as its render counted them.
-    startMadeIds()
-    const scope = hydrate(region, mountable.accessors)
+    // 41.25, 41.32 — HYDRATED AS `Router.hydrate` HYDRATES A PAGE: the calls the server pass saw
+    // settled are waited for, and `media`, `online` and the zone answer as the server did until the
+    // hydration is done, so a block picks the arm the server painted.
+    const landing = paintedCallsLanded()
+    beginHydration()
+    let region: ReturnType<typeof import('#ui/regions.ts').pageRegion>
+    let scope: { stop(): void } | undefined
+    let removeUntil: typeof import('#ui/regions.ts').removeUntil
+    try {
+        // LOADED HERE, not at the top: the preload this module is part of runs in processes with no DOM.
+        const [{ default: hydrate }, regions] = await Promise.all([
+            mountable.client(),
+            import('#ui/regions.ts'),
+        ])
+        if (landing !== undefined) await landing
+        removeUntil = regions.removeUntil
+        region = regions.pageRegion(document.body, added[0] ?? null)
+        arrived()
+        // 41.36 — the ids its parts make counted as its render counted them.
+        startMadeIds()
+        scope = hydrate(region, mountable.accessors)
+    } finally {
+        endHydration()
+    }
     flushSync()
     let stopped = false
     const stop = (): void => {

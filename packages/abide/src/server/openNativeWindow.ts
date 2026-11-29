@@ -445,8 +445,6 @@ export function openNativeWindow(
                     returns: FFIType.void,
                     run: fullScreenChanged(false),
                 },
-                // The web view sets the cursor only when the page's cursor changes, so the edge's
-                // resize arrows outlast a resize until the pointer crosses an element that has one.
                 // 38.183 — every way the window goes — its close button, Close Window, Quit
                 // (38.184), the menu bar extra (38.169) — closes it, and its Dock icon goes with it.
                 'windowWillClose:': {
@@ -457,6 +455,8 @@ export function openNativeWindow(
                         if (options.dock === 'window') showDock(false)
                     },
                 },
+                // The web view sets the cursor only when the page's cursor changes, so the edge's
+                // resize arrows outlast a resize until the pointer crosses an element that has one.
                 'windowDidEndLiveResize:': {
                     types: 'v@:@',
                     args: [FFIType.ptr],
@@ -954,7 +954,6 @@ function uiDelegateClass(): Id {
 // What the web view loads itself; any other scheme is the system's to open.
 const WEB_SCHEMES = new Set(['http', 'https', 'about', 'blob', 'data', 'file'])
 
-/** An opaque `NSColor` of sRGB bytes. */
 /**
  * A new instance of a `WKScriptMessageHandler` class named `className`, handing `hear` each message's
  * body as text, and the message itself.
@@ -985,6 +984,7 @@ function kindAndRest(body: string): [kind: string, rest: string] {
         : [body.slice(0, space), body.slice(space + 1)]
 }
 
+/** An opaque `NSColor` of sRGB bytes. */
 function colorOf([red, green, blue]: [number, number, number]): Id {
     return sendTyped(
         objcClass('NSColor'),

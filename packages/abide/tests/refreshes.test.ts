@@ -43,19 +43,17 @@ const settled = async (): Promise<void> => {
 const counted = (): string =>
     `cars ${runs.cars}, boats ${runs.boats}, car 1 ${runs.car1}, car 2 ${runs.car2}`
 
-const save = rpc(
+const save = rpc.POST(
     ({ ok }: { ok: boolean }) => (ok ? 'saved' : refuse(409, 'taken')),
-    { methods: ['POST'], refreshes: ['refreshes:cars'] },
+    { refreshes: ['refreshes:cars'] },
 )
 
-const guarded = rpc(() => 'saved', {
-    methods: ['POST'],
+const guarded = rpc.POST(() => 'saved', {
     refreshes: ['refreshes:cars'],
     middleware: [async () => refuse(403, 'not yours')],
 })
 
-const repaint = rpc(({ id }: { id: number }) => id, {
-    methods: ['POST'],
+const repaint = rpc.POST(({ id }: { id: number }) => id, {
     refreshes: ({ id }) => [`refreshes:car:${id}`],
 })
 
@@ -130,14 +128,14 @@ test('a streamed answer refreshes once it closes, and not where it fails — 16.
     const held = new Promise<void>((resolve) => {
         release = resolve
     })
-    const stream = rpc(
+    const stream = rpc.POST(
         async function* ({ fail }: { fail: boolean }) {
             yield 1
             await held
             if (fail) throw refuse(500, 'broke')
             yield 2
         },
-        { methods: ['POST'], refreshes: ['refreshes:boats'] },
+        { refreshes: ['refreshes:boats'] },
     )
     await settled()
     const before = runs.boats
@@ -200,12 +198,10 @@ const board = rpc(boards as never)
 const personId = async (): Promise<string> =>
     String((await principal.resolved).name)
 // Neither handler reads `principal` itself, so nothing has resolved it by the time `refreshes` runs.
-const addByPair = rpc(() => 'added', {
-    methods: ['POST'],
+const addByPair = rpc.POST(() => 'added', {
     refreshes: async () => [[boards, { personId: await personId() }]],
 })
-const addByTag = rpc(() => 'added', {
-    methods: ['POST'],
+const addByTag = rpc.POST(() => 'added', {
     refreshes: async () => [`refreshes:board:${await personId()}`],
 })
 
@@ -268,14 +264,12 @@ test('a write refreshes the caller’s own board, on the server and in its tabs,
 // is a write a retrying client makes twice. Thrown and rejected alike, each warned once on
 // `abide:reactive` naming the handler. THE REVERT: drop the `try` and the `.catch` in
 // `refreshOrWarn` in `rpc.ts`; both answer 500 where 200 is due, and warn 0 times where 1 is due.
-const throwing = rpc(() => 'written', {
-    methods: ['POST'],
+const throwing = rpc.POST(() => 'written', {
     refreshes: () => {
         throw new Error('the refresh broke')
     },
 })
-const rejecting = rpc(() => 'written', {
-    methods: ['POST'],
+const rejecting = rpc.POST(() => 'written', {
     refreshes: async () => {
         throw new Error('the refresh broke')
     },
@@ -323,8 +317,7 @@ const broken = {
         throw new Error('this entry broke')
     },
 } as unknown as Selection
-const partly = rpc(() => 'written', {
-    methods: ['POST'],
+const partly = rpc.POST(() => 'written', {
     refreshes: () => [broken, after],
 })
 
@@ -364,8 +357,7 @@ const whoAmI = rpc(async () => {
     whoRuns[name]! += 1
     return name
 })
-const signUp = rpc(() => 'kept', {
-    methods: ['POST'],
+const signUp = rpc.POST(() => 'kept', {
     refreshes: [[whoAmI, undefined, { caller: true }]],
 })
 

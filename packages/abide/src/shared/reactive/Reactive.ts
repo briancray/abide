@@ -29,7 +29,7 @@ import { UNEXPECTED } from '../UNEXPECTED.ts'
 import { WORK } from '../WORK.ts'
 import { BODY_RUN, endRun } from './abortSignal.ts'
 import { armWindow } from './armTimer.ts'
-import { entryOfAnswer } from './callAnswer.ts'
+import { CALL_ENTRY, entryOfAnswer } from './callAnswer.ts'
 import { CELL } from './CELL.ts'
 import {
     type Adoption,
@@ -83,7 +83,14 @@ import {
     truncateProbes,
     untracked,
 } from './tracking.ts'
-import { owned, owning, watchOver } from './watch.ts'
+import {
+    owned,
+    owning,
+    RENDERING,
+    SKIPPED,
+    skipsRender,
+    watchOver,
+} from './watch.ts'
 
 /**
  * The shape of a `transform`: the accepted value in, the stored value or a refusal out.
@@ -281,6 +288,12 @@ export type Reactive<
             // 11.69 — a promise that is no `Reactive`, as `Held` spells it: through this arm a
             // `Reactive` of other failures was taken as any thenable is.
             | (PromiseLike<Accepted> & { invalidate?: never | undefined })
+            // 16.107 — a streaming call's answer, adopted as its value: told from a bare async
+            // iterable by the entry it carries, which a bare one is stored as rather than read.
+            | (AsyncIterable<unknown> & {
+                  readonly [CALL_ENTRY]:
+                      { readonly value: Accepted } | undefined
+              })
             | Reactive<Accepted, unknown, Failures, unknown>,
         // Same reason as `watch` below — a `set` that returns nothing infers `void`, and 4.18's refusal is the other arm.
     ): void | Failures
@@ -1598,6 +1611,8 @@ function absorb(cell: Cell, result: unknown, answered: boolean): void {
             // 3.10 — WHAT A WRITE HERE SETTLED TO, and a body's stand-in for an answer it could not
             // get (16.81), are held as written here rather than produced.
             else if (!answered) acceptHere(cell, settled)
+            else if (settled instanceof Adopting)
+                adoptAnswer(cell, settled.value)
             else if (settled instanceof StandIn) {
                 acceptHere(cell, settled.value)
                 writtenHere(cell)
@@ -1929,6 +1944,9 @@ function run(cell: Cell): void {
     let produced: unknown
     const outerRun = BODY_RUN.cell
     BODY_RUN.cell = cell
+    // 12.20 — a body's run is not the setup it was reached from, a handler's among them.
+    const rendering = RENDERING.component
+    RENDERING.component = false
     try {
         // 11.32 — UNDER THE VALUE'S OWN SCOPE, not the ambient one. A drain runs every body a
         // turn's writes woke, and the turn is whichever request scheduled it — so without this a
@@ -1937,6 +1955,7 @@ function run(cell: Cell): void {
         produced = runAsRun(cell, body, cell.args)
     } catch (thrown) {
         BODY_RUN.cell = outerRun
+        RENDERING.component = rendering
         TRACKING.reader = previous
         if (reader.cursor < reader.sources.length) truncate(reader)
         if (reader.probeCursor < reader.probeSources.length)
@@ -1950,6 +1969,7 @@ function run(cell: Cell): void {
         return
     }
     BODY_RUN.cell = outerRun
+    RENDERING.component = rendering
     TRACKING.reader = previous
     // 16.3, 11.12 — A CALL'S ANSWER HANDED BACK WHOLE IS ITS VALUE, ADOPTED: the promise or the
     // stream an `Rpc` call answers carries the handler's value for those args, so the body keeps
@@ -2947,6 +2967,22 @@ export function standIn(value: unknown): unknown {
 }
 
 /**
+ * What an async body settles to where it hands back a `Reactive` to adopt (11.12), which a promise
+ * cannot resolve to, since a `Reactive` is thenable (1.4). A CLASS for `StandIn`'s reason.
+ */
+class Adopting {
+    value: unknown
+    constructor(value: unknown) {
+        this.value = value
+    }
+}
+
+/** What an async body settles to so the value it runs for adopts `value` (11.12). */
+export function adopting(value: Reactive<unknown>): unknown {
+    return new Adopting(value)
+}
+
+/**
  * What a body hands back for a stream whose run had closed before the body reached it: the chunks
  * it carried. A CLASS for `StandIn`'s reason.
  */
@@ -3106,6 +3142,8 @@ function watchCell(
     // `void`, not `undefined`: see `Effect` in `watch.ts`.
     effect: (value: unknown) => void | (() => void),
 ): () => void {
+    // 12.19, which 12.9 holds `s.watch` to as `watch` is.
+    if (skipsRender()) return SKIPPED
     return owned(
         watchOver([cell], null, () => {
             // 2.2 holds here as a SKIP rather than a throw: an effect has nothing to be handed
@@ -3907,7 +3945,11 @@ const MEMBERS = {
             cell.bareWrite &&
             (value === null ||
                 (typeof value !== 'object' && typeof value !== 'function') ||
-                typeof (value as PromiseLike<unknown>).then !== 'function')
+                // 16.107 — a streaming call's answer has no `then` and is still a call's answer,
+                // so the brand is read too, or the stream was stored where its value is adopted.
+                (typeof (value as PromiseLike<unknown>).then !== 'function' &&
+                    (value as { [CALL_ENTRY]?: unknown })[CALL_ENTRY] ===
+                        undefined))
         ) {
             produce(cell, value)
             return undefined
@@ -4251,7 +4293,10 @@ const SIMPLE_PROTOTYPE = brandedPrototype({
             cell.owes !== OWES_RELOAD &&
             (value === null ||
                 (typeof value !== 'object' && typeof value !== 'function') ||
-                typeof (value as PromiseLike<unknown>).then !== 'function')
+                // 16.107, as `MEMBERS.set` reads it.
+                (typeof (value as PromiseLike<unknown>).then !== 'function' &&
+                    (value as { [CALL_ENTRY]?: unknown })[CALL_ENTRY] ===
+                        undefined))
         ) {
             // INSIDE THE ARM, so the fallback below bumps it once rather than twice.
             // A generation is only ever compared against a snapshot a load took, so

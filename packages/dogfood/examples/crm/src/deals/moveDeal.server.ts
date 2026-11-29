@@ -10,7 +10,7 @@ const dealClosed = refuse.named('DealClosed', {
     schema: jsonSchema<{ stage: string }>({ type: 'object' }),
 })
 
-export const moveDeal = rpc(
+export const moveDeal = rpc.PATCH(
     ({ id, stage }: { id: string; stage: string }) => {
         const deal = DEALS.find((each) => each.id === id)
         if (deal === undefined) return refuse(404)
@@ -20,7 +20,6 @@ export const moveDeal = rpc(
         return { ...deal }
     },
     {
-        methods: ['PATCH'],
         description: 'Moves a deal to another stage, while it is open.',
     },
 )

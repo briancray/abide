@@ -130,6 +130,29 @@ test("a table's write refreshes its rpc at once — 47.26, 47.31", async () => {
     expect(`${atOnce} runs: ${won.runs() - before}`).toBe('105 runs: 1')
 })
 
+// 47.27, 47.30, 47.31 — A ROW WRITTEN TO THE WRITABLE IS THE TABLE'S `upsert`: refused with no key, and
+// a commit refreshing the `rpc` at once. THE REVERT: commit through the raw row writes; the keyless row
+// is inserted (`refused: false`) and the total is still `100` on the turn after the commit.
+test("a table's writable is its upsert: a keyless row refused, a commit refreshing at once — 47.27, 47.30, 47.31", async () => {
+    const db = crm()
+    const deals = table<Deal>(db, 'deals')
+    const won = wonTotal(db, deals)
+    await until(() => won.seen() === 100)
+    await Bun.sleep(120)
+    const writer = deals.writable.getWriter()
+    await writer.write({ id: 'd3', stage: 'won', amount: 5 })
+    // The batch commits on a 0ms timer; well inside the watch's next look.
+    await Bun.sleep(5)
+    const atOnce = won.seen()
+    void writer.write({ stage: 'won', amount: 7 } as Deal).catch(() => {})
+    const refused = await writer.close().then(
+        () => false,
+        (thrown: Error) => thrown.message.includes('RULEBOOK 47.30'),
+    )
+    won.stop()
+    expect(`${atOnce} refused: ${refused}`).toBe('105 refused: true')
+})
+
 // 47.26 — A COMMIT ANOTHER CONNECTION MAKES REFRESHES THE TABLE'S `rpc` on the watch's next look: the
 // change log is written by the table's triggers, whoever wrote. THE REVERT: drop the followers' call
 // from `changed`; the total stands at `100`.

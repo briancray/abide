@@ -5,6 +5,7 @@
 // by `onPrincipal` where the app registered one, and the baseline is laid over what it answered (26.4).
 
 import { PRINCIPAL_ADDRESS } from '#shared/ADDRESSES.ts'
+import { COOKIE_BYTES } from '#shared/COOKIE_BYTES.ts'
 import { cookies } from '#shared/cookies.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { isRecord } from '#shared/isRecord.ts'
@@ -33,8 +34,6 @@ import { signInChanged } from './signInChanged.ts'
 
 // 26.18.
 const PRINCIPAL_COOKIE = 'abide-principal'
-// 26.20 — the ceiling a browser keeps one cookie under, name and attributes included.
-const COOKIE_CEILING = 4096
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 const PRINCIPAL_LOG = namedLogger('abide:principal')
@@ -139,9 +138,9 @@ function writeSeal(claims: Record<string, unknown>, expires: number): void {
     const sealed = seal(claims, expires, secret)
     // 26.20.
     const bytes = PRINCIPAL_COOKIE.length + 1 + sealed.length
-    if (bytes > COOKIE_CEILING)
+    if (bytes > COOKIE_BYTES)
         throw new Error(
-            `abide: principal.set would write a ${bytes}-byte cookie, over the ${COOKIE_CEILING} bytes a browser keeps. Seal less in the claims.`,
+            `abide: principal.set would write a ${bytes}-byte cookie, over the ${COOKIE_BYTES} bytes a browser keeps. Seal less in the claims.`,
         )
     // 26.12.
     cookies().set(PRINCIPAL_COOKIE, sealed, {
@@ -206,20 +205,39 @@ function resolvePrincipal(): Promise<Principal> {
 }
 
 /**
- * This request's principal, resolved from `claims` as a sealed cookie's are, with no cookie written.
+ * This request's principal, resolved from `claims` as a sealed cookie's are, with no cookie written,
+ * by `name` — what it throws naming.
  *
- * 42.19, 42.20 — `App.run`'s and `App.fetch`'s `principal`, which is why it throws where
- * `principal.set` does.
+ * 42.19, 42.20, 54.28 — `App.run`'s and `App.fetch`'s `principal`, `trustedIdentity`'s, and
+ * `principal.presume` (26.27), which is why it throws where `principal.set` does.
  */
-export function presumePrincipal(claims: Record<string, unknown>): void {
-    const scope = within('App.run principal')
+export function presumePrincipal(
+    claims: Record<string, unknown>,
+    name: string,
+): Promise<Principal> {
+    const scope = within(name)
     if (!isRecord(claims))
         throw new Error(
-            'abide: App.run and App.fetch take a principal of claims, as principal.set does. RULEBOOK 26.11.',
+            `abide: ${name} takes an object of claims, as principal.set does. RULEBOOK 26.11.`,
         )
     const expires = Date.now() + ttl()
-    scope.principal = documentOf(claims, expires)
+    const resolved = documentOf(claims, expires)
+    scope.principal = resolved
     scope.opened = { claims: asSealed(claims), expires }
+    return resolved
+}
+
+/**
+ * Signs this caller in with `claims` for the request being served alone, sealing nothing.
+ *
+ * 26.27 — as `principal.set` does, save the cookie and the answer's `abide-principal` header: a
+ * member read before it reads what it resolved to, as one read after it does.
+ */
+async function presume(claims: Record<string, unknown>): Promise<void> {
+    principalMembers().document.set(
+        await presumePrincipal(claims, 'principal.presume'),
+    )
+    PRINCIPAL_LOG.debug('presume')
 }
 
 /** What this request's principal cookie opened to, read and verified once a request. */
@@ -351,5 +369,6 @@ export const SERVER_PRINCIPAL: typeof PRINCIPAL = {
             : Promise.resolve(reachOf(principalDocument) as Promise<Principal>),
     caller: callerOrMint,
     set,
+    presume,
     clear,
 }

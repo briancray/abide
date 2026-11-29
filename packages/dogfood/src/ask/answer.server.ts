@@ -27,12 +27,11 @@ const docsOnly: Provider = {
 // `assistant`'s events as they come, which `Chat` folds into the answering turn (`Ask.abide`): its
 // words are rendered on the page, a section at a time, and a prompt from a full-access turn is the
 // panel's to answer (44.81, `permit`).
-export const answer = rpc(
+export const answer = rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
         yield* assistant(messages, docsOnly, { tools: true })
     },
     {
-        methods: ['POST'],
         description:
             "Asks the visitor's Claude Code how to do something in abide.",
         clients: { mcp: false },

@@ -78,7 +78,7 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/rpcMethods.test.ts',
             from: [
-                "test('an rpc answers the verbs its value does, or the ones methods names — 16.111, 16.112'",
+                "test('an rpc answers the verbs its value does, the ones methods names, or its member names — 16.111, 16.112, 16.122'",
             ],
         },
         {
@@ -235,11 +235,11 @@ import Section from '#src/lib/Section.abide'
             import { rpc } from '@abide/abide/server'
             import { listCalls, type Call } from './listCalls.server.ts'
 
-            export const logCall = rpc(({ id, note }: Call) => {
+            export const logCall = rpc.POST(({ id, note }: Call) => {
                 listCalls.patch((held) => {
                     if (!held.some((call) => call.id === id)) held.push({ id, note })
                 })
-            }, { methods: ['POST'] })
+            })
         `} />
     </Section>
 
@@ -296,22 +296,22 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
     <Section level={3} title="Move a deal to another stage">
-        <p>Declare a write by naming its verb in <code>methods</code> — <code>POST</code>,
-            <code>PUT</code>, <code>PATCH</code> or <code>DELETE</code>. It takes what a read
-            takes, and the page never names the method.</p>
+        <p>Declare a write by its verb — <code>rpc.POST</code>, <code>rpc.PUT</code>,
+            <code>rpc.PATCH</code> or <code>rpc.DELETE</code>. It takes what a read takes, and the
+            page never names the method.</p>
         <Code language="ts" caption="server" code={`
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
             import { DEALS } from '../pipeline/lib/DEALS.server.ts'
 
-            export const moveDeal = rpc(
+            export const moveDeal = rpc.PATCH(
                 ({ id, stage }: { id: string; stage: string }) => {
                     const deal = DEALS.find((each) => each.id === id)
                     if (deal === undefined) return refuse(404)
                     deal.stage = stage
                     return { ...deal }
                 },
-                { methods: ['PATCH'], description: 'Moves a deal to another stage.' },
+                { description: 'Moves a deal to another stage.' },
             )
         `} />
         <p>Ask the CRM's address with another method and it answers 405, with the one it takes
@@ -344,13 +344,13 @@ import Section from '#src/lib/Section.abide'
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const qualifyLead = rpc(
+            export const qualifyLead = rpc.POST(
                 () => {
                     const deal = DEALS.find((each) => each.stage === 'lead')
                     if (deal) deal.stage = 'qualified'
                     return deal?.id ?? null
                 },
-                { methods: ['POST'], refreshes: ['stage:lead', 'stage:qualified'] },
+                { refreshes: ['stage:lead', 'stage:qualified'] },
             )
         `} />
     </Section>

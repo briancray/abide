@@ -16,39 +16,39 @@ const HANDLERS = `import { invalidate, memo, refresh, refuse, rpc } from '@abide
 
 export const books = rpc((): string[] => ['dune'], { global: true })
 
-export const shelve = rpc(async ({ title }: { title: string }) => {
+export const shelve = rpc.POST(async ({ title }: { title: string }) => {
     const titles = [...(await books()), title]
     books.set(titles)
     locked.set([...titles])
-}, { methods: ['POST'] })
+})
 
-export const rename = rpc(({ at, title }: { at: number; title: string }) => {
+export const rename = rpc.POST(({ at, title }: { at: number; title: string }) => {
     books.patch((titles) => {
         titles[at] = title
     })
-}, { methods: ['POST'] })
+})
 
-export const shuffle = rpc(() => {
+export const shuffle = rpc.POST(() => {
     books.patch((titles) => {
         titles.sort((a, b) => b.localeCompare(a))
     })
-}, { methods: ['POST'] })
+})
 
 export const contact = rpc(({ id }: { id: number }) => ({ id, at: Date.now() }))
 
-export const touch = rpc(({ id, refresh }: { id: number; refresh?: boolean }) => {
+export const touch = rpc.POST(({ id, refresh }: { id: number; refresh?: boolean }) => {
     if (refresh) contact.refresh({ id })
     else contact.invalidate({ id })
-}, { methods: ['POST'] })
+})
 
 let priced = 0
 export const price = rpc(({ id }: { id: number }) => ({ id, priced: priced++ }), { global: true })
 
-export const reprice = rpc(({ id, refresh }: { id?: number; refresh?: boolean }) => {
+export const reprice = rpc.POST(({ id, refresh }: { id?: number; refresh?: boolean }) => {
     const pattern = id === undefined ? undefined : { id }
     if (refresh) price.refresh(pattern)
     else price.invalidate(pattern)
-}, { methods: ['POST'] })
+})
 
 // The shelf behind a token: a value of its own, which \`shelve\` writes beside \`books\`'s.
 export const locked = rpc(async (): Promise<string[]> => [...(await books())], {
@@ -61,40 +61,40 @@ export const locked = rpc(async (): Promise<string[]> => [...(await books())], {
     ],
 })
 
-export const touchLocked = rpc(() => {
+export const touchLocked = rpc.POST(() => {
     locked.invalidate()
-}, { methods: ['POST'] })
+})
 
 let restocked = 0
 export const level = rpc(() => ({ restocked: restocked++ }), { global: true })
 
-export const restock = rpc(() => {
+export const restock = rpc.POST(() => {
     level.invalidate()
-}, { methods: ['POST'] })
+})
 
 export const shows = rpc(() => ({ at: Date.now() }), { tags: ['library'] })
 
 export const films = rpc(() => ({ at: performance.now() }), { global: true, tags: ['catalog'] })
 
-export const recatalog = rpc(() => {
+export const recatalog = rpc.POST(() => {
     refresh({ tags: ['catalog'] })
-}, { methods: ['POST'] })
+})
 
-export const reshelve = rpc(() => 'shelved', { methods: ['POST'], refreshes: ['library'] })
+export const reshelve = rpc.POST(() => 'shelved', { refreshes: ['library'] })
 
 export const stage = rpc(({ home }: { home: string }) => ({ home }), {
     tags: ({ home }) => ['access', \`home:\${home}\`],
 })
 
-export const revoke = rpc(({ tag }: { tag: string }) => {
+export const revoke = rpc.POST(({ tag }: { tag: string }) => {
     refresh({ tags: [tag] })
-}, { methods: ['POST'] })
+})
 
-export const rescan = rpc(({ refresh: reload, bare }: { refresh?: boolean; bare?: boolean }) => {
+export const rescan = rpc.POST(({ refresh: reload, bare }: { refresh?: boolean; bare?: boolean }) => {
     const selection = bare ? undefined : { tags: ['library'] }
     if (reload) refresh(selection)
     else invalidate(selection)
-}, { methods: ['POST'] })
+})
 `
 
 let base = ''

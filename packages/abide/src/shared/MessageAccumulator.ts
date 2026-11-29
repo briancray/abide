@@ -44,7 +44,7 @@ export function deliveredValue(
 }
 
 /** Whether `block` is a call the model made: to an app's tool, a server tool or an MCP server. */
-export function makesCall(
+function makesCall(
     block: AssistantContent,
 ): block is Extract<
     AssistantContent,

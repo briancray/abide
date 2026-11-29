@@ -131,9 +131,9 @@ test('a handler file answers at its path, and a private handler below /__abide/h
         appFixture({
             'media/[id]/index.abide': `${SERVED('export const rate = () => 1')}<p>one</p>`,
             'media/[id]/save.server.ts':
-                "import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: string }) => id, { methods: ['POST'] })\n",
+                "import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id }: { id: string }) => id)\n",
             'media/[id]/comments/addComment.server.ts':
-                "import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: string }) => id, { methods: ['POST'] })\n",
+                "import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id }: { id: string }) => id)\n",
             'admin/lib/Panel.abide': `${SERVED('export const recent = () => 1')}<p>panel</p>`,
             'admin/index.abide': SERVED(''),
             'health.server.ts':
@@ -193,7 +193,7 @@ test('a handler whose args do not declare its route parameter is refused — 16.
 // name at a time, each its component's to call (16.70), and a re-export declares none. THE REVERT:
 // skip `export` in `projectShadow`'s `refuseExport`; the `.abide` builds.
 test('export * is refused from a server block — 34.17', async () => {
-    const charges = `import { rpc } from '@abide/abide/server'\n\nexport const charge = rpc(() => 1, { methods: ['POST'] })\nexport const helper = 2\n`
+    const charges = `import { rpc } from '@abide/abide/server'\n\nexport const charge = rpc.POST(() => 1)\nexport const helper = 2\n`
     const block = await refusal(
         compileApp(
             appFixture({
@@ -466,7 +466,7 @@ test('a server block importing rpc does not compile, and an rpc over an rpc is r
                 'index.abide': `<script server>
 import { rpc } from '@abide/abide/server'
 
-export const count = rpc(() => 1, { methods: ['POST'] })
+export const count = rpc.POST(() => 1)
 </script>
 
 <p>count</p>`,
@@ -549,6 +549,77 @@ export function* more() { yield 2 }
                 mount.address.slice(mount.address.lastIndexOf('/') + 1),
             )
     expect(answered.sort()).toEqual(['more', 'plain', 'ticks', 'value'])
+})
+
+// 16.70 — A SERVER BLOCK'S EXPORT IS WRAPPED TO WHERE JAVASCRIPT ENDS IT, which is a line break as
+// often as a `;` once a formatter drops them: the `rpc` closes before any following statement, and a
+// line opening with `(`, `.`, an operator or a template continues the value, as JavaScript reads it.
+// THE REVERT: end the value only at a `;` or a line opening with a declaration keyword (the old
+// `STATEMENT_HEADS`); the check reports TS1005 and the built server module is not a program, its
+// `rpc` closing after `console.log(called)`.
+test('a server block export is wrapped up to where its statement ends — 16.70', async () => {
+    const root = appFixture({
+        'index.abide': `<script server>
+export const called = () => {
+    return 1
+}
+console.log(called)
+export const tried = () => 2
+try {
+    console.log(tried)
+} catch {}
+export const thrown = () => 3
+if (!thrown) throw new Error('no')
+export const counted = 4
+switch (counted) {
+}
+export const chained = [1, 2]
+    .map((each) => each * 2)
+    .filter(Boolean)
+export const invoked = (() => () => 5)
+()
+export const tagged = String.raw
+\`raw\`
+export const summed = 1
+    + 2
+!summed
+</script>
+
+<p>home</p>`,
+    })
+    const found = await checkApp(root)
+    expect(found.filter((one) => one.category === 'error')).toEqual([])
+    const { files, mounts } = await compileApp(root)
+    const server = files['index.abide']?.server ?? ''
+    expect(() =>
+        new Bun.Transpiler({ loader: 'ts' }).transformSync(server),
+    ).not.toThrow()
+    for (const wrapped of [
+        '__abide_rpc(() => {\n    return 1\n})\nconsole.log(called)',
+        '__abide_rpc(() => 2)\ntry',
+        '__abide_rpc(4)\nswitch',
+        '__abide_rpc([1, 2]\n    .map((each) => each * 2)\n    .filter(Boolean))',
+        '__abide_rpc((() => () => 5)\n())',
+        '__abide_rpc(String.raw\n`raw`)',
+        '__abide_rpc(1\n    + 2)\n!summed',
+    ])
+        expect(server).toContain(wrapped)
+    const answered: string[] = []
+    for (const mount of mounts)
+        if (mount.address.startsWith('/__abide/handlers/'))
+            answered.push(
+                mount.address.slice(mount.address.lastIndexOf('/') + 1),
+            )
+    expect(answered.sort()).toEqual([
+        'called',
+        'chained',
+        'counted',
+        'invoked',
+        'summed',
+        'tagged',
+        'thrown',
+        'tried',
+    ])
 })
 
 // 34.22 — ONE FILE, ONE MODULE SCOPE ON THE SERVER: a server block importing a name its `<script>`
@@ -716,9 +787,7 @@ test('a handler is named on MCP and OpenAPI by its method and its route — 20.1
 // THE REVERT: name the tool by `rpc.address` as it stands — under `/docs` it reads
 // `post_docs_figures_draw` where `post_figures_draw` is due.
 test('rpc.tool is the name MCP lists the handler by, under a mount too — 20.24', () => {
-    const draw = rpc(({ shape }: { shape: string }) => shape, {
-        methods: ['POST'],
-    })
+    const draw = rpc.POST(({ shape }: { shape: string }) => shape)
     expect(draw.tool).toBeUndefined()
     draw.address = '/figures/draw'
     expect(draw.tool).toBe('post_figures_draw')
@@ -756,8 +825,8 @@ beforeAll(async () => {
     const fixture = appFixture({
         'index.abide': '<p>home</p>',
         'media/[id]/index.abide': '<p id="page">a film</p>',
-        'media/new.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ title }: { title: string }) => ({ made: title }), { methods: ['POST'] })\n`,
-        'media/[id]/note.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id, note }: { id: number; note: string }) => ({ id, note }), { methods: ['POST'] })\n`,
+        'media/new.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ title }: { title: string }) => ({ made: title }))\n`,
+        'media/[id]/note.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id, note }: { id: number; note: string }) => ({ id, note }))\n`,
         'media/[id]/read.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: number }) => ({ id, type: typeof id }))\n`,
         'media/public/poster.txt': 'a poster',
         // 35.2 — an error page answers for its own route and what lies below it.
@@ -798,7 +867,7 @@ export default rpc(({ id }: { id: string }) => {
         'commentRuns.server.ts': `import { rpc } from '@abide/abide/server'
 import { runs } from './lib/runs.server.ts'
 
-export default rpc(() => runs.count, { methods: ['POST'] })
+export default rpc.POST(() => runs.count)
 `,
         'uncommented/index.abide': `<script>
 import { reactive } from '@abide/abide'
@@ -829,8 +898,8 @@ export default rpc(() => ({
 }))
 `,
         // 16.69 — two handlers under a rest, each answering at its own name.
-        'docs/[...path]/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ path }: { path: string[] }) => ({ saved: path }), { methods: ['POST'] })\n`,
-        'docs/[...path]/remove.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ path }: { path: string[] }) => ({ removed: path }), { methods: ['POST'] })\n`,
+        'docs/[...path]/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ saved: path }))\n`,
+        'docs/[...path]/remove.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ removed: path }))\n`,
         'errors.server.ts': `import { rpc } from '@abide/abide/server'
 import { seen } from './vault/lib/seen.server.ts'
 
@@ -1079,8 +1148,7 @@ const NEW_DEAL = jsonSchema<{ company: string; amount: number }>({
     },
 })
 
-export default rpc(({ company }: { company: string; amount: number }) => company, { methods: ['POST'],
-    args: NEW_DEAL,
+export default rpc.POST(({ company }: { company: string; amount: number }) => company, { args: NEW_DEAL,
 })
 `,
             'deals/getDeal.server.ts': `import { rpc } from '@abide/abide/server'
@@ -1122,7 +1190,7 @@ const DB = { rows: [1, 2] }
 export default rpc(() => DB.rows)
 export const stages = rpc(() => ['lead', 'won'])
 export const v1 = rpc(() => DB.rows, { address: '/api/v1/grid' })
-export const save = rpc(() => 1, { methods: ['POST'] })
+export const save = rpc.POST(() => 1)
 export const db = DB
 `,
         }),
@@ -1172,7 +1240,7 @@ test('a file exporting a default rpc and one named for it is refused — 16.2', 
                 'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => [1, 2])
-export const getGrid = rpc(() => 1, { methods: ['POST'] })
+export const getGrid = rpc.POST(() => 1)
 `,
             }),
         ),

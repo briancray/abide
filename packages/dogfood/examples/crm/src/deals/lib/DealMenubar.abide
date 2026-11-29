@@ -17,8 +17,7 @@ const views = menu({ group: bar.id })
 </nav>
 <div
     {...stages.menu}
-    class="m-0 flex-col gap-hair rounded-lg border border-rule bg-raised
-    p-tight open:flex"
+    class="menu"
 >
     {#for next of STAGES}
         <button {...stages.item} onclick={() => (stage = next)}>{next}</button>
@@ -26,8 +25,7 @@ const views = menu({ group: bar.id })
 </div>
 <div
     {...views.menu}
-    class="m-0 flex-col gap-hair rounded-lg border border-rule bg-raised
-    p-tight open:flex"
+    class="menu"
 >
     {#for shown of ['board', 'list']}
         <button

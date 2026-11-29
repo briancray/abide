@@ -23,7 +23,7 @@ export function settle(tab: Page): Promise<unknown> {
 }
 
 /** A reader of the main thread's `TaskDuration` so far, in seconds, over `session`. */
-export async function taskDurationOf(
+async function taskDurationOf(
     session: CDPSession,
 ): Promise<() => Promise<number>> {
     await session.send('Performance.enable')

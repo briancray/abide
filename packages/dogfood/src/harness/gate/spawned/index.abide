@@ -14,7 +14,7 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/app.test.ts',
             from: [
-                'test("a page\'s watch stops when the request that rendered it is answered — 12.5"',
+                'test("a page\'s watch runs nothing in its render, and a handler\'s stops with its request — 12.19, 12.5"',
             ],
         },
         {

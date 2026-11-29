@@ -79,3 +79,17 @@ test('a host standing later in the same turn as the request is in time', async (
     ).toEqual([])
     host?.leave()
 })
+
+// A host standing at the request, though it leaves in the same turn — a page navigated away from as
+// it asked — was there to show it. THE REVERT: look only a microtask on, as `asked` once did, and the
+// host gone by then warns — one warning where none is due.
+test('a host standing at the request, gone the same turn, was in time', async () => {
+    const asking = standing('prompts.host()', 'abide:prompts')
+    const host = stand(asking)
+    expect(
+        await warnings(() => {
+            asking.asked()
+            host.leave()
+        }),
+    ).toEqual([])
+})

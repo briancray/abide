@@ -14,7 +14,7 @@ import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { flushSync, type Reactive, reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { roving, stepOf } from './roving.ts'
+import { stepOf } from './roving.ts'
 
 /** 52.97 — what a calendar picks: a day, or a range's start and end where it picks a range. */
 export type CalendarPick<Range extends boolean> = Range extends true
@@ -411,12 +411,7 @@ export function calendar<Range extends boolean = false>(
                     (firstDay.get() % 7) +
                     7) %
                 7
-            const end = roving(
-                event.key,
-                'horizontal',
-                () => [column, 7],
-                false,
-            )
+            const end = event.key === 'Home' ? 0 : 6
             to = dateOf(timeOf(from, end - column))
         }
         // 52.89 — PageUp and PageDown step a month, a year with Shift.

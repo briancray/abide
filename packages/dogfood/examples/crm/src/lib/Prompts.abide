@@ -30,7 +30,7 @@ const asked = prompts.host()
                 <p {...asked.error} class="text-bad">{asked.failed}</p>
             {/if}
             <div {...asked.actions} class="row">
-                <button {...asked.confirm} class="group-data-[danger]:bg-bad">{asked.current?.confirm}</button>
+                <button {...asked.confirm} class="group-data-[danger]:bg-bad">{asked.busy ? 'Working…' : asked.current?.confirm}</button>
                 {#if asked.current?.kind !== 'alert'}
                     <button {...asked.cancel}>{asked.current?.cancel}</button>
                 {/if}

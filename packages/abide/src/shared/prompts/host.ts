@@ -23,6 +23,8 @@ export type PromptsHost = {
     get current(): ShownPrompt | undefined
     /** Whether it asks for text: a `prompts.prompt`, or a prompt with `mustType`. */
     get typing(): boolean
+    /** Whether the prompt's `run` is in flight. */
+    get busy(): boolean
     /** The prompt's title. */
     readonly title: Record<string, unknown>
     /** The prompt's body. */
@@ -37,7 +39,7 @@ export type PromptsHost = {
     readonly error: Record<string, unknown>
     /** The confirming button, disabled until `mustType` is typed and while `run` is in flight. */
     readonly confirm: Record<string, unknown>
-    /** The declining button; an alert has none to render. */
+    /** The declining button, disabled while `run` is in flight; an alert has none to render. */
     readonly cancel: Record<string, unknown>
     /** The element holding the buttons. */
     readonly actions: Record<string, unknown>
@@ -80,10 +82,12 @@ export function host(): PromptsHost {
         asked.resolve(answer)
     }
 
-    // Only the confirming button's `value` confirms; Escape, the backdrop and Cancel decline (50.8).
+    // Only the confirming button's `value` confirms; Escape, the backdrop and Cancel decline (50.8) —
+    // save while `run` is in flight, when a close declines nothing the call has not answered (50.45).
     const answered = (returnValue: string): void => {
         const asked = current.peek()
-        if (asked === undefined) return
+        if (asked === undefined || (returnValue !== 'confirm' && busy.peek()))
+            return
         settle(
             asked,
             returnValue === 'confirm' && typedRight.peek()
@@ -143,6 +147,7 @@ export function host(): PromptsHost {
         dialog({
             open: showing,
             modal: () => current.get()?.modal ?? true,
+            dismissible: () => !busy.get(),
             onclose: answered,
         }).dialog,
     )
@@ -152,6 +157,9 @@ export function host(): PromptsHost {
         form: { method: 'dialog', 'data-prompts': 'form', onsubmit: submitted },
         get current() {
             return current.get()
+        },
+        get busy() {
+            return busy.get()
         },
         get typing() {
             const asked = current.get()
@@ -199,6 +207,9 @@ export function host(): PromptsHost {
             type: 'submit',
             'data-prompts': 'cancel',
             value: 'cancel',
+            get disabled() {
+                return busy.get()
+            },
             get autofocus() {
                 const asked = current.get()
                 return asked?.kind === 'confirm' && asked.mustType === undefined

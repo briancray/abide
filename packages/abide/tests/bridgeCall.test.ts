@@ -23,7 +23,7 @@ const HIDDEN = { clients: { mcp: false } }
 
 export const command = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })(), HIDDEN)
 
-export const call = rpc(({ tool, input }: { tool: string; input: unknown }) => provider.claudeCode.callTool(tool, input), { methods: ['POST'], ...HIDDEN })
+export const call = rpc.POST(({ tool, input }: { tool: string; input: unknown }) => provider.claudeCode.callTool(tool, input), { ...HIDDEN })
 `
 
 let base = ''

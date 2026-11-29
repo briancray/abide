@@ -1127,7 +1127,7 @@ test('a GET defaults to stale-while-revalidate, and a page and a public file to 
         'getForever.server.ts': `${IMPORTS}export default rpc(() => ({ at: 1 }), { global: true, ttl: Infinity })\n`,
         'getMissing.server.ts': `${IMPORTS}export default rpc(() => refuse(404))\n`,
         'getLines.server.ts': `${IMPORTS}export default rpc(() => response.jsonl([1, 2]))\n`,
-        'addNote.server.ts': `${IMPORTS}export default rpc(() => ({ added: true }), { methods: ['POST'] })\n`,
+        'addNote.server.ts': `${IMPORTS}export default rpc.POST(() => ({ added: true }))\n`,
     })
     await Bun.write(`${app}/public/logo.txt`, 'logo')
     const built = await buildApp(app)

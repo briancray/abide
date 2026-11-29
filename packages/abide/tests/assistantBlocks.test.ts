@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { claudeApi } from '#server/claudeApi.ts'
+import { ATTACHABLE } from '#shared'
 import type {
     AssistantContent,
     AssistantEvent,
@@ -366,7 +367,7 @@ test('chat folds an answer in place, a block keeping its identity from its first
 // failed call's left out. THE REVERT: drop `block.is_error !== true` from `resultsOf`, and the refused
 // call's words are a value too — `["ada", "refused"]` where `["ada"]` is due.
 test('resultsOf reads what a handler’s calls answered off the messages — 44.51', () => {
-    const whoami = rpc(() => 'ada', { methods: ['POST'] }) as Rpc<string, never>
+    const whoami = rpc.POST(() => 'ada') as Rpc<string, never>
     whoami.address = '/invoices/whoami'
     const call = (id: string, name: string): AssistantMessage => ({
         role: 'assistant',
@@ -411,9 +412,7 @@ test('resultsOf reads what a handler’s calls answered off the messages — 44.
 // `undefined` where `4217` is due; drop `streaming` from `callsOf`'s record, and the running call
 // reads as settled.
 test('chat hands back the calls to one handler, live, each value as its event delivered it — 53.109, 44.106', async () => {
-    const balance = rpc((args: { account: string }) => args.account.length, {
-        methods: ['POST'],
-    })
+    const balance = rpc.POST((args: { account: string }) => args.account.length)
     balance.address = '/accounts/balance'
     const run = (id: string, input: string): AssistantEvent[] => [
         {
@@ -514,4 +513,26 @@ test('chat hands back the calls to one handler, live, each value as its event de
         4217,
     ])
     expect(resultsOf(structuredClone(talk.messages.get()), balance)).toEqual([])
+})
+
+// THE REVERT: leave `ATTACHABLE` out of the `#shared` barrel, and an app widening chat's `accept`
+// has nothing to widen — the import is `undefined`.
+test('ATTACHABLE is the accept chat takes by default, each file it names one assistantMessage reads — 53.39, 44.55', async () => {
+    expect(chat({ async *ask() {} }).dropzone.input.accept).toBe(ATTACHABLE)
+    for (const entry of ATTACHABLE.split(',')) {
+        // An image is decoded, and bun types a `File` of `application/json` with a charset.
+        if (
+            entry.startsWith('image/') ||
+            entry.startsWith('.he') ||
+            entry === 'application/json'
+        )
+            continue
+        const file = entry.startsWith('.')
+            ? new File(['x'], `note${entry}`)
+            : new File(['x'], 'note', {
+                  type: entry.replace('/*', '/plain'),
+              })
+        const { content } = await assistantMessage('user', [file])
+        expect(`${entry}: ${content[0]?.type}`).toBe(`${entry}: document`)
+    }
 })

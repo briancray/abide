@@ -15,7 +15,6 @@ import {
     shortSignature,
 } from '../src/lib/shortSignature.ts'
 import { SECTIONS, SITE } from '../src/lib/SITE.ts'
-import { isFramed } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
 import { declaredExports, scopeOf } from './declaredExports.ts'
 import { docsPages, DOGFOOD, renderedMarkdown, written } from './docsPages.ts'
@@ -116,20 +115,11 @@ test('every docs page is in SITE, and every SITE entry has its page — 40.7', a
     for (const path of new Bun.Glob('src/**/index.abide').scanSync({
         cwd: DOGFOOD,
     }))
-        if (
-            !listed.has(path) &&
-            // The rulebook is a document, and a page of the CRM is that app's.
-            !isFramed(
-                path.slice('src'.length, -'/index.abide'.length) || '/',
-            ) &&
-            path !== 'src/rulebook/index.abide'
-        )
+        // The rulebook is a document; the CRM's pages are mounted by `mount.abide`, which this
+        // glob does not match. A SITE entry with no file fails `docsPages` reading it.
+        if (!listed.has(path) && path !== 'src/rulebook/index.abide')
             orphans.push(path)
-    const missing: string[] = []
-    for (const page of await docsPages())
-        if (!(await Bun.file(`${DOGFOOD}${page.file}`).exists()))
-            missing.push(page.file)
-    expect({ orphans, missing }).toEqual({ orphans: [], missing: [] })
+    expect(orphans).toEqual([])
 })
 
 // A heading of the form `Subject: `a`, `b`, `c`` is a GLOSSARY LABEL, and it reads as the whole set —

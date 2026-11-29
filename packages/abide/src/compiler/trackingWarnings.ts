@@ -15,7 +15,7 @@ import {
     isWhileStatement,
 } from 'typescript/unstable/ast/is'
 
-import { FUNCTIONS, TRANSPARENT } from './classifyRead.ts'
+import { FUNCTIONS, LOGICAL, TRANSPARENT } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { PositionKind, PositionTable } from './PositionTable.ts'
 
@@ -58,7 +58,7 @@ type Body = { node: Node; kind: 'derived' | 'watch' | 'template' }
  * `bind:` (14.9), a branch-local `<script>` (14.8), an inline component's head (14.7), or a value
  * the shadow types as `any`.
  */
-const TRACKED: ReadonlySet<PositionKind> = new Set([
+export const TRACKED: ReadonlySet<PositionKind> = new Set([
     'slot',
     'attribute',
     'condition',
@@ -87,7 +87,7 @@ function calleeName(call: Node): string | undefined {
 }
 
 /** Which kind of tracked body a function is, or `undefined` where it is none. */
-function trackedKind(functionNode: Node): Body['kind'] | undefined {
+export function trackedKind(functionNode: Node): Body['kind'] | undefined {
     if (!isArrowFunction(functionNode) && !isFunctionExpression(functionNode))
         return undefined
     const { child, parent } = holderOf(functionNode)
@@ -115,6 +115,12 @@ function runsSynchronously(
         positions.of(holderOf(member.parent).child)?.kind === 'componentBind'
     )
         return true
+    return calledAsCreated(functionNode)
+}
+
+/** Whether a function is called where it is created, or handed to a callee that runs it before it returns. */
+export function calledAsCreated(functionNode: Node): boolean {
+    const { child, parent } = holderOf(functionNode)
     if (!isCallExpression(parent)) return false
     if (parent.expression === child) return true
     const name = calleeName(parent)
@@ -133,12 +139,7 @@ function isCondition(child: Node, parent: Node): boolean {
     if (isForStatement(parent)) return parent.condition === child
     if (isBinaryExpression(parent)) {
         const operator = parent.operatorToken.kind
-        return (
-            parent.left === child &&
-            (operator === SyntaxKind.AmpersandAmpersandToken ||
-                operator === SyntaxKind.BarBarToken ||
-                operator === SyntaxKind.QuestionQuestionToken)
-        )
+        return parent.left === child && LOGICAL.has(operator)
     }
     return false
 }
@@ -153,7 +154,7 @@ const AWAITS = new WeakMap<Node, number[]>()
  * suspends, so `id` in `await call({ id })` is read while the body still tracks — where `c` in
  * `await a(b) + c` is not. A `for await` suspends once its iterable is evaluated.
  */
-function awaitsIn(body: Node): number[] {
+export function awaitsIn(body: Node): number[] {
     let found = AWAITS.get(body)
     if (found !== undefined) return found
     found = []
@@ -163,10 +164,7 @@ function awaitsIn(body: Node): number[] {
         if (isAwaitExpression(node)) list.push(node.expression.end)
         if (isForOfStatement(node) && node.awaitModifier !== undefined)
             list.push(node.expression.end)
-        node.forEachChild((child) => {
-            visit(child)
-            return undefined
-        })
+        node.forEachChild(visit)
     }
     visit(body)
     AWAITS.set(body, found)

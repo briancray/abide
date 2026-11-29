@@ -8,12 +8,16 @@ import { afterEach, expect, test } from 'bun:test'
 import { installServer } from '#server/installServer.ts'
 import { inScope } from '#server/requestScope.ts'
 import { anchored } from '#shared/anchored.ts'
+import { combobox } from '#shared/combobox.ts'
 import { place } from '#shared/place.ts'
 import { host as promptsHost } from '#shared/prompts/host.ts'
 import * as prompts from '#shared/prompts/index.ts'
 import { queue } from '#shared/prompts/queue.ts'
 import { collectWatches } from '#shared/reactive/watch.ts'
+import { select } from '#shared/select.ts'
 import { toasts } from '#shared/toasts.ts'
+
+import { bindPart } from './bindPart.ts'
 
 installServer()
 
@@ -153,6 +157,48 @@ test('a floating element that changes size is placed again before paint — 50.2
     } finally {
         globalThis.ResizeObserver = Observer
     }
+})
+
+// 50.19 — A SELECT'S AND A COMBOBOX'S POPUP OPEN WHERE THEY ARE TOLD, under `bottom`, `start` and `4`
+// where they are told nothing, and a function is read at each placement. THE REVERT: hand `popoverOn`
+// the fixed `{ side: 'bottom', align: 'start', offset: 4 }` again, and the placed popup reads
+// `124px auto auto 100px` where `60px auto auto 80px` is due.
+test("a select's and a combobox's popup take the placement they are given — 50.19", () => {
+    const placed = (
+        parts: { trigger?: unknown; input?: unknown; popup: unknown },
+        anchorPart: 'trigger' | 'input',
+    ) => {
+        const anchor = box(100, 100, 40, 20)
+        const floating = box(0, 0, 60, 30)
+        document.body.append(anchor, floating)
+        const unbindAnchor = bindPart(
+            parts[anchorPart] as Record<string, unknown>,
+            anchor,
+        )
+        const unbind = bindPart(
+            parts.popup as Record<string, unknown>,
+            floating,
+        )
+        const inset = floating.style.inset
+        unbind()
+        unbindAnchor()
+        anchor.remove()
+        floating.remove()
+        return inset
+    }
+    const options = ['Lead', 'Won']
+    const side = () => 'top' as const
+    expect([
+        placed(select({ options }), 'trigger'),
+        placed(select({ options, side, align: 'end', offset: 10 }), 'trigger'),
+        placed(combobox({ options }), 'input'),
+        placed(combobox({ options, side, align: 'end', offset: 10 }), 'input'),
+    ]).toEqual([
+        '124px auto auto 100px',
+        '60px auto auto 80px',
+        '124px auto auto 100px',
+        '60px auto auto 80px',
+    ])
 })
 
 // 50.47 — A LAYER THAT IS NOT INTERACTIVE NEVER TAKES THE POINTER, for as long as it is held, and

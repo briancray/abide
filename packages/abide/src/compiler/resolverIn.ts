@@ -5,6 +5,9 @@ import { resolvedFile } from '#server/abideModules.ts'
 
 import { nearest } from './nearest.ts'
 
+/** Where `specifier` imported from the file `from` lands, or `undefined` where it does not resolve. */
+export type Resolve = (specifier: string, from: string) => string | undefined
+
 /**
  * Resolves a specifier from a directory as bun does, or `undefined` where it does not resolve.
  *
@@ -12,10 +15,7 @@ import { nearest } from './nearest.ts'
  * that wrote it. One that does not resolve is left as written, and the bundle names it. THE
  * ANSWER IS A REAL PATH, as every root handed to the compiler is.
  */
-export function resolverIn(): (
-    specifier: string,
-    from: string,
-) => string | undefined {
+export function resolverIn(): Resolve {
     // ONE ANSWER PER SPECIFIER AND DIRECTORY for as long as the resolver lives: a compile resolves
     // every import once for its dependencies and again for its graph, and hands both one resolver.
     const answered = new Map<string, string | undefined>()

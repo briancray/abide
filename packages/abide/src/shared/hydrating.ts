@@ -35,8 +35,9 @@ const HYDRATION: {
 
 /**
  * A value answering `server` on a server and while a page hydrates, and `browser()` once it has, and
- * the write its events go through. A BODY, so a test process's server render reads the server's
- * answer from the same value (22.11); where there is no window, nothing writes it.
+ * the write its events go through, and the release that stops hydration writing it. A BODY, so a
+ * test process's server render reads the server's answer from the same value (22.11); where there
+ * is no window, nothing writes it.
  */
 export function hydratedValue<Value>(server: Value, browser: () => Value) {
     const value = ambient<Value>(() =>
@@ -44,14 +45,21 @@ export function hydratedValue<Value>(server: Value, browser: () => Value) {
             ? server
             : browser(),
     )
-    if (typeof window === 'undefined') return { value, write: () => {} }
+    if (typeof window === 'undefined')
+        return { value, write: () => {}, release: () => {} }
     const settable = value as unknown as { set(next: Value): unknown }
-    HYDRATION.standIns.push({ value: settable, server, browser } as StandIn)
+    const standIn = { value: settable, server, browser } as StandIn
+    HYDRATION.standIns.push(standIn)
     // Held while a page hydrates: `endHydration` writes `browser()` then.
     const write = (next: Value): void => {
         if (!HYDRATION.pending) settable.set(next)
     }
-    return { value, write }
+    // A value nothing will read again stops being written at each hydration's ends.
+    const release = (): void => {
+        const at = HYDRATION.standIns.indexOf(standIn)
+        if (at !== -1) HYDRATION.standIns.splice(at, 1)
+    }
+    return { value, write, release }
 }
 
 /** Settles once the page hydrating now has hydrated; `undefined` where none is hydrating. */

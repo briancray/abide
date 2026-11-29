@@ -51,11 +51,11 @@ import Section from '#src/lib/Section.abide'
 
             type Asked = { messages: AssistantMessage[] }
 
-            export const askAssistant = rpc(
+            export const askAssistant = rpc.POST(
                 async function* ({ messages }: Asked) {
                     yield* assistant(messages, claude, { tools: true })
                 },
-                { methods: ['POST'], clients: { mcp: false } },
+                { clients: { mcp: false } },
             )
         `} />
     </Section>

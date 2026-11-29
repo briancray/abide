@@ -1,7 +1,7 @@
 import { regionMarkup } from '#shared/anchorMarkup.ts'
 
 import { callsMadeSoFar, deferBuild, refuseDocument } from './deferredBuilds.ts'
-import type { Component, Rendered } from './render.ts'
+import { type Component, type Rendered, setUpComponent } from './render.ts'
 
 /**
  * One component invocation's body markup, wrapped in region anchors; its head goes onto `heads`.
@@ -29,9 +29,10 @@ export function renderComponent(
 ): string {
     if (component == null || props === undefined) return regionMarkup('')
     const callsFrom = callsMadeSoFar()
-    const rendered = (
-        component as (props: Record<string, () => unknown>) => Rendered
-    )(props)
+    const rendered = setUpComponent(
+        component as (props: Record<string, () => unknown>) => Rendered,
+        props,
+    )
     // 41.28 — A CHILD WHOSE SETUP MADE A CALL, OR WHOSE MARKUP READS A BARE PROBE, ANSWERS AS A PAGE
     // DOES, with a `scope` and its build left for the first read, and is built after the turn where a
     // page is being built.

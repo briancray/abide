@@ -37,12 +37,12 @@ const HANDLERS: Record<string, string> = {
     }
 })
 `,
-    'probe/remember.server.ts': `${IMPORTS}export default rpc(() => {
+    'probe/remember.server.ts': `${IMPORTS}export default rpc.POST(() => {
     const theme = cookies().get('theme')
     cookies().set('seen', '1')
     cookies().set('session', 'abc', { httpOnly: true })
     return theme
-}, { methods: ['POST'] })
+})
 `,
     'probe/seen.server.ts': `${IMPORTS}export default rpc(() => response().headers.get('x-rung') ?? 'none')
 `,
@@ -294,46 +294,74 @@ console.log(JSON.stringify(page.includes('never built')))
     ).toBe(true)
 }, 90_000)
 
-// 12.5 — A RENDER'S WATCHES STOP WHEN ITS REQUEST IS ANSWERED. The page's setup opens a watch over
-// a global value; two requests render it, and a write after both wakes nothing. Left running, every
-// render's watch stayed subscribed for the life of the process. THE REVERT: drop the
-// `releaseScope` in `App.fetch` — the write wakes the dead renders, `runs` 3 where 2 are due.
-test("a page's watch stops when the request that rendered it is answered — 12.5", async () => {
+// 12.19 — A PAGE'S WATCH RUNS NOTHING IN THE RENDER A REQUEST ANSWERS, and the page is the markup
+// its setup and build wrote. 12.5 — A HANDLER'S WATCH STOPS WHEN ITS REQUEST IS ANSWERED: it opens
+// one over a global value per call, and a write after both calls wakes neither. THE REVERTS: have
+// `setUpComponent` call the component without marking it — the page's tally `{ runs: 2, disposed:
+// 2 }` where `{ runs: 0, disposed: 0 }` is due; drop the `releaseScope` `inReleasedScope` makes for
+// `App.fetch` — the write wakes the dead calls, the handler's `runs` 4 where 2 are due.
+test("a page's watch runs nothing in its render, and a handler's stops with its request — 12.19, 12.5", async () => {
     const fresh = appFixture({
-        'index.abide': `<script module>
-import { memo } from '@abide/abide'
+        'lib/level.ts': `import { memo } from '@abide/abide'
 
-const level = memo(() => 0, { global: true })
+export const level = memo(() => 0, { global: true })
 let bumps = 0
 ;(globalThis as { bump?: () => void }).bump = () => level.set(++bumps)
-</script>
-
-<script>
-import { reactive, watch } from '@abide/abide'
-
-const shown = reactive(() => level())
-const tally = ((globalThis as { tally?: { runs: number; disposed: number } }).tally ??= { runs: 0, disposed: 0 })
-watch(() => {
-    shown
+export const tallyOf = (name: string): { runs: number; disposed: number } => {
+    const tallies = ((globalThis as { tallies?: Record<string, { runs: number; disposed: number }> }).tallies ??= {})
+    return (tallies[name] ??= { runs: 0, disposed: 0 })
+}
+export const counted = (name: string): (() => void) => {
+    const tally = tallyOf(name)
     tally.runs += 1
     return () => {
         tally.disposed += 1
     }
+}
+`,
+        'index.abide': `<script>
+import { reactive, watch } from '@abide/abide'
+import { counted, level } from '#src/lib/level.ts'
+
+const shown = reactive(() => level())
+watch(() => {
+    shown
+    return counted('page')
 })
 </script>
 
-<main>page</main>`,
+<main>page {shown}</main>`,
+        'opens.server.ts': `import { watch } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+import { counted, level } from '#src/lib/level.ts'
+
+export default rpc(() => {
+    watch(() => {
+        level()
+        return counted('handler')
+    })
+    return 'opened'
+})
+`,
         'tests/host.test.ts': `import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { createApp } from '@abide/abide/server'
 
-test('renders twice', async () => {
+test('renders and calls twice', async () => {
     const app = await createApp()
-    for (const _ of [1, 2]) await (await app.fetch(new Request('http://app.test/'))).text()
+    const pages: string[] = []
+    for (const _ of [1, 2]) {
+        const html = await (await app.fetch(new Request('http://app.test/'))).text()
+        pages.push(html.slice(html.indexOf('<main>'), html.indexOf('</main>') + 7))
+        await (await app.fetch(new Request('http://app.test/opens'))).text()
+    }
     ;(globalThis as { bump?: () => void }).bump?.()
     flushSync()
     await app.stop()
-    expect((globalThis as { tally?: unknown }).tally).toEqual({ runs: 2, disposed: 2 })
+    expect(pages).toEqual(['<main>page 0</main>', '<main>page 0</main>'])
+    expect((globalThis as { tallies?: unknown }).tallies).toEqual({
+        handler: { runs: 2, disposed: 2 },
+    })
 }, 60_000)
 `,
     })

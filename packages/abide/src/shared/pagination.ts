@@ -3,7 +3,7 @@
 // spreads onto a nav, links or buttons of its own. Given `href`, each is a link to its page's
 // address, so it works before the page hydrates; without, a button that writes `page`.
 
-import { handFocus } from './handFocus.ts'
+import { handFocus, nearest } from './handFocus.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -109,11 +109,10 @@ export function pagination(options: PaginationOptions): Pagination {
         const pressed = event?.currentTarget as HTMLElement | null | undefined
         const atEnd = part === 'next' ? on() >= count() : on() <= 1
         handFocus(pressed, atEnd, () =>
-            pressed
-                ?.closest('[data-pagination="nav"]')
-                ?.querySelector<HTMLElement>(
-                    `[data-pagination="${part === 'next' ? 'previous' : 'next'}"]`,
-                ),
+            nearest(
+                pressed,
+                `[data-pagination="${part === 'next' ? 'previous' : 'next'}"]`,
+            ),
         )
     }
     const links = new Map<number, Record<string, unknown>>()

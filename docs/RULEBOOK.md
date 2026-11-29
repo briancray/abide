@@ -382,6 +382,10 @@ then apply.
 `s.patch` does where an `s.patch` has written to that object since the value served it, and 5.2
 MUST govern it otherwise.
 
+5.27 `s.patch` on a value whose `set` is a `{ get, set }` pair's (32.6, `route.query`) MUST be that
+`set` handed a copy of what the value serves with the mutation applied, and MUST NOT mutate what it
+serves.
+
 # 6. Expiry
 
 6.1 An entry of a `memo` whose `ttl` runs out while something subscribes to it MUST be refreshed per
@@ -876,14 +880,15 @@ of a handler's call.
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.
 
-12.2 An `Effect` MUST run immediately, and again whenever a reactive value it read changes.
+12.2 An `Effect` MUST run immediately, and again whenever a reactive value it read changes, save
+under 12.19.
 
 12.3 Where sources are given to `watch`, the `Effect` MUST run only when those sources change.
 
 12.4 A `watch` registered inside a component MUST be owned by that component.
 
 12.5 On a server a `watch` MUST rerun as it does in a browser, and its `Disposer` MUST run at the
-teardown of the scope it was opened in.
+teardown of the scope it was opened in, save under 12.19.
 
 12.6 A throw from an `Effect` or a `Disposer`, and a read of a failed `Reactive` inside one, MUST
 reach `onError` as thrown, and MUST warn on `abide:watch` with the trace.
@@ -895,7 +900,7 @@ a rerun — and MUST NOT keep any other `Effect` the same turn woke from running
 12.8 An `Effect` that threw MUST stop its `watch`.
 
 12.9 `s.watch` MUST be `watch` narrowed to that `Reactive`, and MUST NOT diverge from it on 12.1,
-12.2 or 12.8.
+12.2, 12.8 or 12.19.
 
 12.10 An `Effect` a write woke MUST run at the end of that turn, and MUST NOT run once per write.
 
@@ -923,6 +928,12 @@ owned by one current where it is first reached, save the instance a request buil
 
 12.18 Where one turn wakes an `Effect` and an `Effect` whose run opened it, directly or through
 others, the opener MUST run, or be found to read nothing that changed, before the `Effect` it opened.
+
+12.19 Where a server is rendering a component, a `watch` 12.4 has that component own MUST NOT run its
+`Effect` or any `Disposer`, save under 12.20.
+
+12.20 12.19 MUST NOT hold of a `watch` a body opens as it runs, a handler's among them, nor of one
+a stream 11.77 makes opens.
 
 # 13. Selections
 
@@ -1463,9 +1474,9 @@ with `rpc.set` and `rpc.patch`, as the way to serve a value the server writes.
 
 16.111 `rpc` MUST answer the verbs its value answers by — a function, a plain value and a `memo`
 `GET` alone, and a `table`, a `job`, a `pipe` and a `ledger` `GET` and each verb 16.117 gives its
-members — or, where its options declare `methods`, the verbs `methods` names, and a call of it MUST
-be sent as the first of them; and its type MUST carry a member writing by a verb only where it
-answers that verb.
+members — or, where its options declare `methods`, the verbs `methods` names, or, called as one of
+its verb members, the verb 16.122 gives it, and a call of it MUST be sent as the first of them; and
+its type MUST carry a member writing by a verb only where it answers that verb.
 
 16.112 `methods` naming a verb its value cannot answer by — a function more than one verb, a plain
 value any verb but `GET`, `PUT` and `PATCH`, a source any verb but `GET` and its members' (16.117),
@@ -1487,10 +1498,11 @@ or load the value again where the answer is a refusal.
 
 16.117 `rpc` over a `memo`, a `table`, a `job`, a `pipe` or a `ledger` MUST answer `GET` by its read —
 the memo's value, the table's rows for a `match`, the job's or the pipe's `status`, the ledger's
-entries from a position or a cursor — and each other verb it answers (16.111) by one member, the same member on the
+read of the `from`, `cursor` and `live` it is given — and each other verb it answers (16.111) by one member, the same member on the
 server and on a browser's copy: a memo's `set` by `PUT`, `patch` by `PATCH` and `refresh` by `POST`; a
 table's `upsert` by `PUT`, `update` by `PATCH` and `delete` by `DELETE`; a job's `run`, a pipe's `push`
-and a ledger's `append` by `POST`; and a memo whose entries live a request MUST answer `GET` alone.
+and a ledger's `append` by `POST`, each member carrying its verb as its `method`; and a memo whose
+entries live a request MUST answer `GET` alone.
 
 16.118 `columns` MUST make a table's `rpc` read its rows with those columns alone, and MUST refuse at
 400 a write or a `match` naming any other; on any value but a table it MUST be refused as it is
@@ -1504,6 +1516,25 @@ or not 16.48 ends the load it reached.
 
 16.121 A rung's `ctx.request` MUST be read from the scope when the rung reads it, so a call whose
 rungs never read it MUST run in a scope made without a request (42.8).
+
+16.122 `rpc.GET`, `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` MUST each be `rpc` whose
+`methods` names its own verb alone, and MUST refuse `methods` in its options as it is declared.
+
+16.123 `rpc` over a `ledger` whose options give no `args` MUST read its `GET`'s args as an `args`
+gate declaring `from` a whole number from 0, `cursor` a string and `live` a boolean would (15.8, 19.7).
+
+16.124 A server file's export whose type is an `Rpc` or a member of one's face (16.117) and which no
+call of abide's `rpc` declares (16.73) — an `Rpc` a function of the app's returned, or a member read
+off one — MUST be refused at build, naming the export and the fix: an `Rpc` declared by `rpc` or one
+of its verb members (16.122) at the export, a member reached through the `rpc` it belongs to.
+
+16.125 `rpc` over a `table` whose options give no `args` MUST read its `GET`'s args as an `args`
+gate would that declares each column's match per 47.33 — a value of its column's type, `null`, an
+array of those, or an object naming `gt`, `gte`, `lt` and `lte` by such a value, `ne` by one or
+`null`, and `like` by text — its column's type a boolean where 47.38 reads one, a number where the
+type it declares contains `INT`, `REAL`, `FLOA` or `DOUB`, text where it contains `CHAR`, `CLOB` or
+`TEXT`, any value where it is `JSON`, contains `BLOB` or is empty, and a number or text otherwise;
+and MUST read the text `null` as `null` whatever the column's type (15.8, 19.7, 30.28).
 
 # 17. Response helpers
 
@@ -1706,7 +1737,7 @@ the schema runs and become the `''` entry of `Issues<T>`, or the whole of it per
 19.6 Coercion MUST belong to the pipeline, and MUST NOT be asked of a `Schema`.
 
 19.7 A `GET` or `DELETE`'s text args MUST be coerced from the type the `JsonSchema` declares, before
-validation.
+validation, and every name the text carries — `__proto__` included — MUST be an own member of them.
 
 19.8 Coercion MUST happen at the `ctx.args()` that first asks, and every rung after it MUST see the
 coerced value.
@@ -1777,6 +1808,10 @@ MUST NOT.
 19.30 A text arg 19.7 coerces that is blank, for a member the `JsonSchema` declares types for and
 neither `string` nor `array` among them, MUST be read as `null` where `null` is one of them and as
 absent where it is not.
+
+19.31 A text arg 19.7 coerces that is given once, for a member the `JsonSchema` declares an `array`
+and a `string`, `number`, `integer`, `boolean` or `null` beside it, MUST be read as that one value
+rather than as a list of it.
 
 # 20. Generated surfaces
 
@@ -2159,6 +2194,11 @@ the new one lands per 7.4.
 26.26 `principal.resolved` MUST hold the claims `principal.set` sealed where no `onPrincipal` is
 filed, and where one is, MUST hold what the resolvers answered and no claim they left out.
 
+26.27 `principal.presume` MUST sign the caller in for the request being served alone, its claims
+resolved through `onPrincipal` as a sealed cookie's are, MUST NOT write the principal cookie nor say so
+per 26.24, MUST settle once every member of `principal` reads what the claims resolved to, and MUST
+throw outside a request (22.1).
+
 # 27. Configuration
 
 27.1 `config` MUST throw what `onConfig` threw.
@@ -2370,8 +2410,9 @@ negative, and MUST settle once the entry the next history step arrives at is arr
 the spelling of the member of the same name in its defaults.
 
 30.41 `route.query` MUST read each member its defaults name from `route.url`'s query as its
-default's type: a number as a number, `true` or `false` as a boolean, text as text, and a list as
-every repeat of the name as text, a name with no `=` being the empty list per 30.28.
+default's type: a number as a number, `true` or `1` as true and `false` or `0` as false, text as
+text, and a list as every repeat of the name as text, each repeat split on its options' `separator`
+where they name one, a name with no `=` being the empty list per 30.28.
 
 30.42 A member `route.url` does not carry, or whose text 30.41 cannot read as its default's type,
 MUST read as its default.
@@ -2379,9 +2420,9 @@ MUST read as its default.
 30.43 A write to the value `route.query` answers MUST set each member its defaults name to what the
 write carries, and a member the write leaves out or leaves `undefined` to its default.
 
-30.44 A write to the value `route.query` answers MUST be one `navigate`, with `replace` and
-`keepScroll`, to the address 30.48 names with its query rewritten, each member at its default left
-out per 30.40.
+30.44 A write to the value `route.query` answers MUST be one `navigate`, with `keepScroll`, and
+with `replace` unless its options carry `replace: false`, to the address 30.48 names with its query
+rewritten, each member at its default left out per 30.40.
 
 30.45 A write to the value `route.query` answers MUST leave every member of the query of the address
 30.48 names that its defaults do not name as it stands.
@@ -2399,6 +2440,9 @@ address that `navigate` goes to, and `route.url` otherwise.
 own: read as `route.query` handed defaults naming that member alone reads it (30.41, 30.42), and
 written as a write to that value carrying the member alone (30.43-30.48), so a write leaves every
 other member of the address standing.
+
+30.50 A write to the value `route.query` answers whose options name a `separator` MUST write each
+non-empty list its defaults name as its name once, its values joined by that `separator`.
 
 # 31. Reading and writing by name
 
@@ -3665,8 +3709,8 @@ its `props` call declares that the tag does not yet pass.
 its code, linked to that clause on the documentation's rulebook page.
 
 38.119 `mount` MUST render the component it is given into the document's body as the server renders
-it, after what the body already holds, MUST hydrate it there with that component's browser module,
-and MUST run every effect the hydration woke before it settles; its `Mounted`'s stop MUST remove what
+it, after what the body already holds, MUST hydrate it there with that component's browser module
+as a page hydrates (41.25, 41.32), and MUST run every effect the hydration woke before it settles; its `Mounted`'s stop MUST remove what
 it rendered; it MUST throw where the component was not imported from a `.abide` and bound, or where
 the process has no DOM.
 
@@ -3994,8 +4038,9 @@ is still loading and no effect is pending, and MUST NOT resolve before a turn of
 passed since it was called. A value nothing reads, with no run of its own in flight and a source
 moved since the run that left it loading, is not still loading.
 
-38.205 `settled` MUST throw where its timeout passes first, naming each value still loading — by the
-method and address of the handler a call reached it through, where one did.
+38.205 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
+test has faked its timers, naming each value still loading — by the method and address of the
+handler a call reached it through, where one did.
 
 38.206 A value that goes loading MUST NOT be kept for `settled` in a process that has not loaded
 `@abide/abide/test`.
@@ -4127,6 +4172,19 @@ arrive at each entry it reaches before the `navigate` settles.
 `job`'s run MUST read as its request — for `principal`, `cookies`, `request` and a handler's rungs —
 one session per test, at the document's address as the test begins and carrying no cookie then,
 whose cookie jar keeps what each call writes for the next.
+
+38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
+left them, a file one of them moved among them at its new path.
+
+38.238 Under `bun test` with `@abide/abide/test` preloaded, 23.32 MUST hold within one test, and each
+test MUST ask `matchMedia` afresh for a query a test before it asked, the listener that test's
+value added removed.
+
+38.239 `abide check` MUST warn on each call whose type says it is sent with a verb other than
+`GET` — of an `Rpc`, or of a member of its face (16.117) — that a template expression, a `reactive`
+body or a `watch` `Effect` tracks per 14.2, 14.3, 14.6, 14.14 and 14.16, save one whose answer a
+`reactive` body that is no `async` function hands back whole per 16.107, naming an event handler as
+the repair, and a `GET` beside it where the call is the `Rpc`'s own.
 
 # 39. Head and view transitions
 
@@ -4707,6 +4765,14 @@ it holds, as the HTML reset algorithm does.
 
 43.49 Under `@abide/harness/preload`, markup parsed into a `<textarea>`, a `<pre>` or a `<listing>`
 MUST drop the one newline that immediately follows its start tag, as the HTML parser does.
+
+43.50 Where its body answers a thenable, `measure` MUST hold its case armed until that thenable
+settles, MUST answer a promise of the record, and MUST count every DOM call and published counter
+in that window, the body's or not; where the body answers anything else, `measure` MUST answer the
+record itself.
+
+43.51 `measure` MUST throw where a case is already armed, a case whose body has not yet settled
+included.
 
 # 44. The assistant
 
@@ -5358,7 +5424,8 @@ run, as `refresh` over that `rpc` does, and MUST refresh no value for its `tags`
 
 47.27 Rows written to a `table`'s `writable` MUST be upserted by its key — `key` where given, else
 the primary key 47.37 reads, else `id` where the table declares none — and the rows written in one
-turn MUST be committed in one transaction.
+turn MUST be committed in one transaction, as its `upsert` commits them: a row carrying no value for a
+column of its key refused per 47.30, and the commit refreshing per 47.31.
 
 47.28 `table` MUST keep no more than the last 10000 changes of a table its watch has passed, save
 every change a `readable` of that table open in the same process has still to read.
@@ -5486,7 +5553,9 @@ none is.
 out.
 
 48.8 `ReportDraft.send` MUST refuse 502 where an `onReport` threw, once every other has been handed
-the `Report`, and MUST leave the draft as it was.
+the `Report`, its message that of the first `Failed` an `onReport` threw, save what 48.10 takes out,
+and the same message whatever else was thrown where none threw one, and MUST leave the draft as it
+was.
 
 48.9 `ReportDraft.open` MUST show the draft in a modal `<dialog>` over the page, its `markdown` shown
 above its send, settling `true` once the draft is sent and `false` once the dialog is closed unsent,
@@ -5609,12 +5678,13 @@ attribute.
 reported after the dialog has opened again MUST leave `open` true, and a close whose write `open`
 refuses MUST show the dialog again and call no `onclose` (49.19).
 
-50.3 Escape, a click on a `dialog`'s backdrop, and a click whose target is the element its `backdrop`
-part is spread on MUST close it where `dismissible` is true, and MUST NOT where it is false, and an
-Escape a `dialog` opened beside the page does not close MUST be left to the page, its default not
-prevented.
+50.3 Escape MUST close a `dialog` where its `escape` is true, and a click on its backdrop or one
+whose target is the element its `backdrop` part is spread on where its `outside` is true, and neither
+MUST where that option is false, each option read as `dismissible` where it is not given; an Escape a
+`dialog` opened beside the page does not close MUST be left to the page, its default not prevented.
 
-50.4 A `dialog`'s `<dialog>` MUST focus the element inside it carrying `autofocus` as it opens.
+50.4 A `dialog`'s `<dialog>` MUST focus the element inside it carrying `autofocus` a microtask after
+it opens, once the browser's own focusing on `showModal` or `show` has run.
 
 50.5 `prompts.confirm`, `prompts.alert` and `prompts.prompt` MUST queue their prompt behind every prompt not yet
 answered.
@@ -5674,10 +5744,12 @@ start edge kept where it does not fit.
 place.
 
 50.23 `tooltip.tip` MUST describe the element it is spread on by the plain text of its text (50.87),
-through an `aria-description` among its part's attributes.
+through an `aria-description` among its part's attributes, and MUST carry no `aria-description` where
+that plain text is empty.
 
 50.24 `tooltip.tip` MUST open its hint as a `popover` given an `openOnHover` of `delay` milliseconds
-and `openOnFocus` opens (50.55, 50.75).
+and `openOnFocus` opens (50.55, 50.75), and MUST open none where the plain text of its text (50.87) is
+empty.
 
 50.25 `tooltip.tip` MUST close its hint on an Escape no one prevented, as the top layer of `dismissible`'s
 stack while it shows (53.14, 53.15), once it is unbound, and as a `popover` given a `closeOnLeave`
@@ -5724,8 +5796,8 @@ its facing edge, and MUST put it at that edge's middle where the edge is shorter
 50.36 One hint MUST show at a time. The hint, the notices, the prompts and the message `announce`
 gives MUST each show in the last `tooltip.host`, `host` of its `notices` list, `prompts.host` and
 `announce.host` of those standing, the others showing none, and a hint, a notice, a prompt or a
-message asked for with none standing MUST warn once, on `abide:tooltip`, `abide:notices`,
-`abide:prompts` and `abide:announce`.
+message asked for with none standing as it is asked, nor by the end of that turn, MUST warn once, on
+`abide:tooltip`, `abide:notices`, `abide:prompts` and `abide:announce`.
 
 50.37 A `menu`'s parts MUST be a `popover`'s, given every option the `menu` was, with `align`
 `start` and `offset` `4` where none is given: its `trigger`, `anchor` and `menu` that popover's
@@ -5755,8 +5827,9 @@ queued.
 opens one whose `modal` is `false`.
 
 50.45 The confirming button of a prompt carrying `run` MUST call `run` with the text typed, and while
-that call is in flight MUST keep the prompt showing, disabled, with `data-busy` on the dialog; the
-prompt MUST settle as confirmed once the call resolves, and stay showing with the rejection's message
+that call is in flight MUST keep the prompt showing, disabled, with `data-busy` on the dialog and
+`prompts.host`'s `busy` true, its declining button disabled, and Escape and its backdrop closing
+nothing; the prompt MUST settle as confirmed once the call resolves, and stay showing with the rejection's message
 in its `error` part once it rejects.
 
 50.46 The element carrying a `chart`'s `tip` MUST open against the chart's crosshair for as long as
@@ -5808,7 +5881,8 @@ while it is open, or while it was open as the press began; its `anchor` MUST NOT
 
 50.60 An open `popover` MUST be a layer `dismissible` stacks, writing `false` to `open` on an Escape
 and on a press outside it and outside its `trigger` or `anchor`, save where its `escape` or its
-`outside` is `false`.
+`outside` is `false`; where that write is taken with focus inside the popover, it MUST focus its
+`trigger` or `anchor` — for a press outside, only where the press left focus nowhere else.
 
 50.61 `drawer`'s `drawer` part MUST be `dialog`'s `dialog` part, given every option the drawer was,
 with a `resizable`'s `panel` part laid over it, and MUST carry `data-side` naming `side`, `end` where
@@ -6043,13 +6117,16 @@ where the column has one, and otherwise the value's own text, or none for a blan
 
 51.55 A `combobox` whose `value` is an array MUST add an item picked to it, or take the item out
 where it holds it already, MUST keep its list open and clear the typed text on a pick, MUST write
-`data-selected` on the option of every item it holds, and MUST NOT clear it on Escape.
+`data-selected` on the option of every item it holds and an `aria-selected` on each option saying
+whether it holds that option's item, and MUST NOT clear it on Escape.
 
 51.56 Backspace in the empty input of a `combobox` whose `value` is an array MUST take out the last
 item it holds.
 
 51.57 `combobox`'s `popup` part MUST open the element it is spread on against its input as `popover`
-opens one, and a press inside it MUST NOT take focus from its input.
+opens one given the `side`, `align`, `offset`, `margin` and `arrowInset` the `combobox` was, with
+`side` `bottom`, `align` `start` and `offset` `4` where none is given, and a press inside it MUST NOT
+take focus from its input.
 
 51.58 `virtualList`'s `shown` MUST be its `items` from `overscan` rows before the first row its
 scroller shows to `overscan` rows past the last, each with the item, its index and its key.
@@ -6522,7 +6599,9 @@ name, the key of `value` as text, `''` where `value` is `undefined`, and where `
 the key of the item each `input` part is answered for.
 
 51.202 `select`'s `popup` part MUST open the element it is spread on against its trigger as
-`popover` opens one, and a press inside it MUST NOT take focus from its trigger.
+`popover` opens one given the `side`, `align`, `offset`, `margin` and `arrowInset` the `select` was,
+with `side` `bottom`, `align` `start` and `offset` `4` where none is given, and a press inside it MUST
+NOT take focus from its trigger.
 
 51.203 A pick in a `select` whose `value` is not an array MUST set `value` to the item picked and
 shut its list.
@@ -6651,7 +6730,8 @@ MUST render a definition as nothing.
 function answers for the block's source and the rest of its info, written as it is.
 
 52.43 `markdown.incremental` MUST answer a section that is one closed fenced block, and nothing else,
-whose info starts with a name `blocks` holds, as a `block` carrying that name, the block's `source`
+whose info starts with a name `blocks` holds no renderer for — a name its list holds, or one its
+record holds `undefined` for — as a `block` carrying that name, the block's `source`
 and the rest of its `info`, and MUST answer the block as code while its fence is open. A code fence
 opening unindented MUST be a section of its own, with or without a blank line above or below it.
 
@@ -6867,7 +6947,8 @@ MUST close a run back along a `baseline` of one point per x by the curve those p
 
 52.106 `meter`'s `meter` part MUST carry `role="meter"`, or `role="progressbar"` where `role` is
 `progressbar`, and `aria-valuenow`, `aria-valuemin` and `aria-valuemax` naming `value`, `min` and
-`max`, and `aria-label` naming `label` where one is given.
+`max`, and `aria-label` naming `label` where one is given, a `meter` given no `min` taking `0` and
+one given no `max` taking `1`, here and wherever its range is read.
 
 52.107 A `meter` whose `value` is `undefined` MUST carry no `aria-valuenow` on its `meter` part, and
 MUST carry `data-indeterminate` there.
@@ -6887,7 +6968,7 @@ each word of `query` — stretches that overlap or touch carrying it as one run.
 52.112 `format.money`, `format.percent`, `format.number` and `format.bytes` MUST hand
 `Intl.NumberFormat`, `format.list` `Intl.ListFormat`, and `format.date` and `format.dateParts`
 `Intl.DateTimeFormat`, every option their caller names, under its own name, over the defaults each
-formatter keeps, MUST NOT refuse a caller naming one bound of the fraction digits for the default of
+formatter keeps — save a part of a date given `false`, which 52.126 leaves out — MUST NOT refuse a caller naming one bound of the fraction digits for the default of
 the other, and MUST NOT refuse a caller naming a part of a date beside a `style` `Intl` writes whole.
 
 52.113 `format.date`, `format.dateParts`, `format.relative` and `time` MUST read a value that is a
@@ -6932,6 +7013,20 @@ after.
 
 52.123 `chart`'s `measured` MUST answer `false` until its root part is first measured, and `true`
 from then on, and its root part MUST carry `data-measured` while `measured` holds.
+
+52.124 `markdown.split` MUST answer the source of each section `markdown.incremental` answers for its
+text, in order.
+
+52.125 `markdown` MUST write a backslash outside code that opens no math under 52.49, and stands
+before an ASCII punctuation character, as that character alone, read as no mark — a backslash before
+a backslash being one backslash, with the character after the pair read as it is — and MUST write a
+backslash before any other character as itself.
+
+52.126 `format.date` and `format.dateParts` MUST leave out of what they write each part of a date or
+a time their caller gives `false`, the part their `style` writes by default included.
+
+52.127 `format.relative` MUST write a time less than a minute from `now` as zero seconds before or
+after it, as the time is, which `numeric` of `auto` writes as `now`.
 
 # 53. Keys, element behaviors and chat
 
@@ -6984,8 +7079,8 @@ bound.
 53.14 `dismissible` MUST call its callback on an Escape `keydown` not already `defaultPrevented`, and
 MUST call `preventDefault` on it, save where `escape` is `false`.
 
-53.15 Elements `dismissible` is spread on at once, the anchor of the hint `tooltip.tip` shows, and
-the crosshair of a `chart`'s open `tip`, MUST stack in the order they were bound or opened: an
+53.15 Elements `dismissible` is spread on at once, the anchor of the hint `tooltip.tip` shows,
+the crosshair of a `chart`'s open `tip`, and a `dialog` opened beside the page while it shows, MUST stack in the order they were bound or opened: an
 Escape dismissing the top one alone, and a press dismissing each from the top that it lands outside
 until the first it lands in.
 
@@ -7066,7 +7161,8 @@ visitor's answer, and MUST disable the prompt's buttons where `permit` is absent
 answered.
 
 53.39 `chat`'s `autoscroll` MUST be an `autoscroll`'s parts, and its `dropzone` a `dropzone`'s given
-`accept`, every file 44.55 makes a block of where none is given, and a `paste` of `true`.
+`accept`, `ATTACHABLE` where none is given, and a `paste` of `true`; `ATTACHABLE` MUST name every file
+44.55 makes a block of, as an `accept` list.
 
 53.40 `chat`'s `transcript` part MUST carry `role="log"` and `aria-live="polite"`.
 
@@ -7101,8 +7197,10 @@ message in place of 53.36's, and `chat` MUST NOT send, as 53.34 does not while `
 
 53.49 `pairing`'s `step` MUST be `offline` while `online` is false, whatever its status.
 
-53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom as what the
-element holds changes, while `following` is true.
+53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom, while
+`following` is true, after a `load` event at a node inside it, and a node added to or removed from its
+subtree, text in it changed or an attribute in it written, save one written on an element carrying
+`data-autoscroll`.
 
 53.51 `keyLabel` writing for an Apple platform MUST write Enter as ↩, Escape as ⎋, Backspace as ⌫,
 Delete as ⌦ and Tab as ⇥.
@@ -7402,8 +7500,8 @@ request from one of its `proxies`, as the claims `claims` makes of the header's 
 `principal` does (42.19).
 
 54.29 `trustedIdentity` MUST read the peer a request came from as `request.ip` answers it, and MUST
-ignore its `header` on a request from a peer none of its `proxies` names, and on one made in
-process.
+ignore its `header` on a request from a peer none of its `proxies` names — or, where `proxies` is a
+predicate, one it answers false for, handed the peer and the request — and on one made in process.
 
 54.30 `trustedIdentity` MUST seal no cookie, and MUST pass a request whose `header` is absent or
 empty as it came.
@@ -7629,13 +7727,13 @@ waiting item in the order it came.
 another `pipe`.
 
 57.9 An attempt of a step that throws, that answers a refusal 15.19 counts transient, or that 57.12
-aborts MUST be made again, up to `retries` times, 0 where none is given; any other answer MUST NOT
-be.
+aborts MUST be made again, up to `retries` times, 0 where none is given, or, where `retries` is a
+function, where it answers true given the retry's number counted from 1 and what the attempt before
+it failed with, the refusal it answered or what it threw; any other answer MUST NOT be.
 
 57.10 A step's attempt made again under 57.9 MUST wait `backoff` milliseconds, 250 where none is
 given, doubled for each retry before it — or, where `backoff` is a function, what it answers given
-the retry's number counted from 1 and what the attempt before it failed with, the refusal it
-answered or what it threw — or the time the refusal's `Retry-After` names, in seconds or as an
+what 57.9 hands a `retries` function — or the time the refusal's `Retry-After` names, in seconds or as an
 HTTP date, where that is later.
 
 57.11 A refusal with a `Retry-After` MUST keep its step from starting an attempt, for every item of
@@ -7645,7 +7743,8 @@ the `pipe`, until the time it names.
 
 57.13 A step MUST be handed a signal that aborts where its attempt is aborted, where `stop` is
 called, and where the signal the `Pipe` was called with aborts, or, where it was called with none,
-where the signal `abortSignal` answers where its call was made aborts.
+where the signal `abortSignal` answers where its call was made aborts — for an item calls joined
+under 57.22, once that signal has aborted for every call joined to it.
 
 57.14 A `pipe` step 57.4 reads MUST NOT be attempted again once it has yielded.
 
@@ -7667,6 +7766,15 @@ and settle once the attempts in flight have ended.
 57.21 `status` MUST be one `global` `memo` entry counting the items waiting, running, done and failed, and
 whether `paused` reads true.
 
+57.22 Where `key` is given, a call or a write whose input's key matches that of an item waiting or
+running MUST join that item, and MUST NOT start an item of its own.
+
+57.23 A call or a write joined to an item MUST be answered as the one that started it is, under
+57.5, 57.15, 57.16 and 57.20.
+
+57.24 Where `key` is given, a call whose signal under 57.13 aborts before its item ends MUST reject
+with that signal's reason.
+
 # 58. Ledgers
 
 58.1 Each call to `ledger` MUST answer a `Ledger` of its own, sharing entries with another only
@@ -7681,7 +7789,8 @@ settle to that number.
 that entry's number.
 
 58.5 A `Ledger` called MUST answer a stream handing on, in order, every entry numbered past `from`, 0
-where none is given, and past the last entry MUST wait for the next rather than end.
+where none is given, and past the last entry MUST wait for the next rather than end, save where
+58.19 ends it.
 
 58.6 A `Ledger` called with a `cursor` MUST start past the entry the cursor was last moved past, and MUST move
 the cursor past an entry once its reader asks for the next.
@@ -7720,8 +7829,13 @@ the oldest entry kept.
 on MUST error with a refusal at status 410 naming this clause.
 
 58.18 `store.sqlite`'s `watch` MUST call what it is handed once a commit on any connection has moved
-its log's last number, looked for every 50 milliseconds from the log's first use while the app runs,
-and MUST number on past every entry a trim let go (58.2).
+its log's last number, or once the `Database` its log is read from is another than the one it was last
+read from, looked for every 50 milliseconds from the log's first use while the app runs and, while a
+read waits past its last entry, again once the app's stop ends, and MUST number on past every entry a
+trim let go (58.2).
+
+58.19 A `Ledger` called with `live` false MUST end once it has handed on the last entry kept when it
+was first read, and MUST NOT hand on an entry appended after.
 
 # 59. Options
 

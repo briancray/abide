@@ -6,7 +6,7 @@
 
 import { byDocumentOrder } from './byDocumentOrder.ts'
 import type { Reactive } from './reactive/Reactive.ts'
-import { type Disposer, watch } from './reactive/watch.ts'
+import { type Disposer, owned } from './reactive/watch.ts'
 
 /**
  * Appends `entry` to `list`, and hands back what takes exactly that entry out again.
@@ -31,14 +31,14 @@ export function register<Entry>(
  * a watch's body — and takes it out at that scope's teardown (12.5): how a `tooltip.host` joins the
  * hosts standing (50.36).
  *
- * `register` reads with `peek`, so the watch reads nothing and runs once: a read of the list would run
- * it again on every sibling's arrival, taking the entry out and putting it back at the end.
+ * HANDED TO ITS OWNER, NOT A WATCH: 12.19 runs no watch a server's render of a component opens, and
+ * the render is where the host that shows has to be known.
  */
 export function join<Entry>(
     list: Reactive<readonly Entry[]>,
     entry: Entry,
 ): void {
-    watch(() => register(list, entry))
+    owned(register(list, entry))
 }
 
 /**

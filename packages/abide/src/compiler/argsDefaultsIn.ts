@@ -83,10 +83,7 @@ export async function argsDefaultsIn(
             if (args !== undefined && parameterPattern(body) !== undefined)
                 gated.push({ args, body: body as Node })
         }
-        node.forEachChild((child) => {
-            visit(child)
-            return undefined
-        })
+        node.forEachChild(visit)
     }
     visit(sourceFile)
     const found: Finding[] = []

@@ -32,7 +32,7 @@ const INVOICES = {
         default: rpc(() => 1, { timeout: Infinity }),
     },
     'invoices/settle.server.ts': {
-        default: rpc(({ id }: { id: number }) => id, { methods: ['POST'] }),
+        default: rpc.POST(({ id }: { id: number }) => id),
     },
 }
 
@@ -143,14 +143,15 @@ test('a call under a mount sets the idle timeout on the request the listener rec
 
 const ASKED = {
     'asked/whoami.server.ts': {
-        default: rpc(() => request().headers.get('authorization') ?? 'nobody', {
-            methods: ['POST'],
-            description: 'Who is asking.',
-        }),
+        default: rpc.POST(
+            () => request().headers.get('authorization') ?? 'nobody',
+            {
+                description: 'Who is asking.',
+            },
+        ),
     },
     'asked/guarded.server.ts': {
-        default: rpc(() => 'never', {
-            methods: ['POST'],
+        default: rpc.POST(() => 'never', {
             description: 'Refused by its rung.',
             middleware: [async () => refuse(401, 'no')],
         }),

@@ -55,7 +55,7 @@ const SETTINGS_KEPT_NONE = {
 
 const INVOICES = `import { cookies, rpc } from '@abide/abide/server'
 
-export default rpc(() => cookies().get('who') ?? 'nobody', { methods: ['POST'], description: 'Who is asking.' })
+export default rpc.POST(() => cookies().get('who') ?? 'nobody', { description: 'Who is asking.' })
 `
 
 const PICTURE = `import { rpc } from '@abide/abide/server'
@@ -67,13 +67,13 @@ export default rpc(() => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { 
 const SIGN_IN = `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc(({ id }: { id: string }) => principal.set({ id }), { methods: ['POST'], clients: { mcp: false } })
+export default rpc.POST(({ id }: { id: string }) => principal.set({ id }), { clients: { mcp: false } })
 `
 
 const SIGN_OUT = `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc(() => principal.clear(), { methods: ['POST'], clients: { mcp: false } })
+export default rpc.POST(() => principal.clear(), { clients: { mcp: false } })
 `
 
 // The claims carry an `iat` of their own, which the seal's overwrites, so the code this mints is
@@ -81,10 +81,10 @@ export default rpc(() => principal.clear(), { methods: ['POST'], clients: { mcp:
 const SIGN_IN_AND_PAIR = `import { principal } from '@abide/abide'
 import { provider, rpc } from '@abide/abide/server'
 
-export default rpc(async ({ id }: { id: string }) => {
+export default rpc.POST(async ({ id }: { id: string }) => {
     await principal.set({ id, iat: 1 })
     return (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })()
-}, { methods: ['POST'], clients: { mcp: false } })
+}, { clients: { mcp: false } })
 `
 
 const ASK = `import { assistant, type AssistantMessage, type ClaudeCodeConfig, type Provider, provider, rpc } from '@abide/abide/server'
@@ -124,20 +124,20 @@ export const askingFull = rpc(() => (async (o) => { for await (const status of p
 
 export const asking = rpc(() => provider.claudeCode.bridge({ tools: ['WebSearch', 'mcp__calendar__meetings'] }), { ...HIDDEN, timeout: Infinity })
 
-export const permit = rpc(({ id, allow }: { id: string; allow: boolean }) => provider.claudeCode.permit(id, allow), { methods: ['POST'], ...HIDDEN })
+export const permit = rpc.POST(({ id, allow }: { id: string; allow: boolean }) => provider.claudeCode.permit(id, allow), { ...HIDDEN })
 
 // Its transcript unchecked by any schema of its own, so what reaches \`assistant\` is what was sent.
-export const askLoose = rpc(
+export const askLoose = rpc.POST(
     async function* ({ messages }: { messages: unknown[] }) {
         yield* assistant(
             messages as AssistantMessage[],
             provider.claudeApi({ apiKey: 'key', baseURL: process.env.FAKE_API, model: 'claude-opus-5', max_tokens: 1000 }),
         )
     },
-    { methods: ['POST'], ...HIDDEN },
+    { ...HIDDEN },
 )
 
-export const ask = rpc(
+export const ask = rpc.POST(
     async function* ({ messages, via, maxTurns, config }: { messages: AssistantMessage[]; via: 'api' | 'code' | 'own'; maxTurns?: number; config?: Record<string, unknown> }) {
         yield* assistant(
             messages,
@@ -150,12 +150,12 @@ export const ask = rpc(
             { tools: true, maxTurns },
         )
     },
-    { methods: ['POST'], ...HIDDEN },
+    { ...HIDDEN },
 )
 `
 
 // The handler `post_invoices_whoami` calls, as its `Rpc` reads it (44.48).
-const WHOAMI = rpc((): string => '', { methods: ['POST'] })
+const WHOAMI = rpc.POST((): string => '')
 WHOAMI.address = '/invoices/whoami'
 
 let app = ''
@@ -467,9 +467,7 @@ test('an answer carries its value, and resultsOf finds a handler’s calls by it
 // value read back is a `string`. THE REVERT: type the parameter `Rpc<Value, never, unknown, unknown>`
 // — an `Rpc` is contravariant in its `Args`, and `setHome` is refused.
 test('a handler that takes args is one resultsOf reads — 44.51', () => {
-    const setHome = rpc(({ home }: { home: string }) => home, {
-        methods: ['POST'],
-    })
+    const setHome = rpc.POST(({ home }: { home: string }) => home)
     setHome.address = '/homes/setHome'
     const homes: string[] = resultsOf(
         [

@@ -1081,16 +1081,20 @@ export const listed = GET(rows)
 // `export const listNotes = rpc(` in the server block. Dropping `namedHandlerImports` leaves
 // `import getDeal from` a file with no default (16.2); dropping `declarable`'s reserved-word check
 // writes `export const delete`.
-test('abide upgrade moves the five verbs to rpc and a handler file to a server file — 38.231, 38.200', async () => {
+// 38.237 — THE REVERT: answer the scan alone from `sources` in `upgrade`; the moved file keeps
+// `{ retries: 0 }`.
+test('abide upgrade moves the five verbs to rpc and a handler file to a server file — 38.231, 38.200, 38.237', async () => {
     const app = temporaryModule({
         'src/deals/getDeal.handler.ts': `import { GET } from '@abide/abide/server'
 
 export default GET(({ id }: { id: string }) => id, { description: 'One deal.' })
 `,
-        'src/deals/moveDeal.handler.ts': `import { POST } from '@abide/abide/server'
+        'src/deals/moveDeal.handler.ts': `import { fetchAndHandle } from '@abide/abide'
+import { POST } from '@abide/abide/server'
 
 const OPTIONS = { description: 'Moves a deal.' }
 export default POST(({ id }: { id: string }) => id, OPTIONS)
+export const ping = () => fetchAndHandle('https://a.example', { retries: 0 })
 `,
         'src/deals/index.abide': `<script server>
 import { PATCH } from '@abide/abide/server'
@@ -1133,6 +1137,10 @@ export const getDeal = rpc(({ id }: { id: string }) => id, { description: 'One d
 `)
     expect(after('src/deals/moveDeal.server.ts')).toContain(
         "export const moveDeal = rpc(({ id }: { id: string }) => id, { methods: ['POST'], ...OPTIONS })",
+    )
+    // 38.237 — the file 38.231 moved is 38.234's to rewrite at its new path.
+    expect(after('src/deals/moveDeal.server.ts')).toContain(
+        "export const ping = () => fetchAndHandle('https://a.example')\n",
     )
     expect(after('src/deals/index.abide')).toContain(
         "export const rename = rpc(({ name }: { name: string }) => name, { methods: ['PATCH'] })",

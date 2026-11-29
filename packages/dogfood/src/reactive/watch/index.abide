@@ -4,6 +4,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import NewDealKey from './lib/NewDealKey.abide'
+import newDealKey from './lib/NewDealKey.abide' with { type: 'text' }
 import SaveNote from './lib/SaveNote.abide'
 import saveNote from './lib/SaveNote.abide' with { type: 'text' }
 </script>
@@ -28,12 +30,31 @@ import saveNote from './lib/SaveNote.abide' with { type: 'text' }
                 "test('a watch given sources runs only when those sources change'",
             ],
         },
+        {
+            path: 'packages/abide/tests/scope.test.ts',
+            from: [
+                "test(\"a component's watch runs nothing in a server's render, and a module's still reruns — 12.19, 12.5\"",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/thenStartsOnce.test.ts',
+            from: [
+                "test('then runs its handler once, when the value first lands, and not on a later write — 2.7, 2.22'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Save a note a beat after the typing stops">
         <p>The effect reads <code>note</code>, so each keystroke reruns it. The disposer clears the
             timer the run before started, so a burst of typing is one save.</p>
         <Example code={saveNote} server="reactive/watch/lib/SaveNote.server.ts"><SaveNote /></Example>
+    </Section>
+
+    <Section level={3} title="Listen on the window without a guard">
+        <p>A server rendering a component runs none of its watches, so the effect reaches
+            <code>window</code> without checking <code>isServer()</code>. It runs once the page
+            is in a browser.</p>
+        <Example code={newDealKey}><NewDealKey /></Example>
     </Section>
 
     <Section level={3} title="Wake only on the sources named">
@@ -49,6 +70,19 @@ import saveNote from './lib/SaveNote.abide' with { type: 'text' }
             )
             owner.set('grace') // no run
             stage.set('won') // runs
+        `} />
+    </Section>
+
+    <Section level={3} title="Start work once a value lands">
+        <p>A watch reruns on every change. For work that starts once, when the value first lands,
+            use <code>then</code>: its handler runs once, and a later write does not run it
+            again.</p>
+        <Code language="ts" caption="shared" code={`
+            import { log, reactive } from '@abide/abide'
+
+            const owner = reactive(fetch('/owner').then((r) => r.text()))
+            owner.then((name) => log.info('owner landed', { name }))
+            owner.set('grace') // no second run
         `} />
     </Section>
 

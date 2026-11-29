@@ -151,25 +151,6 @@ function projectFiles(root: string): string {
 }
 
 /**
- * Runs `run` with a checker: `kept` where given, or one opened for the run and closed after it.
- *
- * `kept` is one the caller holds across runs and closes itself; one opened here is closed whatever
- * `run` did.
- */
-async function withChecker<Result>(
-    root: string,
-    kept: AppChecker | undefined,
-    run: (session: TypeSession) => Promise<Result>,
-): Promise<Result> {
-    const checker = kept ?? (await openChecker(root))
-    try {
-        return await run(checker.session)
-    } finally {
-        if (kept === undefined) await checker.close()
-    }
-}
-
-/**
  * The `Compilation` alone out of `app`, which is what is written to disk and served: the rest of a
  * compiled app is the commands' to read.
  */
@@ -234,11 +215,13 @@ export async function compiled(
         return { app, findings: [] }
 
     // One session for the whole compile: opening it spawns the checker, and the cost is paid once
-    // rather than per file.
-    return withChecker(root, kept, async (session) => {
+    // rather than per file. `kept` is the caller's to close; one opened here is closed however the
+    // compile ends.
+    const checker = kept ?? (await openChecker(root))
+    try {
         const emitted = await compiledSources(
             layout,
-            session,
+            checker.session,
             layout.sources,
             [],
             diagnostics,
@@ -247,7 +230,9 @@ export async function compiled(
         )
         if (emitted !== undefined) Object.assign(app, emitted)
         return { app, findings: diagnostics.findings }
-    })
+    } finally {
+        if (kept === undefined) await checker.close()
+    }
 }
 
 /**
@@ -302,14 +287,14 @@ export async function compiledSources(
         const diagnosed = await session.diagnose(diagnosing, layout, scripts)
         diagnostics.check(diagnosed.diagnoses)
     }
-    const { ambient, unkeyed } = await session.lints(
+    const { ambient, warned } = await session.lints(
         layout.root,
         projected,
         scripts,
     )
-    // 11.37 — a build error, every read named. 11.30 — warned on, and the build goes on.
+    // 11.37 — a build error, every read named. 11.30, 38.239 — warned on, and the build goes on.
     diagnostics.adopt(ambient)
-    diagnostics.warn(unkeyed)
+    diagnostics.warn(warned)
     // What the emit throws with no one file to name is refused at the root; a refusal of a file
     // is refused at it.
     try {

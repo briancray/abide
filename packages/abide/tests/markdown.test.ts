@@ -5,6 +5,7 @@ import { expect, test } from 'bun:test'
 
 import { markdown } from '../src/shared/markdown/markdown.ts'
 import { sectionEnd } from '../src/shared/markdown/sections.ts'
+import { reactive } from '../src/shared/reactive/index.ts'
 import { MODEL_ANSWERS } from './fixtures/MODEL_ANSWERS.ts'
 
 // THE REVERT: write the text between marks as it is, and the script is markup.
@@ -229,6 +230,77 @@ test('a fenced block the caller names is its markup, handed the source and the r
     expect(markdown('```toString\nx\n```', { blocks: {} })).toBe(
         '<pre><code data-language="toString">x</code></pre>',
     )
+})
+
+// THE REVERT: hand `renderSection` no renderers (`blocks: {}`), and the chart is a code section.
+test('markdown.incremental renders a block its renderer names, and hands back one with none — 52.17, 52.43', () => {
+    const chart = (source: string, info: string): string =>
+        `<figure data-kind="${info}">${source}</figure>`
+    const text = 'Q3:\n\n```chart bar\n3\n```\n\n```sh\nls\n```\n\nend'
+    const doc = markdown.incremental({
+        source: text,
+        blocks: { chart, sh: undefined },
+    })
+    let html = ''
+    for (const section of doc.sections)
+        html +=
+            section.block === undefined
+                ? section.html
+                : `[${section.block.name}]`
+    expect(html).toBe(
+        '<p>Q3:</p><figure data-kind="bar">3</figure>[sh]<p>end</p>',
+    )
+    // A list of names is blocks with no renderer, as it was.
+    expect(
+        markdown.incremental({ source: text, blocks: ['chart'] }).sections[1]
+            ?.block?.name,
+    ).toBe('chart')
+})
+
+// THE REVERT: drop `sameRenderers` from the check that empties `closed`, and the closed chart keeps
+// the first renderer's markup — `<b>3</b>` rather than `<i>3</i>`.
+test('a changed renderer renders the sections already closed again — 52.17', () => {
+    const bold = (source: string): string => `<b>${source}</b>`
+    const italic = (source: string): string => `<i>${source}</i>`
+    const emphasis = reactive('bold')
+    const doc = markdown.incremental({
+        source: '```chart\n3\n```\n\nmore',
+        blocks: () => ({ chart: emphasis.get() === 'bold' ? bold : italic }),
+    })
+    expect(doc.sections[0]?.html).toBe('<b>3</b>')
+    emphasis.set('italic')
+    expect(doc.sections[0]?.html).toBe('<i>3</i>')
+})
+
+// THE REVERT: answer `[text]`, and the stream's sections are one.
+test('markdown.split cuts text into the sections markdown.incremental answers — 52.124', () => {
+    const pieces = markdown.split(ANSWER)
+    expect(pieces.join('')).toBe(ANSWER)
+    expect(pieces.length).toBe(
+        markdown.incremental({ source: ANSWER }).sections.length,
+    )
+    expect(pieces.length).toBeGreaterThan(4)
+    // 52.43 — an unindented fence is a section of its own, blank line or none.
+    expect(markdown.split('intro\n```sh\nls\n```\nafter')).toEqual([
+        'intro\n',
+        '```sh\nls\n```\n',
+        'after',
+    ])
+    expect(markdown.split('')).toEqual([])
+})
+
+// THE REVERT: drop the `PUNCTUATION` arm of the backslash in `inline`, and `\*` opens emphasis and
+// `\\(` opens math.
+test('a backslash before punctuation writes it literally, and before a backslash writes one — 52.125', () => {
+    expect(markdown('\\*not em\\* and \\_ and \\[x] and \\`x\\`')).toBe(
+        '<p>*not em* and _ and [x] and `x`</p>',
+    )
+    // The second backslash is written, and the `(` after it is read unescaped: no math opens.
+    expect(markdown('\\\\(x\\\\)')).toBe('<p>\\(x\\)</p>')
+    // A `(` needs no escape, and a backslash before a letter is itself.
+    expect(markdown('f(x) and \\a')).toBe('<p>f(x) and \\a</p>')
+    // Inside code a backslash is itself.
+    expect(markdown('`\\*`')).toBe('<p><code>\\*</code></p>')
 })
 
 // THE REVERT: drop `tagAt`, and the table cell's line break and the key are text — `one&lt;br&gt;two`.

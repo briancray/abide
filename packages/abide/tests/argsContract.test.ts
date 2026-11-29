@@ -8,9 +8,9 @@ import { rpc } from '#server'
 import { argsFor, derivedArgs } from '#server/argsContract.ts'
 import { handlerFileMount } from '#server/handlerFileMount.ts'
 import { type Mounted, mountHandlers } from '#server/mountHandlers.ts'
-import { collapsed } from '#shared/coerceArgs.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
+import { collapsed } from '#shared/queryText.ts'
 
 const SCHEMA = {
     type: 'object',
@@ -85,6 +85,28 @@ test('a declared record or list of records is read from its JSON text — 19.27'
         picks: [{ id: 1 }],
         note: '{"not":"parsed"}',
     })
+})
+
+// 19.31 — A VALUE DECLARED BESIDE A LIST, GIVEN ONCE, IS THE VALUE, the args a call sending it would
+// carry, and repeated it is the list; a list declared alone given once is still a list. THE REVERT:
+// drop the scalar arm from `coerceMember`; `stage` reads `[2]` where `2` is due.
+test('a value declared beside a list is one value when given once — 19.31', () => {
+    const pick = rpc(
+        (_args: { stage: number | number[]; tags: string[] }) => 1,
+    ) as Mounted['handler']
+    derivedArgs(pick, {
+        type: 'object',
+        properties: {
+            stage: { type: ['number', 'array'], items: { type: 'number' } },
+            tags: { type: 'array', items: { type: 'string' } },
+        },
+    })
+    const once = new URLSearchParams('stage=2&tags=a')
+    const twice = new URLSearchParams('stage=2&stage=3')
+    expect([
+        argsFor(pick, collapsed(once), `?${once}`),
+        argsFor(pick, collapsed(twice), `?${twice}`),
+    ]).toEqual([{ stage: 2, tags: ['a'] }, { stage: [2, 3] }])
 })
 
 // 19.9 — ARGS THAT DO NOT HOLD TO THE ANNOTATION ARE REFUSED, thrown as the refusal answered. THE
@@ -177,4 +199,21 @@ test('a mounted row holds its handler to the schema the build derived — 19.9',
     ])
     const mounted = handlers.get('GET /bundled') as Mounted
     expect(argsFor(mounted.handler, { id: '42' }, '?id=42')).toEqual({ id: 42 })
+})
+
+// 19.7 — a name the request chose is an own member, never the args' prototype.
+// THE REVERT: with `args[name] =` for `putOwn`, `__proto__=x&__proto__=y` read back with no own
+// member at all and an array as the record's prototype — `Object.keys` ['n'], `.length` 2.
+test('a query or form member named __proto__ is an own member of the args — 19.7', () => {
+    const args = collapsed(new URLSearchParams('__proto__=x&__proto__=y&n=1'))
+    expect(Object.getPrototypeOf(args)).toBe(Object.prototype)
+    expect(Object.keys(args)).toEqual(['__proto__', 'n'])
+    expect(Object.getOwnPropertyDescriptor(args, '__proto__')?.value).toEqual([
+        'x',
+        'y',
+    ])
+    const single = collapsed(new URLSearchParams('__proto__=x'))
+    expect(Object.getOwnPropertyDescriptor(single, '__proto__')?.value).toBe(
+        'x',
+    )
 })

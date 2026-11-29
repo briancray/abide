@@ -11,16 +11,81 @@
 // ledger holds no copy of its entries, so one only appended to and read by a cursor costs no memory
 // for the log it keeps, and constructing one reads nothing (58.8).
 //
+// A READ THAT IS NOT LIVE ENDS (58.19) at the last entry the store held when it was first pulled, so an
+// app wanting the whole list as it stands reads the ledger rather than keeping an array beside it.
+//
 // A NAMED CURSOR MOVES PAST AN ENTRY ONCE ITS READER ASKS FOR THE NEXT (58.6): the stream is pulled one
 // entry at a time, so taking the next is the reader saying it is done with the last. A reader that
 // stops mid-entry finds that entry again — at least once, never skipped.
 
+import { isRecord } from './isRecord.ts'
 import { refuse } from './refuse.ts'
-import { runSchema, type Schema } from './Schema.ts'
+import { runSchema, type Schema, type StandardSchemaV1 } from './Schema.ts'
 import { SOURCE_KIND } from './SOURCE_KIND.ts'
 
 /** One entry of a ledger: its number in order from 1, when it was appended, and what it holds. */
 export type Logged<Entry> = { seq: number; at: number; entry: Entry }
+
+/** What a ledger's read is handed by `rpc`: a position or a cursor, and whether it follows (58.19). */
+export type LedgerRead = {
+    from?: number | undefined
+    cursor?: string | undefined
+    live?: boolean | undefined
+}
+
+// 16.123 — THE LEDGER FACE'S ARGS, typed for the text a query carries: the document is what 19.7
+// coerces `?from=5&live=false` by, and `validate` refuses what would not coerce. Written out rather
+// than `jsonSchema(…)`, which would bring `validateJson` into every page a ledger reaches (19.13).
+const LEDGER_READ_DOCUMENT = {
+    type: 'object',
+    properties: {
+        from: { type: 'integer' },
+        cursor: { type: 'string' },
+        live: { type: 'boolean' },
+    },
+}
+const LEDGER_READ: StandardSchemaV1<LedgerRead | undefined> & {
+    '~standard': { jsonSchema: { input: () => unknown } }
+} = {
+    '~standard': {
+        version: 1,
+        vendor: 'abide',
+        validate: (value) => {
+            if (value === undefined) return { value }
+            if (!isRecord(value))
+                return {
+                    issues: [
+                        {
+                            message:
+                                "a ledger's read is from a position or a cursor",
+                            path: [],
+                        },
+                    ],
+                }
+            const issues: { message: string; path: string[] }[] = []
+            const { from, cursor, live } = value
+            if (
+                from !== undefined &&
+                !(Number.isInteger(from) && (from as number) >= 0)
+            )
+                issues.push({
+                    message: 'a position is a whole number from 0',
+                    path: ['from'],
+                })
+            if (cursor !== undefined && typeof cursor !== 'string')
+                issues.push({ message: 'a cursor is a name', path: ['cursor'] })
+            if (live !== undefined && typeof live !== 'boolean')
+                issues.push({
+                    message: '`live` is true or false',
+                    path: ['live'],
+                })
+            return issues.length === 0
+                ? { value: value as LedgerRead }
+                : { issues }
+        },
+        jsonSchema: { input: () => LEDGER_READ_DOCUMENT },
+    },
+}
 
 /** Where a ledger's entries and its cursors are kept: a `store` with an append face (58.9). */
 export type LogStore = {
@@ -34,6 +99,8 @@ export type LogStore = {
     position: (cursor: string, seq?: number) => number | Promise<number>
     trim: (through: number) => void | Promise<void>
     watch?: ((changed: () => void) => () => void) | undefined
+    // 58.18 — a read waiting past the last entry, held until the release it answers is called.
+    hold?: (() => () => void) | undefined
     // 58.17 — which log the store answers from, where it can be another's: a file reopened as another.
     origin?: (() => string | Promise<string>) | undefined
     // 18.46 — an append made only where `expected` is still the last number, answering the new one,
@@ -55,7 +122,10 @@ export type LedgerOptions<Entry> = {
 
 /** A ledger: called, a read in order from a position or a named cursor; appended to, and written to. */
 export type Ledger<Entry> = ((
-    from?: number | { cursor: string },
+    from?:
+        | number
+        | { from?: number | undefined; live?: boolean | undefined }
+        | { cursor: string; live?: boolean | undefined },
 ) => ReadableStream<Logged<Entry>>) & {
     append: (
         entry: Entry,
@@ -150,15 +220,23 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
     }
 
     const read = (
-        from?: number | { cursor: string },
+        from?: Parameters<Ledger<Entry>>[0],
     ): ReadableStream<Logged<Entry>> => {
-        const cursor = typeof from === 'object' ? from.cursor : undefined
+        const cursor =
+            typeof from === 'object' && 'cursor' in from
+                ? from.cursor
+                : undefined
         let position: number | undefined =
             typeof from === 'number'
                 ? from
                 : cursor === undefined
-                  ? 0
+                  ? ((typeof from === 'object' && 'from' in from
+                        ? from.from
+                        : undefined) ?? 0)
                   : undefined
+        // 58.19 — a read that is not live ends at the last entry held as it is first pulled.
+        const live = typeof from !== 'object' || from.live !== false
+        let end: number | undefined
         let delivered: number | undefined
         let origin: string | undefined
         let buffered: Logged<unknown>[] = []
@@ -172,8 +250,13 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                         await log.position(cursor, delivered)
                     if (position === undefined)
                         position = await log.position(cursor as string)
+                    if (!live) end ??= await log.last()
                     for (;;) {
                         if (cancelled) return
+                        if (end !== undefined && position >= end) {
+                            controller.close()
+                            return
+                        }
                         if (buffered.length === 0) {
                             await expire()
                             // 58.17 — a position counts in one log; another's numbers say nothing of it.
@@ -218,18 +301,25 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                                 )
                                 return
                             }
+                            if (end !== undefined && next.seq > end) {
+                                controller.close()
+                                return
+                            }
                             position = next.seq
                             delivered = next.seq
                             controller.enqueue(next as Logged<Entry>)
                             return
                         }
                         // 58.5 — past the last entry the read waits for the next rather than ending.
+                        const release = log.hold?.()
                         await new Promise<void>((woke) => {
-                            wake = () => {
-                                waiting.delete(wake as () => void)
+                            const woken = (): void => {
+                                if (!waiting.delete(woken)) return
+                                release?.()
                                 woke()
                             }
-                            waiting.add(wake)
+                            wake = woken
+                            waiting.add(woken)
                         })
                     }
                 },
@@ -245,7 +335,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
     let writable: WritableStream<Entry> | undefined
     return Object.defineProperties(read, {
         // 16.117 — read by `rpc` for its face.
-        [SOURCE_KIND]: { value: { kind: 'ledger' } },
+        [SOURCE_KIND]: { value: { kind: 'ledger', args: LEDGER_READ } },
         append: { value: append },
         writable: {
             get: () => {

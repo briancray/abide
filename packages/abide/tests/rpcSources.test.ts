@@ -72,7 +72,7 @@ test("an rpc answers the verbs a source's members write by — 16.111, 16.117", 
         ).methods,
         rpc(memo(() => 1)).methods,
         rpc(deals).methods,
-        rpc(deals, { methods: ['GET'] }).methods,
+        rpc.GET(deals).methods,
         rpc(digest).methods,
         rpc(pipe([(n: number) => n + 1])).methods,
         rpc(ledger<string>()).methods,
@@ -110,7 +110,7 @@ test("an rpc's members are typed by the verbs it answers — 16.111, 16.117", ()
     const theme = rpc({ mode: 'dark' })
     const settable = rpc({ mode: 'dark' }, { methods: ['GET', 'PUT'] })
     const deals = rpc(table<Deal>(crm(), 'deals'), { methods: ['GET', 'PUT'] })
-    const notes = rpc(ledger<string>(), { methods: ['GET'] })
+    const notes = rpc.GET(ledger<string>())
     // @ts-expect-error a memo answering `GET` alone is set by no verb
     void board.set
     // @ts-expect-error nor patched
@@ -314,9 +314,126 @@ test("a job's, a pipe's and a ledger's rpc read and write their own members — 
     await (digest as unknown as { stop?: () => unknown }).stop?.()
 })
 
+// 16.123 — A LEDGER'S RPC READS ITS QUERY AS ITS FACE TYPES IT: `?from=1` a position and `?live=false`
+// a read that ends at the last entry held, where both arrived as text a read cannot use; a cursor stays
+// the name it was written as, a number's spelling or not; and text that is no position or no `live`
+// is refused at 422, as any args their gate refuses are (15.8). THE REVERTS: give the ledger arm of
+// `readOptions` no `args`; `?from=1` is a 410, `"1"` counting as text from `"11"`, the cursor read is
+// still open, `"false"` being no `false`, and `?live=maybe` is answered 200. Hand `readOf`'s read no
+// `live`; both reads are still open.
+test("a ledger's rpc reads from, live and cursor off the query — 16.123", async () => {
+    const notes = ledger<string>()
+    const app = await inMemoryApp({
+        'ops/notes.server.ts': { default: rpc(notes) },
+    })
+    for (const note of ['first', 'second', 'third']) await notes.append(note)
+    // A read that has not ended within half a second is cut off, and said to be open.
+    const read = async (query: string): Promise<string> => {
+        let text = ''
+        let status = 0
+        let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
+        const reading = (async (): Promise<string> => {
+            const answer = await app.fetch(
+                new Request(`http://app.invalid/ops/notes?${query}`, {
+                    headers: { accept: 'application/x-ndjson' },
+                }),
+            )
+            status = answer.status
+            reader = (answer.body as ReadableStream<Uint8Array>).getReader()
+            const decoder = new TextDecoder()
+            for (;;) {
+                const { value, done } = await reader.read()
+                if (done) return ''
+                text += decoder.decode(value)
+            }
+        })()
+        const open = await Promise.race([
+            reading,
+            Bun.sleep(500).then(() => ' open'),
+        ])
+        if (open !== '') void reader?.cancel()
+        if (status !== 200) return `${status} ${text}`
+        const seqs = text
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => (JSON.parse(line) as { seq: number }).seq)
+        return `${status} ${seqs.join(',')}${open}`
+    }
+    const refused = (answer: string): unknown =>
+        (JSON.parse(answer.slice(4)) as { data: unknown }).data
+    const byPosition = await read('from=1&live=false')
+    const byCursor = await read('cursor=7&live=false')
+    const noPosition = await read('from=abc')
+    const noLive = await read('live=maybe')
+    expect([
+        byPosition,
+        byCursor,
+        noPosition.slice(0, 3),
+        noLive.slice(0, 3),
+    ]).toEqual(['200 2,3', '200 1,2,3', '422', '422'])
+    expect([refused(noPosition), refused(noLive)]).toEqual([
+        { from: ['a position is a whole number from 0'] },
+        { live: ['`live` is true or false'] },
+    ])
+})
+
+// 16.125 — A TABLE'S RPC READS ITS QUERY AS ITS COLUMNS TYPE IT: `?amount={"gt":50}` a comparison
+// with a number, `?active=true` the stored 1, `?closed=null` a NULL — a text column's too, as 30.28
+// spells `null` — repeated values a list, each read by the type its column declares; and a value its
+// column cannot hold, or a comparison a match does not have, is refused at 422 (15.8). THE REVERTS:
+// give the table arm of `readOptions` no `args`; `{"gt":50}` is text, which SQLite sorts above every
+// number, `true` and `null` are text no 1 or NULL equals, all five `''`, `stage=null` is `d3`, and
+// `amount=abc` and `{"over":1}` answer 200 `[]`. List `null` after a column's types in
+// `matchDocument`; `closed=null` is `''`. Read a `BOOLEAN` column as untyped in `scalarsOf`;
+// `active=true` and `active=false` are `''`.
+test("a table's rpc reads its match off the query by its columns' types — 16.125", async () => {
+    const db = database(`rpc-sources-typed-${(opened += 1)}`, {
+        migrations: [
+            'CREATE TABLE deals (id TEXT PRIMARY KEY, stage TEXT NOT NULL, amount INTEGER NOT NULL, active BOOLEAN NOT NULL, closed TEXT)',
+            "INSERT INTO deals VALUES ('d1', 'won', 100, 1, '2026-11-01'), ('d2', 'lead', 40, 0, NULL), ('d3', 'null', 70, 0, NULL)",
+        ],
+    })
+    const app = await inMemoryApp({
+        'crm/deals.server.ts': { default: rpc(table(db, 'deals')) },
+    })
+    const ids = async (query: string): Promise<string> => {
+        const answer = await sent(app, 'GET', `/crm/deals?${query}`)
+        if (!answer.startsWith('200')) return answer
+        const rows = JSON.parse(answer.slice(4)) as { id: string }[]
+        return rows.map((row) => row.id).join(',')
+    }
+    expect([
+        await ids('amount=100'),
+        await ids(`amount=${encodeURIComponent('{"gt":50}')}`),
+        await ids('active=true'),
+        await ids('active=false'),
+        await ids('closed=null'),
+        await ids('amount=40&amount=100'),
+        await ids(`stage=won&amount=${encodeURIComponent('{"lte":100}')}`),
+        await ids('stage=null'),
+    ]).toEqual(['d1', 'd1,d3', 'd1', 'd2,d3', 'd2,d3', 'd1,d2', 'd1', ''])
+    const noNumber = await ids('amount=abc')
+    const noComparison = await ids(`amount=${encodeURIComponent('{"over":1}')}`)
+    expect([noNumber.slice(0, 3), noComparison.slice(0, 3)]).toEqual([
+        '422',
+        '422',
+    ])
+    expect([
+        (JSON.parse(noNumber.slice(4)) as { data: unknown }).data,
+        (JSON.parse(noComparison.slice(4)) as { data: unknown }).data,
+    ]).toEqual([
+        {
+            amount: [
+                'a match on amount is a number, null, a list of them, or comparisons of one',
+            ],
+        },
+        { amount: ['over is none of gt, gte, lt, lte, ne, like'] },
+    ])
+})
+
 // 16.117 — A BROWSER'S COPY OF A SOURCE SENDS EACH MEMBER BY ITS VERB, with what it was given, and
 // reads itself again once answered. THE REVERT: drop `sendsMembers` from `wire`; `delete` is no
-// function and nothing is sent.
+// function and nothing is sent. Drop the `method` `sendsMembers` writes; each member's is `undefined`.
 test("a browser's copy of a source sends each member by its verb — 16.117", async () => {
     const sent: string[] = []
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -341,7 +458,37 @@ test("a browser's copy of a source sends each member by its verb — 16.117", as
         'PUT /crm/deals {"given":[{"id":"d3","stage":"lead"}]}',
         'PATCH /crm/deals {"given":[{"id":"d3","stage":"won"}]}',
         'DELETE /crm/deals?given=%5B%7B%22id%22%3A%22d3%22%7D%5D undefined',
+    ]) // And each names its verb, as the server's member does.
+    const verbs: unknown[] = []
+    for (const member of [copy.upsert, copy.update, copy.delete])
+        verbs.push((member as { method?: unknown }).method)
+    expect(verbs).toEqual(['PUT', 'PATCH', 'DELETE'])
+})
+
+// 16.117 — A COPY'S `refresh` FACE SENDS ONCE, and then reads this page's copy again. THE REVERT: read
+// the reload off `copy` inside `sendsMembers`; the face calls itself and `refresh` never settles.
+test("a browser's copy of a memo sends its refresh face once — 16.117", async () => {
+    const sent: string[] = []
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET'
+        if (method !== 'GET') sent.push(`${method} ${url}`)
+        // A face that calls itself is a loop of microtasks the race's timer never runs between.
+        if (sent.length > 3) return new Promise<never>(() => {})
+        return new Response(JSON.stringify(method === 'GET' ? 0 : null), {
+            headers: { 'content-type': 'application/json' },
+        })
+    }) as unknown as typeof fetch
+    const copy = wire(['GET', 'POST'], '/crm/digest', {
+        faces: { refresh: 'POST' },
+    }) as unknown as { refresh(): Promise<unknown> }
+    const settled = await Promise.race([
+        copy.refresh().then(() => 'settled'),
+        new Promise((resolve) => setTimeout(() => resolve('open'), 500)),
     ])
+    expect({ settled, sent }).toEqual({
+        settled: 'settled',
+        sent: ['POST /crm/digest'],
+    })
 })
 
 // 16.6 — AN `rpc` OVER A MEMO WHOSE ARGS ARE OPTIONAL IS CALLED WITHOUT THEM, as the memo is. A type

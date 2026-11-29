@@ -19,12 +19,11 @@ export default rpc(() => 'hello')
 `,
         'greetings/remember.server.ts': `import { rpc } from '@abide/abide/server'
 
-export default rpc((args: { name: string }) => args.name, { methods: ['POST'] })
+export default rpc.POST((args: { name: string }) => args.name)
 `,
         'greetings/add.server.ts': `import { rpc } from '@abide/abide/server'
 
-export default rpc((args: { a: number; b: number }) => args.a + args.b, { methods: ['POST'],
-    description: 'Adds two numbers.',
+export default rpc.POST((args: { a: number; b: number }) => args.a + args.b, { description: 'Adds two numbers.',
 })
 `,
     })

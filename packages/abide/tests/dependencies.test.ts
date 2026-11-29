@@ -41,7 +41,7 @@ let count = reactive(0)
     'node_modules/kit/index.abide': '<p>the package’s own page</p>',
     'node_modules/kit/charge.server.ts': `import { rpc } from '@abide/abide/server'
 
-export default rpc(({ cents }: { cents: number }) => ({ charged: cents }), { methods: ['POST'] })
+export default rpc.POST(({ cents }: { cents: number }) => ({ charged: cents }))
 `,
     // TYPED AS THE APP'S, as a second install of the same abide is: what differs is the instance.
     'node_modules/kit/node_modules/@abide/abide/package.json': JSON.stringify({

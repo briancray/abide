@@ -12,9 +12,8 @@ import type { Schema } from '../Schema.ts'
 import { answerOfCall } from './answerOfCall.ts'
 import {
     ARGS_GATE,
-    canonicalKey,
     type Gated,
-    normalized,
+    keyOf,
     PARAMETER_DEFAULTS,
 } from './argsContract.ts'
 import type { CALL_ENTRY } from './callAnswer.ts'
@@ -24,6 +23,7 @@ import type { Kept, Shaping } from './index.ts'
 import type { Keyed } from './Keyed.ts'
 import { isStreaming, loadOf, patchInto, produceInto } from './producer.ts'
 import type { Reactive, Sourced, Store } from './Reactive.ts'
+import { notRendering } from './watch.ts'
 
 /**
  * What `memo` takes, and a handler declared over a body (16.110): a value's gates, shaping, identity
@@ -85,9 +85,10 @@ export type CallAnswer<Value, Failures, Produced> = ([Value] extends [Produced]
         ? Promise<Value>
         : AsyncIterable<Produced>
     : AsyncIterable<Produced>) & {
-    // Typed only: the value and the refusals a derived `reactive` adopting the answer serves as its own
-    // (11.12), and what the build reads a handler's value off (19.21).
-    readonly [CALL_ENTRY]?:
+    // The value and the refusals a derived `reactive` adopting the answer serves as its own (11.12),
+    // and what the build reads a handler's value off (19.21). REQUIRED, as `carryEntry` always
+    // stamps it, so a `set` can tell a streaming call's answer from a bare async iterable (16.107).
+    readonly [CALL_ENTRY]:
         | {
               readonly value: Value
               readonly failures: Failures
@@ -154,7 +155,7 @@ export function memoOver<Args, Value>(
         let before: number | undefined
         let standing: unknown
         if (signal !== undefined) {
-            standing = face.entries.get(canonicalKey(normalized(face, args)))
+            standing = face.entries.get(keyOf(face, args))
             before = standing === undefined ? undefined : loadOf(standing)
         }
         const entry = entryOf(args)
@@ -232,9 +233,12 @@ function readableOf<Value>(entry: Reactive<Value>): ReadableStream<Value> {
     let stop: (() => void) | undefined
     return new ReadableStream<Value>({
         start: (controller) => {
-            stop = entry.watch((value) => {
-                controller.enqueue(structuredClone(value))
-            })
+            // 12.20 — a stream built in a setup a server renders still hands on what it holds.
+            stop = notRendering(() =>
+                entry.watch((value) => {
+                    controller.enqueue(structuredClone(value))
+                }),
+            )
         },
         cancel: () => {
             stop?.()

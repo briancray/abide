@@ -158,17 +158,7 @@ export async function abideIn(project: Project): Promise<Abide> {
         project.program.getSourceFile(FRAMEWORK_SOURCES.jsonSchema),
         project.program.getSourceFile(FRAMEWORK_SOURCES.bindable),
     ])
-    let selection: CheckedSymbol | undefined
-    for (const statement of selects?.statements ?? [])
-        if (
-            isTypeAliasDeclaration(statement) &&
-            statement.name.text === 'Selection'
-        ) {
-            selection = await project.checker.getSymbolAtLocation(
-                statement.name,
-            )
-            break
-        }
+    const selection = await aliasSymbolIn(project, selects, 'Selection')
     const [reactive, shared, pair] = await Promise.all([
         literalSymbolOf(project, declares, 'Reactive'),
         literalSymbolOf(project, shares, 'Shared'),
@@ -188,21 +178,39 @@ export async function abideIn(project: Project): Promise<Abide> {
     }
 }
 
+type CheckedFile = Awaited<ReturnType<Project['program']['getSourceFile']>>
+
+/** The type alias `name` declared in `file`, or `undefined`. */
+function aliasNamed(file: CheckedFile, name: string) {
+    for (const statement of file?.statements ?? [])
+        if (isTypeAliasDeclaration(statement) && statement.name.text === name)
+            return statement
+    return undefined
+}
+
+/** The symbol of the type alias `name` declares in `file`, as the checker names it, or `undefined`. */
+export async function aliasSymbolIn(
+    project: Project,
+    file: CheckedFile,
+    name: string,
+): Promise<CheckedSymbol | undefined> {
+    const alias = aliasNamed(file, name)
+    return alias && project.checker.getSymbolAtLocation(alias.name)
+}
+
 /**
  * The symbol of the type literal the alias `name` in `file` is — the one every instantiation of it
  * carries, which is how a position typed by it is told apart.
  */
 async function literalSymbolOf(
     project: Project,
-    file: Awaited<ReturnType<Project['program']['getSourceFile']>>,
+    file: CheckedFile,
     name: string,
 ): Promise<CheckedSymbol | undefined> {
-    for (const statement of file?.statements ?? [])
-        if (isTypeAliasDeclaration(statement) && statement.name.text === name)
-            return (
-                await project.checker.getTypeFromTypeNode(statement.type)
-            )?.getSymbol()
-    return undefined
+    const alias = aliasNamed(file, name)
+    return (
+        alias && (await project.checker.getTypeFromTypeNode(alias.type))
+    )?.getSymbol()
 }
 
 /**
