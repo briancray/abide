@@ -85,7 +85,15 @@ export const utilitiesFor = ({ code }: { code: string }) => {
 // the file writes. A reader working the frame watches the states, the markup and the selectors move. In
 // a `work` group a readout under the frame counts what the reader's last interaction woke, read off
 // the counters the runtime publishes for the harness (43.21), so a value that does less work shows it.
-import { copy, props, raw, reactive, route, tabs } from '@abide/abide'
+import {
+    copy,
+    props,
+    raw,
+    reactive,
+    route,
+    scrollEdges,
+    tabs,
+} from '@abide/abide'
 
 import Code from './Code.abide'
 import { highlight } from './highlight.ts'
@@ -256,13 +264,13 @@ function counted(count: number, one: string, many: string): string {
                 <button class="group file-copy" {...sourceCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
             </header>
             <div class="file-panel" {...files.tab('abide').panel}>
-                <div class="scroll">
+                <div class="scroll" {...scrollEdges()}>
                     <Code language="abide" caption="abide" code={code} />
                 </div>
             </div>
             {#if server}
                 <div class="file-panel" {...files.tab('server').panel}>
-                    <div class="scroll">
+                    <div class="scroll" {...scrollEdges()}>
                         <Code language="ts" caption="server" code={serverCode} />
                     </div>
                 </div>
@@ -277,12 +285,12 @@ function counted(count: number, one: string, many: string): string {
                 <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
             </header>
             <div class="file-panel" {...inspector.tab('html').panel}>
-                <div class="scroll">
+                <div class="scroll" {...scrollEdges()}>
                     <pre><code>{raw(shownMarkup)}</code></pre>
                 </div>
             </div>
             <div class="file-panel" {...inspector.tab('css').panel}>
-                <div class="scroll">
+                <div class="scroll" {...scrollEdges()}>
                     <Code language="css" code={css} />
                 </div>
             </div>
