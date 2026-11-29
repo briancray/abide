@@ -11,6 +11,9 @@
 // ledger holds no copy of its entries, so one only appended to and read by a cursor costs no memory
 // for the log it keeps, and constructing one reads nothing (58.8).
 //
+// A READ THAT IS NOT LIVE ENDS (58.19) at the last entry the store held when it was first pulled, so an
+// app wanting the whole list as it stands reads the ledger rather than keeping an array beside it.
+//
 // A NAMED CURSOR MOVES PAST AN ENTRY ONCE ITS READER ASKS FOR THE NEXT (58.6): the stream is pulled one
 // entry at a time, so taking the next is the reader saying it is done with the last. A reader that
 // stops mid-entry finds that entry again — at least once, never skipped.
@@ -55,7 +58,10 @@ export type LedgerOptions<Entry> = {
 
 /** A ledger: called, a read in order from a position or a named cursor; appended to, and written to. */
 export type Ledger<Entry> = ((
-    from?: number | { cursor: string },
+    from?:
+        | number
+        | { from?: number | undefined; live?: boolean | undefined }
+        | { cursor: string; live?: boolean | undefined },
 ) => ReadableStream<Logged<Entry>>) & {
     append: (
         entry: Entry,
@@ -150,15 +156,23 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
     }
 
     const read = (
-        from?: number | { cursor: string },
+        from?: Parameters<Ledger<Entry>>[0],
     ): ReadableStream<Logged<Entry>> => {
-        const cursor = typeof from === 'object' ? from.cursor : undefined
+        const cursor =
+            typeof from === 'object' && 'cursor' in from
+                ? from.cursor
+                : undefined
         let position: number | undefined =
             typeof from === 'number'
                 ? from
                 : cursor === undefined
-                  ? 0
+                  ? ((typeof from === 'object' && 'from' in from
+                        ? from.from
+                        : undefined) ?? 0)
                   : undefined
+        // 58.19 — a read that is not live ends at the last entry held as it is first pulled.
+        const live = typeof from !== 'object' || from.live !== false
+        let end: number | undefined
         let delivered: number | undefined
         let origin: string | undefined
         let buffered: Logged<unknown>[] = []
@@ -172,8 +186,13 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                         await log.position(cursor, delivered)
                     if (position === undefined)
                         position = await log.position(cursor as string)
+                    if (!live) end ??= await log.last()
                     for (;;) {
                         if (cancelled) return
+                        if (end !== undefined && position >= end) {
+                            controller.close()
+                            return
+                        }
                         if (buffered.length === 0) {
                             await expire()
                             // 58.17 — a position counts in one log; another's numbers say nothing of it.
@@ -216,6 +235,10 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                                         `a ledger let entries ${position + 1} to ${next.seq - 1} go before this read reached them. RULEBOOK 58.15.`,
                                     ),
                                 )
+                                return
+                            }
+                            if (end !== undefined && next.seq > end) {
+                                controller.close()
                                 return
                             }
                             position = next.seq
