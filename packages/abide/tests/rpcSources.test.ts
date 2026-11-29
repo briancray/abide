@@ -314,6 +314,69 @@ test("a job's, a pipe's and a ledger's rpc read and write their own members — 
     await (digest as unknown as { stop?: () => unknown }).stop?.()
 })
 
+// 16.123 — A LEDGER'S RPC READS ITS QUERY AS ITS FACE TYPES IT: `?from=1` a position and `?live=false`
+// a read that ends at the last entry held, where both arrived as text a read cannot use; a cursor stays
+// the name it was written as, a number's spelling or not; and text that is no position or no `live`
+// is refused at 422, as any args their gate refuses are (15.8). THE REVERTS: give the ledger arm of
+// `readOptions` no `args`; `?from=1` is a 410, `"1"` counting as text from `"11"`, the cursor read is
+// still open, `"false"` being no `false`, and `?live=maybe` is answered 200. Hand `readOf`'s read no
+// `live`; both reads are still open.
+test("a ledger's rpc reads from, live and cursor off the query — 16.123", async () => {
+    const notes = ledger<string>()
+    const app = await inMemoryApp({
+        'ops/notes.server.ts': { default: rpc(notes) },
+    })
+    for (const note of ['first', 'second', 'third']) await notes.append(note)
+    // A read that has not ended within half a second is cut off, and said to be open.
+    const read = async (query: string): Promise<string> => {
+        let text = ''
+        let status = 0
+        let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
+        const reading = (async (): Promise<string> => {
+            const answer = await app.fetch(
+                new Request(`http://app.invalid/ops/notes?${query}`, {
+                    headers: { accept: 'application/x-ndjson' },
+                }),
+            )
+            status = answer.status
+            reader = (answer.body as ReadableStream<Uint8Array>).getReader()
+            const decoder = new TextDecoder()
+            for (;;) {
+                const { value, done } = await reader.read()
+                if (done) return ''
+                text += decoder.decode(value)
+            }
+        })()
+        const open = await Promise.race([
+            reading,
+            Bun.sleep(500).then(() => ' open'),
+        ])
+        if (open !== '') void reader?.cancel()
+        if (status !== 200) return `${status} ${text}`
+        const seqs = text
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => (JSON.parse(line) as { seq: number }).seq)
+        return `${status} ${seqs.join(',')}${open}`
+    }
+    const refused = (answer: string): unknown =>
+        (JSON.parse(answer.slice(4)) as { data: unknown }).data
+    const byPosition = await read('from=1&live=false')
+    const byCursor = await read('cursor=7&live=false')
+    const noPosition = await read('from=abc')
+    const noLive = await read('live=maybe')
+    expect([
+        byPosition,
+        byCursor,
+        noPosition.slice(0, 3),
+        noLive.slice(0, 3),
+    ]).toEqual(['200 2,3', '200 1,2,3', '422', '422'])
+    expect([refused(noPosition), refused(noLive)]).toEqual([
+        { from: ['a position is a whole number from 0'] },
+        { live: ['`live` is true or false'] },
+    ])
+})
+
 // 16.117 — A BROWSER'S COPY OF A SOURCE SENDS EACH MEMBER BY ITS VERB, with what it was given, and
 // reads itself again once answered. THE REVERT: drop `sendsMembers` from `wire`; `delete` is no
 // function and nothing is sent.

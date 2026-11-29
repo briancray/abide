@@ -21,6 +21,7 @@ import { GLOBAL_GETS } from './GLOBAL_GETS.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { IN_PROCESS_ORIGIN } from './IN_PROCESS_ORIGIN.ts'
 import { isAsyncIterable } from './isAsyncIterable.ts'
+import { isRecord } from './isRecord.ts'
 import { isServer } from './isServer.ts'
 import type { Issues } from './Issues.ts'
 import type { Logged } from './ledger.ts'
@@ -85,7 +86,7 @@ import { SERVES_NO_REACTIVE } from './reactive/SERVED_BODIES.ts'
 import { checkArgs, refuse } from './refuse.ts'
 import { RPC_SERVER } from './RPC_SERVER.ts'
 import { rpcRequest } from './rpcRequest.ts'
-import type { Schema } from './Schema.ts'
+import type { Schema, StandardSchemaV1 } from './Schema.ts'
 import { SOURCE_KIND } from './SOURCE_KIND.ts'
 import { SOURCE_MEMBERS } from './SOURCE_MEMBERS.ts'
 import { surfaceName } from './surfaceName.ts'
@@ -587,7 +588,9 @@ type JobFace<Status, Input> = {
 
 /** 16.117 — a ledger as `rpc` reads it: a read from a position or a cursor, and an append. */
 type LedgerFace<Entry> = ((
-    from?: number | { cursor: string },
+    from?:
+        | { from?: number | undefined; live?: boolean | undefined }
+        | { cursor: string; live?: boolean | undefined },
 ) => ReadableStream<Logged<Entry>>) & {
     append: (
         entry: Entry,
@@ -595,8 +598,66 @@ type LedgerFace<Entry> = ((
     ) => Promise<number>
 }
 
-/** 16.117 — where a ledger's `rpc` reads from: a position, or a named cursor. */
-type LedgerFrom = { from?: number | undefined; cursor?: string | undefined }
+/** 16.117 — where a ledger's `rpc` reads from: a position, or a named cursor; and whether it waits on. */
+type LedgerFrom = {
+    from?: number | undefined
+    cursor?: string | undefined
+    live?: boolean | undefined
+}
+
+// 16.123 — THE LEDGER FACE'S ARGS, typed for the text a query carries: the document is what 19.7
+// coerces `?from=5&live=false` by, and `validate` refuses what would not coerce. Written out rather
+// than `jsonSchema(…)`, which would bring `validateJson` into every page `wire` reaches (19.13).
+const LEDGER_FROM_DOCUMENT = {
+    type: 'object',
+    properties: {
+        from: { type: 'integer' },
+        cursor: { type: 'string' },
+        live: { type: 'boolean' },
+    },
+}
+const LEDGER_FROM: StandardSchemaV1<LedgerFrom | undefined> & {
+    '~standard': { jsonSchema: { input: () => unknown } }
+} = {
+    '~standard': {
+        version: 1,
+        vendor: 'abide',
+        validate: (value) => {
+            if (value === undefined) return { value }
+            if (!isRecord(value))
+                return {
+                    issues: [
+                        {
+                            message:
+                                "a ledger's read is from a position or a cursor",
+                            path: [],
+                        },
+                    ],
+                }
+            const issues: { message: string; path: string[] }[] = []
+            const { from, cursor, live } = value
+            if (
+                from !== undefined &&
+                !(Number.isInteger(from) && (from as number) >= 0)
+            )
+                issues.push({
+                    message: 'a position is a whole number from 0',
+                    path: ['from'],
+                })
+            if (cursor !== undefined && typeof cursor !== 'string')
+                issues.push({ message: 'a cursor is a name', path: ['cursor'] })
+            if (live !== undefined && typeof live !== 'boolean')
+                issues.push({
+                    message: '`live` is true or false',
+                    path: ['live'],
+                })
+            return issues.length === 0
+                ? { value: value as LedgerFrom }
+                : { issues }
+        },
+        jsonSchema: { input: () => LEDGER_FROM_DOCUMENT },
+    },
+}
 
 /** 16.117 — a pipe as `rpc` reads it: a call for an item's answer, and its status. */
 type PipeFace<In, Out> = ((input: In, signal?: AbortSignal) => Promise<Out>) & {
@@ -1187,13 +1248,11 @@ function readOf(
     }
     if (kind === 'ledger')
         return async function* (from?: LedgerFrom): AsyncGenerator<unknown> {
-            const read = value as (
-                from?: number | { cursor: string },
-            ) => ReadableStream<unknown>
+            const read = value as LedgerFace<unknown>
             yield* read(
                 from?.cursor !== undefined
-                    ? { cursor: from.cursor }
-                    : from?.from,
+                    ? { cursor: from.cursor, live: from.live }
+                    : { from: from?.from, live: from?.live },
             ) as unknown as AsyncIterable<unknown>
         }
     // 16.115 — A VALUE IS THE SERVER'S ONE VALUE, every request reading and writing the same entry:
@@ -1210,8 +1269,16 @@ function readOptions(
 ): RpcOptions {
     if (kind === 'memo' || kind === 'job' || kind === 'pipe' || promised)
         return options
-    const given = options as { global?: boolean | undefined }
-    return { ...options, global: given.global ?? true } as RpcOptions
+    const given = options as {
+        global?: boolean | undefined
+        args?: unknown
+    }
+    return {
+        ...options,
+        global: given.global ?? true,
+        // 16.123 — a ledger's read is typed by its face, where the app gave no `args` of its own.
+        ...(kind === 'ledger' ? { args: given.args ?? LEDGER_FROM } : {}),
+    } as RpcOptions
 }
 
 function refuseColumns(): never {

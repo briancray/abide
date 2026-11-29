@@ -1487,7 +1487,7 @@ or load the value again where the answer is a refusal.
 
 16.117 `rpc` over a `memo`, a `table`, a `job`, a `pipe` or a `ledger` MUST answer `GET` by its read —
 the memo's value, the table's rows for a `match`, the job's or the pipe's `status`, the ledger's
-entries from a position or a cursor — and each other verb it answers (16.111) by one member, the same member on the
+read of the `from`, `cursor` and `live` it is given — and each other verb it answers (16.111) by one member, the same member on the
 server and on a browser's copy: a memo's `set` by `PUT`, `patch` by `PATCH` and `refresh` by `POST`; a
 table's `upsert` by `PUT`, `update` by `PATCH` and `delete` by `DELETE`; a job's `run`, a pipe's `push`
 and a ledger's `append` by `POST`; and a memo whose entries live a request MUST answer `GET` alone.
@@ -1507,6 +1507,9 @@ rungs never read it MUST run in a scope made without a request (42.8).
 
 16.122 `rpc.GET`, `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` MUST each be `rpc` whose
 `methods` names its own verb alone, and MUST refuse `methods` in its options as it is declared.
+
+16.123 `rpc` over a `ledger` whose options give no `args` MUST read its `GET`'s args as an `args`
+gate declaring `from` a whole number from 0, `cursor` a string and `live` a boolean would (15.8, 19.7).
 
 # 17. Response helpers
 
