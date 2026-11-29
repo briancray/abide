@@ -8,7 +8,7 @@ import { flushSync } from '#shared'
 import { pie } from '#shared/chart/pie.ts'
 import { collectWatches } from '#shared/reactive/watch.ts'
 import { host } from '#shared/tooltip/host.ts'
-import { tip } from '#shared/tooltip/tip.ts'
+import { tip, tipAgainst } from '#shared/tooltip/tip.ts'
 
 import { bindPart } from './bindPart.ts'
 
@@ -83,18 +83,29 @@ test('a hint is markdown, shown rendered and described as plain text — 50.23, 
     shown.leave()
 })
 
-// 50.23, 50.24 — A HINT WITH NOTHING TO SAY OPENS NOTHING: empty text, or markup whose plain text is
-// empty, neither shows a hint nor describes its anchor. THE REVERT: drop `silent` from `tipAgainst`'s
-// `show` and write `aria-description` whatever the text — an empty hint opens, `open: ''` where
-// `open: undefined` is due, and the anchor carries `aria-description=""`.
-test('a hint whose plain text is empty opens nothing and describes nothing — 50.23, 50.24', async () => {
+// 50.23, 50.24 — A HINT WITH NOTHING TO SAY OPENS NOTHING, AND BINDS NOTHING: no text, empty text,
+// or markup whose plain text is empty, neither shows a hint, describes its anchor, marks it an anchor
+// nor listens on it — `pie`'s slices, bound through `tipAgainst`, included. THE REVERT: hand back the
+// anchor part and bind `tipAgainst`'s listeners whatever the text, skipping only the `show` — the part
+// carries `data-tooltip` and `bind:element` where `{}` is due, and the anchor hears 4 listeners for 0.
+test('a hint whose plain text is empty opens nothing, describes nothing and binds nothing — 50.23, 50.24', async () => {
     const shown = standing()
-    for (const source of ['', '<br>', '**  **']) {
-        const unbind = await opened(source)
-        expect(`${source} open: ${shown.parts.hint['data-open']}`).toBe(
-            `${source} open: undefined`,
+    for (const source of [undefined, '', '<br>', '**  **']) {
+        expect(tip(source)).toEqual({})
+        const anchor = document.body.appendChild(document.createElement('button'))
+        let listened = 0
+        const listen = anchor.addEventListener.bind(anchor)
+        anchor.addEventListener = ((...args: Parameters<typeof listen>) => {
+            listened++
+            listen(...args)
+        }) as typeof anchor.addEventListener
+        const unbind = tipAgainst(source ?? '', { delay: 0 }, undefined)(anchor)
+        anchor.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+        await Bun.sleep(1)
+        flushSync()
+        expect(`${source} open: ${shown.parts.hint['data-open']}, listened: ${listened}`).toBe(
+            `${source} open: undefined, listened: 0`,
         )
-        expect(tip(source)['aria-description']).toBeUndefined()
         unbind()
     }
     shown.leave()

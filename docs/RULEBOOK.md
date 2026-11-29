@@ -5738,8 +5738,8 @@ through an `aria-description` among its part's attributes, and MUST carry no `ar
 that plain text is empty.
 
 50.24 `tooltip.tip` MUST open its hint as a `popover` given an `openOnHover` of `delay` milliseconds
-and `openOnFocus` opens (50.55, 50.75), and MUST open none where the plain text of its text (50.87) is
-empty.
+and `openOnFocus` opens (50.55, 50.75), and MUST open none, write no `data-tooltip` and listen for
+nothing on the element where it is given no text or the plain text of its text (50.87) is empty.
 
 50.25 `tooltip.tip` MUST close its hint on an Escape no one prevented, as the top layer of `dismissible`'s
 stack while it shows (53.14, 53.15), once it is unbound, and as a `popover` given a `closeOnLeave`
@@ -7213,7 +7213,8 @@ MUST leave them as they are.
 after it.
 
 53.58 `autoscroll` MUST set `following` to false when the reader scrolls its `host` further than
-`threshold` pixels from the bottom, and to true when they scroll back within it.
+`threshold` pixels from the bottom, and to true when they scroll back within it or what the `host`
+holds changes and no longer overflows it.
 
 53.59 `autoscroll`'s `jump` part MUST be hidden while `following` is true, and MUST carry
 `data-unseen` once what the `host` holds changes while `following` is false, until `following` is

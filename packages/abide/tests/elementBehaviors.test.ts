@@ -753,6 +753,32 @@ test('a scroller follows its bottom until the reader scrolls up, and the jump ta
     expect(log.scrollTop).toBe(height - 40)
 })
 
+// 53.58 — A HOST ITS CONTENT NO LONGER OVERFLOWS FOLLOWS AGAIN: no scroll can come from one that
+// cannot scroll, so the change itself says it is at the bottom. THE REVERT: mark the change unseen
+// whatever the host holds — `[false, false, '']` where `[true, true, undefined]` is due.
+test('a scroller its content stops overflowing follows again, with no scroll — 53.58', async () => {
+    const log = element()
+    let height = 300
+    Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+    Object.defineProperty(log, 'scrollHeight', { get: () => height })
+    log.scrollTo = (() => {}) as typeof log.scrollTo
+    const follow = autoscroll()
+    const stop = bindPart(follow.host, log)
+    log.scrollTop = 0
+    log.dispatchEvent(new Event('scroll'))
+    expect(follow.following.get()).toBe(false)
+    height = 80
+    log.firstChild?.remove()
+    log.append(document.createElement('p'))
+    await Bun.sleep(0)
+    expect([follow.following.get(), follow.jump.hidden, follow.jump['data-unseen']]).toEqual([
+        true,
+        true,
+        undefined,
+    ])
+    stop()
+})
+
 // 53.50 — CONTENT GROWS WITHOUT A NODE ARRIVING: a `<details>` opening writes an attribute and an
 // image loading fires a `load` that does not bubble, and the scroller follows both; its own
 // `data-following` is not content. THE REVERT: observe as `autoscroll` once did, with no `attributes`

@@ -18,15 +18,17 @@ let unstack: Disposer | undefined
  * text is markdown (50.86), and its plain text describes the element from the server's markup on
  * (50.23, 50.87).
  *
- * @param text what the hint says, as markdown, and what describes the element
+ * @param text what the hint says, as markdown, and what describes the element — none, or empty, binds nothing
  * @param options where it opens, and how long a pointer rests first
  */
 export function tip(
-    text: string,
+    text: string | undefined,
     options: TooltipOptions = {},
 ): Record<string, unknown> {
     // 50.23 — the text describes its anchor with no element to point at, and empty text describes nothing.
-    const description = hintText(hintHtml(text))
+    const description = text === undefined ? '' : hintText(hintHtml(text))
+    // 50.24 — nor marks it an anchor, nor listens on it.
+    if (description === '') return {}
     return {
         'aria-description': description === '' ? undefined : description,
         'data-tooltip': 'anchor',
@@ -45,17 +47,17 @@ export function tipAgainst(
     options: TooltipOptions,
     box: ((anchor: Element) => DOMRect) | undefined,
 ): (anchor: Element) => Disposer {
+    // 50.24 — a hint with no plain text to say opens nothing, and listens for nothing.
+    if (hintText(hintHtml(text)) === '') return () => () => {}
     return (anchor) => {
         let open: OpenTip | undefined
         // How the hint showing was opened: a leave closes what a rest opened, a blur what focus did.
         let openedBy: OpenedBy | undefined
-        // 50.24 — a hint with no plain text to say opens nothing.
-        const silent = hintText(hintHtml(text)) === ''
         const showing = (): boolean =>
             open !== undefined && shown.peek() === open
 
         const show = (by: OpenedBy): void => {
-            if (silent || showing()) return
+            if (showing()) return
             hints.asked()
             unstack?.()
             open = { anchor, text, options, box }

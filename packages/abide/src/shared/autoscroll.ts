@@ -70,9 +70,15 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         // deep in the subtree, so a shared observer would walk each record's ancestors to find which
         // followed element it belongs to — a walk per record of a stream writing one per chunk — where
         // an observer per element is handed only its own, and is told nothing it has to sort.
+        // 53.58 — a host its content no longer overflows has nowhere to scroll from, so no scroll
+        // will ever come to say it is back at the bottom.
         const grew = (): void => {
             if (following.peek()) element.scrollTop = element.scrollHeight
-            else unseen.set(true)
+            else if (element.scrollHeight > element.clientHeight) unseen.set(true)
+            else {
+                unseen.set(false)
+                following.set(true)
+            }
         }
         // The parts' own attributes — `data-following`, and the jump's where it stands inside — are
         // the one change that is not content.
