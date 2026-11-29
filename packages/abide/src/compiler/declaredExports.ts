@@ -397,7 +397,10 @@ async function rpcVerbOf(
 ): Promise<Method | undefined | null> {
     const callee = call.expression
     // `rpc(…)` and `abide.rpc(…)`, or `rpc.POST(…)` and `abide.rpc.POST(…)`.
-    if (isPropertyAccessExpression(callee) && RPC_VERBS.has(callee.name.text)) {
+    if (
+        isPropertyAccessExpression(callee) &&
+        (METHODS as readonly string[]).includes(callee.name.text)
+    ) {
         const under = callee.expression
         const named = isPropertyAccessExpression(under) ? under.name : under
         return (await namesAbide(checker, named, 'rpc', abide.methods))
@@ -424,8 +427,6 @@ async function rpcKindOf(
     const sent = await checker.getPropertyOfType(type, 'method')
     return sent?.valueDeclaration?.path === methods ? 'member' : undefined
 }
-
-const RPC_VERBS: ReadonlySet<string> = new Set(METHODS)
 
 /**
  * The document a handler's `args` declares, where it is `jsonSchema(…)` over a literal: written inline

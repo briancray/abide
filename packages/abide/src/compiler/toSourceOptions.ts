@@ -30,7 +30,10 @@ import {
     tokenize,
 } from './tokenize.ts'
 
-/** What declares a source's options: a `memo`, and a handler over a body. */
+/**
+ * What declares a source's options: a `memo`, and a handler over a body — the verb functions abide
+ * exported before 38.231, a copy rather than `METHODS`, which may move.
+ */
 const SOURCES = new Set(['memo', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 /** What takes none of them: `reactive`, and `reactive.derived` — `computed` as 38.228 leaves it. */
 const VALUE = 'reactive'

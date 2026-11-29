@@ -13,6 +13,8 @@ import { lineAround } from './rewriteCode.ts'
 import { importStatements } from './splitImports.ts'
 import { type Token, tokenize } from './tokenize.ts'
 
+// The verb functions abide exported before 38.231, as the code a migration reads still spells
+// them — a copy rather than `METHODS`, which names what `rpc` answers now and may move.
 const HANDLERS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 
 const SERVES_A_VALUE = (name: string): string =>

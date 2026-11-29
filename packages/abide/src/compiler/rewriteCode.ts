@@ -56,7 +56,7 @@ export function rewriteCode(
 /** An `.abide` file's script block: its open tag, its code and its close tag. */
 export const SCRIPT = /(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)/gi
 
-/** One replacement a migration makes in a piece of code: `start` to `end` becomes `text`. */
+/** One replacement a rewrite makes in a piece of code: `start` to `end` becomes `text`. */
 export type Splice = { start: number; end: number; text: string }
 
 /** `code` with every one of `splices` made, none overlapping, in whatever order they were found. */

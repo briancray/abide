@@ -374,22 +374,24 @@ export function combobox<Item, Multiple extends boolean = false>(
             return creating.get() as Item | undefined
         },
         option: (item) => {
-            const part = withPart(list.option(item), {
-                'data-combobox': 'option',
-                get 'data-selected'() {
-                    return pickedKeys.get().has(key(item)) ? '' : undefined
-                },
-            })
-            // 51.55 — where it picks many, what is selected is what is picked, as `select` says it.
-            if (many)
-                withPart(part, {
-                    get 'aria-selected'() {
-                        return pickedKeys.get().has(key(item))
-                            ? 'true'
-                            : 'false'
+            const held = () => pickedKeys.get().has(key(item))
+            return withPart(
+                list.option(item),
+                {
+                    'data-combobox': 'option',
+                    get 'data-selected'() {
+                        return held() ? '' : undefined
                     },
-                })
-            return part
+                },
+                // 51.55 — where it picks many, what is selected is what is picked, as `select` says it.
+                many
+                    ? {
+                          get 'aria-selected'() {
+                              return held() ? 'true' : 'false'
+                          },
+                      }
+                    : {},
+            )
         },
         runs: (item) => labelRuns(label(item), needles.get(), MATCH),
         get nothingFound() {

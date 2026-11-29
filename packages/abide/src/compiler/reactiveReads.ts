@@ -56,7 +56,6 @@ export async function reactiveReads(
     host: ShadowHost,
     sources: readonly AskedSource[],
 ): Promise<{ answers: CheckerAnswer[]; warnings: Diagnosis[] }> {
-    // Per source, its shadow and what is asked of it, or `undefined` where nothing is declared.
     const queries: Query[] = []
     const edit: ShadowEdit = { created: [], changed: [] }
 

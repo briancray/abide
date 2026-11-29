@@ -34,6 +34,8 @@ import {
     tokenize,
 } from './tokenize.ts'
 
+// The verb functions abide exported before 38.231, as the code a migration reads still spells
+// them — a copy rather than `METHODS`, which names what `rpc` answers now and may move.
 const VERBS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'])
 
 const TAKEN =

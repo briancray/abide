@@ -32,10 +32,9 @@ const CLAUSE_IDS = new Set(CLAUSES.map((clause) => clause.id))
 
 /** Every clause number in `text` that names no clause — each number read, not only a `RULEBOOK` one. */
 function danglingClauses(text: string): string[] {
-    const ids = CLAUSE_IDS
     const dangling = new Set<string>()
     for (const match of text.matchAll(/\b(\d+\.\d+)\b/g))
-        if (!ids.has(match[1] ?? '')) dangling.add(match[1] ?? '')
+        if (!CLAUSE_IDS.has(match[1] ?? '')) dangling.add(match[1] ?? '')
     return [...dangling]
 }
 
@@ -211,13 +210,12 @@ test('no clause number is used twice', async () => {
 // The two documents are joined by the `Rules` cell and by nothing else, so a citation that names
 // no clause is the join coming apart — and it is silent, both files staying valid alone.
 test('every rule a registry row cites exists', async () => {
-    const ids = CLAUSE_IDS
     const dangling: string[] = []
     for (const { line, cells } of REGISTRY_ROWS) {
         const cited = cells[cells.length - 1] ?? ''
         if (cited === '—' || !cited) continue
         for (const id of cited.split(',')) {
-            if (!ids.has(id.trim()))
+            if (!CLAUSE_IDS.has(id.trim()))
                 dangling.push(`REGISTRY.md:${line}: ${id.trim()}`)
         }
     }
@@ -336,7 +334,6 @@ test('every clause the brand cites exists', () => {
 // citation that stops resolving is the same silent staleness BRAND already had a check for.
 test('every clause the working notes cite exists', async () => {
     const notes = await Bun.file(new URL('../CLAUDE.md', DOCS)).text()
-    const ids = CLAUSE_IDS
     const groups = new Set(
         [...body(rulebook).matchAll(/^# (\d+)\./gm)].map((group) => group[1]),
     )
@@ -348,12 +345,12 @@ test('every clause the working notes cite exists', async () => {
     )) {
         for (const id of (match[1] ?? '').matchAll(/\d+\.\d+|\d+/g)) {
             const known = id[0].includes('.')
-                ? ids.has(id[0])
+                ? CLAUSE_IDS.has(id[0])
                 : groups.has(id[0])
             if (!known) dangling.push(id[0])
         }
     }
-    expect(ids.size).toBeGreaterThan(0)
+    expect(CLAUSE_IDS.size).toBeGreaterThan(0)
     expect([...new Set(dangling)]).toEqual([])
 })
 
@@ -420,7 +417,6 @@ async function frameworkStrings(): Promise<{ file: string; text: string }[]> {
 }
 
 test('every clause a framework message cites exists', async () => {
-    const ids = CLAUSE_IDS
     const dangling: string[] = []
     let cited = 0
     for (const { file, text } of await frameworkStrings())
@@ -429,7 +425,7 @@ test('every clause a framework message cites exists', async () => {
         ))
             for (const id of (match[1] ?? '').matchAll(/\d+\.\d+/g)) {
                 cited += 1
-                if (!ids.has(id[0])) dangling.push(`${file}: ${id[0]}`)
+                if (!CLAUSE_IDS.has(id[0])) dangling.push(`${file}: ${id[0]}`)
             }
     expect(cited).toBeGreaterThan(100)
     expect(dangling).toEqual([])

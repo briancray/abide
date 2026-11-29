@@ -14,6 +14,7 @@ import {
     type PositionKind,
     PositionTable,
 } from './PositionTable.ts'
+import type { Splice } from './rewriteCode.ts'
 import {
     attributedImports,
     IMPORT_ATTRIBUTES,
@@ -165,7 +166,7 @@ function project(file: AbideFile): Projection {
         drops: (statement: ImportStatement, binding: ImportBinding) => boolean,
         served = false,
     ): void => {
-        const edits: Insertion[] = []
+        const edits: Splice[] = []
         // 16.70 — a server block's export is read as its component's browser receives it.
         if (served)
             for (const edit of servedExports(body).edits) edits.push(edit)
@@ -173,14 +174,14 @@ function project(file: AbideFile): Projection {
             edits.push({
                 start: one.literalStart,
                 end: one.end,
-                written: `'${one.specifier}${SOURCE_SUFFIX}'`,
+                text: `'${one.specifier}${SOURCE_SUFFIX}'`,
             })
         // 23.19 — a mount is the build's to read, and no module of the checker's or bun's.
         for (const one of attributedImports(body, 'routes'))
             edits.push({
                 start: one.start,
                 end: one.end,
-                written: `;${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
+                text: `;${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
             })
         for (const one of importStatements(body)) {
             const kept = keptImport(one, drops)
@@ -188,7 +189,7 @@ function project(file: AbideFile): Projection {
             edits.push({
                 start: one.start,
                 end: one.end,
-                written: `${kept === '' ? ';' : kept}${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
+                text: `${kept === '' ? ';' : kept}${'\n'.repeat(newlinesIn(body, one.start, one.end))}`,
             })
         }
         edits.sort((one, two) => one.start - two.start)
@@ -200,7 +201,7 @@ function project(file: AbideFile): Projection {
                 origin === undefined ? undefined : origin + from,
             )
             place(origin === undefined ? undefined : origin + edit.start, 0)
-            text += edit.written
+            text += edit.text
             from = edit.end
         }
         copied(
@@ -932,9 +933,6 @@ function refusedModuleExport(
 const REEXPORT_REFUSAL =
     'abide: a <script module> cannot re-export — import the name, then export it. RULEBOOK 34.35.'
 
-/** Text written into a server block between `start` and `end`. */
-type Insertion = { start: number; end: number; written: string }
-
 /**
  * 16.70 — A SERVER BLOCK'S EXPORT IS ITS COMPONENT'S `rpc`: what the browser binds is `rpc` over the
  * value, so the checker reads the name through one — `export const x = v` as `rpc(v)`, and
@@ -943,10 +941,10 @@ type Insertion = { start: number; end: number; written: string }
  * build mounts (`privateExports`), so the two cannot disagree on a spelling.
  */
 function servedExports(body: string): {
-    edits: Insertion[]
+    edits: Splice[]
     names: string[]
 } {
-    const edits: Insertion[] = []
+    const edits: Splice[] = []
     const names: string[] = []
     if (!body.includes(EXPORT)) return { edits, names }
     const tokens = tokenize(body)
@@ -979,10 +977,10 @@ function servedExports(body: string): {
             edits.push({
                 start: (tokens[first] as Token).start,
                 end: (tokens[first] as Token).start,
-                written: `${PRIVATE_RPC}(`,
+                text: `${PRIVATE_RPC}(`,
             })
             const end = (tokens[last] as Token).end
-            edits.push({ start: end, end, written: ')' })
+            edits.push({ start: end, end, text: ')' })
             continue
         }
         const keyword = head.text === 'async' ? tokens[index + 2] : head
@@ -1004,10 +1002,10 @@ function servedExports(body: string): {
         edits.push({
             start: head.start,
             end: head.start,
-            written: `const ${name.text} = ${PRIVATE_RPC}(`,
+            text: `const ${name.text} = ${PRIVATE_RPC}(`,
         })
         const end = (tokens[close] as Token).end
-        edits.push({ start: end, end, written: ')' })
+        edits.push({ start: end, end, text: ')' })
     }
     return { edits, names }
 }
