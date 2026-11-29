@@ -155,11 +155,12 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Put a Copy button beside each shell command">
-        <p>Given to <code>markdown.incremental</code>, <code>blocks</code> is a list of fence
-            languages. A fenced block whose language is one of them is a section with a
-            <code>block</code> — its <code>name</code>, its <code>source</code> and the rest of its
-            <code>info</code> — once its fence closes, for you to render with a component of your
-            own.</p>
+        <p>Given to <code>markdown.incremental</code>, <code>blocks</code> takes the functions
+            <code>markdown</code> does, and a fence language with no function — one of a list, or
+            one the record holds <code>undefined</code> for — is a section with a
+            <code>block</code>: its <code>name</code>, its <code>source</code> and the rest of its
+            <code>info</code>, once its fence closes, for you to render with a component.
+            <code>markdown.split</code> cuts a text into the same sections' sources.</p>
         <Example code={copyCommands}><CopyCommands /></Example>
     </Section>
 </Doc>

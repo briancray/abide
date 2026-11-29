@@ -35,8 +35,23 @@ export function markdownIncremental(options: {
     headingLevel?: Live<number | undefined> | undefined
     /** As `markdown` takes it (52.40). A new function renders every section again. */
     href?: ((address: string) => string | LinkTarget | undefined) | undefined
-    /** 52.43 — the first words of a fence's info whose block the app renders, as a section's `block`. */
-    blocks?: Live<readonly string[] | undefined> | undefined
+    /**
+     * 52.42, 52.43 — as `markdown` takes it, a renderer per first word of a fence's info; a name
+     * with no renderer — one of a list, or one a record holds `undefined` for — is a block the app
+     * renders, as a section's `block`. A changed renderer renders every section again.
+     */
+    blocks?:
+        | Live<
+              | readonly string[]
+              | Readonly<
+                    Record<
+                        string,
+                        ((source: string, info: string) => string) | undefined
+                    >
+                >
+              | undefined
+          >
+        | undefined
     /** 52.50 — as `markdown` takes it. */
     streaming?: Live<boolean | undefined> | undefined
 }): { readonly sections: readonly MarkdownSection[] } {
@@ -45,7 +60,7 @@ export function markdownIncremental(options: {
     let closed: Section[] = []
     let closedSource = ''
     let closedSettings: Settings | undefined
-    let closedBlocks = ''
+    let closedNames = ''
     let open: Section | undefined
 
     // The section `text` renders as — the growing one itself where it closed as the last text left
@@ -84,20 +99,37 @@ export function markdownIncremental(options: {
 
     const sections = reactive((): readonly MarkdownSection[] => {
         const text = live(options.source) ?? ''
-        const names = live(options.blocks) ?? []
+        const asked = live(options.blocks)
+        const names: string[] = []
+        const renderers: Record<
+            string,
+            (source: string, info: string) => string
+        > = {}
+        if (Array.isArray(asked)) for (const name of asked) names.push(name)
+        else if (asked !== undefined)
+            for (const name in asked) {
+                const renderer = (asked as Record<string, unknown>)[name]
+                if (typeof renderer === 'function')
+                    renderers[name] = renderer as (
+                        source: string,
+                        info: string,
+                    ) => string
+                else names.push(name)
+            }
         const settings: Settings = {
             schemes: live(options.schemes) ?? SCHEMES,
             headingLevel: live(options.headingLevel) ?? 1,
             href: options.href,
             references: referencesOf(text),
-            blocks: {},
+            blocks: renderers,
         }
         if (
             closedSettings === undefined ||
             closedSettings.schemes.join() !== settings.schemes.join() ||
             closedSettings.headingLevel !== settings.headingLevel ||
             closedSettings.href !== settings.href ||
-            closedBlocks !== names.join() ||
+            !sameRenderers(closedSettings.blocks, renderers) ||
+            closedNames !== names.join() ||
             // 52.41 — a definition landing later names links in sections already rendered.
             !sameReferences(closedSettings.references, settings.references) ||
             !text.startsWith(closedSource)
@@ -107,7 +139,7 @@ export function markdownIncremental(options: {
             open = undefined
         }
         closedSettings = settings
-        closedBlocks = names.join()
+        closedNames = names.join()
         let at = closedSource.length
         let end = sectionEnd(text, at)
         while (end < text.length) {
@@ -134,6 +166,19 @@ export function markdownIncremental(options: {
             return sections.get()
         },
     }
+}
+
+function sameRenderers(
+    held: Settings['blocks'],
+    now: Settings['blocks'],
+): boolean {
+    let count = 0
+    for (const name in now) {
+        if (held[name] !== now[name]) return false
+        count += 1
+    }
+    for (const _ in held) count -= 1
+    return count === 0
 }
 
 function sameReferences(

@@ -6651,7 +6651,8 @@ MUST render a definition as nothing.
 function answers for the block's source and the rest of its info, written as it is.
 
 52.43 `markdown.incremental` MUST answer a section that is one closed fenced block, and nothing else,
-whose info starts with a name `blocks` holds, as a `block` carrying that name, the block's `source`
+whose info starts with a name `blocks` holds no renderer for — a name its list holds, or one its
+record holds `undefined` for — as a `block` carrying that name, the block's `source`
 and the rest of its `info`, and MUST answer the block as code while its fence is open. A code fence
 opening unindented MUST be a section of its own, with or without a blank line above or below it.
 
@@ -6932,6 +6933,9 @@ after.
 
 52.123 `chart`'s `measured` MUST answer `false` until its root part is first measured, and `true`
 from then on, and its root part MUST carry `data-measured` while `measured` holds.
+
+52.124 `markdown.split` MUST answer the source of each section `markdown.incremental` answers for its
+text, in order.
 
 # 53. Keys, element behaviors and chat
 
