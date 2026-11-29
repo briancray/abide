@@ -841,3 +841,20 @@ test('nothing the package ships is a stylesheet — 49.4', async () => {
     expect(files).toContain('src')
     expect(stylesheets).toEqual([])
 })
+
+// 51.55 — A COMBOBOX PICKING MANY SAYS WHAT IS PICKED: its listbox is `aria-multiselectable`, so each
+// option's `aria-selected` is whether its item is held, not whether the arrows are on it. THE REVERT:
+// drop the `aria-selected` override from `combobox`'s option — the held option reads `'false'`.
+test("a combobox picking many writes each option's aria-selected from what it holds — 51.55", () => {
+    const parts = combobox({
+        options: ['Lead', 'Won', 'Lost'],
+        multiple: true,
+        value: reactive(['Won', 'Lost']),
+    })
+    const selected = (item: string) => parts.option(item)['aria-selected']
+    expect([selected('Lead'), selected('Won'), selected('Lost')]).toEqual([
+        'false',
+        'true',
+        'true',
+    ])
+})

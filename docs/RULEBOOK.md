@@ -6107,7 +6107,8 @@ where the column has one, and otherwise the value's own text, or none for a blan
 
 51.55 A `combobox` whose `value` is an array MUST add an item picked to it, or take the item out
 where it holds it already, MUST keep its list open and clear the typed text on a pick, MUST write
-`data-selected` on the option of every item it holds, and MUST NOT clear it on Escape.
+`data-selected` on the option of every item it holds and an `aria-selected` on each option saying
+whether it holds that option's item, and MUST NOT clear it on Escape.
 
 51.56 Backspace in the empty input of a `combobox` whose `value` is an array MUST take out the last
 item it holds.
