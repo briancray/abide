@@ -1,10 +1,8 @@
+import { COOKIE_BYTES } from '../COOKIE_BYTES.ts'
 import { cookies as requestCookies } from '../cookies.ts'
 import type { Store } from '../reactive/index.ts'
 import type { Schema } from '../Schema.ts'
 import { KeptText, storeKey } from '../storedValue.ts'
-
-/** What a browser keeps of one cookie, its name and its encoded value together. */
-const COOKIE_BYTES = 4096
 
 /** The longest `Max-Age` a browser honors, 400 days, which a `ttl` of forever is written as (8.38). */
 const LONGEST_MAX_AGE = 400 * 24 * 60 * 60
