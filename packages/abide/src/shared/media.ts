@@ -30,6 +30,7 @@ export function media(query: string): Reactive<boolean> {
     // 41.32 — the server's answer while the page hydrates, and the browser's after.
     // 23.30 — first asked inside a request, its home is still built outside it (`scoped.ts`).
     const { value, write, release } = hydratedValue(
+        `media(${query})`,
         false,
         () => list?.matches === true,
     )

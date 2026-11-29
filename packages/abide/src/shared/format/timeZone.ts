@@ -12,13 +12,14 @@ import { ambient } from '../reactive/index.ts'
 const SERVER_ZONE = 'UTC'
 
 /** The zone the app pins every date to, or `undefined` for the visitor's own. Per request on a server. */
-export const timeZone = /* @__PURE__ */ ambient<string | undefined>(undefined)
+export const timeZone = /* @__PURE__ */ ambient('timeZone')<string | undefined>(undefined)
 
 const browserZone = (): string =>
     Intl.DateTimeFormat().resolvedOptions().timeZone
 
 /** The visitor's zone: UTC on a server and while the page hydrates, the browser's after. */
 export const visitorZone = /* @__PURE__ */ hydratedValue(
+    'visitorZone',
     SERVER_ZONE,
     browserZone,
 ).value

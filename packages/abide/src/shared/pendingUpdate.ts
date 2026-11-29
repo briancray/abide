@@ -41,6 +41,7 @@ export const pendingUpdate: Reactive<StagedUpdate | undefined> =
         let told: StagedUpdate | undefined
         // 41.32, 38.148 — `undefined` on a server and while a page hydrates.
         const { value, write } = hydratedValue<StagedUpdate | undefined>(
+            'pendingUpdate',
             undefined,
             () => told,
         )

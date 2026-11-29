@@ -25,6 +25,7 @@ import { mounted } from './mount.ts'
 import { MUX_FOLLOWS } from './MUX_FOLLOWS.ts'
 import { online } from './online.ts'
 import { onPrincipalRotated } from './principalRotated.ts'
+import { cellOf } from './reactive/cellShape.ts'
 import { reactive } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
 import { collectWatches, owned, unowned, watch } from './reactive/watch.ts'
@@ -170,6 +171,8 @@ function setUp(
     // the copy read `NotLanded` in flight, which left a template expression empty (32.23), and threw
     // the failure out of every read outside an `.error()` arm (2.2).
     const status: PairingStatus = reactive<BridgeStatus | undefined>(undefined)
+    // 38.205 — named for the load `settled` waits on, as the copy below is.
+    cellOf(status).label = 'pairing.status'
     if (read !== undefined) {
         const { copy } = read
         status.set(
@@ -261,6 +264,7 @@ function readPairing(): {
                 return answered(answer, request) as BridgeStatus
             }),
         )
+        cellOf(copy).label = 'pairing'
         reading = { copy, readers: 0, aborted }
         // 44.34 — WHOEVER SIGNS IN AT THE BROWSER IS THE PAIRING READ FROM THEN ON: the mux reopens
         // as them (18.25), and the copy reads the pairing again as them — with everything else the

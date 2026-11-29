@@ -68,11 +68,11 @@ test('a value built outside every request is one value per request — 11.32', a
 // its own was due. THE REVERT: build the home with `make()` in `Filed`'s constructor, as it was;
 // `doubled` reads 10 where 2 is due, and 10 again where 6 is due after the write outside.
 test('an ambient first built inside a request derives its home outside it — 11.32', async () => {
-    const base = ambient(1)
+    const base = ambient('base')(1)
     let doubled: Reactive<number> | undefined
     await inScope(new Request('http://app/a'), async () => {
         base.set(5)
-        doubled = ambient(() => base.get() * 2)
+        doubled = ambient('doubled')(() => base.get() * 2)
         expect(doubled.get()).toBe(10)
     })
     expect(doubled!.get()).toBe(2)

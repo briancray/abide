@@ -1,10 +1,11 @@
-// 38.205 — `settled` UNDER FAKE TIMERS: bun:test's `jest.useFakeTimers()` stops every `setTimeout` and
+// 38.205 — `settled` UNDER FAKE TIMERS, and what it names: bun:test's `jest.useFakeTimers()` stops every `setTimeout` and
 // freezes every clock, so a wait on either neither resolves nor throws.
 
 import { afterEach, expect, jest, test } from 'bun:test'
 
 import { settled } from '#server/settled.ts'
 import { reactive, watch } from '#shared'
+import { ambient } from '#shared/reactive/index.ts'
 import { keepLoads } from '#shared/reactive/producer.ts'
 
 afterEach(() => {
@@ -45,4 +46,19 @@ test('settled resolves, and gives up naming what loads, with fake timers install
         idle: 'resolved',
         stuck: true,
     })
+})
+
+// 38.205 — A FRAMEWORK VALUE IS NAMED FOR WHAT IT IS: an ambient — the principal's members, `route`'s,
+// `online` — left loading is named by its label, not by the kind of value it is. THE REVERT: drop the
+// label `ambient` writes on each scope's copy; the stuck one is named "(derived)" where
+// "(principal.document)" is due.
+test('settled names a framework value still loading by its label — 38.205', async () => {
+    keepLoads()
+    const loading = ambient('principal.document')(() => new Promise<number>(() => {}))
+    const stop = watch(() => {
+        loading.get()
+    })
+    const stuck = await outcome(settled({ timeout: 50 }))
+    stop()
+    expect(stuck).toContain('1 still loading (principal.document)')
 })

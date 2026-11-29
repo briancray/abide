@@ -25,9 +25,10 @@ export function tip(
     text: string | undefined,
     options: TooltipOptions = {},
 ): Record<string, unknown> {
-    // 50.23 — the text describes its anchor with no element to point at, and empty text describes nothing.
-    const description = text === undefined ? '' : hintText(hintHtml(text))
-    // 50.24 — nor marks it an anchor, nor listens on it.
+    // 50.23, 50.24 — the text describes its anchor with no element to point at, and none, or empty
+    // text, describes nothing, marks no anchor and listens on nothing.
+    if (text === undefined) return {}
+    const description = hintText(hintHtml(text))
     if (description === '') return {}
     return {
         'aria-description': description === '' ? undefined : description,

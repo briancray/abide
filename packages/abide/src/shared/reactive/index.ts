@@ -25,6 +25,7 @@ import {
     type MemoOptions,
     memoOver,
 } from './createMemo.ts'
+import { cellOf } from './cellShape.ts'
 import { DECLARED_TAGS } from './DECLARED_TAGS.ts'
 import { isReactive } from './isReactive.ts'
 import { createKeyed, isKeyed, type Keyed } from './Keyed.ts'
@@ -496,15 +497,22 @@ function filed(
 }
 
 /**
- * `reactive` for a framework ambient — `route`, `online` — filed per scope whatever the load order.
+ * `reactive` for a framework ambient — `route`, `online` — filed per scope whatever the load order,
+ * each scope's copy carrying `label` as its name, so a load `settled` waits on (38.205) says which.
  *
  * A factory decides at construction, and a value abide itself builds at import can be built before
  * the server has installed its provider, which made it one value for every request in the process.
  * A forwarder resolves to its home wherever no scope is current, so in a browser this is the one
  * value it always was, behind one more call.
  */
-export const ambient = ((...given: [first?: unknown, options?: unknown]) =>
-    scoped(() => buildEither(given))) as unknown as typeof reactive
+export function ambient(label: string): typeof reactive {
+    return ((...given: [first?: unknown, options?: unknown]) =>
+        scoped(() => {
+            const built = buildEither(given)
+            cellOf(built).label = label
+            return built
+        })) as unknown as typeof reactive
+}
 
 /**
  * `reactive` for a framework value that is one for the whole process — the log's records, the

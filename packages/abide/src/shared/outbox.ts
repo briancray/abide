@@ -49,9 +49,9 @@ type Handler = { method: Method; address: string | undefined }
 /** A call as a handler is matched against it: its handler, and the args a pattern narrows. */
 type Matched = Pick<ShownCall, 'method' | 'address' | 'args'>
 
-const LINE = ambient<ShownCall[]>([])
+const LINE = ambient('outbox')<ShownCall[]>([])
 /** The call in flight, or `undefined` where none is. */
-const SENDING = ambient<Matched | undefined>(undefined)
+const SENDING = ambient('outbox.sending')<Matched | undefined>(undefined)
 
 /**
  * 46.11 — whether a call is in flight, which a bare `busy` hears and no value holds.

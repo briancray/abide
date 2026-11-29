@@ -4040,7 +4040,8 @@ moved since the run that left it loading, is not still loading.
 
 38.205 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
 test has faked its timers, naming each value still loading — by the method and address of the
-handler a call reached it through, where one did.
+handler a call reached it through, where one did, and a value abide itself holds, a `principal`
+member, a `route` member or a `pairing`'s status among them, by what it is.
 
 38.206 A value that goes loading MUST NOT be kept for `settled` in a process that has not loaded
 `@abide/abide/test`.

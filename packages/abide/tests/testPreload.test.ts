@@ -389,7 +389,7 @@ test('the params are the address', async () => {
 //
 // 38.204 — AND `settled` STILL SETTLES after the sign-in, though the derived values over the
 // principal it set were left loading and nothing reads them. THE REVERT: drop `stalledUnread` from
-// `pendingWork`; `settled` throws "4 still loading (derived, derived, derived, derived)".
+// `pendingWork`; `settled` throws "4 still loading", each a `principal` member.
 test("a test's calls share one session, and a sign-in is the next call's — 38.236, 38.204", async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({

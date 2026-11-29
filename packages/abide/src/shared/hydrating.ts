@@ -39,8 +39,12 @@ const HYDRATION: {
  * test process's server render reads the server's answer from the same value (22.11); where there
  * is no window, nothing writes it.
  */
-export function hydratedValue<Value>(server: Value, browser: () => Value) {
-    const value = ambient<Value>(() =>
+export function hydratedValue<Value>(
+    label: string,
+    server: Value,
+    browser: () => Value,
+) {
+    const value = ambient(label)<Value>(() =>
         typeof window === 'undefined' || isServer() || HYDRATION.pending
             ? server
             : browser(),

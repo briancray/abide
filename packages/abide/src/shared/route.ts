@@ -21,16 +21,16 @@ import {
  * whether it is `navigating`, and its `query` read through a set of defaults.
  */
 export const route = {
-    url: ambient<URL>(),
-    params: ambient<Params>(),
+    url: ambient('route.url')<URL>(),
+    params: ambient('route.params')<Params>(),
     /** 23.6 — the resolution path: the literal the address resolved to, `/invoices/[id]`. */
-    name: ambient<string>(),
+    name: ambient('route.name')<string>(),
     /**
      * 23.28, 23.29 — the entry's place in the history this app's router wrote: 0 where a document
      * load arrived, and one past the entry it was pushed from.
      */
-    index: ambient(0),
-    navigating: ambient(false),
+    index: ambient('route.index')(0),
+    navigating: ambient('route.navigating')(false),
     /**
      * 30.41 — the query as one value of the defaults' shape, written by navigating. A FUNCTION, not
      * a sixth value: each caller names the members it owns (30.45). 30.49 — handed a name and its

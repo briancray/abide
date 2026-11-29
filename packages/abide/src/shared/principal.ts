@@ -96,25 +96,25 @@ let heardRotation = false
 /** The principal's members, each its own `Reactive`, built on first access. */
 export function principalMembers(): Members {
     if (members !== undefined) return members
-    const document = ambient(() =>
+    const document = ambient('principal.document')(() =>
         PRINCIPAL.document(),
     ) as unknown as Reactive<Principal>
     members = {
         document,
-        authenticated: ambient(
+        authenticated: ambient('principal.authenticated')(
             () => document.get().authenticated,
         ) as unknown as Reactive<boolean>,
-        expiresAt: ambient(
+        expiresAt: ambient('principal.expiresAt')(
             () => document.get().expiresAt,
         ) as unknown as Reactive<string | undefined>,
-        error: ambient(() => document.get().error) as unknown as Reactive<
+        error: ambient('principal.error')(() => document.get().error) as unknown as Reactive<
             Failed<string, unknown> | undefined
         >,
-        resolved: ambient(() =>
+        resolved: ambient('principal.resolved')(() =>
             document.get(),
         ) as unknown as Reactive<Principal>,
         // 26.5 — NEEDS NO RESOLUTION: read off its own cookie, apart from the document.
-        caller: ambient(() =>
+        caller: ambient('principal.caller')(() =>
             PRINCIPAL.caller(),
         ) as unknown as Reactive<string>,
     }

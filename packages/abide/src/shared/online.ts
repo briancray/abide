@@ -12,7 +12,7 @@ import { hydratedValue } from './hydrating.ts'
 /** Whether the caller can reach the app, as a `Reactive<boolean>`. */
 export const online = /* @__PURE__ */ (() => {
     // 41.32 — the server's answer while the page hydrates, and the browser's after.
-    const { value, write } = hydratedValue(true, () => navigator.onLine)
+    const { value, write } = hydratedValue('online', true, () => navigator.onLine)
     if (typeof window !== 'undefined') {
         window.addEventListener('online', () => write(true))
         window.addEventListener('offline', () => write(false))
