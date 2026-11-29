@@ -302,14 +302,14 @@ export async function compiledSources(
         const diagnosed = await session.diagnose(diagnosing, layout, scripts)
         diagnostics.check(diagnosed.diagnoses)
     }
-    const { ambient, unkeyed } = await session.lints(
+    const { ambient, warned } = await session.lints(
         layout.root,
         projected,
         scripts,
     )
-    // 11.37 — a build error, every read named. 11.30 — warned on, and the build goes on.
+    // 11.37 — a build error, every read named. 11.30, 38.238 — warned on, and the build goes on.
     diagnostics.adopt(ambient)
-    diagnostics.warn(unkeyed)
+    diagnostics.warn(warned)
     // What the emit throws with no one file to name is refused at the root; a refusal of a file
     // is refused at it.
     try {
