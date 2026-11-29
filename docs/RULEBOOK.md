@@ -6049,7 +6049,9 @@ where it holds it already, MUST keep its list open and clear the typed text on a
 item it holds.
 
 51.57 `combobox`'s `popup` part MUST open the element it is spread on against its input as `popover`
-opens one, and a press inside it MUST NOT take focus from its input.
+opens one given the `side`, `align`, `offset`, `margin` and `arrowInset` the `combobox` was, with
+`side` `bottom`, `align` `start` and `offset` `4` where none is given, and a press inside it MUST NOT
+take focus from its input.
 
 51.58 `virtualList`'s `shown` MUST be its `items` from `overscan` rows before the first row its
 scroller shows to `overscan` rows past the last, each with the item, its index and its key.
@@ -6522,7 +6524,9 @@ name, the key of `value` as text, `''` where `value` is `undefined`, and where `
 the key of the item each `input` part is answered for.
 
 51.202 `select`'s `popup` part MUST open the element it is spread on against its trigger as
-`popover` opens one, and a press inside it MUST NOT take focus from its trigger.
+`popover` opens one given the `side`, `align`, `offset`, `margin` and `arrowInset` the `select` was,
+with `side` `bottom`, `align` `start` and `offset` `4` where none is given, and a press inside it MUST
+NOT take focus from its trigger.
 
 51.203 A pick in a `select` whose `value` is not an array MUST set `value` to the item picked and
 shut its list.

@@ -15,6 +15,7 @@ import {
 import { listbox } from './listbox.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
+import type { PlaceOptions } from './place.ts'
 import { popoverOn } from './popover.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -23,8 +24,8 @@ import { typeahead } from './roving.ts'
 import type { Picked } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
-/** What a select lists, how an item is told apart and written, the pick it holds and the name it submits under. */
-export type SelectOptions<Item, Multiple extends boolean = false> = {
+/** What a select lists, how an item is told apart and written, the pick it holds, the name it submits under, and where its popup opens. */
+export type SelectOptions<Item, Multiple extends boolean = false> = PlaceOptions & {
     /** The trigger's id; the list's and each option's ids are derived from it. One is made where none is given. */
     id?: string | undefined
     /** The items to pick from, in the order they are listed; a function is read live. */
@@ -262,11 +263,7 @@ export function select<Item, Multiple extends boolean = false>(
             'data-select': 'popup',
             onmousedown: (event: MouseEvent) => event.preventDefault(),
             'bind:element': (element: Element) =>
-                popoverOn(trigger.peek() as HTMLElement, {
-                    side: 'bottom',
-                    align: 'start',
-                    offset: 4,
-                })(element),
+                popoverOn(trigger.peek() as HTMLElement, options)(element),
         },
         // 49.18 — the listbox's own part, with the id the trigger's `aria-controls` names.
         listbox: withPart({}, list.listbox, {

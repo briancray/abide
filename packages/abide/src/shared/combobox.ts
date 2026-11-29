@@ -15,6 +15,7 @@ import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
 import { listbox } from './listbox.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
+import type { PlaceOptions } from './place.ts'
 import { popoverOn } from './popover.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { busy, type Reactive, reactive, watch } from './reactive/index.ts'
@@ -23,8 +24,8 @@ import { openingEnd } from './roving.ts'
 import type { Picked } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
-/** What a combobox lists, how an item is told apart and written, and the pick it holds. */
-export type ComboboxOptions<Item, Multiple extends boolean = false> = {
+/** What a combobox lists, how an item is told apart and written, the pick it holds, and where its popup opens. */
+export type ComboboxOptions<Item, Multiple extends boolean = false> = PlaceOptions & {
     /** The input's id, for a `<label for>`; the list's and each option's ids are derived from it. One is made where none is given. */
     id?: string | undefined
     /** The items to pick from, narrowed to those whose label holds what was typed; a function is read live. */
@@ -352,11 +353,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             'data-combobox': 'popup',
             onmousedown: (event: MouseEvent) => event.preventDefault(),
             'bind:element': (element: Element) =>
-                popoverOn(input.peek() as HTMLInputElement, {
-                    side: 'bottom',
-                    align: 'start',
-                    offset: 4,
-                })(element),
+                popoverOn(input.peek() as HTMLInputElement, options)(element),
         },
         // 49.18 — the listbox's own part, with the id the input's `aria-controls` names.
         listbox: withPart({}, list.listbox, {

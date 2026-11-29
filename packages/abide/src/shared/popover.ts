@@ -14,7 +14,7 @@ import {
     type HoverAndFocusOptions,
     type OpenedBy,
 } from './hoverAndFocus.ts'
-import type { Live } from './live.ts'
+import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import type { PlaceOptions } from './place.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
@@ -205,17 +205,28 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
     }
 }
 
-/** The binding showing an element against `anchor`, for a part of the framework's own that opens an element it holds. */
+/**
+ * The binding showing an element against `anchor`, for a part of the framework's own that opens a list
+ * it holds: `combobox`'s and `select`'s popup, under the app's placement, `bottom`, `start` and `4` by
+ * default.
+ */
 export function popoverOn(
     anchor: Element,
-    options: PlaceOptions = {},
+    options: PlaceOptions,
 ): (element: Element) => Disposer {
+    const placement: PlaceOptions = {
+        side: () => live(options.side) ?? 'bottom',
+        align: () => live(options.align) ?? 'start',
+        offset: () => live(options.offset) ?? 4,
+        margin: options.margin,
+        arrowInset: options.arrowInset,
+    }
     return (element) => {
         const floating = element as HTMLElement
         // 50.48 — a manual popover, which no press elsewhere and no other popover closes: what opens
         // and closes it is the binding.
         if (!floating.hasAttribute('popover'))
             floating.setAttribute('popover', 'manual')
-        return anchored(anchor, floating, options)
+        return anchored(anchor, floating, placement)
     }
 }
