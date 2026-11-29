@@ -4,6 +4,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import NewDealKey from './lib/NewDealKey.abide'
+import newDealKey from './lib/NewDealKey.abide' with { type: 'text' }
 import SaveNote from './lib/SaveNote.abide'
 import saveNote from './lib/SaveNote.abide' with { type: 'text' }
 </script>
@@ -29,6 +31,12 @@ import saveNote from './lib/SaveNote.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/scope.test.ts',
+            from: [
+                "test(\"a component's watch runs nothing in a server's render, and a module's still reruns — 12.19, 12.5\"",
+            ],
+        },
+        {
             path: 'packages/abide/tests/thenStartsOnce.test.ts',
             from: [
                 "test('then runs its handler once, when the value first lands, and not on a later write — 2.7, 2.22'",
@@ -40,6 +48,13 @@ import saveNote from './lib/SaveNote.abide' with { type: 'text' }
         <p>The effect reads <code>note</code>, so each keystroke reruns it. The disposer clears the
             timer the run before started, so a burst of typing is one save.</p>
         <Example code={saveNote} server="reactive/watch/lib/SaveNote.server.ts"><SaveNote /></Example>
+    </Section>
+
+    <Section level={3} title="Listen on the window without a guard">
+        <p>A server rendering a component runs none of its watches, so the effect reaches
+            <code>window</code> without checking <code>isServer()</code>. It runs once the page
+            is in a browser.</p>
+        <Example code={newDealKey}><NewDealKey /></Example>
     </Section>
 
     <Section level={3} title="Wake only on the sources named">
