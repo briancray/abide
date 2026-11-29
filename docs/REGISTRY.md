@@ -210,7 +210,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `route.name` | `Reactive<string>` | The resolution path, the same under any mount path. | 23.1, 23.6, 23.14, 31.15 |
 | `route.index` | `Reactive<number>` | The place of the entry the address bar stands at in the history this app's router wrote. | 23.1, 23.28, 23.29, 31.15 |
 | `route.navigating` | `Reactive<boolean>` | Whether a navigation is in flight. | 23.1, 31.15 |
-| `route.query` | `<Defaults extends Record<string, string \| number \| boolean \| readonly string[]>>(defaults: Defaults) => Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>`, or `(name: string, fallback: string \| number \| boolean \| readonly string[]) => Reactive<string \| number \| boolean \| string[]>` | The address's query as one value of its defaults' shape, or one member of it as a value of its own, typed as its default is. | 5.27, 30.41, 30.42, 30.43, 30.44, 30.45, 30.46, 30.47, 30.48, 30.49, 31.8 |
+| `route.query` | `<Defaults extends Record<string, string \| number \| boolean \| readonly string[]>>(defaults: Defaults, options?: { separator?: string; replace?: boolean }) => Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>`, or `(name: string, fallback: string \| number \| boolean \| readonly string[], options?: { separator?: string; replace?: boolean }) => Reactive<string \| number \| boolean \| string[]>` | The address's query as one value of its defaults' shape, or one member of it as a value of its own, typed as its default is. | 5.27, 30.41, 30.42, 30.43, 30.44, 30.45, 30.46, 30.47, 30.48, 30.49, 30.50, 31.8 |
 
 The alias `route.query` widens its defaults through is declared rather than listed, not being a
 name an app writes:
@@ -928,11 +928,11 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `format.number` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | A number with its thousands grouped. | 52.1, 52.2, 52.6, 52.112, 52.114 |
 | `format.plural` | `(value: unknown, one: string, many?: string, options?: { locale?: string }) => string` | A count and the word for what it counts. | 52.1, 52.2, 52.6 |
 | `format.list` | `(value: unknown, options?: Intl.ListFormatOptions & { locale?: string }) => string` | A list of items as a sentence says it. | 52.1, 52.2, 52.6, 52.112 |
-| `format.date` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone'> & { style?: 'day' \| 'monthDay' \| 'month' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => string` | A date, a time or both, from a `Date`, epoch milliseconds or an ISO string. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115 |
-| `format.dateParts` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone'> & { style?: 'day' \| 'monthDay' \| 'month' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => Intl.DateTimeFormatPart[]` | What `format.date` writes, as the pieces `Intl` names each part of it. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115 |
+| `format.date` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => string` | A date, a time or both, from a `Date`, epoch milliseconds or an ISO string. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
+| `format.dateParts` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => Intl.DateTimeFormatPart[]` | What `format.date` writes, as the pieces `Intl` names each part of it. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
 | `format.timeZone` | `Reactive<string \| undefined>` | The zone the app pins every date to where its caller names none, or `undefined` for the visitor's own. | 52.3, 52.44, 52.45 |
 | `format.duration` | `(value: unknown, options?: { locale?: string }) => string` | A length of time in milliseconds, in its two largest units. | 52.1, 52.2, 52.4, 52.6 |
-| `format.relative` | `(value: unknown, options?: { now?: number; locale?: string; style?: 'long' \| 'short' \| 'narrow'; numeric?: 'auto' \| 'always' }) => string` | How long before or after now a time is. | 52.1, 52.2, 52.5, 52.6, 52.32, 52.113 |
+| `format.relative` | `(value: unknown, options?: { now?: number; locale?: string; style?: 'long' \| 'short' \| 'narrow'; numeric?: 'auto' \| 'always' }) => string` | How long before or after now a time is. | 52.1, 52.2, 52.5, 52.6, 52.32, 52.113, 52.127 |
 | `format.bytes` | `(value: unknown, options?: { minimumFractionDigits?: number; maximumFractionDigits?: number; locale?: string }) => string` | A size in bytes, in the largest unit it fills. | 52.1, 52.2, 52.6, 52.7, 52.112 |
 
 ## `highlight`
@@ -970,8 +970,9 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `markdown` | `(text: string, options?: { schemes?: readonly string[]; headingLevel?: number; href?: (address: string) => string \| LinkTarget \| undefined; blocks?: Readonly<Record<string, (source: string, info: string) => string>>; inline?: boolean; streaming?: boolean }) => string` | Markdown as HTML safe to hand `raw`. | 52.8, 52.9, 52.10, 52.11, 52.12, 52.13, 52.14, 52.15, 52.16, 52.40, 52.41, 52.42, 52.46, 52.47, 52.48, 52.49, 52.50 |
-| `markdown.incremental` | `(options: { source: string \| (() => string); schemes?: readonly string[] \| (() => readonly string[] \| undefined); headingLevel?: number \| (() => number \| undefined); href?: (address: string) => string \| LinkTarget \| undefined; blocks?: readonly string[] \| (() => readonly string[] \| undefined); streaming?: boolean \| (() => boolean \| undefined) }) => { readonly sections: readonly MarkdownSection[] }` | Markdown as sections an app renders itself, each kept while text only grows past it. | 52.17, 52.18, 52.40, 52.41, 52.43, 52.50, 49.10, 49.11 |
+| `markdown` | `(text: string, options?: { schemes?: readonly string[]; headingLevel?: number; href?: (address: string) => string \| LinkTarget \| undefined; blocks?: Readonly<Record<string, (source: string, info: string) => string>>; inline?: boolean; streaming?: boolean }) => string` | Markdown as HTML safe to hand `raw`. | 52.8, 52.9, 52.10, 52.11, 52.12, 52.13, 52.14, 52.15, 52.16, 52.40, 52.41, 52.42, 52.46, 52.47, 52.48, 52.49, 52.50, 52.125 |
+| `markdown.incremental` | `(options: { source: string \| (() => string); schemes?: readonly string[] \| (() => readonly string[] \| undefined); headingLevel?: number \| (() => number \| undefined); href?: (address: string) => string \| LinkTarget \| undefined; blocks?: readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| (() => readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| undefined); streaming?: boolean \| (() => boolean \| undefined) }) => { readonly sections: readonly MarkdownSection[] }` | Markdown as sections an app renders itself, each kept while text only grows past it. | 52.17, 52.18, 52.40, 52.41, 52.42, 52.43, 52.50, 49.10, 49.11 |
+| `markdown.split` | `(text: string) => string[]` | The source of each section markdown cuts `text` into. | 52.43, 52.124 |
 | `MarkdownSection` | `{ readonly html: string; readonly block: { name: string; source: string; info: string } \| undefined }` | One section of a document: its markup, or the fenced block an app renders in its place. | 52.17, 52.43 |
 | `LinkTarget` | `{ href: string; target?: string; rel?: string }` | Where a link `markdown` writes goes: its address, and the `target` and `rel` it opens with. | 52.40 |
 
@@ -1539,6 +1540,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | --- | --- | --- | --- |
 | `assistantMessage` | `(role: 'user' \| 'assistant', parts: readonly (string \| Blob \| URL \| AssistantContent)[]) => Promise<AssistantMessage & { content: AssistantContent[] }>` | A message as the Messages API holds it: what was written and attached, in the order given. | 44.37, 44.52, 44.53, 44.54, 44.55 |
 | `assistantMessage` | `(role: 'assistant', events: readonly AssistantEvent[]) => AssistantMessage[]` | The answer form, the messages an answer's events amount to. | 44.105, 44.106 |
+
+## `ATTACHABLE`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `ATTACHABLE` | `string` | Every file `assistantMessage` makes a block of, as an `<input accept>` writes it. | 44.55, 53.39 |
 
 ## `provider`
 

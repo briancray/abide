@@ -7,7 +7,7 @@ import { afterEach, expect, test } from 'bun:test'
 
 import { flushSync, reactive, route, url } from '#shared'
 import { CURRENT_ROUTER, type NavigateOptions } from '#shared/CURRENT_ROUTER.ts'
-import { routeQuery } from '#shared/routeQuery.ts'
+import { routeQuery, routeQueryMember } from '#shared/routeQuery.ts'
 
 const DEFAULTS = { watch: 0, tab: 'all', open: false, tags: [] as string[] }
 
@@ -51,6 +51,69 @@ test('a member absent or unparseable reads its default — 30.42', () => {
     expect(routeQuery(address, DEFAULTS).get()).toEqual(DEFAULTS)
     address.set(new URL('https://crm.invalid/deals?watch='))
     expect(routeQuery(address, DEFAULTS).get().watch).toBe(0)
+})
+
+test('a flag reads `1` as true and `0` as false — 30.41', () => {
+    const address = reactive(new URL('https://crm.invalid/deals?open=1'))
+    const query = routeQuery(address, { open: false })
+    expect(query.get().open).toBe(true)
+    address.set(new URL('https://crm.invalid/deals?open=0'))
+    expect(routeQuery(address, { open: true }).get().open).toBe(false)
+})
+
+// 30.41, 30.50 — a list under a `separator` is one member, read back by splitting every repeat.
+test('a list under a separator is written joined, and read split — 30.41, 30.50', () => {
+    const address = reactive(
+        new URL('https://crm.invalid/deals?tags=a,b&tags=c'),
+    )
+    const { went } = standIn(address)
+    const query = routeQuery(
+        address,
+        { tags: [] as string[] },
+        { separator: ',' },
+    )
+    expect(query.get().tags).toEqual(['a', 'b', 'c'])
+    query.set({ tags: ['x', 'y'] })
+    expect(went.map(([to]) => to)).toEqual([
+        'https://crm.invalid/deals?tags=x,y',
+    ])
+    expect(query.get().tags).toEqual(['x', 'y'])
+    query.set({ tags: [] })
+    expect(went.at(-1)?.[0]).toBe('https://crm.invalid/deals')
+})
+
+test('one member handed options reads and writes under them — 30.49, 30.50', () => {
+    const address = reactive(new URL('https://crm.invalid/deals?tags=a,b'))
+    const { went } = standIn(address)
+    const tags = routeQueryMember(address, 'tags', [] as string[], {
+        separator: ',',
+        replace: false,
+    })
+    expect(tags.get()).toEqual(['a', 'b'])
+    tags.set(['c', 'd'])
+    expect(went).toEqual([
+        [
+            'https://crm.invalid/deals?tags=c,d',
+            { replace: false, keepScroll: true },
+        ],
+    ])
+})
+
+test('a write whose options carry `replace: false` pushes an entry — 30.44', () => {
+    const address = reactive(new URL('https://crm.invalid/deals'))
+    const { went } = standIn(address)
+    routeQuery(address, { watch: 0 }, { replace: false }).set({ watch: 2 })
+    routeQuery(address, { tab: 'all' }).set({ tab: 'mine' })
+    expect(went).toEqual([
+        [
+            'https://crm.invalid/deals?watch=2',
+            { replace: false, keepScroll: true },
+        ],
+        [
+            'https://crm.invalid/deals?watch=2&tab=mine',
+            { replace: true, keepScroll: true },
+        ],
+    ])
 })
 
 // 30.28 — `tags` with no `=` is the empty list, and `tags=` the list holding ''.

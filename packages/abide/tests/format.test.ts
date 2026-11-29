@@ -109,6 +109,25 @@ test("a date takes Intl.DateTimeFormat's own options under their own names — 5
     expect(joined).toBe('Wed, Nov 18, 2026, 3:04 PM')
 })
 
+// THE REVERT: copy the style's defaults whatever a part is given — `{ style: 'month', year: false }`
+// reads `Nov 2026` where `Nov` is due; and key the formatter without the `false`, and `Nov` answers
+// the plain month style after it.
+test('a part given false is left out of what its style writes — 52.112, 52.115', () => {
+    formatters.clear()
+    const at = '2026-11-18T15:04:00Z'
+    expect(date(at, { style: 'month', year: false })).toBe('Nov')
+    expect(date(at, { style: 'month' })).toBe('Nov 2026')
+    expect(date(at, { year: false })).toBe('Nov 18')
+    expect(date(at, { style: 'dateTime', year: false })).toBe('Nov 18, 3:04 PM')
+    expect(date(at, { style: 'time', minute: false })).toBe('3 PM')
+})
+
+test('the weekday style writes the weekday alone', () => {
+    const at = '2026-11-18T15:04:00Z'
+    expect(date(at, { style: 'weekday' })).toBe('Wed')
+    expect(date(at, { style: 'weekday', weekday: 'long' })).toBe('Wednesday')
+})
+
 // THE REVERT: key a date formatter by its style alone — the second weekday reads `Wed` where
 // `Wednesday` is due, the formatter built for the first answering it.
 test('a date formatter is keyed by every option it is handed — 52.6', () => {
@@ -241,6 +260,19 @@ test('a relative time is measured from the now it is handed — 52.5', () => {
     expect(
         relative(new Date(now - 14 * 86_400_000).toISOString(), { now }),
     ).toBe('2 weeks ago')
+})
+
+// THE REVERT: hand the formatter an unsigned `0` under a minute, and the past gap reads `in 0 seconds`.
+test('a gap under a minute keeps its direction — 52.127', () => {
+    const now = Date.UTC(2026, 10, 18, 12)
+    expect(relative(now - 20_000, { now, numeric: 'always' })).toBe(
+        '0 seconds ago',
+    )
+    expect(relative(now + 20_000, { now, numeric: 'always' })).toBe(
+        'in 0 seconds',
+    )
+    expect(relative(now - 20_000, { now })).toBe('now')
+    expect(relative(now + 20_000, { now })).toBe('now')
 })
 
 // THE REVERT: key the cache by locale alone, and the second style reads the first one's formatter.

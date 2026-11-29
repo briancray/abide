@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { claudeApi } from '#server/claudeApi.ts'
+import { ATTACHABLE } from '#shared'
 import type {
     AssistantContent,
     AssistantEvent,
@@ -512,4 +513,26 @@ test('chat hands back the calls to one handler, live, each value as its event de
         4217,
     ])
     expect(resultsOf(structuredClone(talk.messages.get()), balance)).toEqual([])
+})
+
+// THE REVERT: leave `ATTACHABLE` out of the `#shared` barrel, and an app widening chat's `accept`
+// has nothing to widen — the import is `undefined`.
+test('ATTACHABLE is the accept chat takes by default, each file it names one assistantMessage reads — 53.39, 44.55', async () => {
+    expect(chat({ async *ask() {} }).dropzone.input.accept).toBe(ATTACHABLE)
+    for (const entry of ATTACHABLE.split(',')) {
+        // An image is decoded, and bun types a `File` of `application/json` with a charset.
+        if (
+            entry.startsWith('image/') ||
+            entry.startsWith('.he') ||
+            entry === 'application/json'
+        )
+            continue
+        const file = entry.startsWith('.')
+            ? new File(['x'], `note${entry}`)
+            : new File(['x'], 'note', {
+                  type: entry.replace('/*', '/plain'),
+              })
+        const { content } = await assistantMessage('user', [file])
+        expect(`${entry}: ${content[0]?.type}`).toBe(`${entry}: document`)
+    }
 })

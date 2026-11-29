@@ -2382,8 +2382,9 @@ negative, and MUST settle once the entry the next history step arrives at is arr
 the spelling of the member of the same name in its defaults.
 
 30.41 `route.query` MUST read each member its defaults name from `route.url`'s query as its
-default's type: a number as a number, `true` or `false` as a boolean, text as text, and a list as
-every repeat of the name as text, a name with no `=` being the empty list per 30.28.
+default's type: a number as a number, `true` or `1` as true and `false` or `0` as false, text as
+text, and a list as every repeat of the name as text, each repeat split on its options' `separator`
+where they name one, a name with no `=` being the empty list per 30.28.
 
 30.42 A member `route.url` does not carry, or whose text 30.41 cannot read as its default's type,
 MUST read as its default.
@@ -2391,9 +2392,9 @@ MUST read as its default.
 30.43 A write to the value `route.query` answers MUST set each member its defaults name to what the
 write carries, and a member the write leaves out or leaves `undefined` to its default.
 
-30.44 A write to the value `route.query` answers MUST be one `navigate`, with `replace` and
-`keepScroll`, to the address 30.48 names with its query rewritten, each member at its default left
-out per 30.40.
+30.44 A write to the value `route.query` answers MUST be one `navigate`, with `keepScroll`, and
+with `replace` unless its options carry `replace: false`, to the address 30.48 names with its query
+rewritten, each member at its default left out per 30.40.
 
 30.45 A write to the value `route.query` answers MUST leave every member of the query of the address
 30.48 names that its defaults do not name as it stands.
@@ -2411,6 +2412,9 @@ address that `navigate` goes to, and `route.url` otherwise.
 own: read as `route.query` handed defaults naming that member alone reads it (30.41, 30.42), and
 written as a write to that value carrying the member alone (30.43-30.48), so a write leaves every
 other member of the address standing.
+
+30.50 A write to the value `route.query` answers whose options name a `separator` MUST write each
+non-empty list its defaults name as its name once, its values joined by that `separator`.
 
 # 31. Reading and writing by name
 
@@ -6680,7 +6684,8 @@ MUST render a definition as nothing.
 function answers for the block's source and the rest of its info, written as it is.
 
 52.43 `markdown.incremental` MUST answer a section that is one closed fenced block, and nothing else,
-whose info starts with a name `blocks` holds, as a `block` carrying that name, the block's `source`
+whose info starts with a name `blocks` holds no renderer for — a name its list holds, or one its
+record holds `undefined` for — as a `block` carrying that name, the block's `source`
 and the rest of its `info`, and MUST answer the block as code while its fence is open. A code fence
 opening unindented MUST be a section of its own, with or without a blank line above or below it.
 
@@ -6917,7 +6922,7 @@ each word of `query` — stretches that overlap or touch carrying it as one run.
 52.112 `format.money`, `format.percent`, `format.number` and `format.bytes` MUST hand
 `Intl.NumberFormat`, `format.list` `Intl.ListFormat`, and `format.date` and `format.dateParts`
 `Intl.DateTimeFormat`, every option their caller names, under its own name, over the defaults each
-formatter keeps, MUST NOT refuse a caller naming one bound of the fraction digits for the default of
+formatter keeps — save a part of a date given `false`, which 52.126 leaves out — MUST NOT refuse a caller naming one bound of the fraction digits for the default of
 the other, and MUST NOT refuse a caller naming a part of a date beside a `style` `Intl` writes whole.
 
 52.113 `format.date`, `format.dateParts`, `format.relative` and `time` MUST read a value that is a
@@ -6962,6 +6967,20 @@ after.
 
 52.123 `chart`'s `measured` MUST answer `false` until its root part is first measured, and `true`
 from then on, and its root part MUST carry `data-measured` while `measured` holds.
+
+52.124 `markdown.split` MUST answer the source of each section `markdown.incremental` answers for its
+text, in order.
+
+52.125 `markdown` MUST write a backslash outside code that opens no math under 52.49, and stands
+before an ASCII punctuation character, as that character alone, read as no mark — a backslash before
+a backslash being one backslash, with the character after the pair read as it is — and MUST write a
+backslash before any other character as itself.
+
+52.126 `format.date` and `format.dateParts` MUST leave out of what they write each part of a date or
+a time their caller gives `false`, the part their `style` writes by default included.
+
+52.127 `format.relative` MUST write a time less than a minute from `now` as zero seconds before or
+after it, as the time is, which `numeric` of `auto` writes as `now`.
 
 # 53. Keys, element behaviors and chat
 
@@ -7096,7 +7115,8 @@ visitor's answer, and MUST disable the prompt's buttons where `permit` is absent
 answered.
 
 53.39 `chat`'s `autoscroll` MUST be an `autoscroll`'s parts, and its `dropzone` a `dropzone`'s given
-`accept`, every file 44.55 makes a block of where none is given, and a `paste` of `true`.
+`accept`, `ATTACHABLE` where none is given, and a `paste` of `true`; `ATTACHABLE` MUST name every file
+44.55 makes a block of, as an `accept` list.
 
 53.40 `chat`'s `transcript` part MUST carry `role="log"` and `aria-live="polite"`.
 
