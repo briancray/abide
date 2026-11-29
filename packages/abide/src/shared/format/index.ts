@@ -212,6 +212,7 @@ const DATE_STYLES = {
     day: { dateStyle: 'medium' },
     monthDay: { month: 'short', day: 'numeric' },
     month: { month: 'short', year: 'numeric' },
+    weekday: { weekday: 'short' },
     time: { timeStyle: 'short' },
     hour: { hour: 'numeric' },
 } as const
@@ -253,6 +254,23 @@ const TIME_HALF = [
 ] as const
 const DATE_OPTIONS = [...DATE_HALF, ...TIME_HALF.slice(EITHER_HALF.length)]
 
+/** The parts of a date or a time `Intl.DateTimeFormat` writes, each one an option of its own. */
+const DATE_PART_NAMES = [
+    'weekday',
+    'era',
+    'year',
+    'month',
+    'day',
+    'dayPeriod',
+    'hour',
+    'minute',
+    'second',
+    'fractionalSecondDigits',
+    'timeZoneName',
+] as const
+const DATE_PARTS: ReadonlySet<string> = new Set(DATE_PART_NAMES)
+type DatePart = (typeof DATE_PART_NAMES)[number]
+
 /**
  * What `format.date` and `format.dateParts` take: `Intl.DateTimeFormat`'s own options under their
  * own names — `weekday: 'short'` for `Wed, Nov 18, 2026` — less the `dateStyle` and `timeStyle`
@@ -260,11 +278,14 @@ const DATE_OPTIONS = [...DATE_HALF, ...TIME_HALF.slice(EITHER_HALF.length)]
  */
 type DateOptions = Omit<
     Intl.DateTimeFormatOptions,
-    'dateStyle' | 'timeStyle' | 'timeZone'
+    'dateStyle' | 'timeStyle' | 'timeZone' | DatePart
 > & {
+    /** 52.112 — each part as `Intl` takes it, or `false` to leave it out of what `style` writes. */
+    [Part in DatePart]?: Intl.DateTimeFormatOptions[Part] | false
+} & {
     /**
      * What of the time to write: `'day'` is `Nov 18, 2026`, `'monthDay'` is `Nov 18`, `'month'` is
-     * `Nov 2026`, `'time'` is `3:04 PM`, `'hour'` is `3 PM`, and `'dateTime'` is
+     * `Nov 2026`, `'weekday'` is `Wed`, `'time'` is `3:04 PM`, `'hour'` is `3 PM`, and `'dateTime'` is
      * `Nov 18, 2026, 3:04 PM`, and `'input'` is `2026-11-18T15:04`, what an
      * `<input type="datetime-local">` takes, the same in every locale. `'day'` by default.
      */
@@ -272,6 +293,7 @@ type DateOptions = Omit<
         | 'day'
         | 'monthDay'
         | 'month'
+        | 'weekday'
         | 'time'
         | 'hour'
         | 'dateTime'
@@ -362,14 +384,22 @@ function dateFormat(
 ): Intl.DateTimeFormat {
     const asked = keyOf(names, options)
     return cached(`date ${locale} ${zone} ${style}${asked}`, () => {
-        const written: Intl.DateTimeFormatOptions = {
-            ...(asked === '' ? DATE_STYLES : DATE_STYLE_PARTS)[style],
-            timeZone: zone,
-        }
+        const given = options as Record<string, unknown>
+        const written: Record<string, unknown> = { timeZone: zone }
+        const defaults: Record<string, unknown> = (
+            asked === '' ? DATE_STYLES : DATE_STYLE_PARTS
+        )[style]
+        // 52.112 — a part given `false` is left out, the style's default for it included; every
+        // part a style defaults is a `DatePart`, and no `DatePart` takes `false` as a value.
+        for (const name in defaults)
+            if (given[name] !== false) written[name] = defaults[name]
         for (const name of names) {
-            const given = (options as Record<string, unknown>)[name]
-            if (given !== undefined)
-                (written as Record<string, unknown>)[name] = given
+            const value = given[name]
+            if (
+                value !== undefined &&
+                !(value === false && DATE_PARTS.has(name))
+            )
+                written[name] = value
         }
         return new Intl.DateTimeFormat(locale, written)
     })
@@ -449,7 +479,8 @@ export function relative(
     for (const [unit, size] of RELATIVE_UNITS)
         if (Math.abs(gap) >= size)
             return formatter.format(Math.round(gap / size), unit)
-    return formatter.format(0, 'second')
+    // 52.127 — a signed zero, so `'always'` writes a past gap as `0 seconds ago`.
+    return formatter.format(gap < 0 ? -0 : 0, 'second')
 }
 
 const BYTE_UNITS = [

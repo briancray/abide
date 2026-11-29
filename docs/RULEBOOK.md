@@ -6888,7 +6888,7 @@ each word of `query` — stretches that overlap or touch carrying it as one run.
 52.112 `format.money`, `format.percent`, `format.number` and `format.bytes` MUST hand
 `Intl.NumberFormat`, `format.list` `Intl.ListFormat`, and `format.date` and `format.dateParts`
 `Intl.DateTimeFormat`, every option their caller names, under its own name, over the defaults each
-formatter keeps, MUST NOT refuse a caller naming one bound of the fraction digits for the default of
+formatter keeps — save a part of a date given `false`, which 52.126 leaves out — MUST NOT refuse a caller naming one bound of the fraction digits for the default of
 the other, and MUST NOT refuse a caller naming a part of a date beside a `style` `Intl` writes whole.
 
 52.113 `format.date`, `format.dateParts`, `format.relative` and `time` MUST read a value that is a
@@ -6941,6 +6941,12 @@ text, in order.
 before an ASCII punctuation character, as that character alone, read as no mark — a backslash before
 a backslash being one backslash, with the character after the pair read as it is — and MUST write a
 backslash before any other character as itself.
+
+52.126 `format.date` and `format.dateParts` MUST leave out of what they write each part of a date or
+a time their caller gives `false`, the part their `style` writes by default included.
+
+52.127 `format.relative` MUST write a time less than a minute from `now` as zero seconds before or
+after it, as the time is, which `numeric` of `auto` writes as `now`.
 
 # 53. Keys, element behaviors and chat
 
