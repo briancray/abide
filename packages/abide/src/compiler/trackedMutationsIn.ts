@@ -13,7 +13,7 @@ import {
 } from 'typescript/unstable/ast/is'
 import type { Checker } from 'typescript/unstable/async'
 
-import { FUNCTIONS, TRANSPARENT } from './classifyRead.ts'
+import { FUNCTIONS, LOGICAL, TRANSPARENT } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { PositionTable } from './PositionTable.ts'
 import { type Abide, unionMembers } from './reactiveTypes.ts'
@@ -181,9 +181,3 @@ function handedBackWhole(call: Node, body: Node): boolean {
     }
     return false
 }
-
-const LOGICAL: ReadonlySet<SyntaxKind> = new Set([
-    SyntaxKind.AmpersandAmpersandToken,
-    SyntaxKind.BarBarToken,
-    SyntaxKind.QuestionQuestionToken,
-])

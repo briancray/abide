@@ -51,6 +51,7 @@ import {
     FUNCTIONS,
     isAssigned,
     isIncrement,
+    LOGICAL,
     newRead,
     provePosition,
     type Read,
@@ -852,11 +853,7 @@ function handsOn(node: Node): boolean {
         return parent.whenTrue === node || parent.whenFalse === node
     if (!isBinaryExpression(parent)) return false
     const operator = parent.operatorToken.kind
-    return (
-        operator === SyntaxKind.QuestionQuestionToken ||
-        operator === SyntaxKind.BarBarToken ||
-        operator === SyntaxKind.AmpersandAmpersandToken
-    )
+    return LOGICAL.has(operator)
 }
 
 function annotated(
@@ -1073,11 +1070,7 @@ function valueLeaves(written: Node, leaves: Node[]): void {
                 valueLeaves(right, leaves)
                 return
             }
-            if (
-                operatorToken.kind === SyntaxKind.QuestionQuestionToken ||
-                operatorToken.kind === SyntaxKind.BarBarToken ||
-                operatorToken.kind === SyntaxKind.AmpersandAmpersandToken
-            ) {
+            if (LOGICAL.has(operatorToken.kind)) {
                 valueLeaves(left, leaves)
                 valueLeaves(right, leaves)
             }

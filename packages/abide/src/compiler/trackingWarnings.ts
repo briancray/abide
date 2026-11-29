@@ -15,7 +15,7 @@ import {
     isWhileStatement,
 } from 'typescript/unstable/ast/is'
 
-import { FUNCTIONS, TRANSPARENT } from './classifyRead.ts'
+import { FUNCTIONS, LOGICAL, TRANSPARENT } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { PositionKind, PositionTable } from './PositionTable.ts'
 
@@ -139,12 +139,7 @@ function isCondition(child: Node, parent: Node): boolean {
     if (isForStatement(parent)) return parent.condition === child
     if (isBinaryExpression(parent)) {
         const operator = parent.operatorToken.kind
-        return (
-            parent.left === child &&
-            (operator === SyntaxKind.AmpersandAmpersandToken ||
-                operator === SyntaxKind.BarBarToken ||
-                operator === SyntaxKind.QuestionQuestionToken)
-        )
+        return parent.left === child && LOGICAL.has(operator)
     }
     return false
 }
