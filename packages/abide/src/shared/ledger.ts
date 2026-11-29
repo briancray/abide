@@ -27,7 +27,7 @@ import { SOURCE_KIND } from './SOURCE_KIND.ts'
 export type Logged<Entry> = { seq: number; at: number; entry: Entry }
 
 /** What a ledger's read is handed by `rpc`: a position or a cursor, and whether it follows (58.19). */
-type LedgerRead = {
+export type LedgerRead = {
     from?: number | undefined
     cursor?: string | undefined
     live?: boolean | undefined

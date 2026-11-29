@@ -24,7 +24,7 @@ import { IN_PROCESS_ORIGIN } from './IN_PROCESS_ORIGIN.ts'
 import { isAsyncIterable } from './isAsyncIterable.ts'
 import { isServer } from './isServer.ts'
 import type { Issues } from './Issues.ts'
-import type { Logged } from './ledger.ts'
+import type { LedgerRead, Logged } from './ledger.ts'
 import { namedLogger } from './log.ts'
 import type { Match } from './Match.ts'
 import { METHODS } from './METHODS.ts'
@@ -552,11 +552,11 @@ type Served<Writes extends boolean, Read extends boolean> = {
         >,
     >(
         handler: LedgerFace<Entry>,
-        options?: OptionsOf<Writes, LedgerFrom | undefined, Answers> &
+        options?: OptionsOf<Writes, LedgerRead | undefined, Answers> &
             Verbs<Read, Methods>,
     ): ReadRpc<
         Logged<Entry>[],
-        LedgerFrom | undefined,
+        LedgerRead | undefined,
         RungRefusals<Answers>,
         Logged<Entry>[],
         'GET',
@@ -698,13 +698,6 @@ type LedgerFace<Entry> = ((
         entry: Entry,
         options?: { key?: string | undefined },
     ) => Promise<number>
-}
-
-/** 16.117 — where a ledger's `rpc` reads from: a position, or a named cursor; and whether it waits on. */
-type LedgerFrom = {
-    from?: number | undefined
-    cursor?: string | undefined
-    live?: boolean | undefined
 }
 
 /** 16.117 — a pipe as `rpc` reads it: a call for an item's answer, and its status. */
@@ -1324,7 +1317,7 @@ function readOf(
               }
     }
     if (kind === 'ledger')
-        return async function* (from?: LedgerFrom): AsyncGenerator<unknown> {
+        return async function* (from?: LedgerRead): AsyncGenerator<unknown> {
             const read = value as LedgerFace<unknown>
             yield* read(
                 from?.cursor !== undefined
