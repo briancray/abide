@@ -5751,8 +5751,9 @@ queued.
 opens one whose `modal` is `false`.
 
 50.45 The confirming button of a prompt carrying `run` MUST call `run` with the text typed, and while
-that call is in flight MUST keep the prompt showing, disabled, with `data-busy` on the dialog; the
-prompt MUST settle as confirmed once the call resolves, and stay showing with the rejection's message
+that call is in flight MUST keep the prompt showing, disabled, with `data-busy` on the dialog and
+`prompts.host`'s `busy` true, its declining button disabled, and Escape and its backdrop closing
+nothing; the prompt MUST settle as confirmed once the call resolves, and stay showing with the rejection's message
 in its `error` part once it rejects.
 
 50.46 The element carrying a `chart`'s `tip` MUST open against the chart's crosshair for as long as
