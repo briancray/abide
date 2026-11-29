@@ -1490,7 +1490,8 @@ the memo's value, the table's rows for a `match`, the job's or the pipe's `statu
 entries from a position or a cursor — and each other verb it answers (16.111) by one member, the same member on the
 server and on a browser's copy: a memo's `set` by `PUT`, `patch` by `PATCH` and `refresh` by `POST`; a
 table's `upsert` by `PUT`, `update` by `PATCH` and `delete` by `DELETE`; a job's `run`, a pipe's `push`
-and a ledger's `append` by `POST`; and a memo whose entries live a request MUST answer `GET` alone.
+and a ledger's `append` by `POST`, each member carrying its verb as its `method`; and a memo whose
+entries live a request MUST answer `GET` alone.
 
 16.118 `columns` MUST make a table's `rpc` read its rows with those columns alone, and MUST refuse at
 400 a write or a `match` naming any other; on any value but a table it MUST be refused as it is

@@ -316,7 +316,7 @@ test("a job's, a pipe's and a ledger's rpc read and write their own members — 
 
 // 16.117 — A BROWSER'S COPY OF A SOURCE SENDS EACH MEMBER BY ITS VERB, with what it was given, and
 // reads itself again once answered. THE REVERT: drop `sendsMembers` from `wire`; `delete` is no
-// function and nothing is sent.
+// function and nothing is sent. Drop the `method` `sendsMembers` writes; each member's is `undefined`.
 test("a browser's copy of a source sends each member by its verb — 16.117", async () => {
     const sent: string[] = []
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
@@ -341,7 +341,11 @@ test("a browser's copy of a source sends each member by its verb — 16.117", as
         'PUT /crm/deals {"given":[{"id":"d3","stage":"lead"}]}',
         'PATCH /crm/deals {"given":[{"id":"d3","stage":"won"}]}',
         'DELETE /crm/deals?given=%5B%7B%22id%22%3A%22d3%22%7D%5D undefined',
-    ])
+    ]) // And each names its verb, as the server's member does.
+    const verbs: unknown[] = []
+    for (const member of [copy.upsert, copy.update, copy.delete])
+        verbs.push((member as { method?: unknown }).method)
+    expect(verbs).toEqual(['PUT', 'PATCH', 'DELETE'])
 })
 
 // 16.6 — AN `rpc` OVER A MEMO WHOSE ARGS ARE OPTIONAL IS CALLED WITHOUT THEM, as the memo is. A type
