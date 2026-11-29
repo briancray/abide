@@ -16,6 +16,7 @@
 
 import { applyPatch } from './applyPatch.ts'
 import { DERIVED_ARGS } from './DERIVED_ARGS.ts'
+import { FACES } from './FACES.ts'
 import { type Failed, isFailed, isFailedNamed } from './Failed.ts'
 import { GLOBAL_GETS } from './GLOBAL_GETS.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
@@ -32,7 +33,6 @@ import { unmounted } from './mount.ts'
 import { outbox, type QueuedCall } from './outbox.ts'
 import type { PipeStatus } from './pipe.ts'
 import { principalRotated } from './principalRotated.ts'
-import { REACH_CALL } from './REACH_CALL.ts'
 import { answerOfCall } from './reactive/answerOfCall.ts'
 import {
     acceptedArgs,
@@ -90,6 +90,13 @@ import type { Schema } from './Schema.ts'
 import { SOURCE_KIND } from './SOURCE_KIND.ts'
 import { SOURCE_MEMBERS } from './SOURCE_MEMBERS.ts'
 import { surfaceName } from './surfaceName.ts'
+
+/**
+ * The member an `Rpc` reaches the handler's value for some args through — what a call answered
+ * before 16.3 made it answer as the handler's body does. Abide's own callers that hold the value
+ * itself — the wire's follow, the outbox, a form — reach it through `reachOf`; an app never does.
+ */
+const REACH_CALL = Symbol('abide.reachCall')
 
 export type Method = (typeof METHODS)[number]
 
@@ -1048,9 +1055,6 @@ export function declare<Declared extends Method>(
         return rpc
     }) as Declare<Declared extends 'GET' ? false : true, false, Declared>
 }
-
-/** 16.115, 16.116 — the faces a value answers its writes over the wire by, keyed by their verb. */
-export const FACES = Symbol('abide.faces')
 
 /** 16.117 — a kind of addressable value whose writes are members of its face. */
 export type SourceKind = keyof typeof SOURCE_MEMBERS

@@ -2,10 +2,11 @@
 // keyed by its method and address, with the rungs its route filed over it.
 
 import type { CopyOptions } from '#shared/CopyOptions.ts'
+import { FACES } from '#shared/FACES.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import type { Gated, HeldToAnnotation } from '#shared/reactive/argsContract.ts'
 import type { Defaults } from '#shared/reactive/parameterDefaults.ts'
-import { FACES, type Method, type Rpc } from '#shared/rpc.ts'
+import type { Method, Rpc } from '#shared/rpc.ts'
 
 import { addressed } from './addressed.ts'
 import { answered } from './answerFailure.ts'
