@@ -31,11 +31,12 @@ import {
 import type { Mount } from '#server/mountHandlers.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
+import { METHODS } from '#shared/METHODS.ts'
 import {
     type Defaults,
     defaultsInSource,
 } from '#shared/reactive/parameterDefaults.ts'
-import type { Method } from '#shared/rpc.ts'
+import type { Method, SourceKind } from '#shared/rpc.ts'
 import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
 import { aliasedSymbol, calleeNameOf, namesAbide } from './aliasedSymbol.ts'
@@ -396,10 +397,7 @@ async function rpcVerbOf(
 ): Promise<Method | undefined | null> {
     const callee = call.expression
     // `rpc(…)` and `abide.rpc(…)`, or `rpc.POST(…)` and `abide.rpc.POST(…)`.
-    if (
-        isPropertyAccessExpression(callee) &&
-        RPC_VERBS.has(callee.name.text as Method)
-    ) {
+    if (isPropertyAccessExpression(callee) && RPC_VERBS.has(callee.name.text)) {
         const under = callee.expression
         const named = isPropertyAccessExpression(under) ? under.name : under
         return (await namesAbide(checker, named, 'rpc', abide.methods))
@@ -427,13 +425,7 @@ async function rpcKindOf(
     return sent?.valueDeclaration?.path === methods ? 'member' : undefined
 }
 
-const RPC_VERBS: ReadonlySet<Method> = new Set([
-    'GET',
-    'POST',
-    'PUT',
-    'PATCH',
-    'DELETE',
-])
+const RPC_VERBS: ReadonlySet<string> = new Set(METHODS)
 
 /**
  * The document a handler's `args` declares, where it is `jsonSchema(…)` over a literal: written inline
@@ -689,9 +681,6 @@ async function stringLiteralsOf(
     }
     return names
 }
-
-/** 16.117 — a kind of addressable value whose writes are members of its face. */
-type SourceKind = keyof typeof SOURCE_MEMBERS
 
 /**
  * 16.117 — the members each source's TYPE answers by, which tell its kind apart without running it: a

@@ -26,6 +26,7 @@ import type { Issues } from './Issues.ts'
 import type { Logged } from './ledger.ts'
 import { namedLogger } from './log.ts'
 import type { Match } from './Match.ts'
+import { METHODS } from './METHODS.ts'
 import { compose, type Rung } from './Middleware.ts'
 import { unmounted } from './mount.ts'
 import { outbox, type QueuedCall } from './outbox.ts'
@@ -90,7 +91,7 @@ import { SOURCE_KIND } from './SOURCE_KIND.ts'
 import { SOURCE_MEMBERS } from './SOURCE_MEMBERS.ts'
 import { surfaceName } from './surfaceName.ts'
 
-export type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+export type Method = (typeof METHODS)[number]
 
 /**
  * What a call is handed beside its args: who may end its load (16.48), and what stands in for an
@@ -1051,11 +1052,8 @@ export function declare<Declared extends Method>(
 /** 16.115, 16.116 — the faces a value answers its writes over the wire by, keyed by their verb. */
 export const FACES = Symbol('abide.faces')
 
-/** What a function's or a built value's `methods` may name: one verb, its call's. */
-const ONE_VERB: readonly Method[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-
 /** 16.117 — a kind of addressable value whose writes are members of its face. */
-type SourceKind = keyof typeof SOURCE_MEMBERS
+export type SourceKind = keyof typeof SOURCE_MEMBERS
 
 /**
  * What a source answers its kind by, and a table's name, the way its changes are followed and the
@@ -1253,7 +1251,7 @@ function calledVerbs(
 ): readonly Method[] {
     if (declared === undefined) return ['GET']
     for (const verb of declared)
-        if (!ONE_VERB.includes(verb))
+        if (!METHODS.includes(verb))
             throw new Error(
                 `abide: an \`rpc\` was declared with \`methods\` naming ${JSON.stringify(verb)}, which a function does not answer by. RULEBOOK 16.112.`,
             )

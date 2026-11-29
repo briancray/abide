@@ -13,6 +13,8 @@ import {
     isPropertyAssignment,
 } from 'typescript/unstable/ast/is'
 
+import { METHODS } from '#shared/METHODS.ts'
+
 /**
  * The options object literal a value is built with — `reactive(x, { … })`, or `rpc(f, { … })` over
  * a function written in place (16.6) — or `undefined`.
@@ -59,7 +61,7 @@ function isDeclaredOverBody(call: CallExpression): boolean {
     // 16.122 — `rpc.POST(…)` as well as `rpc(…)`.
     const callee =
         isPropertyAccessExpression(call.expression) &&
-        /^(GET|POST|PUT|PATCH|DELETE)$/.test(call.expression.name.text)
+        (METHODS as readonly string[]).includes(call.expression.name.text)
             ? call.expression.expression
             : call.expression
     return (
