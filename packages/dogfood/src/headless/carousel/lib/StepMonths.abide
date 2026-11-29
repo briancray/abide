@@ -5,10 +5,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug']
 const months = carousel({ items: MONTHS, align: 'start' })
 </script>
 
-<p>
-    This carousel has <code>align: 'start'</code>, so each month lines
-    up with the left edge, and Next moves one.
-</p>
 <div class="row">
     <button {...months.previous}>Previous</button>
     <ul {...months.host} aria-label="Months"

@@ -1,20 +1,16 @@
 <script>
 import { carousel, reactive } from '@abide/abide'
 
-const SLIDES = ['Slide 1', 'Slide 2', 'Slide 3', 'Slide 4']
-let rest = reactive<string | undefined>('Slide 3')
-const slides = carousel({ items: SLIDES, selected: rest })
+const PHOTOS = ['Harbor', 'Canyon', 'Meadow', 'Glacier']
+let rest = reactive<string | undefined>('Meadow')
+const slides = carousel({ items: PHOTOS, selected: rest })
 </script>
 
-<p>
-    This carousel has <code>selected</code> set to Slide 3, so it arrives
-    there, and Reset scrolls back to it.
-</p>
-<ul {...slides.host} aria-label="Slides"
+<ul {...slides.host} aria-label="Photos"
     class="flex snap-x snap-mandatory gap-snug overflow-x-auto px-[12.5%]">
-    {#for name of SLIDES key name}
-        <li {...slides.item(name)}
-            class="shrink-0 basis-full snap-center p-snug">{name}</li>
+    {#for photo of PHOTOS key photo}
+        <li {...slides.item(photo)}
+            class="photo shrink-0 basis-full snap-center">{photo}</li>
     {/for}
 </ul>
 <button onclick={slides.reset}>Reset</button>

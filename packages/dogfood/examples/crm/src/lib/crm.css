@@ -777,6 +777,109 @@
     @apply m-0 grid w-max gap-0.5 rounded-md border border-rule bg-raised px-3 py-2 text-chrome text-ink shadow-sm;
 }
 
+/* A PHOTO IS CONTENT, NOT CHROME: a stand-in picture, a gradient by its place in its list with its
+   name across the bottom, keeping fixed colors in both themes as a picture would. On a list item,
+   or on what fills one. */
+@utility photo {
+    @apply flex aspect-[3/2] items-end bg-linear-to-br p-3 font-medium text-[#F3F5F4];
+
+    &:nth-child(4n + 1),
+    li:nth-child(4n + 1) > & {
+        @apply from-[#8CBCEC] to-[#2C5C8F];
+    }
+
+    &:nth-child(4n + 2),
+    li:nth-child(4n + 2) > & {
+        @apply from-[#E0A468] to-[#8E4426];
+    }
+
+    &:nth-child(4n + 3),
+    li:nth-child(4n + 3) > & {
+        @apply from-[#9AD1A8] to-[#2F6B44];
+    }
+
+    &:nth-child(4n),
+    li:nth-child(4n) > & {
+        @apply from-[#B9A3E3] to-[#4B3F8F];
+    }
+}
+
+/* Photos to pick from: a grid of them, each a button. */
+@utility photos {
+    @apply grid list-none grid-cols-3 gap-snug p-0;
+
+    & button {
+        @apply w-full rounded-md border-0 text-chrome shadow-sm;
+    }
+}
+
+/* A lightbox: the photo over a page dimmed nearly to black, the arrows over the photo's edges. */
+@utility lightbox {
+    @apply m-auto max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 shadow-none;
+
+    &::backdrop {
+        @apply bg-[#0B110F]/90 backdrop-blur-sm;
+    }
+
+    & [data-carousel=host] {
+        @apply m-0 flex gap-0 w-[min(40rem,calc(100vw-2rem))] snap-x snap-mandatory list-none overflow-x-auto rounded-lg p-0 [scrollbar-width:none];
+    }
+
+    & [data-carousel=item] {
+        @apply shrink-0 basis-full snap-center rounded-none border-0 p-5 text-title;
+    }
+
+    & [data-carousel=previous],
+    & [data-carousel=next] {
+        @apply absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border-0 bg-[#0B110F]/55 p-0 text-title text-[#F3F5F4] backdrop-blur-sm;
+    }
+
+    & [data-carousel=previous] {
+        @apply left-3;
+    }
+
+    & [data-carousel=next] {
+        @apply right-3;
+    }
+}
+
+/* A list put in order by hand: each item a card with its grip and its place, the active one ringed
+   while the list has focus, the selected tinted, the grabbed faded. */
+@utility sortable {
+    @apply m-0 flex min-w-0 list-none flex-col gap-hair rounded-none border-0 bg-transparent p-0 outline-none;
+    counter-reset: place;
+
+    & [data-sortable-list=item] {
+        @apply flex items-center gap-snug rounded-md border border-rule bg-raised px-3 py-2.5 font-normal shadow-xs;
+        counter-increment: place;
+    }
+
+    & [data-sortable-list=item]::after {
+        @apply float-none ml-auto font-mono text-chrome text-muted;
+        content: "#" counter(place);
+    }
+
+    & [data-sortable-list=handle] {
+        @apply cursor-grab text-muted select-none;
+    }
+
+    &:focus-visible [data-active] {
+        @apply border-signal;
+    }
+
+    & [data-active] {
+        @apply bg-raised;
+    }
+
+    & [data-selected] {
+        @apply border-signal/60 bg-signal/10;
+    }
+
+    & [data-grabbed] {
+        @apply opacity-50;
+    }
+}
+
 /* A command palette: the dialog centered, its input across the top, a command and its key a row. */
 @utility palette {
     @apply m-auto w-full max-w-md rounded-lg border border-rule bg-raised p-0 text-ink shadow-sm;

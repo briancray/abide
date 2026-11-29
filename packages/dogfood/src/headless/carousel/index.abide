@@ -99,53 +99,44 @@ import swipeSlides from './lib/SwipeSlides.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Swipe through a row of slides">
-        <p>Spread <code>host</code> on the scroller and <code>item</code> on each slide, and
-            <code>current</code> follows the slide a swipe lands on. The snapping is your CSS:
-            give the scroller <code>snap-x</code> and each item <code>snap-center</code>, pad the
-            scroller where its neighbours peek (<code>px-[12.5%]</code>) and fill what the padding
-            leaves with each item (<code>basis-full</code>), so the first and last slides can
-            reach the center too. A percent basis is of the space inside the padding, so
-            <code>basis-3/4</code> there would leave the last slide short of it.</p>
+        <p>Swipe or scroll the row: each slide snaps to the center, and Current follows the one
+            it lands on. The snapping is your CSS: <code>snap-x</code> on the scroller,
+            <code>px-[12.5%]</code> for the neighbours to peek, and <code>basis-full</code> on
+            each item, a percent of the space inside that padding, so the first and last slides
+            reach the center too.</p>
         <Example code={swipeSlides}><SwipeSlides /></Example>
     </Section>
 
-    <Section level={3} title="Step through slides with buttons">
-        <p>Spread <code>previous</code> and <code>next</code> on two buttons: each steps from
-            the current slide and is disabled at its end.</p>
+    <Section level={3} title="Step through slides with `previous` and `next`">
+        <p>Press Previous and Next: each steps one slide, and is disabled at its end.</p>
         <Example code={stepSlides}><StepSlides /></Example>
     </Section>
 
-    <Section level={3} title="Arrive on a chosen slide, and go back to where it rests">
-        <p>The page arrives scrolled to the slide <code>selected</code> names.
-            <code>reset</code> scrolls back to the slide the carousel rests on, the first where
-            nothing is selected.</p>
+    <Section level={3} title="Arrive on a chosen slide with `selected`">
+        <p>This carousel has <code>selected</code> set to Meadow, so it arrives there; scroll
+            away and Reset scrolls back to it.</p>
         <Example code={restOnSlide}><RestOnSlide /></Example>
     </Section>
 
-    <Section level={3} title="Loop from the last slide back to the first">
-        <p>Pass <code>loop: true</code> and <code>next</code> at the last slide goes to the
-            first, <code>previous</code> at the first to the last, and neither is disabled. A
-            lightbox takes the same option.</p>
+    <Section level={3} title="Loop from the last slide to the first with `loop`">
+        <p>This carousel has <code>loop: true</code>, so Next on the last slide goes to the
+            first, Previous on the first to the last, and neither is disabled.</p>
         <Example code={loopSlides}><LoopSlides /></Example>
     </Section>
 
-    <Section level={3} title="Show three and a bit, a month at a time">
-        <p>Pass <code>align: 'start'</code> and the carousel lines each item's start up with
-            the scroller's, as <code>snap-start</code> does, rather than its center. Make each
-            item a little less than a third of the row (<code>basis-[calc(100%/3.1)]</code>)
-            and three months show with a sliver of the fourth, and <code>next</code> moves one.
-            Near the end, where the row runs out before a month can reach the start,
-            <code>next</code> is disabled rather than pressing to no effect.</p>
+    <Section level={3} title="Show three and a bit with `align`">
+        <p>This carousel has <code>align: 'start'</code>, so each month lines up with the left
+            edge, Next moves one, and it is disabled where the row runs out. Each month is
+            <code>basis-[calc(100%/3.1)]</code>, a little under a third, so a sliver of the
+            fourth shows.</p>
         <Example code={stepMonths}><StepMonths /></Example>
     </Section>
 
-    <Section level={3} title="Play through the slides on their own">
-        <p>Pass <code>autoplay</code>, the milliseconds between steps, and the carousel steps
-            as <code>next</code> does, stopping at the last slide unless it loops. Spread
-            <code>play</code> on a button to pause and play it: a carousel that moves on its own
-            needs one. It holds still while the pointer is over it or focus is inside it,
-            arrives paused for a reader who prefers reduced motion, and tells a screen reader
-            nothing while it turns.</p>
+    <Section level={3} title="Play through the slides with `autoplay`">
+        <p>This carousel has <code>autoplay: 3000</code>, so it steps on its own every three
+            seconds, and Pause stops it. A carousel that moves on its own needs that button; it
+            also holds still under the pointer or focus, and arrives paused for a reader who
+            prefers reduced motion.</p>
         <Example code={playSlides}><PlaySlides /></Example>
     </Section>
 </Doc>

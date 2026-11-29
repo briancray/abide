@@ -1,38 +1,28 @@
 <script>
 import { sortableList } from '@abide/abide'
 
-const first = sortableList({ items: ['Item 1'], group: 'items' })
-const second = sortableList({
-    items: ['Item 2', 'Item 3'],
-    group: 'items',
+const thisWeek = sortableList({ items: ['Engine renewal'], group: 'focus' })
+const later = sortableList({
+    items: ['Babbage pilot', 'Hopper expansion'],
+    group: 'focus',
 })
 </script>
 
-<p>
-    Both lists have <code>group: 'items'</code>: drag a grip across, or
-    press Alt with ← or →.
-</p>
-<ol
-    class="flex min-h-24 flex-col gap-hair"
-    aria-label="First list"
-    {...first.list}
->
-    {#for entry of first.sorted key entry}
-        <li class="row data-active:bg-raised" {...first.item(entry).item}>
-            <span class="cursor-grab" {...first.item(entry).handle}>⠿</span>
-            {entry}
-        </li>
-    {/for}
-</ol>
-<ol
-    class="flex min-h-24 flex-col gap-hair"
-    aria-label="Second list"
-    {...second.list}
->
-    {#for entry of second.sorted key entry}
-        <li class="row data-active:bg-raised" {...second.item(entry).item}>
-            <span class="cursor-grab" {...second.item(entry).handle}>⠿</span>
-            {entry}
-        </li>
-    {/for}
-</ol>
+<div class="grid grid-cols-2 gap-snug">
+    <ol class="sortable min-h-24" aria-label="This week" {...thisWeek.list}>
+        {#for deal of thisWeek.sorted key deal}
+            <li {...thisWeek.item(deal).item}>
+                <span {...thisWeek.item(deal).handle}>⠿</span>
+                {deal}
+            </li>
+        {/for}
+    </ol>
+    <ol class="sortable min-h-24" aria-label="Later" {...later.list}>
+        {#for deal of later.sorted key deal}
+            <li {...later.item(deal).item}>
+                <span {...later.item(deal).handle}>⠿</span>
+                {deal}
+            </li>
+        {/for}
+    </ol>
+</div>
