@@ -27,13 +27,12 @@ function body(source: string): string {
     return start === -1 ? '' : source.slice(start)
 }
 
-function clauses(): { id: string; text: string }[] {
-    return rulebookClauses(body(rulebook))
-}
+const CLAUSES = rulebookClauses(body(rulebook))
+const CLAUSE_IDS = new Set(CLAUSES.map((clause) => clause.id))
 
 /** Every clause number in `text` that names no clause — each number read, not only a `RULEBOOK` one. */
 function danglingClauses(text: string): string[] {
-    const ids = new Set(clauses().map((clause) => clause.id))
+    const ids = CLAUSE_IDS
     const dangling = new Set<string>()
     for (const match of text.matchAll(/\b(\d+\.\d+)\b/g))
         if (!ids.has(match[1] ?? '')) dangling.add(match[1] ?? '')
@@ -98,7 +97,7 @@ test('a registry meaning is one sentence', async () => {
 // function arrow is the one mark that cannot be anything else.
 test('no clause carries a signature', async () => {
     const offenders: string[] = []
-    for (const { id, text } of clauses())
+    for (const { id, text } of CLAUSES)
         if (text.includes('=>')) offenders.push(id)
     expect(offenders).toEqual([])
 })
@@ -109,7 +108,7 @@ test('no clause carries a signature', async () => {
 test('every clause names something', async () => {
     expect(TERMS.length).toBeGreaterThan(5)
     const offenders: string[] = []
-    for (const { id, text } of clauses()) {
+    for (const { id, text } of CLAUSES) {
         if (text.includes('`')) continue
         if (TERMS.some((term) => new RegExp(`\\b${term}\\b`).test(text)))
             continue
@@ -121,7 +120,7 @@ test('every clause names something', async () => {
 // RULEBOOK format rule 5. "because" is the tell for a reason, which belongs in a guide.
 test('no clause explains itself', async () => {
     const offenders: string[] = []
-    for (const { id, text } of clauses())
+    for (const { id, text } of CLAUSES)
         if (RATIONALE.test(text)) offenders.push(id)
     expect(offenders).toEqual([])
 })
@@ -130,14 +129,14 @@ test('no clause explains itself', async () => {
 // as one — which is how a rulebook silently becomes prose again.
 test('every clause states a requirement', async () => {
     const offenders: string[] = []
-    for (const { id, text } of clauses())
+    for (const { id, text } of CLAUSES)
         if (!REQUIREMENT.test(text)) offenders.push(id)
     expect(offenders).toEqual([])
 })
 
 // RULEBOOK format rule 7, and the half of it a reader can see. A rule that stops holding is
 // DELETED — a stub left in its place reading "Withdrawn, superseded by 5.4" still parses as a
-// clause, so `clauses()` counts it, "every clause states a requirement" passes on the MUST inside
+// clause, so `CLAUSES` counts it, "every clause states a requirement" passes on the MUST inside
 // the sentence it quotes, and a citation of the dead number resolves through every gate in this
 // file. Two of them sat that way through a renumber.
 //
@@ -146,7 +145,7 @@ const RETIRED = /\bWithdrawn\b|\bsupersede[ds]\b/i
 
 test('no clause is a stub for a deleted rule', async () => {
     const offenders: string[] = []
-    for (const { id, text } of clauses())
+    for (const { id, text } of CLAUSES)
         if (RETIRED.test(text)) offenders.push(id)
     expect(offenders).toEqual([])
 })
@@ -160,7 +159,7 @@ test('no clause is a stub for a deleted rule', async () => {
 // `5: 5 after 5.3` down — one deletion is every later number, which is the point.
 test('a clause group is numbered from 1 with no gap', async () => {
     const groups = new Map<number, number[]>()
-    for (const { id } of clauses()) {
+    for (const { id } of CLAUSES) {
         const [group, ordinal] = id.split('.').map(Number)
         if (group === undefined || ordinal === undefined) continue
         groups.set(group, [...(groups.get(group) ?? []), ordinal])
@@ -202,7 +201,7 @@ test('the groups are numbered from 1 with no gap, and the contents list each one
 test('no clause number is used twice', async () => {
     const seen = new Set<string>()
     const doubled: string[] = []
-    for (const { id } of clauses()) {
+    for (const { id } of CLAUSES) {
         if (seen.has(id)) doubled.push(id)
         seen.add(id)
     }
@@ -212,7 +211,7 @@ test('no clause number is used twice', async () => {
 // The two documents are joined by the `Rules` cell and by nothing else, so a citation that names
 // no clause is the join coming apart — and it is silent, both files staying valid alone.
 test('every rule a registry row cites exists', async () => {
-    const ids = new Set(clauses().map((clause) => clause.id))
+    const ids = CLAUSE_IDS
     const dangling: string[] = []
     for (const { line, cells } of REGISTRY_ROWS) {
         const cited = cells[cells.length - 1] ?? ''
@@ -251,7 +250,7 @@ test('every clause is cited by a registry row', async () => {
     const excused = freeStanding()
     expect(excused.size).toBeGreaterThan(0)
     const orphans: string[] = []
-    for (const { id } of clauses()) {
+    for (const { id } of CLAUSES) {
         if (cited.has(id) || excused.has(id.slice(0, id.indexOf('.')))) continue
         orphans.push(id)
     }
@@ -337,7 +336,7 @@ test('every clause the brand cites exists', () => {
 // citation that stops resolving is the same silent staleness BRAND already had a check for.
 test('every clause the working notes cite exists', async () => {
     const notes = await Bun.file(new URL('../CLAUDE.md', DOCS)).text()
-    const ids = new Set(clauses().map((clause) => clause.id))
+    const ids = CLAUSE_IDS
     const groups = new Set(
         [...body(rulebook).matchAll(/^# (\d+)\./gm)].map((group) => group[1]),
     )
@@ -354,7 +353,7 @@ test('every clause the working notes cite exists', async () => {
             if (!known) dangling.push(id[0])
         }
     }
-    expect(dangling.length === 0 && ids.size > 0).toBe(true)
+    expect(ids.size).toBeGreaterThan(0)
     expect([...new Set(dangling)]).toEqual([])
 })
 
@@ -390,7 +389,6 @@ test('every document the working notes name exists', async () => {
         if (!(await Bun.file(new URL(match[1] ?? '', DOCS)).exists()))
             missing.push(match[1] ?? '')
     }
-    expect(missing.length).toBe(0)
     expect([...new Set(missing)]).toEqual([])
 })
 
@@ -422,7 +420,7 @@ async function frameworkStrings(): Promise<{ file: string; text: string }[]> {
 }
 
 test('every clause a framework message cites exists', async () => {
-    const ids = new Set(clauses().map((clause) => clause.id))
+    const ids = CLAUSE_IDS
     const dangling: string[] = []
     let cited = 0
     for (const { file, text } of await frameworkStrings())

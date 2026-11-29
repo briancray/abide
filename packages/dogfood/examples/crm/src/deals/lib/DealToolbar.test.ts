@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import DealToolbar from './DealToolbar.abide'
 
@@ -28,7 +28,6 @@ function key(target: HTMLElement, name: string) {
     return event.defaultPrevented
 }
 // Items register as they bind, and settle the tab stop a microtask after.
-const settled = () => new Promise((resolve) => queueMicrotask(() => resolve(0)))
 
 // 51.185, 51.186 — A TOOLBAR NAMED BY `label` IS ONE TAB STOP: its first item, every other out of
 // the tab order. THE REVERT: leave every item's `tabindex` alone, and four are tab stops.

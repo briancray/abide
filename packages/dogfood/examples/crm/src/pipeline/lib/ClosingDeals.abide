@@ -10,7 +10,13 @@ import {
 import { listClosing } from '../listClosing.server.ts'
 import { STAGES } from './STAGES.ts'
 
-type Deal = { id: string; name: string; stage: string; amount: number }
+type Deal = {
+    id: string
+    name: string
+    stage: string
+    amount: number
+    closes?: string
+}
 
 const COLUMNS: Column<Deal>[] = [
     { key: 'name', label: 'Deal', sortable: false },

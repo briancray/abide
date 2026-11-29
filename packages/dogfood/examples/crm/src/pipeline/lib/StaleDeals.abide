@@ -36,7 +36,6 @@ let deals = reactive<Deal[]>([
     },
 ])
 let selected = reactive<readonly string[]>([])
-// The table as parts on markup of the page's own: an amount written as money.
 const table = sortableTable({
     rows: () => deals,
     columns: COLUMNS,

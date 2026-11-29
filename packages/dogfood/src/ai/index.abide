@@ -5,14 +5,11 @@ import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Exchange from '#src/lib/Exchange.abide'
+import { mcpMessage, toolCall } from '#src/lib/mcpMessage.ts'
 import Section from '#src/lib/Section.abide'
 
 import AskAboutAda from './lib/AskAboutAda.abide'
 import askAboutAda from './lib/AskAboutAda.abide' with { type: 'text' }
-
-// One JSON-RPC message to the CRM's MCP endpoint, as a model's client posts it.
-const rpc = (method: string, params: Record<string, unknown>) =>
-    JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }, null, 2)
 
 // A transcript as the browser sends it to the CRM's assistant handler.
 const transcript = (messages: { role: string; content: unknown }[]) =>
@@ -42,7 +39,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={rpc('tools/list', {})}
+            body={mcpMessage('tools/list', {})}
             pick={[
                 '/result/tools/[name=get_assistant_searchContacts]/name',
                 '/result/tools/[name=get_assistant_searchContacts]/description',
@@ -102,10 +99,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={rpc('tools/call', {
-                name: 'get_account_getCommission',
-                arguments: {},
-            })} />
+            body={toolCall('get_account_getCommission')} />
     </Section>
 
     <Section title="Keep a handler off the model's tool list">
@@ -117,10 +111,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={rpc('tools/call', {
-                name: 'post_assistant_askAssistant',
-                arguments: {},
-            })} />
+            body={toolCall('post_assistant_askAssistant')} />
     </Section>
 
     <Section title="Swap the model by swapping the provider">

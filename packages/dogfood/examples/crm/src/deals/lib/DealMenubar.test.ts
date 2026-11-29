@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import DealMenubar from './DealMenubar.abide'
 
@@ -24,7 +24,6 @@ function key(target: Element, name: string) {
     )
     flushSync()
 }
-const settled = () => new Promise((resolve) => queueMicrotask(() => resolve(0)))
 
 // 51.189 — A MENUBAR'S ITEMS ARE MENU ITEMS, each opening its menu, and the bar is one tab stop.
 // THE REVERT: give a menubar's item no role, and its triggers read as buttons.

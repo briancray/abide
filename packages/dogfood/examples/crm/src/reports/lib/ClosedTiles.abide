@@ -4,12 +4,13 @@ import { format, reactive, toggleGroup } from '@abide/abide'
 import { closedTotals } from './closedTotals.ts'
 
 let days = reactive('7')
-const spans = toggleGroup({ items: ['7', '30'], value: days, label: 'Days' })
+const SPANS = ['7', '30']
+const spans = toggleGroup({ items: SPANS, value: days, label: 'Days' })
 const closed = reactive(() => closedTotals(Number(days)))
 </script>
 
 <div class="tabs" {...spans.group}>
-    {#for choice of ['7', '30']}
+    {#for choice of SPANS}
         <button {...spans.item(choice)}>{choice} days</button>
     {/for}
 </div>
