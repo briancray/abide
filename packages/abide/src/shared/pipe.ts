@@ -46,8 +46,10 @@ export type PipeStatus = {
 export type PipeOptions<In = unknown> = {
     concurrency?: number | undefined
     group?: ((input: In) => string) | undefined
+    key?: ((input: In) => string) | undefined
     ordered?: boolean | undefined
-    retries?: number | undefined
+    retries?:
+        number | ((retry: number, failure: unknown) => boolean) | undefined
     backoff?: Backoff | undefined
     timeout?: number | undefined
     paused?:
@@ -149,6 +151,27 @@ type Walked = {
     refusal: Failed<string, unknown> | undefined
 }
 
+/** 57.22-57.24 — an item calls join by its key: its start, its walk, and how many calls wait on it. */
+class Joined {
+    key: string
+    controller: AbortController
+    started: Promise<void>
+    walked: Promise<Walked>
+    callers: number
+    constructor(
+        key: string,
+        controller: AbortController,
+        started: Promise<void>,
+        walked: Promise<Walked>,
+    ) {
+        this.key = key
+        this.controller = controller
+        this.started = started
+        this.walked = walked
+        this.callers = 0
+    }
+}
+
 /** A streaming step's attempt that yielded: the first chunk, and the rest to come. */
 class Streamed {
     first: IteratorResult<unknown>
@@ -166,8 +189,10 @@ class Runner {
     steps: readonly Step[]
     concurrency: number
     group: ((input: unknown) => string) | undefined
+    key: ((input: unknown) => string) | undefined
+    keyed: Map<string, Joined>
     ordered: boolean
-    retries: number
+    retries: number | ((retry: number, failure: unknown) => boolean)
     backoff: Backoff | undefined
     timeout: number | undefined
     pausedBy: (() => boolean) | undefined
@@ -194,6 +219,8 @@ class Runner {
         this.steps = steps
         this.concurrency = options.concurrency ?? 1
         this.group = options.group
+        this.key = options.key
+        this.keyed = new Map()
         this.ordered = options.ordered ?? true
         this.retries = options.retries ?? 0
         this.backoff = options.backoff
@@ -261,18 +288,87 @@ class Runner {
         // call is made: an item started for many callers — a lane under a shared job — is not the
         // first caller's to end. Read only where none is given: inside a `memo` body, the run's own (7.22).
         const told = signal ?? abortSignal()
-        const walked = await this.item(input, told)
+        const walked =
+            this.key === undefined
+                ? await this.item(input, this.endedBy(told))
+                : await this.follow(this.joined(input), told)
         if (walked.refusal !== undefined) throw walked.refusal
         return walked.fanned ? walked.answers : walked.answers[0]
     }
 
-    /** One item: a slot under 57.6-57.8, its walk through every step, and the slot handed on. */
-    async item(input: unknown, told: AbortSignal): Promise<Walked> {
+    /** One item: a slot under 57.6-57.8, then its walk. */
+    async item(input: unknown, ended: AbortSignal): Promise<Walked> {
         // 57.18 — a stopped pipe takes nothing.
         if (this.stopping.signal.aborted) throw this.stopping.signal.reason
-        const ended = this.endedBy(told)
         const lane = this.laneOf(input)
         await this.slot(lane, ended)
+        return this.run(input, ended, lane)
+    }
+
+    /**
+     * 57.22 — the item waiting or running under `input`'s key, or one started for it: an item ends
+     * on a signal of its own, aborted once no call waits on it (57.13).
+     */
+    joined(input: unknown): Joined {
+        if (this.stopping.signal.aborted) throw this.stopping.signal.reason
+        const key = (this.key as (input: unknown) => string)(input)
+        const found = this.keyed.get(key)
+        if (found !== undefined) return found
+        const controller = new AbortController()
+        const ended = AbortSignal.any([this.stopping.signal, controller.signal])
+        const lane = this.laneOf(input)
+        const started = this.slot(lane, ended)
+        const joined = new Joined(
+            key,
+            controller,
+            started,
+            started.then(() => this.run(input, ended, lane)),
+        )
+        this.keyed.set(key, joined)
+        // Registered ahead of any caller's: the key is free again before a caller hears the answer.
+        const forget = (): void => this.forget(joined)
+        joined.walked.then(forget, forget)
+        return joined
+    }
+
+    forget(joined: Joined): void {
+        if (this.keyed.get(joined.key) === joined) this.keyed.delete(joined.key)
+    }
+
+    /**
+     * 57.13, 57.23, 57.24 — one call's wait on a joined item: its answer, or the call's own signal's reason
+     * where that aborts first — and the item ended once the last call waiting on it has left.
+     */
+    follow(joined: Joined, told: AbortSignal): Promise<Walked> {
+        return new Promise<Walked>((answered, refused) => {
+            joined.callers += 1
+            const leave = (): void => {
+                joined.callers -= 1
+                refused(told.reason)
+                if (joined.callers > 0) return
+                this.forget(joined)
+                joined.controller.abort(told.reason)
+            }
+            if (told.aborted) {
+                leave()
+                return
+            }
+            told.addEventListener('abort', leave, { once: true })
+            joined.walked.then(
+                (walked) => {
+                    told.removeEventListener('abort', leave)
+                    answered(walked)
+                },
+                (thrown: unknown) => {
+                    told.removeEventListener('abort', leave)
+                    refused(thrown)
+                },
+            )
+        })
+    }
+
+    /** An item holding its slot: its walk through every step, counted, and the slot handed on. */
+    async run(input: unknown, ended: AbortSignal, lane: Lane): Promise<Walked> {
         const walk = this.walk(input, ended)
         this.inFlight.add(walk)
         try {
@@ -475,7 +571,12 @@ class Runner {
             }
             if (!failed && !(isFailed(answer) && refusedTransiently(answer)))
                 return answer
-            if (attempt >= this.retries) {
+            // 57.9 — a count of retries, or a function deciding each one.
+            if (
+                typeof this.retries === 'function'
+                    ? !this.retries(attempt + 1, failed ? failure : answer)
+                    : attempt >= this.retries
+            ) {
                 if (failed) throw failure
                 return answer
             }
@@ -592,33 +693,28 @@ class Runner {
             write: async (input) => {
                 const sequence = written
                 written += 1
-                const lane = this.laneOf(input)
-                const ended = this.endedBy(told)
-                // 57.20 — the write waits for the slot the item runs in.
-                await this.slot(lane, ended)
-                const walk = this.walk(input, ended)
-                this.inFlight.add(walk)
-                const done = walk
+                // 57.20 — the write waits for the slot the item runs in: its own, or the one it joined.
+                let walked: Promise<Walked>
+                let joined: Joined | undefined
+                if (this.key === undefined) {
+                    const lane = this.laneOf(input)
+                    const ended = this.endedBy(told)
+                    await this.slot(lane, ended)
+                    walked = this.run(input, ended, lane)
+                } else {
+                    joined = this.joined(input)
+                    walked = this.follow(joined, told)
+                }
+                const done = walked
                     .then(
-                        (walked) => {
-                            if (walked.refusal === undefined)
-                                this.counts.done += 1
-                            else this.counts.failed += 1
-                            return walked.refusal === undefined
+                        (walked) =>
+                            walked.refusal === undefined
                                 ? walked.answers
-                                : [walked.refusal]
-                        },
-                        (thrown: unknown) => {
-                            this.counts.failed += 1
-                            // 57.15 — on the stream, a failure leaves as a refusal and the stream runs on.
-                            return [refuse(500, messageOf(thrown))]
-                        },
+                                : [walked.refusal],
+                        // 57.15 — on the stream, a failure leaves as a refusal and the stream runs on.
+                        (thrown: unknown) => [refuse(500, messageOf(thrown))],
                     )
                     .then((answers) => {
-                        this.inFlight.delete(walk)
-                        this.counts.running -= 1
-                        this.publish()
-                        this.release(lane)
                         if (this.ordered) {
                             finished.set(sequence, answers)
                             flush()
@@ -626,6 +722,7 @@ class Runner {
                     })
                 pending.add(done)
                 void done.finally(() => pending.delete(done))
+                if (joined !== undefined) await joined.started
             },
             close: async () => {
                 // 57.19 — the readable side ends once every item written has left.
