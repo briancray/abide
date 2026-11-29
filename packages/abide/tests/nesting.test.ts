@@ -820,10 +820,10 @@ import { headings } from '${TYPED_ROOT}src/shelf.ts'
 
 const { title } = props<{ title: string }>()
 const listed = headings()
-watch(() => {
-    listed.set([...(listed.peek() ?? []), title])
-    return () => listed.set((listed.peek() ?? []).filter((each) => each !== title))
-})
+listed.set([...(listed.peek() ?? []), title])
+// 12.19 — the server's render runs no watch, so the entry is written by the setup and taken out by
+// the watch's disposer alone.
+watch(() => () => listed.set((listed.peek() ?? []).filter((each) => each !== title)))
 </script>
 
 <h2>{title}</h2>`

@@ -83,7 +83,7 @@ import {
     truncateProbes,
     untracked,
 } from './tracking.ts'
-import { owned, owning, watchOver } from './watch.ts'
+import { owned, owning, SKIPPED, skipsRender, watchOver } from './watch.ts'
 
 /**
  * The shape of a `transform`: the accepted value in, the stored value or a refusal out.
@@ -3112,6 +3112,8 @@ function watchCell(
     // `void`, not `undefined`: see `Effect` in `watch.ts`.
     effect: (value: unknown) => void | (() => void),
 ): () => void {
+    // 12.19, which 12.9 holds `s.watch` to as `watch` is.
+    if (skipsRender()) return SKIPPED
     return owned(
         watchOver([cell], null, () => {
             // 2.2 holds here as a SKIP rather than a throw: an effect has nothing to be handed

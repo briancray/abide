@@ -484,14 +484,12 @@ test('the next test is a fresh browser, signed out', async () => {
     )
 }, 90_000)
 
-// 12.5, 38.119 — THE SERVER PASS'S WATCH STOPS WITH IT. `mount` renders as a request does, and a
-// request's scope is torn down once its document is written: the watch the render opened runs its
-// disposer, and the one the hydration opened is the only one left live — until `stop` ends it too.
-// THE REVERT: have `serverStops` answer a request's stops alone; the server pass's watch is owned by
-// nothing, its listener stays on `window` beside the hydration's and outlives `stop` — "2 3", exit 1,
-// `0 pass`. The server pass is torn down BEFORE the hydration, and a streamed `GET` the two share is
-// started again by the hydration's read (12.14) — crm-05's `ActivityHistory` is the case.
-test("a mounted component's server-pass watch is torn down with the render — 12.5, 38.119", async () => {
+// 12.19, 38.119 — THE SERVER PASS OPENS NO WATCH, AND THE HYDRATION'S RUNS, in a test as at the top
+// level and inside `App.run`, where `isServer` is true (22.11) and a watch guarded by it never ran.
+// The one listener on `window` is the hydration's, until `stop` ends it. THE REVERT: have
+// `setUpComponent` call the component without marking it — inside `App.run` the server pass's
+// listener stands beside the hydration's until the run's teardown (12.5), "2 3" where "1 1" is due.
+test("a mounted component's watch runs in its hydration and not its server pass — 12.19, 38.119", async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'watch-fixture',
@@ -514,16 +512,27 @@ watch(() => {
 
 <p>analytics</p>`,
         'src/tests/Analytics.test.ts': `import { expect, test } from 'bun:test'
+import { createApp } from '@abide/abide/server'
 import { mount } from '@abide/harness/abide'
 import Analytics from '../lib/Analytics.abide'
 
-test('one listener is live while mounted, and none once stopped', async () => {
+const heard = async (): Promise<string> => {
+    ;(globalThis as { heard?: number }).heard = undefined
     const analytics = await mount(Analytics({}))
     window.dispatchEvent(new Event('identify'))
     const mounted = (globalThis as { heard?: number }).heard
     analytics.stop()
     window.dispatchEvent(new Event('identify'))
-    expect(\`\${mounted} \${(globalThis as { heard?: number }).heard}\`).toBe('1 1')
+    return \`\${mounted} \${(globalThis as { heard?: number }).heard}\`
+}
+
+test('one listener is live while mounted, and none once stopped', async () => {
+    expect(await heard()).toBe('1 1')
+})
+
+test('and the same inside App.run', async () => {
+    await using app = await createApp()
+    expect(await app.run(heard)).toBe('1 1')
 })
 `,
     })
@@ -533,7 +542,7 @@ test('one listener is live while mounted, and none once stopped', async () => {
             cwd,
         },
     )
-    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
 }, 90_000)

@@ -8,6 +8,7 @@ import { headKeyOf } from '#shared/headKeyOf.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
 import { runInScope } from '#shared/reactive/scoping.ts'
 import type { ShareScope } from '#shared/reactive/share.ts'
+import { renderingComponent } from '#shared/reactive/watch.ts'
 import { setUpLevels } from '#shared/setUpLevels.ts'
 
 import { buildDeferred } from './deferredBuilds.ts'
@@ -84,11 +85,12 @@ export async function composePage(
                 heads[slot] = below.head
                 return below.body
             }
-        const level = (
+        const level = setUpComponent(
             (layouts[at] ?? page) as (
                 props: Record<string, (() => unknown) | undefined>,
-            ) => Rendered & { scope: ShareScope | null }
-        )(levelProps)
+            ) => Rendered & { scope: ShareScope | null },
+            levelProps,
+        )
         levels.push(level)
         return level.scope
     })
@@ -109,6 +111,24 @@ export async function composePage(
         body: built.body,
         // 35.15 — the document's, which only the root layout writes, and it is outermost.
         document: outermost.document,
+    }
+}
+
+/**
+ * Calls a component a server is rendering — its setup, and its build where that is not deferred.
+ *
+ * 12.19 — every call a server's render makes of one goes through here (`renderComponent`, a page's
+ * levels, a bound component `render` is handed), so the watches its setup opens run nothing.
+ */
+export function setUpComponent<Given, Result>(
+    component: (given: Given) => Result,
+    given: Given,
+): Result {
+    const outer = renderingComponent(true)
+    try {
+        return component(given)
+    } finally {
+        renderingComponent(outer)
     }
 }
 
@@ -337,7 +357,10 @@ async function documentOf(
     // 34.3 — SETUP IS SYNCHRONOUS, so a bare component answers its record outright, and the guard
     // spends no microtask turn on it. A caller with something to wait on first — `answerRequest`
     // importing the page and its chain — hands over a component whose record is a promise.
-    const answered = (component as () => Rendered | PromiseLike<Rendered>)()
+    const answered = setUpComponent(
+        component as (given: undefined) => Rendered | PromiseLike<Rendered>,
+        undefined,
+    )
     const rendered = isThenable(answered) ? await answered : answered
     const head = rendered.head
     const body = rendered.body

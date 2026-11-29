@@ -138,27 +138,89 @@ test("a watch stops at its request's teardown, which a held body defers — 12.5
 })
 
 // 12.5 — A RENDER OUTSIDE EVERY REQUEST IS TORN DOWN AS ONE IS: `render` called bare, in a test or a
-// script, stops the watches its component opened once the document is written. THE REVERT: have
-// `serverStops` answer a request's stops alone; the watch is owned by nothing, and a later write
-// wakes it — `{ runs: 2, disposed: 1 }` where `{ runs: 1, disposed: 1 }` is due.
+// script, stops the watches it opened once the document is written — here one opened as the body is
+// built rather than in a setup, which 12.19 leaves unrun. THE REVERT: have `serverStops` answer a
+// request's stops alone; the watch is owned by nothing, and a later write wakes it —
+// `{ runs: 2, disposed: 1 }` where `{ runs: 1, disposed: 1 }` is due.
 test('a watch a bare render opened stops once its document is written — 12.5', async () => {
     const level = processWide(0)
     let runs = 0
     let disposed = 0
-    const component = (() => {
-        watch(() => {
-            level.get()
-            runs += 1
-            return () => {
-                disposed += 1
-            }
-        })
-        return { head: '', body: '', document: undefined }
-    }) as unknown as Component
+    const component = (() => ({
+        head: '',
+        get body() {
+            watch(() => {
+                level.get()
+                runs += 1
+                return () => {
+                    disposed += 1
+                }
+            })
+            return ''
+        },
+        document: undefined,
+    })) as unknown as Component
     await render(component)
     level.set(1)
     flushSync()
     expect({ runs, disposed }).toEqual({ runs: 1, disposed: 1 })
+})
+
+// 12.19 — A COMPONENT'S WATCH RUNS NOTHING IN A SERVER'S RENDER, the page's own and a child's
+// `renderComponent` writes alike, and `s.watch` with it (12.9); the markup is what the setup and the
+// build wrote. A watch the module opened, outside every render, still reruns (12.5). THE REVERT:
+// have `setUpComponent` call the component without marking it — `runs` 6 where 0 is due; drop the
+// `skipsRender` in `watchCell` alone and 2 where 0 is due.
+test("a component's watch runs nothing in a server's render, and a module's still reruns — 12.19, 12.5", async () => {
+    const level = processWide(0)
+    let runs = 0
+    let disposed = 0
+    const counted = (): (() => void) => {
+        runs += 1
+        return () => {
+            disposed += 1
+        }
+    }
+    const stops: (() => void)[] = []
+    const opens = (): void => {
+        stops.push(
+            watch(() => {
+                level.get()
+                return counted()
+            }),
+            watch([level], counted),
+            level.watch(counted),
+        )
+    }
+    const child = ((): { head: string; body: string } => {
+        opens()
+        return { head: '', body: '<i>child</i>' }
+    }) as unknown as Component
+    const { renderComponent } = await import('#server/renderComponent.ts')
+    const component = (() => {
+        opens()
+        return {
+            head: '',
+            body: `<b>page</b>${renderComponent(child, {}, [])}`,
+            document: undefined,
+        }
+    }) as unknown as Component
+    const html = new TextDecoder().decode(await render(component))
+    expect(html).toContain('<b>page</b><!--[--><i>child</i><!--]-->')
+    for (const stop of stops) stop()
+    level.set(1)
+    flushSync()
+    expect({ runs, disposed }).toEqual({ runs: 0, disposed: 0 })
+
+    let moduleRuns = 0
+    const stop = watch(() => {
+        level.get()
+        moduleRuns += 1
+    })
+    level.set(2)
+    flushSync()
+    stop()
+    expect(moduleRuns).toBe(2)
 })
 
 // 12.14 — A VALUE DERIVED IN A REQUEST lets go of a global it read at the request's

@@ -89,9 +89,38 @@ function runDisposer(dispose: Disposer): void {
  * included, whose markup is deferred (41.19). The setup's code is the author's and calls `watch`
  * with no scope in hand, which is why this is ambient rather than an argument.
  */
-const OWNING: { stops: Disposer[] | undefined; free: boolean } = {
+const OWNING: {
+    stops: Disposer[] | undefined
+    free: boolean
+    rendering: boolean
+} = {
     stops: undefined,
     free: false,
+    rendering: false,
+}
+
+// 12.19 — what a watch a server's render of a component opens answers, having run nothing.
+export const SKIPPED: Disposer = (): void => {}
+
+/**
+ * Marks a server's render of a component as running, or not; answers what it replaced.
+ *
+ * 12.19 — SET BY THE SERVER'S RENDER AROUND EACH COMPONENT IT CALLS (`setUpComponent`), which is
+ * the one place a setup runs on a server: a browser's setup is collected (`collectWatches`) and
+ * never marked, so `mount`'s hydration runs what its render skipped.
+ */
+export function renderingComponent(rendering: boolean): boolean {
+    const previous = OWNING.rendering
+    OWNING.rendering = rendering
+    return previous
+}
+
+/**
+ * Whether a watch opened now would be owned by a component a server is rendering, and so runs
+ * nothing (12.19). One opened `unowned` is its caller's, and runs.
+ */
+export function skipsRender(): boolean {
+    return OWNING.rendering && !OWNING.free
 }
 
 /**
@@ -211,6 +240,7 @@ export function watch(
     effect: Effect,
 ): Disposer
 export function watch(first: unknown, second?: Effect): Disposer {
+    if (skipsRender()) return SKIPPED
     if (second === undefined) return owned(watchTracked(first as Effect))
     // An app hands over the VALUES; the reader list lives on each one's record. Copied
     // rather than aliased, because the reader keeps this array for its whole life and the
