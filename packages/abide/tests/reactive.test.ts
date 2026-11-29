@@ -2031,6 +2031,34 @@ test('an adopted derived value mirrors what it recomputes to — 11.13', () => {
     stop()
 })
 
+// 11.85 — A READ BEFORE THE DRAIN. The mirror over a marked derived value is queued, and the adopter
+// it copies into was left unmarked and `direct`, so its read served the old value until the turn
+// ended: two path writes through a bound `route.query` built the second on the first one's
+// address. Read in the worst order — the chain's far end first, nothing having pulled the derived
+// value forward — and the watch at the end counts that the extra mark woke nothing twice.
+// THE REVERT: drop the `markAdopter` call in `markReaders`; the first read says 3 where 4 is due.
+test('an adopter reads what it adopts before the turn ends — 11.85', () => {
+    const cents = reactive(300)
+    const dollars = reactive(() => cents.get() / 100)
+    const adopter = reactive(() => dollars)
+    const outer = reactive(() => adopter)
+    const plusFive = reactive(() => (outer.get() as number) + 5)
+    const seen: unknown[] = []
+    const stop = watch(() => {
+        seen.push(outer.get())
+    })
+    expect(plusFive.get()).toBe(8)
+    cents.set(400)
+    expect(outer.get()).toBe(4)
+    expect(plusFive.get()).toBe(9)
+    cents.set(500)
+    expect(plusFive.get()).toBe(10)
+    expect(adopter.peek()).toBe(5)
+    flushSync()
+    expect(seen).toEqual([3, 5])
+    stop()
+})
+
 // 11.13 FOR A PATCH, which is the one production that keeps its reference (5.7). The mirror copied
 // the inner's value into the adopter through the identity gate, found the reference it already
 // held, and woke nobody — so `reactive(() => getRows())` never showed a row a server patched.

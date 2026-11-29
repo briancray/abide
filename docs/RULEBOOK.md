@@ -876,6 +876,9 @@ of a handler's call.
 
 11.84 16.48 MUST NOT end a load of a `memo`'s entry that a call given a `signal` did not start.
 
+11.85 A read of an adopting `Reactive` MUST serve what a read of the adopted `Reactive` would serve
+at that moment, whether or not the adopted one has produced since its last read.
+
 # 12. Effects
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.

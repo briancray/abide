@@ -613,10 +613,29 @@ function markReaders(cell: Cell, wanted: number): void {
             }
             // Queued once. An upgrade from `CHECK` to `DIRTY` finds it already there.
             if (was === CLEAN) queueEffect(reader)
+            if (reader.adopter !== null)
+                markAdopter(reader.adopter as unknown as Cell)
             continue
         }
         markDerived(reader, was)
     }
+}
+
+/**
+ * Marks an adopter whose mirror waits on the adopted value being pulled forward.
+ *
+ * 11.85 — 11.13 BEFORE THE DRAIN. The mirror is queued, so until the drain the adopter holds what it last
+ * copied — and unmarked, its read is `direct` and serves that. `view.days = 1; view.day = ''`
+ * through a bound `route.query` built the second write on the first one's `days`, and wrote it back
+ * (30.48). Marked, the read goes a frame in, and `resolve` pulls the adopted value forward, whose
+ * production runs the mirror there. `CHECK`, as anything a production reaches past its readers is:
+ * the adopted value may recompute to what it held.
+ */
+function markAdopter(adopter: Cell): void {
+    if (adopter.state !== CLEAN) return
+    adopter.state = CHECK
+    adopter.direct = false
+    if (adopter.readers.length !== 0) markReaders(adopter, CHECK)
 }
 
 /**
@@ -707,6 +726,7 @@ function resolve(cell: Cell): void {
         }
         if (cell.state !== DIRTY) {
             cell.state = CLEAN
+            if (cell.adoption !== null) pullAdopted(cell)
             // Nothing it reads moved, so what it already holds is servable again. The
             // mark cleared this on the way down and only here can it come back — a
             // `CHECK` that resolves to nothing never reaches `produce`.
@@ -716,6 +736,20 @@ function resolve(cell: Cell): void {
     }
     cell.state = CLEAN
     run(cell)
+    if (cell.adoption !== null) pullAdopted(cell)
+}
+
+/**
+ * Pulls what `cell` adopts forward, where `markAdopter` found it marked.
+ *
+ * AFTER `cell` IS CLEAN, because that is what the mirror its production reaches asks: a mirror
+ * copies only from a value that is (`markReaders`), so a chain of adopters settles link by link
+ * on the way back up. A body rerun that handed back the same value adopted again mirrors nothing
+ * (11.18), which is why the run's arm pulls too.
+ */
+function pullAdopted(cell: Cell): void {
+    const source = (cell.adoption as Adoption).source
+    if (source.state !== CLEAN) resolve(source)
 }
 
 /**

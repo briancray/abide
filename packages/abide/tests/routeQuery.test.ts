@@ -8,6 +8,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { flushSync, reactive, route, url } from '#shared'
 import { CURRENT_ROUTER, type NavigateOptions } from '#shared/CURRENT_ROUTER.ts'
 import { routeQuery, routeQueryMember } from '#shared/routeQuery.ts'
+import { writePath } from '#shared/writePath.ts'
 
 const DEFAULTS = { watch: 0, tab: 'all', open: false, tags: [] as string[] }
 
@@ -304,4 +305,31 @@ test('writes in one turn build on each other, through any defaults — 30.48', a
         tab: 'mine',
         open: true,
     })
+})
+
+// 30.48 THROUGH A BOUND PROP. A child's cell for a prop it writes ADOPTS the caller's `route.query`
+// (33.6, 11.12), and a write through a member path reads the cell to copy it (31.8) — so the second
+// of `view.days = 7; view.day = ''` read the adopter, which still held the address the first one
+// left, and navigated back to it (11.85). THE REVERT: drop the `markAdopter` call in `markReaders`;
+// the second navigation goes to `/usage` and the first write is undone.
+test('two path writes through an adopter build on each other — 30.48, 11.85', () => {
+    const address = reactive(new URL('https://crm.invalid/usage'))
+    const went: string[] = []
+    CURRENT_ROUTER.current = {
+        go: (to) => {
+            went.push(String(to))
+            return new Promise<void>(() => {})
+        },
+        step: async () => {},
+    }
+    const view = reactive(() => routeQuery(address, { days: 1, day: '' }))
+    type View = ReturnType<typeof view.get>
+    view.get()
+    // What `view.days = 7; view.day = ''` lowers to (31.8).
+    view.set(writePath(view.get(), ['days'], 7) as View)
+    view.set(writePath(view.get(), ['day'], '') as View)
+    expect(went).toEqual([
+        'https://crm.invalid/usage?days=7',
+        'https://crm.invalid/usage?days=7',
+    ])
 })
