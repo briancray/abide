@@ -74,6 +74,9 @@ function blankIsAbsent(member: Document): boolean {
     )
 }
 
+/** The JSON types a text reads as one value of. */
+const SCALARS = new Set(['string', 'number', 'integer', 'boolean', 'null'])
+
 function typesOf(member: Document): string[] {
     if (member.type === undefined) return []
     return Array.isArray(member.type) ? member.type : [member.type]
@@ -98,6 +101,14 @@ function coerceMember(text: string | string[], member: Document): unknown {
                 return parsed
         }
     }
+    // 19.31 — one given once is the value where a value is declared beside the list, so `?stage=won`
+    // reads as the args `{ stage: 'won' }` a call sends, rather than a list naming another entry.
+    if (
+        types.includes('array') &&
+        !Array.isArray(text) &&
+        types.some((type) => SCALARS.has(type))
+    )
+        return coerceScalar(text, member)
     // A list is its member repeated, and one given once still answers a declared array.
     if (types.includes('array')) {
         const items = Array.isArray(text) ? text : [text]

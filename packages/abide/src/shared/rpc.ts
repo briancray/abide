@@ -1075,13 +1075,15 @@ const ONE_VERB: readonly Method[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 type SourceKind = keyof typeof SOURCE_MEMBERS
 
 /**
- * What a source answers its kind by, and a table's name and the way its changes are followed
- * (`SOURCE_KIND`).
+ * What a source answers its kind by, and a table's name, the way its changes are followed and the
+ * gate its match is read by (`SOURCE_KIND`).
  */
 type SourceBrand = {
     kind: SourceKind
     name?: string | undefined
     follow?: ((heard: () => void) => void) | undefined
+    /** 16.124 — a table's match gate, typed by its columns. */
+    args?: unknown
 }
 
 /**
@@ -1173,6 +1175,7 @@ function declared(
         readOf(kind, value, brand, columns, () => main.refresh()) as never,
         readOptions(
             kind,
+            brand,
             verbs.length === 1 ? rest : read,
             isPromise(value),
         ) as never,
@@ -1352,6 +1355,7 @@ function readOf(
 /** 16.115, 16.117 — a source's read's options: one value for the server. */
 function readOptions(
     kind: SourceKind,
+    brand: SourceBrand | undefined,
     options: RpcOptions,
     // A promise is the value form's own (16.1), which takes no source's options (11.81).
     promised: boolean,
@@ -1365,8 +1369,10 @@ function readOptions(
     return {
         ...options,
         global: given.global ?? true,
-        // 16.123 — a ledger's read is typed by its face, where the app gave no `args` of its own.
+        // 16.123, 16.124 — a ledger's read is typed by its face and a table's by its columns, where
+        // the app gave no `args` of its own.
         ...(kind === 'ledger' ? { args: given.args ?? LEDGER_FROM } : {}),
+        ...(kind === 'table' ? { args: given.args ?? brand?.args } : {}),
     } as RpcOptions
 }
 

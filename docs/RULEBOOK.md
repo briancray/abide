@@ -1519,6 +1519,14 @@ rungs never read it MUST run in a scope made without a request (42.8).
 16.123 `rpc` over a `ledger` whose options give no `args` MUST read its `GET`'s args as an `args`
 gate declaring `from` a whole number from 0, `cursor` a string and `live` a boolean would (15.8, 19.7).
 
+16.124 `rpc` over a `table` whose options give no `args` MUST read its `GET`'s args as an `args`
+gate would that declares each column's match per 47.33 — a value of its column's type, `null`, an
+array of those, or an object naming `gt`, `gte`, `lt` and `lte` by such a value, `ne` by one or
+`null`, and `like` by text — its column's type a boolean where 47.38 reads one, a number where the
+type it declares contains `INT`, `REAL`, `FLOA` or `DOUB`, text where it contains `CHAR`, `CLOB` or
+`TEXT`, any value where it is `JSON`, contains `BLOB` or is empty, and a number or text otherwise;
+and MUST read the text `null` as `null` whatever the column's type (15.8, 19.7, 30.28).
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -1791,6 +1799,10 @@ MUST NOT.
 19.30 A text arg 19.7 coerces that is blank, for a member the `JsonSchema` declares types for and
 neither `string` nor `array` among them, MUST be read as `null` where `null` is one of them and as
 absent where it is not.
+
+19.31 A text arg 19.7 coerces that is given once, for a member the `JsonSchema` declares an `array`
+and a `string`, `number`, `integer`, `boolean` or `null` beside it, MUST be read as that one value
+rather than as a list of it.
 
 # 20. Generated surfaces
 

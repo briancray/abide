@@ -87,6 +87,28 @@ test('a declared record or list of records is read from its JSON text — 19.27'
     })
 })
 
+// 19.31 — A VALUE DECLARED BESIDE A LIST, GIVEN ONCE, IS THE VALUE, the args a call sending it would
+// carry, and repeated it is the list; a list declared alone given once is still a list. THE REVERT:
+// drop the scalar arm from `coerceMember`; `stage` reads `[2]` where `2` is due.
+test('a value declared beside a list is one value when given once — 19.31', () => {
+    const pick = rpc(
+        (_args: { stage: number | number[]; tags: string[] }) => 1,
+    ) as Mounted['handler']
+    derivedArgs(pick, {
+        type: 'object',
+        properties: {
+            stage: { type: ['number', 'array'], items: { type: 'number' } },
+            tags: { type: 'array', items: { type: 'string' } },
+        },
+    })
+    const once = new URLSearchParams('stage=2&tags=a')
+    const twice = new URLSearchParams('stage=2&stage=3')
+    expect([
+        argsFor(pick, collapsed(once), `?${once}`),
+        argsFor(pick, collapsed(twice), `?${twice}`),
+    ]).toEqual([{ stage: 2, tags: ['a'] }, { stage: [2, 3] }])
+})
+
 // 19.9 — ARGS THAT DO NOT HOLD TO THE ANNOTATION ARE REFUSED, thrown as the refusal answered. THE
 // REVERT: drop the `DERIVED_ARGS` check; the text id is handed to the handler.
 test('args that do not hold to the annotation are refused — 19.9', () => {
