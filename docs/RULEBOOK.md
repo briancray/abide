@@ -4134,6 +4134,10 @@ whose cookie jar keeps what each call writes for the next.
 38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
 left them, a file one of them moved among them at its new path.
 
+38.238 Under `bun test` with `@abide/abide/test` preloaded, 23.32 MUST hold within one test, and each
+test MUST ask `matchMedia` afresh for a query a test before it asked, the listener that test's
+value added removed.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -4703,6 +4707,14 @@ it holds, as the HTML reset algorithm does.
 
 43.49 Under `@abide/harness/preload`, markup parsed into a `<textarea>`, a `<pre>` or a `<listing>`
 MUST drop the one newline that immediately follows its start tag, as the HTML parser does.
+
+43.50 Where its body answers a thenable, `measure` MUST hold its case armed until that thenable
+settles, MUST answer a promise of the record, and MUST count every DOM call and published counter
+in that window, the body's or not; where the body answers anything else, `measure` MUST answer the
+record itself.
+
+43.51 `measure` MUST throw where a case is already armed, a case whose body has not yet settled
+included.
 
 # 44. The assistant
 

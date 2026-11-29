@@ -1275,7 +1275,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 41.32 |
+| `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 38.238, 41.32 |
 
 ## `outbox`
 
@@ -1680,7 +1680,7 @@ rows a runner prints, and an adapter for an abide app.
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `measure` | `(body: () => void) => Work` | The work `body` did to the DOM, and what every published source counted while it ran. | 43.1, 43.3, 43.4, 43.6, 43.15, 43.19 |
+| `measure` | `{ (body: () => PromiseLike<unknown>): Promise<Work>; (body: () => void): Work }` | The work `body` did to the DOM, and what every published source counted while it ran, until it settles. | 43.1, 43.3, 43.4, 43.6, 43.15, 43.19, 43.50, 43.51 |
 | `Work` | `{ elementsMoved: number; markersMoved: number; textMoved: number; nodesCreated: number; attributesSet: number; classWrites: number; styleWrites: number; dataWrites: number; redundantDataWrites: number; listenersBound: number; published: PublishedWork }` | What an op did, one count per row. | 43.2, 43.6, 43.19 |
 
 ## `publishedBy` — `@abide/harness/measure`
@@ -1876,14 +1876,14 @@ rows a runner prints, and an adapter for an abide app.
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `measure` | `(body: () => void) => AbideWork` | The work an op did to the DOM, with abide's own counters beside it. | 43.1, 43.19, 43.20, 43.23 |
+| `measure` | `{ (body: () => PromiseLike<unknown>): Promise<AbideWork>; (body: () => void): AbideWork }` | The work an op did to the DOM, with abide's own counters beside it. | 43.1, 43.19, 43.20, 43.23, 43.50, 43.51 |
 | `AbideWork` | `Work & { wakes: number \| null; bindingRuns: number \| null; descents: number \| null }` | What `measure` hands back. | 43.23 |
 
 ## `@abide/harness/abide/preload`
 
 | Name | Meaning | Rules |
 | --- | --- | --- |
-| `preload = ["@abide/harness/abide/preload"]` | The `[test]` preload that registers a DOM a test mounts into and measures, then abide's own. | 38.109, 38.119, 38.133, 38.236 |
+| `preload = ["@abide/harness/abide/preload"]` | The `[test]` preload that registers a DOM a test mounts into and measures, then abide's own. | 38.109, 38.119, 38.133, 38.236, 38.238 |
 
 # CLI
 
