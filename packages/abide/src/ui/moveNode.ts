@@ -8,13 +8,13 @@
 // THIS IS A CORRECTNESS SWAP AND NOT A PERFORMANCE ONE, and the distinction is the reason it is
 // worth writing down. `harness/measure`'s `elementsMoved` counts ONE move either way — both calls
 // move exactly one node — so the count that prices every other reconcile change is blind to this
-// one, and a gate built on it would be green against both arms. What separates them is an event:
-// the `load` an iframe fires when it is torn out, n per reorder against 0.
+// one, and a gate built on it would be green against both arms. What separates them is what the
+// removal destroys on the way past — an iframe reloads, focus is lost.
 //
 // PROBED, NOT VERSIONED. Where `moveBefore` is absent this is exactly the call the reconcile made
 // before it existed, so the fallback is today's behavior rather than a degraded one. happy-dom
-// does not implement it, which is why the gate for this belongs in the browser lane — see
-// `packages/harness/e2e`.
+// does not implement it, which is why the gate for this is in the browser lane: `e2e/move.spec.ts`,
+// which asserts focus survives a reorder.
 const CAN_MOVE =
     typeof Element !== 'undefined' && 'moveBefore' in Element.prototype
 

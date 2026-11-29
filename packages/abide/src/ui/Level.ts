@@ -97,10 +97,7 @@ export class Level {
     }
 
     /** Every contributor in `levels` and the head it reads now, outermost first. */
-    static contributors(
-        levels: Level[],
-        _?: undefined,
-    ): [who: object, text: string][] {
+    static contributors(levels: Level[]): [who: object, text: string][] {
         const chain: [object, string][] = []
         for (const level of levels) {
             const own = level.own

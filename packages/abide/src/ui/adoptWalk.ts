@@ -26,8 +26,8 @@ import { closeOf, opensRegion, type Region } from './regions.ts'
 // by position, as a path did, so only the unit that needed it is refused (41.10). A node MISSING
 // or EXTRA shifts everything after it in that parent — for a walk and for a path alike — and the
 // kind check catches the shift wherever it lands on a different kind. What no check can see is a
-// text node standing where a different text node was due, and that is what the equivalence gates
-// (`nesting.test.ts`, `corpusRuns.test.ts`) are for.
+// text node standing where a different text node was due, and that is what the equivalence gate
+// (`nesting.test.ts`) is for.
 
 /** The node the walk stands on, checked to be a `<tag>` element; throws `Mismatch` otherwise. */
 export function elementHere(
