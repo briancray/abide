@@ -26,6 +26,22 @@ export function runOf<Key extends ItemKey>(
     return order.slice(Math.min(start, end), Math.max(start, end) + 1)
 }
 
+/**
+ * 51.55, 51.99, 51.204 — what a pick into a list of many makes of `held`: `item` added where nothing
+ * held carries its key, and taken out where something does.
+ */
+export function toggled<Item>(
+    held: readonly Item[],
+    item: Item,
+    key: (item: Item) => ItemKey,
+): readonly Item[] {
+    const picked = key(item)
+    const kept = held.filter((each) => key(each) !== picked)
+    return kept.length === held.length ? [...held, item] : kept
+}
+
+const ITSELF = (key: ItemKey): ItemKey => key
+
 /** The keys a `listbox` or a `tree` holds selected, and the gestures that change them. */
 export class Selection {
     readonly selected: Reactive<Picked<ItemKey, boolean>>
@@ -80,12 +96,7 @@ export class Selection {
         if (!this.many) return this.pick(key)
         const now =
             (this.selected.peek() as readonly ItemKey[] | undefined) ?? []
-        const kept = now.filter((each) => each !== key)
-        if (
-            this.selected.set(
-                kept.length === now.length ? [...now, key] : kept,
-            ) !== undefined
-        )
+        if (this.selected.set(toggled(now, key, ITSELF)) !== undefined)
             return false
         this.anchor = key
         return true

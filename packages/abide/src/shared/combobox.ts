@@ -21,7 +21,7 @@ import { type Bindable, bindable } from './reactive/bindable.ts'
 import { busy, type Reactive, reactive, watch } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
 import { openingEnd } from './roving.ts'
-import type { Picked } from './Selection.ts'
+import { type Picked, toggled } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
 /** What a combobox lists, how an item is told apart and written, the pick it holds, and where its popup opens. */
@@ -209,13 +209,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             open.set(false)
             return
         }
-        const picked = key(item)
-        const kept = held.filter((each) => key(each) !== picked)
-        if (
-            value.set(kept.length === held.length ? [...held, item] : kept) !==
-            undefined
-        )
-            return
+        if (value.set(toggled(held, item, key)) !== undefined) return
         typed.set(undefined)
     }
 
