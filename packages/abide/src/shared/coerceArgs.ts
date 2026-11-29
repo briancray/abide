@@ -6,6 +6,7 @@
 import { isRecord } from './isRecord.ts'
 import { numberFromText } from './numberFromText.ts'
 import { parsedJson } from './parsedJson.ts'
+import { putOwn } from './putOwn.ts'
 import { bareName } from './queryText.ts'
 
 /** The part of a JSON Schema document coercion reads: each member's declared types. */
@@ -13,22 +14,6 @@ export type Document = {
     type?: string | string[] | undefined
     properties?: Record<string, Document> | undefined
     items?: Document | undefined
-}
-
-/**
- * Name and value pairs as args: a name given more than once is a list, one given once its text.
- *
- * 16.18 — a query's and a form's members, and 38.61 — `abide call`'s `name=value` words, alike.
- */
-export function collapsed(
-    entries: URLSearchParams | FormData,
-): Record<string, string | string[]> {
-    const args: Record<string, string | string[]> = {}
-    for (const name of new Set(entries.keys())) {
-        const values = entries.getAll(name) as string[]
-        args[name] = values.length === 1 ? (values[0] as string) : values
-    }
-    return args
 }
 
 /**
@@ -46,17 +31,17 @@ export function coerceArgs(
     const coerced: Record<string, unknown> = {}
     for (const [name, text] of Object.entries(args)) {
         const member = document.properties[name]
-        if (member === undefined) coerced[name] = text
+        if (member === undefined) putOwn(coerced, name, text)
         else if (
             text === '' &&
             typesOf(member).includes('array') &&
             `&${query.slice(1)}&`.includes(`&${bareName(name)}&`)
         )
-            coerced[name] = []
+            putOwn(coerced, name, [])
         else if (text === '' && blankIsAbsent(member)) {
             // 19.30 — an optional number left blank is not the text `''`.
-            if (typesOf(member).includes('null')) coerced[name] = null
-        } else coerced[name] = coerceMember(text, member)
+            if (typesOf(member).includes('null')) putOwn(coerced, name, null)
+        } else putOwn(coerced, name, coerceMember(text, member))
     }
     return coerced
 }

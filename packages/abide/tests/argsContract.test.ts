@@ -8,9 +8,9 @@ import { rpc } from '#server'
 import { argsFor, derivedArgs } from '#server/argsContract.ts'
 import { handlerFileMount } from '#server/handlerFileMount.ts'
 import { type Mounted, mountHandlers } from '#server/mountHandlers.ts'
-import { collapsed } from '#shared/coerceArgs.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
+import { collapsed } from '#shared/queryText.ts'
 
 const SCHEMA = {
     type: 'object',
@@ -199,4 +199,21 @@ test('a mounted row holds its handler to the schema the build derived — 19.9',
     ])
     const mounted = handlers.get('GET /bundled') as Mounted
     expect(argsFor(mounted.handler, { id: '42' }, '?id=42')).toEqual({ id: 42 })
+})
+
+// 19.7 — a name the request chose is an own member, never the args' prototype.
+// THE REVERT: with `args[name] =` for `putOwn`, `__proto__=x&__proto__=y` read back with no own
+// member at all and an array as the record's prototype — `Object.keys` ['n'], `.length` 2.
+test('a query or form member named __proto__ is an own member of the args — 19.7', () => {
+    const args = collapsed(new URLSearchParams('__proto__=x&__proto__=y&n=1'))
+    expect(Object.getPrototypeOf(args)).toBe(Object.prototype)
+    expect(Object.keys(args)).toEqual(['__proto__', 'n'])
+    expect(Object.getOwnPropertyDescriptor(args, '__proto__')?.value).toEqual([
+        'x',
+        'y',
+    ])
+    const single = collapsed(new URLSearchParams('__proto__=x'))
+    expect(Object.getOwnPropertyDescriptor(single, '__proto__')?.value).toBe(
+        'x',
+    )
 })

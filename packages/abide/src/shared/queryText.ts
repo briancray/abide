@@ -1,4 +1,5 @@
 import { isPlainData } from './isPlainData.ts'
+import { putOwn } from './putOwn.ts'
 import { canonicalJson } from './reactive/argsContract.ts'
 
 /**
@@ -93,4 +94,26 @@ function spelledAlike(value: unknown, fallback: unknown): boolean {
 /** A query member's name in the encoding `URLSearchParams` gives it, without its `=`. */
 export function bareName(name: string): string {
     return new URLSearchParams([[name, '']]).toString().slice(0, -1)
+}
+
+/**
+ * Name and value pairs as a record: a name given more than once is a list, one given once its text.
+ *
+ * 16.18 — a query's and a form's members, 38.61 — `abide call`'s `name=value` words, and `url`'s
+ * query alike. 19.7 — EVERY NAME AN OWN MEMBER, `__proto__` included: these are names the REQUEST
+ * chose, and an assignment would hand it the args' prototype instead.
+ */
+export function collapsed(
+    entries: URLSearchParams | FormData,
+): Record<string, string | string[]> {
+    const members: Record<string, string | string[]> = {}
+    for (const name of new Set(entries.keys())) {
+        const values = entries.getAll(name) as string[]
+        putOwn(
+            members,
+            name,
+            values.length === 1 ? (values[0] as string) : values,
+        )
+    }
+    return members
 }

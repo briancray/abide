@@ -5,13 +5,13 @@
 // WIRE-ONLY, per 16.13: `maxBodySize`, the `crossOrigin` preflight, and the text a URL or a form
 // carried the args as.
 
-import { collapsed } from '#shared/coerceArgs.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import { essenceOf, framingOf } from '#shared/framing.ts'
 import { isAsyncIterable } from '#shared/isAsyncIterable.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { mounted as underMount } from '#shared/mount.ts'
 import { parsedJson } from '#shared/parsedJson.ts'
+import { collapsed } from '#shared/queryText.ts'
 import { deadlineOf } from '#shared/reactive/producer.ts'
 import { refuse } from '#shared/refuse.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
