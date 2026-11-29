@@ -36,7 +36,7 @@ import {
 import { mountsOf } from './mountsOf.ts'
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
 import { type ParsedSource, parseSources } from './readSources.ts'
-import { resolverIn } from './resolverIn.ts'
+import { type Resolve, resolverIn } from './resolverIn.ts'
 import { attributedImports } from './splitImports.ts'
 
 // THE APP, LAID OUT ONCE PER COMPILE OR CHECK: every `.abide` and handler file it holds — its own, a
@@ -113,7 +113,7 @@ export type AppLayout = {
      */
     unparsed: Diagnosis[]
     /** The resolver every import was followed with, whose answers it keeps. */
-    resolve: (specifier: string, from: string) => string | undefined
+    resolve: Resolve
 }
 
 /**
@@ -267,7 +267,7 @@ async function withDependencies(
     root: string,
     parsed: readonly ParsedSource[],
     own: readonly string[],
-    resolve: (specifier: string, from: string) => string | undefined,
+    resolve: Resolve,
     refusals: Diagnostics,
     /** Where what the parser refuses of a file reached here goes, where apart from `refusals`. */
     unparsed: Diagnostics,
@@ -403,7 +403,7 @@ export function paints(file: AbideFile): boolean {
 function refusePlace(
     source: ParsedSource,
     placed: Placement,
-    resolve: (specifier: string, from: string) => string | undefined,
+    resolve: Resolve,
     refusals: Diagnostics,
 ): void {
     const { relative, place, kind } = placed

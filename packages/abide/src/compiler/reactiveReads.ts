@@ -29,6 +29,14 @@ import { templateWarnings } from './templateWarnings.ts'
 /** Whether a script can bind a name at all — a file that cannot is never handed to the checker. */
 const DECLARES = /\b(?:const|let|var|import)\b/
 
+/** A file the reads are asked of: its path and parse, and its text where it is not on disk. */
+export type AskedSource = Pick<ParsedSource, 'path' | 'file'> & {
+    text?: string | undefined
+}
+
+/** A source's shadow and what is asked of it, or `undefined` where nothing is declared. */
+type Query = { map: ShadowMap; projection: Projection } | undefined
+
 /**
  * Reads and compiler warnings for every file, in one checker snapshot.
  *
@@ -46,13 +54,10 @@ const DECLARES = /\b(?:const|let|var|import)\b/
  */
 export async function reactiveReads(
     host: ShadowHost,
-    sources: readonly (Pick<ParsedSource, 'path' | 'file'> & {
-        text?: string | undefined
-    })[],
+    sources: readonly AskedSource[],
 ): Promise<{ answers: CheckerAnswer[]; warnings: Diagnosis[] }> {
     // Per source, its shadow and what is asked of it, or `undefined` where nothing is declared.
-    const queries: ({ map: ShadowMap; projection: Projection } | undefined)[] =
-        []
+    const queries: Query[] = []
     const edit: ShadowEdit = { created: [], changed: [] }
 
     // EVERY SOURCE PROJECTS BEFORE ANY SHADOW IS REGISTERED. A projection refuses (a top-level
@@ -137,12 +142,8 @@ export async function reactiveReads(
 async function fixedPoint(
     host: ShadowHost,
     first: Project,
-    sources: readonly (Pick<ParsedSource, 'path' | 'file'> & {
-        text?: string | undefined
-    })[],
-    queries: readonly (
-        { map: ShadowMap; projection: Projection } | undefined
-    )[],
+    sources: readonly AskedSource[],
+    queries: readonly Query[],
 ): Promise<{ answers: CheckerAnswer[]; warnings: Diagnosis[] }> {
     const answers = sources.map(() => UNCHECKED)
     // Per source, its compiler warnings, the bindings and members the projection could not type,

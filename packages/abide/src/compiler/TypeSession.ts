@@ -5,7 +5,7 @@ import { type DiagnosedSource, diagnoseSources } from './diagnoseSources.ts'
 import type { Diagnosis } from './Diagnostics.ts'
 import type { LoweredFile } from './LoweredFile.ts'
 import type { AbideFile } from './parseAbide.ts'
-import { reactiveReads } from './reactiveReads.ts'
+import { type AskedSource, reactiveReads } from './reactiveReads.ts'
 import type { ParsedSource } from './readSources.ts'
 import { ShadowHost } from './ShadowHost.ts'
 
@@ -63,9 +63,7 @@ export class TypeSession {
 
     /** Reads and compiler warnings for every file, in one checker snapshot (`reactiveReads`). */
     readsFor(
-        sources: readonly (Pick<ParsedSource, 'path' | 'file'> & {
-            text?: string | undefined
-        })[],
+        sources: readonly AskedSource[],
     ): Promise<{ answers: CheckerAnswer[]; warnings: Diagnosis[] }> {
         return reactiveReads(this.host, sources)
     }

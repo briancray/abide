@@ -1,9 +1,8 @@
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
+import type { Resolve } from './resolverIn.ts'
 import { abideImports } from './splitImports.ts'
-
-type Resolve = (specifier: string, from: string) => string | undefined
 
 /**
  * Which files are invoked as components: every source path another file imports, as a set.

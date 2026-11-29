@@ -165,7 +165,7 @@ function project(file: AbideFile): Projection {
         drops: (statement: ImportStatement, binding: ImportBinding) => boolean,
         served = false,
     ): void => {
-        const edits: { start: number; end: number; written: string }[] = []
+        const edits: Insertion[] = []
         // 16.70 — a server block's export is read as its component's browser receives it.
         if (served)
             for (const edit of servedExports(body).edits) edits.push(edit)
@@ -932,6 +932,9 @@ function refusedModuleExport(
 const REEXPORT_REFUSAL =
     'abide: a <script module> cannot re-export — import the name, then export it. RULEBOOK 34.35.'
 
+/** Text written into a server block between `start` and `end`. */
+type Insertion = { start: number; end: number; written: string }
+
 /**
  * 16.70 — A SERVER BLOCK'S EXPORT IS ITS COMPONENT'S `rpc`: what the browser binds is `rpc` over the
  * value, so the checker reads the name through one — `export const x = v` as `rpc(v)`, and
@@ -940,10 +943,10 @@ const REEXPORT_REFUSAL =
  * build mounts (`privateExports`), so the two cannot disagree on a spelling.
  */
 function servedExports(body: string): {
-    edits: { start: number; end: number; written: string }[]
+    edits: Insertion[]
     names: string[]
 } {
-    const edits: { start: number; end: number; written: string }[] = []
+    const edits: Insertion[] = []
     const names: string[] = []
     if (!body.includes(EXPORT)) return { edits, names }
     const tokens = tokenize(body)
