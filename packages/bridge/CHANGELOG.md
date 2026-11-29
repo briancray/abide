@@ -1,5 +1,11 @@
 # @abide/bridge
 
+## 0.9.6
+
+### Patch Changes
+
+- d629afe: one symbolNamed, so a Blob's bytes symbol gone missing throws ([`4384e79`](https://github.com/briancray/abide/commit/4384e7953320001e7bbe7e03a5905e66feb39f3a))
+
 ## 0.9.5
 
 ### Patch Changes

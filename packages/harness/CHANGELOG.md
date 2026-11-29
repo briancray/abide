@@ -1,5 +1,78 @@
 # @abide/harness
 
+## 0.8.0
+
+### Minor Changes
+
+- c6eea87: `measure` from `@abide/harness/measure` and `@abide/harness/abide` counts an async body until it settles: a body answering a thenable keeps the case armed across its awaits and `measure` answers a promise of the record, while a synchronous body still answers the record itself. Every counted call in that window lands in the record, and a second `measure` or a `time` before it settles throws (RULEBOOK 43.50, 43.51).
+  
+  Under `bun test` with `@abide/abide/test` preloaded, `media` holds its query per test: the preload drops every held query and its `change` listener between tests, so a `matchMedia` fake a later test installs is asked (RULEBOOK 38.238).
+
+### Patch Changes
+
+- d629afe: one symbolNamed, so a Blob's bytes symbol gone missing throws ([`4384e79`](https://github.com/briancray/abide/commit/4384e7953320001e7bbe7e03a5905e66feb39f3a))
+- 3e5ef50: `@abide/harness/preload` throws, naming the symbol, where happy-dom no longer keeps a `Blob`'s bytes where the preload reads them, rather than bridging every DOM file to the wire as no bytes (RULEBOOK 43.37).
+- Updated dependencies [04520ad]
+- Updated dependencies [c6eea87]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [d629afe]
+- Updated dependencies [88afd89]
+- Updated dependencies [79516ac]
+- Updated dependencies [f040cbf]
+- Updated dependencies [7ec4e42]
+- Updated dependencies [ef12ba6]
+- Updated dependencies [70b645c]
+- Updated dependencies [fd401b0]
+- Updated dependencies [19d7e65]
+- Updated dependencies [eb8e80c]
+- Updated dependencies [5a85883]
+- Updated dependencies [ca2e855]
+- Updated dependencies [16b3dd1]
+- Updated dependencies [9b52210]
+- Updated dependencies [daeaaaa]
+- Updated dependencies [5be23a2]
+- Updated dependencies [90a4dd5]
+- Updated dependencies [7671301]
+- Updated dependencies [0eb8860]
+  - @abide/abide@0.152.0
+
 ## 0.7.2
 
 ### Patch Changes
