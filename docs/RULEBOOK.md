@@ -5629,12 +5629,13 @@ attribute.
 reported after the dialog has opened again MUST leave `open` true, and a close whose write `open`
 refuses MUST show the dialog again and call no `onclose` (49.19).
 
-50.3 Escape, a click on a `dialog`'s backdrop, and a click whose target is the element its `backdrop`
-part is spread on MUST close it where `dismissible` is true, and MUST NOT where it is false, and an
-Escape a `dialog` opened beside the page does not close MUST be left to the page, its default not
-prevented.
+50.3 Escape MUST close a `dialog` where its `escape` is true, and a click on its backdrop or one
+whose target is the element its `backdrop` part is spread on where its `outside` is true, and neither
+MUST where that option is false, each option read as `dismissible` where it is not given; an Escape a
+`dialog` opened beside the page does not close MUST be left to the page, its default not prevented.
 
-50.4 A `dialog`'s `<dialog>` MUST focus the element inside it carrying `autofocus` as it opens.
+50.4 A `dialog`'s `<dialog>` MUST focus the element inside it carrying `autofocus` a microtask after
+it opens, once the browser's own focusing on `showModal` or `show` has run.
 
 50.5 `prompts.confirm`, `prompts.alert` and `prompts.prompt` MUST queue their prompt behind every prompt not yet
 answered.
@@ -5694,10 +5695,12 @@ start edge kept where it does not fit.
 place.
 
 50.23 `tooltip.tip` MUST describe the element it is spread on by the plain text of its text (50.87),
-through an `aria-description` among its part's attributes.
+through an `aria-description` among its part's attributes, and MUST carry no `aria-description` where
+that plain text is empty.
 
 50.24 `tooltip.tip` MUST open its hint as a `popover` given an `openOnHover` of `delay` milliseconds
-and `openOnFocus` opens (50.55, 50.75).
+and `openOnFocus` opens (50.55, 50.75), and MUST open none where the plain text of its text (50.87) is
+empty.
 
 50.25 `tooltip.tip` MUST close its hint on an Escape no one prevented, as the top layer of `dismissible`'s
 stack while it shows (53.14, 53.15), once it is unbound, and as a `popover` given a `closeOnLeave`
@@ -5744,8 +5747,8 @@ its facing edge, and MUST put it at that edge's middle where the edge is shorter
 50.36 One hint MUST show at a time. The hint, the notices, the prompts and the message `announce`
 gives MUST each show in the last `tooltip.host`, `host` of its `notices` list, `prompts.host` and
 `announce.host` of those standing, the others showing none, and a hint, a notice, a prompt or a
-message asked for with none standing MUST warn once, on `abide:tooltip`, `abide:notices`,
-`abide:prompts` and `abide:announce`.
+message asked for with none standing as it is asked, nor by the end of that turn, MUST warn once, on
+`abide:tooltip`, `abide:notices`, `abide:prompts` and `abide:announce`.
 
 50.37 A `menu`'s parts MUST be a `popover`'s, given every option the `menu` was, with `align`
 `start` and `offset` `4` where none is given: its `trigger`, `anchor` and `menu` that popover's
@@ -5775,8 +5778,9 @@ queued.
 opens one whose `modal` is `false`.
 
 50.45 The confirming button of a prompt carrying `run` MUST call `run` with the text typed, and while
-that call is in flight MUST keep the prompt showing, disabled, with `data-busy` on the dialog; the
-prompt MUST settle as confirmed once the call resolves, and stay showing with the rejection's message
+that call is in flight MUST keep the prompt showing, disabled, with `data-busy` on the dialog and
+`prompts.host`'s `busy` true, its declining button disabled, and Escape and its backdrop closing
+nothing; the prompt MUST settle as confirmed once the call resolves, and stay showing with the rejection's message
 in its `error` part once it rejects.
 
 50.46 The element carrying a `chart`'s `tip` MUST open against the chart's crosshair for as long as
@@ -5828,7 +5832,8 @@ while it is open, or while it was open as the press began; its `anchor` MUST NOT
 
 50.60 An open `popover` MUST be a layer `dismissible` stacks, writing `false` to `open` on an Escape
 and on a press outside it and outside its `trigger` or `anchor`, save where its `escape` or its
-`outside` is `false`.
+`outside` is `false`; where that write is taken with focus inside the popover, it MUST focus its
+`trigger` or `anchor` — for a press outside, only where the press left focus nowhere else.
 
 50.61 `drawer`'s `drawer` part MUST be `dialog`'s `dialog` part, given every option the drawer was,
 with a `resizable`'s `panel` part laid over it, and MUST carry `data-side` naming `side`, `end` where
@@ -6069,7 +6074,9 @@ where it holds it already, MUST keep its list open and clear the typed text on a
 item it holds.
 
 51.57 `combobox`'s `popup` part MUST open the element it is spread on against its input as `popover`
-opens one, and a press inside it MUST NOT take focus from its input.
+opens one given the `side`, `align`, `offset`, `margin` and `arrowInset` the `combobox` was, with
+`side` `bottom`, `align` `start` and `offset` `4` where none is given, and a press inside it MUST NOT
+take focus from its input.
 
 51.58 `virtualList`'s `shown` MUST be its `items` from `overscan` rows before the first row its
 scroller shows to `overscan` rows past the last, each with the item, its index and its key.
@@ -6542,7 +6549,9 @@ name, the key of `value` as text, `''` where `value` is `undefined`, and where `
 the key of the item each `input` part is answered for.
 
 51.202 `select`'s `popup` part MUST open the element it is spread on against its trigger as
-`popover` opens one, and a press inside it MUST NOT take focus from its trigger.
+`popover` opens one given the `side`, `align`, `offset`, `margin` and `arrowInset` the `select` was,
+with `side` `bottom`, `align` `start` and `offset` `4` where none is given, and a press inside it MUST
+NOT take focus from its trigger.
 
 51.203 A pick in a `select` whose `value` is not an array MUST set `value` to the item picked and
 shut its list.
@@ -6887,7 +6896,8 @@ MUST close a run back along a `baseline` of one point per x by the curve those p
 
 52.106 `meter`'s `meter` part MUST carry `role="meter"`, or `role="progressbar"` where `role` is
 `progressbar`, and `aria-valuenow`, `aria-valuemin` and `aria-valuemax` naming `value`, `min` and
-`max`, and `aria-label` naming `label` where one is given.
+`max`, and `aria-label` naming `label` where one is given, a `meter` given no `min` taking `0` and
+one given no `max` taking `1`, here and wherever its range is read.
 
 52.107 A `meter` whose `value` is `undefined` MUST carry no `aria-valuenow` on its `meter` part, and
 MUST carry `data-indeterminate` there.
@@ -7121,8 +7131,10 @@ message in place of 53.36's, and `chat` MUST NOT send, as 53.34 does not while `
 
 53.49 `pairing`'s `step` MUST be `offline` while `online` is false, whatever its status.
 
-53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom as what the
-element holds changes, while `following` is true.
+53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom, while
+`following` is true, after a `load` event at a node inside it, and a node added to or removed from its
+subtree, text in it changed or an attribute in it written, save one written on an element carrying
+`data-autoscroll`.
 
 53.51 `keyLabel` writing for an Apple platform MUST write Enter as ↩, Escape as ⎋, Backspace as ⌫,
 Delete as ⌦ and Tab as ⇥.

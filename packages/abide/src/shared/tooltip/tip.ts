@@ -25,9 +25,10 @@ export function tip(
     text: string,
     options: TooltipOptions = {},
 ): Record<string, unknown> {
-    // 50.23 — the text describes its anchor with no element to point at.
+    // 50.23 — the text describes its anchor with no element to point at, and empty text describes nothing.
+    const description = hintText(hintHtml(text))
     return {
-        'aria-description': hintText(hintHtml(text)),
+        'aria-description': description === '' ? undefined : description,
         'data-tooltip': 'anchor',
         'bind:element': tipAgainst(text, options, undefined),
     }
@@ -48,11 +49,13 @@ export function tipAgainst(
         let open: OpenTip | undefined
         // How the hint showing was opened: a leave closes what a rest opened, a blur what focus did.
         let openedBy: OpenedBy | undefined
+        // 50.24 — a hint with no plain text to say opens nothing.
+        const silent = hintText(hintHtml(text)) === ''
         const showing = (): boolean =>
             open !== undefined && shown.peek() === open
 
         const show = (by: OpenedBy): void => {
-            if (showing()) return
+            if (silent || showing()) return
             hints.asked()
             unstack?.()
             open = { anchor, text, options, box }

@@ -32,6 +32,12 @@ import styledDialog from './lib/StyledDialog.abide' with { type: 'text' }
             from: ["test('a dialog not dismissible stays open on Escape'"],
         },
         {
+            path: 'packages/abide/tests/dialog.test.ts',
+            from: [
+                "test('escape and outside each govern one way of closing, over dismissible",
+            ],
+        },
+        {
             path: 'packages/dogfood/examples/crm/src/contacts/lib/LogCallDialog.test.ts',
             from: [
                 "test('a dialog opened again before its close is reported stays open'",
@@ -61,7 +67,8 @@ import styledDialog from './lib/StyledDialog.abide' with { type: 'text' }
         <p>Spread <code>dialog</code>'s part onto a <code>&lt;dialog&gt;</code>. It opens
             modal while <code>ask.open</code> is true, every close writes <code>false</code> back,
             and <code>onclose</code> hands you the <code>value</code> of the button that closed it.
-            With <code>dismissible: false</code>, Escape and the backdrop leave it open.</p>
+            With <code>dismissible: false</code>, Escape and the backdrop leave it open;
+            <code>escape</code> and <code>outside</code> decide each of the two apart.</p>
         <Example code={archiveDeal}><ArchiveDeal /></Example>
     </Section>
 

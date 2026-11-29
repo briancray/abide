@@ -146,6 +146,53 @@ test('a confirm that is a call stays up, busy, until it lands, and shows why it 
     expect(dialog().hasAttribute('data-busy')).toBe(false)
 })
 
+// 50.45 — WHILE THE CALL IS IN FLIGHT NOTHING DECLINES IT: Escape and the backdrop are held back and
+// Cancel is disabled, so the caller is never told "declined" of an action that then happens. THE
+// REVERT: drop `dismissible` from `prompts.host`'s `dialog` and the busy check in `answered` — Escape
+// settles the prompt `false` while `run` goes on to land, `answer: false` where `answer: pending` is due.
+test('a confirm whose call is in flight is not declined by Escape, the backdrop or Cancel', async () => {
+    using _deals = await mount(DeleteDeal({}))
+    let release: () => void = () => {}
+    let answer: boolean | 'pending' = 'pending'
+    void prompts
+        .confirm({
+            body: 'Delete Engine renewal?',
+            run: () =>
+                new Promise<void>((resolve) => {
+                    release = resolve
+                }),
+        })
+        .then((sure) => {
+            answer = sure
+        })
+    flushSync()
+    dialog().querySelector<HTMLButtonElement>('[data-prompts=confirm]')?.click()
+    flushSync()
+    const cancel = dialog().querySelector(
+        '[data-prompts=cancel]',
+    ) as HTMLButtonElement
+    expect(`cancel disabled: ${cancel.disabled}`).toBe('cancel disabled: true')
+    expect(dialog().querySelector('[data-prompts=confirm]')?.textContent).toBe(
+        'Working…',
+    )
+    if (dialog().dispatchEvent(new Event('cancel', { cancelable: true })))
+        dialog().close()
+    dialog().dispatchEvent(
+        new MouseEvent('click', { bubbles: true, clientX: -5, clientY: -5 }),
+    )
+    cancel.click()
+    await settled()
+    flushSync()
+    expect(`answer: ${answer}, open: ${dialog().open}`).toBe(
+        'answer: pending, open: true',
+    )
+    release()
+    await settled()
+    flushSync()
+    expect(`answer: ${answer}`).toBe('answer: true')
+    expect(dialog().open).toBe(false)
+})
+
 // 50.44 — `modal: false` opens with `show`, leaving the page usable. THE REVERT: call `showModal`
 // whatever `modal` says in `dialog` — `showModal` where `show` is due.
 test('a prompt that is not modal opens beside the page', async () => {

@@ -83,6 +83,23 @@ test('a hint is markdown, shown rendered and described as plain text — 50.23, 
     shown.leave()
 })
 
+// 50.23, 50.24 — A HINT WITH NOTHING TO SAY OPENS NOTHING: empty text, or markup whose plain text is
+// empty, neither shows a hint nor describes its anchor. THE REVERT: drop `silent` from `tipAgainst`'s
+// `show` and write `aria-description` whatever the text — an empty hint opens, `open: ''` where
+// `open: undefined` is due, and the anchor carries `aria-description=""`.
+test('a hint whose plain text is empty opens nothing and describes nothing — 50.23, 50.24', async () => {
+    const shown = standing()
+    for (const source of ['', '<br>', '**  **']) {
+        const unbind = await opened(source)
+        expect(`${source} open: ${shown.parts.hint['data-open']}`).toBe(
+            `${source} open: undefined`,
+        )
+        expect(tip(source)['aria-description']).toBeUndefined()
+        unbind()
+    }
+    shown.leave()
+})
+
 // 50.21 — A HINT TAKES EVERY PLACEMENT OPTION `popover` DOES: one at the viewport's left edge given a
 // `margin` keeps that far in. THE REVERT: hand `anchored` only the side, the alignment, the offset and
 // the arrow inset, as the host once did, and the hint sits 8 in where 30 is due.

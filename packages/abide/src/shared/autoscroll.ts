@@ -2,6 +2,7 @@
 // an app spreads onto markup of its own: the scroller, and a button taking the reader back down once
 // they have scrolled up — which the server writes hidden, since a page arrives following.
 
+import { CONTENT_CHANGES, CONTENT_LOADS } from './CONTENT_CHANGES.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -69,19 +70,27 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         // deep in the subtree, so a shared observer would walk each record's ancestors to find which
         // followed element it belongs to — a walk per record of a stream writing one per chunk — where
         // an observer per element is handed only its own, and is told nothing it has to sort.
-        const observer = new MutationObserver(() => {
+        const grew = (): void => {
             if (following.peek()) element.scrollTop = element.scrollHeight
             else unseen.set(true)
+        }
+        // The parts' own attributes — `data-following`, and the jump's where it stands inside — are
+        // the one change that is not content.
+        const observer = new MutationObserver((records) => {
+            for (const record of records)
+                if (
+                    record.type !== 'attributes' ||
+                    !(record.target as Element).hasAttribute('data-autoscroll')
+                )
+                    return grew()
         })
-        observer.observe(element, {
-            childList: true,
-            subtree: true,
-            characterData: true,
-        })
+        observer.observe(element, CONTENT_CHANGES)
         element.addEventListener('scroll', scrolled, { passive: true })
+        element.addEventListener('load', grew, CONTENT_LOADS)
         return () => {
             observer.disconnect()
             element.removeEventListener('scroll', scrolled)
+            element.removeEventListener('load', grew, CONTENT_LOADS)
             if (scroller === element) scroller = undefined
         }
     }

@@ -138,9 +138,7 @@ export function menu(options: MenuOptions = {}): Menu {
     }
     const hide = layer.hide
     // 50.31 — a pick or an Escape closes the menu and hands focus back to its trigger.
-    const closeToTrigger = (): void => {
-        if (hide()) triggerOf()?.focus()
-    }
+    const closeToTrigger = layer.hideToAnchor
 
     const self: Member = {
         menuId,
@@ -292,7 +290,8 @@ export function menu(options: MenuOptions = {}): Menu {
             const toSide = sideways()
             // 50.31, 50.77
             if (event.key === 'Escape' || event.key === toSide?.[1]) {
-                // Kept from `dismissible`'s stack (53.14), which would close it and leave focus inside.
+                // Kept from `dismissible`'s stack (53.14), whose Escape closes the top layer rather
+                // than the menu focus is in.
                 event.preventDefault()
                 closeToTrigger()
                 return

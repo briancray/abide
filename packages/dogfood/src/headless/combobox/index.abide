@@ -174,7 +174,10 @@ import searchCompanies from './lib/SearchCompanies.abide' with { type: 'text' }
     <Section level={3} title="Open the list over a box that clips its input">
         <p><code>popup</code> opens in the top layer under its input, as <code>popover</code>
             opens one, so no scroller or <code>overflow</code> cuts it off.
-            <code>--anchor-width</code> is its input's width.</p>
+            <code>--anchor-width</code> is its input's width. <code>side</code>,
+            <code>align</code>, <code>offset</code>, <code>margin</code> and
+            <code>arrowInset</code> place it as they place a <code>popover</code>, under its
+            input's start edge and <code>4</code> pixels off by default.</p>
         <Example code={listOverClip}><ListOverClip /></Example>
     </Section>
 </Doc>

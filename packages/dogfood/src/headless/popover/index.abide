@@ -31,6 +31,12 @@ import litTrigger from './lib/LitTrigger.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageFilter.test.ts',
+            from: [
+                "test('Escape and a press outside from inside the stage panel hand focus back to its button'",
+            ],
+        },
+        {
             path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPeek.test.ts',
             from: [
                 'test("a mouse resting on a contact\'s name opens the card, and a touch does not"',
@@ -69,7 +75,8 @@ import litTrigger from './lib/LitTrigger.abide' with { type: 'text' }
 >
     <Section level={3} title="Open a filter panel under its button">
         <p>Spread <code>trigger</code> on the button and <code>popover</code> on the panel. The
-            button opens and closes it, and a press outside or Escape closes it. It sits in the
+            button opens and closes it, and a press outside or Escape closes it, handing focus back
+            to the button where it was inside the panel. It sits in the
             top layer, placed on the side it is given. Where that side has no room it takes the
             opposite one, then the roomier side of the other axis, and
             <code>data-side</code> says which it took.</p>

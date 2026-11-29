@@ -18,6 +18,10 @@ export type DialogOptions = {
     modal?: Live<boolean> | undefined
     /** Whether Escape and a click on the backdrop, or on the element `backdrop` is spread on, close it. `true` by default. */
     dismissible?: Live<boolean> | undefined
+    /** Whether Escape closes it, over `dismissible`. `dismissible` by default; a function is read at each press. */
+    escape?: Live<boolean> | undefined
+    /** Whether a click on the backdrop, or on the element `backdrop` is spread on, closes it, over `dismissible`. `dismissible` by default; a function is read at each press. */
+    outside?: Live<boolean> | undefined
     /** Called each time it closes, however it closed, with the `<dialog>`'s `returnValue`. */
     onclose?: ((returnValue: string) => void) | undefined
 }
@@ -37,6 +41,8 @@ export function dialog(options: DialogOptions = {}): DialogParts {
     const open = bindable(options.open) ?? reactive(false)
     const modal = () => live(options.modal) ?? true
     const dismissible = () => live(options.dismissible) ?? true
+    const escape = () => live(options.escape) ?? dismissible()
+    const outside = () => live(options.outside) ?? dismissible()
     const show = (element: HTMLDialogElement): void => {
         if (modal()) element.showModal()
         else element.show()
@@ -48,7 +54,7 @@ export function dialog(options: DialogOptions = {}): DialogParts {
         backdrop: {
             'data-dialog': 'backdrop',
             onclick: (event: MouseEvent) => {
-                if (dismissible() && event.target === event.currentTarget)
+                if (outside() && event.target === event.currentTarget)
                     open.set(false)
             },
         },
@@ -88,7 +94,7 @@ export function dialog(options: DialogOptions = {}): DialogParts {
             },
             // An Escape `open` refuses is held back before the element closes.
             oncancel: (event: Event) => {
-                if (!dismissible() || open.set(false) !== undefined)
+                if (!escape() || open.set(false) !== undefined)
                     event.preventDefault()
             },
             // 50.3 — `show` fires no `cancel`, so a dialog beside the page hears Escape itself, from
@@ -99,7 +105,7 @@ export function dialog(options: DialogOptions = {}): DialogParts {
                     event.key !== 'Escape' ||
                     modal() ||
                     event.defaultPrevented ||
-                    !dismissible()
+                    !escape()
                 )
                     return
                 event.preventDefault()
@@ -108,7 +114,7 @@ export function dialog(options: DialogOptions = {}): DialogParts {
             // A click on the dialog itself, outside its box, is a click on the backdrop (50.3).
             onclick: (event: MouseEvent) => {
                 const element = event.currentTarget as HTMLDialogElement
-                if (!dismissible() || event.target !== element) return
+                if (!outside() || event.target !== element) return
                 const box = element.getBoundingClientRect()
                 if (
                     event.clientX < box.left ||
