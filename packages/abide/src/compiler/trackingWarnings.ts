@@ -58,7 +58,7 @@ type Body = { node: Node; kind: 'derived' | 'watch' | 'template' }
  * `bind:` (14.9), a branch-local `<script>` (14.8), an inline component's head (14.7), or a value
  * the shadow types as `any`.
  */
-const TRACKED: ReadonlySet<PositionKind> = new Set([
+export const TRACKED: ReadonlySet<PositionKind> = new Set([
     'slot',
     'attribute',
     'condition',
