@@ -5607,7 +5607,9 @@ stands outside the role WAI-ARIA requires around it, and a build MUST NOT carry 
 49.8 Every option of a headless component an app binds — a `Bindable` the parts read and write —
 MUST be optional, and the parts MUST hand back what they read and write as a `Reactive` member under
 the option's name: the app's where it is a `Reactive`, one over the pair where it is any other
-`Bindable`, and one of their own from its default where none is given; an
+`Bindable`, and one of their own from its default where none is given — save where 49.9 has the
+component hand back a part itself, whose parts write the app's alone and hold none where none is
+given; an
 id a headless component writes MUST be optional with one made where none is given, and readable among its
 parts; its `key` and `label` MUST be optional where an item is a string or a number, which is then
 its own key and label; and its `key` MUST be optional where an item carries an `id`, which, written
@@ -7399,6 +7401,9 @@ result is an error, and `streaming` while an answer streams and no `tool_result`
 
 53.110 `chat`'s `thinking` part for a thinking block MUST carry `data-status` `running` while the
 block has no signature and `done` once it has one, and for a redacted thinking block `done`.
+
+53.111 `copy` given `copied` MUST set it to true once a copy lands, and to false `copiedFor`
+milliseconds after the last.
 
 # 54. Guards, fetches and jobs
 

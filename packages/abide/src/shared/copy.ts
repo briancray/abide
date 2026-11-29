@@ -1,6 +1,7 @@
 // 53.21, 53.23, 53.43, 53.44, 53.79 — A CLICK THAT COPIES, and the element marked once the copy lands.
 
 import { type Copyable, copyToClipboard } from './copyToClipboard.ts'
+import { type Bindable, bindable } from './reactive/bindable.ts'
 import type { Disposer } from './reactive/watch.ts'
 
 /** 53.79 — the element clicked, as the text it reads and the markup it holds. */
@@ -13,13 +14,13 @@ const contentOf = (clicked: Element): Copyable => ({
  * The part copying to the clipboard when the element it is spread on is clicked — its own text
  * and markup by default, or a `value`: text, or a record of MIME type to what it holds (`text/html`
  * beside `text/plain`, `image/png`) — and writing `data-copied` on it for `copiedFor` milliseconds
- * once the copy landed.
+ * once the copy landed, and a `copied` the app binds `true` for as long.
  *
  * 53.43 — WITH `selector`, THE ELEMENT HOLDS THE BUTTONS RATHER THAN BEING ONE: a click inside it
  * on an element matching `selector` copies, and that element is marked. One listener reaches buttons
  * written by markup no template built, which is what a `raw` block holds.
  *
- * @param options what to copy, how long `data-copied` stays, the buttons inside the element, and what hears the outcome
+ * @param options what to copy, how long `data-copied` stays, the buttons inside the element, what hears the outcome, and what holds whether a copy just landed
  */
 export function copy(
     options: {
@@ -31,11 +32,16 @@ export function copy(
         selector?: string | undefined
         /** 53.44 — called once a click's copy has landed or failed, with whether it landed and the element clicked. */
         oncopied?: ((copied: boolean, clicked: Element) => void) | undefined
+        /** 53.111 — `true` once a copy lands, and `false` again `copiedFor` milliseconds after the last: a `Reactive` the template reads. Written only where given, since the part is handed back as it is (49.9). */
+        copied?: Bindable<boolean> | undefined
     } = {},
 ): Record<string, unknown> {
     const { value = contentOf, copiedFor = 1500, selector, oncopied } = options
+    const copied = bindable(options.copied)
     const bind = (element: Element): Disposer => {
         const clearing = new Map<Element, ReturnType<typeof setTimeout>>()
+        // 53.111 — the app's `copied`, cleared once the last copy's mark is.
+        let lastCleared: ReturnType<typeof setTimeout> | undefined
         let bound = true
         const click = async (event: Event): Promise<void> => {
             const clicked =
@@ -46,13 +52,18 @@ export function copy(
                       : null
             if (clicked === null || !element.contains(clicked)) return
             // Read and written inside the click: Safari writes the clipboard from a gesture alone.
-            const copied = await copyToClipboard(
+            const landed = await copyToClipboard(
                 typeof value === 'function' ? value(clicked) : value,
             )
             if (!bound) return
-            oncopied?.(copied, clicked)
-            if (!copied) return
+            oncopied?.(landed, clicked)
+            if (!landed) return
             clicked.setAttribute('data-copied', '')
+            if (copied !== undefined) {
+                copied.set(true)
+                clearTimeout(lastCleared)
+                lastCleared = setTimeout(() => copied.set(false), copiedFor)
+            }
             clearTimeout(clearing.get(clicked))
             clearing.set(
                 clicked,
@@ -67,6 +78,7 @@ export function copy(
             bound = false
             element.removeEventListener('click', click)
             for (const timer of clearing.values()) clearTimeout(timer)
+            clearTimeout(lastCleared)
         }
     }
     return { 'data-copy': 'host', 'bind:element': bind }
