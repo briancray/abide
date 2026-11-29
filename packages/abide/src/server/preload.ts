@@ -7,6 +7,7 @@
 
 import { beforeEach } from 'bun:test'
 
+import { forgetMediaQueries } from '#shared/media.ts'
 import { forgetPrincipalMembers } from '#shared/principal.ts'
 import { invalidate } from '#shared/reactive/index.ts'
 import { keepLoads } from '#shared/reactive/producer.ts'
@@ -42,6 +43,9 @@ if (root !== undefined && !(await isWorkspaceRoot(root)))
 // 38.236 — AND EACH TEST IS A FRESH BROWSER: a session of its own, signed out, that what it calls
 // outside every request reads as the request. The principal's members are built again from it:
 // built before, outside every request, they hold the last test's, or what 22.1 threw there.
+//
+// 38.238 — AND EACH TEST ASKS ITS OWN `matchMedia`: a query an earlier test asked is otherwise held
+// with that test's list, and a fake this test installs is never asked.
 let first = true
 try {
     beforeEach(() => {
@@ -52,6 +56,7 @@ try {
                 : location.href,
         )
         forgetPrincipalMembers()
+        forgetMediaQueries()
         if (!first) invalidate()
         first = false
     })

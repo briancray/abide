@@ -316,7 +316,7 @@ export async function bootEntered(
     // 42.19, 42.20, 42.21 — inside the scope, ahead of anything that reads either.
     const presume = (options: Presumed | undefined): void => {
         if (options?.principal !== undefined)
-            presumePrincipal(options.principal)
+            void presumePrincipal(options.principal, 'App.run principal')
         if (options?.caller !== undefined) presumeCaller(options.caller)
     }
 

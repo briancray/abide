@@ -49,7 +49,10 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Keep the open tab in the address">
         <p><code>route.query</code> reads each member as the type of its default. Assign a member
-            to change that member alone, in place of the current history entry.</p>
+            to change that member alone, in place of the current history entry. An options record
+            after the defaults changes both: <code>replace</code> set to false pushes an entry
+            instead, and a <code>separator</code> writes a list as one member joined by it,
+            <code>tags=a,b</code>, rather than a repeat per value.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { route } from '@abide/abide'

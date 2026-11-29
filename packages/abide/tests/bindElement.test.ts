@@ -335,6 +335,66 @@ const parts = {
     expect((globalThis as { __SPREAD__?: string }).__SPREAD__).toBe('cC')
 })
 
+// 32.99 — A SPREAD THAT COMES TO CARRY A BINDING IS HANDED THE ELEMENT THEN, and one that stops
+// carrying it runs its disposer. THE REVERT: return from `bindSpreadElement` where the value carries
+// no binding at mount; the log stays `` where `c` is due.
+test('a spread that comes to carry a bind:element binds it, and disposes it when it stops — 32.99', async () => {
+    ;(globalThis as { __LATE__?: string }).__LATE__ = ''
+    await mountPage(`<script>
+import { reactive } from '@abide/abide'
+
+let open = reactive(false)
+const parts = {
+    'bind:element': (node: Element) => {
+        ;(globalThis as { __LATE__?: string }).__LATE__ += node.isConnected ? 'c' : 'x'
+        return () => { (globalThis as { __LATE__?: string }).__LATE__ += 'C' }
+    },
+}
+</script>
+
+<button id="late-toggle" onclick={() => { open = !open }}>toggle</button>
+<div id="late" {...(open ? parts : {})}>widget</div>`)
+    flushSync()
+    expect((globalThis as { __LATE__?: string }).__LATE__).toBe('')
+    click('#late-toggle')
+    flushSync()
+    expect((globalThis as { __LATE__?: string }).__LATE__).toBe('c')
+    click('#late-toggle')
+    flushSync()
+    expect((globalThis as { __LATE__?: string }).__LATE__).toBe('cC')
+})
+
+// 32.99, 32.117 — A SPREAD OVER A VALUE NOT YET LANDED WAITS FOR IT rather than throwing out of the
+// mount, and writes and binds once it lands. THE REVERT: read the spread outside its watch, as
+// `bindSpreadElement` did; the mount throws `NotLanded`.
+test('a spread over a value not landed mounts, and binds when it lands — 32.99', async () => {
+    ;(globalThis as { __LANDED__?: string }).__LANDED__ = ''
+    await mountPage(`<script>
+import { reactive } from '@abide/abide'
+
+const deal = reactive(new Promise<string>((resolve) => {
+    ;(globalThis as { __LAND__?: (name: string) => void }).__LAND__ = resolve
+}))
+const part = (name: string) => ({
+    'data-deal': name,
+    'bind:element': () => { (globalThis as { __LANDED__?: string }).__LANDED__ += name },
+})
+</script>
+
+<div id="landing" {...part(deal.get())}>deal</div>`)
+    flushSync()
+    expect(document.querySelector('#landing')?.getAttribute('data-deal')).toBe(
+        null,
+    )
+    ;(globalThis as { __LAND__?: (name: string) => void }).__LAND__?.('acme')
+    await Bun.sleep(0)
+    flushSync()
+    expect(document.querySelector('#landing')?.getAttribute('data-deal')).toBe(
+        'acme',
+    )
+    expect((globalThis as { __LANDED__?: string }).__LANDED__).toBe('acme')
+})
+
 // 32.99 — EVERY `bind:element` AN ELEMENT CARRIES IS HANDED IT, written or spread, in source order,
 // none replacing another: two parts and a ref on one element all reach it. THE REVERT: drop the
 // `bindSpreadElement` call `emitClient` makes for a spread; the log reads `w` where `wab` is due.

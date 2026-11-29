@@ -811,13 +811,14 @@ function elementUnits(
             )
         // 32.11 — THE SPREAD, KEPT WRITTEN: an attribute it stops carrying is removed.
         else if (one.kind === 'spread') {
+            // `var`, since each unit of a mount is guarded in a block of its own (`guard`): the
+            // element unit reads what the spread unit made, `undefined` where that one mismatched.
+            const spread = `__s${slot}_${spreads.length}`
             spreads.push(
-                `${lowering.use('bindSpread')}(${element}, () => (${lowering.expression(one.attribute)}), ${JSON.stringify(one.explicit)}, ${SCOPE})`,
+                `var ${spread} = ${lowering.use('bindSpread')}(${element}, () => (${lowering.expression(one.attribute)}), ${JSON.stringify(one.explicit)}, ${SCOPE})`,
             )
             // 32.99 — and its element binding, handed over at mount as `bind:element`'s is (32.68).
-            elements.push(
-                `${lowering.use('bindSpreadElement')}(${element}, () => (${lowering.expression(one.attribute)}), ${SCOPE})`,
-            )
+            elements.push(`${lowering.use('bindSpreadElement')}(${spread})`)
         }
         // 32.9 — THE NODE, HANDED OVER, once. Not a watch: what the value takes is the element,
         // which is the same node on every run a watch would have made — and the callback

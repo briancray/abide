@@ -484,6 +484,53 @@ test('the next test is a fresh browser, signed out', async () => {
     )
 }, 90_000)
 
+// 41.32, 38.119 — A MOUNT HYDRATES AS A PAGE LOAD DOES: a `media` the server cannot answer reads the
+// server's answer while the component hydrates, so its `{#if}` adopts the arm the server painted and
+// then swaps to the browser's, with no mismatch warned. THE REVERT: drop `beginHydration` and
+// `endHydration` from `mount`; the hydration reads the browser's answer, rebuilds the region and warns
+// "server painted arm 1 … client chose arm 0" — exit 1, `0 pass`.
+test('a mounted block reading media picks the arm the server painted, then the browser’s — 41.32, 38.119', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'media-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/lib/Layout.abide': `<script>
+import { media } from '@abide/abide'
+
+const wide = media('(min-width: 1px)')
+</script>
+
+{#if wide}<p id="layout">wide</p>{:else}<p id="layout">narrow</p>{/if}`,
+        'src/tests/Layout.test.ts': `import { expect, test } from 'bun:test'
+import { mount } from '@abide/harness/abide'
+import Layout from '../lib/Layout.abide'
+
+test('the painted arm is adopted, and the browser answer swaps it', async () => {
+    const warned: string[] = []
+    const warn = console.warn
+    console.warn = (...given: unknown[]) => { warned.push(given.join(' ')) }
+    try {
+        using _layout = await mount(Layout({}))
+        expect(document.querySelector('#layout')?.textContent).toBe('wide')
+    } finally {
+        console.warn = warn
+    }
+    expect(warned.filter((line) => line.includes('41.24'))).toEqual([])
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/Layout.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
 // 12.19, 38.119 — THE SERVER PASS OPENS NO WATCH, AND THE HYDRATION'S RUNS, in a test as at the top
 // level and inside `App.run`, where `isServer` is true (22.11) and a watch guarded by it never ran.
 // The one listener on `window` is the hydration's, until `stop` ends it. THE REVERT: have
@@ -622,6 +669,60 @@ test('the next file waits for its own answer', async () => {
         { cwd },
     )
     expect(`${ran.exitCode} ${ran.stderr.includes('3 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
+// 38.238 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
+// not match, and the second installs one that does and asks the same query. THE REVERT: drop
+// `forgetMediaQueries()` from the preload's `beforeEach`; the second test reads the first one's
+// list — `matches false, first list listening 1` where `matches true, first list listening 0` is
+// due — exit 1, `1 pass`.
+test("a test's matchMedia fake is asked, though an earlier test asked the same query — 38.238", async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'media-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/tests/media.test.ts': `import { expect, test } from 'bun:test'
+import { media } from '@abide/abide'
+
+const QUERY = '(prefers-color-scheme: dark)'
+
+function fakeList(matches: boolean) {
+    const listeners = new Set<unknown>()
+    const list = {
+        matches,
+        listeners,
+        addEventListener: (_type: string, listener: unknown) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: unknown) => listeners.delete(listener),
+    }
+    window.matchMedia = (() => list) as never
+    return list
+}
+
+let first: ReturnType<typeof fakeList>
+
+test('a light screen', () => {
+    first = fakeList(false)
+    expect(media(QUERY).get()).toBe(false)
+})
+
+test('a dark screen', () => {
+    fakeList(true)
+    expect(
+        \`matches \${media(QUERY).get()}, first list listening \${first.listeners.size}\`,
+    ).toBe('matches true, first list listening 0')
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/media.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
         '0 true',
     )
 }, 90_000)

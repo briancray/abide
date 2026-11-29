@@ -17,6 +17,10 @@ import Section from '#src/lib/Section.abide'
             from: ["test('a phone edit reruns the count, not the initials'"],
         },
         {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/SavePhone.test.ts',
+            from: ["test('an awaited save counts the notice its answer puts up'"],
+        },
+        {
             path: 'packages/abide/tests/testPreload.test.ts',
             from: [
                 "test('a test mounts a component, clicks it and reads the work the click did — 38.119'",
@@ -62,6 +66,23 @@ import Section from '#src/lib/Section.abide'
                 flushSync()
             })
             expect(work.wakes).toBe(1)
+        `} />
+    </Section>
+
+    <Section level={3} title="Count a save to its answer">
+        <p>Await the save inside an async body. The case stays open until the body settles, so
+            the notice the answer puts up is counted.</p>
+        <Code language="ts" caption="shared" code={`
+            import { expect } from 'bun:test'
+            import { flushSync } from '@abide/abide'
+            import { measure, settled } from '@abide/harness/abide'
+
+            const work = await measure(async () => {
+                document.querySelector('button')?.click()
+                await settled()
+                flushSync()
+            })
+            expect(work.nodesCreated).toBe(9)
         `} />
     </Section>
 </Doc>

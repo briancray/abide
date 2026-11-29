@@ -32,6 +32,7 @@ export const BROWSER_PRINCIPAL: {
     document: () => Principal | Promise<Principal>
     caller: () => string
     set: (claims: Record<string, unknown>) => Promise<void>
+    presume: (claims: Record<string, unknown>) => Promise<void>
     clear: () => void
 } = {
     // 26.17 — seeded as any handler's answer is. 26.23 — a refused one is the unauthenticated
@@ -53,6 +54,12 @@ export const BROWSER_PRINCIPAL: {
         Promise.reject(
             new Error(
                 'abide: principal.set runs where the sealed cookie is written — call it in a handler.',
+            ),
+        ),
+    presume: () =>
+        Promise.reject(
+            new Error(
+                'abide: principal.presume runs where a request is served — call it in a handler or a middleware rung.',
             ),
         ),
     clear: () => {
@@ -135,7 +142,10 @@ export function forgetPrincipalMembers(): void {
     members = undefined
 }
 
-/** Who is calling (26.1): each member a `Reactive`, and `set` / `clear` for the sealed cookie. */
+/**
+ * Who is calling (26.1): each member a `Reactive`, `set` / `clear` for the sealed cookie, and
+ * `presume` for this request alone.
+ */
 export const principal = {
     get authenticated(): Reactive<boolean> {
         return principalMembers().authenticated
@@ -154,6 +164,9 @@ export const principal = {
     },
     set(claims: Record<string, unknown>): Promise<void> {
         return PRINCIPAL.set(claims)
+    },
+    presume(claims: Record<string, unknown>): Promise<void> {
+        return PRINCIPAL.presume(claims)
     },
     clear(): void {
         PRINCIPAL.clear()

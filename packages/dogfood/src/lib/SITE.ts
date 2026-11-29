@@ -1331,6 +1331,13 @@ const WRITTEN: readonly {
                 where: 'anywhere',
             },
             {
+                route: '/ai/attachable',
+                title: '`ATTACHABLE`',
+                description:
+                    'Take every file a model reads in a file picker of your own, or widen what the composer takes.',
+                where: 'anywhere',
+            },
+            {
                 route: '/ai/provider',
                 title: '`provider`',
                 description:

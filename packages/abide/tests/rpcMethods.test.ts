@@ -61,7 +61,7 @@ test('an rpc answers the verbs its value does, the ones methods names, or its me
 })
 
 // 16.111, 16.117 — THE VERB A CALL IS SENT WITH IS IN THE TYPE AND ON THE VALUE, the `Rpc`'s own and
-// each member of its face's, which `abide check` reads off the type (38.238). THE REVERTS: type
+// each member of its face's, which `abide check` reads off the type (38.239). THE REVERTS: type
 // `ReadRpc`'s `method` as `Method`; the typecheck fails on `sent`. Drop the `method` the faces loop
 // in `declared` writes; `notes.append.method` is `undefined`.
 test('an rpc and each member of its face carry the verb they are sent with, in the type and on the value — 16.111, 16.117', () => {

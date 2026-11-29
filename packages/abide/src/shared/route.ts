@@ -11,6 +11,7 @@ import {
     type QueryDefaults,
     type QueryMemberOf,
     type QueryOf,
+    type QueryOptions,
     routeQuery,
     routeQueryMember,
 } from './routeQuery.ts'
@@ -42,20 +43,28 @@ export const route = {
 type RouteQuery = {
     <Defaults extends QueryDefaults>(
         defaults: Defaults,
+        options?: QueryOptions,
     ): Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>
     <Default extends QueryDefaults[string]>(
         name: string,
         fallback: Default,
+        options?: QueryOptions,
     ): Reactive<QueryMemberOf<Default>>
 }
 
 function query(
     asked: QueryDefaults | string,
-    fallback?: QueryDefaults[string],
+    fallbackOrOptions?: QueryDefaults[string] | QueryOptions,
+    options?: QueryOptions,
 ): unknown {
     return typeof asked === 'string'
-        ? routeQueryMember(route.url, asked, fallback as QueryDefaults[string])
-        : routeQuery(route.url, asked)
+        ? routeQueryMember(
+              route.url,
+              asked,
+              fallbackOrOptions as QueryDefaults[string],
+              options,
+          )
+        : routeQuery(route.url, asked, fallbackOrOptions as QueryOptions)
 }
 
 /**

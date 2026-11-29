@@ -307,7 +307,7 @@ export async function compiledSources(
         projected,
         scripts,
     )
-    // 11.37 — a build error, every read named. 11.30, 38.238 — warned on, and the build goes on.
+    // 11.37 — a build error, every read named. 11.30, 38.239 — warned on, and the build goes on.
     diagnostics.adopt(ambient)
     diagnostics.warn(warned)
     // What the emit throws with no one file to name is refused at the root; a refusal of a file

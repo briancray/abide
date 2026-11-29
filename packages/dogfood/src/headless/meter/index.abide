@@ -32,7 +32,9 @@ import uploadProgress from './lib/UploadProgress.abide' with { type: 'text' }
 >
     <Section level={3} title="Show how much of the quota is won">
         <p>Spread <code>meter</code> on a track and <code>fill</code> on the bar inside it. The
-            fill is as wide as the value is far along its range, and the track carries
+            fill is as wide as the value is far along its range, <code>min</code> to
+            <code>max</code>, which are <code>0</code> and <code>1</code> where you give
+            neither, and the track carries
             <code>data-level</code> where you give <code>low</code> or <code>high</code>.</p>
         <Example code={teamQuota}><TeamQuota /></Example>
     </Section>

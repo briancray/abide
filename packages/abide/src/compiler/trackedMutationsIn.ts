@@ -24,7 +24,7 @@ import {
     trackedKind,
 } from './trackingWarnings.ts'
 
-// 38.238 — A MUTATION CALLED WHERE SOMETHING TRACKS IT. An `Rpc`'s call subscribes what tracks it
+// 38.239 — A MUTATION CALLED WHERE SOMETHING TRACKS IT. An `Rpc`'s call subscribes what tracks it
 // (16.108) to a value released whether or not anything reads it (16.7, 6.5), so it runs again and
 // sends the mutation again; a member of its face sends one each run. Where it tracks is 14.2's,
 // 14.14's and 14.16's: a template expression (an `{#if}` arm's and a `{#for}` row's among them), a
@@ -42,7 +42,7 @@ const TRACKERS: Record<Tracker, string> = {
 }
 
 /**
- * 38.238 — each call in `sourceFile` its type says is sent with a verb other than `GET`, of an `Rpc`
+ * 38.239 — each call in `sourceFile` its type says is sent with a verb other than `GET`, of an `Rpc`
  * or of a member of its face, where something tracks it — a template position only where
  * `positions` is the projection's.
  */
@@ -74,8 +74,8 @@ export async function trackedMutationsIn(
         found.push({
             at: call.getStart(),
             message: sent.own
-                ? `abide: \`${name}\` is sent with ${verbs}, and this call is tracked by ${TRACKERS[tracker]}, so each run sends it again — and its value, released once it lands, runs it again. Call it from an event handler, or declare it a \`GET\`. RULEBOOK 38.238.`
-                : `abide: \`${name}\` is sent with ${verbs}, and this call is tracked by ${TRACKERS[tracker]}, so each run sends it again. Call it from an event handler. RULEBOOK 38.238.`,
+                ? `abide: \`${name}\` is sent with ${verbs}, and this call is tracked by ${TRACKERS[tracker]}, so each run sends it again — and its value, released once it lands, runs it again. Call it from an event handler, or declare it a \`GET\`. RULEBOOK 38.239.`
+                : `abide: \`${name}\` is sent with ${verbs}, and this call is tracked by ${TRACKERS[tracker]}, so each run sends it again. Call it from an event handler. RULEBOOK 38.239.`,
         })
     }
     return found

@@ -5,6 +5,7 @@ import {
     referencesOf,
     render,
     SCHEMES,
+    sectionEnd,
     settled,
 } from './sections.ts'
 
@@ -66,3 +67,18 @@ export function markdown(
 // 52.18 — the same document rendered incrementally: sections an app renders itself, each kept while
 // the text only grows.
 markdown.incremental = markdownIncremental
+
+/**
+ * 52.124 — `text` cut into the sections `markdown.incremental` renders it as: each one's source, in
+ * order, so the pieces joined are `text`.
+ */
+markdown.split = function split(text: string): string[] {
+    const pieces: string[] = []
+    let at = 0
+    while (at < text.length) {
+        const end = sectionEnd(text, at)
+        pieces.push(text.slice(at, end))
+        at = end
+    }
+    return pieces
+}

@@ -83,7 +83,10 @@ import submitStage from './lib/SubmitStage.abide' with { type: 'text' }
             <code>listbox</code> onto what holds the list while <code>open</code>, and
             <code>option</code> onto each of <code>items</code>. Focus stays on the trigger: the
             arrows, Enter and Space open the list and pick from it, a letter moves to the stage it
-            starts, and Escape shuts it with the pick as it was.</p>
+            starts, and Escape shuts it with the pick as it was. The list opens under the
+            trigger's start edge, <code>4</code> pixels off, and <code>side</code>,
+            <code>align</code>, <code>offset</code>, <code>margin</code> and
+            <code>arrowInset</code> place it as they place a <code>popover</code>.</p>
         <Example code={pickStage}><PickStage /></Example>
     </Section>
 

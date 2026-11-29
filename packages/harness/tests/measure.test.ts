@@ -365,6 +365,43 @@ test('time() throws while the counters are armed — 43.6', () => {
     ).toThrow(/mutually exclusive passes/)
 })
 
+// 43.50 — AN ASYNC BODY IS COUNTED UNTIL IT SETTLES, not up to its first await. THE REVERT: disarm
+// right after `body()` returns, as the lane once did — the write after the await lands in the
+// discard and `nodesCreated` reads 1 where 2 is due.
+test('an async body is counted until it settles — 43.50', async () => {
+    const list = document.createElement('ul')
+    const work = await measure(async () => {
+        list.appendChild(document.createElement('li'))
+        await Promise.resolve()
+        list.appendChild(document.createElement('li'))
+    })
+    expect(work.nodesCreated).toBe(2)
+    expect(work.elementsMoved).toBe(2)
+})
+
+// 43.50, 43.51 — THE WINDOW IS THE CASE: a write from outside the body while it is pending is
+// counted, a second `measure` and a `time` inside it are refused, and a rejection closes it. THE
+// REVERT: disarm right after `body()` returns — the second `measure` runs rather than throwing.
+test('a pending async body counts the window and refuses a second case — 43.50, 43.51', async () => {
+    let release: () => void = () => {}
+    const pending = measure(
+        () => new Promise<void>((resolve) => (release = resolve)),
+    )
+    document.createComment('outside the body')
+    expect(() => measure(() => {})).toThrow(/already armed/)
+    expect(() => time({ case: 'pending', arms: { one: () => {} } })).toThrow(
+        /mutually exclusive passes/,
+    )
+    release()
+    expect((await pending).nodesCreated).toBe(1)
+    await expect(
+        measure(async () => {
+            throw new Error('refused')
+        }),
+    ).rejects.toThrow('refused')
+    expect(measure(() => {}).nodesCreated).toBe(0)
+})
+
 // And outside a case body it still refuses, one refusal further down: an emulated DOM
 // cannot produce a millisecond anybody should quote.
 test('time() under bun refuses on the emulated DOM', () => {

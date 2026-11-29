@@ -67,3 +67,51 @@ test('Escape, a press outside and a second press on the button each shut the sta
     flushSync()
     expect(shown()).toBe(false)
 })
+
+// 50.60 — A DISMISSAL FROM FOCUS INSIDE THE PANEL HANDS FOCUS BACK to the button: always for Escape,
+// and for a press outside only where the press left focus nowhere else. THE REVERT: have the
+// popover's dismissal write `open` alone, as it once did — focus stays on the hidden stage, `focus:
+// Lead` where `focus: Stage: Any stage` is due.
+test('Escape and a press outside from inside the stage panel hand focus back to its button', async () => {
+    using _filter = await mount(StageFilter({}))
+    const focused = () => `focus: ${document.activeElement?.textContent}`
+    const lead = () =>
+        [...panel().querySelectorAll('button')].find(
+            (each) => each.textContent === 'Lead',
+        ) as HTMLButtonElement
+    opener().click()
+    flushSync()
+    lead().focus()
+    lead().dispatchEvent(
+        new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        }),
+    )
+    flushSync()
+    expect(focused()).toBe('focus: Stage: Any stage')
+
+    opener().click()
+    flushSync()
+    lead().focus()
+    press(document.body)
+    flushSync()
+    await Bun.sleep(1)
+    expect(focused()).toBe('focus: Stage: Any stage')
+
+    // A press that moved focus elsewhere keeps it there.
+    const elsewhere = document.body.appendChild(document.createElement('input'))
+    try {
+        opener().click()
+        flushSync()
+        lead().focus()
+        press(elsewhere)
+        elsewhere.focus()
+        flushSync()
+        await Bun.sleep(1)
+        expect(document.activeElement).toBe(elsewhere)
+    } finally {
+        elsewhere.remove()
+    }
+})
