@@ -23,6 +23,12 @@ import Section from '#src/lib/Section.abide'
                 "test('a caller a proxy names is signed in for the request alone, with no cookie sealed",
             ],
         },
+        {
+            path: 'packages/abide/tests/trustedIdentity.test.ts',
+            from: [
+                "test('a predicate decides which peer is a proxy, handed the peer and the request",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Sign in the rep the company's gateway names">
@@ -37,6 +43,25 @@ import Section from '#src/lib/Section.abide'
                 trustedIdentity({
                     header: 'x-forwarded-user',
                     proxies: ['10.0.0.0/8'],
+                    claims: (email) => ({ email }),
+                }),
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Trust a gateway pod with no fixed address">
+        <p>Hand <code>proxies</code> a function instead, and it decides from the peer and the
+            request whether this is the proxy. A header is still believed only from a peer it
+            answers true for.</p>
+        <Code language="ts" caption="server" code={`
+            import { middleware, trustedIdentity } from '@abide/abide/server'
+            // A stand-in: the addresses service discovery lists for the gateway now.
+            import { GATEWAY_PODS } from './lib/GATEWAY_PODS.server.ts'
+
+            middleware(
+                trustedIdentity({
+                    header: 'x-forwarded-user',
+                    proxies: (peer) => GATEWAY_PODS.has(peer.address),
                     claims: (email) => ({ email }),
                 }),
             )

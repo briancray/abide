@@ -1160,7 +1160,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `trustedIdentity` | `(options: { header: string; proxies: readonly string[]; claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
+| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
 
 ## `readOnly`
 
@@ -1216,6 +1216,7 @@ type Reached = { readonly [REACHED]: true }
 | `principal.resolved` | `Reactive<Principal>` | What `onPrincipal` returned, merged over the baseline. | 26.1, 26.4, 26.25, 26.26 |
 | `principal.caller` | `Reactive<string>` | Which browser, as against who they are. | 22.10, 26.5, 26.6, 26.7, 26.19, 26.22 |
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
+| `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |

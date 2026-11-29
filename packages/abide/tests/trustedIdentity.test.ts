@@ -30,6 +30,10 @@ beforeAll(async () => {
         {
             'fromLoopback.server.ts': HANDLER(`['127.0.0.0/8', '::1']`),
             'fromGateway.server.ts': HANDLER(`['10.0.0.0/8']`),
+            // 54.29 — a proxy known by what it sends rather than where it is.
+            'fromPod.server.ts': HANDLER(
+                `(peer, request) => peer.address === '127.0.0.1' && request.headers.get('x-pod') === 'gateway'`,
+            ),
         },
         process.env,
         ['--hostname', '127.0.0.1'],
@@ -41,9 +45,12 @@ afterAll(() => {
     removeTemporaryModules()
 })
 
-const asked = (path: string, user?: string) =>
+const asked = (path: string, user?: string, pod?: string) =>
     Bun.fetch(`${base}/${path}`, {
-        headers: user === undefined ? {} : { 'x-forwarded-user': user },
+        headers: {
+            ...(user === undefined ? {} : { 'x-forwarded-user': user }),
+            ...(pod === undefined ? {} : { 'x-pod': pod }),
+        },
     })
 
 // THE REVERT: drop the peer check, and Theo is signed in by a header he wrote himself.
@@ -64,4 +71,16 @@ test('a caller a proxy names is signed in for the request alone, with no cookie 
     expect(answer.headers.get('set-cookie') ?? '').not.toContain(
         'abide-principal',
     )
+})
+
+// THE REVERT: have `proxyCheck` answer `() => false` for a predicate; no peer is a proxy, and the
+// pod's caller is 401 too.
+test('a predicate decides which peer is a proxy, handed the peer and the request — 54.29', async () => {
+    const pod = await asked('fromPod', 'grace', 'gateway')
+    const other = await asked('fromPod', 'theo', 'elsewhere')
+    expect([pod.status, await pod.json(), other.status]).toEqual([
+        200,
+        'grace',
+        401,
+    ])
 })

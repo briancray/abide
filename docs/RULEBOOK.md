@@ -2162,6 +2162,11 @@ the new one lands per 7.4.
 26.26 `principal.resolved` MUST hold the claims `principal.set` sealed where no `onPrincipal` is
 filed, and where one is, MUST hold what the resolvers answered and no claim they left out.
 
+26.27 `principal.presume` MUST sign the caller in for the request being served alone, its claims
+resolved through `onPrincipal` as a sealed cookie's are, MUST NOT write the principal cookie nor say so
+per 26.24, MUST settle once every member of `principal` reads what the claims resolved to, and MUST
+throw outside a request (22.1).
+
 # 27. Configuration
 
 27.1 `config` MUST throw what `onConfig` threw.
@@ -7401,8 +7406,8 @@ request from one of its `proxies`, as the claims `claims` makes of the header's 
 `principal` does (42.19).
 
 54.29 `trustedIdentity` MUST read the peer a request came from as `request.ip` answers it, and MUST
-ignore its `header` on a request from a peer none of its `proxies` names, and on one made in
-process.
+ignore its `header` on a request from a peer none of its `proxies` names — or, where `proxies` is a
+predicate, one it answers false for, handed the peer and the request — and on one made in process.
 
 54.30 `trustedIdentity` MUST seal no cookie, and MUST pass a request whose `header` is absent or
 empty as it came.
