@@ -1519,7 +1519,7 @@ rungs never read it MUST run in a scope made without a request (42.8).
 16.123 `rpc` over a `ledger` whose options give no `args` MUST read its `GET`'s args as an `args`
 gate declaring `from` a whole number from 0, `cursor` a string and `live` a boolean would (15.8, 19.7).
 
-16.124 `rpc` over a `table` whose options give no `args` MUST read its `GET`'s args as an `args`
+16.125 `rpc` over a `table` whose options give no `args` MUST read its `GET`'s args as an `args`
 gate would that declares each column's match per 47.33 — a value of its column's type, `null`, an
 array of those, or an object naming `gt`, `gte`, `lt` and `lte` by such a value, `ne` by one or
 `null`, and `like` by text — its column's type a boolean where 47.38 reads one, a number where the

@@ -1082,7 +1082,7 @@ type SourceBrand = {
     kind: SourceKind
     name?: string | undefined
     follow?: ((heard: () => void) => void) | undefined
-    /** 16.124 — a table's match gate, typed by its columns. */
+    /** 16.125 — a table's match gate, typed by its columns. */
     args?: unknown
 }
 
@@ -1369,7 +1369,7 @@ function readOptions(
     return {
         ...options,
         global: given.global ?? true,
-        // 16.123, 16.124 — a ledger's read is typed by its face and a table's by its columns, where
+        // 16.123, 16.125 — a ledger's read is typed by its face and a table's by its columns, where
         // the app gave no `args` of its own.
         ...(kind === 'ledger' ? { args: given.args ?? LEDGER_FROM } : {}),
         ...(kind === 'table' ? { args: given.args ?? brand?.args } : {}),

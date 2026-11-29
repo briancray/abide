@@ -377,7 +377,7 @@ test("a ledger's rpc reads from, live and cursor off the query — 16.123", asyn
     ])
 })
 
-// 16.124 — A TABLE'S RPC READS ITS QUERY AS ITS COLUMNS TYPE IT: `?amount={"gt":50}` a comparison
+// 16.125 — A TABLE'S RPC READS ITS QUERY AS ITS COLUMNS TYPE IT: `?amount={"gt":50}` a comparison
 // with a number, `?active=true` the stored 1, `?closed=null` a NULL — a text column's too, as 30.28
 // spells `null` — repeated values a list, each read by the type its column declares; and a value its
 // column cannot hold, or a comparison a match does not have, is refused at 422 (15.8). THE REVERTS:
@@ -386,7 +386,7 @@ test("a ledger's rpc reads from, live and cursor off the query — 16.123", asyn
 // `amount=abc` and `{"over":1}` answer 200 `[]`. List `null` after a column's types in
 // `matchDocument`; `closed=null` is `''`. Read a `BOOLEAN` column as untyped in `scalarsOf`;
 // `active=true` and `active=false` are `''`.
-test("a table's rpc reads its match off the query by its columns' types — 16.124", async () => {
+test("a table's rpc reads its match off the query by its columns' types — 16.125", async () => {
     const db = database(`rpc-sources-typed-${(opened += 1)}`, {
         migrations: [
             'CREATE TABLE deals (id TEXT PRIMARY KEY, stage TEXT NOT NULL, amount INTEGER NOT NULL, active BOOLEAN NOT NULL, closed TEXT)',

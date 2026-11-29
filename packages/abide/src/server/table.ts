@@ -253,7 +253,7 @@ export function table<Row extends Record<string, unknown>>(
                 follow: (heard: () => void): void => {
                     watchOf(database, connection, name).followers.add(heard)
                 },
-                // 16.124 — its match typed by its columns, on the connection as it is (47.35).
+                // 16.125 — its match typed by its columns, on the connection as it is (47.35).
                 args: matchGate(() => describe(acquire(), name).match),
             },
         },
@@ -295,7 +295,7 @@ type Description = {
     coded: CodedColumn[]
     codecs: Map<string, ColumnCodec>
     primaryKey: string[]
-    /** 16.124 — what each column's match is read off a query as. */
+    /** 16.125 — what each column's match is read off a query as. */
     match: MatchColumns
 }
 

@@ -1,4 +1,4 @@
-// 16.124 — A TABLE'S MATCH, TYPED FOR THE TEXT A QUERY CARRIES. Each column's declared type names the
+// 16.125 — A TABLE'S MATCH, TYPED FOR THE TEXT A QUERY CARRIES. Each column's declared type names the
 // JSON type its values read as (47.37), and its match (47.33) is that value, `null`, a list of them or
 // comparisons of one: the document is what 19.7 coerces `?amount=100&active=true` by, and `validate`
 // refuses what would not coerce. Built here, beside the column types, and handed to the table's `rpc`
@@ -64,7 +64,7 @@ export function matchDocument(scalars: Scalars): object {
 }
 
 /**
- * 16.124 — the `args` gate a table's `rpc` reads its `GET` by: the columns `described` answers, read
+ * 16.125 — the `args` gate a table's `rpc` reads its `GET` by: the columns `described` answers, read
  * at each ask, so the table is reached when the first call is rather than as it is declared. A
  * column it does not have is left to the table (47.32) and to `columns` (16.118).
  */
