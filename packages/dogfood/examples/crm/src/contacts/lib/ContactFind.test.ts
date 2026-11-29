@@ -16,7 +16,7 @@ test('what is typed is marked in each name that holds it', async () => {
     )
     expect(names).toEqual(['Katherine Johnson'])
     expect(document.querySelector('mark')?.textContent).toBe('Jo')
-    expect(document.querySelector('mark')?.getAttribute('data-highlight')).toBe(
-        'match',
-    )
+    expect(
+        document.querySelector('mark')?.hasAttribute('data-highlight-match'),
+    ).toBe(true)
 })

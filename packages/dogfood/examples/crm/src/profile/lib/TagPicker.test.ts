@@ -7,7 +7,7 @@ import TagPicker from './TagPicker.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
 const chips = () =>
-    [...document.querySelectorAll('[data-combobox=chip]')].map((chip) =>
+    [...document.querySelectorAll('[data-combobox-chip]')].map((chip) =>
         chip.firstChild?.textContent?.trim(),
     )
 const options = () =>

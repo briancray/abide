@@ -47,7 +47,7 @@ test('a drawer opens as its dialog does, stands on its side, and its handle size
     expect([
         panel.getAttribute('data-side'),
         panel.getAttribute('data-dialog'),
-    ]).toEqual(['start', 'dialog'])
+    ]).toEqual(['start', ''])
     filters.open.set(true)
     flushSync()
     expect(panel.open).toBe(true)
@@ -78,9 +78,9 @@ test("a drawer's backdrop is its dialog's, closing it where it is dismissible â€
     const notes = drawer()
     notes.open.set(true)
     backdropClick(notes)
-    expect([notes.open.get(), notes.backdrop['data-drawer']]).toEqual([
+    expect([notes.open.get(), notes.backdrop['data-drawer-backdrop']]).toEqual([
         false,
-        'backdrop',
+        '',
     ])
     const pinned = drawer({ dismissible: false })
     pinned.open.set(true)

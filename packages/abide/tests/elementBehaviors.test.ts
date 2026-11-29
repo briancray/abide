@@ -766,7 +766,7 @@ test('a scroller follows a details opening and an image loading inside it — 53
     Object.defineProperty(log, 'scrollHeight', { get: () => height })
     const follow = autoscroll()
     // Spread as a template spreads it: its attributes written, then bound.
-    log.setAttribute('data-autoscroll', 'host')
+    log.setAttribute('data-autoscroll-host', '')
     const stop = bindPart(follow.host, log)
     const tops: number[] = []
     height += 40

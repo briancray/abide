@@ -19,7 +19,7 @@ test('a thumb dragged takes the keys after it — 51.88', async ({ page }) => {
         .filter({ has: page.locator('[data-thumb=high]') })
         .first()
     await frame.scrollIntoViewIfNeeded()
-    const track = frame.locator('[data-slider=track]')
+    const track = frame.locator('[data-slider-track]')
     const box = (await track.boundingBox()) as NonNullable<
         Awaited<ReturnType<typeof track.boundingBox>>
     >

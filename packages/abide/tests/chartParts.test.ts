@@ -241,7 +241,7 @@ test('an x axis by value stands its ticks at round values, each a gridline and a
         expect(tick.x).toBe(plot.x(tick.value))
         expect(tick.label).toBe(`${tick.value}d`)
         expect(tick.grid).toMatchObject({
-            'data-chart': 'grid',
+            'data-chart-grid': '',
             'data-axis': 'x',
             x1: tick.x,
             x2: tick.x,
@@ -272,7 +272,7 @@ test('xZero takes zero into the x range, with a line down the plot there', () =>
     expect(plot.x(0)).toBe(0)
     expect(plot.xZero?.x).toBe(0)
     expect(plot.xZero?.line).toMatchObject({
-        'data-chart': 'zero',
+        'data-chart-zero': '',
         'data-axis': 'x',
         x1: 0,
         x2: 0,

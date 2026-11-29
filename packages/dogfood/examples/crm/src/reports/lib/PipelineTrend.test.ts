@@ -29,8 +29,8 @@ function pointAt(clientX: number) {
 // Qualified's floor is 240 throughout where Proposals' top is due.
 test('each stage stacks on the one before it, through a month it has no value', async () => {
     using _trend = await mount(PipelineTrend({}))
-    const proposals = points("[data-chart=area][data-series='0']")
-    const qualified = points("[data-chart=area][data-series='1']")
+    const proposals = points("[data-chart-area][data-series='0']")
+    const qualified = points("[data-chart-area][data-series='1']")
     const proposalsTop = proposals.slice(0, 6)
     const qualifiedFloor = qualified.slice(6).reverse()
     expect(qualifiedFloor).toEqual(proposalsTop)
@@ -43,8 +43,8 @@ test('each stage stacks on the one before it, through a month it has no value', 
 // and Proposals' top has no cubic in it.
 test('each stage curves through its months, on the curve of the one under it', async () => {
     using _trend = await mount(PipelineTrend({}))
-    const proposals = d("[data-chart=area][data-series='0']")
-    const qualified = d("[data-chart=area][data-series='1']")
+    const proposals = d("[data-chart-area][data-series='0']")
+    const qualified = d("[data-chart-area][data-series='1']")
     // Proposals' top, from its first month to its last: five cubics.
     const top = proposals.slice(0, proposals.indexOf('L'))
     expect(top.match(/C/g)).toHaveLength(5)
@@ -64,14 +64,14 @@ test('each stage curves through its months, on the curve of the one under it', a
 // point above the plot.
 test('the target is drawn at its own values, on an axis fixed at $150K', async () => {
     using _trend = await mount(PipelineTrend({}))
-    expect(texts('[data-chart=tick][data-axis=y]')).toEqual([
+    expect(texts('[data-chart-tick][data-axis=y]')).toEqual([
         '$0',
         '$50K',
         '$100K',
         '$150K',
     ])
     // $90K of $150K, up from the floor at 240 to the top at 0, at the plot's left edge (52.68).
-    expect(points('[data-chart=line]')[0]).toEqual([0, 96])
+    expect(points('[data-chart-line]')[0]).toEqual([0, 96])
 })
 
 // 52.24 — A STAGE UNCHECKED IS NO LONGER DRAWN, and checked again it is drawn where the series list
@@ -79,16 +79,16 @@ test('the target is drawn at its own values, on an axis fixed at $150K', async (
 // says — unchecking leaves three areas.
 test('leads leave the chart when unchecked, and come back in their place', async () => {
     using _trend = await mount(PipelineTrend({}))
-    expect(chart().querySelectorAll('[data-chart=area]')).toHaveLength(3)
+    expect(chart().querySelectorAll('[data-chart-area]')).toHaveLength(3)
     const leads = document.querySelector('input') as HTMLInputElement
     leads.click()
     flushSync()
-    expect(chart().querySelectorAll('[data-chart=area]')).toHaveLength(2)
+    expect(chart().querySelectorAll('[data-chart-area]')).toHaveLength(2)
     leads.click()
     flushSync()
-    expect(chart().querySelectorAll('[data-chart=area]')).toHaveLength(3)
+    expect(chart().querySelectorAll('[data-chart-area]')).toHaveLength(3)
     pointAt(0)
-    expect(texts('[data-chart=readout-value]')).toEqual([
+    expect(texts('[data-chart-readout-value]')).toEqual([
         'Proposals: $12K',
         'Qualified: $22K',
         'Leads: $40K',

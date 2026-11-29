@@ -342,18 +342,22 @@ function elementParts(): Record<string, unknown> {
     }
 }
 
-// THE REVERT: write `tabs`'s list's `'data-tabs'` as `'data-part'` again, and `tabs.list` is named —
-// as is a `combobox` option that carried only the `data-listbox` of the `listbox` part it is built on.
-test('every element part names its element under the attribute its function is named for — 49.3', () => {
+// THE REVERT: write `tabs`'s list's `'data-tabs-list'` as `'data-part': 'list'` again, and `tabs.list` is
+// named — as is a `combobox` option that carried only the `data-listbox-option` of the `listbox` part it is
+// built on.
+test("every element part names its element by an attribute under its function's name — 49.3", () => {
     const unnamed: string[] = []
     for (const [name, part] of Object.entries(elementParts())) {
-        const attribute = `data-${(name.split('.')[0] as string).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
-        const record = part as Record<string, unknown> | undefined
-        if (
-            typeof record?.[attribute] !== 'string' ||
-            record['data-part'] !== undefined
-        )
-            unnamed.push(name)
+        const base = `data-${(name.split('.')[0] as string).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+        const record = (part ?? {}) as Record<string, unknown>
+        let named = false
+        for (const attribute of Object.keys(record))
+            if (
+                (attribute === base || attribute.startsWith(`${base}-`)) &&
+                record[attribute] === ''
+            )
+                named = true
+        if (!named || record['data-part'] !== undefined) unnamed.push(name)
     }
     expect(unnamed).toEqual([])
 })
@@ -780,7 +784,11 @@ test("a component built on another merges that one's part or hands its parts bac
     const isPart = (value: unknown, component: string) =>
         typeof value === 'object' &&
         value !== null &&
-        `data-${component}` in value
+        Object.keys(value).some(
+            (attribute) =>
+                attribute === `data-${component}` ||
+                attribute.startsWith(`data-${component}-`),
+        )
     for (const [owner, parts, component] of builtOn) {
         const name = component.replace(/-(\w)/g, (_, letter) =>
             letter.toUpperCase(),
@@ -801,7 +809,7 @@ test("a component built on another merges that one's part or hands its parts bac
     }
     for (const [name, part, components] of merged)
         for (const component of components)
-            if (part[`data-${component}`] === undefined)
+            if (!isPart(part, component))
                 missing.push(`${name}: data-${component}`)
     for (const [name, part, component] of handedBack)
         if (!isPart(part, component)) missing.push(`${name}: data-${component}`)

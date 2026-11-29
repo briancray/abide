@@ -91,7 +91,7 @@ export function resizable(options: ResizableOptions = {}): Resizable {
         // 53.80 — the one value written to `style`, the size computed from the drag (49.5).
         panel: {
             id: panelId,
-            'data-resizable': 'panel',
+            'data-resizable-panel': '',
             get style() {
                 const now = size.get()
                 return now === undefined
@@ -103,7 +103,7 @@ export function resizable(options: ResizableOptions = {}): Resizable {
         handle: {
             role: 'separator',
             tabindex: '0',
-            'data-resizable': 'handle',
+            'data-resizable-handle': '',
             'aria-controls': panelId,
             'aria-orientation': across === 'x' ? 'vertical' : 'horizontal',
             get 'aria-label'() {

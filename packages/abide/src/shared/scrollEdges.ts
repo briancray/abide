@@ -50,7 +50,7 @@ const readings: string[] = []
  * whether or not anything changed, where a mutation costs only when one happens.
  */
 export function scrollEdges(): Record<string, unknown> {
-    return { 'data-scroll-edges': 'host', 'bind:element': edgesOf }
+    return { 'data-scroll-edges-host': '', 'bind:element': edgesOf }
 }
 
 function edgesOf(element: Element): Disposer {

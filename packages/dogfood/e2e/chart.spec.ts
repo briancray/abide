@@ -58,7 +58,7 @@ test('columns drawn as spans stand inside their div, each as tall as its count â
         Awaited<ReturnType<typeof chart.boundingBox>>
     >
     const columns = await chart
-        .locator('[data-chart=bar]')
+        .locator('[data-chart-bar]')
         .evaluateAll((bars) =>
             bars.map((bar) => bar.getBoundingClientRect().toJSON()),
         )

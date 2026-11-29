@@ -61,11 +61,11 @@ const barWithVars = (part: Record<string, unknown>, bar: Bar) => ({
 })
 // Placed by CSS alone, from the vars: the SVG geometry properties read them, one style a mark.
 const pointByStyle = (point: Point) => ({
-    'data-chart': 'point', fill: 'currentColor',
+    'data-chart-point': '', fill: 'currentColor',
     style: \`--x: \${percentOf(point.x, boxWidth())}%; --y: \${percentOf(point.y, boxHeight())}%; cx: var(--x); cy: var(--y)\`,
 })
 const barByStyle = (bar: Bar) => ({
-    'data-chart': 'bar', fill: 'currentColor',
+    'data-chart-bar': '', fill: 'currentColor',
     style: \`--x: \${percentOf(bar.x, boxWidth())}%; --y: \${percentOf(bar.y, boxHeight())}%; --width: \${percentOf(bar.width, boxWidth())}%; --height: \${percentOf(bar.height, boxHeight())}%; x: var(--x); y: var(--y); width: var(--width); height: var(--height)\`,
 })
 

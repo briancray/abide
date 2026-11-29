@@ -178,7 +178,7 @@ export function tree<
 
     const root = {
         role: 'tree',
-        'data-tree': 'tree',
+        'data-tree': '',
         'aria-multiselectable': many ? 'true' : undefined,
         onkeydown: (event: KeyboardEvent) => {
             selectAll?.(event)
@@ -246,7 +246,7 @@ export function tree<
         const place = () => walked.get().placed.get(each)
         return {
             role: 'treeitem',
-            'data-tree': 'item',
+            'data-tree-item': '',
             id: itemId(each),
             get 'aria-level'() {
                 return place()?.level
@@ -301,7 +301,7 @@ export function tree<
         const each = key(node)
         return {
             role: 'group',
-            'data-tree': 'group',
+            'data-tree-group': '',
             get hidden() {
                 return !walked.get().open.has(each)
             },

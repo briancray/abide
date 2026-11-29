@@ -76,8 +76,8 @@ export function accordion<
                 ),
             })
             // 49.3 — a disclosure's parts, named for the accordion beside the disclosure.
-            withPart(made.button, { 'data-accordion': 'button' })
-            withPart(made.region, { 'data-accordion': 'region' })
+            withPart(made.button, { 'data-accordion-button': '' })
+            withPart(made.region, { 'data-accordion-region': '' })
             items.set(key, made)
         }
         return made

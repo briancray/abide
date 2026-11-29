@@ -6,12 +6,12 @@ import { mount } from '@abide/harness/abide'
 import ClosedByWeek from './ClosedByWeek.abide'
 
 const chart = () =>
-    document.querySelector('[data-chart=root]') as HTMLDivElement
+    document.querySelector('[data-chart-root]') as HTMLDivElement
 const texts = (selector: string) =>
     [...document.querySelectorAll(selector)].map((node) => node.textContent)
 // A column's place and size, read off the percentages its part carries (52.116).
 function columns() {
-    return [...chart().querySelectorAll('[data-chart=bar]')].map((bar) => {
+    return [...chart().querySelectorAll('[data-chart-bar]')].map((bar) => {
         const style = (bar as HTMLElement).style
         const read = (name: string) =>
             Number.parseFloat(style.getPropertyValue(name))
@@ -63,16 +63,16 @@ test('the chart is one tab stop whose arrows step the weeks and read each out', 
     expect(document.querySelectorAll('[tabindex]')).toHaveLength(1)
     press('ArrowRight')
     press('ArrowRight')
-    expect(texts('[data-chart=readout-value]')).toEqual(['Closed: 5'])
+    expect(texts('[data-chart-readout-value]')).toEqual(['Closed: 5'])
     const crosshair = chart().querySelector(
-        '[data-chart=crosshair]',
+        '[data-chart-crosshair]',
     ) as HTMLElement
     // The crosshair stands through the middle of the week's column.
     const week = columns()[1] as ReturnType<typeof columns>[0]
     expect(
         Number.parseFloat(crosshair.style.getPropertyValue('--x')),
     ).toBeCloseTo(week.x + week.width / 2, 1)
-    expect(document.querySelector('[data-announce=polite]')?.textContent).toBe(
+    expect(document.querySelector('[data-announce-polite]')?.textContent).toBe(
         'Week of Oct 12, Closed: 5',
     )
     press('Escape')

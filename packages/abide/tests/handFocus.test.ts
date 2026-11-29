@@ -39,7 +39,7 @@ const click = (element: HTMLElement) => {
 test("pages' next stepping to the last page hands focus to previous — 49.15", () => {
     const list = pagination({ count: 2 })
     const nav = document.createElement('nav')
-    nav.setAttribute('data-pagination', 'nav')
+    nav.setAttribute('data-pagination-nav', '')
     document.body.append(nav)
     const { previous, next } = spread({
         previous: list.previous,

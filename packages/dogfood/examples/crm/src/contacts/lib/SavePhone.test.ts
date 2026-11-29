@@ -9,10 +9,10 @@ import Toasts from '#src/lib/Toasts.abide'
 import SavePhone from './SavePhone.abide'
 
 const notices = () =>
-    [...document.querySelectorAll('[data-notices=notice]')].map((toast) => [
+    [...document.querySelectorAll('[data-notices-notice]')].map((toast) => [
         toast.getAttribute('data-tone'),
-        toast.querySelector('[data-notices=text]')?.textContent,
-        toast.querySelector('[data-notices=action]')?.textContent ?? null,
+        toast.querySelector('[data-notices-text]')?.textContent,
+        toast.querySelector('[data-notices-action]')?.textContent ?? null,
     ])
 
 async function save(phone: string) {
@@ -30,7 +30,7 @@ test('a refused save says why and offers a report', async () => {
     // The live region a screen reader reads each notice out from.
     expect(
         document
-            .querySelector('[data-notices=notice]')
+            .querySelector('[data-notices-notice]')
             ?.parentElement?.getAttribute('role'),
     ).toBe('status')
     expect(notices()).toEqual([['success', 'Phone saved', null]])
@@ -40,7 +40,7 @@ test('a refused save says why and offers a report', async () => {
         ['error', 'A phone number needs at least seven digits.', 'Report'],
     ])
     for (const close of document.querySelectorAll<HTMLButtonElement>(
-        '[data-notices=close]',
+        '[data-notices-close]',
     ))
         close.click()
     flushSync()
@@ -54,7 +54,7 @@ test('an awaited save counts the notice its answer puts up', async () => {
     const work = await measure(() => save('555 0100'))
     expect([work.nodesCreated, work.wakes]).toEqual([9, 5])
     expect(notices()).toEqual([['success', 'Phone saved', null]])
-    document.querySelector<HTMLButtonElement>('[data-notices=close]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-notices-close]')?.click()
     flushSync()
 })
 
@@ -64,7 +64,7 @@ test('closing one notice leaves the others where they are', async () => {
     await save('555 0100')
     await save('12')
     const [first] = document.querySelectorAll<HTMLButtonElement>(
-        '[data-notices=close]',
+        '[data-notices-close]',
     )
     const work = measure(() => {
         first?.click()
@@ -75,7 +75,7 @@ test('closing one notice leaves the others where they are', async () => {
     ])
     // The one move is the closed notice leaving.
     atMost(work, { nodesCreated: 0, elementsMoved: 1, attributesSet: 0 })
-    document.querySelector<HTMLButtonElement>('[data-notices=close]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-notices-close]')?.click()
     flushSync()
 })
 
@@ -88,10 +88,10 @@ test('a notice carries its attributes, and its action tells onclose why it left'
     await save('555 0100')
     expect(
         document
-            .querySelector('[data-notices=notice]')
+            .querySelector('[data-notices-notice]')
             ?.getAttribute('data-track'),
     ).toBe('phone-saved')
-    document.querySelector<HTMLButtonElement>('[data-notices=close]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-notices-close]')?.click()
     flushSync()
 
     using _toasts = await mount(Toasts({}))
@@ -102,7 +102,7 @@ test('a notice carries its attributes, and its action tells onclose why it left'
         onclose: (reason) => reasons.push(reason),
     })
     flushSync()
-    document.querySelector<HTMLButtonElement>('[data-notices=action]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-notices-action]')?.click()
     flushSync()
     expect(reasons).toEqual(['action'])
 })
@@ -135,6 +135,6 @@ test('saving twice shows one notice, and an id of its own repeats it', async () 
     flushSync()
     expect(notices().length).toBe(3)
     for (const id of ids) toasts.dismiss(id)
-    document.querySelector<HTMLButtonElement>('[data-notices=close]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-notices-close]')?.click()
     flushSync()
 })

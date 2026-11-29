@@ -94,7 +94,7 @@ export function elementRect(
 ): Record<string, unknown> | RectObserved {
     if (target !== undefined)
         return {
-            'data-element-rect': 'host',
+            'data-element-rect-host': '',
             'bind:element': rectBinding(target),
         }
     const x = reactive<number | undefined>(undefined)
@@ -117,7 +117,7 @@ export function elementRect(
     }
     return {
         host: {
-            'data-element-rect': 'host',
+            'data-element-rect-host': '',
             'bind:element': rectBinding(write),
         },
         get x() {

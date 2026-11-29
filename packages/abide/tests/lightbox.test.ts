@@ -24,7 +24,7 @@ test('show opens the lightbox resting on the item picked — 50.65, 50.67', () =
         viewer.carousel.selected.get(),
         viewer.carousel.current,
     ]).toEqual([true, 'side', 'side'])
-    expect(viewer.dialog['data-dialog']).toBe('dialog')
+    expect(viewer.dialog['data-dialog']).toBe('')
 })
 
 // THE REVERT: drop the arrow bindings, and the keys move nothing.
@@ -58,10 +58,10 @@ test("its backdrop is its dialog's: a click on it closes the lightbox, a click i
     expect(viewer.open.get()).toBe(true)
     clickOn(veil)
     flushSync()
-    expect([viewer.open.get(), viewer.backdrop['data-lightbox']]).toEqual([
-        false,
-        'backdrop',
-    ])
+    expect([
+        viewer.open.get(),
+        viewer.backdrop['data-lightbox-backdrop'],
+    ]).toEqual([false, ''])
 })
 
 // THE REVERT: make both writes with no check between, and an opening refused still moves the pick —

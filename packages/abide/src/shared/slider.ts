@@ -204,7 +204,7 @@ export function slider<Range extends boolean = false>(
         thumb: {
             id: thumbId(which),
             role: 'slider',
-            'data-slider': 'thumb',
+            'data-slider-thumb': '',
             tabindex: '0',
             'data-thumb': range ? (which === 0 ? 'low' : 'high') : undefined,
             get 'aria-label'() {
@@ -231,7 +231,7 @@ export function slider<Range extends boolean = false>(
         },
         input: {
             type: 'hidden',
-            'data-slider': 'input',
+            'data-slider-input': '',
             get name() {
                 return live(options.name)
             },
@@ -247,7 +247,7 @@ export function slider<Range extends boolean = false>(
         // 51.85, 51.184 — a range's thumbs are a group named by `label`; one thumb is named by it.
         root: {
             role: range ? 'group' : undefined,
-            'data-slider': 'root',
+            'data-slider-root': '',
             get 'aria-label'() {
                 return range ? live(options.label) : undefined
             },
@@ -256,7 +256,7 @@ export function slider<Range extends boolean = false>(
             },
         },
         track: {
-            'data-slider': 'track',
+            'data-slider-track': '',
             onpointerdown: press,
             onpointermove: (event: PointerEvent) => {
                 const held = dragging.peek() as number
@@ -267,7 +267,7 @@ export function slider<Range extends boolean = false>(
             onlostpointercapture: letGo,
         },
         fill: {
-            'data-slider': 'fill',
+            'data-slider-fill': '',
             // 51.90 — the span from `min` to the thumb, or between a range's thumbs, as the computed
             // `left` and `right` placing it.
             get style() {

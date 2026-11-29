@@ -6,8 +6,8 @@ import { mount } from '@abide/harness/abide'
 import StageTour from './StageTour.abide'
 
 const play = () =>
-    [...document.querySelectorAll('button')].find(
-        (button) => button.getAttribute('data-carousel') === 'play',
+    [...document.querySelectorAll('button')].find((button) =>
+        button.hasAttribute('data-carousel-play'),
     ) as HTMLButtonElement
 const current = () =>
     document.querySelector('[data-current]')?.getAttribute('aria-label')

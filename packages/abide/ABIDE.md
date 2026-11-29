@@ -246,7 +246,7 @@ table.
 abide ships no markup and no stylesheet for any of these: the parts land on elements you write, so
 `class` is yours. Style a widget's states by the `data-` attributes its parts write (`data-open`,
 `data-active`, `data-sort="ascending"`) and its inner pieces by the attribute named for its parts
-function (`data-combobox="option"`) — in Tailwind, `data-[open]:…` and `[&_[data-combobox=option]]:…`
+function (`data-combobox-option`) — in Tailwind, `data-[open]:…` and `[&_[data-combobox-option]]:…`
 (RULEBOOK 49).
 
 ## The app's own notes

@@ -21,7 +21,7 @@ test('a click beside the contract closes the preview, and a click on it does not
     expect(dialog().open).toBe(true)
     click(dialog().querySelector('article') as HTMLElement)
     expect(dialog().open).toBe(true)
-    const backdrop = dialog().querySelector('[data-dialog=backdrop]')
+    const backdrop = dialog().querySelector('[data-dialog-backdrop]')
     click(backdrop as HTMLElement)
     expect(dialog().open).toBe(false)
     expect(dialog().hasAttribute('data-open')).toBe(false)

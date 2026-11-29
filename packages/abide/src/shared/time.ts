@@ -56,11 +56,11 @@ export function time(options: TimeOptions = {}): TimeParts {
     }
 
     function timeOf(at: number | undefined): Record<string, unknown> {
-        if (at === undefined) return { 'data-time': 'time' }
+        if (at === undefined) return { 'data-time': '' }
         const timeZone = live(options.timeZone)
         const locale = live(options.locale)
         return {
-            'data-time': 'time',
+            'data-time': '',
             datetime: new Date(at).toISOString(),
             title: date(at, {
                 style: 'dateTime',

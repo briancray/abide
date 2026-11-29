@@ -61,7 +61,7 @@ function nearest(
     return found
 }
 
-/** The parts of a jump index over `all`, its jumps named under `data-<name>`. */
+/** The parts of a jump index over `all`, its jumps named `data-<name>-jump`. */
 export function sections<Section>(of: {
     /** The headless component's name in kebab case, for its `data-` attribute (49.3). */
     name: string
@@ -76,7 +76,7 @@ export function sections<Section>(of: {
     go: (section: Section, event: MouseEvent) => void
     scrub: Live<boolean | undefined>
 }): Sections<Section> {
-    const attribute = `data-${of.name}`
+    const jumpAttribute = `data-${of.name}-jump`
     const scrubbing = reactive(false)
     let boxes: Box[] = []
     let pointer: number | undefined
@@ -104,7 +104,7 @@ export function sections<Section>(of: {
                 const host = event.currentTarget as Element
                 boxes = []
                 for (const jump of host.querySelectorAll<HTMLElement>(
-                    `[${attribute}="jump"]`,
+                    `[${jumpAttribute}]`,
                 )) {
                     if (
                         (jump as HTMLButtonElement).disabled === true ||
@@ -140,7 +140,7 @@ export function sections<Section>(of: {
         },
         jump: (section) => ({
             ...of.jump(section),
-            [attribute]: 'jump',
+            [jumpAttribute]: '',
             // 51.95
             get 'aria-current'() {
                 return of.current() === of.keyOf(section) ? 'true' : undefined

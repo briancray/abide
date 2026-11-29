@@ -10,7 +10,7 @@ const input = () => dialog().querySelector('input') as HTMLInputElement
 const options = () =>
     [
         ...dialog().querySelectorAll(
-            '[role=option] [data-command-palette=label]',
+            '[role=option] [data-command-palette-label]',
         ),
     ].map((option) => option.textContent)
 
@@ -114,14 +114,14 @@ test('each word typed is marked in the labels it is in', async () => {
     type('deal ad')
     expect(options()).toEqual(['Add a deal'])
     expect(
-        [...dialog().querySelectorAll('mark[data-command-palette=match]')].map(
+        [...dialog().querySelectorAll('mark[data-command-palette-match]')].map(
             (mark) => mark.textContent,
         ),
     ).toEqual(['Ad', 'deal'])
     type('new')
     expect(options()).toEqual(['Add a deal'])
     expect(
-        dialog().querySelectorAll('[data-command-palette=match]'),
+        dialog().querySelectorAll('[data-command-palette-match]'),
     ).toHaveLength(0)
 })
 
@@ -135,11 +135,11 @@ test("a command's key is shown beside it and runs nothing — 51.70", async () =
     press('k', { ctrlKey: true })
     await Promise.resolve()
     expect(
-        [...dialog().querySelectorAll('kbd[data-command-palette=key]')].map(
+        [...dialog().querySelectorAll('kbd[data-command-palette-key]')].map(
             (key) =>
                 key
                     .closest('[role=option]')
-                    ?.querySelector('[data-command-palette=label]')
+                    ?.querySelector('[data-command-palette-label]')
                     ?.textContent,
         ),
     ).toEqual(['Add a deal'])

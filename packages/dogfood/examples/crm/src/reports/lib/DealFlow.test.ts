@@ -13,7 +13,7 @@ const texts = (selector: string) =>
 function bars(series: number) {
     return [
         ...chart().querySelectorAll(
-            `[data-chart=bar][data-series='${series}']`,
+            `[data-chart-bar][data-series='${series}']`,
         ),
     ].map((bar) => ({
         x: Number(bar.getAttribute('x')),
@@ -41,12 +41,12 @@ function pointAt(clientX: number) {
 // THE REVERT: keep a gutter for the labels inside the box again — the gridlines start at 43.
 test('the gridlines span the chart, and its y labels end where it begins', async () => {
     using _flow = await mount(DealFlow({}))
-    for (const grid of chart().querySelectorAll('[data-chart=grid]')) {
+    for (const grid of chart().querySelectorAll('[data-chart-grid]')) {
         expect(grid.getAttribute('x1')).toBe('0')
         expect(grid.getAttribute('x2')).toBe('600')
     }
     for (const label of chart().querySelectorAll(
-        '[data-chart=tick][data-axis=y]',
+        '[data-chart-tick][data-axis=y]',
     )) {
         expect(label.getAttribute('x')).toBe('0')
         expect(label.getAttribute('text-anchor')).toBe('end')
@@ -72,7 +72,7 @@ test('won and lost stand side by side in each month', async () => {
         expect(left.y + left.height).toBe(240)
         expect(right.y + right.height).toBe(240)
     }
-    expect(texts('[data-chart=tick][data-axis=y]')[0]).toBe('0')
+    expect(texts('[data-chart-tick][data-axis=y]')[0]).toBe('0')
 })
 
 // 52.58 — STACKED, LOST STANDS ON WON. THE REVERT: draw each column from zero whatever its stack —
@@ -93,7 +93,7 @@ test('stacked, lost stands on top of won in one column', async () => {
 // reads each count and its share. THE REVERT: write the ticks with `yFormat` — '0.5' where '50%'.
 test('as shares, every month fills the column and reads its share', async () => {
     using _flow = await mount(DealFlow({ shares: true }))
-    expect(texts('[data-chart=tick][data-axis=y]')).toEqual([
+    expect(texts('[data-chart-tick][data-axis=y]')).toEqual([
         '0%',
         '20%',
         '40%',
@@ -103,7 +103,7 @@ test('as shares, every month fills the column and reads its share', async () => 
     ])
     for (const top of bars(1)) expect(top.y).toBeCloseTo(0)
     pointAt(0)
-    expect(texts('[data-chart=readout-value]')).toEqual([
+    expect(texts('[data-chart-readout-value]')).toEqual([
         'Won: 4 (57.1%)',
         'Lost: 3 (42.9%)',
     ])
@@ -115,10 +115,10 @@ test('as shares, every month fills the column and reads its share', async () => 
 // is the element it was.
 test('stacking moves the columns rather than redrawing them', async () => {
     using _flow = await mount(DealFlow({}))
-    const before = [...chart().querySelectorAll('[data-chart=bar]')]
+    const before = [...chart().querySelectorAll('[data-chart-bar]')]
     const work = measure(() => check('Stack'))
     atMost(work, { nodesCreated: 12 })
-    const after = [...chart().querySelectorAll('[data-chart=bar]')]
+    const after = [...chart().querySelectorAll('[data-chart-bar]')]
     expect(after.every((bar, at) => bar === before[at])).toBe(true)
     expect(bars(1)[0]?.y).not.toBe(141)
 })
@@ -143,7 +143,7 @@ test('a click opens its month, and November takes no pick', async () => {
     pointAt(590)
     expect(
         document
-            .querySelector('[data-chart=readout]')
+            .querySelector('[data-chart-readout]')
             ?.hasAttribute('data-disabled'),
     ).toBe(true)
 })

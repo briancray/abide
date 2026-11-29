@@ -29,7 +29,7 @@ export function tip(
     const description = hintText(hintHtml(text))
     return {
         'aria-description': description === '' ? undefined : description,
-        'data-tooltip': 'anchor',
+        'data-tooltip-anchor': '',
         'bind:element': tipAgainst(text, options, undefined),
     }
 }

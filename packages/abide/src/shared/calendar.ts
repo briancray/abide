@@ -188,7 +188,7 @@ function dayOf(
         day: Number(date.slice(8, 10)),
         cell: {
             role: 'gridcell',
-            'data-calendar': 'day',
+            'data-calendar-day': '',
             id,
             // 52.86 — only the active day is in the page's tab order; 52.96 — a day another grid
             // shown holds is that grid's to focus.
@@ -449,7 +449,7 @@ export function calendar<Range extends boolean = false>(
     const gridAt = (index: number) =>
         (grids[index] ??= {
             role: 'grid',
-            'data-calendar': 'grid',
+            'data-calendar-grid': '',
             id: gridId(index),
             // 52.94 — each grid is labelled by its heading.
             'aria-labelledby': headingId(index),
@@ -464,7 +464,7 @@ export function calendar<Range extends boolean = false>(
     const headingAt = (index: number) =>
         (headings[index] ??= {
             id: headingId(index),
-            'data-calendar': 'heading',
+            'data-calendar-heading': '',
             'aria-live': 'polite',
         })
 
@@ -530,7 +530,7 @@ export function calendar<Range extends boolean = false>(
                 short: short.format(time),
                 header: {
                     role: 'columnheader',
-                    'data-calendar': 'weekday',
+                    'data-calendar-weekday': '',
                     abbr: name,
                 },
             })
@@ -566,7 +566,7 @@ export function calendar<Range extends boolean = false>(
         },
         previous: {
             type: 'button',
-            'data-calendar': 'previous',
+            'data-calendar-previous': '',
             'aria-label': 'Previous month',
             get 'aria-controls'() {
                 return controls()
@@ -575,15 +575,15 @@ export function calendar<Range extends boolean = false>(
         },
         next: {
             type: 'button',
-            'data-calendar': 'next',
+            'data-calendar-next': '',
             'aria-label': 'Next month',
             get 'aria-controls'() {
                 return controls()
             },
             onclick: page(1),
         },
-        header: { role: 'row', 'data-calendar': 'header' },
-        week: { role: 'row', 'data-calendar': 'week' },
+        header: { role: 'row', 'data-calendar-header': '' },
+        week: { role: 'row', 'data-calendar-week': '' },
         get weekdays() {
             return weekdays.get()
         },

@@ -85,7 +85,7 @@ export type JsonInspector = {
 }
 
 // 49.3 — the part a matched run spreads.
-const MATCH = { 'data-json-inspector': 'match' }
+const MATCH = { 'data-json-inspector-match': '' }
 const NO_RUNS: readonly LabelRun[] = []
 const NO_ROWS: readonly JsonRow[] = []
 
@@ -242,7 +242,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
         // 51.163 — typing searches, and the field shows what is searched for.
         search: {
             type: 'search',
-            'data-json-inspector': 'search',
+            'data-json-inspector-search': '',
             autocomplete: 'off',
             'aria-controls': treeId,
             get value() {
@@ -252,7 +252,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
                 query.set((event.currentTarget as HTMLInputElement).value),
         },
         tree: withPart(
-            { id: treeId, 'data-json-inspector': 'tree' },
+            { id: treeId, 'data-json-inspector-tree': '' },
             view.tree,
         ),
         get rows() {
@@ -263,7 +263,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
             return {
                 item: withPart(
                     {
-                        'data-json-inspector': 'item',
+                        'data-json-inspector-item': '',
                         get 'data-match'() {
                             return found.get()?.matched.has(row.pointer)
                                 ? ''

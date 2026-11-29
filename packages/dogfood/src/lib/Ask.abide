@@ -77,7 +77,7 @@ watch(() => {
 const composer = () =>
     document
         .getElementById(answers.id)
-        ?.querySelector<HTMLElement>('[data-chat=input]')
+        ?.querySelector<HTMLElement>('[data-chat-input]')
 
 function focusComposer(event: ToggleEvent) {
     if (event.newState === 'open') composer()?.focus()

@@ -135,7 +135,7 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
     // What the trigger and the anchor share: their state, and what opens and closes on them.
     const anchoring = (part: 'trigger' | 'anchor') => ({
         id: anchorId,
-        'data-popover': part,
+        [`data-popover-${part}`]: '',
         'aria-controls': id,
         get 'aria-expanded'() {
             return open.get() ? 'true' : 'false'
@@ -170,7 +170,7 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
         popover: {
             id,
             popover: 'manual',
-            'data-popover': 'popover',
+            'data-popover': '',
             get 'data-open'() {
                 return open.get() ? '' : undefined
             },

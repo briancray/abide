@@ -266,7 +266,7 @@ export function listbox<
         onkeydown: keydown,
         listbox: {
             role: 'listbox',
-            'data-listbox': 'listbox',
+            'data-listbox': '',
             'aria-multiselectable': many ? 'true' : undefined,
         },
         option: (option) => {
@@ -274,7 +274,7 @@ export function listbox<
             return {
                 id: row.id,
                 role: 'option',
-                'data-listbox': 'option',
+                'data-listbox-option': '',
                 // 51.98, 51.94 — where it selects one, the selection is the key moved to (51.104).
                 get 'aria-selected'() {
                     return row.selected.get() ? 'true' : 'false'

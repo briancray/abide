@@ -74,7 +74,7 @@ export type CommandPaletteParts = {
 }
 
 // 49.3 — the part a matched run of a label spreads.
-const MATCH = { 'data-command-palette': 'match' }
+const MATCH = { 'data-command-palette-match': '' }
 
 /** WAI-ARIA's combobox in a modal dialog, over the commands an app can run, as parts to spread. */
 export function commandPalette(
@@ -142,7 +142,7 @@ export function commandPalette(
     // The palette's dialog is `dialog`'s parts, its accessible name written beside them.
     const shown = withPart(
         {
-            'data-command-palette': 'dialog',
+            'data-command-palette-dialog': '',
             get 'aria-label'() {
                 return label()
             },
@@ -155,7 +155,7 @@ export function commandPalette(
         dialog: shown,
         input: {
             id: inputId,
-            'data-command-palette': 'input',
+            'data-command-palette-input': '',
             type: 'text',
             role: 'combobox',
             autocomplete: 'off',
@@ -195,7 +195,7 @@ export function commandPalette(
         // 49.18 — the listbox's own part, laid under the palette's.
         listbox: withPart({}, list.listbox, {
             id: listId,
-            'data-command-palette': 'listbox',
+            'data-command-palette-listbox': '',
             get 'aria-label'() {
                 return label()
             },
@@ -203,15 +203,15 @@ export function commandPalette(
         }),
         command: (command) => ({
             option: withPart(list.option(command), {
-                'data-command-palette': 'option',
+                'data-command-palette-option': '',
             }),
-            label: { 'data-command-palette': 'label' },
-            key: { 'data-command-palette': 'key' },
+            label: { 'data-command-palette-label': '' },
+            key: { 'data-command-palette-key': '' },
             get runs() {
                 return labelRuns(command.label, needles.get(), MATCH)
             },
         }),
-        empty: { role: 'status', 'data-command-palette': 'empty' },
+        empty: { role: 'status', 'data-command-palette-empty': '' },
         get results() {
             return found.get()
         },

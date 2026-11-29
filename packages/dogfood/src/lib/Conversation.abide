@@ -1,7 +1,7 @@
 <script>
 // THE DOCS' CONVERSATION, its markup over `chat`'s parts: an answer as `AnswerText` renders it, a
 // docs tool as `AnswerTool`'s one line, and a prompt Claude Code asks permission with. Styled by the
-// `data-chat` parts under `.conversation`, in `app.css`.
+// `data-chat-` parts under `.conversation`, in `app.css`.
 import {
     type AssistantMessage,
     chat,

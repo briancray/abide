@@ -7,7 +7,7 @@ import DealToolbar from './DealToolbar.abide'
 
 const bar = () => document.querySelector('[role=toolbar]') as HTMLElement
 const items = () =>
-    [...bar().querySelectorAll('[data-toolbar=item]')] as HTMLElement[]
+    [...bar().querySelectorAll('[data-toolbar-item]')] as HTMLElement[]
 const named = (text: string) =>
     items().find(
         (item) =>

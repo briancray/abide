@@ -95,7 +95,7 @@ export type ComboboxParts<Item, Multiple extends boolean = false> = {
 
 const NOTHING: readonly never[] = []
 // 49.3 — the part a matched run of a label spreads.
-const MATCH = { 'data-combobox': 'match' }
+const MATCH = { 'data-combobox-match': '' }
 
 /** WAI-ARIA's combobox with a list popup, as parts to spread onto markup of one's own. */
 export function combobox<Item, Multiple extends boolean = false>(
@@ -298,7 +298,7 @@ export function combobox<Item, Multiple extends boolean = false>(
     return {
         id,
         root: {
-            'data-combobox': 'root',
+            'data-combobox-root': '',
             get 'data-open'() {
                 return open.get() ? '' : undefined
             },
@@ -310,7 +310,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             id,
             type: 'text',
             role: 'combobox',
-            'data-combobox': 'input',
+            'data-combobox-input': '',
             autocomplete: 'off',
             'aria-autocomplete': 'list',
             get 'aria-expanded'() {
@@ -347,7 +347,7 @@ export function combobox<Item, Multiple extends boolean = false>(
         ),
         popup: {
             popover: 'manual',
-            'data-combobox': 'popup',
+            'data-combobox-popup': '',
             onmousedown: (event: MouseEvent) => event.preventDefault(),
             'bind:element': (element: Element) =>
                 popoverOn(input.peek() as HTMLInputElement, options)(element),
@@ -355,7 +355,7 @@ export function combobox<Item, Multiple extends boolean = false>(
         // 49.18 — the listbox's own part, with the id the input's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
-            'data-combobox': 'listbox',
+            'data-combobox-listbox': '',
             // Its own listbox picks one at a time; the combobox's picks are many where it says so.
             get 'aria-multiselectable'() {
                 return many ? 'true' : undefined
@@ -372,7 +372,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             return withPart(
                 list.option(item),
                 {
-                    'data-combobox': 'option',
+                    'data-combobox-option': '',
                     get 'data-selected'() {
                         return held() ? '' : undefined
                     },
@@ -391,14 +391,14 @@ export function combobox<Item, Multiple extends boolean = false>(
         get nothingFound() {
             return !searching() && listed.get().length === 0
         },
-        empty: { role: 'status', 'data-combobox': 'empty' },
+        empty: { role: 'status', 'data-combobox-empty': '' },
         value: value as Reactive<Picked<Item, Multiple>>,
-        chips: { 'data-combobox': 'chips' },
+        chips: { 'data-combobox-chips': '' },
         chip: (item) => ({
-            chip: { 'data-combobox': 'chip' },
+            chip: { 'data-combobox-chip': '' },
             remove: {
                 type: 'button',
-                'data-combobox': 'remove',
+                'data-combobox-remove': '',
                 'aria-label': `Remove ${label(item)}`,
                 onclick: () => unpick(item),
             },

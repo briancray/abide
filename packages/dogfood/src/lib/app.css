@@ -486,21 +486,21 @@
         color: var(--color-heading);
     }
 
-    :where(.result) :where([data-chart=line][data-series]) {
+    :where(.result) :where([data-chart-line][data-series]) {
         stroke-width: 2;
     }
 
     /* A sparkline is one series in a cell, so it takes the first series color and the same line:
        in the axis tone at a hairline it was not there to see. */
-    :where(.result) :where([data-sparkline=svg]) {
+    :where(.result) :where([data-sparkline-svg]) {
         color: var(--color-signal);
     }
 
-    :where(.result) :where([data-sparkline=line]) {
+    :where(.result) :where([data-sparkline-line]) {
         stroke-width: 2;
     }
 
-    :where(.result) :where([data-chart=area][data-series]) {
+    :where(.result) :where([data-chart-area][data-series]) {
         fill-opacity: 0.55;
     }
 
@@ -675,16 +675,16 @@ html:has(> body > .site)::view-transition-new(root) {
        stays in view. Every box from the panel down shrinks (`min-h-0`) so the panel's height
        reaches it, and it is `relative` so the speakers' `sr-only` boxes scroll inside it rather
        than stretching the panel. */
-    .conversation [data-chat="transcript"] {
+    .conversation [data-chat-transcript] {
         @apply relative m-0 flex min-h-0 flex-1 list-none flex-col gap-flow overflow-y-auto p-0;
     }
 
-    .conversation [data-chat="message"] {
+    .conversation [data-chat-message] {
         @apply flex flex-col gap-flow;
     }
 
     /* A message holding only what draws nothing — a thinking block — takes no row and no gap. */
-    .conversation [data-chat="message"]:not(:has(> :not([data-chat="speaker"]))) {
+    .conversation [data-chat-message]:not(:has(> :not([data-chat-speaker]))) {
         @apply hidden;
     }
 
@@ -694,44 +694,44 @@ html:has(> body > .site)::view-transition-new(root) {
     }
 
     /* Shown only once the reader has scrolled the transcript up (53.59). */
-    .conversation [data-autoscroll="jump"] {
+    .conversation [data-autoscroll-jump] {
         @apply self-center rounded-full border border-rule bg-raised px-3 py-1 text-chrome text-muted hover:text-ink;
     }
 
-    .conversation [data-chat="speaker"] {
+    .conversation [data-chat-speaker] {
         @apply sr-only;
     }
 
-    .conversation [data-speaker="you"] [data-chat="text"] {
+    .conversation [data-speaker="you"] [data-chat-text] {
         @apply self-end rounded-lg bg-signal/10 px-3 py-2 font-medium;
     }
 
-    .conversation[data-streaming] [data-chat="transcript"]::after {
+    .conversation[data-streaming] [data-chat-transcript]::after {
         @apply animate-board-pulse text-chrome text-muted;
         content: "Thinking…";
     }
 
-    .conversation [data-chat="permission"] {
+    .conversation [data-chat-permission] {
         @apply flex flex-wrap items-center gap-snug rounded-lg border border-signal bg-signal/8 p-4;
     }
 
-    .conversation [data-chat="permission-name"] {
+    .conversation [data-chat-permission-name] {
         @apply basis-full font-mono;
     }
 
-    .conversation [data-chat="permission-input"] {
+    .conversation [data-chat-permission-input] {
         @apply basis-full;
     }
 
-    .conversation [data-chat="failure"] {
+    .conversation [data-chat-failure] {
         @apply text-chrome text-muted;
     }
 
-    .conversation [data-chat="composer"] {
+    .conversation [data-chat-composer] {
         @apply flex items-end gap-snug;
     }
 
-    .conversation [data-chat="input"] {
+    .conversation [data-chat-input] {
         @apply min-h-10 min-w-0 flex-1 resize-y rounded-lg border border-rule bg-raised px-3 py-2 text-prose;
     }
 

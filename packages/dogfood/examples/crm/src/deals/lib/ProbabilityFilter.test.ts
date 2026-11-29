@@ -16,8 +16,11 @@ test('the range is a group holding the track, the span and two thumbs the keys m
     const group = document.querySelector('[role=group]') as HTMLElement
     expect(group.getAttribute('aria-label')).toBe('Win probability')
     expect(
-        [...group.querySelectorAll('[data-slider]')].map((part) =>
-            part.getAttribute('data-slider'),
+        [...group.querySelectorAll('*')].flatMap((part) =>
+            part
+                .getAttributeNames()
+                .filter((name) => name.startsWith('data-slider-'))
+                .map((name) => name.slice('data-slider-'.length)),
         ),
     ).toEqual(['track', 'fill', 'thumb', 'thumb'])
     expect(listed()).toEqual(['Turing seats', 'Hopper renewal'])

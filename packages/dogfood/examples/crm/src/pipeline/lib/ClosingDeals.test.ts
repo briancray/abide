@@ -90,8 +90,8 @@ test('each row carries its stage, and a click on it picks the deal', async () =>
     await settled()
     const rows = [...document.querySelectorAll<HTMLElement>('tbody tr')]
     expect(
-        rows.map((row) => row.getAttribute('data-sortable-table')),
-    ).toContain('row')
+        rows.some((row) => row.hasAttribute('data-sortable-table-row')),
+    ).toBe(true)
     expect(rows.every((row) => row.hasAttribute('data-stage'))).toBe(true)
     const second = rows[1] as HTMLElement
     second.click()

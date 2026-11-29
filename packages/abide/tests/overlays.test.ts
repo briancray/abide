@@ -338,13 +338,13 @@ test("a prompt's input attributes are its input's, under the host's own — 50.8
     try {
         void prompts.prompt({
             title: 'Name the fork',
-            input: { maxlength: '60', 'data-prompts': 'mine' },
+            input: { maxlength: '60', 'data-prompts-input': 'mine' },
         })
         expect([
             asked.input.maxlength,
-            asked.input['data-prompts'],
+            asked.input['data-prompts-input'],
             asked.input['aria-label'],
-        ]).toEqual(['60', 'input', 'Name the fork'])
+        ]).toEqual(['60', '', 'Name the fork'])
         void prompts.prompt('Name the pipeline')
         queue.patch((waiting) => {
             waiting.shift()

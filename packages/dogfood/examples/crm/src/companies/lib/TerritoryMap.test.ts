@@ -6,7 +6,7 @@ import { mount } from '@abide/harness/abide'
 import TerritoryMap from './TerritoryMap.abide'
 
 const surface = () =>
-    document.querySelector('[data-pan-zoom=surface]') as HTMLElement
+    document.querySelector('[data-pan-zoom-surface]') as HTMLElement
 const moved = () => document.querySelector('svg')?.getAttribute('style')
 const key = (name: string) => {
     surface().dispatchEvent(

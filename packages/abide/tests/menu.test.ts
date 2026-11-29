@@ -303,7 +303,7 @@ test('an arrow switch whose close is refused leaves the one menu open and unmark
 
 test('the item part is an action: a menuitem, and its pick closes the menu — 50.88, 50.31', () => {
     const { parts, list, isOpen } = standing()
-    expect(parts.item).toEqual({ role: 'menuitem', 'data-menu': 'item' })
+    expect(parts.item).toEqual({ role: 'menuitem', 'data-menu-item': '' })
     list.replaceChildren(spread(document.createElement('button'), parts.item))
     parts.open.set(true)
     flushSync()

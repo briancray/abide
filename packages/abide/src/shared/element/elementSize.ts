@@ -73,7 +73,7 @@ export function elementSize(
     // 1.6 — the brand first: a `Reactive` target, or a function handing back the element.
     if (isReactive(target) || typeof target === 'function')
         return {
-            'data-element-size': 'host',
+            'data-element-size-host': '',
             'bind:element': sizeBinding(target, options),
         }
     const width = reactive<number | undefined>(undefined)
@@ -84,7 +84,7 @@ export function elementSize(
     }
     return {
         host: {
-            'data-element-size': 'host',
+            'data-element-size-host': '',
             'bind:element': sizeBinding(
                 write,
                 target as { box?: unknown } | undefined,

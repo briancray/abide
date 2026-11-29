@@ -36,7 +36,7 @@ test('the palette opens on its key, lists what is typed and runs it', async () =
     expect(
         [
             ...dialog().querySelectorAll(
-                '[role=option] [data-command-palette=label]',
+                '[role=option] [data-command-palette-label]',
             ),
         ].map((option) => option.textContent),
     ).toEqual(['Export deals'])

@@ -41,7 +41,7 @@ export function disclosure(options: DisclosureOptions = {}): Disclosure {
         // 51.116, 51.119
         button: {
             type: 'button',
-            'data-disclosure': 'button',
+            'data-disclosure-button': '',
             'aria-controls': regionId,
             get 'aria-expanded'() {
                 return open.get() ? 'true' : 'false'
@@ -53,7 +53,7 @@ export function disclosure(options: DisclosureOptions = {}): Disclosure {
         },
         region: {
             id: regionId,
-            'data-disclosure': 'region',
+            'data-disclosure-region': '',
             // 51.117
             get hidden() {
                 return open.get() ? undefined : 'until-found'

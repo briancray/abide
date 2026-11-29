@@ -80,7 +80,14 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
             for (const record of records)
                 if (
                     record.type !== 'attributes' ||
-                    !(record.target as Element).hasAttribute('data-autoscroll')
+                    !(
+                        (record.target as Element).hasAttribute(
+                            'data-autoscroll-host',
+                        ) ||
+                        (record.target as Element).hasAttribute(
+                            'data-autoscroll-jump',
+                        )
+                    )
                 )
                     return grew()
         })
@@ -98,14 +105,14 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
     return {
         host: {
             'bind:element': bind,
-            'data-autoscroll': 'host',
+            'data-autoscroll-host': '',
             get 'data-following'() {
                 return following.get() ? '' : undefined
             },
         },
         jump: {
             type: 'button',
-            'data-autoscroll': 'jump',
+            'data-autoscroll-jump': '',
             get hidden() {
                 return following.get()
             },

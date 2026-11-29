@@ -32,7 +32,7 @@ test('an option’s label marks where the typed text is, as the list is narrowed
         'İzmir [Co]',
     ])
     expect(box.runs('Hopper & Co')[1]?.match).toEqual({
-        'data-combobox': 'match',
+        'data-combobox-match': '',
     })
     type(box.input, '')
     expect(written(box.runs('Babbage Ltd'))).toBe('Babbage Ltd')

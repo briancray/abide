@@ -30,7 +30,7 @@ test('a key opens the palette, Enter runs a command, Escape shuts it, and focus 
     await expect(dialog.getByRole('combobox')).toBeFocused()
     await page.keyboard.type('new')
     await expect(
-        dialog.locator('[role=option] [data-command-palette=label]'),
+        dialog.locator('[role=option] [data-command-palette-label]'),
     ).toHaveText(['Add an item'])
     await page.keyboard.press('Enter')
     await expect(dialog).toBeHidden()

@@ -75,7 +75,7 @@ export function pagination(options: PaginationOptions): Pagination {
         return href === undefined
             ? {
                   type: 'button',
-                  'data-pagination': part,
+                  [`data-pagination-${part}`]: '',
                   get disabled() {
                       return part !== 'page' && disabled()
                   },
@@ -86,7 +86,7 @@ export function pagination(options: PaginationOptions): Pagination {
                   },
               }
             : {
-                  'data-pagination': part,
+                  [`data-pagination-${part}`]: '',
                   get href() {
                       return part !== 'page' && disabled()
                           ? undefined
@@ -111,7 +111,7 @@ export function pagination(options: PaginationOptions): Pagination {
         handFocus(pressed, atEnd, () =>
             nearest(
                 pressed,
-                `[data-pagination="${part === 'next' ? 'previous' : 'next'}"]`,
+                `[data-pagination-${part === 'next' ? 'previous' : 'next'}]`,
             ),
         )
     }
@@ -140,7 +140,7 @@ export function pagination(options: PaginationOptions): Pagination {
     return {
         // 51.129
         nav: {
-            'data-pagination': 'nav',
+            'data-pagination-nav': '',
             get 'aria-label'() {
                 return live(options.label) ?? 'Pages'
             },

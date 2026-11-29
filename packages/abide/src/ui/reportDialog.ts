@@ -15,7 +15,7 @@ import type { ReportDraft } from '#shared/report.ts'
 export function reportDialog(draft: ReportDraft): Promise<boolean> {
     const { promise, resolve } = Promise.withResolvers<boolean>()
     const dialog = document.createElement('dialog')
-    dialog.setAttribute('data-report', 'dialog')
+    dialog.setAttribute('data-report-dialog', '')
     const form = document.createElement('form')
     form.method = 'dialog'
     const summary = labelled(
@@ -38,12 +38,12 @@ export function reportDialog(draft: ReportDraft): Promise<boolean> {
     const heading = document.createElement('p')
     heading.textContent = 'This is everything that will be sent:'
     const preview = document.createElement('pre')
-    preview.setAttribute('data-report', 'preview')
+    preview.setAttribute('data-report-preview', '')
     const status = document.createElement('p')
-    status.setAttribute('data-report', 'status')
+    status.setAttribute('data-report-status', '')
     status.setAttribute('role', 'status')
     const actions = document.createElement('menu')
-    actions.setAttribute('data-report', 'actions')
+    actions.setAttribute('data-report-actions', '')
     const cancel = document.createElement('button')
     cancel.type = 'button'
     cancel.textContent = 'Cancel'

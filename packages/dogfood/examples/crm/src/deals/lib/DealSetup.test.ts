@@ -6,7 +6,7 @@ import { mount } from '@abide/harness/abide'
 import DealSetup from './DealSetup.abide'
 
 const next = () =>
-    document.querySelector('[data-wizard=next]') as HTMLButtonElement
+    document.querySelector('[data-wizard-next]') as HTMLButtonElement
 const current = () => document.querySelector('[aria-current=step]')?.textContent
 
 test('the setup goes on once a step is done, and back to any step done', async () => {

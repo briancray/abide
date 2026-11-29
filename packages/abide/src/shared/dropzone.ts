@@ -109,7 +109,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
             if (took(event.clipboardData, event).length > 0)
                 event.preventDefault()
         },
-        'data-dropzone': 'host',
+        'data-dropzone-host': '',
     }
 
     // 53.57 — a pick through the input is taken as a drop is, and the input emptied after, so the
@@ -130,7 +130,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
             took(transfer, event)
             picker.value = ''
         },
-        'data-dropzone': 'input',
+        'data-dropzone-input': '',
     }
 
     return {

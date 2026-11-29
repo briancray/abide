@@ -207,7 +207,7 @@ export function scrollSpy<Item>(
 
     return sections({
         name: 'scroll-spy',
-        host: { 'bind:element': bind, 'data-scroll-spy': 'host' },
+        host: { 'bind:element': bind, 'data-scroll-spy-host': '' },
         all: items,
         current: () => current.get(),
         keyOf,

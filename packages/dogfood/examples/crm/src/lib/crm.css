@@ -535,7 +535,7 @@
     }
 
     /* A drop target says what it takes before anything is dragged over it. */
-    [data-dropzone=host]:not(textarea) {
+    [data-dropzone-host]:not(textarea) {
         padding: 1.25rem;
         border: 1px dashed color-mix(in srgb, var(--color-ink) 24%, transparent);
         border-radius: 8px;
@@ -543,32 +543,32 @@
         background: var(--color-raised);
     }
 
-    [data-dropzone=host][data-dragging] {
+    [data-dropzone-host][data-dragging] {
         border-color: var(--color-signal);
         background-image: linear-gradient(var(--drag-tint), var(--drag-tint));
         --drag-tint: color-mix(in srgb, var(--color-signal) 8%, transparent);
     }
 
-    /* abide's own report dialog (48.9), which carries no style of its own: its pieces are `data-report`. */
-    [data-report=dialog] {
+    /* abide's own report dialog (48.9), which carries no style of its own: its pieces are `data-report-` attributes. */
+    [data-report-dialog] {
         max-width: 40rem;
         width: calc(100% - 2rem);
     }
 
-    [data-report=dialog] form,
-    [data-report=dialog] label {
+    [data-report-dialog] form,
+    [data-report-dialog] label {
         display: grid;
         gap: 0.5rem;
     }
 
-    [data-report=preview] {
+    [data-report-preview] {
         max-height: 16rem;
         overflow: auto;
         white-space: pre-wrap;
         font-size: 0.8em;
     }
 
-    [data-report=actions] {
+    [data-report-actions] {
         display: flex;
         justify-content: end;
         gap: 0.5rem;
@@ -722,22 +722,22 @@
 @utility picker {
     @apply flex flex-col gap-hair;
 
-    & [data-combobox=popup],
-    & [data-select=popup] {
+    & [data-combobox-popup],
+    & [data-select-popup] {
         @apply m-0 w-(--anchor-width) rounded-md border border-rule bg-raised p-0 text-ink shadow-sm;
     }
 
-    & [data-combobox=listbox],
-    & [data-select=listbox] {
+    & [data-combobox-listbox],
+    & [data-select-listbox] {
         @apply m-0 list-none p-0 min-w-0 rounded-none border-0 bg-transparent;
     }
 
-    & [data-combobox=option],
-    & [data-select=option] {
+    & [data-combobox-option],
+    & [data-select-option] {
         @apply px-3 py-1;
     }
 
-    & [data-select=trigger] {
+    & [data-select-trigger] {
         @apply flex cursor-default items-center justify-between gap-2 rounded-md border border-rule bg-raised px-3 py-1;
 
         &::after {
@@ -750,7 +750,7 @@
         @apply text-muted;
     }
 
-    & [data-combobox=empty] {
+    & [data-combobox-empty] {
         @apply px-3 py-1 text-muted;
     }
 
@@ -762,7 +762,7 @@
         @apply font-semibold;
     }
 
-    & [data-combobox=match] {
+    & [data-combobox-match] {
         @apply rounded-xs bg-signal/15 text-inherit;
     }
 }
@@ -821,24 +821,24 @@
         @apply bg-[#0B110F]/90 backdrop-blur-sm;
     }
 
-    & [data-carousel=host] {
+    & [data-carousel-host] {
         @apply m-0 flex gap-0 w-[min(40rem,calc(100vw-2rem))] snap-x snap-mandatory list-none overflow-x-auto rounded-lg p-0 [scrollbar-width:none];
     }
 
-    & [data-carousel=item] {
+    & [data-carousel-item] {
         @apply shrink-0 basis-full snap-center rounded-none border-0 p-5 text-title;
     }
 
-    & [data-carousel=previous],
-    & [data-carousel=next] {
+    & [data-carousel-previous],
+    & [data-carousel-next] {
         @apply absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full border-0 bg-[#0B110F]/55 p-0 text-title text-[#F3F5F4] backdrop-blur-sm;
     }
 
-    & [data-carousel=previous] {
+    & [data-carousel-previous] {
         @apply left-3;
     }
 
-    & [data-carousel=next] {
+    & [data-carousel-next] {
         @apply right-3;
     }
 }
@@ -849,17 +849,17 @@
     @apply m-0 flex min-w-0 list-none flex-col gap-hair rounded-none border-0 bg-transparent p-0 outline-none;
     counter-reset: place;
 
-    & [data-sortable-list=item] {
+    & [data-sortable-list-item] {
         @apply flex items-center gap-snug rounded-md border border-rule bg-raised px-3 py-2.5 font-normal shadow-xs;
         counter-increment: place;
     }
 
-    & [data-sortable-list=item]::after {
+    & [data-sortable-list-item]::after {
         @apply float-none ml-auto font-mono text-chrome text-muted;
         content: "#" counter(place);
     }
 
-    & [data-sortable-list=handle] {
+    & [data-sortable-list-handle] {
         @apply cursor-grab text-muted select-none;
     }
 
@@ -888,15 +888,15 @@
         @apply bg-ink/20;
     }
 
-    & [data-command-palette=input] {
+    & [data-command-palette-input] {
         @apply w-full rounded-none border-0 border-b border-rule p-3;
     }
 
-    & [data-command-palette=listbox] {
+    & [data-command-palette-listbox] {
         @apply m-0 list-none p-1 min-w-0 rounded-none border-0 bg-transparent;
     }
 
-    & [data-command-palette=option] {
+    & [data-command-palette-option] {
         @apply flex justify-between gap-4 rounded-md px-3 py-2;
     }
 
@@ -904,15 +904,15 @@
         @apply bg-signal/10;
     }
 
-    & [data-command-palette=key] {
+    & [data-command-palette-key] {
         @apply text-chrome text-muted;
     }
 
-    & [data-command-palette=match] {
+    & [data-command-palette-match] {
         @apply rounded-xs bg-signal/15 text-inherit;
     }
 
-    & [data-command-palette=empty] {
+    & [data-command-palette-empty] {
         @apply p-3 text-muted;
     }
 }
@@ -1061,23 +1061,23 @@
 @utility slider {
     @apply py-3;
 
-    & [data-slider=track] {
+    & [data-slider-track] {
         @apply relative h-1.5 touch-none rounded-full bg-rule;
     }
 
-    & [data-slider=fill] {
+    & [data-slider-fill] {
         @apply absolute inset-y-0 rounded-full bg-signal;
     }
 
-    & [data-slider=thumb] {
+    & [data-slider-thumb] {
         @apply absolute top-1/2 size-4 -translate-1/2 cursor-grab rounded-full border-2 border-signal bg-raised;
     }
 
-    & [data-slider=thumb]:focus-visible {
+    & [data-slider-thumb]:focus-visible {
         @apply outline-2 outline-offset-2 outline-signal outline-solid;
     }
 
-    &[data-dragging] [data-slider=thumb] {
+    &[data-dragging] [data-slider-thumb] {
         @apply cursor-grabbing;
     }
 }

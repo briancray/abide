@@ -64,12 +64,12 @@ function host(): AnnouncerHost {
         polite: {
             role: 'status',
             'aria-live': 'polite',
-            'data-announce': 'polite',
+            'data-announce-polite': '',
         },
         assertive: {
             role: 'alert',
             'aria-live': 'assertive',
-            'data-announce': 'assertive',
+            'data-announce-assertive': '',
         },
         said(politeness) {
             const message = said.get()

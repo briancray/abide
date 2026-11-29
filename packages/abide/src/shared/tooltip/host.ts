@@ -63,7 +63,7 @@ export function host(): TooltipHost {
         // before the page hydrates.
         hint: {
             role: 'tooltip',
-            'data-tooltip': 'hint',
+            'data-tooltip-hint': '',
             popover: 'manual',
             get 'data-open'() {
                 return open.get() === undefined ? undefined : ''

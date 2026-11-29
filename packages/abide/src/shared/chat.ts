@@ -124,7 +124,7 @@ export type ChatParts = {
     get stop_reason(): string | undefined
     /** 53.36, 53.47 — the message `messages` failed with, else the one the latest answer failed with, or `undefined`. */
     get failed(): string | undefined
-    /** The root's attributes: `data-chat="root"`, `data-streaming`, `data-stop` and `data-failed`. */
+    /** The root's attributes: `data-chat-root`, `data-streaming`, `data-stop` and `data-failed`. */
     readonly root: Record<string, unknown>
     /** 53.40 — the transcript: `role="log"`. */
     readonly transcript: Record<string, unknown>
@@ -136,7 +136,7 @@ export type ChatParts = {
     readonly text: Record<string, unknown>
     /** An image block's element: its `src`. */
     image(image: Image): Record<string, unknown>
-    /** A document block's element: `data-chat="document"`, its `title` the file's name. */
+    /** A document block's element: `data-chat-document`, its `title` the file's name. */
     document(document: Document): Record<string, unknown>
     /** 53.25 — a call's elements, with `data-status`, and the block its call was answered with: an app's tool's, a server tool's or an MCP server's. */
     tool(call: Call): {
@@ -522,7 +522,7 @@ export function chat(options: ChatOptions): ChatParts {
             return failed()
         },
         root: {
-            'data-chat': 'root',
+            'data-chat-root': '',
             get 'data-streaming'() {
                 return streaming.get() ? '' : undefined
             },
@@ -534,7 +534,7 @@ export function chat(options: ChatOptions): ChatParts {
             },
         },
         transcript: {
-            'data-chat': 'transcript',
+            'data-chat-transcript': '',
             role: 'log',
             'aria-live': 'polite',
         },
@@ -543,7 +543,7 @@ export function chat(options: ChatOptions): ChatParts {
             const role = message.role === 'user' ? 'you' : 'assistant'
             return {
                 message: {
-                    'data-chat': 'message',
+                    'data-chat-message': '',
                     'data-speaker': role,
                     get 'data-streaming'() {
                         return answering(index) ? '' : undefined
@@ -553,7 +553,7 @@ export function chat(options: ChatOptions): ChatParts {
                         return endsAnswer(message, index) ? '' : undefined
                     },
                 },
-                speaker: { 'data-chat': 'speaker' },
+                speaker: { 'data-chat-speaker': '' },
                 role,
                 shown: message.role === 'assistant' || written(message),
                 // Read as the answer grows: a block streaming in is shown the moment it starts.
@@ -569,14 +569,14 @@ export function chat(options: ChatOptions): ChatParts {
                 get ends() {
                     return endsAnswer(message, index)
                 },
-                actions: { 'data-chat': 'actions' },
+                actions: { 'data-chat-actions': '' },
                 retry: () => retry(index),
             }
         },
-        text: { 'data-chat': 'text' },
-        image: (image) => ({ 'data-chat': 'image', src: sourceOf(image) }),
+        text: { 'data-chat-text': '' },
+        image: (image) => ({ 'data-chat-image': '', src: sourceOf(image) }),
         document: (document) => ({
-            'data-chat': 'document',
+            'data-chat-document': '',
             title: document.title,
         }),
         tool(call) {
@@ -588,10 +588,10 @@ export function chat(options: ChatOptions): ChatParts {
                       ? 'failed'
                       : 'done'
             return {
-                tool: { 'data-chat': 'tool', 'data-status': status },
-                name: { 'data-chat': 'tool-name' },
-                input: { 'data-chat': 'tool-input' },
-                result: { 'data-chat': 'tool-result' },
+                tool: { 'data-chat-tool': '', 'data-status': status },
+                name: { 'data-chat-tool-name': '' },
+                input: { 'data-chat-tool-input': '' },
+                result: { 'data-chat-tool-result': '' },
                 status,
                 toolResult,
                 answer:
@@ -608,7 +608,7 @@ export function chat(options: ChatOptions): ChatParts {
                     : ('done' as const)
             return {
                 thinking: {
-                    'data-chat': 'thinking',
+                    'data-chat-thinking': '',
                     get 'data-status'() {
                         return status()
                     },
@@ -633,26 +633,26 @@ export function chat(options: ChatOptions): ChatParts {
                       : 'denied'
             const button = (allow: boolean) => ({
                 type: 'button',
-                'data-chat': allow ? 'allow' : 'deny',
+                [allow ? 'data-chat-allow' : 'data-chat-deny']: '',
                 disabled:
                     options.permit === undefined || answered !== 'waiting',
                 onclick: () => answer(prompt.id, allow),
             })
             return {
                 permission: {
-                    'data-chat': 'permission',
+                    'data-chat-permission': '',
                     'data-answer': answered,
                 },
-                name: { 'data-chat': 'permission-name' },
-                input: { 'data-chat': 'permission-input' },
+                name: { 'data-chat-permission-name': '' },
+                input: { 'data-chat-permission-input': '' },
                 allow: button(true),
                 deny: button(false),
                 answer: answered,
             }
         },
-        failure: { 'data-chat': 'failure', role: 'alert' },
+        failure: { 'data-chat-failure': '', role: 'alert' },
         composer: {
-            'data-chat': 'composer',
+            'data-chat-composer': '',
             get 'data-attaching'() {
                 return converting.get() > 0 ? '' : undefined
             },
@@ -663,7 +663,7 @@ export function chat(options: ChatOptions): ChatParts {
         },
         dropzone: drop,
         input: {
-            'data-chat': 'input',
+            'data-chat-input': '',
             get 'aria-label'() {
                 return live(options.label) ?? 'Message'
             },
@@ -703,11 +703,11 @@ export function chat(options: ChatOptions): ChatParts {
                 : [...drop.rejected, ...thrown]
         },
         submit,
-        attachments: { 'data-chat': 'attachments' },
+        attachments: { 'data-chat-attachments': '' },
         attachment(piece) {
             return {
                 attachment: {
-                    'data-chat': 'attachment',
+                    'data-chat-attachment': '',
                     'data-type': piece.type,
                 },
                 image: {
@@ -715,7 +715,7 @@ export function chat(options: ChatOptions): ChatParts {
                 },
                 remove: {
                     type: 'button',
-                    'data-chat': 'remove',
+                    'data-chat-remove': '',
                     'aria-label':
                         piece.type === 'image'
                             ? 'Remove this image'
@@ -734,20 +734,20 @@ export function chat(options: ChatOptions): ChatParts {
         get pending() {
             return queued.get()
         },
-        queued: { 'data-chat': 'queued' },
+        queued: { 'data-chat-queued': '' },
         cancel: {
             type: 'button',
-            'data-chat': 'cancel',
+            'data-chat-cancel': '',
             onclick: () => queued.set(undefined),
         },
         stop: {
             type: 'button',
-            'data-chat': 'stop',
+            'data-chat-stop': '',
             onclick: () => asking?.abort(),
         },
         send: {
             type: 'submit',
-            'data-chat': 'send',
+            'data-chat-send': '',
             get disabled() {
                 return disabled() || empty()
             },

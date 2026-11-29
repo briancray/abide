@@ -27,7 +27,7 @@ test('typing narrows the contacts, ignoring case', async () => {
     expect(names()).toHaveLength(3)
     type('zz')
     expect(
-        document.querySelector('[data-combobox=empty]')?.textContent?.trim(),
+        document.querySelector('[data-combobox-empty]')?.textContent?.trim(),
     ).toBe('No contact matches')
 })
 
@@ -41,7 +41,7 @@ test('what was typed is marked in each contact it lists', async () => {
     expect(
         [
             ...document.querySelectorAll(
-                '[role=option] mark[data-combobox=match]',
+                '[role=option] mark[data-combobox-match]',
             ),
         ].map((mark) => mark.textContent),
     ).toEqual(['er', 'er'])

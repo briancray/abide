@@ -6,8 +6,8 @@ const second = tooltip.tip('The second hint.')
 </script>
 
 <p
-    class="[&_[data-tooltip=anchor]]:underline
-    [&_[data-tooltip=anchor]]:decoration-dotted"
+    class="[&_[data-tooltip-anchor]]:underline
+    [&_[data-tooltip-anchor]]:decoration-dotted"
 >
     One rule underlines the <span tabindex="0" {...first}>first</span> and
     the <span tabindex="0" {...second}>second</span> term with a hint.

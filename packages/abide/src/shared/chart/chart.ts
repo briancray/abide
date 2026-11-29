@@ -414,7 +414,7 @@ export function chart(options: ChartOptions): ChartParts {
                 path:
                     kind === 'line'
                         ? {
-                              'data-chart': 'line',
+                              'data-chart-line': '',
                               'data-series': at,
                               d: drawn,
                               fill: 'none',
@@ -423,13 +423,13 @@ export function chart(options: ChartOptions): ChartParts {
                               'stroke-linecap': 'round',
                           }
                         : {
-                              'data-chart': 'area',
+                              'data-chart-area': '',
                               'data-series': at,
                               d: drawn,
                               fill: 'currentColor',
                               stroke: 'none',
                           },
-                columns: { 'data-chart': 'columns', 'data-series': at },
+                columns: { 'data-chart-columns': '', 'data-series': at },
                 bars,
             })
         }
@@ -443,7 +443,7 @@ export function chart(options: ChartOptions): ChartParts {
                 // 52.59 — under `normalize` the axis is shares, whatever the values are written as.
                 label: normalize ? percent(value) : yFormat(value),
                 grid: {
-                    'data-chart': 'grid',
+                    'data-chart-grid': '',
                     'data-axis': 'y',
                     x1: 0,
                     x2: width,
@@ -454,7 +454,7 @@ export function chart(options: ChartOptions): ChartParts {
                     style: vars ? `--y: ${percentOf(y, height)}%` : undefined,
                 },
                 text: {
-                    'data-chart': 'tick',
+                    'data-chart-tick': '',
                     'data-axis': 'y',
                     x: 0,
                     y,
@@ -531,7 +531,7 @@ export function chart(options: ChartOptions): ChartParts {
                 ? {
                       y: zeroY,
                       line: {
-                          'data-chart': 'zero',
+                          'data-chart-zero': '',
                           'data-axis': 'y',
                           x1: 0,
                           x2: width,
@@ -561,7 +561,7 @@ export function chart(options: ChartOptions): ChartParts {
         return {
             x,
             line: {
-                'data-chart': kind,
+                [`data-chart-${kind}`]: '',
                 'data-axis': 'x',
                 x1: x,
                 x2: x,
@@ -590,7 +590,7 @@ export function chart(options: ChartOptions): ChartParts {
             label: xFormat(value),
             grid: lineDown(x, 'grid', boxWidth, boxHeight, vars).line,
             text: {
-                'data-chart': 'tick',
+                'data-chart-tick': '',
                 'data-axis': 'x',
                 x,
                 y: boxHeight,
@@ -622,7 +622,7 @@ export function chart(options: ChartOptions): ChartParts {
             x,
             y,
             circle: {
-                'data-chart': 'point',
+                'data-chart-point': '',
                 'data-series': series,
                 cx: x,
                 cy: y,
@@ -657,7 +657,7 @@ export function chart(options: ChartOptions): ChartParts {
             width,
             height,
             rect: {
-                'data-chart': 'bar',
+                'data-chart-bar': '',
                 'data-series': series,
                 'data-disabled':
                     options.disabled?.(index) === true ? '' : undefined,
@@ -707,7 +707,7 @@ export function chart(options: ChartOptions): ChartParts {
                     y === undefined
                         ? undefined
                         : {
-                              'data-chart': 'point',
+                              'data-chart-point': '',
                               'data-series': line,
                               cx: at,
                               cy: y,
@@ -717,7 +717,7 @@ export function chart(options: ChartOptions): ChartParts {
                                   ? `--x: ${percentOf(at, drawn.width)}%; --y: ${percentOf(y, drawn.height)}%`
                                   : undefined,
                           },
-                text: { 'data-chart': 'readout-value', 'data-series': line },
+                text: { 'data-chart-readout-value': '', 'data-series': line },
             })
         }
         return {
@@ -725,7 +725,7 @@ export function chart(options: ChartOptions): ChartParts {
             x: at,
             label: xFormat(drawn.positions[index] ?? index),
             disabled: options.disabled?.(index) === true,
-            heading: { 'data-chart': 'readout-x' },
+            heading: { 'data-chart-readout-x': '' },
             values,
         }
     })
@@ -821,7 +821,7 @@ export function chart(options: ChartOptions): ChartParts {
     return {
         id: base,
         root: {
-            'data-chart': 'root',
+            'data-chart-root': '',
             // 52.122 — the root fills its container's width and stands `height` tall, where the app's
             // CSS sizes it no other way; the measurement is never written back onto the box it measured.
             width: '100%',
@@ -886,7 +886,7 @@ export function chart(options: ChartOptions): ChartParts {
             id: tipId,
             role: 'tooltip',
             popover: 'manual',
-            'data-chart': 'readout',
+            'data-chart-readout': '',
             get 'data-disabled'() {
                 return readout.get()?.disabled === true ? '' : undefined
             },
@@ -900,7 +900,7 @@ export function chart(options: ChartOptions): ChartParts {
                 index: read.index,
                 x: read.x,
                 line: {
-                    'data-chart': 'crosshair',
+                    'data-chart-crosshair': '',
                     x1: read.x,
                     x2: read.x,
                     y1: 0,

@@ -52,13 +52,13 @@ const settled = async () => {
 /** Writes `question` in the composer and sends it. */
 function send(question: string) {
     const input = document.querySelector(
-        '[data-chat=input]',
+        '[data-chat-input]',
     ) as HTMLTextAreaElement
     input.value = question
     input.dispatchEvent(new Event('input'))
     flushSync()
     document
-        .querySelector('[data-chat=composer]')
+        .querySelector('[data-chat-composer]')
         ?.dispatchEvent(new Event('submit', { cancelable: true }))
 }
 
@@ -100,7 +100,7 @@ test('a docs tool reads as being read, then as read, and the words after it rend
     send('How do I watch a value?')
     await settled()
     const line = () =>
-        document.querySelector('[data-chat=tool] .status')?.textContent
+        document.querySelector('[data-chat-tool] .status')?.textContent
     expect(line()).toBe('Reading the docs: page…')
     steps.shift()?.()
     await settled()

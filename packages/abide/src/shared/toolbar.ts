@@ -74,7 +74,7 @@ export function toolbar(options: ToolbarOptions = {}): Toolbar {
     // 51.189 — a toolbar's item writes no role, so it leaves the one a control spread beside it writes.
     const item: Record<string, unknown> = {
         ...(role === 'menubar' ? { role: 'menuitem' } : {}),
-        'data-toolbar': 'item',
+        'data-toolbar-item': '',
         [BIND_ELEMENT]: (element: HTMLElement): Disposer => {
             items.add(element)
             settleSoon()
@@ -89,7 +89,7 @@ export function toolbar(options: ToolbarOptions = {}): Toolbar {
     const bar = {
         id,
         role,
-        'data-toolbar': role === 'menubar' ? 'menubar' : 'toolbar',
+        'data-toolbar': '',
         get 'aria-label'() {
             return live(options.label)
         },

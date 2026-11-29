@@ -102,7 +102,7 @@ export function pie(options: PieOptions): PieParts {
                 share,
                 hint,
                 circle: {
-                    'data-pie': 'slice',
+                    'data-pie-slice': '',
                     'data-series': index,
                     'data-disabled':
                         options.disabled?.(index) === true ? '' : undefined,
@@ -136,7 +136,7 @@ export function pie(options: PieOptions): PieParts {
 
     return {
         svg: {
-            'data-pie': 'svg',
+            'data-pie-svg': '',
             viewBox: `0 0 ${SIZE} ${SIZE}`,
             role: 'img',
             get 'aria-label'() {
