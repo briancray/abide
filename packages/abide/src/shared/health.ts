@@ -2,9 +2,9 @@
 // it (`#server/reportHealth.ts`, which `installServer` fills `HEALTH` with), and a browser loads it from `/__abide/health` —
 // the handler abide mounts there, seeded as any handler is (25.3).
 //
-// A PARAMETER NOTHING PASSES, so the value is keyed and the call is what runs it (16.4): a body
-// declaring none would run where it is built (1.7), and every page would load an account it never
-// asked for. The same one key `wire` reaches an unkeyed handler by.
+// KEYED ON `undefined`, as a body declaring no parameter is (11.2), so the call is what runs it
+// (16.4) and no page loads an account it never asked for. The same one key `wire` reaches an
+// unkeyed handler by.
 //
 // PURE, for `online`'s reason: an app that never names `health` does not ship it.
 

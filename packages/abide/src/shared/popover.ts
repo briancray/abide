@@ -187,8 +187,8 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
                     const unstack = dismissing(
                         (event) => dismissed(floating, event),
                         {
-                            escape: options.escape ?? true,
-                            outside: options.outside ?? true,
+                            escape: options.escape,
+                            outside: options.outside,
                             inside: [at],
                         },
                     )(floating)

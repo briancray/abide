@@ -12,9 +12,8 @@ import type { Schema } from '../Schema.ts'
 import { answerOfCall } from './answerOfCall.ts'
 import {
     ARGS_GATE,
-    canonicalKey,
     type Gated,
-    normalized,
+    keyOf,
     PARAMETER_DEFAULTS,
 } from './argsContract.ts'
 import type { CALL_ENTRY } from './callAnswer.ts'
@@ -156,7 +155,7 @@ export function memoOver<Args, Value>(
         let before: number | undefined
         let standing: unknown
         if (signal !== undefined) {
-            standing = face.entries.get(canonicalKey(normalized(face, args)))
+            standing = face.entries.get(keyOf(face, args))
             before = standing === undefined ? undefined : loadOf(standing)
         }
         const entry = entryOf(args)

@@ -166,12 +166,8 @@ export function listbox<
             event.key,
             'vertical',
             () => {
-                const list = options()
-                const current = active.peek()
-                let at = -1
-                for (let index = 0; index < list.length; index += 1)
-                    if (key(list[index] as Option) === current) at = index
-                return [at, list.length]
+                const listed = order.peek() ?? []
+                return [listed.indexOf(active.peek() as ItemKey), listed.length]
             },
             live(given.wrap) ?? true,
         )

@@ -1,4 +1,5 @@
 import { LOCALE } from './LOCALE.ts'
+import type { Sort } from './Sort.ts'
 
 // `numeric` orders "deal 9" before "deal 10"; one collator, built once, compares every string — in
 // abide's locale rather than the runtime's, so rows a server sorted are in the order hydration sorts.
@@ -45,7 +46,7 @@ function compare(left: unknown, right: unknown): number {
 export function sortBy<Item>(
     items: readonly Item[],
     value: (item: Item) => unknown,
-    direction: 'ascending' | 'descending' = 'ascending',
+    direction: Sort['direction'] = 'ascending',
 ): Item[] {
     // Each item's value read once, rather than twice per comparison.
     const values: unknown[] = new Array(items.length)

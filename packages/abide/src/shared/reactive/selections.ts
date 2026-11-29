@@ -178,12 +178,14 @@ export function trackSignal(tags: string[] | null): void {
         trackProbe(EVERY_PRODUCER, reader)
         return
     }
-    const key = JSON.stringify([...new Set(tags)].sort())
+    const named = [...new Set(tags)].sort()
+    const key = JSON.stringify(named)
     let signal = SIGNALS.get(key)
     if (signal === undefined) {
         signal = newTracked()
         SIGNALS.set(key, signal)
-        for (const tag of tags) {
+        // Each tag once, so a tag named twice does not file the signal under it twice.
+        for (const tag of named) {
             const signals = SIGNALS_BY_TAG.get(tag)
             if (signals === undefined) SIGNALS_BY_TAG.set(tag, [signal])
             else signals.push(signal)

@@ -242,8 +242,8 @@ class Runner {
             failed: 0,
             paused: this.pausedBy?.() ?? false,
         }
-        // 57.21 — ONE VALUE for every caller in the process, written from whichever turn moves it.
-        // 57.21 — A MEMO THE PIPE WRITES, one value for every caller: no `Reactive` is the pipe's own (1.1).
+        // 57.21 — ONE VALUE for every caller in the process, a memo the pipe writes from whichever
+        // turn moves it: no `Reactive` is the pipe's own (1.1).
         const counts = this.counts
         this.status = memo((): PipeStatus => ({ ...counts }), { global: true })
         this.pair = undefined

@@ -641,7 +641,6 @@ type Answering<
     Member,
 > = Verb extends Methods[number] ? Member : unknown
 
-/** 16.115-16.117 — a memo's or a value's `set` by `PUT` and `patch` by `PATCH`, its owner's writes (11.76). */
 /** Any memo: one answering a promise, or one streaming its chunks (`CallAnswer`). */
 // biome-ignore lint/suspicious/noExplicitAny: any memo at all, whatever it keeps, takes and refuses.
 type AnyMemo = Memo<any, any, any, any> | Memo<unknown[], any, any, unknown>
@@ -652,6 +651,7 @@ type MemoOf<Over> =
         ? { value: Value; args: Args; failures: Failures; produced: Produced }
         : never
 
+/** 16.115-16.117 — a memo's or a value's `set` by `PUT` and `patch` by `PATCH`, its owner's writes (11.76). */
 type HeldWrites<Methods extends readonly Method[], Args, Value> = Answering<
     Methods,
     'PUT',

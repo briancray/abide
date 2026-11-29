@@ -718,8 +718,6 @@ export function simpleShape(cell: Cell): void {
         streamless && cell.schema === null && cell.transform === null
     cell.simple =
         cell.bareWrite &&
-        // `plain` carries `stream === null` already.
-        cell.plain &&
         cell.cap === null &&
         cell.store === null &&
         cell.identityFn === null
