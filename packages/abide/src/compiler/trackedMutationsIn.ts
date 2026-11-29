@@ -59,10 +59,7 @@ export async function trackedMutationsIn(
             const tracker = trackerOf(node, positions)
             if (tracker !== undefined) tracked.push({ call: node, tracker })
         }
-        node.forEachChild((child) => {
-            visit(child)
-            return undefined
-        })
+        node.forEachChild(visit)
     }
     visit(sourceFile)
     const found: Finding[] = []

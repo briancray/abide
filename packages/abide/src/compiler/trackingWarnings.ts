@@ -169,10 +169,7 @@ export function awaitsIn(body: Node): number[] {
         if (isAwaitExpression(node)) list.push(node.expression.end)
         if (isForOfStatement(node) && node.awaitModifier !== undefined)
             list.push(node.expression.end)
-        node.forEachChild((child) => {
-            visit(child)
-            return undefined
-        })
+        node.forEachChild(visit)
     }
     visit(body)
     AWAITS.set(body, found)

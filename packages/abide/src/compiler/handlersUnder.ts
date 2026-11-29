@@ -121,24 +121,7 @@ export async function handlersUnder(
                             {
                                 ...each,
                                 method,
-                                copy:
-                                    method === each.method
-                                        ? each.copy
-                                        : undefined,
-                                result:
-                                    method === each.method
-                                        ? each.result
-                                        : undefined,
-                                // 16.117 — a write's face takes what its member is given, which
-                                // the read's args say nothing of.
-                                args:
-                                    method === each.method
-                                        ? each.args
-                                        : undefined,
-                                defaults:
-                                    method === each.method
-                                        ? each.defaults
-                                        : undefined,
+                                ...ownVerb(each, method),
                             },
                             each.name,
                         ),
@@ -176,16 +159,39 @@ export async function handlersUnder(
                     mcp: false,
                     description: each.description,
                     middleware: each.middleware,
-                    copy: method === each.method ? each.copy : undefined,
-                    defaults:
-                        method === each.method ? each.defaults : undefined,
-                    args: method === each.method ? each.args : undefined,
-                    result: method === each.method ? each.result : undefined,
+                    ...ownVerb(each, method),
                 })
             diagnostics.warn(each.unread)
         }
     }
     return mounts
+}
+
+/**
+ * What only the verb `each` declares carries, `undefined` on every other verb it mounts: 16.117 — a
+ * write's face takes what its member is given, which the read's args say nothing of.
+ */
+function ownVerb<
+    Declared extends {
+        method: unknown
+        copy: unknown
+        result: unknown
+        args: unknown
+        defaults: unknown
+    },
+>(
+    each: Declared,
+    method: unknown,
+): {
+    [Key in 'copy' | 'result' | 'args' | 'defaults']: Declared[Key] | undefined
+} {
+    const own = method === each.method
+    return {
+        copy: own ? each.copy : undefined,
+        result: own ? each.result : undefined,
+        args: own ? each.args : undefined,
+        defaults: own ? each.defaults : undefined,
+    }
 }
 
 /**

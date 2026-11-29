@@ -58,10 +58,7 @@ export async function discardedFailuresIn(
                 called = called.expression
             if (isCallExpression(called)) calls.push(asked)
         }
-        node.forEachChild((child) => {
-            visit(child)
-            return undefined
-        })
+        node.forEachChild(visit)
     }
     visit(sourceFile)
     const found: Finding[] = []

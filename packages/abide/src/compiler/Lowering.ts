@@ -889,13 +889,7 @@ export class Lowering {
                 const call = this.lower(read.value as Span).trim()
                 if (this.checking)
                     return `${this.valueOf(spelled, read, name)}${this.lower({ start: read.end, end: (read.value as Span).start })}${call}`
-                const segments: string[] = []
-                for (const segment of read.path)
-                    segments.push(
-                        segment.name === undefined
-                            ? this.lower(segment)
-                            : JSON.stringify(segment.name),
-                    )
+                const segments = this.pathSegments(read)
                 const write = `${this.use('mutatePath')}(${name}, [${segments.join(', ')}], (${MUTATED}) => ${MUTATED}`
                 // Arguments that suspend cannot run inside the mutator's own function: they are
                 // evaluated first, in order, and the write follows what they settled to.
@@ -1009,6 +1003,18 @@ export class Lowering {
             : undefined
     }
 
+    /** Each segment of `read`'s member path as emitted source: a name quoted, a computed one lowered. */
+    private pathSegments(read: Read): string[] {
+        const segments: string[] = []
+        for (const segment of read.path)
+            segments.push(
+                segment.name === undefined
+                    ? this.lower(segment)
+                    : JSON.stringify(segment.name),
+            )
+        return segments
+    }
+
     /**
      * A write or update through a member path, lowered to a copy down the path and a `set`.
      *
@@ -1019,13 +1025,7 @@ export class Lowering {
      * expression and may itself be a read: `rows[i] = v` carries `i()`.
      */
     private pathWrite(read: Read, name: string, value: string): string {
-        const segments: string[] = []
-        for (const segment of read.path)
-            segments.push(
-                segment.name === undefined
-                    ? this.lower(segment)
-                    : JSON.stringify(segment.name),
-            )
+        const segments = this.pathSegments(read)
         // An op-assign or an update through a path READS the path first, the same way `n += 1`
         // reads `n`, and a SHORT-CIRCUITING one reads it to decide whether to write at all.
         const op = read.operator

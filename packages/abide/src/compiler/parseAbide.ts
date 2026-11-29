@@ -96,8 +96,6 @@ export type AbideFile = {
      */
     generics: string | undefined
     /**
-     * Where each piece the projection copies starts in the source.
-     *
      * WHERE EACH PIECE THE PROJECTION COPIES STARTS IN THE SOURCE, so a checker's position in the
      * projection is a line of the `.abide` (38.3). A script block by index; a template expression
      * by the holder the projection keys its span by, a `{#for}` key by its block, an element's tag
@@ -1612,7 +1610,7 @@ function pushQuoted(
     }
     for (const declaration of splitTopLevel(raw, ';')) {
         if (declaration.trim() === '') continue
-        const colon = colonAt(declaration)
+        const colon = topLevelAt(declaration, ':', 0)
         // A PROPERTY NAME IS STATIC. `style="{name}: red"` has no property to bind, and built as a
         // string it would let a value decide which property it sets.
         if (colon === -1 || declaration.slice(0, colon).includes('{'))
@@ -1692,11 +1690,6 @@ function splitTopLevel(source: string, separator: string): string[] {
     }
     pieces.push(source.slice(from))
     return pieces
-}
-
-/** The `:` that separates a declaration's property from its value, outside any slot. */
-function colonAt(declaration: string): number {
-    return topLevelAt(declaration, ':', 0)
 }
 
 /**

@@ -102,11 +102,6 @@ ${serverSetup.body}
 ${lowering.use('fileRoute')}(undefined)
 ${privateExports(file.servers.join('\n'), SERVER_SPECIFIER)}${heldToAnnotations(lowering, derived)}`
     const setup = splitImports(lowering.scripts())
-    // 16.70 — WHAT THE FILE'S OWN COMPONENT CALLS IS THE VALUE ANSWERED, rendering here as in the
-    // browser: each name the server block exports holds the `rpc` over its value (`servedExports`),
-    // so a call made in the render is the one the browser's call takes its answer from (41.13)
-    // rather than a second run of the function.
-    const componentBody = setup.body
 
     // A child invoked inside `<head>` pushes to the same array from the head expression — and a
     // child invoked anywhere is a `renderComponent` call, the one writer of `HEADS`.
@@ -172,7 +167,7 @@ ${deferred()}
 ${build}`
               : build
     // Before the imports are read off what the lowering was asked for (`setupThrown`).
-    const guarded = guardedSetup(lowering, componentBody, level)
+    const guarded = guardedSetup(lowering, setup.body, level)
     return `${moduleImports(lowering, SERVER_RUNTIME_SPECIFIER, [moduleSetup, serverSetup, setup])}
 ${holdsStatement(moduleSetup.body) ? `${moduleSetup.body}\n` : ''}${serverBody}export default function Component(${lowering.takesProps() ? `${PROPS} = {}` : ''}) {
 ${waits ? `    const ${CALLS_BEFORE} = ${lowering.use('callsInRender')}()\n` : ''}${opened}${guarded}${closed}

@@ -1168,22 +1168,6 @@ async function optionalReads(
 const ABSENT = TypeFlags.Undefined | TypeFlags.Null | TypeFlags.Void
 
 /**
- * 31.15 — every property or element access whose declared type is a `Reactive`, read and written
- * as a name bound to one is: `ask.open`, `rows[at]`, `route.url`.
- *
- * TOLD BY THE MEMBER'S TYPE, NOT BY ITS OWNER: what a headless component hands back, a record of
- * `Reactive`s and `route`'s five values are one case. An access on a `Reactive` is none of these —
- * `n.ready` is the `Reactive`'s own member (31.5).
- *
- * AN ACCESS THE PROJECTION CANNOT TYPE is stepped down from its receiver's type instead, as
- * `liftedMutators` steps: in the shadow a read is still its `Reactive`, so `deal.owner` asks a
- * `Reactive` for a member only its value declares, and `rows[at]` indexes by one. Innermost first,
- * so `deal.owner.open` steps from what `deal.owner` stepped to.
- *
- * ONE ROUND TRIP FOR THE TYPES, and the `Reactive` question asked only of an object's: a string
- * or a number is answered by its flags.
- */
-/**
  * 10.3 — whether the file calls a `reactive.shared` handle anywhere, read off the callee's type: the
  * one thing the emitters need from 10, since only an instance that calls one opens a scope of its
  * own, and a descendant's walk passes straight through every other.
@@ -1207,6 +1191,22 @@ async function sharesIn(
     return false
 }
 
+/**
+ * 31.15 — every property or element access whose declared type is a `Reactive`, read and written
+ * as a name bound to one is: `ask.open`, `rows[at]`, `route.url`.
+ *
+ * TOLD BY THE MEMBER'S TYPE, NOT BY ITS OWNER: what a headless component hands back, a record of
+ * `Reactive`s and `route`'s five values are one case. An access on a `Reactive` is none of these —
+ * `n.ready` is the `Reactive`'s own member (31.5).
+ *
+ * AN ACCESS THE PROJECTION CANNOT TYPE is stepped down from its receiver's type instead, as
+ * `liftedMutators` steps: in the shadow a read is still its `Reactive`, so `deal.owner` asks a
+ * `Reactive` for a member only its value declares, and `rows[at]` indexes by one. Innermost first,
+ * so `deal.owner.open` steps from what `deal.owner` stepped to.
+ *
+ * ONE ROUND TRIP FOR THE TYPES, and the `Reactive` question asked only of an object's: a string
+ * or a number is answered by its flags.
+ */
 async function memberAccesses(
     checker: Checker,
     abide: Abide,

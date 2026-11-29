@@ -6,7 +6,8 @@
 // scripts or a handler file — its own or a mounted package's — at the route 37.1 files it at, off the
 // same layout the build compiled (`hookCalls`).
 
-import { compileApp, openChecker } from './compileApp.ts'
+import type { AppLayout } from './appLayout.ts'
+import { compileApp, type CompiledApp, openChecker } from './compileApp.ts'
 
 /** One address the app answers, and the file answering it. */
 type MappedRoute = {
@@ -28,8 +29,8 @@ export async function appMap(
     root: string,
 ): Promise<{ routes: MappedRoute[]; hooks: MappedHook[] }> {
     const checker = await openChecker(root)
-    let app: Awaited<ReturnType<typeof compileApp>>
-    let layout: Awaited<ReturnType<typeof checker.layout>>
+    let app: CompiledApp
+    let layout: AppLayout
     try {
         app = await compileApp(root, checker)
         layout = await checker.layout()

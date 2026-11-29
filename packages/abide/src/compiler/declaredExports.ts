@@ -336,7 +336,7 @@ async function declaredBy(
     const pinned = await rpcVerbOf(checker, call, abide)
     if (pinned === null) return undefined
     const ui = declaredFor(call, 'ui') ?? true
-    const description = describedAs(call)
+    const description = literalOption(call, 'description')
     // 16.111, 16.112, 16.117, 16.122 — the verbs it answers: the one its member names, the ones
     // `methods` names, or the ones its value does, and the members a source's copy writes by.
     const { methods, faces, held, stream } = await declaredMethods(
@@ -372,7 +372,7 @@ async function declaredBy(
     return {
         method,
         methods,
-        address: declaredAddress(call),
+        address: literalOption(call, 'address'),
         ui,
         cli: declaredFor(call, 'cli') ?? !answersResponse,
         mcp: declaredFor(call, 'mcp') ?? !answersResponse,
@@ -835,36 +835,23 @@ async function declaresGlobal(
     return global?.kind === SyntaxKind.TrueKeyword
 }
 
-/** 16.113 — the `address` an `rpc`'s options write as a literal, or `undefined`. */
-function declaredAddress(
-    call: Node & { arguments?: readonly Node[] | undefined },
-): string | undefined {
-    const options = inlineOptions(call)
-    if (options === undefined) return undefined
-    const address = optionNamed(options, 'address')
-    return address !== undefined &&
-        (isStringLiteral(address) || isNoSubstitutionTemplateLiteral(address))
-        ? address.text
-        : undefined
-}
-
 /**
- * The `description` a handler call declares inline, where it is written as a literal.
+ * The option `name` a handler call's inline options write as a string literal, or `undefined`.
  *
- * What the build can read without running the handler, as `declaredFor` reads `clients` — for
- * the shell, which lists the table the build wrote. A description built at run time still reaches
- * OpenAPI and MCP off the handler itself, and is not in the table.
+ * What the build can read without running the handler, as `declaredFor` reads `clients`: 16.113's
+ * `address`, and the `description` the shell lists from the table the build wrote. One built at
+ * run time still reaches OpenAPI and MCP off the handler itself, and is not in the table.
  */
-function describedAs(
+function literalOption(
     call: Node & { arguments?: readonly Node[] | undefined },
+    name: string,
 ): string | undefined {
     const options = inlineOptions(call)
     if (options === undefined) return undefined
-    const description = optionNamed(options, 'description')
-    return description !== undefined &&
-        (isStringLiteral(description) ||
-            isNoSubstitutionTemplateLiteral(description))
-        ? description.text
+    const option = optionNamed(options, name)
+    return option !== undefined &&
+        (isStringLiteral(option) || isNoSubstitutionTemplateLiteral(option))
+        ? option.text
         : undefined
 }
 

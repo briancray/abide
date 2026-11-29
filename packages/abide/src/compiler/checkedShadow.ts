@@ -176,9 +176,7 @@ export function checkedShadow(
     text += `declare const ${CHECKED_VALUES}: {\n${values}}\n`
     text += `declare function ${CHECKED_WRITE}<Cell extends { get(): unknown; set(value: never): unknown }, Value>(cell: Cell, value: Value): Value extends ReturnType<Cell['get']> ? Value : ReturnType<Cell['get']>\n`
     text += configDeclarations(lowering)
-    return {
-        ...pointAtCheckedModules(text, origins, scriptsEnd),
-    }
+    return pointAtCheckedModules(text, origins, scriptsEnd)
 }
 
 /**
@@ -294,7 +292,7 @@ function pointAtCheckedModules(
     text: string,
     origins: Origin[],
     scriptsEnd: number,
-): { text: string; origins: Origin[] } {
+): CheckedShadow {
     const insertions: number[] = []
     for (const found of abideImports(text.slice(0, scriptsEnd)))
         // 34.25 — A PACKAGE'S `.abide` IS LEFT TO ITS `exports`: the checker follows the map to the
