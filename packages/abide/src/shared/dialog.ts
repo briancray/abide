@@ -6,6 +6,7 @@
 // `backdrop` part names an element of the app's own that stands for it. `modal: false` is `show`, which does none of the browser's part: the page stays
 // usable around the dialog.
 
+import { dismissing } from './dismissible.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
@@ -66,16 +67,25 @@ export function dialog(options: DialogOptions = {}): DialogParts {
             'bind:element': (element: HTMLDialogElement) =>
                 watch(() => {
                     const showing = open.get()
-                    if (element.open === showing) return
-                    if (!showing) return element.close()
-                    element.returnValue = ''
-                    show(element)
-                    // What renders with the opening lands after `showModal`'s own focusing ran (50.4).
-                    queueMicrotask(() =>
-                        element
-                            .querySelector<HTMLElement>('[autofocus]')
-                            ?.focus(),
-                    )
+                    if (element.open !== showing) {
+                        if (!showing) return element.close()
+                        element.returnValue = ''
+                        show(element)
+                        // What renders with the opening lands after `showModal`'s own focusing ran (50.4).
+                        queueMicrotask(() =>
+                            element
+                                .querySelector<HTMLElement>('[autofocus]')
+                                ?.focus(),
+                        )
+                    }
+                    // 50.3 — `show` fires no `cancel`, so a dialog beside the page hears Escape as a
+                    // layer of 53.15's stack: a popover open inside it is dismissed first, and an
+                    // Escape it does not close is left to the page.
+                    if (showing && !modal())
+                        return dismissing(() => open.set(false), {
+                            escape,
+                            outside: false,
+                        })(element)
                 }),
             // `open` is written before `onclose` runs, so a caller reopening from it is not undone (50.2).
             // A `close` event is queued as a task, so one a close made in code fires after whatever ran
@@ -96,20 +106,6 @@ export function dialog(options: DialogOptions = {}): DialogParts {
             oncancel: (event: Event) => {
                 if (!escape() || open.set(false) !== undefined)
                     event.preventDefault()
-            },
-            // 50.3 — `show` fires no `cancel`, so a dialog beside the page hears Escape itself, from
-            // focus inside it: the page around it is still the visitor's, and its Escape is theirs.
-            onkeydown: (event: KeyboardEvent) => {
-                // One it does not close is the page's, its default left for the page's own keys.
-                if (
-                    event.key !== 'Escape' ||
-                    modal() ||
-                    event.defaultPrevented ||
-                    !escape()
-                )
-                    return
-                event.preventDefault()
-                open.set(false)
             },
             // A click on the dialog itself, outside its box, is a click on the backdrop (50.3).
             onclick: (event: MouseEvent) => {

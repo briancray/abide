@@ -7068,8 +7068,8 @@ bound.
 53.14 `dismissible` MUST call its callback on an Escape `keydown` not already `defaultPrevented`, and
 MUST call `preventDefault` on it, save where `escape` is `false`.
 
-53.15 Elements `dismissible` is spread on at once, the anchor of the hint `tooltip.tip` shows, and
-the crosshair of a `chart`'s open `tip`, MUST stack in the order they were bound or opened: an
+53.15 Elements `dismissible` is spread on at once, the anchor of the hint `tooltip.tip` shows,
+the crosshair of a `chart`'s open `tip`, and a `dialog` opened beside the page while it shows, MUST stack in the order they were bound or opened: an
 Escape dismissing the top one alone, and a press dismissing each from the top that it lands outside
 until the first it lands in.
 
