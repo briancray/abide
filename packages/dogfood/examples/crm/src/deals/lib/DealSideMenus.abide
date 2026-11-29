@@ -16,8 +16,7 @@ const owners = menu({ group: bar.id, side: 'right' })
 </nav>
 <div
     {...stages.menu}
-    class="m-0 flex-col gap-hair rounded-lg border border-rule bg-raised
-    p-tight open:flex"
+    class="menu"
 >
     {#for next of STAGES}
         <button {...stages.item} onclick={() => (stage = next)}>{next}</button>
@@ -25,8 +24,7 @@ const owners = menu({ group: bar.id, side: 'right' })
 </div>
 <div
     {...owners.menu}
-    class="m-0 flex-col gap-hair rounded-lg border border-rule bg-raised
-    p-tight open:flex"
+    class="menu"
 >
     <button {...owners.item}>Ada</button>
     <button {...owners.item}>Grace</button>

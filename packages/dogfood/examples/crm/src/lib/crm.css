@@ -772,6 +772,14 @@
 }
 
 /* A command palette: the dialog centered, its input across the top, a command and its key a row. */
+@utility menu {
+    @apply m-0 flex-col gap-hair rounded-lg border border-rule bg-raised p-tight open:flex;
+}
+
+@utility tip {
+    @apply m-0 grid w-max gap-0.5 rounded-md border border-rule bg-raised px-3 py-2 text-chrome text-ink shadow-sm;
+}
+
 @utility palette {
     @apply m-auto w-full max-w-md rounded-lg border border-rule bg-raised p-0 text-ink shadow-sm;
 
