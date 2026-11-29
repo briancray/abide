@@ -1,0 +1,10 @@
+<script>
+import { dropzone } from '@abide/abide'
+
+const drop = dropzone({ multiple: false })
+const names = (files: readonly File[]) =>
+    files.map((file) => file.name).join(', ')
+</script>
+
+<div class="border border-dashed p-4" {...drop.host}>Drop files here</div>
+<p>Files: {names(drop.files) || 'none'}</p>

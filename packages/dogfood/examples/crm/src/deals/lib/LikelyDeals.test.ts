@@ -16,7 +16,7 @@ function press(key: string) {
 }
 // Laid out 500 wide, five pixels a percent: a DOM with no layout measures every box as empty.
 function pointer(type: string, clientX: number) {
-    const track = document.querySelector('[data-slider=track]') as HTMLElement
+    const track = document.querySelector('[data-slider-track]') as HTMLElement
     track.getBoundingClientRect = () => new DOMRect(0, 0, 500, 20)
     track.dispatchEvent(
         new PointerEvent(type, { clientX, pointerId: 1, bubbles: true }),
@@ -44,7 +44,7 @@ test('the keys step the thumb within min and max, the fill running from min to i
     press('PageUp')
     expect(thumb().getAttribute('aria-valuenow')).toBe('60')
     expect(
-        document.querySelector('[data-slider=fill]')?.getAttribute('style'),
+        document.querySelector('[data-slider-fill]')?.getAttribute('style'),
     ).toBe('left: 0%; right: 40%')
     press('End')
     press('ArrowRight')

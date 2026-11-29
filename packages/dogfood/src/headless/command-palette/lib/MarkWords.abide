@@ -5,8 +5,8 @@ let open = reactive(false)
 const palette = commandPalette({
     id: 'marked-palette',
     commands: [
-        { label: 'Add a deal', run: () => {} },
-        { label: 'Open the pipeline', run: () => {} },
+        { label: 'Say hello', run: () => {} },
+        { label: 'Say goodbye', run: () => {} },
     ],
     open,
     hotkey: 'mod+shift+u',
@@ -15,7 +15,7 @@ const palette = commandPalette({
 
 <button onclick={() => (open = true)}>Open the palette</button>
 <dialog {...palette.dialog} class="palette">
-    <input {...palette.input} placeholder="Type “deal ad”">
+    <input {...palette.input} placeholder="Type “say he”">
     <ul {...palette.listbox}>
         {#for command of palette.results key command.label}
             <li {...palette.command(command).option}>

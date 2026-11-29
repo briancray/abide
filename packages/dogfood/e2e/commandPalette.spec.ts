@@ -22,7 +22,7 @@ test('a key opens the palette, Enter runs a command, Escape shuts it, and focus 
     ))
         ? 'Meta'
         : 'Control'
-    const opener = page.getByRole('button', { name: 'Commands' })
+    const opener = page.getByRole('button', { name: 'Open this palette' })
     await opener.focus()
     await page.keyboard.press(`${mod}+j`)
     const dialog = page.locator('dialog[aria-label="Jump anywhere"]')
@@ -30,12 +30,12 @@ test('a key opens the palette, Enter runs a command, Escape shuts it, and focus 
     await expect(dialog.getByRole('combobox')).toBeFocused()
     await page.keyboard.type('new')
     await expect(
-        dialog.locator('[role=option] [data-command-palette=label]'),
-    ).toHaveText(['Add a deal'])
+        dialog.locator('[role=option] [data-command-palette-label]'),
+    ).toHaveText(['Add an item'])
     await page.keyboard.press('Enter')
     await expect(dialog).toBeHidden()
     await expect(
-        page.locator('.result').getByText('Ran: Add a deal.'),
+        page.locator('.result').getByText('Ran: Add an item.'),
     ).toBeVisible()
     await expect(opener).toBeFocused()
 

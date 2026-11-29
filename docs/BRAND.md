@@ -121,7 +121,7 @@ a liability if the copy pretends otherwise.
 # The world an example is set in
 
 An example on a page is the smallest file that proves its point, and it RUNS: the file shown is the
-file mounted under it (40.31), so it carries its own data and nothing else, and it is not set in any
+file mounted beside it (40.31), so it carries its own data and nothing else, and it is not set in any
 world but its own few lines.
 
 A page's TESTS are a tiny product, and a product needs a world. The docs have ONE: a CRM, the example
@@ -164,6 +164,17 @@ for it, so "the reshaped record can still be refreshed" earns one and "the resha
 production" does not — the second is true, no CRM has ever wanted it stated, and it is in the page's
 Rules already.
 
+**A running example explains itself.** The reader tries the frame before reading the fence, so
+every label in it says what the part DOES, or uses a sign so common it needs no saying: a button
+that opens a dialog reads "Open the dialog", the dialog closes on OK and Cancel, and the line under
+it reads "Closed with: ok". A label borrowed from a story ("Archive the deal", "Keep it") makes the
+reader decode the story before they can see the part. A page's first example is the bare part
+working. Each example after it adds one thing: its heading names the option it adds, and the one
+line over the frame says what that does, in the frame's own terms — "This dialog has
+`dismissible: false` and does not dismiss on Escape". That line is the only text between the
+heading and the frame, and the frame does not repeat it. The CRM is where the page's Tests are set,
+and it is not where its examples are set.
+
 # Documentation structure
 
 One part, looked up rather than read in order: a page per export an app imports, or per construct
@@ -171,8 +182,8 @@ it writes, grouped as REGISTRY groups them, and a prompt above every page that a
 
 | | |
 | --- | --- |
-| A page | the name, what you use it for, where it is written and the side it runs on (40.36), then its Syntax, its examples, its Types, its See also, its Tests and its Rules, always in that order save that a construct's examples come first (40.9, 40.32); an example proves its point in its group's form — the markup and the CSS of a headless component, the work of a reactive value, the answer of a handler, the output of a command (40.40-40.43, 40.45) |
-| A guide | the first page of a group whose names are reached for together — writing a component, organizing a site, reactive values, styling a headless component, a handler's surfaces, guarding the app, records and I/O, the assistant, an app's lifecycle — reached by its group's heading in the sidebar, saying how they fit, each claim shown running and every name linked to its own page (40.39). It is the one page that surveys, so it teaches nothing a name's page does not also hold |
+| A page | the name, what you use it for, where it is written and the side it runs on (40.36), then its Syntax, its examples, its Types, its See also, its Tests and its Rules, always in that order save that a construct's and a headless component's examples come first (40.9, 40.32); an example proves its point in its group's form — the markup and the CSS of a headless component, the work of a reactive value, the answer of a handler, the output of a command (40.40-40.43, 40.45) |
+| A guide | the first page of a group whose names are reached for together — writing a component, organizing a site, reactive values, every headless component and styling them, a handler's surfaces, guarding the app, records and I/O, the assistant, an app's lifecycle — reached by its group's heading in the sidebar, saying how they fit, each claim shown running and every name linked to its own page (40.39). It is the one page that surveys, so it teaches nothing a name's page does not also hold |
 | A group | the pages of one KIND of name — a headless component, an element behavior, a helper, a middleware rung — listed on the home page with each page's description, in labeled runs where the group is long (40.37) |
 | The prompt | the visitor's own Claude Code, answering from the pages, rendering the files, rows and clauses it names in the answer |
 
@@ -259,7 +270,10 @@ three pages later.
   A fourth voice restating any of them is the layer that keeps getting written: a heading saying a
   derived value reruns when what it read changes, then a sentence saying reading is what
   subscribes, then code whose comment says the total follows the seats — three ways to say it
-  before anything had been shown.
+  before anything had been shown. AN EXAMPLE WITH A RUNNING FRAME HAS TWO: the heading — short, as
+  it anchors the page's contents, naming the option where the example adds one ("Move several
+  items together with `multiple`") — and one line saying what to do in the frame and what it
+  shows. The frame is the situation and the reason, so a paragraph over it says them a second time.
 * **Second person, imperative.** What *you* write, what *it* does. "You write one instead", not
   "an author writes one instead".
 * **Say it plainly. The instruction is the shortest a claim comes in.** "Set `ttl` to keep it

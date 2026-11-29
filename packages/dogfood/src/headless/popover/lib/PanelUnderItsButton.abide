@@ -1,0 +1,14 @@
+<script>
+import { popover } from '@abide/abide'
+
+const panel = popover()
+</script>
+
+<button {...panel.trigger}>Open the popover</button>
+
+<div
+    class="m-0 rounded-md border border-rule bg-raised p-3 shadow-sm"
+    {...panel.popover}
+>
+    Escape or a press outside closes this popover.
+</div>

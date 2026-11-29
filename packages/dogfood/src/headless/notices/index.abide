@@ -4,8 +4,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import Banner from './lib/Banner.abide'
-import banner from './lib/Banner.abide' with { type: 'text' }
+import RememberAClose from './lib/RememberAClose.abide'
+import rememberAClose from './lib/RememberAClose.abide' with { type: 'text' }
+import ShowANotice from './lib/ShowANotice.abide'
+import showANotice from './lib/ShowANotice.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -61,12 +63,17 @@ import banner from './lib/Banner.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show a banner nobody has to close twice">
-        <p>A list given a <code>store</code> remembers each notice closed in it for
-            <code>ttl</code>. Kept in <code>store.cookies</code>, the server reads it as it writes
-            the page, so a closed notice is never rendered to be taken down. Close this one and
-            reload.</p>
-        <Example code={banner}><Banner /></Example>
+    <Section level={3} title="Show a notice in the page">
+        <p>Press Show a notice: it closes itself after three seconds, or when you press
+            Close.</p>
+        <Example code={showANotice}><ShowANotice /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a closed banner closed with `store`">
+        <p>Close the notice and reload: it stays closed for the list's <code>ttl</code>, here 30
+            days. Kept in <code>store.cookies</code>, the server reads it as it writes the page,
+            so a closed notice is never rendered to be taken down.</p>
+        <Example code={rememberAClose}><RememberAClose /></Example>
     </Section>
 
     <Section level={3} title="Take an announcement down on a date">

@@ -1,17 +1,17 @@
 <script>
 import { combobox } from '@abide/abide'
 
-type Contact = { id: string; name: string; company: string }
+type Person = { id: string; name: string; role: string }
 
-const CONTACTS: Contact[] = [
-    { id: 'ada', name: 'Ada Lovelace', company: 'Analytical Co' },
-    { id: 'grace', name: 'Grace Hopper', company: 'Hopper & Co' },
-    { id: 'katherine', name: 'Katherine Johnson', company: 'Orbit Labs' },
+const PEOPLE: Person[] = [
+    { id: 'ada', name: 'Ada Lovelace', role: 'Mathematician' },
+    { id: 'grace', name: 'Grace Hopper', role: 'Admiral' },
+    { id: 'katherine', name: 'Katherine Johnson', role: 'Physicist' },
 ]
 const box = combobox({
-    id: 'deal-owner',
-    options: () => CONTACTS,
-    label: (contact) => contact.name,
+    id: 'person',
+    options: () => PEOPLE,
+    label: (person) => person.name,
 })
 const initials = (name: string) =>
     name
@@ -21,20 +21,20 @@ const initials = (name: string) =>
 </script>
 
 <div class="picker">
-    <label for={box.id}>Owner</label>
-    <input {...box.input} placeholder="Find a contact">
+    <label for={box.id}>Person</label>
+    <input {...box.input} placeholder="Type a name">
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
-                {#for contact of box.items key contact.id}
-                    <li {...box.option(contact)}>
-                        <b>{initials(contact.name)}</b>
-                        {contact.name}
-                        <small class="text-muted">{contact.company}</small>
+                {#for person of box.items key person.id}
+                    <li {...box.option(person)}>
+                        <b>{initials(person.name)}</b>
+                        {person.name}
+                        <small class="text-muted">{person.role}</small>
                     </li>
                 {/for}
             </ul>
         </div>
     {/if}
 </div>
-<p>Owner: {box.value?.name ?? 'none'}</p>
+<p>Selected: {box.value?.name ?? 'nobody'}</p>

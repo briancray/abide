@@ -67,7 +67,7 @@ export function inlineEdit(options: InlineEditOptions = {}): InlineEdit {
         // 56.24
         view: {
             type: 'button',
-            'data-inline-edit': 'view',
+            'data-inline-edit-view': '',
             get hidden() {
                 return editing.get()
             },
@@ -83,7 +83,7 @@ export function inlineEdit(options: InlineEditOptions = {}): InlineEdit {
             },
         },
         input: {
-            'data-inline-edit': 'input',
+            'data-inline-edit-input': '',
             get hidden() {
                 return !editing.get()
             },

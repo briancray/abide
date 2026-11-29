@@ -1,0 +1,14 @@
+<script>
+import { playback, reactive } from '@abide/abide'
+
+let playing = reactive(false)
+const long = playback({ duration: 12_000, playing })
+const beat = playback({ duration: 1000, loop: true, playing })
+</script>
+
+<div class="row">
+    <button {...long.play}>{playing ? '❚❚' : '▶'}</button>
+    <!-- the dot's opacity, from where the beat is in its second -->
+    <span style="opacity: {1 - beat.at / 1000}">●</span>
+    <p>At: {(long.at / 1000).toFixed(1)} s of 12 s</p>
+</div>

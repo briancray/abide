@@ -3,8 +3,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import TerritoryMap from './lib/TerritoryMap.abide'
-import territoryMap from './lib/TerritoryMap.abide' with { type: 'text' }
+import FrameARegion from './lib/FrameARegion.abide'
+import frameARegion from './lib/FrameARegion.abide' with { type: 'text' }
+import PanAndZoom from './lib/PanAndZoom.abide'
+import panAndZoom from './lib/PanAndZoom.abide' with { type: 'text' }
+import ZoomWithinBounds from './lib/ZoomWithinBounds.abide'
+import zoomWithinBounds from './lib/ZoomWithinBounds.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -22,12 +26,21 @@ import territoryMap from './lib/TerritoryMap.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Move around a map of territories">
-        <p>Spread <code>surface</code> on the element that clips and <code>content</code> on
-            what moves inside it. A wheel or a trackpad scroll pans; with Ctrl or ⌘ held, or a
-            pinch, it zooms about the pointer. A drag pans, two fingers pinch, a double click
-            zooms in, and the keys pan, zoom and go home with <code>0</code>.
-            <code>fit(box)</code> frames a region of the content.</p>
-        <Example code={territoryMap}><TerritoryMap /></Example>
+    <Section level={3} title="Pan and zoom a map with the pointer and the keys">
+        <p>Drag to pan, and hold Ctrl or ⌘ with the wheel, or pinch, to zoom about the pointer.
+            Focused, the arrows pan, + and - zoom, and 0 goes home.</p>
+        <Example code={panAndZoom}><PanAndZoom /></Example>
+    </Section>
+
+    <Section level={3} title="Keep the zoom between `min` and `max`">
+        <p>Zoom as far as you can either way: this map stops at 0.5× and at 6×, where the
+            default bounds are 0.25× and 8×.</p>
+        <Example code={zoomWithinBounds}><ZoomWithinBounds /></Example>
+    </Section>
+
+    <Section level={3} title="Frame a region with `fit`">
+        <p>Press Fit South: the map moves and zooms so the South box fills it, 12 pixels clear
+            of its edges.</p>
+        <Example code={frameARegion}><FrameARegion /></Example>
     </Section>
 </Doc>

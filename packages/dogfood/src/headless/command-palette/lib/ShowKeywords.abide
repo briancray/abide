@@ -6,11 +6,15 @@ let ran = reactive('nothing yet')
 const palette = commandPalette({
     commands: [
         {
-            label: 'Contacts',
-            keywords: ['people'],
-            run: () => (ran = 'Contacts'),
+            label: 'Say hello',
+            keywords: ['greet', 'wave'],
+            run: () => (ran = 'Say hello'),
         },
-        { label: 'Deals', keywords: ['pipeline'], run: () => (ran = 'Deals') },
+        {
+            label: 'Say goodbye',
+            keywords: ['leave', 'bye'],
+            run: () => (ran = 'Say goodbye'),
+        },
     ],
     open,
     hotkey: 'mod+shift+y',
@@ -20,7 +24,7 @@ const palette = commandPalette({
 <button onclick={() => (open = true)}>Open the palette</button>
 <p>Ran: {ran}.</p>
 <dialog {...palette.dialog} class="palette">
-    <input {...palette.input} placeholder="Go to…">
+    <input {...palette.input} placeholder="Type a command or a keyword">
     <ul {...palette.listbox}>
         {#for command of palette.results key command.label}
             <li {...palette.command(command).option}>

@@ -2,11 +2,11 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Open pipeline by stage',
+    label: 'Fruit sold by month, as stacked areas',
     series: [
-        { label: 'Proposals', values: [12_000, 18_000, 21_000], kind: 'area' },
-        { label: 'Qualified', values: [22_000, null, 31_000], kind: 'area' },
-        { label: 'Leads', values: [40_000, 52_000, 47_000], kind: 'area' },
+        { label: 'Apples', values: [10, 20, 20], kind: 'area' },
+        { label: 'Pears', values: [20, null, 30], kind: 'area' },
+        { label: 'Plums', values: [40, 50, 40], kind: 'area' },
     ],
     stack: true,
 })
@@ -17,3 +17,8 @@ const plot = chart({
         <path {...area.path} />
     {/for}
 </svg>
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>

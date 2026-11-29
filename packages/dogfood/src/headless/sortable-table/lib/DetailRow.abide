@@ -1,0 +1,39 @@
+<script>
+import { type Column, sortableTable } from '@abide/abide'
+
+type Person = { id: string; name: string; email: string }
+
+const PEOPLE: Person[] = [
+    { id: 'grace', name: 'Grace', email: 'grace@example.com' },
+    { id: 'ada', name: 'Ada', email: 'ada@example.com' },
+]
+const COLUMNS: Column<Person>[] = [{ key: 'name', label: 'Name' }]
+const table = sortableTable({
+    rows: PEOPLE,
+    columns: COLUMNS,
+})
+</script>
+
+<table {...table.table}>
+    <thead>
+        <tr>
+            {#for column of COLUMNS key column.key}
+                <th {...table.column(column).header}>
+                    <button {...table.column(column).sort}>
+                        {column.label}
+                    </button>
+                </th>
+            {/for}
+        </tr>
+    </thead>
+    <tbody>
+        {#for person of table.rows key person.id}
+            <tr {...table.row(person).row}>
+                <td>{person.name}</td>
+            </tr>
+            <tr {...table.row(person).detail}>
+                <td class="text-muted">Email: {person.email}</td>
+            </tr>
+        {/for}
+    </tbody>
+</table>

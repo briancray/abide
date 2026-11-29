@@ -9,6 +9,9 @@
 // IN THE NATIVE APP THE BAR IS THE TITLEBAR (38.155): a press on it drags the window, and its start
 // edge clears the window's controls by `--abide-titlebar-inset` (38.153), which is 0 in a browser.
 //
+// THE SECTIONS ARE ITS LINKS (40.54), each landing on its section's first page and marked while a page
+// of it shows; where the bar is too narrow for them, the nav carries them instead (`DocsNav`).
+//
 // THE TWO HINTS ARE `tooltip`s rather than `title`s: a keyboard reaches them, and they wear the site's
 // type rather than the platform's.
 //
@@ -20,16 +23,28 @@
 import { native, route, type RouteLiteral, tooltip, url } from '@abide/abide'
 
 import Ask from './Ask.abide'
-import { isFramed } from './sitePages.ts'
+import { SECTIONS } from './SITE.ts'
+import { isFramed, landingOf, sectionOf } from './sitePages.ts'
+
+const LINK =
+    'rounded-sm px-2.5 py-1 text-chrome font-medium no-underline transition-colors duration-120'
+const linkClass = (active: boolean): string =>
+    `${LINK} ${active ? 'bg-signal/12 text-signal' : 'text-muted hover:text-ink'}`
 </script>
 
 {#if !isFramed(route.name)}
     <header
-        class="site sticky top-0 z-2 col-span-full grid h-bar grid-cols-[15.5rem_minmax(0,1fr)_auto] items-center border-b border-rule bg-paper/92 backdrop-blur-sm max-lg:grid-cols-[auto_minmax(0,1fr)_auto]"
+        class="site sticky top-0 z-2 col-span-full grid h-bar grid-cols-[15.5rem_auto_minmax(0,1fr)_auto] items-center border-b border-rule bg-paper/92 backdrop-blur-sm max-lg:grid-cols-[auto_minmax(0,1fr)_auto]"
         data-abide-titlebar
     >
         <a class="brand flex items-baseline gap-tight self-center px-4 pl-[calc(1rem+var(--abide-titlebar-inset,0px))] font-display text-title/5 font-bold tracking-display text-ink no-underline *:font-mono *:text-micro/2 *:font-medium *:tracking-brand *:text-muted *:uppercase" href={url('/')}>abide<span>docs</span></a>
-        <div class="px-10 max-lg:px-3"><Ask /></div>
+        <nav class="sections flex items-center gap-hair max-lg:hidden" aria-label="Sections">
+            {#for section of SECTIONS}
+                <a class={linkClass(sectionOf(route.name) === section)} href={url(landingOf(section) as RouteLiteral)} aria-current={sectionOf(route.name) === section ? 'true' : undefined}>{section}</a>
+            {/for}
+            <a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)} aria-current={route.name === '/rulebook' ? 'page' : undefined}>Rulebook</a>
+        </nav>
+        <div class="px-8 max-lg:px-3"><Ask /></div>
         {#if native() === undefined}
             <a class="px-4 text-chrome text-muted no-underline hover:text-ink" href={url('/configuration/native' as RouteLiteral)} {...tooltip.tip(
                 'These docs as a native app, with Claude Code paired already',

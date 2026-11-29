@@ -22,5 +22,7 @@ async function save() {
 }
 </script>
 
-<input bind:value={phone}>
-<button onclick={save}>Save</button>
+<div class="row">
+    <input bind:value={phone} aria-label="Phone">
+    <button onclick={save}>Save</button>
+</div>

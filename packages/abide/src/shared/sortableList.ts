@@ -293,7 +293,7 @@ export function sortableList<
         if (made !== undefined) return made
         made = {
             item: withPart({}, choices.option(entry), {
-                'data-sortable-list': 'item',
+                'data-sortable-list-item': '',
                 get 'data-grabbed'() {
                     return grabbed.get().has(key) ? '' : undefined
                 },
@@ -306,7 +306,7 @@ export function sortableList<
             }),
             // 51.151
             handle: {
-                'data-sortable-list': 'handle',
+                'data-sortable-list-handle': '',
                 'aria-hidden': 'true',
                 // 51.146, 51.181 — every list's box and every other middle read before anything moves,
                 // and the moves heard on the window: a move reads no layout, and allocates nothing
@@ -408,7 +408,7 @@ export function sortableList<
     return {
         // 51.150
         list: withPart({}, choices.listbox, {
-            'data-sortable-list': 'list',
+            'data-sortable-list-list': '',
             tabindex: '0',
             get 'aria-activedescendant'() {
                 return choices.activeId

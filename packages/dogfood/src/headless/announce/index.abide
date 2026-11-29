@@ -43,9 +43,9 @@ import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Say how many deals a filter left">
-        <p>A list narrowing as you type changes nothing a screen reader is reading. Announce the
-            count, and it is read out once the typing pauses.</p>
+    <Section level={3} title="Say how many items a filter left">
+        <p>Type in the filter, and a screen reader hears how many fruits match once you
+            pause.</p>
         <Example code={filterCount}><FilterCount /></Example>
     </Section>
 
@@ -92,16 +92,15 @@ import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
 
             <button
                 onclick={() =>
-                    announce('Connection lost', { politeness: 'assertive' })}
-            >Drop the connection</button>
+                    announce('An assertive message', { politeness: 'assertive' })}
+            >Announce assertively</button>
         `} />
     </Section>
 
     <Section level={3} title="See the message while you build">
-        <p>Leave the hiding class off to read what a screen reader is told. Each message lands in
-            the region its politeness names and replaces the one before it, so neither grows into a
-            log. A page shows its messages in the last host it renders, so the count the filter
-            above announces shows here too.</p>
+        <p>Press either button, and the message shows in the region its politeness names,
+            replacing the one before it. A page shows its messages in the last host it renders, so
+            the filter's count above lands here too.</p>
         <Example code={seeTheMessage}><SeeTheMessage /></Example>
     </Section>
 </Doc>

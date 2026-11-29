@@ -2,11 +2,11 @@
 import { pie } from '@abide/abide'
 
 const ring = pie({
-    label: 'Open pipeline by stage',
+    label: 'Fruit sold',
     slices: [
-        { label: 'Lead', value: 66_000 },
-        { label: 'Qualified', value: 34_000 },
-        { label: 'Proposal', value: 30_000 },
+        { label: 'Apples', value: 66 },
+        { label: 'Bananas', value: 34 },
+        { label: 'Cherries', value: 30 },
     ],
     inner: 0.6,
 })

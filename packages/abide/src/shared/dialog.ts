@@ -53,14 +53,14 @@ export function dialog(options: DialogOptions = {}): DialogParts {
         open,
         // 50.3 — the click's target is the element itself, so a click on what it holds closes nothing.
         backdrop: {
-            'data-dialog': 'backdrop',
+            'data-dialog-backdrop': '',
             onclick: (event: MouseEvent) => {
                 if (outside() && event.target === event.currentTarget)
                     open.set(false)
             },
         },
         dialog: {
-            'data-dialog': 'dialog',
+            'data-dialog': '',
             get 'data-open'() {
                 return open.get() ? '' : undefined
             },

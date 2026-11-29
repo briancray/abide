@@ -3,8 +3,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ShowHistory from './lib/ShowHistory.abide'
-import showHistory from './lib/ShowHistory.abide' with { type: 'text' }
+import ShowDetails from './lib/ShowDetails.abide'
+import showDetails from './lib/ShowDetails.abide' with { type: 'text' }
 import TurnChevron from './lib/TurnChevron.abide'
 import turnChevron from './lib/TurnChevron.abide' with { type: 'text' }
 </script>
@@ -24,16 +24,15 @@ import turnChevron from './lib/TurnChevron.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show a deal's history behind a button">
-        <p>Spread <code>button</code> on a button and <code>region</code> on what it shows. A
-            shut region is hidden <code>until-found</code>, so the browser's find in page still
-            reaches what it holds, and finding it opens the region.</p>
-        <Example code={showHistory}><ShowHistory /></Example>
+    <Section level={3} title="Show details behind a button">
+        <p>Click Details to show and hide the list. A shut region is hidden
+            <code>until-found</code>, so find in page still reaches what it holds and opens it.</p>
+        <Example code={showDetails}><ShowDetails /></Example>
     </Section>
 
-    <Section level={3} title="Turn a chevron while the history shows">
-        <p>The button carries <code>data-open</code> while the region shows. Mark it
-            <code>group</code>, and a chevron inside it turns with <code>group-data-open:</code>.</p>
+    <Section level={3} title="Turn a chevron with `data-open`">
+        <p>Click Details: the button carries <code>data-open</code> while the region shows, and
+            the chevron turns with it.</p>
         <Example code={turnChevron}><TurnChevron /></Example>
     </Section>
 </Doc>

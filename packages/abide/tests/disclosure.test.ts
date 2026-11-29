@@ -76,10 +76,10 @@ test('an accordion opens one key at a time, and closing it leaves none — 51.12
     // 49.3 — a key's parts are named for the accordion, beside the disclosure's they are.
     const pricing = faq.item('pricing')
     expect([
-        pricing.button['data-accordion'],
-        pricing.region['data-accordion'],
-        pricing.button['data-disclosure'],
-    ]).toEqual(['button', 'region', 'button'])
+        pricing.button['data-accordion-button'],
+        pricing.region['data-accordion-region'],
+        pricing.button['data-disclosure-button'],
+    ]).toEqual(['', '', ''])
     const many = accordion({
         multiple: true,
         open: reactive<readonly string[]>([]),

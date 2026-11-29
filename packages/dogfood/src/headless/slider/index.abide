@@ -5,12 +5,14 @@ import Section from '#src/lib/Section.abide'
 
 import LabelledThumbs from './lib/LabelledThumbs.abide'
 import labelledThumbs from './lib/LabelledThumbs.abide' with { type: 'text' }
-import PriceBand from './lib/PriceBand.abide'
-import priceBand from './lib/PriceBand.abide' with { type: 'text' }
+import OneValue from './lib/OneValue.abide'
+import oneValue from './lib/OneValue.abide' with { type: 'text' }
+import StepBy5 from './lib/StepBy5.abide'
+import stepBy5 from './lib/StepBy5.abide' with { type: 'text' }
 import SubmitBothEnds from './lib/SubmitBothEnds.abide'
 import submitBothEnds from './lib/SubmitBothEnds.abide' with { type: 'text' }
-import WinChance from './lib/WinChance.abide'
-import winChance from './lib/WinChance.abide' with { type: 'text' }
+import TwoThumbs from './lib/TwoThumbs.abide'
+import twoThumbs from './lib/TwoThumbs.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -69,29 +71,31 @@ import winChance from './lib/WinChance.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Pick one value with a thumb">
-        <p>Spread <code>root</code> onto the slider, then the track, the span it fills and
-            <code>thumb</code>. Drag the thumb, press the track, or focus the thumb and step it
-            with the arrow keys. <code>label</code> names the thumb.</p>
-        <Example code={winChance}><WinChance /></Example>
+        <p>Drag the thumb, press the track, or focus the thumb and press the arrow keys, and Value
+            follows.</p>
+        <Example code={oneValue}><OneValue /></Example>
     </Section>
 
-    <Section level={3} title="Pick a band of prices with two thumbs">
-        <p>Given <code>range: true</code>, it picks a low and a high value. <code>root</code>
-            is the group <code>label</code> names, and each end has a thumb,
-            <code>end(0).thumb</code> and <code>end(1).thumb</code>. Drag either thumb, or focus
-            one and step it with the arrow keys; neither passes the other.</p>
-        <Example code={priceBand}><PriceBand /></Example>
+    <Section level={3} title="Move in steps with `step`">
+        <p>With <code>step: 5</code>, the thumb moves in fives, by the keys, a drag or a press on
+            the track.</p>
+        <Example code={stepBy5}><StepBy5 /></Example>
+    </Section>
+
+    <Section level={3} title="Pick a low and a high value with `range`">
+        <p>With <code>range: true</code>, two thumbs pick a low and a high value. Neither passes the
+            other.</p>
+        <Example code={twoThumbs}><TwoThumbs /></Example>
     </Section>
 
     <Section level={3} title="Write each thumb as a tag showing its value">
-        <p>A thumb can hold anything, here the value it stands at. The parts carry the roles, the
-            keys, the dragging and the <code>style</code> placing the span and the thumbs.</p>
+        <p>Each thumb is a tag showing the value it stands at. Drag either one, and its tag follows.</p>
         <Example code={labelledThumbs}><LabelledThumbs /></Example>
     </Section>
 
-    <Section level={3} title="Submit both ends of the range with a form">
-        <p>Given <code>name</code>, <code>end(0).input</code> and <code>end(1).input</code> are hidden fields
-            holding the low and the high end, submitted in that order under the name.</p>
+    <Section level={3} title="Submit both ends with `name`">
+        <p>With <code>name: 'amount'</code>, both ends submit as fields: move a thumb and press
+            Submit.</p>
         <Example code={submitBothEnds}><SubmitBothEnds /></Example>
     </Section>
 </Doc>

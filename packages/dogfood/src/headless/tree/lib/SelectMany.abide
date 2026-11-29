@@ -1,0 +1,44 @@
+<script>
+import { tree } from '@abide/abide'
+
+type Food = { id: string; name: string; under?: Food[] }
+
+const FOODS: Food[] = [
+    {
+        id: 'fruit',
+        name: 'Fruit',
+        under: [
+            { id: 'apple', name: 'Apple' },
+            { id: 'banana', name: 'Banana' },
+        ],
+    },
+    {
+        id: 'vegetables',
+        name: 'Vegetables',
+        under: [{ id: 'carrot', name: 'Carrot' }],
+    },
+]
+
+const foods = tree({
+    id: 'many',
+    roots: FOODS,
+    children: (food: Food) => food.under,
+    label: (food: Food) => food.name,
+    multiple: true,
+})
+</script>
+
+<p>Selected: {foods.selected.join(', ') || 'none'}</p>
+<ul {...foods.tree} aria-label="Foods, selecting many" class="tree">
+    {#for group of FOODS key group.id}
+        <li {...foods.node(group).item}>
+            <span {...foods.node(group).expander}></span>
+            {group.name}
+            <ul {...foods.node(group).group}>
+                {#for food of group.under key food.id}
+                    <li {...foods.node(food).item}>{food.name}</li>
+                {/for}
+            </ul>
+        </li>
+    {/for}
+</ul>

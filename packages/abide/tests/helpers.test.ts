@@ -18,7 +18,7 @@ test('highlight marks the first stretch holding the query, or each word of it â€
         marked(highlight('Engine renewal', 'renewal engine', { words: true })),
     ).toBe('[Engine] [renewal]')
     expect(highlight('Engine', 'gin')[1]?.match).toEqual({
-        'data-highlight': 'match',
+        'data-highlight-match': '',
     })
 })
 

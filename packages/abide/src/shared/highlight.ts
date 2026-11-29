@@ -5,7 +5,7 @@
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
 
 // 49.3 — the part a matched run spreads.
-const MATCH = { 'data-highlight': 'match' }
+const MATCH = { 'data-highlight-match': '' }
 
 /** `text` cut into runs, the first stretch holding `query` — or each word of it, given `words` — carrying the `match` part. */
 export function highlight(

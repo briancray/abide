@@ -2,21 +2,31 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Deals closed by team',
+    label: 'Fruit sold by store',
     series: [
-        { label: 'East won', values: [4, 6, 5], kind: 'column', stack: 'east' },
         {
-            label: 'East lost',
+            label: 'North apples',
+            values: [4, 6, 5],
+            kind: 'column',
+            stack: 'north',
+        },
+        {
+            label: 'North pears',
             values: [3, 2, 4],
             kind: 'column',
-            stack: 'east',
+            stack: 'north',
         },
-        { label: 'West won', values: [5, 3, 7], kind: 'column', stack: 'west' },
         {
-            label: 'West lost',
+            label: 'South apples',
+            values: [5, 3, 7],
+            kind: 'column',
+            stack: 'south',
+        },
+        {
+            label: 'South pears',
             values: [2, 4, 1],
             kind: 'column',
-            stack: 'west',
+            stack: 'south',
         },
     ],
 })
@@ -27,3 +37,8 @@ const plot = chart({
         <rect {...bar.rect} />
     {/for}
 </svg>
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>

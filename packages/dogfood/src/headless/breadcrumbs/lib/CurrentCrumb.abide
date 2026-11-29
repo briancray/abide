@@ -3,9 +3,9 @@ import { breadcrumbs } from '@abide/abide'
 
 const crumbs = breadcrumbs({
     trail: [
-        { name: 'Companies', path: '#companies' },
-        { name: 'Analytical Engines', path: '#analytical' },
-        { name: 'Engine renewal', path: '#engine-renewal' },
+        { name: 'Home', path: '#home' },
+        { name: 'Fruit', path: '#fruit' },
+        { name: 'Apple', path: '#apple' },
     ],
     href: (crumb) => crumb.path,
 })

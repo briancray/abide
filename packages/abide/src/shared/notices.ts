@@ -250,7 +250,7 @@ export function notices(options: NoticesOptions = {}): Notices {
             return {
                 region: {
                     role: 'status',
-                    'data-notices': 'region',
+                    'data-notices-region': '',
                     'aria-live': 'polite',
                     get 'aria-label'() {
                         return live(hostOptions.label) ?? 'Notices'
@@ -280,18 +280,18 @@ export function notices(options: NoticesOptions = {}): Notices {
                 notice: (notice) => ({
                     notice: {
                         ...notice.attributes,
-                        'data-notices': 'notice',
+                        'data-notices-notice': '',
                         'data-tone': notice.tone,
                     },
-                    text: { 'data-notices': 'text' },
+                    text: { 'data-notices-text': '' },
                     action: {
                         type: 'button',
-                        'data-notices': 'action',
+                        'data-notices-action': '',
                         onclick: () => act(notice),
                     },
                     close: {
                         type: 'button',
-                        'data-notices': 'close',
+                        'data-notices-close': '',
                         'aria-label': 'Dismiss',
                         onclick: () => dismiss(notice.id),
                     },

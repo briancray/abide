@@ -1,12 +1,13 @@
 <script>
 import { clamp } from '@abide/abide'
 
-const bio = clamp({ lines: 2 })
+const text = clamp()
 </script>
 
-<p class="data-clamped:mask-b-from-50%" {...bio.text}>
-    Ada leads procurement at Analytical Engines, and has run the renewal of
-    every engine contract since the first pilot. She wants a written proposal
-    before any call, reads every clause, and answers within a day.
+<p class="data-clamped:mask-b-from-50%" {...text.text}>
+    While this paragraph is cut, it carries <code>data-clamped</code>,
+    which fades its last line out. Show more lifts the cut and the fade
+    with it, and Show less puts both back, so the fade only ever stands
+    where there is more to read below it.
 </p>
-<button {...bio.button}>{bio.open ? 'Show less' : 'Show more'}</button>
+<button {...text.button}>{text.open ? 'Show less' : 'Show more'}</button>

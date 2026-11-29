@@ -11,18 +11,18 @@ function underMount(address: string): string {
     return `${base.endsWith('/') ? base : `${base}/`}${address}`
 }
 
-test('a logged call reads now, and a minute on reads 1 minute ago — 52.73', async ({
+test('a time added reads now, and a minute on reads 1 minute ago — 52.73', async ({
     page,
 }) => {
     await page.clock.install()
     await page.goto(underMount('headless/time'), {
         waitUntil: 'networkidle',
     })
-    await page.getByRole('button', { name: 'Log a call' }).click()
-    const latest = page.locator('li', { hasText: 'Called' }).first()
-    await expect(latest).toHaveText('Called now')
+    await page.getByRole('button', { name: 'Add the time now' }).click()
+    const latest = page.locator('li', { hasText: 'Added' }).first()
+    await expect(latest).toHaveText('Added now')
     await page.clock.fastForward(61_000)
-    await expect(latest).toHaveText('Called 1 minute ago')
+    await expect(latest).toHaveText('Added 1 minute ago')
 })
 
 test('a page whose clock is a year on from the server writes its own label, with no mismatch — 52.77', async ({
@@ -36,13 +36,13 @@ test('a page whose clock is a year on from the server writes its own label, with
     const served = await (
         await page.request.get(underMount('headless/time'))
     ).text()
-    const serverLabel = /Last touched <time[^>]*>([^<]*)</.exec(served)?.[1]
+    const serverLabel = /Narrow: <time[^>]*>([^<]*)</.exec(served)?.[1]
     // A year on always turns the label: a year more is a unit or a count more.
     await page.clock.install({ time: Date.now() + 365 * 86_400_000 })
     await page.goto(underMount('headless/time'), {
         waitUntil: 'networkidle',
     })
-    const label = page.locator('p', { hasText: 'Last touched' }).locator('time')
+    const label = page.locator('p', { hasText: 'Narrow:' }).locator('time')
     // What `format.relative` makes of the label's time against the page's own clock (52.74's units).
     const browserLabel = await label.evaluate((time) => {
         const UNITS = [

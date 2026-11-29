@@ -1,9 +1,9 @@
 <script>
 import { toggle } from '@abide/abide'
 
-const pin = toggle()
+const bold = toggle()
 </script>
 
-<button class="data-checked:bg-signal data-checked:text-paper" {...pin.button}>
-    Pin deal
+<button class="data-checked:bg-signal data-checked:text-paper" {...bold.button}>
+    Bold
 </button>

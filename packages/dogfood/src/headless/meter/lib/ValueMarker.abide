@@ -1,0 +1,13 @@
+<script>
+import { meter } from '@abide/abide'
+
+const gauge = meter({ value: 40, max: 100, label: 'Value' })
+</script>
+
+<div {...gauge.meter} class="relative h-2 rounded-full bg-rule">
+    <span
+        class="absolute top-1/2 left-[calc(var(--fraction)*100%)] size-3
+            -translate-1/2 rounded-full bg-signal"
+    ></span>
+</div>
+<p>The marker stands at <code>--fraction</code>: {gauge.fraction}</p>

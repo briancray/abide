@@ -6,8 +6,8 @@ const months = carousel({ items: MONTHS, align: 'start' })
 </script>
 
 <div class="row">
-    <button {...months.previous}>Back</button>
-    <ul {...months.host} aria-label="Close months"
+    <button {...months.previous}>Previous</button>
+    <ul {...months.host} aria-label="Months"
         class="flex snap-x snap-mandatory overflow-x-auto">
         {#for month of MONTHS key month}
             <li {...months.item(month)}
@@ -16,5 +16,5 @@ const months = carousel({ items: MONTHS, align: 'start' })
             </li>
         {/for}
     </ul>
-    <button {...months.next}>Forward</button>
+    <button {...months.next}>Next</button>
 </div>

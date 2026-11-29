@@ -1,0 +1,19 @@
+<script>
+import { reactive, wizard } from '@abide/abide'
+
+let name = reactive('')
+const STEPS = ['name', 'review']
+const setup = wizard({
+    steps: STEPS,
+    valid: (step) => step !== 'name' || name.trim() !== '',
+})
+</script>
+
+<ol class="row capitalize">
+    {#for step of STEPS key step}<li {...setup.step(step)}>{step}</li>{/for}
+</ol>
+{#if setup.current === 'name'}
+    <input aria-label="Name" bind:value={name} />
+{:else}<p>Name: {name}</p>{/if}
+<button {...setup.previous}>Back</button>
+<button {...setup.next}>Next</button>

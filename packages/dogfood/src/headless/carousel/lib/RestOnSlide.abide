@@ -1,0 +1,16 @@
+<script>
+import { carousel, reactive } from '@abide/abide'
+
+const PHOTOS = ['Harbor', 'Canyon', 'Meadow', 'Glacier']
+let rest = reactive<string | undefined>('Meadow')
+const slides = carousel({ items: PHOTOS, selected: rest })
+</script>
+
+<ul {...slides.host} aria-label="Photos"
+    class="flex snap-x snap-mandatory gap-snug overflow-x-auto px-[12.5%]">
+    {#for photo of PHOTOS key photo}
+        <li {...slides.item(photo)}
+            class="photo shrink-0 basis-full snap-center">{photo}</li>
+    {/for}
+</ul>
+<button onclick={slides.reset}>Reset</button>

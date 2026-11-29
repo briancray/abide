@@ -48,7 +48,7 @@ export function meter(options: MeterOptions): Meter {
     return {
         // 52.106, 52.107, 52.109
         meter: {
-            'data-meter': 'meter',
+            'data-meter': '',
             get role() {
                 return live(options.role) ?? 'meter'
             },
@@ -88,7 +88,7 @@ export function meter(options: MeterOptions): Meter {
         },
         // 52.108
         fill: {
-            'data-meter': 'fill',
+            'data-meter-fill': '',
             get style() {
                 const part = fraction()
                 return part === undefined

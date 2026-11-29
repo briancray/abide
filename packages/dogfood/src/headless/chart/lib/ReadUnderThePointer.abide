@@ -1,0 +1,27 @@
+<script>
+import { chart } from '@abide/abide'
+
+const plot = chart({
+    label: 'Sales against target',
+    series: [
+        { label: 'Sales', values: [10_000, 30_000, 20_000, 40_000] },
+        { label: 'Target', values: [20_000, 20_000, 30_000, 30_000] },
+    ],
+})
+</script>
+
+<svg {...plot.root} class="h-48 w-full">
+    {#for line of plot.lines key line.series}
+        <path {...line.path} />
+    {/for}
+    {#if plot.readout}
+        <line {...plot.crosshair?.line} />
+    {/if}
+</svg>
+{#if plot.readout}
+    <span {...plot.tip} class="m-0 grid rounded-md border px-3 py-2">
+        {#for point of plot.readout?.values ?? []}
+            <span {...point.text}>{point.label}: {point.value}</span>
+        {/for}
+    </span>
+{/if}

@@ -1,0 +1,17 @@
+<script>
+import { resizable } from '@abide/abide'
+
+const side = resizable({
+    min: 120,
+    max: 320,
+    keep: 160,
+    label: 'Resize the panel',
+})
+</script>
+
+<div class="flex h-32 rounded-md border border-rule">
+    <aside class="shrink-0 overflow-auto p-2" {...side.panel}>Panel</aside>
+    <div class="w-1 cursor-col-resize bg-rule" {...side.handle}></div>
+    <main class="flex-1 p-2">The rest</main>
+</div>
+<p>Width: {side.size === undefined ? 'its own' : `${side.size}px`}</p>

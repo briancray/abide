@@ -298,7 +298,7 @@ export function form<Handler extends AnyRpc>(
         get 'data-dirty'() {
             return dirty.get() ? '' : undefined
         },
-        'data-form': 'form',
+        'data-form': '',
     }
     // The element a message shows in: the whole form's under `''`, which no field posts under.
     const errorOf = (name: string): Record<string, unknown> => ({
@@ -306,7 +306,7 @@ export function form<Handler extends AnyRpc>(
         get hidden() {
             return message(name) === undefined
         },
-        'data-form': 'error',
+        'data-form-error': '',
     })
 
     return {
@@ -328,7 +328,7 @@ export function form<Handler extends AnyRpc>(
                 get 'data-changed'() {
                     return changed(name) ? '' : undefined
                 },
-                'data-form': 'input',
+                'data-form-input': '',
             },
             error: errorOf(name),
             get message() {
@@ -350,7 +350,7 @@ export function form<Handler extends AnyRpc>(
             get disabled() {
                 return call.busy()
             },
-            'data-form': 'submit',
+            'data-form-submit': '',
         },
         // 56.22
         reset: {
@@ -358,7 +358,7 @@ export function form<Handler extends AnyRpc>(
             get disabled() {
                 return !dirty.get()
             },
-            'data-form': 'reset',
+            'data-form-reset': '',
         },
         get dirty() {
             return dirty.get()

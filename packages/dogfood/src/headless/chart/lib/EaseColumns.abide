@@ -3,16 +3,18 @@ import { chart, reactive } from '@abide/abide'
 
 let stacked = reactive(false)
 const plot = chart({
-    label: 'Deals closed by month',
+    label: 'Fruit sold by month',
     series: [
-        { label: 'Won', values: [4, 6, 5, 8], kind: 'column' },
-        { label: 'Lost', values: [3, 2, 4, 3], kind: 'column' },
+        { label: 'Apples', values: [4, 6, 5, 8], kind: 'column' },
+        { label: 'Pears', values: [3, 2, 4, 3], kind: 'column' },
     ],
     stack: () => stacked,
 })
 </script>
 
-<label><input type="checkbox" bind:checked={stacked} /> Stack</label>
+<label>
+    <input type="checkbox" bind:checked={stacked} /> Stack the columns
+</label>
 <svg {...plot.root} class="h-48 w-full">
     {#for bar of plot.bars key bar.key}
         <rect
@@ -21,3 +23,8 @@ const plot = chart({
          />
     {/for}
 </svg>
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>

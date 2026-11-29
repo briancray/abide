@@ -3,18 +3,24 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import DisabledSlice from './lib/DisabledSlice.abide'
+import disabledSlice from './lib/DisabledSlice.abide' with { type: 'text' }
 import Donut from './lib/Donut.abide'
 import donut from './lib/Donut.abide' with { type: 'text' }
 import EaseSlices from './lib/EaseSlices.abide'
 import easeSlices from './lib/EaseSlices.abide' with { type: 'text' }
+import FormatHintValue from './lib/FormatHintValue.abide'
+import formatHintValue from './lib/FormatHintValue.abide' with { type: 'text' }
 import HoverHint from './lib/HoverHint.abide'
 import hoverHint from './lib/HoverHint.abide' with { type: 'text' }
 import OwnLegend from './lib/OwnLegend.abide'
 import ownLegend from './lib/OwnLegend.abide' with { type: 'text' }
 import PickSlice from './lib/PickSlice.abide'
 import pickSlice from './lib/PickSlice.abide' with { type: 'text' }
-import StageMix from './lib/StageMix.abide'
-import stageMix from './lib/StageMix.abide' with { type: 'text' }
+import SharesOfATotal from './lib/SharesOfATotal.abide'
+import sharesOfATotal from './lib/SharesOfATotal.abide' with { type: 'text' }
+import ZeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide'
+import zeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -46,40 +52,53 @@ import stageMix from './lib/StageMix.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show the open pipeline's mix of stages">
-        <p><code>pie</code> hands back a part per slice to spread on a <code>circle</code>. Each
-            sweeps its share of the total, clockwise from the top in the order given, and a stage
-            holding nothing draws no slice.</p>
-        <Example code={stageMix}><StageMix /></Example>
+    <Section level={3} title="Draw each value as its share of a total">
+        <p>Each fruit's slice sweeps its share of the total, clockwise from the top in the order
+            given.</p>
+        <Example code={sharesOfATotal}><SharesOfATotal /></Example>
     </Section>
 
-    <Section level={3} title="Leave a hole for a donut">
-        <p><code>inner</code> is the hole's width as a share of the radius.</p>
+    <Section level={3} title="Skip a slice that holds nothing">
+        <p>Dates hold <code>0</code>, so they draw no slice, and the others close up.</p>
+        <Example code={zeroDrawsNoSlice}><ZeroDrawsNoSlice /></Example>
+    </Section>
+
+    <Section level={3} title="Leave a hole for a donut with `inner`">
+        <p>This pie has <code>inner: 0.6</code>, so it leaves a hole 0.6 of the radius.</p>
         <Example code={donut}><Donut /></Example>
     </Section>
 
     <Section level={3} title="Draw a donut with a legend">
-        <p>Each slice carries its label, value and share beside the part its circle spreads, so
-            the legend beside the ring is markup of yours.</p>
+        <p>Each slice carries its label and share, so the legend beside the ring is a list
+            walked over the same slices.</p>
         <Example code={ownLegend}><OwnLegend /></Example>
     </Section>
 
-    <Section level={3} title="Read a stage's value and share on hover">
-        <p>A pointer resting on a slice opens its label, value and share where the page's
-            <code>tooltip.host</code> is spread. <code>valueFormat</code> writes the value.</p>
+    <Section level={3} title="Read a slice's value and share on hover">
+        <p>Rest the pointer on a slice to read its label, value and share. The hint opens where
+            the page's <code>tooltip.host</code> is spread.</p>
         <Example code={hoverHint}><HoverHint /></Example>
     </Section>
 
-    <Section level={3} title="Ease the slices when the mix changes">
-        <p>A slice's sweep is a CSS <code>stroke-dasharray</code> on the same element whatever
-            its value becomes, so a transition on it animates every change.</p>
+    <Section level={3} title="Write the hint's value in a unit with `valueFormat`">
+        <p>Rest the pointer on a slice: the hint writes its value in kg.</p>
+        <Example code={formatHintValue}><FormatHintValue /></Example>
+    </Section>
+
+    <Section level={3} title="Ease the slices when the values change">
+        <p>Press Change the values: each slice eases to its new sweep, as a transition on
+            <code>stroke-dasharray</code> animates every change.</p>
         <Example code={easeSlices}><EaseSlices /></Example>
     </Section>
 
-    <Section level={3} title="Pick a stage from its slice">
-        <p><code>onpick</code> is called with the index of the slice clicked. A slice
-            <code>disabled</code> holds for takes no pick, and carries
-            <code>data-disabled</code>.</p>
+    <Section level={3} title="Pick a value from its slice with `onpick`">
+        <p>Click a slice: the line under the pie reads the fruit it picked.</p>
         <Example code={pickSlice}><PickSlice /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a slice from taking a pick with `disabled`">
+        <p>Bananas are <code>disabled</code>: a click on their slice picks nothing, and it
+            carries <code>data-disabled</code>.</p>
+        <Example code={disabledSlice}><DisabledSlice /></Example>
     </Section>
 </Doc>

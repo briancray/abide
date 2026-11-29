@@ -80,19 +80,19 @@ test('a link to another page navigates without reloading — 30.7', async ({
         ).__KEPT__ = 'yes'
     })
 
-    await page.click(`nav a[href="${underMount('/handlers/rpc')}"]`)
+    await page.click(`nav.sidebar a[href="${underMount('/reactive/watch')}"]`)
 
-    await expect(page.locator('main h1')).toHaveText('rpc')
+    await expect(page.locator('main h1')).toHaveText('watch')
     // 39.6 — the incoming page's head replaced the outgoing page's, by key.
-    await expect(page).toHaveTitle('rpc — abide')
+    await expect(page).toHaveTitle('watch — abide')
     expect(
         await page.evaluate(() => (window as { __KEPT__?: string }).__KEPT__),
     ).toBe('yes')
-    expect(new URL(page.url()).pathname).toBe(underMount('/handlers/rpc'))
+    expect(new URL(page.url()).pathname).toBe(underMount('/reactive/watch'))
     // THE NAV IS THE ONE THING SHARED BETWEEN TWO PAGES, and the mark on it is the only part
     // that differs — so a navigation that rebuilt the nav from the wrong page's slug shows
     // here and nowhere else.
-    await expect(page.locator('nav a[aria-current="page"]')).toHaveText('rpc')
+    await expect(page.locator('nav a[aria-current="page"]')).toHaveText('watch')
     // AND IT IS THE SAME NAV. It is the layout's, and a layout is not rebuilt between
     // navigations (41.11) — a marker on the node before the click is still on it after.
     expect(
@@ -105,6 +105,26 @@ test('a link to another page navigates without reloading — 30.7', async ({
                 )?.__KEPT__,
         ),
     ).toBe('yes')
+})
+
+// 40.54 — THE SIDEBAR IS THE SECTION'S, and the bar marks it: a section's link lands on its first page,
+// and the nav then lists that section's groups and no other's. THE REVERT: list `SITE` in `DocsNav`
+// rather than the section's groups, and a link to `/handlers/rpc` stands in the Components nav.
+test('a section link lands on its section, and the nav lists only its groups', async ({
+    page,
+}) => {
+    await page.goto(underMount('/abide-files/expressions'))
+    await page.click('header.site nav a:text-is("Components")')
+    await expect(page.locator('main h1')).toHaveText('Headless components')
+    await expect(
+        page.locator('header.site nav a[aria-current="true"]'),
+    ).toHaveText('Components')
+    await expect(
+        page.locator(`nav.sidebar a[href="${underMount('/headless/tabs')}"]`),
+    ).toHaveCount(1)
+    await expect(
+        page.locator(`nav.sidebar a[href="${underMount('/handlers/rpc')}"]`),
+    ).toHaveCount(0)
 })
 
 // THE RAIL IS THE ARRIVING PAGE'S `scrollSpy` (51.169-51.177): its host is the rail, and the page a

@@ -1,13 +1,13 @@
 <script>
 import { calendar, reactive } from '@abide/abide'
 
-let trial = reactive<readonly [string, string | undefined] | undefined>(
+let picked = reactive<readonly [string, string | undefined] | undefined>(
     undefined,
 )
-const dates = calendar({ range: true, selected: trial })
+const dates = calendar({ range: true, selected: picked })
 </script>
 
-<p>Trial from {trial?.[0] ?? '…'} to {trial?.[1] ?? '…'}</p>
+<p>Selected: {picked?.[0] ?? '…'} to {picked?.[1] ?? '…'}</p>
 <div class="calendar">
     <div data-bar>
         <button {...dates.previous}>‹</button>

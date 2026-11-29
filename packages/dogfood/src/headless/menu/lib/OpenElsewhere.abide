@@ -1,15 +1,15 @@
 <script>
 import { menu, reactive } from '@abide/abide'
 
-let choosing = reactive(false)
-const move = menu({ open: choosing })
+let showing = reactive(false)
+const elsewhere = menu({ open: showing })
 </script>
 
-<button {...move.anchor} onclick={() => (choosing = true)}>
-    Choose a stage
+<button {...elsewhere.anchor} onclick={() => (showing = true)}>
+    Set open to true
 </button>
-<div {...move.menu}>
-    <button {...move.item}>lead</button>
-    <button {...move.item}>won</button>
+<div {...elsewhere.menu}>
+    <button {...elsewhere.item}>Item 1</button>
+    <button {...elsewhere.item}>Item 2</button>
 </div>
-<p>{choosing ? 'choosing' : 'closed'}</p>
+<p>Open: {showing}</p>

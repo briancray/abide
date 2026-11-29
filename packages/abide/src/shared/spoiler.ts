@@ -29,7 +29,7 @@ export function spoiler(options: SpoilerOptions = {}): Spoiler {
         // 51.152, 51.154
         cover: {
             type: 'button',
-            'data-spoiler': 'cover',
+            'data-spoiler-cover': '',
             get hidden() {
                 return open.get()
             },
@@ -41,7 +41,7 @@ export function spoiler(options: SpoilerOptions = {}): Spoiler {
             },
         },
         content: {
-            'data-spoiler': 'content',
+            'data-spoiler-content': '',
             // 51.153
             get hidden() {
                 return !open.get()

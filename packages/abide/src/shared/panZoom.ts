@@ -108,7 +108,7 @@ export function panZoom(options: PanZoomOptions = {}): PanZoom {
     return {
         surface: {
             tabindex: '0',
-            'data-pan-zoom': 'surface',
+            'data-pan-zoom-surface': '',
             get 'aria-label'() {
                 return live(options.label)
             },
@@ -178,7 +178,7 @@ export function panZoom(options: PanZoomOptions = {}): PanZoom {
         },
         // 53.92
         content: {
-            'data-pan-zoom': 'content',
+            'data-pan-zoom-content': '',
             get style() {
                 const { x, y, k } = view.get() ?? HOME
                 // To a hundredth of a pixel, so a float's last digits do not write the attribute.

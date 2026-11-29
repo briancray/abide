@@ -63,7 +63,7 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
     }
     const button = (part: string, steps: number, name: string) => ({
         type: 'button',
-        'data-spinbutton': part,
+        [`data-spinbutton-${part}`]: '',
         tabindex: '-1',
         'aria-controls': id,
         'aria-label': name,
@@ -89,7 +89,7 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
             id,
             role: 'spinbutton',
             inputmode: 'decimal',
-            'data-spinbutton': 'input',
+            'data-spinbutton-input': '',
             get 'aria-label'() {
                 return live(options.label)
             },

@@ -3,10 +3,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import JumpAnywhere from './lib/JumpAnywhere.abide'
-import jumpAnywhere from './lib/JumpAnywhere.abide' with { type: 'text' }
 import MarkWords from './lib/MarkWords.abide'
 import markWords from './lib/MarkWords.abide' with { type: 'text' }
+import ShowKeysAndEmpty from './lib/ShowKeysAndEmpty.abide'
+import showKeysAndEmpty from './lib/ShowKeysAndEmpty.abide' with { type: 'text' }
 import ShowKeywords from './lib/ShowKeywords.abide'
 import showKeywords from './lib/ShowKeywords.abide' with { type: 'text' }
 </script>
@@ -54,28 +54,20 @@ import showKeywords from './lib/ShowKeywords.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show each command beside the keywords typing matches">
-        <p>Spread the parts onto a <code>&lt;dialog&gt;</code>, opened modal by the
-            <code>open</code> you hand <code>commandPalette</code>: the input, the list, and each command's
-            <code>command(command).option</code> in <code>results</code>, which can hold anything. The parts carry the combobox, the keys,
-            the filtering and the hotkey, here ⌘⇧Y.</p>
+    <Section level={3} title="Run a command by typing its name or a keyword">
+        <p>Press ⌘⇧Y or Open the palette, type a keyword such as “wave”, then Enter.</p>
         <Example code={showKeywords}><ShowKeywords /></Example>
     </Section>
 
-    <Section level={3} title="Mark the words typed in each command">
-        <p><code>command(command).runs</code> cuts a command's label where each word typed was
-            found, by the same match that listed it. Write a matched run in a
-            <code>&lt;mark&gt;</code> carrying its <code>match</code> part, and the rest as
-            text.</p>
+    <Section level={3} title="Mark the words typed with `runs`">
+        <p>Open the palette and type “say he”: each word is marked in the labels it was found
+            in.</p>
         <Example code={markWords}><MarkWords /></Example>
     </Section>
 
-    <Section level={3} title="Show each command's key beside it, and say so when nothing matches">
-        <p>A command's <code>key</code> is the binding the app runs it on elsewhere, which the
-            palette shows and does not bind: spread <code>command(command).key</code> onto what
-            shows it, written for a person by <code>keyLabel</code>. While <code>results</code> is empty,
-            <code>empty</code> is the status saying so. Escape shuts the palette with focus back
-            where it was. This page's own ⌘K is the docs' prompt, so the example opens on ⌘J.</p>
-        <Example code={jumpAnywhere}><JumpAnywhere /></Example>
+    <Section level={3} title="Show a command's `key`, and an `empty` status">
+        <p>Press ⌘J, type “new”, then Enter; type “zz” and the palette says nothing matches. The
+            palette shows a <code>key</code> and does not bind it.</p>
+        <Example code={showKeysAndEmpty}><ShowKeysAndEmpty /></Example>
     </Section>
 </Doc>

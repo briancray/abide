@@ -97,7 +97,7 @@ export function toggleGroup<
                     },
                 ),
             }).button,
-            { id: itemId(key), 'data-toggle-group': 'item' },
+            { id: itemId(key), 'data-toggle-group-item': '' },
         )
 
     // 51.111 — picking one, a key's button is a radio.
@@ -105,7 +105,7 @@ export function toggleGroup<
         type: 'button',
         role: 'radio',
         id: itemId(key),
-        'data-toggle-group': 'item',
+        'data-toggle-group-item': '',
         get 'aria-checked'() {
             return picks.has(key) ? 'true' : 'false'
         },
@@ -137,7 +137,7 @@ export function toggleGroup<
     // 51.115
     const group = {
         role: many ? 'group' : 'radiogroup',
-        'data-toggle-group': 'group',
+        'data-toggle-group-group': '',
         get 'aria-label'() {
             return live(options.label)
         },

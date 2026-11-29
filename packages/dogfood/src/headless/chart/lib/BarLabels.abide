@@ -2,8 +2,8 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Deals won by month',
-    series: () => [{ label: 'Won', values: [4, 6, 5, 8], kind: 'column' }],
+    label: 'Sales by month, each column labeled',
+    series: () => [{ label: 'Sales', values: [4, 6, 5, 8], kind: 'column' }],
 })
 </script>
 

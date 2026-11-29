@@ -1,0 +1,25 @@
+<script>
+import { lightbox } from '@abide/abide'
+
+const PHOTOS = ['Harbor', 'Canyon', 'Meadow']
+const viewer = lightbox({ items: PHOTOS })
+</script>
+
+<ul class="photos">
+    {#for photo of PHOTOS key photo}
+        <li>
+            <button class="photo" onclick={() => viewer.show(photo)}>
+                {photo}
+            </button>
+        </li>
+    {/for}
+</ul>
+<dialog class="lightbox" aria-label="Photos" {...viewer.dialog}>
+    <ul {...viewer.carousel.host}>
+        {#for photo of PHOTOS key photo}
+            <li class="photo" {...viewer.carousel.item(photo)}>{photo}</li>
+        {/for}
+    </ul>
+    <button {...viewer.carousel.previous}>‹</button>
+    <button {...viewer.carousel.next}>›</button>
+</dialog>

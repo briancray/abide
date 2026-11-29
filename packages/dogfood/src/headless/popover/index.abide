@@ -7,12 +7,14 @@ import AnchorWidth from './lib/AnchorWidth.abide'
 import anchorWidth from './lib/AnchorWidth.abide' with { type: 'text' }
 import ArrowInset from './lib/ArrowInset.abide'
 import arrowInset from './lib/ArrowInset.abide' with { type: 'text' }
-import ContactPeek from './lib/ContactPeek.abide'
-import contactPeek from './lib/ContactPeek.abide' with { type: 'text' }
-import FilterPanel from './lib/FilterPanel.abide'
-import filterPanel from './lib/FilterPanel.abide' with { type: 'text' }
 import LitTrigger from './lib/LitTrigger.abide'
 import litTrigger from './lib/LitTrigger.abide' with { type: 'text' }
+import OpenOnFocus from './lib/OpenOnFocus.abide'
+import openOnFocus from './lib/OpenOnFocus.abide' with { type: 'text' }
+import OpenOnHover from './lib/OpenOnHover.abide'
+import openOnHover from './lib/OpenOnHover.abide' with { type: 'text' }
+import PanelUnderItsButton from './lib/PanelUnderItsButton.abide'
+import panelUnderItsButton from './lib/PanelUnderItsButton.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -73,42 +75,40 @@ import litTrigger from './lib/LitTrigger.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Open a filter panel under its button">
-        <p>Spread <code>trigger</code> on the button and <code>popover</code> on the panel. The
-            button opens and closes it, and a press outside or Escape closes it, handing focus back
-            to the button where it was inside the panel. It sits in the
-            top layer, placed on the side it is given. Where that side has no room it takes the
-            opposite one, then the roomier side of the other axis, and
-            <code>data-side</code> says which it took.</p>
-        <Example code={filterPanel}><FilterPanel /></Example>
+    <Section level={3} title="Open a panel under its button">
+        <p>Press Open the popover, then Escape, a press outside or the button again to close
+            it. Where its side has no room it takes another, and <code>data-side</code> says
+            which.</p>
+        <Example code={panelUnderItsButton}><PanelUnderItsButton /></Example>
     </Section>
 
-    <Section level={3} title="Make a list as wide as the field it suggests for">
-        <p>Spread <code>anchor</code> on a field that opens the popover some other way, here
-            by typing, and write <code>open</code> from what opens it. <code>--anchor-width</code> is the
-            anchor's width, kept current as it resizes.</p>
+    <Section level={3} title="Match the field's width with `anchor`">
+        <p>Type in the field to open the list: it is as wide as the field, from
+            <code>--anchor-width</code>, kept current as the field resizes.</p>
         <Example code={anchorWidth}><AnchorWidth /></Example>
     </Section>
 
-    <Section level={3} title="Show a contact's card when the pointer rests on the name">
-        <p><code>openOnHover</code> opens the popover once a mouse rests on its trigger or anchor
-            that many milliseconds; a touch never does. <code>closeOnLeave</code> closes one a
-            pointer opened once the pointer has left the name and the card, so it can move onto
-            the email. <code>openOnFocus</code> opens it when a key moves focus there, and it
-            stays until focus leaves both.</p>
-        <Example code={contactPeek}><ContactPeek /></Example>
+    <Section level={3} title="Show a card on hover with `openOnHover`">
+        <p>Rest the pointer on the name to open the card, and move onto the email: with
+            <code>closeOnLeave</code> it closes only once the pointer has left both. A touch
+            never opens it.</p>
+        <Example code={openOnHover}><OpenOnHover /></Example>
     </Section>
 
-    <Section level={3} title="Point an arrow at the button, clear of the rounded corners">
-        <p>The popover writes <code>--arrow-offset</code>: how far along its facing edge the
-            button's middle falls, kept <code>arrowInset</code> pixels from each end so an arrow
-            drawn there clears the corners.</p>
+    <Section level={3} title="Show a card on focus with `openOnFocus`">
+        <p>Tab to the name to open the card. It stays until focus leaves both.</p>
+        <Example code={openOnFocus}><OpenOnFocus /></Example>
+    </Section>
+
+    <Section level={3} title="Point an arrow at the button with `arrowInset`">
+        <p>Open the popover: its arrow stands at <code>--arrow-offset</code>, under the
+            button's middle and at least 12 pixels from each corner.</p>
         <Example code={arrowInset}><ArrowInset /></Example>
     </Section>
 
     <Section level={3} title="Keep the button lit while its panel is open">
-        <p>The trigger carries <code>aria-expanded="true"</code> while the popover shows, and the
-            popover carries <code>data-open</code>.</p>
+        <p>Open the popover: the button carries <code>aria-expanded="true"</code> while it
+            shows, and turns dark.</p>
         <Example code={litTrigger}><LitTrigger /></Example>
     </Section>
 </Doc>

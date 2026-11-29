@@ -5,7 +5,7 @@ import { mount } from '@abide/harness/abide'
 
 import QuarterReplay from './QuarterReplay.abide'
 
-const root = () => document.querySelector('[data-playback=root]') as HTMLElement
+const root = () => document.querySelector('[data-playback-root]') as HTMLElement
 const status = () => document.querySelector('.status')?.textContent
 const key = (name: string) => {
     root().dispatchEvent(
@@ -41,7 +41,7 @@ test('the keys and the scrubber move the replay, and the speeds pick its rate', 
     key(' ')
     expect(
         document
-            .querySelector('[data-playback=play]')
+            .querySelector('[data-playback-play]')
             ?.getAttribute('aria-pressed'),
     ).toBe('true')
     key(' ')

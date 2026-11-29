@@ -113,7 +113,7 @@ export function playback(options: PlaybackOptions): Playback {
         },
     )
     const play = withPart({}, toggle({ pressed }).button, {
-        'data-playback': 'play',
+        'data-playback-play': '',
         get 'aria-label'() {
             return playing.get() ? 'Pause' : 'Play'
         },
@@ -135,7 +135,7 @@ export function playback(options: PlaybackOptions): Playback {
 
     return {
         root: {
-            'data-playback': 'root',
+            'data-playback-root': '',
             onkeydown: (event: KeyboardEvent) => {
                 if (!insideControl(event)) keys(event)
             },
@@ -144,7 +144,7 @@ export function playback(options: PlaybackOptions): Playback {
         // 51.133
         scrubber: {
             type: 'range',
-            'data-playback': 'scrubber',
+            'data-playback-scrubber': '',
             min: '0',
             'aria-label': 'Position',
             get max() {

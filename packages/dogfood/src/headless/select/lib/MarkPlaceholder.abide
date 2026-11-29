@@ -13,7 +13,7 @@ const choose = select({
         {...choose.trigger}
         aria-labelledby="priority-label"
         class="data-placeholder:italic data-open:border-ink"
-    >{choose.value ?? 'Unset'}</div>
+    >{choose.value ?? 'Pick a priority'}</div>
     {#if choose.open}
         <div {...choose.popup}>
             <ul {...choose.listbox}>

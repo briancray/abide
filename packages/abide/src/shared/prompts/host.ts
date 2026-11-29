@@ -132,7 +132,7 @@ export function host(): PromptsHost {
     const shown = withPart(
         {
             role: 'alertdialog',
-            'data-prompts': 'dialog',
+            'data-prompts-dialog': '',
             get 'aria-label'() {
                 return current.get()?.title ?? current.get()?.body
             },
@@ -154,7 +154,11 @@ export function host(): PromptsHost {
 
     return {
         dialog: shown,
-        form: { method: 'dialog', 'data-prompts': 'form', onsubmit: submitted },
+        form: {
+            method: 'dialog',
+            'data-prompts-form': '',
+            onsubmit: submitted,
+        },
         get current() {
             return current.get()
         },
@@ -168,15 +172,15 @@ export function host(): PromptsHost {
                 (asked.mustType !== undefined || asked.kind === 'prompt')
             )
         },
-        title: { 'data-prompts': 'title' },
-        body: { 'data-prompts': 'body' },
-        field: { 'data-prompts': 'field' },
+        title: { 'data-prompts-title': '' },
+        body: { 'data-prompts-body': '' },
+        field: { 'data-prompts-field': '' },
         // 50.83 — the prompt's own attributes first, so the ones the host keeps are its to keep.
         get input() {
             const asked = current.get()
             return {
                 ...asked?.input,
-                'data-prompts': 'input',
+                'data-prompts-input': '',
                 autocomplete: 'off',
                 autofocus: true,
                 'aria-label':
@@ -191,10 +195,10 @@ export function host(): PromptsHost {
         get failed() {
             return failure.get()
         },
-        error: { role: 'alert', 'data-prompts': 'error' },
+        error: { role: 'alert', 'data-prompts-error': '' },
         confirm: {
             type: 'submit',
-            'data-prompts': 'confirm',
+            'data-prompts-confirm': '',
             value: 'confirm',
             get disabled() {
                 return !typedRight.get() || busy.get()
@@ -205,7 +209,7 @@ export function host(): PromptsHost {
         },
         cancel: {
             type: 'submit',
-            'data-prompts': 'cancel',
+            'data-prompts-cancel': '',
             value: 'cancel',
             get disabled() {
                 return busy.get()
@@ -215,6 +219,6 @@ export function host(): PromptsHost {
                 return asked?.kind === 'confirm' && asked.mustType === undefined
             },
         },
-        actions: { 'data-prompts': 'actions' },
+        actions: { 'data-prompts-actions': '' },
     }
 }

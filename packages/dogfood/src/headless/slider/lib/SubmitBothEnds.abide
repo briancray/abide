@@ -1,11 +1,11 @@
 <script>
 import { reactive, slider } from '@abide/abide'
 
-let amount = reactive<readonly [number, number]>([10, 40])
-const filter = slider({
+let band = reactive<readonly [number, number]>([10, 40])
+const control = slider({
     range: true,
-    value: amount,
-    label: 'Amount',
+    value: band,
+    label: 'Range',
     name: 'amount',
 })
 let sent = reactive('')
@@ -15,18 +15,18 @@ let sent = reactive('')
     onsubmit={(event) => {
         event.preventDefault()
         const fields = new FormData(event.currentTarget as HTMLFormElement)
-        sent = fields.getAll('amount').join(' to ')
+        sent = fields.getAll('amount').join(', ')
     }}
 >
-    <div class="slider" {...filter.root}>
-        <div {...filter.track}>
-            <div {...filter.fill} />
-            <span {...filter.end(0).thumb} />
-            <span {...filter.end(1).thumb} />
+    <div class="slider" {...control.root}>
+        <div {...control.track}>
+            <div {...control.fill} />
+            <span {...control.end(0).thumb} />
+            <span {...control.end(1).thumb} />
         </div>
-        <input {...filter.end(0).input}>
-        <input {...filter.end(1).input}>
+        <input {...control.end(0).input}>
+        <input {...control.end(1).input}>
     </div>
-    <button>Filter</button>
+    <button>Submit</button>
 </form>
-<p>{sent === '' ? 'Nothing sent yet.' : `Sent ${sent}.`}</p>
+<p>Submitted amount: {sent === '' ? 'nothing yet' : sent}</p>

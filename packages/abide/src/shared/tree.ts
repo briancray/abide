@@ -41,12 +41,14 @@ export type TreeOptions<
 } & KeyOption<Node, Key> &
     LabelOption<Node>
 
-/** One node's parts: its item, the group holding its children, whether it is expanded, and the toggle. */
+/** One node's parts: its item, the group holding its children, what a click expands it by, whether it is expanded, and the toggle. */
 export type TreeNode = {
     /** The node's attributes and its click. */
     readonly item: Record<string, unknown>
     /** The attributes of the element holding the node's children, hidden while it is collapsed. */
     readonly group: Record<string, unknown>
+    /** A click that expands or collapses the node, on a chevron or on its item beside `item`. */
+    readonly expander: Record<string, unknown>
     /** Whether the node is expanded. */
     get expanded(): boolean
     /** Expands the node where it is collapsed, or collapses it where it is expanded. */
@@ -178,7 +180,7 @@ export function tree<
 
     const root = {
         role: 'tree',
-        'data-tree': 'tree',
+        'data-tree': '',
         'aria-multiselectable': many ? 'true' : undefined,
         onkeydown: (event: KeyboardEvent) => {
             selectAll?.(event)
@@ -246,7 +248,7 @@ export function tree<
         const place = () => walked.get().placed.get(each)
         return {
             role: 'treeitem',
-            'data-tree': 'item',
+            'data-tree-item': '',
             id: itemId(each),
             get 'aria-level'() {
                 return place()?.level
@@ -301,9 +303,36 @@ export function tree<
         const each = key(node)
         return {
             role: 'group',
-            'data-tree': 'group',
+            'data-tree-group': '',
             get hidden() {
                 return !walked.get().open.has(each)
+            },
+        }
+    }
+
+    const toggle = (each: ItemKey): void =>
+        setOpen(each, !(expanded.peek() ?? []).includes(each))
+
+    // 51.205 — a leaf has nothing to open, and the click stops here, so a chevron inside an item does
+    // not pick it; spread on the item itself, the item's own click still runs beside it (32.109). An
+    // item holds its children's items, so a click landing in one of theirs is theirs, as 51.83's is.
+    const expander = (node: Node): Record<string, unknown> => {
+        const each = key(node)
+        return {
+            'data-tree-expander': '',
+            onclick: (event: MouseEvent) => {
+                const hit = (event.target as Element | null)?.closest?.(
+                    '[role=treeitem]',
+                )
+                if (
+                    hit !== null &&
+                    hit !== undefined &&
+                    hit.id !== itemId(each)
+                )
+                    return
+                event.stopPropagation()
+                if (walked.peek()?.placed.get(each)?.branch === true)
+                    toggle(each)
             },
         }
     }
@@ -316,11 +345,11 @@ export function tree<
             return {
                 item: item(node),
                 group: group(node),
+                expander: expander(node),
                 get expanded() {
                     return walked.get().open.has(each)
                 },
-                toggle: () =>
-                    setOpen(each, !(expanded.peek() ?? []).includes(each)),
+                toggle: () => toggle(each),
             }
         },
         get shown() {

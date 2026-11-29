@@ -4299,8 +4299,8 @@ label, description and `registry` MUST be its `SITE` entry's alone.
 
 40.9 A page documenting a section MUST render its Syntax, being the rows directly under its
 section; a heading per `###` of its section, holding that heading's rows; its Examples; its Types;
-its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` group MUST
-render its Examples first.
+its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` or an
+`anatomy` group MUST render its Examples first.
 
 40.10 A page's rows MUST be read from REGISTRY as the page renders.
 
@@ -4363,8 +4363,9 @@ link to an address other than a page of the site, an anchor, a web address or a 
 40.30 The documentation site's native app MUST file every page in its menu bar through `onMenu`,
 grouped as the sidebar groups them.
 
-40.31 An example shown from a `.abide` file MUST mount that same file beneath its fence, and the
-page's `.md` twin MUST carry the fence and nothing the file renders.
+40.31 An example shown from a `.abide` file MUST mount that same file beside its fence — beneath it,
+or above it on a stage under 40.41 — and the page's `.md` twin MUST carry the fence and nothing the
+file renders.
 
 40.32 A page's Syntax and the headings under it MUST show each row's `Signature` cell in a short form
 derived from REGISTRY's, and its Types MUST show every row carrying a `Signature` cell with the cell in
@@ -4408,10 +4409,11 @@ linked from its group's heading in the nav rather than listed beneath it.
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example of an `anatomy` group MUST show, beside its running frame, the markup the mounted
-file made, read from the live document as the reader works it, and the CSS reaching that markup:
-each part and state its `data-` attributes carry as a selector, and the example app's stylesheet's
-rule for each class the file writes.
+40.41 An example of an `anatomy` group MUST show its running frame across the top, under the states
+its parts hold as the reader works it, and beneath the frame its fence beside the markup the mounted
+file made, read from the live document, and the CSS reaching that markup — each part and state its
+`data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
+file writes. A page of an `anatomy` group MUST take the width a rail beside it would.
 
 40.42 An example of a `work` group MUST show, under its running frame, the bindings, the effects and
 the values the reader's last interaction with it ran, read from the counters 43.21 publishes.
@@ -4449,6 +4451,14 @@ shown.
 40.52 A headless component MUST be filed under `Layout` where it sizes or moves a view.
 
 40.53 A headless component MUST be filed under `Charts` where it draws values as a figure.
+
+40.54 Every group MUST name in its `SITE` entry one of the site's sections, the site bar MUST link
+each section to the first page of its first group, marking the section of the page shown, and the
+nav MUST list only the groups of that section, or every group on a page in none.
+
+40.55 The guide of `Headless components` MUST open with a card per page of its group but itself, in
+the runs of 40.47, each linked to its page and showing a drawing of the component, its nav label and
+its `SITE` entry's `tagline`.
 
 # 41. Rendering and hydration
 
@@ -5577,8 +5587,8 @@ server mints.
 has settled it MUST settle that same `id` without handing the `Report` to any `onReport` again.
 
 48.14 The dialog `ReportDraft.open` shows MUST carry no stylesheet and no `class`, and MUST name the
-dialog, the preview of its `markdown`, its status and its actions by `data-report` — `dialog`,
-`preview`, `status` and `actions`.
+dialog, the preview of its `markdown`, its status and its actions as 49.3 names a part —
+`data-report-dialog`, `data-report-preview`, `data-report-status` and `data-report-actions`.
 
 # 49. Headless components
 
@@ -5588,9 +5598,12 @@ present only while it holds where it has two.
 
 49.2 A headless component MUST NOT write a `class`.
 
-49.3 Every part a headless component hands back for an element MUST carry, naming the element, a `data-`
-attribute named for the headless component — its name in kebab case, `data-sortable-table` for
-`sortableTable`, and its namespace's for a `host`, `data-prompts` for `prompts.host`.
+49.3 Every part a headless component hands back for an element MUST carry, naming the element, an
+empty `data-` attribute of its own: the headless component's name in kebab case and the piece's,
+`data-sortable-table-row` for `sortableTable`'s row, its namespace's for a `host`'s pieces,
+`data-prompts-dialog` for `prompts.host`'s dialog, and the component's name alone for the piece named
+for the component, `data-tree` for `tree`'s `tree`. Each piece has an attribute of its own, so two parts
+spread on one element keep both their names (33.13).
 
 49.4 `@abide/abide` MUST NOT ship a stylesheet.
 
@@ -5816,7 +5829,7 @@ its `menu` open.
 the keys typed within 500 milliseconds of each other.
 
 50.41 A `notices` host's `notice` part of a notice MUST carry each attribute the notice's
-`attributes` names, under its `data-notices` and `data-tone`.
+`attributes` names, under its `data-notices-notice` and `data-tone`.
 
 50.42 A notice's `onclose` MUST be called once, as the notice leaves its `list`, with `timeout`
 where its timeout or its `expires` took it, `action` where its action did, and `dismissed` otherwise.
@@ -5974,7 +5987,7 @@ does.
 gone, a new line where a line break or a rule stands or a block, a list item or a table row ends, a
 space where a table cell ends, and each character reference read as its character.
 
-50.88 A `menu`'s `item` part MUST carry `role="menuitem"` and `data-menu="item"`.
+50.88 A `menu`'s `item` part MUST carry `role="menuitem"` and `data-menu-item`.
 
 # 51. Lists and tables
 
@@ -6611,6 +6624,11 @@ shut its list.
 51.204 A pick in a `select` whose `value` is an array MUST add the item picked to it, or take the
 item out where it holds it, and MUST leave its list open.
 
+51.205 `tree`'s `expander` part of a node MUST, on a click, expand the node where it is collapsed and
+collapse it where it is expanded, and MUST stop the click from reaching the elements holding the one
+it is spread on; it MUST do nothing where the node has no children, or where the click landed in
+another node's item. `jsonInspector`'s row's `expander` MUST be its node's (49.18).
+
 # 52. Formatting, markdown and charts
 
 52.1 Each formatter of `format` MUST write `—` for a value it cannot format.
@@ -6677,7 +6695,7 @@ near, and `-1` where there are no positions.
 52.24 `chart` MUST draw the series `series` answers, in that order with the first at the back, each
 mark carrying its series' index in that order as `data-series`.
 
-52.25 `chart` MUST draw a `data-chart="zero"` line at zero inside its plot: across it, carrying
+52.25 `chart` MUST draw a `data-chart-zero` line at zero inside its plot: across it, carrying
 `data-axis="y"`, where `zero` is set, and down it, carrying `data-axis="x"`, where `xZero` is set.
 
 52.26 `chart` MUST draw a crosshair at the x position nearest the pointer while a pointer is over it,
@@ -6710,7 +6728,7 @@ a negative value's sign as `−` (U+2212), and MUST NOT otherwise.
 52.36 `format.dateParts` MUST answer the pieces whose values joined in order are what `format.date`
 writes for the same value and options.
 
-52.37 `chart` MUST draw a series whose `kind` is `column` as a `data-chart="bar"` rect per present
+52.37 `chart` MUST draw a series whose `kind` is `column` as a `data-chart-bar` rect per present
 value, take zero into its range where it draws one, and stand the columns of an x side by side in
 its slot, one band per stack of columns and one per column in none.
 
@@ -6764,10 +6782,10 @@ a closing fence half written, a last line that is a block's marker alone, a tabl
 delimiter under its head is whole and its last row until the line ends, and the end of the last line
 from an opening of code, emphasis, a link or a tag nothing closes yet.
 
-52.51 `chart` MUST draw a series whose `kind` is `line` as a `data-chart="line"` path through its
+52.51 `chart` MUST draw a series whose `kind` is `line` as a `data-chart-line` path through its
 present values.
 
-52.52 `chart` MUST draw a series whose `kind` is `area` as a `data-chart="area"` path closed onto
+52.52 `chart` MUST draw a series whose `kind` is `area` as a `data-chart-area` path closed onto
 the top of what is stacked under it, through a value it is missing, and, where it is in no stack,
 down to zero or the edge of the plot nearer zero.
 
@@ -6802,7 +6820,7 @@ of its values.
 52.63 `chart` MUST write a column's place and size as its `x`, `y`, `width` and `height`, and `pie`
 a slice's sweep as `style` properties.
 
-52.64 `pie` MUST draw each slice as a `data-pie="slice"` arc sweeping its value's share of the sum of
+52.64 `pie` MUST draw each slice as a `data-pie-slice` arc sweeping its value's share of the sum of
 the slices' values, clockwise from the top in the order given, its index as `data-series`.
 
 52.65 `pie` MUST draw no slice for a value that is missing, zero or negative.
@@ -6814,7 +6832,7 @@ share, placed against the box of that slice's own arc rather than the whole ring
 
 52.68 `chart` MUST draw its plot over the whole box its root part is drawn at — its x positions and
 its y range spanning it, and its gridlines, its zero lines and its crosshair across it — and MUST hand
-back its y ticks as `data-chart="tick"` labels ending at the plot's left edge and its x ticks as
+back its y ticks as `data-chart-tick` labels ending at the plot's left edge and its x ticks as
 labels at its bottom edge, each at its value, keeping no room inside the box for either.
 
 52.69 `chart` MUST take focus, and while it has it, ArrowRight and ArrowLeft MUST move its crosshair
@@ -7001,7 +7019,7 @@ span below it and above it — by a pair's first below and its second above — 
 the range (52.34, 52.37) and before `chart.ticks` rounds it, and MUST NOT widen a range with no width
 or a range `bounds` gives.
 
-52.120 `chart` MUST hand back its x ticks, each a `data-chart="grid"` line down its plot carrying
+52.120 `chart` MUST hand back its x ticks, each a `data-chart-grid` line down its plot carrying
 `data-axis="x"` and a label, at the values `chart.ticks` answers for its x range given `xTicks`, save
 those outside that range, where `xAxis` is `'values'`; and otherwise at most `xTicks` of its x
 positions, spread evenly from the first to the last.
@@ -7202,7 +7220,7 @@ message in place of 53.36's, and `chat` MUST NOT send, as 53.34 does not while `
 53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom, while
 `following` is true, after a `load` event at a node inside it, and a node added to or removed from its
 subtree, text in it changed or an attribute in it written, save one written on an element carrying
-`data-autoscroll`.
+`data-autoscroll-host` or `data-autoscroll-jump`.
 
 53.51 `keyLabel` writing for an Apple platform MUST write Enter as ↩, Escape as ⎋, Backspace as ⌫,
 Delete as ⌦ and Tab as ⇥.

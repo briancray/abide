@@ -62,7 +62,7 @@ export type VirtualListSection = {
 export type VirtualList<Item> = {
     /** The element the items sit in: what measures them, and carries the rows left out as its padding. */
     readonly host: Record<string, unknown>
-    /** An entry's part: `data-virtual-list="item"`, its index, and what measures it. */
+    /** An entry's part: `data-virtual-list-item`, its index, and what measures it. */
     item(entry: VirtualListEntry<Item>): Record<string, unknown>
     /** The items to render: the rows in view and `overscan` rows past each end. */
     get shown(): readonly VirtualListEntry<Item>[]
@@ -279,9 +279,9 @@ export function virtualList<Item>(
     })
 
     return {
-        host: { 'bind:element': bindHost, 'data-virtual-list': 'host' },
+        host: { 'bind:element': bindHost, 'data-virtual-list-host': '' },
         item: (entry) => ({
-            'data-virtual-list': 'item',
+            'data-virtual-list-item': '',
             'data-index': entry.index,
             'bind:element': (element: Element): Disposer => {
                 const stop = resized(
@@ -311,7 +311,7 @@ export function virtualList<Item>(
         },
         sections: sections({
             name: 'virtual-list',
-            host: { 'data-virtual-list': 'sections' },
+            host: { 'data-virtual-list-sections': '' },
             all: () => sectionList.get(),
             current: () => current.get(),
             keyOf: (section) => section.label,

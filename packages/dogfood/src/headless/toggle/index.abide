@@ -3,12 +3,14 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import DealAlerts from './lib/DealAlerts.abide'
-import dealAlerts from './lib/DealAlerts.abide' with { type: 'text' }
 import FillPressed from './lib/FillPressed.abide'
 import fillPressed from './lib/FillPressed.abide' with { type: 'text' }
-import PinDeal from './lib/PinDeal.abide'
-import pinDeal from './lib/PinDeal.abide' with { type: 'text' }
+import OnOffSwitch from './lib/OnOffSwitch.abide'
+import onOffSwitch from './lib/OnOffSwitch.abide' with { type: 'text' }
+import StartPressed from './lib/StartPressed.abide'
+import startPressed from './lib/StartPressed.abide' with { type: 'text' }
+import StayPressed from './lib/StayPressed.abide'
+import stayPressed from './lib/StayPressed.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -20,22 +22,22 @@ import pinDeal from './lib/PinDeal.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Pin a deal with a button that stays pressed">
-        <p>Spread <code>button</code> on a button. A click flips
-            <code>pressed</code>, and the button says which it is with
-            <code>aria-pressed</code> and <code>data-checked</code>.</p>
-        <Example code={pinDeal}><PinDeal /></Example>
+    <Section level={3} title="Keep a button pressed until the next click">
+        <p>Click Bold, and it stays pressed until the next click.</p>
+        <Example code={stayPressed}><StayPressed /></Example>
     </Section>
-
-    <Section level={3} title="Turn alerts on with a switch">
-        <p>Give <code>role: 'switch'</code> for an on/off setting. The button reads as a switch,
-            with <code>aria-checked</code>, and a <code>Reactive</code> handed in as
-            <code>pressed</code> is the one it flips.</p>
-        <Example code={dealAlerts}><DealAlerts /></Example>
+    <Section level={3} title="Turn a setting on and off with `role: 'switch'`">
+        <p>This toggle has <code>role: 'switch'</code>: click Notifications, and it reads as a
+            switch turned on, with <code>aria-checked</code>.</p>
+        <Example code={onOffSwitch}><OnOffSwitch /></Example>
     </Section>
-
-    <Section level={3} title="Fill the pin button while the deal is pinned">
-        <p>The button carries <code>data-checked</code> while it is pressed.</p>
+    <Section level={3} title="Start pressed with `pressed`">
+        <p>This toggle's <code>pressed</code> is a reactive that starts <code>true</code>, and a
+            click on Bold flips it.</p>
+        <Example code={startPressed}><StartPressed /></Example>
+    </Section>
+    <Section level={3} title="Fill the button while pressed with `data-checked`">
+        <p>Click Bold: it fills while pressed, by <code>data-checked</code>.</p>
         <Example code={fillPressed}><FillPressed /></Example>
     </Section>
 </Doc>

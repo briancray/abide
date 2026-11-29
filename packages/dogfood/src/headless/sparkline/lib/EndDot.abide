@@ -2,7 +2,7 @@
 import { sparkline } from '@abide/abide'
 
 const trend = sparkline({
-    label: 'Won revenue, 4 months',
+    label: 'Values, 4 months',
     values: [12, 18, 15, 24],
 })
 </script>

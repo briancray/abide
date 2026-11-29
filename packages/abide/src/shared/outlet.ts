@@ -50,7 +50,7 @@ function showing(name: string): Standing | undefined {
  */
 export function host(name: string): Record<string, unknown> {
     return {
-        'data-outlet': 'host',
+        'data-outlet-host': '',
         'data-empty': '',
         'bind:element': (element: Element): Disposer => {
             const standing: Standing = { name, element }
@@ -91,7 +91,7 @@ export function host(name: string): Record<string, unknown> {
  */
 export function into(name: string): Record<string, unknown> {
     return {
-        'data-outlet': 'into',
+        'data-outlet-into': '',
         hidden: true,
         'bind:element': (element: Element): Disposer => {
             const unregister = register(filled, { name, element })

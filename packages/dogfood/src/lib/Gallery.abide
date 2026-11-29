@@ -1,0 +1,35 @@
+<script>
+// A GROUP'S PAGES AS CARDS (40.55), in its runs: each a drawing of the component, its name and what
+// it is in a few words. The link is the name, stretched over the card, so the whole card is pressed
+// and the twin reads it as the name linked and the tagline after it.
+import { props, raw, type RouteLiteral, url } from '@abide/abide'
+
+import { illustrationOf } from './illustrationOf.ts'
+import { inline, slugify } from './inline.ts'
+import { SITE } from './SITE.ts'
+import { runsOf } from './sitePages.ts'
+
+const { group } = props<{ group: string }>()
+const shown = SITE.find((written) => written.group === group)
+if (shown === undefined) throw new Error(`docs: no group ${group} in SITE`)
+const runs = runsOf(shown, false)
+</script>
+
+{#for run of runs}
+    <section>
+        {#if run.label}
+            <h2 id={slugify(run.label)}>{run.label}</h2>
+        {/if}
+        <ul class="grid list-none grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-snug p-0">
+            {#for page of run.pages key page.route}
+                <li class="group relative flex flex-col overflow-hidden rounded-lg border border-rule bg-raised transition-[border-color,box-shadow] duration-120 hover:border-signal hover:shadow-sm">
+                    <span class="block border-b border-rule bg-paper px-6 py-4 *:block *:w-full" aria-hidden="true">{raw(illustrationOf(page.route) ?? '')}</span>
+                    <span class="flex flex-col gap-hair px-4 py-3">
+                        <a class="font-mono text-chrome font-medium text-ink no-underline after:absolute after:inset-0 group-hover:text-signal" href={url(page.route as RouteLiteral)}>{raw(inline(page.nav))}</a>
+                        <span class="text-chrome text-muted">{page.tagline}</span>
+                    </span>
+                </li>
+            {/for}
+        </ul>
+    </section>
+{/for}

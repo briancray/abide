@@ -3,14 +3,14 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import QuotaMarker from './lib/QuotaMarker.abide'
-import quotaMarker from './lib/QuotaMarker.abide' with { type: 'text' }
 import RedWhileLow from './lib/RedWhileLow.abide'
 import redWhileLow from './lib/RedWhileLow.abide' with { type: 'text' }
-import TeamQuota from './lib/TeamQuota.abide'
-import teamQuota from './lib/TeamQuota.abide' with { type: 'text' }
 import UploadProgress from './lib/UploadProgress.abide'
 import uploadProgress from './lib/UploadProgress.abide' with { type: 'text' }
+import ValueMarker from './lib/ValueMarker.abide'
+import valueMarker from './lib/ValueMarker.abide' with { type: 'text' }
+import ValueOfMax from './lib/ValueOfMax.abide'
+import valueOfMax from './lib/ValueOfMax.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -30,31 +30,27 @@ import uploadProgress from './lib/UploadProgress.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show how much of the quota is won">
-        <p>Spread <code>meter</code> on a track and <code>fill</code> on the bar inside it. The
-            fill is as wide as the value is far along its range, <code>min</code> to
-            <code>max</code>, which are <code>0</code> and <code>1</code> where you give
-            neither, and the track carries
-            <code>data-level</code> where you give <code>low</code> or <code>high</code>.</p>
-        <Example code={teamQuota}><TeamQuota /></Example>
+    <Section level={3} title="Show how far a value is along its range">
+        <p>The bar fills as far as the value is along its range: 40 of a <code>max</code> of
+            100 fills two fifths of the track.</p>
+        <Example code={valueOfMax}><ValueOfMax /></Example>
     </Section>
 
-    <Section level={3} title="Show an upload's progress, unknown until it starts">
-        <p>Give <code>role: 'progressbar'</code> for progress toward an end. While
-            <code>value</code> is <code>undefined</code> it is indeterminate: no fill, and
-            <code>data-indeterminate</code> on the track.</p>
+    <Section level={3} title="Show an upload's progress with `role: 'progressbar'`">
+        <p>Press Add 0.25. Until then the value is <code>undefined</code>, so the bar is
+            indeterminate: no fill, and <code>data-indeterminate</code> on the track.</p>
         <Example code={uploadProgress}><UploadProgress /></Example>
     </Section>
 
-    <Section level={3} title="Turn the quota red while it is low">
-        <p>The track carries <code>data-level="low"</code> while the value is under
-            <code>low</code>.</p>
+    <Section level={3} title="Turn the bar red below `low`">
+        <p>Press Subtract 20 to take the value under 50: the track's <code>data-level</code>
+            turns <code>low</code>, and the bar turns red.</p>
         <Example code={redWhileLow}><RedWhileLow /></Example>
     </Section>
 
-    <Section level={3} title="Mark where the quota stands with a marker">
-        <p>The track carries <code>--fraction</code>, how far along its range the value is from
-            0 to 1, so a marker inside it stands there by <code>calc()</code>.</p>
-        <Example code={quotaMarker}><QuotaMarker /></Example>
+    <Section level={3} title="Mark where the value stands with `--fraction`">
+        <p>The dot stands 40% along the track, placed by <code>calc()</code> on the track's
+            <code>--fraction</code>.</p>
+        <Example code={valueMarker}><ValueMarker /></Example>
     </Section>
 </Doc>

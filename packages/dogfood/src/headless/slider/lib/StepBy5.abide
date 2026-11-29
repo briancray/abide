@@ -1,0 +1,14 @@
+<script>
+import { reactive, slider } from '@abide/abide'
+
+let picked = reactive(50)
+const control = slider({ value: picked, label: 'Value', step: 5 })
+</script>
+
+<div {...control.root} class="slider">
+    <div {...control.track}>
+        <div {...control.fill} />
+        <span {...control.thumb} />
+    </div>
+</div>
+<p>Value: {picked}</p>

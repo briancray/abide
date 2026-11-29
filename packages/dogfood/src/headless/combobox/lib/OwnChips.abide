@@ -1,32 +1,32 @@
 <script>
 import { combobox } from '@abide/abide'
 
-const STAGES = ['Lead', 'Qualified', 'Proposal', 'Won', 'Lost']
-const box = combobox({ options: () => STAGES, multiple: true })
+const FRUITS = ['Apple', 'Banana', 'Cherry', 'Grape', 'Lemon']
+const box = combobox({ options: () => FRUITS, multiple: true })
 </script>
 
 <div class="picker">
-    <label for={box.id}>Stages</label>
+    <label for={box.id}>Fruits</label>
     <div {...box.root} class="flex flex-wrap gap-1">
-        {#for stage of box.value key stage}
+        {#for fruit of box.value key fruit}
             <span
-                {...box.chip(stage).chip}
+                {...box.chip(fruit).chip}
                 class="rounded-full border px-2 [&_button]:bg-transparent"
             >
-                {stage}
-                <button {...box.chip(stage).remove}>✕</button>
+                {fruit}
+                <button {...box.chip(fruit).remove}>✕</button>
             </span>
         {/for}
-        <input {...box.input} placeholder="Add a stage">
+        <input {...box.input} placeholder="Add a fruit">
     </div>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
-                {#for stage of box.items key stage}
-                    <li {...box.option(stage)}>{stage}</li>
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>{fruit}</li>
                 {/for}
             </ul>
         </div>
     {/if}
 </div>
-<p>{box.value.length} picked</p>
+<p>Selected: {box.value.join(', ') || 'nothing'}</p>

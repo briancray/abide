@@ -1,0 +1,14 @@
+<script>
+import { reactive, toggleGroup } from '@abide/abide'
+
+const SIZES = ['Small', 'Medium', 'Large']
+let size = reactive<string | undefined>(undefined)
+const sizes = toggleGroup({ items: SIZES, value: size, deselectable: true })
+</script>
+
+<div class="tabs" {...sizes.group}>
+    {#for each of SIZES key each}
+        <button {...sizes.item(each)}>{each}</button>
+    {/for}
+</div>
+<p>Selected: {size ?? 'none'}</p>

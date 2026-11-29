@@ -6,9 +6,9 @@ import { mount } from '@abide/harness/abide'
 import ContactTitle from './ContactTitle.abide'
 
 const view = () =>
-    document.querySelector('[data-inline-edit=view]') as HTMLButtonElement
+    document.querySelector('[data-inline-edit-view]') as HTMLButtonElement
 const input = () =>
-    document.querySelector('[data-inline-edit=input]') as HTMLInputElement
+    document.querySelector('[data-inline-edit-input]') as HTMLInputElement
 const settle = async () => {
     await Bun.sleep(1)
     flushSync()

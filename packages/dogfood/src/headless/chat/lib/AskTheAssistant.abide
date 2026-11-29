@@ -25,7 +25,7 @@ const parts = talk.message
     </ol>
     <form {...talk.composer} class="row">
         <textarea {...talk.input}
-            placeholder="Which company is Ada at?"></textarea>
+            placeholder="Type a question, and press Enter"></textarea>
         <button {...talk.send}>Send</button>
     </form>
 </section>

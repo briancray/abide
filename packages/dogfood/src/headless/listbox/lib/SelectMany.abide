@@ -1,0 +1,25 @@
+<script>
+import { listbox } from '@abide/abide'
+
+type Fruit = { id: string; name: string }
+const fruits: Fruit[] = [
+    { id: 'apple', name: 'Apple' },
+    { id: 'banana', name: 'Banana' },
+    { id: 'cherry', name: 'Cherry' },
+]
+const basket = listbox({
+    id: 'basket',
+    options: () => fruits,
+    multiple: true,
+})
+</script>
+
+<ul {...basket.listbox} tabindex="0" onkeydown={basket.onkeydown}
+    aria-label="Pick many" aria-activedescendant={basket.activeId}
+    class="fields select-none [&_[data-active]]:bg-signal/10
+        [&_[data-selected]]:font-semibold">
+    {#for option of fruits key option.id}
+        <li {...basket.option(option)}>{option.name}</li>
+    {/for}
+</ul>
+<p>Selected: {basket.selected.length} of {fruits.length}</p>

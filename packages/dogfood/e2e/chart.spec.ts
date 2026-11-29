@@ -17,9 +17,7 @@ test("a pointer moving under a chart's readout keeps it open â€” 50.47", async (
     await page.goto(underMount('headless/chart'), {
         waitUntil: 'networkidle',
     })
-    const chart = page
-        .locator('svg[aria-label="Won revenue against target"]')
-        .first()
+    const chart = page.locator('svg[aria-label="Sales against target"]').first()
     await chart.scrollIntoViewIfNeeded()
     await chart.evaluate((svg) => {
         const crossings: string[] = []
@@ -35,7 +33,7 @@ test("a pointer moving under a chart's readout keeps it open â€” 50.47", async (
     for (let step = 0; step < 10; step += 1)
         await page.mouse.move(x + (step % 2), y)
     const tip = page.locator('[role=tooltip]:popover-open')
-    await expect(tip).toContainText('Won')
+    await expect(tip).toContainText('Sales')
     expect(await chart.getAttribute('data-hovering')).toBe('')
     expect(
         await page.evaluate(
@@ -55,12 +53,12 @@ test('columns drawn as spans stand inside their div, each as tall as its count â
     await page.goto(underMount('headless/chart'), {
         waitUntil: 'networkidle',
     })
-    const chart = page.locator('div[aria-label="Deals closed by week"]')
+    const chart = page.locator('div[aria-label="Sales by week"]')
     const box = (await chart.boundingBox()) as NonNullable<
         Awaited<ReturnType<typeof chart.boundingBox>>
     >
     const columns = await chart
-        .locator('[data-chart=bar]')
+        .locator('[data-chart-bar]')
         .evaluateAll((bars) =>
             bars.map((bar) => bar.getBoundingClientRect().toJSON()),
         )
@@ -71,6 +69,6 @@ test('columns drawn as spans stand inside their div, each as tall as its count â
         expect(column.top).toBeGreaterThanOrEqual(box.y - 0.5)
         expect(column.bottom).toBeLessThanOrEqual(box.y + box.height + 0.5)
     }
-    // 6 deals against 2.
+    // 6 sales against 2.
     expect(columns[3].height / columns[2].height).toBeCloseTo(3, 1)
 })

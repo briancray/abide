@@ -82,7 +82,7 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
 
     const list = {
         role: 'tablist',
-        'data-tabs': 'list',
+        'data-tabs-list': '',
         onkeydown: (event: KeyboardEvent) => {
             const listed = keysOf.get()
             const key =
@@ -104,7 +104,7 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
             button: {
                 type: 'button',
                 role: 'tab',
-                'data-tabs': 'tab',
+                'data-tabs-tab': '',
                 id: tabId(key),
                 // 51.40 — only the selected tab names its panel: the shared panel exists for it alone, so a
                 // tab naming its own while another is selected would name nothing.
@@ -126,7 +126,7 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
             // 51.40 — a tab's own panel is hidden while another is selected.
             panel: {
                 role: 'tabpanel',
-                'data-tabs': 'panel',
+                'data-tabs-panel': '',
                 tabindex: '0',
                 id: panelId(key),
                 'aria-labelledby': tabId(key),
@@ -140,7 +140,7 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
     // 51.40 — the shared panel takes the selected tab's id, so that tab's `aria-controls` names it.
     const panel = {
         role: 'tabpanel',
-        'data-tabs': 'panel',
+        'data-tabs-panel': '',
         tabindex: '0',
         get id() {
             const shown = current.get()

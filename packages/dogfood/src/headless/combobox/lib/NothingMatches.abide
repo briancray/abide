@@ -14,7 +14,7 @@ import { combobox, reactive } from '@abide/abide'
 const contacts = reactive(() => listContacts())
 let contact = reactive<Contact | undefined>(undefined)
 const box = combobox({
-    id: 'deal-contact',
+    id: 'nothing-matches',
     options: () => contacts,
     label: (each) => each.name,
     value: contact,
@@ -22,7 +22,7 @@ const box = combobox({
 </script>
 
 <div {...box.root} class="picker">
-    <label for={box.id}>Contact</label>
+    <label for={box.id}>Name</label>
     <input {...box.input} placeholder="Type “zz”">
     {#if box.open}
         <div {...box.popup}>
@@ -32,9 +32,9 @@ const box = combobox({
                 {/for}
             </ul>
             {#if box.nothingFound}
-                <p {...box.empty}>No contact matches</p>
+                <p {...box.empty}>Nothing matches</p>
             {/if}
         </div>
     {/if}
 </div>
-<p>Contact: {contact?.name ?? 'none'}</p>
+<p>Selected: {contact?.name ?? 'nobody'}</p>

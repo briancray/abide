@@ -59,11 +59,11 @@ export function dismissible(
     const inside = new Set<Element>()
     return {
         host: {
-            'data-dismissible': 'host',
+            'data-dismissible-host': '',
             'bind:element': dismissing(onDismiss, { ...options, inside }),
         },
         inside: {
-            'data-dismissible': 'inside',
+            'data-dismissible-inside': '',
             'bind:element': (element: Element): Disposer => {
                 inside.add(element)
                 return () => {

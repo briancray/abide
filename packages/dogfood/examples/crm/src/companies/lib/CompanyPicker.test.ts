@@ -98,7 +98,7 @@ test('a search in flight keeps the last companies listed — 51.23, 51.31', asyn
     await settled()
     expect(options()).toEqual([])
     expect(
-        document.querySelector('[data-combobox=empty]')?.textContent?.trim(),
+        document.querySelector('[data-combobox-empty]')?.textContent?.trim(),
     ).toBe('No company matches')
     await type('lang')
     ;(document.querySelector('[role=option]') as HTMLElement).click()

@@ -17,5 +17,5 @@ const deal = form(addDeal)
     <small {...deal.field('amount').error} class="text-bad">
         {deal.field('amount').message}
     </small>
-    <button {...deal.submit}>Add deal</button>
+    <button {...deal.submit}>Submit</button>
 </form>

@@ -55,7 +55,7 @@ export function breadcrumbs<Crumb>(
     return {
         // 51.140
         nav: {
-            'data-breadcrumbs': 'nav',
+            'data-breadcrumbs-nav': '',
             get 'aria-label'() {
                 return live(options.label) ?? 'Breadcrumb'
             },
@@ -68,7 +68,7 @@ export function breadcrumbs<Crumb>(
         },
         // 51.138
         link: (crumb) => ({
-            'data-breadcrumbs': 'link',
+            'data-breadcrumbs-link': '',
             href: options.href(crumb),
             get 'aria-current'() {
                 return trail().at(-1) === crumb ? 'page' : undefined
@@ -83,7 +83,7 @@ export function breadcrumbs<Crumb>(
         // 49.18 — the menu's action item, its link the crumb's.
         menuItem: (crumb) =>
             withPart({}, folds.item, {
-                'data-breadcrumbs': 'item',
+                'data-breadcrumbs-item': '',
                 href: options.href(crumb),
             }),
     }

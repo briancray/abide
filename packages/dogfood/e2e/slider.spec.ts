@@ -19,7 +19,7 @@ test('a thumb dragged takes the keys after it — 51.88', async ({ page }) => {
         .filter({ has: page.locator('[data-thumb=high]') })
         .first()
     await frame.scrollIntoViewIfNeeded()
-    const track = frame.locator('[data-slider=track]')
+    const track = frame.locator('[data-slider-track]')
     const box = (await track.boundingBox()) as NonNullable<
         Awaited<ReturnType<typeof track.boundingBox>>
     >
@@ -28,7 +28,11 @@ test('a thumb dragged takes the keys after it — 51.88', async ({ page }) => {
     await page.mouse.down()
     await page.mouse.move(box.x + box.width * 0.6, y, { steps: 5 })
     await page.mouse.up()
-    await expect(frame.locator('p')).toHaveText('20 to 60')
+    await expect(frame.locator('p', { hasText: 'Value:' })).toHaveText(
+        'Value: 20 to 60',
+    )
     await page.keyboard.press('ArrowLeft')
-    await expect(frame.locator('p')).toHaveText('20 to 59')
+    await expect(frame.locator('p', { hasText: 'Value:' })).toHaveText(
+        'Value: 20 to 59',
+    )
 })

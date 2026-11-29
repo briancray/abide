@@ -1,11 +1,11 @@
 <script>
 import { tabs } from '@abide/abide'
 
-const view = tabs({ items: ['details', 'stage'] })
+const view = tabs({ items: ['one', 'two'] })
 </script>
 
 <div class="flex [&_[data-selected]]:border-b-2" {...view.list}>
-    <button {...view.tab('details').button}>Details</button>
-    <button {...view.tab('stage').button}>Stage</button>
+    <button {...view.tab('one').button}>Tab 1</button>
+    <button {...view.tab('two').button}>Tab 2</button>
 </div>
 <div {...view.panel}></div>

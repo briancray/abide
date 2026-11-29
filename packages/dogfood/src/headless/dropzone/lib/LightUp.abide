@@ -1,8 +1,10 @@
 <script>
 import { dropzone } from '@abide/abide'
 
-const drop = dropzone({ accept: '.pdf' })
+const drop = dropzone()
 </script>
 
 <div class="border border-dashed p-4 data-dragging:border-signal
-    data-dragging:bg-signal/10" {...drop.host}>Drop a PDF here</div>
+    data-dragging:bg-signal/10" {...drop.host}>
+    Drag files over this box
+</div>

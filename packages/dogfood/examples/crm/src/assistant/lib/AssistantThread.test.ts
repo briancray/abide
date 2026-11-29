@@ -26,13 +26,13 @@ test('Enter asks, and the answer streams in with its tool call', async () => {
             ask('Which company is Ada at?')
             await settled()
             const messages = [
-                ...document.querySelectorAll('[data-chat=message]'),
+                ...document.querySelectorAll('[data-chat-message]'),
             ]
             expect(
                 messages.map((message) => message.getAttribute('data-speaker')),
             ).toEqual(['you', 'assistant', 'assistant'])
             expect(
-                document.querySelector('[data-chat=tool]')?.textContent,
+                document.querySelector('[data-chat-tool]')?.textContent,
             ).toBe('used searchContacts')
             expect(messages[2]?.querySelector('p')?.textContent).toBe(
                 'Ada Lovelace is at Analytical Engines.',
@@ -57,7 +57,7 @@ test('Ask again replaces the answer with a fresh one to the same question', asyn
             ).click()
             await settled()
             const messages = [
-                ...document.querySelectorAll('[data-chat=message]'),
+                ...document.querySelectorAll('[data-chat-message]'),
             ]
             expect(
                 messages.map((message) => message.getAttribute('data-speaker')),
@@ -85,7 +85,7 @@ test('a suggestion is asked as if it were typed and sent', async () => {
             ).click()
             await settled()
             const messages = [
-                ...document.querySelectorAll('[data-chat=message]'),
+                ...document.querySelectorAll('[data-chat-message]'),
             ]
             expect(
                 messages.map((message) => message.getAttribute('data-speaker')),

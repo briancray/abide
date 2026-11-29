@@ -1,7 +1,7 @@
 <script>
 import { wizard } from '@abide/abide'
 
-const STEPS = ['name', 'stage', 'review']
+const STEPS = ['first', 'second', 'third']
 const setup = wizard({ steps: STEPS })
 </script>
 

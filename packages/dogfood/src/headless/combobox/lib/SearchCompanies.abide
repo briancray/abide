@@ -16,7 +16,7 @@ export const searchCompanies = ({ q }: { q: string }) =>
 import { combobox } from '@abide/abide'
 
 const box = combobox({
-    id: 'works-at',
+    id: 'company',
     search: (q) => searchCompanies({ q }),
     debounce: 200,
     label: (found: Company) => found.name,
@@ -24,7 +24,7 @@ const box = combobox({
 </script>
 
 <div {...box.root} class="picker">
-    <label for={box.id}>Works at</label>
+    <label for={box.id}>Company</label>
     <input {...box.input} placeholder="Search companies">
     {#if box.open}
         <div {...box.popup}>
@@ -36,4 +36,4 @@ const box = combobox({
         </div>
     {/if}
 </div>
-<p>Works at: {box.value?.name ?? 'nowhere yet'}</p>
+<p>Selected: {box.value?.name ?? 'nothing'}</p>

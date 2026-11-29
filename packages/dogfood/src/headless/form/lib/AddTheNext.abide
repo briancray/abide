@@ -13,7 +13,7 @@ const deal = form(addDeal, {
 
 <form {...deal.form} class="row">
     <label>name <input {...deal.field('name').input}></label>
-    <button {...deal.submit}>Add deal</button>
+    <button {...deal.submit}>Add</button>
 </form>
 
 <p class="status">{added}</p>

@@ -1,0 +1,41 @@
+<script>
+import { type Column, reactive, sortableTable } from '@abide/abide'
+
+type Person = { id: string; name: string }
+
+const PEOPLE: Person[] = [
+    { id: 'ada', name: 'Ada' },
+    { id: 'grace', name: 'Grace' },
+    { id: 'linus', name: 'Linus' },
+]
+const NAME: Column<Person> = { key: 'name', label: 'Name' }
+const COLUMNS = [NAME]
+let selected = reactive<readonly string[]>([])
+const table = sortableTable({
+    rows: PEOPLE,
+    columns: COLUMNS,
+    selected,
+})
+</script>
+
+<table {...table.table}>
+    <thead>
+        <tr>
+            <th {...table.selectAll.select}>
+                <input {...table.selectAll.checkbox}>
+            </th>
+            <th {...table.column(NAME).header}>Name</th>
+        </tr>
+    </thead>
+    <tbody>
+        {#for person of table.rows key person.id}
+            <tr {...table.row(person).row} class="data-selected:bg-signal/10">
+                <td {...table.row(person).select}>
+                    <input {...table.row(person).checkbox}>
+                </td>
+                <td {...table.column(NAME).cell}>{person.name}</td>
+            </tr>
+        {/for}
+    </tbody>
+</table>
+<p>Selected: {selected.length} of {PEOPLE.length}</p>

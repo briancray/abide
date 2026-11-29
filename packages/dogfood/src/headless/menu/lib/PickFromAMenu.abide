@@ -1,0 +1,19 @@
+<script>
+import { menu, reactive } from '@abide/abide'
+
+const FRUITS = ['Apple', 'Banana', 'Cherry']
+let picked = reactive('Banana')
+const pick = menu()
+</script>
+
+<button type="button" {...pick.trigger}>Open the menu</button>
+<div {...pick.menu}>
+    {#for fruit of FRUITS}
+        <button
+            {...pick.item}
+            disabled={fruit === picked}
+            onclick={() => (picked = fruit)}
+        >{fruit}</button>
+    {/for}
+</div>
+<p>Picked: {picked}</p>

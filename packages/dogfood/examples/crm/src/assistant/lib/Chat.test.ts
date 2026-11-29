@@ -116,7 +116,7 @@ async function arrived() {
 }
 
 const speakers = () =>
-    [...document.querySelectorAll('[data-chat=message]')].map((message) =>
+    [...document.querySelectorAll('[data-chat-message]')].map((message) =>
         message.getAttribute('data-speaker'),
     )
 
@@ -190,7 +190,7 @@ test('a streamed answer reads each event once, and a chunk rewrites its answer a
     expect(reads).toBeLessThanOrEqual(2 * CHUNKS)
     // Each chunk rewrites the answer's markdown alone: nothing outside it is built, moved or
     // reattributed.
-    const answer = document.querySelectorAll('[data-chat=text]')[1]
+    const answer = document.querySelectorAll('[data-chat-text]')[1]
     const outside = written.filter(
         (record) =>
             record.type === 'attributes' || !answer?.contains(record.target),
@@ -219,19 +219,19 @@ test('Stop ends the answer and keeps what arrived', async () => {
     await arrived()
     const section = document.querySelector('section')
     expect(section?.hasAttribute('data-streaming')).toBe(true)
-    ;(document.querySelector('[data-chat=stop]') as HTMLButtonElement).click()
+    ;(document.querySelector('[data-chat-stop]') as HTMLButtonElement).click()
     await settled()
     flushSync()
     expect(section?.getAttribute('data-stop')).toBe('stopped')
-    const answer = document.querySelectorAll('[data-chat=message]')[1]
-    expect(answer?.querySelector('[data-chat=text]')?.textContent).toBe(
+    const answer = document.querySelectorAll('[data-chat-message]')[1]
+    expect(answer?.querySelector('[data-chat-text]')?.textContent).toBe(
         'Hi Grace,',
     )
     expect(section?.hasAttribute('data-streaming')).toBe(false)
-    expect(document.querySelector('[data-chat=send]')).not.toBeNull()
+    expect(document.querySelector('[data-chat-send]')).not.toBeNull()
     // 49.1, 53.29 — the answer the person can ask again is marked as one that ends.
     expect(
-        [...document.querySelectorAll('[data-chat=message]')].map((message) =>
+        [...document.querySelectorAll('[data-chat-message]')].map((message) =>
             message.hasAttribute('data-ends'),
         ),
     ).toEqual([false, true])
@@ -257,14 +257,14 @@ test('a permission prompt is answered through permit', async () => {
         input: { command: 'ls' },
     })
     await arrived()
-    const prompt = document.querySelector('[data-chat=permission]')
+    const prompt = document.querySelector('[data-chat-permission]')
     expect(prompt?.getAttribute('data-answer')).toBe('waiting')
-    ;(prompt?.querySelector('[data-chat=allow]') as HTMLButtonElement).click()
+    ;(prompt?.querySelector('[data-chat-allow]') as HTMLButtonElement).click()
     flushSync()
     expect(answers).toEqual([{ id: 'p1', allow: true }])
     expect(
         document
-            .querySelector('[data-chat=permission]')
+            .querySelector('[data-chat-permission]')
             ?.getAttribute('data-answer'),
     ).toBe('allowed')
     stream.end()
@@ -292,7 +292,7 @@ test('an image dropped on the composer goes with the next question', async () =>
             type: 'image/png',
         }),
     ])
-    expect(document.querySelectorAll('[data-chat=attachment]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-chat-attachment]')).toHaveLength(1)
     type('Who is on this card?')
     press({})
     const [message] = stream.asked[0] ?? []
@@ -308,7 +308,7 @@ test('an image dropped on the composer goes with the next question', async () =>
         },
         { type: 'text', text: 'Who is on this card?' },
     ])
-    expect(document.querySelector('[data-chat=attachment]')).toBeNull()
+    expect(document.querySelector('[data-chat-attachment]')).toBeNull()
     stream.end()
     await settled()
 })
@@ -322,7 +322,7 @@ test('a PDF dropped on the composer goes with the next question as a document', 
         new File(['%PDF'], 'statement.pdf', { type: 'application/pdf' }),
     ])
     expect(
-        document.querySelector('[data-chat=attachment]')?.textContent,
+        document.querySelector('[data-chat-attachment]')?.textContent,
     ).toContain('statement.pdf')
     type('What does this owe?')
     press({})
@@ -361,10 +361,10 @@ test('an answer that fails says why, and the composer sends again', async () => 
     expect(document.querySelector('section')?.hasAttribute('data-failed')).toBe(
         true,
     )
-    expect(document.querySelector('[data-chat=failure]')?.textContent).toBe(
+    expect(document.querySelector('[data-chat-failure]')?.textContent).toBe(
         'The CRM is offline.',
     )
-    expect(document.querySelector('[data-chat=send]')).not.toBeNull()
+    expect(document.querySelector('[data-chat-send]')).not.toBeNull()
 })
 
 // THE REVERT: drop the `following` check in `autoscroll`, and a reader scrolled up to an earlier
@@ -372,7 +372,7 @@ test('an answer that fails says why, and the composer sends again', async () => 
 test('the transcript follows its bottom until the reader scrolls up', async () => {
     const stream = fed()
     using _chat = await mount(Chat({ ask: stream.ask }))
-    const log = document.querySelector('[data-chat=transcript]') as HTMLElement
+    const log = document.querySelector('[data-chat-transcript]') as HTMLElement
     expect(log.getAttribute('role')).toBe('log')
     expect(log.getAttribute('aria-live')).toBe('polite')
     // The emulator lays nothing out: the transcript is 100px tall and grows 40px a chunk.
@@ -407,7 +407,7 @@ test('a question sent while an answer streams is queued, and asked once the answ
     type('And Grace?')
     press({})
     expect(speakers()).toEqual(['you'])
-    expect(document.querySelector('[data-chat=queued]')?.textContent).toContain(
+    expect(document.querySelector('[data-chat-queued]')?.textContent).toContain(
         'And Grace?',
     )
     stream.start()
@@ -417,7 +417,7 @@ test('a question sent while an answer streams is queued, and asked once the answ
     flushSync()
     expect(speakers()).toEqual(['you', 'assistant', 'you'])
     expect(stream.asked[1]?.at(-1)).toEqual(asking('And Grace?'))
-    expect(document.querySelector('[data-chat=queued]')).toBeNull()
+    expect(document.querySelector('[data-chat-queued]')).toBeNull()
     stream.end()
     await settled()
 })
@@ -429,9 +429,9 @@ test('a queued question cancelled is never asked', async () => {
     press({})
     type('And Grace?')
     press({})
-    ;(document.querySelector('[data-chat=cancel]') as HTMLButtonElement).click()
+    ;(document.querySelector('[data-chat-cancel]') as HTMLButtonElement).click()
     flushSync()
-    expect(document.querySelector('[data-chat=queued]')).toBeNull()
+    expect(document.querySelector('[data-chat-queued]')).toBeNull()
     stream.end()
     await settled()
     flushSync()
@@ -525,7 +525,7 @@ test('a question whose answer failed is put back to edit, with what was attached
     expect(
         (document.querySelector('textarea') as HTMLTextAreaElement).value,
     ).toBe('Who is on this card?')
-    expect(document.querySelectorAll('[data-chat=attachment]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-chat-attachment]')).toHaveLength(1)
     press({})
     await settled()
     expect(asked[1]).toEqual(asked[0])
@@ -538,13 +538,13 @@ test('a file picked through the dropzone input goes with the next question', asy
     const stream = fed()
     using _chat = await mount(Chat({ ask: stream.ask }))
     const picker = document.querySelector(
-        '[data-dropzone=input]',
+        '[data-dropzone-input]',
     ) as HTMLInputElement
     Object.defineProperty(picker, 'files', { value: [png('card.png')] })
     picker.dispatchEvent(new Event('change', { bubbles: true }))
     await settled()
     flushSync()
-    expect(document.querySelectorAll('[data-chat=attachment]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-chat-attachment]')).toHaveLength(1)
     type('Who is on this card?')
     press({})
     expect(stream.asked[0]?.[0]?.content).toEqual([
@@ -571,7 +571,7 @@ test('a contact card is attached as words, apart from what is typed', async () =
     expect(
         (document.querySelector('textarea') as HTMLTextAreaElement).value,
     ).not.toContain('Ada')
-    expect(document.querySelectorAll('[data-chat=attachment]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-chat-attachment]')).toHaveLength(1)
     type('Which company is she at?')
     press({})
     expect(stream.asked[0]?.[0]?.content).toEqual([
@@ -597,7 +597,7 @@ test('a file turned away, or one that cannot be read, is named and never sent', 
     expect(document.querySelector('[role=status]')?.textContent).toBe(
         'Not attached: deals.zip, blank.vcf',
     )
-    expect(document.querySelector('[data-chat=attachment]')).toBeNull()
+    expect(document.querySelector('[data-chat-attachment]')).toBeNull()
 })
 
 // 53.108 — A SEND WAITS ON A FILE STILL BEING TAKEN, and goes with it once it lands. THE REVERT:
@@ -622,7 +622,7 @@ test('a question sent while a file is still being taken waits for it', async () 
     expect(document.querySelector('form')?.hasAttribute('data-attaching')).toBe(
         true,
     )
-    expect(document.querySelector('[data-chat=send]')?.textContent).toBe(
+    expect(document.querySelector('[data-chat-send]')?.textContent).toBe(
         'Attaching…',
     )
     press({})
@@ -668,14 +668,14 @@ const CALLED: AssistantMessage[] = [
 test("a message's blocks show in order, words held as a string as one, and no tool_result among them — 53.24", async () => {
     const stream = fed()
     using _chat = await mount(Chat({ ask: stream.ask, messages: CALLED }))
-    const shown = [...document.querySelectorAll('[data-chat=message]')].map(
+    const shown = [...document.querySelectorAll('[data-chat-message]')].map(
         (message) =>
             [
                 ...message.querySelectorAll(
-                    '[data-chat=text], [data-chat=tool]',
+                    '[data-chat-text], [data-chat-tool]',
                 ),
             ].map((block) =>
-                block.getAttribute('data-chat') === 'tool'
+                block.hasAttribute('data-chat-tool')
                     ? 'a tool'
                     : block.textContent?.trim(),
             ),
@@ -765,7 +765,7 @@ test('a web search reads as running until its result arrives, and failed where t
     const stream = fed()
     using _chat = await mount(Chat({ ask: stream.ask, messages: SEARCHED }))
     expect(
-        [...document.querySelectorAll('[data-chat=tool]')].map((call) =>
+        [...document.querySelectorAll('[data-chat-tool]')].map((call) =>
             call.getAttribute('data-status'),
         ),
     ).toEqual(['done', 'failed', 'failed', 'running'])
@@ -805,14 +805,14 @@ test('a web search stopped before its result arrives is left out of the answer �
         },
     })
     await arrived()
-    const calls = () => document.querySelectorAll('[data-chat=tool]')
+    const calls = () => document.querySelectorAll('[data-chat-tool]')
     expect(calls()[0]?.getAttribute('data-status')).toBe('running')
-    ;(document.querySelector('[data-chat=stop]') as HTMLButtonElement).click()
+    ;(document.querySelector('[data-chat-stop]') as HTMLButtonElement).click()
     await settled()
     flushSync()
     expect(calls()).toHaveLength(0)
     expect(
-        document.querySelectorAll('[data-chat=message]')[1]?.textContent,
+        document.querySelectorAll('[data-chat-message]')[1]?.textContent,
     ).toContain('Searching.')
 })
 
@@ -849,7 +849,7 @@ test('a thinking block reads as thinking until it is signed — 53.110', async (
         delta: { type: 'thinking_delta', thinking: 'Grace replied last.' },
     })
     await arrived()
-    const line = () => document.querySelector('[data-chat=thinking]')
+    const line = () => document.querySelector('[data-chat-thinking]')
     expect(line()?.getAttribute('data-status')).toBe('running')
     expect(line()?.textContent).toBe('thinking…')
     stream.push({
@@ -885,7 +885,7 @@ test('a redacted thinking block reads as done — 53.110', async () => {
             ],
         }),
     )
-    const line = document.querySelector('[data-chat=thinking]')
+    const line = document.querySelector('[data-chat-thinking]')
     expect(line?.getAttribute('data-status')).toBe('done')
     expect(line?.textContent).toBe('thought it through')
 })
@@ -953,7 +953,7 @@ test("permissions, stop_reason and failed are the parts' own, never written to t
     expect(document.querySelector('section')?.getAttribute('data-stop')).toBe(
         'end_turn',
     )
-    expect(document.querySelectorAll('[data-chat=permission]')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-chat-permission]')).toHaveLength(1)
     type('Thanks.')
     press({})
     const fields = (stream.asked[1] ?? []).map(
@@ -976,7 +976,7 @@ test('permission buttons are disabled without permit, and once the prompt is ans
     const buttons = () =>
         [
             ...document.querySelectorAll<HTMLButtonElement>(
-                '[data-chat=permission] button',
+                '[data-chat-permission] button',
             ),
         ].map((button) => button.disabled)
     const asked = async (
@@ -1008,7 +1008,7 @@ test('permission buttons are disabled without permit, and once the prompt is ans
     const { stream, mounted } = await asked((answer) => answers.push(answer))
     using _chat = mounted
     expect(buttons()).toEqual([false, false])
-    document.querySelector<HTMLButtonElement>('[data-chat=deny]')?.click()
+    document.querySelector<HTMLButtonElement>('[data-chat-deny]')?.click()
     flushSync()
     expect([answers, buttons()]).toEqual([
         [{ id: 'p1', allow: false }],

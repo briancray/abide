@@ -16,14 +16,14 @@ const number = (element: Element | undefined, name: string) =>
 // 15 in from where its gap puts it, and the gridlines start at 15.
 test('gridlines with no axis keep no room for labels', async () => {
     using _chart = await mount(CallsByDay({}))
-    expect(chart().querySelectorAll('[data-chart=tick]')).toHaveLength(0)
-    const grids = [...chart().querySelectorAll('[data-chart=grid]')]
+    expect(chart().querySelectorAll('[data-chart-tick]')).toHaveLength(0)
+    const grids = [...chart().querySelectorAll('[data-chart-grid]')]
     expect(grids.length).toBeGreaterThan(1)
     for (const grid of grids) {
         expect(number(grid, 'x1')).toBe(0)
         expect(number(grid, 'x2')).toBe(600)
     }
-    const bars = [...chart().querySelectorAll('[data-chart=bar]')]
+    const bars = [...chart().querySelectorAll('[data-chart-bar]')]
     expect(bars).toHaveLength(14)
     // Fourteen slots of 600 / 14, each bar 80% of its slot, centered.
     const slot = 600 / 14

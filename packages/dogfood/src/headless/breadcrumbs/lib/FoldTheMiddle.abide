@@ -1,0 +1,30 @@
+<script>
+import { breadcrumbs } from '@abide/abide'
+
+const TRAIL = [
+    { name: 'Home', path: '#home' },
+    { name: 'Food', path: '#food' },
+    { name: 'Fruit', path: '#fruit' },
+    { name: 'Apple', path: '#apple' },
+]
+const crumbs = breadcrumbs({
+    trail: TRAIL,
+    href: (crumb) => crumb.path,
+    max: 3,
+})
+</script>
+
+<nav class="row" {...crumbs.nav}>
+    {#for item of crumbs.items}
+        {#if item === 'overflow'}
+            <button {...crumbs.menu.trigger}>…</button>
+        {:else}
+            <a {...crumbs.link(item)}>{item.name}</a>
+        {/if}
+    {/for}
+</nav>
+<div {...crumbs.menu.menu}>
+    {#for crumb of crumbs.folded key crumb.path}
+        <a {...crumbs.menuItem(crumb)}>{crumb.name}</a>
+    {/for}
+</div>

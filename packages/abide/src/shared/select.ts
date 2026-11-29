@@ -202,7 +202,7 @@ export function select<Item, Multiple extends boolean = false>(
 
     const field = (picked: () => Item | undefined) => ({
         type: 'hidden',
-        'data-select': 'input',
+        'data-select-input': '',
         get name() {
             return live(options.name)
         },
@@ -215,7 +215,7 @@ export function select<Item, Multiple extends boolean = false>(
     return {
         id,
         root: {
-            'data-select': 'root',
+            'data-select-root': '',
             get 'data-open'() {
                 return open.get() ? '' : undefined
             },
@@ -224,7 +224,7 @@ export function select<Item, Multiple extends boolean = false>(
             id,
             role: 'combobox',
             tabindex: '0',
-            'data-select': 'trigger',
+            'data-select-trigger': '',
             'aria-haspopup': 'listbox',
             get 'aria-expanded'() {
                 return open.get() ? 'true' : 'false'
@@ -260,7 +260,7 @@ export function select<Item, Multiple extends boolean = false>(
         ),
         popup: {
             popover: 'manual',
-            'data-select': 'popup',
+            'data-select-popup': '',
             onmousedown: (event: MouseEvent) => event.preventDefault(),
             'bind:element': (element: Element) =>
                 popoverOn(trigger.peek() as HTMLElement, options)(element),
@@ -268,7 +268,7 @@ export function select<Item, Multiple extends boolean = false>(
         // 49.18 — the listbox's own part, with the id the trigger's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
-            'data-select': 'listbox',
+            'data-select-listbox': '',
             // Its own listbox picks one at a time; the select's picks are many where it says so.
             'aria-multiselectable': many ? 'true' : undefined,
         }),
@@ -277,7 +277,7 @@ export function select<Item, Multiple extends boolean = false>(
         },
         option: (item) => {
             const part = withPart(list.option(item), {
-                'data-select': 'option',
+                'data-select-option': '',
                 get 'data-selected'() {
                     return pickedKeys.get().has(key(item)) ? '' : undefined
                 },

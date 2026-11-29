@@ -1,0 +1,12 @@
+<script>
+import { sparkline } from '@abide/abide'
+
+const trend = sparkline({ label: 'Values, 4 months', values: [12, 18, 15, 24] })
+</script>
+
+<svg {...trend.svg} class="h-6 w-24">
+    <path {...trend.line} />
+    {#if trend.ended}
+        <path {...trend.dot} />
+    {/if}
+</svg>

@@ -5,14 +5,14 @@ import Section from '#src/lib/Section.abide'
 
 import MarkPlaceholder from './lib/MarkPlaceholder.abide'
 import markPlaceholder from './lib/MarkPlaceholder.abide' with { type: 'text' }
-import PickOwner from './lib/PickOwner.abide'
-import pickOwner from './lib/PickOwner.abide' with { type: 'text' }
-import PickStage from './lib/PickStage.abide'
-import pickStage from './lib/PickStage.abide' with { type: 'text' }
-import PickStages from './lib/PickStages.abide'
-import pickStages from './lib/PickStages.abide' with { type: 'text' }
-import SubmitStage from './lib/SubmitStage.abide'
-import submitStage from './lib/SubmitStage.abide' with { type: 'text' }
+import PickAFruit from './lib/PickAFruit.abide'
+import pickAFruit from './lib/PickAFruit.abide' with { type: 'text' }
+import PickSeveral from './lib/PickSeveral.abide'
+import pickSeveral from './lib/PickSeveral.abide' with { type: 'text' }
+import ShowMoreThanALabel from './lib/ShowMoreThanALabel.abide'
+import showMoreThanALabel from './lib/ShowMoreThanALabel.abide' with { type: 'text' }
+import SubmitWithAForm from './lib/SubmitWithAForm.abide'
+import submitWithAForm from './lib/SubmitWithAForm.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -78,42 +78,33 @@ import submitStage from './lib/SubmitStage.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Pick a stage from a list nobody types in">
-        <p>Spread <code>trigger</code> onto the element showing the pick, <code>popup</code> and
-            <code>listbox</code> onto what holds the list while <code>open</code>, and
-            <code>option</code> onto each of <code>items</code>. Focus stays on the trigger: the
-            arrows, Enter and Space open the list and pick from it, a letter moves to the stage it
-            starts, and Escape shuts it with the pick as it was. The list opens under the
-            trigger's start edge, <code>4</code> pixels off, and <code>side</code>,
-            <code>align</code>, <code>offset</code>, <code>margin</code> and
-            <code>arrowInset</code> place it as they place a <code>popover</code>.</p>
-        <Example code={pickStage}><PickStage /></Example>
+    <Section level={3} title="Pick from a list nobody types in">
+        <p>Press Fruit and pick one, or focus it and use the arrows, Enter or a letter. Escape shuts
+            the list with the pick as it was.</p>
+        <Example code={pickAFruit}><PickAFruit /></Example>
     </Section>
 
-    <Section level={3} title="Show each owner with their company">
-        <p>An option holds whatever you write, and <code>label</code> is what a letter is matched
-            against. <code>value</code> is the item picked.</p>
-        <Example code={pickOwner}><PickOwner /></Example>
+    <Section level={3} title="Show more in an option than its `label`">
+        <p>Each option is a person showing a name and a role. <code>label</code> names it, so a
+            letter jumps to the name it starts.</p>
+        <Example code={showMoreThanALabel}><ShowMoreThanALabel /></Example>
     </Section>
 
-    <Section level={3} title="Pick several stages">
-        <p><code>multiple</code> picks many: <code>value</code> is every item picked, a pick adds
-            an item or takes it out again, and the list stays open until Escape, a press on the
-            trigger, or focus leaving it.</p>
-        <Example code={pickStages}><PickStages /></Example>
+    <Section level={3} title="Pick several options with `multiple`">
+        <p>This select has <code>multiple: true</code>: the list stays open while you pick, and
+            picking a fruit again takes it out.</p>
+        <Example code={pickSeveral}><PickSeveral /></Example>
     </Section>
 
-    <Section level={3} title="Submit the stage with a form">
-        <p>Given <code>name</code>, spread <code>input</code> onto a hidden field inside the form,
-            and the pick's key is submitted under it. Where it picks many, <code>input(item)</code>
-            is a field for each item picked.</p>
-        <Example code={submitStage}><SubmitStage /></Example>
+    <Section level={3} title="Submit the pick with `name`">
+        <p>This select has <code>name: 'fruit'</code>: pick a fruit and press Submit, and the pick
+            is sent with the form. With <code>multiple</code>, spread <code>input(item)</code>
+            for each item picked: one hidden field each.</p>
+        <Example code={submitWithAForm}><SubmitWithAForm /></Example>
     </Section>
 
-    <Section level={3} title="Style the field while nothing is picked">
-        <p>The trigger carries <code>data-placeholder</code> while nothing is picked and
-            <code>data-open</code> while the list is; the active option carries
-            <code>data-active</code> and each picked one <code>data-selected</code>.</p>
+    <Section level={3} title="Style an empty field with `data-placeholder`">
+        <p>The field is italic until something is picked, by <code>data-placeholder</code>.</p>
         <Example code={markPlaceholder}><MarkPlaceholder /></Example>
     </Section>
 </Doc>

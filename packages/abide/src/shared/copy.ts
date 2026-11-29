@@ -69,5 +69,5 @@ export function copy(
             for (const timer of clearing.values()) clearTimeout(timer)
         }
     }
-    return { 'data-copy': 'host', 'bind:element': bind }
+    return { 'data-copy-host': '', 'bind:element': bind }
 }

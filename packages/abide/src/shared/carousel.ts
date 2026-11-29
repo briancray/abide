@@ -138,8 +138,11 @@ function snapportOf(host: Element, align: Align): Snapport {
     }
 }
 
+// Within a pixel of an end is that end: `scrollWidth` and `clientWidth` are whole pixels, so the end
+// they report is up to a pixel off the real one, and an item whose start lands a pixel short of it is
+// where the scroller ends rather than a stop of its own.
 const clamp = (value: number, least: number, most: number): number =>
-    value < least ? least : value > most ? most : value
+    value <= least + 1 ? least : value >= most - 1 ? most : value
 
 // 53.99 — where a scroll aligning an item leaves the scroller: short of it where the scroller ends first.
 function landing(
@@ -463,7 +466,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
     const stepper = (part: string, step: number) => ({
         ...holding(part),
         type: 'button',
-        'data-carousel': part,
+        [`data-carousel-${part}`]: '',
         'aria-controls': base,
         get disabled() {
             return beside(step) === undefined
@@ -476,7 +479,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
             // (a lightbox's arrow key, 50.66) it is still this button that disables, so it is found.
             const button = (name: string) =>
                 globalThis.document?.querySelector<HTMLElement>(
-                    `[data-carousel="${name}"][aria-controls="${CSS.escape(base)}"]`,
+                    `[data-carousel-${name}][aria-controls="${CSS.escape(base)}"]`,
                 )
             handFocus(
                 event?.currentTarget ?? button(part),
@@ -528,7 +531,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         },
     )
     const play = withPart({}, toggle({ pressed }).button, {
-        'data-carousel': 'play',
+        'data-carousel-play': '',
         'aria-controls': base,
         get 'aria-label'() {
             return playing.get() ? 'Pause' : 'Play'
@@ -542,7 +545,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
             id: base,
             role: 'region',
             'aria-roledescription': 'carousel',
-            'data-carousel': 'host',
+            'data-carousel-host': '',
             // 53.78
             get 'aria-live'() {
                 return rotating.get() ? 'off' : undefined
@@ -555,7 +558,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
                 role: 'group',
                 'aria-roledescription': 'slide',
                 'aria-label': labelOf(item),
-                'data-carousel': 'item',
+                'data-carousel-item': '',
                 get 'data-current'() {
                     return current.get() === key ? '' : undefined
                 },

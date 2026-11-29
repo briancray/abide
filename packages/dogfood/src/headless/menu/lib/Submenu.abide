@@ -1,0 +1,19 @@
+<script>
+import { menu } from '@abide/abide'
+
+const outer = menu()
+// Its trigger is one of `outer`'s items, so it opens as a submenu.
+const inner = menu({ side: 'right' })
+</script>
+
+<button type="button" {...outer.trigger}>Open a menu with a submenu</button>
+<div {...outer.menu} class="m-0 flex-col rounded-lg border border-rule
+    bg-raised p-tight open:flex">
+    <button {...outer.item} {...inner.trigger}>Submenu ▸</button>
+    <div {...inner.menu} class="m-0 flex-col rounded-lg border border-rule
+        bg-raised p-tight open:flex">
+        <button {...inner.item}>Sub item 1</button>
+        <button {...inner.item}>Sub item 2</button>
+    </div>
+    <button {...outer.item}>Item 2</button>
+</div>

@@ -35,11 +35,11 @@ test('a menubar opens a menu on ArrowDown and switches menus on ArrowRight — 5
         waitUntil: 'networkidle',
     })
     const bar = page.locator('[role=menubar][aria-orientation=horizontal]')
-    await bar.getByRole('menuitem', { name: 'Deal' }).focus()
+    await bar.getByRole('menuitem', { name: 'File' }).focus()
     await page.keyboard.press('ArrowDown')
-    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused()
+    await expect(page.getByRole('menuitem', { name: 'New' })).toBeFocused()
     await page.keyboard.press('ArrowRight')
-    await expect(page.getByRole('menuitem', { name: 'Board' })).toBeFocused()
+    await expect(page.getByRole('menuitem', { name: 'Zoom in' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(bar.getByRole('menuitem', { name: 'View' })).toBeFocused()
 })
@@ -50,13 +50,17 @@ test('a submenu opens on ArrowRight, and a pick in it closes every menu — 50.7
     page,
 }) => {
     await page.goto(underMount('headless/menu'), { waitUntil: 'networkidle' })
-    const actions = page.getByRole('button', { name: 'Actions' })
+    const actions = page.getByRole('button', {
+        name: 'Open a menu with a submenu',
+    })
     await actions.focus()
     await page.keyboard.press('ArrowDown')
-    const opener = page.getByRole('menuitem', { name: 'Move to' })
+    const opener = page.getByRole('menuitem', { name: 'Submenu' })
     await expect(opener).toBeFocused()
     await page.keyboard.press('ArrowRight')
-    await expect(page.getByRole('menuitem', { name: 'Proposal' })).toBeFocused()
+    await expect(
+        page.getByRole('menuitem', { name: 'Sub item 1' }),
+    ).toBeFocused()
     await page.keyboard.press('ArrowLeft')
     await expect(opener).toBeFocused()
     await page.keyboard.press('ArrowRight')
@@ -74,13 +78,13 @@ test('a vertical menubar walks on ArrowDown and opens to the right — 50.77', a
         waitUntil: 'networkidle',
     })
     const bar = page.locator('[role=menubar][aria-orientation=vertical]')
-    await bar.getByRole('menuitem', { name: 'Deal' }).focus()
+    await bar.getByRole('menuitem', { name: 'File' }).focus()
     await page.keyboard.press('ArrowDown')
     const view = bar.getByRole('menuitem', { name: 'View' })
     await expect(view).toBeFocused()
     await page.keyboard.press('ArrowRight')
     await expect(
-        page.getByRole('menuitem', { name: 'Board' }).last(),
+        page.getByRole('menuitem', { name: 'Zoom in' }).last(),
     ).toBeFocused()
     const menuBox = await page.locator('[role=menu]:popover-open').boundingBox()
     const viewBox = await view.boundingBox()

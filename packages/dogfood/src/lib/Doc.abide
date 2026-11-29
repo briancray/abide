@@ -3,13 +3,17 @@
 // for a page documenting a REGISTRY section, its parts in the order its group's form gives them
 // (40.9): its Syntax and the headings under it, the examples the page writes, its Types, its See
 // also, its Tests and its Rules — the examples first in an `authoring` group, where what a reader
-// came for is how the construct is written (40.40). A guide documents no section, so it is its own
+// came for is how the construct is written, and in an `anatomy` group, where it is the playground of
+// each example (40.9, 40.41). A guide documents no section, so it is its own
 // prose and its See also (40.39). Then the thread to the pages either side, and the rail: the page's own headings, and its two
 // markdown downloads.
 //
 // WHICH PAGE COMES FROM THE ROUTE, so a page names nothing about itself: its words are `SITE`'s,
 // keyed by where it is served. A document — a page read off a file in `docs/` — is not in `SITE`,
 // so it hands over its own words as `documentPage`, and has no neighbors to thread to and no markdown twin.
+//
+// AN `anatomy` PAGE IS WIDE: an example is a stage over two panes side by side (40.41), so it takes the
+// rail's column too and shows no rail; its two downloads go in a footer, which its twin skips.
 //
 // THE RAIL IS A `scrollSpy` over the headings the page files, each found by its id: the link of the
 // heading the reader has scrolled to is marked `aria-current`.
@@ -40,7 +44,7 @@ const {
     seeAlso = [],
     tests = [],
 } = props<{
-    documentPage?: Omit<SitePage, 'where' | 'subgroup' | 'guide'>
+    documentPage?: Omit<SitePage, 'where' | 'subgroup' | 'guide' | 'tagline'>
     /** The routes of the pages a reader of this one goes to next (40.19). */
     seeAlso?: readonly string[]
     /** The test cases that exercise what the page documents, each a file and its anchors (40.15). */
@@ -61,7 +65,8 @@ const { previous, next } =
     sitePage === undefined
         ? { previous: undefined, next: undefined }
         : neighborsOf(sitePage.route)
-const examplesFirst = group?.form === 'authoring'
+const wide = group?.form === 'anatomy'
+const examplesFirst = group?.form === 'authoring' || wide
 const plain = page.title.replaceAll('`', '')
 const markdown =
     sitePage === undefined
@@ -92,7 +97,7 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
     {/if}
 </head>
 
-<main id="content">
+<main id="content" class={wide ? 'wide max-w-none lg:col-[2/-1]' : undefined}>
     <header>
         {#if group}
             <p class="eyebrow">{raw(inline(group.group))}</p>
@@ -131,7 +136,7 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
             <slot />
         </div>
     {/if}
-    {#if previous || next}
+    {#if previous || next || (wide && markdown)}
         <footer>
             {#if previous}
                 <a href={url(previous.route as RouteLiteral)}>&larr; {raw(inline(previous.nav))}</a>
@@ -140,26 +145,34 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
                 <a class="next" href={url(next.route as RouteLiteral)}>{raw(inline(next.nav))} &rarr;</a>
             {/if}
         </footer>
+        {#if wide && markdown}
+            <footer class="text-chrome">
+                <a href={markdown} download>Download this page</a>
+                <span class="next"><a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a></span>
+            </footer>
+        {/if}
     {/if}
 </main>
-<aside class="toc" {...toc.host}>
-    {#if toc.all.length > 1}
-        <section>
-            <h2 id="toc-title">On this page</h2>
-            <ul aria-labelledby="toc-title">
-                {#for heading of toc.all}
-                    <li class="lvl-{heading.level}"><a {...toc.jump(heading)}>{raw(inline(heading.title))}</a></li>
-                {/for}
-            </ul>
-        </section>
-    {/if}
-    {#if markdown}
-        <section>
-            <h2 id="md-title">Markdown</h2>
-            <ul class="downloads" aria-labelledby="md-title">
-                <li><a href={markdown} download>Download this page</a></li>
-                <li><a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a></li>
-            </ul>
-        </section>
-    {/if}
-</aside>
+{#if !wide}
+    <aside class="toc" {...toc.host}>
+        {#if toc.all.length > 1}
+            <section>
+                <h2 id="toc-title">On this page</h2>
+                <ul aria-labelledby="toc-title">
+                    {#for heading of toc.all}
+                        <li class="lvl-{heading.level}"><a {...toc.jump(heading)}>{raw(inline(heading.title))}</a></li>
+                    {/for}
+                </ul>
+            </section>
+        {/if}
+        {#if markdown}
+            <section>
+                <h2 id="md-title">Markdown</h2>
+                <ul class="downloads" aria-labelledby="md-title">
+                    <li><a href={markdown} download>Download this page</a></li>
+                    <li><a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a></li>
+                </ul>
+            </section>
+        {/if}
+    </aside>
+{/if}

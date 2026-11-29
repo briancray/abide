@@ -8,12 +8,12 @@ const deal = form(saveDeal)
 
 <form {...deal.form} class="row">
     <label>name
-        <input {...deal.field('name').input} value="Engine renewal"
+        <input {...deal.field('name').input} value="Ada"
             class="data-changed:text-signal">
     </label>
     <label>amount
-        <input type="number" {...deal.field('amount').input} value="12000"
+        <input type="number" {...deal.field('amount').input} value="12"
             class="data-changed:text-signal">
     </label>
-    <span>{deal.dirty ? 'Unsaved changes' : 'Saved'}</span>
+    <span>Dirty: {deal.dirty ? 'yes' : 'no'}</span>
 </form>

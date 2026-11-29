@@ -232,7 +232,7 @@ export function menu(options: MenuOptions = {}): Menu {
     // no groupmate is open.
     const rest = layer.trigger.onpointerenter as (event: PointerEvent) => void
     const trigger = withPart({}, layer.trigger, {
-        'data-menu': 'trigger',
+        'data-menu-trigger': '',
         'aria-haspopup': 'menu',
         // 50.32, 50.77
         onkeydown: (event: KeyboardEvent) => {
@@ -276,7 +276,7 @@ export function menu(options: MenuOptions = {}): Menu {
     const list = withPart({}, layer.popover, {
         'aria-labelledby': triggerId,
         role: 'menu',
-        'data-menu': 'menu',
+        'data-menu': '',
         get 'data-from'() {
             return cameFrom.get()
         },
@@ -346,10 +346,10 @@ export function menu(options: MenuOptions = {}): Menu {
     return {
         id: menuId,
         trigger,
-        anchor: withPart({}, layer.anchor, { 'data-menu': 'anchor' }),
+        anchor: withPart({}, layer.anchor, { 'data-menu-anchor': '' }),
         menu: list,
         // 50.88
-        item: { role: 'menuitem', 'data-menu': 'item' },
+        item: { role: 'menuitem', 'data-menu-item': '' },
         open,
     }
 }

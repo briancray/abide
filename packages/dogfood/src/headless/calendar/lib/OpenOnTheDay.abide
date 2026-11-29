@@ -1,9 +1,9 @@
 <script>
 import { calendar, popover, reactive, watch } from '@abide/abide'
 
-let closes = reactive<string | undefined>('2026-12-15')
+let picked = reactive<string | undefined>('2026-12-15')
 const picker = popover({ align: 'start' })
-const dates = calendar({ selected: closes })
+const dates = calendar({ selected: picked })
 // Opening puts focus on the day the keys move from; a pick closes it.
 watch(picker.open, () => {
     if (picker.open) document.getElementById(dates.idOf(dates.active))?.focus()
@@ -13,7 +13,8 @@ watch(dates.selected, () => {
 })
 </script>
 
-<button {...picker.trigger}>Closes {closes ?? 'on no day yet'}</button>
+<button {...picker.trigger}>Open the calendar</button>
+<p>Selected: {picked ?? 'none'}</p>
 <div
     class="calendar m-0 rounded-md border border-rule bg-raised p-3"
     {...picker.popover}

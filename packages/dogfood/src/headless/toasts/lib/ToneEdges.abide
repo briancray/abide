@@ -2,19 +2,22 @@
 import { toasts } from '@abide/abide'
 
 const shown = toasts.host()
-const saved = () => toasts.notify('Phone saved', { tone: 'success' })
-const refused = () => toasts.notify('A phone is digits', { tone: 'error' })
+const success = () => toasts.notify('Tone: success', { tone: 'success' })
+const error = () => toasts.notify('Tone: error', { tone: 'error' })
 </script>
 
 <div class="row">
-    <button onclick={saved}>Save</button>
-    <button onclick={refused}>Save letters</button>
+    <button onclick={success}>Show a success</button>
+    <button onclick={error}>Show an error</button>
 </div>
-<ol {...shown.region} class="flex flex-col gap-tight">
+<ol
+    {...shown.region}
+    class="fixed right-5 bottom-5 z-10 flex list-none flex-col gap-tight p-0"
+>
     {#for toast of shown.notices key toast.id}
         <li
             {...shown.notice(toast).notice}
-            class="rounded-lg border border-rule px-4 py-2
+            class="rounded-lg border border-rule bg-raised px-4 py-2
                 data-[tone=error]:border-bad data-[tone=success]:border-good"
         >
             <span {...shown.notice(toast).text}>{toast.text}</span>

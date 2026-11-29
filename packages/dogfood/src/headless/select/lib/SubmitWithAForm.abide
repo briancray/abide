@@ -1,0 +1,37 @@
+<script>
+import { reactive, select } from '@abide/abide'
+
+let sent = reactive('nothing yet')
+const choose = select({
+    id: 'submitted-fruit',
+    options: ['Apple', 'Banana', 'Cherry', 'Grape'],
+    name: 'fruit',
+})
+
+function submit(event: SubmitEvent) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget as HTMLFormElement)
+    sent = `fruit=${fields.get('fruit')}`
+}
+</script>
+
+<form class="fields stacked" onsubmit={submit}>
+    <div {...choose.root} class="picker">
+        <span id="submitted-fruit-label">Fruit</span>
+        <div {...choose.trigger} aria-labelledby="submitted-fruit-label">
+            {choose.value ?? 'Pick a fruit'}
+        </div>
+        <input {...choose.input}>
+        {#if choose.open}
+            <div {...choose.popup}>
+                <ul {...choose.listbox}>
+                    {#for fruit of choose.items key fruit}
+                        <li {...choose.option(fruit)}>{fruit}</li>
+                    {/for}
+                </ul>
+            </div>
+        {/if}
+    </div>
+    <button>Submit</button>
+    <p class="status">Submitted: {sent}</p>
+</form>

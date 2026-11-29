@@ -1,0 +1,27 @@
+<script>
+import { scrollSpy } from '@abide/abide'
+
+const SECTIONS = [
+    { id: 'smooth-1', title: 'Section 1' },
+    { id: 'smooth-2', title: 'Section 2' },
+    { id: 'smooth-3', title: 'Section 3' },
+]
+const spy = scrollSpy({ items: SECTIONS, behavior: 'smooth' })
+</script>
+
+<div class="flex gap-4">
+    <nav class="flex flex-col" {...spy.host}>
+        {#for section of spy.all key section.id}
+            <a class="data-current:font-bold" {...spy.jump(section)}>
+                {section.title}
+            </a>
+        {/for}
+    </nav>
+    <div class="h-64 grow overflow-y-auto">
+        {#for section of SECTIONS key section.id}
+            <section class="h-56 last:h-24" id={section.id}>
+                <h3>{section.title}</h3>
+            </section>
+        {/for}
+    </div>
+</div>

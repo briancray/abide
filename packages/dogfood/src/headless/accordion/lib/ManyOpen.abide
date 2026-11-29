@@ -4,8 +4,8 @@ import { accordion } from '@abide/abide'
 const sections = accordion({ multiple: true })
 </script>
 
-<button {...sections.item('details').button}>Details</button>
-<p {...sections.item('details').region}>Engine renewal, $12,000</p>
-<button {...sections.item('owner').button}>Owner</button>
-<p {...sections.item('owner').region}>Ada Lovelace</p>
+<button {...sections.item('one').button}>Section 1</button>
+<p {...sections.item('one').region}>What section 1 holds.</p>
+<button {...sections.item('two').button}>Section 2</button>
+<p {...sections.item('two').region}>What section 2 holds.</p>
 <p>Open: {sections.open.join(', ') || 'none'}</p>

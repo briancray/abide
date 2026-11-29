@@ -16,24 +16,24 @@ test('a press on an option picks it and focus stays on the trigger — 51.202', 
     await page.goto(underMount('headless/select'), {
         waitUntil: 'networkidle',
     })
-    const trigger = page.locator('#stage')
+    const trigger = page.locator('#fruit')
     await trigger.scrollIntoViewIfNeeded()
     await trigger.click()
-    const popup = page.locator('#stage-listbox').locator('xpath=..')
+    const popup = page.locator('#fruit-listbox').locator('xpath=..')
     await expect(popup).toBeVisible()
     expect(
         await popup.evaluate((element) => element.matches(':popover-open')),
     ).toBe(true)
     await page
-        .locator('#stage-listbox [role=option]', { hasText: /^proposal$/ })
+        .locator('#fruit-listbox [role=option]', { hasText: /^Cherry$/ })
         .click()
-    await expect(page.locator('#stage-listbox')).toHaveCount(0)
-    await expect(trigger).toHaveText(/^\s*proposal\s*$/)
+    await expect(page.locator('#fruit-listbox')).toHaveCount(0)
+    await expect(trigger).toHaveText(/^\s*Cherry\s*$/)
     expect(
         await trigger.evaluate((element) => document.activeElement === element),
     ).toBe(true)
     await page.keyboard.press('ArrowDown')
     await expect(
-        page.locator('#stage-listbox [role=option][data-active]'),
-    ).toHaveText('proposal')
+        page.locator('#fruit-listbox [role=option][data-active]'),
+    ).toHaveText('Cherry')
 })

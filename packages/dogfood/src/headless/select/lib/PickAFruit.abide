@@ -1,0 +1,25 @@
+<script>
+import { select } from '@abide/abide'
+
+const choose = select({
+    id: 'fruit',
+    options: ['Apple', 'Banana', 'Cherry', 'Grape'],
+})
+</script>
+
+<div {...choose.root} class="picker">
+    <span id="fruit-label">Fruit</span>
+    <div {...choose.trigger} aria-labelledby="fruit-label">
+        {choose.value ?? 'Pick a fruit'}
+    </div>
+    {#if choose.open}
+        <div {...choose.popup}>
+            <ul {...choose.listbox}>
+                {#for fruit of choose.items key fruit}
+                    <li {...choose.option(fruit)}>{fruit}</li>
+                {/for}
+            </ul>
+        </div>
+    {/if}
+</div>
+<p>Selected: {choose.value ?? 'nothing'}</p>

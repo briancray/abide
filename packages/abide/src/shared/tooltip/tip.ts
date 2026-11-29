@@ -32,7 +32,7 @@ export function tip(
     if (description === '') return {}
     return {
         'aria-description': description === '' ? undefined : description,
-        'data-tooltip': 'anchor',
+        'data-tooltip-anchor': '',
         'bind:element': tipAgainst(text, options, undefined),
     }
 }

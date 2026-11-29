@@ -23,7 +23,7 @@ test('the seats step with the keys and the buttons, kept to the plan', async () 
     expect(field().getAttribute('aria-valuenow')).toBe('65')
     ;(
         document.querySelector(
-            '[data-spinbutton=decrement]',
+            '[data-spinbutton-decrement]',
         ) as HTMLButtonElement
     ).click()
     flushSync()
@@ -36,7 +36,7 @@ test('the seats step with the keys and the buttons, kept to the plan', async () 
     expect(
         (
             document.querySelector(
-                '[data-spinbutton=decrement]',
+                '[data-spinbutton-decrement]',
             ) as HTMLButtonElement
         ).disabled,
     ).toBe(true)

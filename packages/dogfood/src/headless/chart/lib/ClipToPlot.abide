@@ -2,11 +2,9 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Open pipeline against a $100K axis',
-    series: [
-        { label: 'Open', values: [64_000, 88_000, 131_000, 97_000, 72_000] },
-    ],
-    bounds: { y: [0, 100_000] },
+    label: 'Sales on an axis fixed at 100',
+    series: [{ label: 'Sales', values: [60, 80, 130, 90, 70] }],
+    bounds: { y: [0, 100] },
 })
 </script>
 

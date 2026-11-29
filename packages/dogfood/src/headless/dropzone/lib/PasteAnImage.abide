@@ -1,0 +1,9 @@
+<script>
+import { dropzone, reactive } from '@abide/abide'
+
+let note = reactive('')
+const drop = dropzone({ accept: 'image/*', paste: true })
+</script>
+
+<textarea aria-label="Paste here" bind:value={note} {...drop.host}></textarea>
+<p>Image: {drop.files[0]?.name ?? 'none'}</p>

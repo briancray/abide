@@ -25,7 +25,7 @@ test('a month of close dates is a table of whole weeks, paged by the buttons', a
     expect(
         document.querySelectorAll('[role=gridcell], td[tabindex]'),
     ).toHaveLength(0)
-    ;(document.querySelector('[data-calendar=next]') as HTMLElement).click()
+    ;(document.querySelector('[data-calendar-next]') as HTMLElement).click()
     flushSync()
     expect(heading()).toBe('January 2027')
     expect(days()).toContain('20 · 1')

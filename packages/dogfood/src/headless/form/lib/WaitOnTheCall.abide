@@ -8,9 +8,9 @@ const deal = form(addDeal)
 
 <form {...deal.form} class="row">
     <label>
-        name <input {...deal.field('name').input} value="Ledger audit">
+        name <input {...deal.field('name').input} value="Ada">
     </label>
     <button {...deal.submit}>
-        {deal.call.busy() ? 'Adding…' : 'Add deal'}
+        {deal.call.busy() ? 'Submitting…' : 'Submit'}
     </button>
 </form>

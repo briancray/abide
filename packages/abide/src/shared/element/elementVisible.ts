@@ -117,13 +117,13 @@ export function elementVisible(
     // 1.6 — the brand first: a `Reactive` target, or a function handing back the element.
     if (isReactive(target) || typeof target === 'function')
         return {
-            'data-element-visible': 'host',
+            'data-element-visible-host': '',
             'bind:element': visibleBinding(target, options),
         }
     const seen = reactive<boolean | undefined>(undefined)
     return {
         host: {
-            'data-element-visible': 'host',
+            'data-element-visible-host': '',
             'bind:element': visibleBinding(
                 seen,
                 target as

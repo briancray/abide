@@ -28,7 +28,7 @@ export function toggle(options: ToggleOptions = {}): Toggle {
     return {
         button: {
             type: 'button',
-            'data-toggle': 'button',
+            'data-toggle-button': '',
             get role() {
                 return isSwitch() ? 'switch' : undefined
             },

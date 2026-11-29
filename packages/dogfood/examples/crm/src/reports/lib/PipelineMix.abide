@@ -26,8 +26,8 @@ const ring = pie({
 <svg
     {...ring.svg}
     class="size-40 text-muted [&_[data-series='0']]:text-signal
-        [&_[data-pie=slice]]:transition-[stroke-dasharray,stroke-dashoffset]
-        [&_[data-pie=slice]:hover]:opacity-80"
+        [&_[data-pie-slice]]:transition-[stroke-dasharray,stroke-dashoffset]
+        [&_[data-pie-slice]:hover]:opacity-80"
 >
     {#for slice of ring.slices key slice.index}
         <circle {...slice.circle} />

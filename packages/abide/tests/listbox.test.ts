@@ -124,12 +124,9 @@ test('an option’s part carries its id and whether it is active, and a pointer 
     const a = list.option('a')
     const b = list.option('b')
     const c = list.option('c')
-    expect([a.id, a.role, a['data-listbox'], list.listbox.role]).toEqual([
-        'letters-option-a',
-        'option',
-        'option',
-        'listbox',
-    ])
+    expect([a.id, a.role, a['data-listbox-option'], list.listbox.role]).toEqual(
+        ['letters-option-a', 'option', '', 'listbox'],
+    )
     expect([a['aria-selected'], a['data-active'], b['data-active']]).toEqual([
         'false',
         '',

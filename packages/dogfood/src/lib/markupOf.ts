@@ -2,7 +2,37 @@
 // against is what the browser holds this moment — the parts a headless component spread, the state
 // it set — and never a description of it. Comments are the anchors hydration walks, so they are dropped.
 
+import { SITE } from './SITE.ts'
 import { VOID_ELEMENTS } from './VOID_ELEMENTS.ts'
+
+// Every name a part is spread under (49.3): `data-tabs-tab` is `tabs`'s tab, `data-tree` is `tree`'s
+// own; any other `data-` attribute is a state. The components spreading parts are the pages of the
+// two groups that document them, longest first so `data-toggle-group-item` is not `toggle`'s.
+const PARTED = new Set(['Headless components', 'Element behaviors'])
+const COMPONENTS: string[] = []
+for (const group of SITE)
+    if (PARTED.has(group.group))
+        for (const page of group.pages) {
+            const name = /^`(\w+)`$/.exec(page.title)?.[1]
+            if (name !== undefined)
+                COMPONENTS.push(
+                    name.replace(
+                        /[A-Z]/g,
+                        (letter) => `-${letter.toLowerCase()}`,
+                    ),
+                )
+        }
+COMPONENTS.sort((one, other) => other.length - one.length)
+
+// The piece a `data-` attribute names, or undefined where it names a state.
+function pieceOf(name: string): string | undefined {
+    for (const component of COMPONENTS) {
+        if (name === `data-${component}`) return component
+        if (name.startsWith(`data-${component}-`))
+            return name.slice(`data-${component}-`.length)
+    }
+    return undefined
+}
 
 // A drawing's geometry is long and says nothing a stylesheet reaches, so it alone is cut short; a
 // class or a style is what an example is about, and is shown whole.
@@ -62,8 +92,7 @@ function write(node: Node, depth: number, lines: string[]): void {
 
 /**
  * The selectors a stylesheet reaches the markup under `root` by: each part a headless component
- * named with a `data-` attribute holding a value (`[data-tabs="tab"]`), and each state set on that
- * part — a `data-` attribute of its own (`[data-tabs="tab"][data-selected]`), an ARIA state, or a
+ * named (`[data-tabs-tab]`), and each state set on that part — a `data-` attribute of its own (`[data-tabs-tab][data-selected]`), an ARIA state, or a
  * native one like `disabled`. Added to `into`, so a state the reader has only just caused stays
  * listed after it clears.
  */
@@ -74,8 +103,7 @@ export function hooksOf(root: Element, into: Set<string>): void {
         for (const attribute of element.attributes) {
             const { name, value } = attribute
             if (name.startsWith('data-')) {
-                if (value !== '' && !STATE_VALUES.has(value))
-                    parts.push(`[${name}="${value}"]`)
+                if (pieceOf(name) !== undefined) parts.push(`[${name}]`)
                 else
                     states.push(`[${name}${value === '' ? '' : `="${value}"`}]`)
             } else if (ARIA_STATES.has(name))
@@ -91,8 +119,35 @@ export function hooksOf(root: Element, into: Set<string>): void {
     }
 }
 
-// A `data-` value that reads as a state rather than a part's name.
-const STATE_VALUES = new Set(['true', 'false', 'open', 'closed'])
+/**
+ * The states the parts under `root` hold right now, each beside the part it is on — `option
+ * data-active`, `input aria-expanded` — once per pair, in document order: what a reader's last
+ * press turned on, where `hooksOf` keeps every selector the example has ever carried. Only an
+ * element carrying a part counts: an attribute on the example's own markup is not a state of the
+ * component.
+ */
+export function statesOf(root: Element): string[] {
+    const held = new Set<string>()
+    for (const element of root.querySelectorAll('*')) {
+        let part: string | undefined
+        const on: string[] = []
+        for (const { name, value } of element.attributes) {
+            if (name.startsWith('data-')) {
+                // An element two parts were spread on is named by the first, its own `item` before an
+                // `expander` laid beside it.
+                const piece = pieceOf(name)
+                if (piece !== undefined) part ??= piece
+                else if (value !== 'false' && value !== 'closed') on.push(name)
+            } else if (ARIA_STATES.has(name)) {
+                if (value !== 'false') on.push(name)
+            } else if (name === 'open' || name === 'disabled') on.push(name)
+        }
+        if (part !== undefined)
+            for (const state of on) held.add(`${part} ${state}`)
+    }
+    return [...held]
+}
+
 // The ARIA attributes that say what state a part is in, rather than what it names or controls.
 const ARIA_STATES = new Set([
     'aria-busy',

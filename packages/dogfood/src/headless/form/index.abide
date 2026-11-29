@@ -81,62 +81,56 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
         },
     ]}
 >
-    <Section level={3} title="Check a new deal before it is sent">
-        <p>The fields are read off the form as a post carries them and checked against the
-            handler's own <code>jsonSchema</code>, so a deal that does not fit is refused in the
-            browser with the message the server would answer. Focus goes to the first field with
-            a message, and an edit checks the form again. With no script, the same form posts to
-            the handler.</p>
+    <Section level={3} title="Check the fields before a submit is sent">
+        <p>Submit with no name and an amount of 0: the handler's schema wants a name of two letters
+            or more and an amount of at least 1, and the form says so with no call. With no script,
+            the same form posts to the handler.</p>
         <Example code={checkBeforeSending} server="headless/form/lib/CheckBeforeSending.server.ts"><CheckBeforeSending /></Example>
     </Section>
 
-    <Section level={3} title="Show a name the server refuses beside its field">
-        <p>What only the server can know, it refuses with <code>refuse.validation</code>, and the
-            form shows that beside the field it names as it shows its own check.</p>
+    <Section level={3} title="Show a field the server refuses with `refuse.validation`">
+        <p>Submit: the server refuses the name “Ada” as taken, and the form shows that beside the
+            field.</p>
         <Example code={refusedByTheServer} server="headless/form/lib/RefusedByTheServer.server.ts"><RefusedByTheServer /></Example>
     </Section>
 
-    <Section level={3} title="Show a refusal that names no field under the form">
-        <p>A refusal naming no field, a 409 here, is the form's own <code>message</code>, shown
-            in the element <code>error</code> marks rather than beside a field.</p>
+    <Section level={3} title="Show a refusal that names no field with `error`">
+        <p>Submit: the server answers “Ada” with a 409 that names no field, shown under the
+            form.</p>
         <Example code={refusedAsAWhole} server="headless/form/lib/RefusedAsAWhole.server.ts"><RefusedAsAWhole /></Example>
     </Section>
 
-    <Section level={3} title="Hold the button while the deal saves">
-        <p><code>submit</code> is disabled while the call is in flight, and a second submit makes
-            no second call.</p>
+    <Section level={3} title="Hold the button while the call is in flight">
+        <p>Submit: the server takes 1.5 seconds to answer, and the button stays disabled until it
+            does.</p>
         <Example code={waitOnTheCall} server="headless/form/lib/WaitOnTheCall.server.ts"><WaitOnTheCall /></Example>
     </Section>
 
-    <Section level={3} title="Mark the fields an edit changed">
-        <p>A field's baseline is the value the page renders it with. A field typed away from it
-            carries <code>data-changed</code>, and the form reads <code>dirty</code> until every
-            field is back. A field rendered with no value and one cleared are the same.</p>
+    <Section level={3} title="Mark the fields an edit changed with `data-changed`">
+        <p>Type in a field: it turns color while it differs from its first value, and Dirty reads
+            yes until every field is back.</p>
         <Example code={markWhatChanged} server="headless/form/lib/MarkWhatChanged.server.ts"><MarkWhatChanged /></Example>
     </Section>
 
-    <Section level={3} title="Undo an edit back to the deal as it opened">
-        <p><code>reset</code> is a reset button, disabled until something differs. It works
-            with no script, since the browser's own reset restores the rendered values.</p>
+    <Section level={3} title="Undo an edit with `reset`">
+        <p>Change the name, then Reset: it is disabled until the name differs from “Ada”.</p>
         <Example code={undoAnEdit} server="headless/form/lib/UndoAnEdit.server.ts"><UndoAnEdit /></Example>
     </Section>
 
     <Section level={3} title="Start again from what was saved">
-        <p>Once a save is answered, what it sent is the new baseline: the form reads clean, and
-            Undo goes back to the saved name. A refused save moves nothing.</p>
+        <p>Change the name and Save: Dirty reads no, and Reset goes back to the saved name.</p>
         <Example code={savedIsTheNewStart} server="headless/form/lib/SavedIsTheNewStart.server.ts"><SavedIsTheNewStart /></Example>
     </Section>
 
-    <Section level={3} title="Add one deal, then the next">
-        <p>With <code>resetOnSuccess</code>, an answered call starts the form over, each field
-            back as it rendered, rather than keeping what it sent. <code>onsuccess</code> is
-            handed the answer once the fields have moved, so the page can say what was added.</p>
+    <Section level={3} title="Add one entry, then the next with `resetOnSuccess`">
+        <p>Add a name: the field empties once the add is answered, and <code>onsuccess</code>
+            writes the line under it.</p>
         <Example code={addTheNext} server="headless/form/lib/AddTheNext.server.ts"><AddTheNext /></Example>
     </Section>
 
-    <Section level={3} title="See what a save would change">
-        <p><code>changes</code> holds the args a submit would send, only those whose field
-            differs, coerced as the call would carry them.</p>
+    <Section level={3} title="See what a save would change with `changes`">
+        <p>Edit a field: the line below holds only what moved, coerced as the call would carry
+            it.</p>
         <Example code={whatASaveChanges} server="headless/form/lib/WhatASaveChanges.server.ts"><WhatASaveChanges /></Example>
     </Section>
 </Doc>

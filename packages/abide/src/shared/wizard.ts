@@ -73,7 +73,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
         step: (item) => {
             const step = keyOf(item)
             return {
-                'data-wizard': 'step',
+                'data-wizard-step': '',
                 get 'aria-current'() {
                     return key(at()) === step ? 'step' : undefined
                 },
@@ -94,7 +94,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
         // 51.142
         next: {
             type: 'button',
-            'data-wizard': 'next',
+            'data-wizard-next': '',
             get disabled() {
                 return at() >= steps.get().length - 1 || !valid(at())
             },
@@ -106,16 +106,13 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
                     event?.currentTarget,
                     at() >= steps.get().length - 1,
                     () =>
-                        nearest(
-                            event?.currentTarget,
-                            '[data-wizard="previous"]',
-                        ),
+                        nearest(event?.currentTarget, '[data-wizard-previous]'),
                 )
             },
         },
         previous: {
             type: 'button',
-            'data-wizard': 'previous',
+            'data-wizard-previous': '',
             get disabled() {
                 return at() === 0
             },
@@ -123,7 +120,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
             onclick: (event?: MouseEvent) => {
                 go(at() - 1)
                 handFocus(event?.currentTarget, at() === 0, () =>
-                    nearest(event?.currentTarget, '[data-wizard="next"]'),
+                    nearest(event?.currentTarget, '[data-wizard-next]'),
                 )
             },
         },

@@ -51,11 +51,11 @@ export function lightbox<Item, Key extends ItemKey = KeyOf<Item>>(
     return {
         // 50.65
         dialog: withPart({}, shown.dialog, {
-            'data-lightbox': 'dialog',
+            'data-lightbox-dialog': '',
             onkeydown: keys,
         }),
         backdrop: withPart({}, shown.backdrop, {
-            'data-lightbox': 'backdrop',
+            'data-lightbox-backdrop': '',
         }),
         carousel: pictures,
         open: shown.open,

@@ -1,0 +1,28 @@
+<script>
+import { sortableList } from '@abide/abide'
+
+const thisWeek = sortableList({ items: ['Engine renewal'], group: 'focus' })
+const later = sortableList({
+    items: ['Babbage pilot', 'Hopper expansion'],
+    group: 'focus',
+})
+</script>
+
+<div class="grid grid-cols-2 gap-snug">
+    <ol class="sortable min-h-24" aria-label="This week" {...thisWeek.list}>
+        {#for deal of thisWeek.sorted key deal}
+            <li {...thisWeek.item(deal).item}>
+                <span {...thisWeek.item(deal).handle}>⠿</span>
+                {deal}
+            </li>
+        {/for}
+    </ol>
+    <ol class="sortable min-h-24" aria-label="Later" {...later.list}>
+        {#for deal of later.sorted key deal}
+            <li {...later.item(deal).item}>
+                <span {...later.item(deal).handle}>⠿</span>
+                {deal}
+            </li>
+        {/for}
+    </ol>
+</div>

@@ -247,44 +247,159 @@
         @apply rounded-b-none;
     }
 
-    /* AN ANATOMY EXAMPLE'S VIEWS: the running frame, the markup it made and the CSS that reaches it,
-       as tabs on the strip between the fence and the frame, the selected one underlined. */
-    .example-tabs {
-        @apply flex gap-tight border-x border-rule bg-raised px-4;
+    /* AN ANATOMY EXAMPLE IS A PLAYGROUND (40.41), the body of its section's card: the stage across the
+       top, then the source beside the inspector, parted by hairlines — the gap is the rule showing
+       through. The bottom row is as tall as its taller file up to a cap, past which the file scrolls,
+       so a short example spends no space and a long file never stretches the card. Where the page is narrow the three stack. */
+    .playground {
+        @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-xl:grid-cols-1;
     }
 
-    .example-tabs button {
-        @apply border-0 border-b-2 border-transparent bg-transparent px-1 py-2 font-mono text-chrome font-medium text-muted;
+    /* THE STAGE: the bar, then the example flush left at the card's own inset, on the dot grid that
+       says "this is running" before anything in it moves. */
+    .playground > .stage {
+        @apply col-span-full flex min-h-72 flex-col;
+        /* the dot grid's period and dot size — a pattern rather than a box, so no utility spells it */
+        background:
+            radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 1px, transparent 1.5px) 0 0 / 1rem 1rem,
+            var(--color-paper);
     }
 
-    .example-tabs button[data-selected] {
-        @apply border-signal text-ink;
+    .stage-bar {
+        @apply flex min-h-11 items-center gap-flow border-b border-rule bg-paper/80 px-4 py-2;
     }
 
-    .example-view {
-        @apply rounded-t-none border-t-0;
+    .stage-bar .live {
+        @apply flex flex-none items-center gap-tight font-mono text-micro/6 font-medium tracking-caps text-muted uppercase;
     }
 
-    /* THE FRAME STAYS LAID OUT WHILE ANOTHER VIEW SHOWS: hidden by `display: none`, a chart sized by
-       what it measures would read 0x0 and redraw empty, and the live markup would show that. */
-    .example {
-        @apply relative;
+    .stage-bar .live::before {
+        content: '';
+        @apply size-2 rounded-full bg-good;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-good) 20%, transparent);
     }
 
-    .example .result[hidden] {
-        @apply pointer-events-none invisible absolute inset-x-0 block;
+    .stage-bar .states {
+        @apply m-0 flex min-w-0 flex-1 list-none flex-row flex-wrap items-center gap-hair p-0;
     }
 
-    div.example-view {
-        @apply flex flex-col gap-snug rounded-b-lg border border-t-0 border-rule p-4;
+    .stage-bar .states li {
+        @apply m-0 w-auto rounded-sm bg-signal/12 px-1.5 py-px font-mono text-micro/5 text-signal;
     }
 
-    div.example-view .snippet + .snippet {
-        @apply mt-0;
+    .stage-bar button {
+        @apply flex-none rounded-md border border-rule bg-raised px-3 py-1 font-mono text-chrome text-muted hover:border-signal hover:text-ink;
     }
 
-    .example-view pre {
-        @apply max-h-96 overflow-auto;
+    .playground .result {
+        @apply my-auto w-full rounded-none border-0 px-6 py-10;
+        background: none;
+    }
+
+    .playground .result::before,
+    .playground .result::after {
+        content: none;
+    }
+
+    .playground > .pane {
+        @apply relative min-h-0 min-w-0 bg-raised;
+    }
+
+    /* A FILE LONGER THAN ITS PANE FADES at the edge it still scrolls toward, marked by scrollEdges. */
+    .playground .scroll {
+        @apply max-h-128 overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
+    }
+
+    /* A PANE IS FILES IN TABS, as an editor shows them: a bar of tabs, each named for its file and
+       marked with its kind's dot; the tab showing is the code's own ground, joined to it, with the
+       signal's line along its top; Copy at the bar's end copies the file showing. A pane's code is
+       the panel — no card, no caption of its own: the caption stays in the document for the page's
+       twin, which reads the side from it (40.14), and the tab says the rest. */
+    .playground > .files {
+        @apply flex flex-col;
+    }
+
+    .file-bar {
+        @apply flex min-h-10 flex-none items-stretch border-b border-rule bg-[color-mix(in_srgb,var(--color-ink)_6%,var(--color-raised))];
+    }
+
+    /* The CRM draws every tab list as a segmented control; these are file tabs, so none of it. */
+    .file-tabs {
+        @apply flex items-stretch gap-0 rounded-none bg-transparent p-0;
+    }
+
+    .file-tabs button {
+        @apply relative -mb-px flex cursor-pointer items-center gap-tight rounded-none border-0 border-r border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .file-tabs button::before {
+        content: '';
+        @apply size-2 flex-none rounded-full bg-(--kind);
+    }
+
+    .file-tabs button[data-selected],
+    .file-tabs button[data-selected]:hover:not(:disabled) {
+        @apply bg-raised text-ink;
+        box-shadow: inset 0 2px 0 var(--color-signal);
+    }
+
+    .file-tabs [data-file=abide] {
+        --kind: var(--color-signal);
+    }
+
+    .file-tabs [data-file=ts] {
+        --kind: var(--color-warm);
+    }
+
+    .file-tabs [data-file=html] {
+        --kind: var(--color-cool);
+    }
+
+    .file-tabs [data-file=css] {
+        --kind: var(--color-syn-num);
+    }
+
+    .file-copy {
+        @apply ml-auto cursor-pointer self-center border-0 bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .file-panel {
+        @apply relative min-h-0 flex-1;
+    }
+
+    /* THE CODE FILLS THE PANEL, however short: the panel's own box scrolls, both ways, so its
+       scrollbars sit at the pane's edges rather than under the last line, and every file starts
+       its first line at the same place. */
+    .file-panel .snippet {
+        @apply min-h-full overflow-visible rounded-none border-0 bg-transparent;
+    }
+
+    .file-panel .snippet figcaption {
+        @apply hidden;
+    }
+
+    .file-panel pre {
+        @apply m-0 min-h-full w-max min-w-full overflow-visible rounded-none border-0 bg-transparent p-4;
+    }
+
+    /* AN EXAMPLE OF A PLAYGROUND IS ONE CARD: the section's heading and prose its header, the
+       playground its body. Read off the section holding a playground, so the markup and the page's
+       twin stay a section like any other. */
+    .flow:has(> .playground) {
+        @apply relative gap-snug overflow-hidden rounded-xl border border-rule bg-raised pt-5 shadow-sm;
+    }
+
+    .flow:has(> .playground) > :not(.playground) {
+        @apply px-6;
+    }
+
+    .flow:has(> .playground) > .playground {
+        @apply mt-3 rounded-none border-0 border-t shadow-none;
+    }
+
+    /* A WIDE PAGE'S PROSE keeps the measure a narrow page's has; its examples take the width. */
+    main.wide :is(header, .flow) > p {
+        @apply max-w-176;
     }
 
     /* AN EXCHANGE: the request, then the answer under it, one block. */
@@ -372,21 +487,21 @@
         color: var(--color-heading);
     }
 
-    :where(.result) :where([data-chart=line][data-series]) {
+    :where(.result) :where([data-chart-line][data-series]) {
         stroke-width: 2;
     }
 
     /* A sparkline is one series in a cell, so it takes the first series color and the same line:
        in the axis tone at a hairline it was not there to see. */
-    :where(.result) :where([data-sparkline=svg]) {
+    :where(.result) :where([data-sparkline-svg]) {
         color: var(--color-signal);
     }
 
-    :where(.result) :where([data-sparkline=line]) {
+    :where(.result) :where([data-sparkline-line]) {
         stroke-width: 2;
     }
 
-    :where(.result) :where([data-chart=area][data-series]) {
+    :where(.result) :where([data-chart-area][data-series]) {
         fill-opacity: 0.55;
     }
 
@@ -561,16 +676,16 @@ html:has(> body > .site)::view-transition-new(root) {
        stays in view. Every box from the panel down shrinks (`min-h-0`) so the panel's height
        reaches it, and it is `relative` so the speakers' `sr-only` boxes scroll inside it rather
        than stretching the panel. */
-    .conversation [data-chat="transcript"] {
+    .conversation [data-chat-transcript] {
         @apply relative m-0 flex min-h-0 flex-1 list-none flex-col gap-flow overflow-y-auto p-0;
     }
 
-    .conversation [data-chat="message"] {
+    .conversation [data-chat-message] {
         @apply flex flex-col gap-flow;
     }
 
     /* A message holding only what draws nothing — a thinking block — takes no row and no gap. */
-    .conversation [data-chat="message"]:not(:has(> :not([data-chat="speaker"]))) {
+    .conversation [data-chat-message]:not(:has(> :not([data-chat-speaker]))) {
         @apply hidden;
     }
 
@@ -580,44 +695,44 @@ html:has(> body > .site)::view-transition-new(root) {
     }
 
     /* Shown only once the reader has scrolled the transcript up (53.59). */
-    .conversation [data-autoscroll="jump"] {
+    .conversation [data-autoscroll-jump] {
         @apply self-center rounded-full border border-rule bg-raised px-3 py-1 text-chrome text-muted hover:text-ink;
     }
 
-    .conversation [data-chat="speaker"] {
+    .conversation [data-chat-speaker] {
         @apply sr-only;
     }
 
-    .conversation [data-speaker="you"] [data-chat="text"] {
+    .conversation [data-speaker="you"] [data-chat-text] {
         @apply self-end rounded-lg bg-signal/10 px-3 py-2 font-medium;
     }
 
-    .conversation[data-streaming] [data-chat="transcript"]::after {
+    .conversation[data-streaming] [data-chat-transcript]::after {
         @apply animate-board-pulse text-chrome text-muted;
         content: "Thinking…";
     }
 
-    .conversation [data-chat="permission"] {
+    .conversation [data-chat-permission] {
         @apply flex flex-wrap items-center gap-snug rounded-lg border border-signal bg-signal/8 p-4;
     }
 
-    .conversation [data-chat="permission-name"] {
+    .conversation [data-chat-permission-name] {
         @apply basis-full font-mono;
     }
 
-    .conversation [data-chat="permission-input"] {
+    .conversation [data-chat-permission-input] {
         @apply basis-full;
     }
 
-    .conversation [data-chat="failure"] {
+    .conversation [data-chat-failure] {
         @apply text-chrome text-muted;
     }
 
-    .conversation [data-chat="composer"] {
+    .conversation [data-chat-composer] {
         @apply flex items-end gap-snug;
     }
 
-    .conversation [data-chat="input"] {
+    .conversation [data-chat-input] {
         @apply min-h-10 min-w-0 flex-1 resize-y rounded-lg border border-rule bg-raised px-3 py-2 text-prose;
     }
 

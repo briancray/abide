@@ -155,14 +155,14 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
     }
 
     return {
-        table: { 'data-sortable-table': 'table' },
+        table: { 'data-sortable-table-table': '' },
         get rows() {
             return sorted.get()
         },
         column: (column) => ({
             header: {
                 scope: 'col',
-                'data-sortable-table': 'header',
+                'data-sortable-table-header': '',
                 get 'aria-sort'() {
                     return directionOf(column)
                 },
@@ -173,22 +173,25 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
             },
             sort: {
                 type: 'button',
-                'data-sortable-table': 'sort',
+                'data-sortable-table-sort': '',
                 onclick: () => sortBy(column),
             },
-            cell: { 'data-sortable-table': 'cell', 'data-align': column.align },
+            cell: {
+                'data-sortable-table-cell': '',
+                'data-align': column.align,
+            },
         }),
         row: (row) => ({
             row: {
-                'data-sortable-table': 'row',
+                'data-sortable-table-row': '',
                 get 'data-selected'() {
                     return picked.get().has(key(row)) ? '' : undefined
                 },
             },
-            select: { 'data-sortable-table': 'select' },
+            select: { 'data-sortable-table-select': '' },
             checkbox: {
                 type: 'checkbox',
-                'data-sortable-table': 'checkbox',
+                'data-sortable-table-checkbox': '',
                 get 'aria-label'() {
                     const first = columns()[0]
                     return `Select ${first === undefined ? key(row) : cellText(row, first)}`
@@ -198,14 +201,14 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
                 },
                 onclick: (event: MouseEvent) => toggle(row, event),
             },
-            detail: { 'data-sortable-table': 'detail' },
+            detail: { 'data-sortable-table-detail': '' },
         }),
         text: cellText,
         selectAll: {
-            select: { scope: 'col', 'data-sortable-table': 'select' },
+            select: { scope: 'col', 'data-sortable-table-select': '' },
             checkbox: {
                 type: 'checkbox',
-                'data-sortable-table': 'checkbox',
+                'data-sortable-table-checkbox': '',
                 'aria-label': 'Select every row',
                 get checked() {
                     return every()
