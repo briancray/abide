@@ -5807,7 +5807,8 @@ while it is open, or while it was open as the press began; its `anchor` MUST NOT
 
 50.60 An open `popover` MUST be a layer `dismissible` stacks, writing `false` to `open` on an Escape
 and on a press outside it and outside its `trigger` or `anchor`, save where its `escape` or its
-`outside` is `false`.
+`outside` is `false`; where that write is taken with focus inside the popover, it MUST focus its
+`trigger` or `anchor` — for a press outside, only where the press left focus nowhere else.
 
 50.61 `drawer`'s `drawer` part MUST be `dialog`'s `dialog` part, given every option the drawer was,
 with a `resizable`'s `panel` part laid over it, and MUST carry `data-side` naming `side`, `end` where
