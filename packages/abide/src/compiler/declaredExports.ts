@@ -186,12 +186,13 @@ async function exportsIn(
                             name: exported.name,
                             method: declared?.method,
                             undeclaredRpc:
-                                declared === undefined &&
-                                (await isRpcType(
-                                    checker,
-                                    abide.methods,
-                                    await checker.getTypeOfSymbol(target),
-                                )),
+                                declared === undefined
+                                    ? await rpcKindOf(
+                                          checker,
+                                          abide.methods,
+                                          await checker.getTypeOfSymbol(target),
+                                      )
+                                    : undefined,
                             methods: declared?.methods ?? [],
                             address: declared?.address,
                             ui: declared?.ui ?? true,
@@ -252,8 +253,11 @@ type DeclaredExport = Pick<
     | 'middleware'
 > & {
     method: Declared | undefined
-    /** 16.124 — an `Rpc` by its type that no call of abide's `rpc` declares. */
-    undeclaredRpc: boolean
+    /**
+     * 16.124 — an `Rpc`, or a member of one's face, by its type, that no call of abide's `rpc`
+     * declares.
+     */
+    undeclaredRpc: 'rpc' | 'member' | undefined
     /** 16.111 — every verb it answers, `method` first. */
     methods: Method[]
     /** 16.113 — the address its options name, where they name one as a literal. */
@@ -408,17 +412,19 @@ async function rpcVerbOf(
 }
 
 /**
- * 16.124 — whether `type` is an `Rpc`: it carries the `methods` abide's `rpc` file declares, which a
- * member of its face does not (16.117 gives a member its `method` alone).
+ * 16.124 — what of an `rpc` `type` is: an `Rpc`, carrying the `methods` abide's `rpc` file declares,
+ * a member of its face, carrying that file's `method` alone (16.117), or neither.
  */
-async function isRpcType(
+async function rpcKindOf(
     checker: Checker,
     methods: string | undefined,
     type: Type | undefined,
-): Promise<boolean> {
-    if (methods === undefined || type === undefined) return false
+): Promise<'rpc' | 'member' | undefined> {
+    if (methods === undefined || type === undefined) return undefined
     const answered = await checker.getPropertyOfType(type, 'methods')
-    return answered?.valueDeclaration?.path === methods
+    if (answered?.valueDeclaration?.path === methods) return 'rpc'
+    const sent = await checker.getPropertyOfType(type, 'method')
+    return sent?.valueDeclaration?.path === methods ? 'member' : undefined
 }
 
 const RPC_VERBS: ReadonlySet<Method> = new Set([

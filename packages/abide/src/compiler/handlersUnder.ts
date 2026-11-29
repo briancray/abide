@@ -76,8 +76,13 @@ export async function handlersUnder(
             let atRoute: string | undefined
             for (const each of exported) {
                 // 16.124 — an `Rpc` a function of the app's returned: its verb, its address and its
-                // options are the call's, which the build reads at the export and finds none of.
-                if (each.undeclaredRpc)
+                // options are the call's, which the build reads at the export and finds none of. A
+                // member of one's face answers at the `rpc`'s address, never at one of its own.
+                if (each.undeclaredRpc === 'member')
+                    throw new Error(
+                        `abide: ${relative} — \`${each.name}\` is a member of an \`Rpc\`'s face, which answers at that \`rpc\`'s address by its verb and at none of its own, so it would answer nowhere. Export the \`rpc\` over the source, and reach \`${each.name}\` through it. RULEBOOK 16.117, 16.124.`,
+                    )
+                if (each.undeclaredRpc === 'rpc')
                     throw new Error(
                         `abide: ${relative} — \`${each.name}\` is an \`Rpc\` no call of abide's \`rpc\` declares, so the build cannot read its verb, its address or its options, and it would answer nowhere. Declare it at the export — \`export const ${each.name} = rpc(…)\` or \`rpc.POST(…)\` — with a factory returning the handler and its options rather than the \`Rpc\`. RULEBOOK 16.124.`,
                     )
