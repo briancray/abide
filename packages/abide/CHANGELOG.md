@@ -1,5 +1,28 @@
 # @abide/abide
 
+## 0.153.0
+
+### Minor Changes
+
+- 27b03af: BREAKING (test harness): a navigation under `mount` (`@abide/harness/abide`, `@abide/abide/test`) leaves its effects to the end of the turn, as the client router does, rather than flushing as it arrives — so a read the browser makes before the drain fails under `mount` too. A test that reads the page right after a click that navigates now calls `flushSync()` first, as it already does after any other click (38.235)
+- a9fc54c: Every part a headless component or an element behavior hands back is now named by an empty attribute of its own, the component's name and the piece's, rather than by one attribute per component holding the piece (RULEBOOK 49.3): `data-tree="item"` is now `data-tree-item`, `data-sortable-table="row"` is `data-sortable-table-row`, and `prompts.host`'s dialog is `data-prompts-dialog`. The piece named for the component drops the repeat: `tree`'s `tree` is `data-tree`, `dialog`'s `dialog` is `data-dialog`. Two parts spread on one element now keep both their names instead of the later one overwriting the earlier.
+  
+  To migrate, rewrite each selector `[data-x=piece]` or `[data-x="piece"]` as `[data-x-piece]`, and `[data-x=x]` as `[data-x]`. A read of `getAttribute('data-x')` compared to a piece becomes `hasAttribute('data-x-piece')`. The report dialog's pieces are `data-report-dialog`, `data-report-preview`, `data-report-status` and `data-report-actions` (48.14). `toolbar`'s bar is `data-toolbar` whatever its role; select a menubar by `[role=menubar]`.
+- c9a7b5b: `tree`'s node parts and `jsonInspector`'s row parts gain `expander`: a click that expands a collapsed node or collapses an expanded one, so the mouse opens a tree as ArrowRight and ArrowLeft do (RULEBOOK 51.205). Spread it on a chevron inside the item, and a click there opens the node without selecting it; spread it on the item beside `item`, and a click on the row selects it and opens it. It does nothing on a node with no children, so it can go on every row.
+
+### Patch Changes
+
+- bdcc6f0: an adopting `Reactive` reads what it adopts before the turn ends, so two path writes through a bound `route.query` build on each other rather than the second undoing the first (11.85, 30.48)
+- dddb770: Revert "feat(shared): copy writes a copied the app binds (53.111, 49.8)" ([`b34eff7`](https://github.com/briancray/abide/commit/b34eff7865b458867ab4d3d8aadc7a293b577096))
+- 4686a38: autoscroll follows again once what its host holds no longer overflows it (53.58)
+- d72fb44: `carousel`'s `next` and `previous` now treat an item that lands within a pixel of where the scroller ends as at that end (RULEBOOK 53.67). `scrollWidth` and `clientWidth` are whole pixels, so with fractional item widths the last item that could reach the start landed a pixel short of the reported end: `next` stayed enabled on it, and pressing it scrolled under a pixel and moved `current` to an item that was not first in view.
+- cdfda11: `abide check` warns on a slot, attribute, `{#if}` condition or `{#for}` subject that may be a promise, which a template writes as `[object Promise]` rather than awaiting (38.242)
+- 5412a16: a mounted component follows an `rpc.refresh` or a bare `refresh()` made inside an `App.run` or a request, as a page following it does (38.240, 38.241)
+- 27b03af: a `route.query` write whose navigation fails leaves the rejection unhandled, as a link's does, rather than dropping it (30.51)
+- 4c7f5a9: `settled` names a framework value still loading by what it is — `principal.document`, `route.url`, `pairing.status` — rather than `derived` (38.205)
+- 450cd27: the error for a setup reading a value not yet landed names `value.then(…)` for work that starts once it lands (34.32)
+- 4686a38: `tooltip.tip` given no text, or text with nothing to say, hands back no part and binds no listeners (50.24)
+
 ## 0.152.0
 
 ### Minor Changes
