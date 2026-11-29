@@ -115,20 +115,31 @@ export type CallOptions<Args = unknown, Value = unknown> = {
  * the `ValidationError` the wire holds args to the annotation with (19.9), where `Annotated` says it
  * derives a schema at all.
  */
-export type Rpc<Value, Args, Failures = never, Produced = Value> = ReadRpc<
+export type Rpc<
     Value,
     Args,
-    Failures,
-    Produced
-> &
+    Failures = never,
+    Produced = Value,
+    Sent extends Method = Method,
+    Answered extends Method = Sent,
+> = ReadRpc<Value, Args, Failures, Produced, Sent, Answered> &
     // 11.76, 11.80 — the owner's write and mutation of the value for `args`, past every rung.
     Pick<Memo<Value, Args>, 'set' | 'patch'>
 
 /**
  * 16.111, 16.117 — an `Rpc` less the owner's writes: what an `rpc` over a source or a value is, its
  * writes typed only where its verbs answer them (`Answering`). What a reader of any `Rpc` infers from.
+ * `Sent` is the verb a call is sent with and `Answered` every one it answers, as its declaration
+ * names them, and `Method` where the type cannot read them.
  */
-export type ReadRpc<Value, Args, Failures = never, Produced = Value> = ((
+export type ReadRpc<
+    Value,
+    Args,
+    Failures = never,
+    Produced = Value,
+    Sent extends Method = Method,
+    Answered extends Method = Sent,
+> = ((
     ...args: undefined extends Args
         ? [args?: Args, options?: CallOptions<Args, NoInfer<Value>>]
         : [args: Args, options?: CallOptions<Args, NoInfer<Value>>]
@@ -138,9 +149,9 @@ export type ReadRpc<Value, Args, Failures = never, Produced = Value> = ((
     Produced
 >) & {
     /** 16.111 — the verb a call is sent with. */
-    method: Method
+    method: Sent
     /** 16.111 — every verb the `rpc` answers at its address, `method` first. */
-    methods: readonly Method[]
+    methods: readonly Answered[]
     description: string | undefined
     /** 11.77 — the value for `args` now, then after each change. */
     readable(...args: ArgsTuple<Args>): ReadableStream<Value>
@@ -351,17 +362,21 @@ type OptionsOf<
  * 16.92 — `Writes` is false for `GET` alone, whose options have no `refreshes`. 16.122 — `Read` is
  * true for `rpc.GET`, whose verbs are its read alone and whose options name none.
  */
-type Declare<Writes extends boolean, Read extends boolean = false> = Body<
-    Writes,
-    Read
-> &
-    Served<Writes, Read>
+type Declare<
+    Writes extends boolean,
+    Read extends boolean = false,
+    Pinned extends Method = 'GET',
+> = Body<Writes, Read, Pinned> & Served<Writes, Read>
 
 /**
  * 16.111 — the body form alone: `rpc.POST`, `rpc.PUT`, `rpc.PATCH` and `rpc.DELETE` (16.122), whose
- * options name no `methods` (`Read`).
+ * options name no `methods` (`Read`) and whose verb is `Pinned`, or the one `methods` names.
  */
-type Body<Writes extends boolean, Read extends boolean = false> = {
+type Body<
+    Writes extends boolean,
+    Read extends boolean = false,
+    Pinned extends Method = 'GET',
+> = {
     // 11.2 — keyed where the body declares a parameter, an optional one included; 16.87 — `Args`
     // read off the `args` the options declare where the parameter carries no annotation. A body
     // declaring none infers nothing, and `undefined` is the key an unkeyed `Rpc` is called with.
@@ -377,6 +392,7 @@ type Body<Writes extends boolean, Read extends boolean = false> = {
         Gate = Schema<BodyValue<Result>>,
         ArgsGate = Schema<Args>,
         Answers extends readonly unknown[] = unknown[],
+        const Methods extends readonly Method[] = [Pinned],
     >(
         handler: ((args: Args) => Result) & Plain,
         options?: MemoOptions<
@@ -387,14 +403,15 @@ type Body<Writes extends boolean, Read extends boolean = false> = {
             ArgsGate
         > &
             OptionsOf<Writes, Args, Answers> &
-            Verbs<Read, readonly Method[]>,
+            Verbs<Read, Methods>,
     ): Rpc<
         Kept<Shaped>,
         Args,
         | AdoptedFailures<Result>
         | Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args>
         | RungRefusals<Answers>,
-        BodyProduced<Result, Kept<Shaped>>
+        BodyProduced<Result, Kept<Shaped>>,
+        Methods[number]
     >
 }
 
@@ -423,9 +440,21 @@ type Served<Writes extends boolean, Read extends boolean> = {
         MemoOf<Over>['value'],
         MemoOf<Over>['args'],
         MemoOf<Over>['failures'] | RungRefusals<Answers>,
-        MemoOf<Over>['produced']
+        MemoOf<Over>['produced'],
+        'GET',
+        Methods[number]
     > &
-        HeldWrites<Methods, MemoOf<Over>['args'], MemoOf<Over>['value']>
+        HeldWrites<Methods, MemoOf<Over>['args'], MemoOf<Over>['value']> &
+        Answering<
+            Methods,
+            'POST',
+            {
+                refresh: Sends<
+                    'POST',
+                    ReadRpc<unknown, MemoOf<Over>['args']>['refresh']
+                >
+            }
+        >
     // 16.117 — a table: its rows read by a JSON match, written by key and deleted by a match.
     <
         Row extends Record<string, unknown>,
@@ -438,25 +467,40 @@ type Served<Writes extends boolean, Read extends boolean> = {
         handler: TableFace<Row>,
         options?: OptionsOf<Writes, Match<Row> | undefined, Answers> &
             Verbs<Read, Methods>,
-    ): ReadRpc<Row[], Match<Row> | undefined, RungRefusals<Answers>> &
+    ): ReadRpc<
+        Row[],
+        Match<Row> | undefined,
+        RungRefusals<Answers>,
+        Row[],
+        'GET',
+        Methods[number]
+    > &
         Answering<
             Methods,
             'PUT',
-            { upsert(rows: Row | readonly Row[]): Promise<unknown> }
+            {
+                upsert: Sends<
+                    'PUT',
+                    (rows: Row | readonly Row[]) => Promise<unknown>
+                >
+            }
         > &
         Answering<
             Methods,
             'PATCH',
             {
-                update(
-                    rows: Partial<Row> | readonly Partial<Row>[],
-                ): Promise<unknown>
+                update: Sends<
+                    'PATCH',
+                    (
+                        rows: Partial<Row> | readonly Partial<Row>[],
+                    ) => Promise<unknown>
+                >
             }
         > &
         Answering<
             Methods,
             'DELETE',
-            { delete(match: Match<Row>): Promise<unknown> }
+            { delete: Sends<'DELETE', (match: Match<Row>) => Promise<unknown>> }
         >
     // 16.117 — a job: its status read and followed, and a run started ahead of its schedule.
     <
@@ -470,8 +514,19 @@ type Served<Writes extends boolean, Read extends boolean> = {
     >(
         handler: JobFace<Status, Input>,
         options?: OptionsOf<Writes, undefined, Answers> & Verbs<Read, Methods>,
-    ): ReadRpc<Status, undefined, RungRefusals<Answers>> &
-        Answering<Methods, 'POST', { run(input?: Input): Promise<Status> }>
+    ): ReadRpc<
+        Status,
+        undefined,
+        RungRefusals<Answers>,
+        Status,
+        'GET',
+        Methods[number]
+    > &
+        Answering<
+            Methods,
+            'POST',
+            { run: Sends<'POST', (input?: Input) => Promise<Status>> }
+        >
     // 16.117 — a ledger: its entries read in order from a position or a cursor, and appended to.
     <
         Entry,
@@ -484,8 +539,19 @@ type Served<Writes extends boolean, Read extends boolean> = {
         handler: LedgerFace<Entry>,
         options?: OptionsOf<Writes, LedgerFrom | undefined, Answers> &
             Verbs<Read, Methods>,
-    ): ReadRpc<Logged<Entry>[], LedgerFrom | undefined, RungRefusals<Answers>> &
-        Answering<Methods, 'POST', { append(entry: Entry): Promise<number> }>
+    ): ReadRpc<
+        Logged<Entry>[],
+        LedgerFrom | undefined,
+        RungRefusals<Answers>,
+        Logged<Entry>[],
+        'GET',
+        Methods[number]
+    > &
+        Answering<
+            Methods,
+            'POST',
+            { append: Sends<'POST', (entry: Entry) => Promise<number>> }
+        >
     // 16.117 — a pipe: its status read and followed, and an item pushed through it for its answer.
     <
         In,
@@ -498,8 +564,19 @@ type Served<Writes extends boolean, Read extends boolean> = {
     >(
         handler: PipeFace<In, Out>,
         options?: OptionsOf<Writes, undefined, Answers> & Verbs<Read, Methods>,
-    ): ReadRpc<PipeStatus, undefined, RungRefusals<Answers>> &
-        Answering<Methods, 'POST', { push(input: In): Promise<Out> }>
+    ): ReadRpc<
+        PipeStatus,
+        undefined,
+        RungRefusals<Answers>,
+        PipeStatus,
+        'GET',
+        Methods[number]
+    > &
+        Answering<
+            Methods,
+            'POST',
+            { push: Sends<'POST', (input: In) => Promise<Out>> }
+        >
     // 16.1 — a plain value given an address, held as `reactive` holds one, which takes a `reactive`'s options beside the
     // address's (16.6), and no source's (11.81). Never a function: a handler's function is its body,
     // the first signature's (16.1). 16.111 — read alone, its writes typed where `methods` names them.
@@ -524,7 +601,10 @@ type Served<Writes extends boolean, Read extends boolean> = {
     ): ReadRpc<
         Kept<Shaped>,
         undefined,
-        Refusals<Shaped, Gate, Accepted> | RungRefusals<Answers>
+        Refusals<Shaped, Gate, Accepted> | RungRefusals<Answers>,
+        Kept<Shaped>,
+        'GET',
+        Methods[number]
     > &
         HeldWrites<Methods, undefined, Kept<Shaped>>
 }
@@ -568,9 +648,16 @@ type MemoOf<Over> =
 type HeldWrites<Methods extends readonly Method[], Args, Value> = Answering<
     Methods,
     'PUT',
-    Pick<Memo<Value, Args>, 'set'>
+    { set: Sends<'PUT', Memo<Value, Args>['set']> }
 > &
-    Answering<Methods, 'PATCH', Pick<Memo<Value, Args>, 'patch'>>
+    Answering<
+        Methods,
+        'PATCH',
+        { patch: Sends<'PATCH', Memo<Value, Args>['patch']> }
+    >
+
+/** 16.117 — a member of an `rpc`'s face, carrying the verb it is sent with as an `Rpc` carries its own. */
+type Sends<Verb extends Method, Write> = Write & { readonly method: Verb }
 /** 16.117 — a table as `rpc` reads it: called for rows, and upserted and updated by key. */
 type TableFace<Row> = ((match?: Match<Row>) => Row[]) & {
     upsert(rows: Row | readonly Row[]): void
@@ -679,7 +766,7 @@ const UNREACHED = {
 export function declare<Declared extends Method>(
     method: Declared,
     copy?: { streams: boolean },
-): Declare<Declared extends 'GET' ? false : true> {
+): Declare<Declared extends 'GET' ? false : true, false, Declared> {
     return ((handler: unknown, options?: RpcOptions): unknown => {
         // 16.92 — for a caller the types did not reach.
         if (method === 'GET' && options?.refreshes !== undefined)
@@ -975,7 +1062,7 @@ export function declare<Declared extends Method>(
             if (tags !== undefined) DECLARED_TAGS.set(rpc, tags)
         }
         return rpc
-    }) as Declare<Declared extends 'GET' ? false : true>
+    }) as Declare<Declared extends 'GET' ? false : true, false, Declared>
 }
 
 /** 16.115, 16.116 — the faces a value answers its writes over the wire by, keyed by their verb. */
@@ -1003,10 +1090,10 @@ type SourceBrand = {
  */
 type Verbed = {
     readonly GET: Declare<false, true>
-    readonly POST: Body<true, true>
-    readonly PUT: Body<true, true>
-    readonly PATCH: Body<true, true>
-    readonly DELETE: Body<true, true>
+    readonly POST: Body<true, true, 'POST'>
+    readonly PUT: Body<true, true, 'PUT'>
+    readonly PATCH: Body<true, true, 'PATCH'>
+    readonly DELETE: Body<true, true, 'DELETE'>
 }
 
 /**
@@ -1118,9 +1205,11 @@ function declared(
         const verb = members[member] as Method
         if (!verbs.includes(verb)) continue
         const write = writer(member)
-        // One face on both sides: a member answers a promise here as it does on the browser's copy.
+        // One face on both sides: a member answers a promise here as it does on the browser's copy,
+        // and names the verb it is sent with there.
         if (kind !== 'memo' && kind !== 'value')
             main[member] = async (...given: unknown[]) => write(...given)
+        ;(main[member] as { method: Method }).method = verb
         // 16.116 — WHAT THE BROWSER SENDS IS WHAT THE MEMBER IS GIVEN, and a `patch` handed a function
         // sends the JSON Patch it made, applied here to the value as it stands.
         faces[verb] = declare(verb)(

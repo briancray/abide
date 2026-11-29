@@ -279,18 +279,6 @@ async function declaringMethod(
       }
     | undefined
 > {
-    const call = await declaringCall(checker, symbol)
-    return call === undefined ? undefined : declaredBy(checker, call, abide)
-}
-
-/**
- * The call a value is declared by — `const x = rpc(…)` or `export default rpc(…)`, through any
- * binding naming another — or `undefined` where it is declared any other way.
- */
-async function declaringCall(
-    checker: Checker,
-    symbol: CheckedSymbol,
-): Promise<CallExpression | undefined> {
     const declaration = await symbol.valueDeclaration?.resolve()
     let call =
         declaration === undefined
@@ -312,33 +300,17 @@ async function declaringCall(
         if (bound === undefined) return undefined
         call = await boundInitializer(checker, bound)
     }
-    return call !== undefined && isCallExpression(call) ? call : undefined
+    if (call === undefined || !isCallExpression(call)) return undefined
+    return declaredBy(checker, call, abide)
 }
 
-/**
- * 16.111 — the verb a call of the `Rpc` `symbol` names is sent with, read off the `rpc` call that
- * declares it as the build mounts it (16.73), or `undefined` where no `rpc` call the build reads does.
- */
-export async function sentVerbOf(
-    checker: Checker,
-    symbol: CheckedSymbol,
-    abide: Abide,
-): Promise<Method | undefined> {
-    const declared = await declaringCall(checker, symbol)
-    const rpc = declared && (await rpcCallOf(checker, declared, abide))
-    if (rpc === undefined) return undefined
-    return (await declaredMethods(checker, rpc.call, rpc.pinned)).methods[0]
-}
-
-/**
- * 16.70 — the `rpc` call `call` is, past an `rpc(x)` over an `x` an `rpc` declared already, as the
- * runtime has it, with the verb its member pins — or `undefined` where it calls anything but `rpc`.
- */
-async function rpcCallOf(
+/** `declaringMethod` past the declaration: what the declaring `call` says, where it is an `rpc`. */
+async function declaredBy(
     checker: Checker,
     call: CallExpression,
     abide: Abide,
-): Promise<{ call: CallExpression; pinned: Method | undefined } | undefined> {
+): ReturnType<typeof declaringMethod> {
+    // 16.70 — `rpc(x)` over an `x` an `rpc` declared already is that one, as the runtime has it.
     const inner = await declarationOf(checker, call.arguments[0])
     if (
         call.arguments.length === 1 &&
@@ -347,20 +319,9 @@ async function rpcCallOf(
         inner !== call &&
         (await rpcVerbOf(checker, inner, abide)) !== null
     )
-        return rpcCallOf(checker, inner, abide)
+        return declaredBy(checker, inner, abide)
     const pinned = await rpcVerbOf(checker, call, abide)
-    return pinned === null ? undefined : { call, pinned }
-}
-
-/** `declaringMethod` past the declaration: what the declaring `call` says, where it is an `rpc`. */
-async function declaredBy(
-    checker: Checker,
-    written: CallExpression,
-    abide: Abide,
-): ReturnType<typeof declaringMethod> {
-    const rpc = await rpcCallOf(checker, written, abide)
-    if (rpc === undefined) return undefined
-    const { call, pinned } = rpc
+    if (pinned === null) return undefined
     const ui = declaredFor(call, 'ui') ?? true
     const description = describedAs(call)
     // 16.111, 16.112, 16.117, 16.122 — the verbs it answers: the one its member names, the ones

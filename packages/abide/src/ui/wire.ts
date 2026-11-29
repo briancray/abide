@@ -370,6 +370,7 @@ function sendsMembers(
         else
             copy[member] = (...given: unknown[]): Promise<unknown> =>
                 send(verb, { given }).finally(() => copy.refresh())
+        ;(copy[member] as { method: Method }).method = verb
     }
 }
 

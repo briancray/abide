@@ -1490,7 +1490,8 @@ the memo's value, the table's rows for a `match`, the job's or the pipe's `statu
 read of the `from`, `cursor` and `live` it is given — and each other verb it answers (16.111) by one member, the same member on the
 server and on a browser's copy: a memo's `set` by `PUT`, `patch` by `PATCH` and `refresh` by `POST`; a
 table's `upsert` by `PUT`, `update` by `PATCH` and `delete` by `DELETE`; a job's `run`, a pipe's `push`
-and a ledger's `append` by `POST`; and a memo whose entries live a request MUST answer `GET` alone.
+and a ledger's `append` by `POST`, each member carrying its verb as its `method`; and a memo whose
+entries live a request MUST answer `GET` alone.
 
 16.118 `columns` MUST make a table's `rpc` read its rows with those columns alone, and MUST refuse at
 400 a write or a `match` naming any other; on any value but a table it MUST be refused as it is
@@ -4137,10 +4138,11 @@ whose cookie jar keeps what each call writes for the next.
 38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
 left them, a file one of them moved among them at its new path.
 
-38.238 `abide check` MUST warn on each call of an `Rpc` sent with a verb other than `GET` that a
-`reactive` body or a `watch` `Effect` tracks per 14.3, 14.6, 14.14 and 14.16, save one whose answer
-a `reactive` body that is no `async` function hands back whole per 16.107, naming an event handler
-and a `GET` as the repairs.
+38.238 `abide check` MUST warn on each call whose type says it is sent with a verb other than
+`GET` — of an `Rpc`, or of a member of its face (16.117) — that a template expression, a `reactive`
+body or a `watch` `Effect` tracks per 14.2, 14.3, 14.6, 14.14 and 14.16, save one whose answer a
+`reactive` body that is no `async` function hands back whole per 16.107, naming an event handler as
+the repair, and a `GET` beside it where the call is the `Rpc`'s own.
 
 # 39. Head and view transitions
 

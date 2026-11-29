@@ -6,6 +6,7 @@
 import { afterEach, expect, test } from 'bun:test'
 
 import { rpc } from '#server'
+import { ledger } from '#shared'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
 import { rpcRequest } from '#shared/rpcRequest.ts'
 import { wire } from '#ui/wire.ts'
@@ -56,6 +57,33 @@ test('an rpc answers the verbs its value does, the ones methods names, or its me
         'RULEBOOK 16.112',
         'RULEBOOK 16.122',
         'RULEBOOK 16.122',
+    ])
+})
+
+// 16.111, 16.117 — THE VERB A CALL IS SENT WITH IS IN THE TYPE AND ON THE VALUE, the `Rpc`'s own and
+// each member of its face's, which `abide check` reads off the type (38.238). THE REVERTS: type
+// `ReadRpc`'s `method` as `Method`; the typecheck fails on `sent`. Drop the `method` the faces loop
+// in `declared` writes; `notes.append.method` is `undefined`.
+test('an rpc and each member of its face carry the verb they are sent with, in the type and on the value — 16.111, 16.117', () => {
+    const posted = rpc.POST(() => 1)
+    const named = rpc(() => 1, { methods: ['DELETE'] })
+    const notes = rpc(ledger<string>())
+    const sent: ['POST', 'DELETE', 'GET', 'POST'] = [
+        posted.method,
+        named.method,
+        notes.method,
+        notes.append.method,
+    ]
+    const answered: readonly ('GET' | 'POST')[] = notes.methods
+    // @ts-expect-error — `rpc.POST` is sent with `POST`.
+    const read: 'GET' = posted.method
+    expect([...sent, answered, read]).toEqual([
+        'POST',
+        'DELETE',
+        'GET',
+        'POST',
+        ['GET', 'POST'],
+        'POST',
     ])
 })
 
