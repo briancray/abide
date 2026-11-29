@@ -4704,6 +4704,14 @@ it holds, as the HTML reset algorithm does.
 43.49 Under `@abide/harness/preload`, markup parsed into a `<textarea>`, a `<pre>` or a `<listing>`
 MUST drop the one newline that immediately follows its start tag, as the HTML parser does.
 
+43.50 Where its body answers a thenable, `measure` MUST hold its case armed until that thenable
+settles, MUST answer a promise of the record, and MUST count every DOM call and published counter
+in that window, the body's or not; where the body answers anything else, `measure` MUST answer the
+record itself.
+
+43.51 `measure` MUST throw where a case is already armed, a case whose body has not yet settled
+included.
+
 # 44. The assistant
 
 44.1 `assistant` MUST answer only through a handler that yields it, and MUST NOT mount an address

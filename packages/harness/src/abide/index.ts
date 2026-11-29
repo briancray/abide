@@ -35,10 +35,19 @@ export type AbideWork = Work & {
 /**
  * Runs `body` inside an armed case and returns the work it did, abide's counters included.
  *
+ * A body answering a thenable is counted until it settles, as the lane's own `measure` is (43.50).
  * Throws where abide's record is published without one of its fields as a number (43.20).
  */
-export function measure(body: () => void): AbideWork {
-    const work = measureWork(body)
+export function measure(body: () => PromiseLike<unknown>): Promise<AbideWork>
+export function measure(body: () => void): AbideWork
+export function measure(body: () => unknown): AbideWork | Promise<AbideWork> {
+    const work: Work | Promise<Work> = measureWork(body as () => void)
+    return work instanceof Promise
+        ? work.then(withAbideCounters)
+        : withAbideCounters(work)
+}
+
+function withAbideCounters(work: Work): AbideWork {
     const counted = publishedBy(work, 'abide', FIELDS) ?? {
         wakes: null,
         bindingRuns: null,

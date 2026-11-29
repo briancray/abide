@@ -27,6 +27,16 @@ import Section from '#src/lib/Section.abide'
             path: 'packages/harness/tests/measure.test.ts',
             from: ["test('a .data write that changes nothing is counted apart'"],
         },
+        {
+            path: 'packages/harness/tests/measure.test.ts',
+            from: ["test('an async body is counted until it settles — 43.50'"],
+        },
+        {
+            path: 'packages/harness/tests/measure.test.ts',
+            from: [
+                "test('a pending async body counts the window and refuses a second case — 43.50, 43.51'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Assert the rows a reorder moved">
@@ -76,6 +86,23 @@ import Section from '#src/lib/Section.abide'
             })
             work.dataWrites // 1
             work.redundantDataWrites // 1
+        `} />
+    </Section>
+
+    <Section level={3} title="Count an op that awaits">
+        <p>An async body is counted until it settles, so <code>measure</code> answers a promise.
+            Every write in that window lands in the record, the body's or not, and a second
+            <code>measure</code> before it settles throws.</p>
+        <Code language="ts" caption="shared" code={`
+            import { measure } from '@abide/harness/measure'
+
+            const list = document.createElement('ul')
+            const work = await measure(async () => {
+                list.appendChild(document.createElement('li'))
+                await Promise.resolve()
+                list.appendChild(document.createElement('li'))
+            })
+            work.nodesCreated // 2
         `} />
     </Section>
 </Doc>

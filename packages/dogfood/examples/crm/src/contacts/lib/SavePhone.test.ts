@@ -46,6 +46,18 @@ test('a refused save says why and offers a report', async () => {
     flushSync()
 })
 
+// 43.50 — AN AWAITED SAVE IS COUNTED TO ITS LANDING: the notice the answer puts up is built inside
+// the case. THE REVERT: close the case when the body returns, as `measure` once did — the save is
+// never waited on, and `[nodesCreated, wakes]` reads [0, 0] where [9, 5] is due.
+test('an awaited save counts the notice its answer puts up', async () => {
+    using _phone = await mount(SavePhone({}))
+    const work = await measure(() => save('555 0100'))
+    expect([work.nodesCreated, work.wakes]).toEqual([9, 5])
+    expect(notices()).toEqual([['success', 'Phone saved', null]])
+    document.querySelector<HTMLButtonElement>('[data-notices=close]')?.click()
+    flushSync()
+})
+
 // Each notice is its own row, so closing one touches no other.
 test('closing one notice leaves the others where they are', async () => {
     using _phone = await mount(SavePhone({}))
