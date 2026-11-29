@@ -1,16 +1,20 @@
 <script>
 import { disclosure } from '@abide/abide'
 
-const history = disclosure()
+const details = disclosure()
 </script>
 
-<button class="group" {...history.button}>
+<p>
+    The button carries <code>data-open</code> while the region shows,
+    and the chevron turns with it.
+</p>
+<button class="group" {...details.button}>
     <span class="inline-block transition-transform group-data-open:rotate-90">
         ›
     </span>
-    Stage history
+    Details
 </button>
-<ol {...history.region}>
-    <li>Mar 3 — lead</li>
-    <li>Apr 2 — proposal</li>
+<ol {...details.region}>
+    <li>Detail 1</li>
+    <li>Detail 2</li>
 </ol>

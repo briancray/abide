@@ -8,6 +8,10 @@ const box = combobox({
 })
 </script>
 
+<p>
+    This combobox has <code>create</code>: type a tag nobody has
+    written yet, and it is listed last as Add “…”.
+</p>
 <div class="picker">
     <label for={box.id}>Tags</label>
     <div {...box.root} class="flex flex-wrap gap-1">

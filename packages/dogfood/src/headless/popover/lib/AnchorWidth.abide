@@ -12,7 +12,7 @@ watch(() => {
 <input
     type="text"
     bind:value={typed}
-    placeholder="Type to suggest"
+    placeholder="Type to open the list"
     {...suggest.anchor}
  />
 
@@ -21,6 +21,6 @@ watch(() => {
     bg-raised p-2"
     {...suggest.popover}
 >
-    <li>{typed} Ltd</li>
-    <li>{typed} & Co</li>
+    <li>Typed: {typed}</li>
+    <li>This list is as wide as the field.</li>
 </ul>

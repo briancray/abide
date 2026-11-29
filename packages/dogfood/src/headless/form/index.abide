@@ -81,9 +81,9 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
         },
     ]}
 >
-    <Section level={3} title="Check a new deal before it is sent">
+    <Section level={3} title="Check the fields before a submit is sent">
         <p>The fields are read off the form as a post carries them and checked against the
-            handler's own <code>jsonSchema</code>, so a deal that does not fit is refused in the
+            handler's own <code>jsonSchema</code>, so a submit that does not fit is refused in the
             browser with the message the server would answer. Focus goes to the first field with
             a message, and an edit checks the form again. With no script, the same form posts to
             the handler.</p>
@@ -102,7 +102,7 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
         <Example code={refusedAsAWhole} server="headless/form/lib/RefusedAsAWhole.server.ts"><RefusedAsAWhole /></Example>
     </Section>
 
-    <Section level={3} title="Hold the button while the deal saves">
+    <Section level={3} title="Hold the button while the call is in flight">
         <p><code>submit</code> is disabled while the call is in flight, and a second submit makes
             no second call.</p>
         <Example code={waitOnTheCall} server="headless/form/lib/WaitOnTheCall.server.ts"><WaitOnTheCall /></Example>
@@ -115,7 +115,7 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
         <Example code={markWhatChanged} server="headless/form/lib/MarkWhatChanged.server.ts"><MarkWhatChanged /></Example>
     </Section>
 
-    <Section level={3} title="Undo an edit back to the deal as it opened">
+    <Section level={3} title="Undo an edit back to the values the page rendered">
         <p><code>reset</code> is a reset button, disabled until something differs. It works
             with no script, since the browser's own reset restores the rendered values.</p>
         <Example code={undoAnEdit} server="headless/form/lib/UndoAnEdit.server.ts"><UndoAnEdit /></Example>
@@ -123,11 +123,11 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
 
     <Section level={3} title="Start again from what was saved">
         <p>Once a save is answered, what it sent is the new baseline: the form reads clean, and
-            Undo goes back to the saved name. A refused save moves nothing.</p>
+            Reset goes back to the saved name. A refused save moves nothing.</p>
         <Example code={savedIsTheNewStart} server="headless/form/lib/SavedIsTheNewStart.server.ts"><SavedIsTheNewStart /></Example>
     </Section>
 
-    <Section level={3} title="Add one deal, then the next">
+    <Section level={3} title="Add one entry, then the next">
         <p>With <code>resetOnSuccess</code>, an answered call starts the form over, each field
             back as it rendered, rather than keeping what it sent. <code>onsuccess</code> is
             handed the answer once the fields have moved, so the page can say what was added.</p>

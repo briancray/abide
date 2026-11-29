@@ -4,16 +4,16 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ContactUnder from './lib/ContactUnder.abide'
-import contactUnder from './lib/ContactUnder.abide' with { type: 'text' }
-import OwnCells from './lib/OwnCells.abide'
-import ownCells from './lib/OwnCells.abide' with { type: 'text' }
-import PickRows from './lib/PickRows.abide'
-import pickRows from './lib/PickRows.abide' with { type: 'text' }
+import CheckboxPerRow from './lib/CheckboxPerRow.abide'
+import checkboxPerRow from './lib/CheckboxPerRow.abide' with { type: 'text' }
+import DetailRow from './lib/DetailRow.abide'
+import detailRow from './lib/DetailRow.abide' with { type: 'text' }
+import OpenSorted from './lib/OpenSorted.abide'
+import openSorted from './lib/OpenSorted.abide' with { type: 'text' }
 import SortArrows from './lib/SortArrows.abide'
 import sortArrows from './lib/SortArrows.abide' with { type: 'text' }
-import SortedByClose from './lib/SortedByClose.abide'
-import sortedByClose from './lib/SortedByClose.abide' with { type: 'text' }
+import SortByHeader from './lib/SortByHeader.abide'
+import sortByHeader from './lib/SortByHeader.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -67,14 +67,14 @@ import sortedByClose from './lib/SortedByClose.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Write each cell yourself, with the headers still sorting">
+    <Section level={3} title="Sort a table by pressing a header">
         <p>Spread a column's <code>header</code> onto its header and its <code>sort</code> onto
             the button, and walk <code>rows</code>: the rows come back in the order the sort names.
-            Pressing a header sorts ascending, and pressing it again turns the direction round.
-            A row is told apart by its <code>id</code>, or by <code>key</code> where it has none,
-            so a re-sort moves rows rather than rewriting them. Each cell is yours,
-            so a deal's owner can sit under its name.</p>
-        <Example code={ownCells}><OwnCells /></Example>
+            Pressing a header sorts ascending, and pressing it again turns the direction round;
+            <code>sort</code> reads the sort picked. A row is told apart by its <code>id</code>,
+            or by <code>key</code> where it has none, so a re-sort moves rows rather than
+            rewriting them. Each cell is yours to write, with the headers still sorting.</p>
+        <Example code={sortByHeader}><SortByHeader /></Example>
     </Section>
 
     <Section level={3} title="Sort stages in pipeline order, and show amounts as money">
@@ -102,10 +102,10 @@ import sortedByClose from './lib/SortedByClose.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Open the table sorted by close date">
+    <Section level={3} title="Open the table sorted by a column">
         <p>Hand <code>sort</code> a <code>reactive</code> to set the sort it opens with and to
             read the one picked since.</p>
-        <Example code={sortedByClose}><SortedByClose /></Example>
+        <Example code={openSorted}><OpenSorted /></Example>
     </Section>
 
     <Section level={3} title="Sort amounts largest first on the first press">
@@ -125,16 +125,16 @@ import sortedByClose from './lib/SortedByClose.abide' with { type: 'text' }
         <Example code={sortArrows}><SortArrows /></Example>
     </Section>
 
-    <Section level={3} title="Show each company's contact in a row under the company">
+    <Section level={3} title="Show a detail row under each row">
         <p>Spread <code>row(row).detail</code> onto a row under each row, and it moves
             with its row when the table sorts.</p>
-        <Example code={contactUnder}><ContactUnder /></Example>
+        <Example code={detailRow}><DetailRow /></Example>
     </Section>
 
     <Section level={3} title="Pick rows with a checkbox each, and every row from the header">
         <p><code>row(row).checkbox</code> is a row's checkbox, where a Shift-click picks every row
             from the last one clicked, and <code>selectAll.checkbox</code> is the header's, mixed
             while some rows are picked. <code>selected</code> holds the keys picked.</p>
-        <Example code={pickRows}><PickRows /></Example>
+        <Example code={checkboxPerRow}><CheckboxPerRow /></Example>
     </Section>
 </Doc>

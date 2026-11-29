@@ -7,13 +7,17 @@ const choose = select({
 })
 </script>
 
+<p>
+    The field is italic while nothing is picked, by
+    <code>data-placeholder</code>.
+</p>
 <div {...choose.root} class="picker">
     <span id="priority-label">Priority</span>
     <div
         {...choose.trigger}
         aria-labelledby="priority-label"
         class="data-placeholder:italic data-open:border-ink"
-    >{choose.value ?? 'Unset'}</div>
+    >{choose.value ?? 'Pick a priority'}</div>
     {#if choose.open}
         <div {...choose.popup}>
             <ul {...choose.listbox}>

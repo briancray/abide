@@ -7,16 +7,17 @@ const deal = form(saveDeal)
 </script>
 
 <form {...deal.form} class="fields stacked">
+    <p>Edit a field: <code>changes</code> below holds only what moved.</p>
     <label>
-        name <input {...deal.field('name').input} value="Engine renewal">
+        name <input {...deal.field('name').input} value="Ada">
     </label>
     <label>
         company
-        <input {...deal.field('company').input} value="Analytical Engines">
+        <input {...deal.field('company').input} value="Analytical Co">
     </label>
     <label>
         amount
-        <input type="number" {...deal.field('amount').input} value="12000">
+        <input type="number" {...deal.field('amount').input} value="12">
     </label>
     <code>{JSON.stringify(deal.changes)}</code>
 </form>

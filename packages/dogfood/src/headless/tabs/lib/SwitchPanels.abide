@@ -1,0 +1,14 @@
+<script>
+import { tabs } from '@abide/abide'
+
+const view = tabs({ items: ['one', 'two'] })
+</script>
+
+<div class="tabs" {...view.list}>
+    <button {...view.tab('one').button}>Tab 1</button>
+    <button {...view.tab('two').button}>Tab 2</button>
+</div>
+<div {...view.panel}>
+    {#if view.selected === 'one'}<p>Panel 1</p>{:else}<p>Panel 2</p>{/if}
+</div>
+<p>Selected: {view.selected}</p>

@@ -6,11 +6,12 @@ import { saveDeal } from './SavedIsTheNewStart.server.ts'
 const deal = form(saveDeal)
 </script>
 
+<p>Once a save is answered, Reset goes back to the saved name.</p>
 <form {...deal.form} class="row">
     <label>
-        name <input {...deal.field('name').input} value="Engine renewal">
+        name <input {...deal.field('name').input} value="Ada">
     </label>
-    <button {...deal.reset}>Undo</button>
+    <button {...deal.reset}>Reset</button>
     <button {...deal.submit}>Save</button>
-    <span>{deal.dirty ? 'Unsaved changes' : 'Saved'}</span>
+    <span>Dirty: {deal.dirty ? 'yes' : 'no'}</span>
 </form>

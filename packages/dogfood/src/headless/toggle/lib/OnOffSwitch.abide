@@ -1,0 +1,9 @@
+<script>
+import { toggle } from '@abide/abide'
+
+const notifications = toggle({ role: 'switch' })
+</script>
+
+<p>This toggle has <code>role: 'switch'</code>.</p>
+<button {...notifications.button}>Notifications</button>
+<p>Switch is {notifications.pressed ? 'on' : 'off'}.</p>

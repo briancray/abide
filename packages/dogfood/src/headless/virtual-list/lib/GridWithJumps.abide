@@ -1,0 +1,37 @@
+<script>
+import { sortBy, virtualList } from '@abide/abide'
+
+const FRUITS = ['Apple', 'Banana', 'Cherry', 'Date', 'Elder', 'Fig']
+const ITEMS = sortBy(
+    Array.from({ length: 3000 }, (_, id) => ({
+        id,
+        name: `${FRUITS[id % 6]} ${id + 1}`,
+    })),
+    (item) => item.name,
+)
+
+const grid = virtualList({
+    items: ITEMS,
+    section: (item) => item.name[0] ?? '',
+    labels: [...'ABCDEFG'],
+})
+</script>
+
+<p>Press a letter to jump to it. No item starts with G, so G is disabled.</p>
+<div class="flex gap-4">
+    <div class="h-80 grow overflow-auto">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2"
+            {...grid.host}>
+            {#for entry of grid.shown key entry.key}
+                <div class="h-12 rounded border border-rule p-2"
+                    {...grid.item(entry)}>{entry.item.name}</div>
+            {/for}
+        </div>
+    </div>
+    <nav class="flex flex-col" {...grid.sections.host}>
+        {#for section of grid.sections.all key section.label}
+            <button class="aria-[current]:font-bold disabled:opacity-40"
+                {...grid.sections.jump(section)}>{section.label}</button>
+        {/for}
+    </nav>
+</div>

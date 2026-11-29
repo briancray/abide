@@ -3,11 +3,14 @@ import { sparkline } from '@abide/abide'
 
 const trend = sparkline({
     values: [40, 52, 47, 61, 58],
-    label: 'Open pipeline',
+    label: 'Values, 5 months',
 })
 </script>
 
-<svg {...trend.svg} class="h-8 w-32">
-    <path {...trend.area} />
-    <path {...trend.line} />
-</svg>
+<span class="flex items-center gap-2">
+    <svg {...trend.svg} class="h-8 w-32">
+        <path {...trend.area} />
+        <path {...trend.line} />
+    </svg>
+    <span><code>area</code> fills the shape under the line.</span>
+</span>

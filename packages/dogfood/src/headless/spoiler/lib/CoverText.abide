@@ -1,0 +1,12 @@
+<script>
+import { spoiler } from '@abide/abide'
+
+const secret = spoiler()
+</script>
+
+<p>
+    The answer:
+    <button {...secret.cover}>Show</button>
+    <span {...secret.content}>42</span>
+</p>
+<p>Shown: {secret.open}</p>

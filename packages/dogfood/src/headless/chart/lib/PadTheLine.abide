@@ -1,10 +1,9 @@
 <script>
-import { chart, format } from '@abide/abide'
+import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Average deal size by month',
-    series: [{ label: 'Average', values: [31_000, 34_500, 33_000, 38_000] }],
-    yFormat: (amount) => format.money(amount, { notation: 'compact' }),
+    label: 'Sales by month, padded',
+    series: [{ label: 'Sales', values: [30, 35, 32, 38] }],
     pad: 0.15,
 })
 </script>
@@ -20,3 +19,7 @@ const plot = chart({
         {/for}
     </svg>
 </div>
+<p>
+    With <code>pad: 0.15</code> the highest and lowest values stand inside
+    the plot, off its edges.
+</p>

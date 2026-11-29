@@ -7,11 +7,12 @@ const deal = form(addDeal)
 </script>
 
 <form {...deal.form} class="flex flex-col items-start gap-2">
+    <p>The server refuses the name “Ada”, as taken.</p>
     <label>
-        name <input {...deal.field('name').input} value="Ledger audit">
+        name <input {...deal.field('name').input} value="Ada">
     </label>
     <small {...deal.field('name').error} class="text-bad">
         {deal.field('name').message}
     </small>
-    <button {...deal.submit}>Add deal</button>
+    <button {...deal.submit}>Submit</button>
 </form>

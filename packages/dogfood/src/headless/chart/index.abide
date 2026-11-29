@@ -20,6 +20,8 @@ import FillTheBox from './lib/FillTheBox.abide'
 import fillTheBox from './lib/FillTheBox.abide' with { type: 'text' }
 import FixedAxis from './lib/FixedAxis.abide'
 import fixedAxis from './lib/FixedAxis.abide' with { type: 'text' }
+import FromZero from './lib/FromZero.abide'
+import fromZero from './lib/FromZero.abide' with { type: 'text' }
 import GridlinesNoAxis from './lib/GridlinesNoAxis.abide'
 import gridlinesNoAxis from './lib/GridlinesNoAxis.abide' with { type: 'text' }
 import GroupedStacks from './lib/GroupedStacks.abide'
@@ -30,6 +32,10 @@ import HtmlColumns from './lib/HtmlColumns.abide'
 import htmlColumns from './lib/HtmlColumns.abide' with { type: 'text' }
 import KeyboardReadout from './lib/KeyboardReadout.abide'
 import keyboardReadout from './lib/KeyboardReadout.abide' with { type: 'text' }
+import LabelTheAxes from './lib/LabelTheAxes.abide'
+import labelTheAxes from './lib/LabelTheAxes.abide' with { type: 'text' }
+import LineAtXZero from './lib/LineAtXZero.abide'
+import lineAtXZero from './lib/LineAtXZero.abide' with { type: 'text' }
 import MarkADate from './lib/MarkADate.abide'
 import markADate from './lib/MarkADate.abide' with { type: 'text' }
 import OwnUnits from './lib/OwnUnits.abide'
@@ -40,24 +46,22 @@ import PickMonth from './lib/PickMonth.abide'
 import pickMonth from './lib/PickMonth.abide' with { type: 'text' }
 import PointsOverLines from './lib/PointsOverLines.abide'
 import pointsOverLines from './lib/PointsOverLines.abide' with { type: 'text' }
-import QuarterClose from './lib/QuarterClose.abide'
-import quarterClose from './lib/QuarterClose.abide' with { type: 'text' }
+import ReadUnderThePointer from './lib/ReadUnderThePointer.abide'
+import readUnderThePointer from './lib/ReadUnderThePointer.abide' with { type: 'text' }
 import SideBySide from './lib/SideBySide.abide'
 import sideBySide from './lib/SideBySide.abide' with { type: 'text' }
 import SpaceByValue from './lib/SpaceByValue.abide'
 import spaceByValue from './lib/SpaceByValue.abide' with { type: 'text' }
+import StackAsShares from './lib/StackAsShares.abide'
+import stackAsShares from './lib/StackAsShares.abide' with { type: 'text' }
+import StackColumns from './lib/StackColumns.abide'
+import stackColumns from './lib/StackColumns.abide' with { type: 'text' }
 import StackedAreas from './lib/StackedAreas.abide'
 import stackedAreas from './lib/StackedAreas.abide' with { type: 'text' }
-import StackWonLost from './lib/StackWonLost.abide'
-import stackWonLost from './lib/StackWonLost.abide' with { type: 'text' }
 import TargetBand from './lib/TargetBand.abide'
 import targetBand from './lib/TargetBand.abide' with { type: 'text' }
 import TargetOutOfStack from './lib/TargetOutOfStack.abide'
 import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' }
-import WinShares from './lib/WinShares.abide'
-import winShares from './lib/WinShares.abide' with { type: 'text' }
-import WonAgainstTarget from './lib/WonAgainstTarget.abide'
-import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -239,11 +243,19 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
         },
     ]}
 >
-    <Section level={3} title="Plot won revenue against target by month">
+    <Section level={3} title="Read every line's value under the pointer">
         <p><code>chart</code> takes the series over one pair of axes and hands back parts to
             spread on markup. A pointer over the <code>root</code> moves a crosshair to
-            the nearest month and opens every series' value there in the <code>tip</code>.</p>
-        <Example code={wonAgainstTarget}><WonAgainstTarget /></Example>
+            the nearest x and opens every series' value there in the <code>tip</code>.</p>
+        <Example code={readUnderThePointer}><ReadUnderThePointer /></Example>
+    </Section>
+
+    <Section level={3} title="Label the months and the amounts on the axes">
+        <p>Spread each of <code>xTicks</code> and <code>yTicks</code> on a label, and a
+            <code>grid</code> line where one is wanted. <code>xFormat</code> writes each x, on its
+            tick and in the readout's heading, and <code>yFormat</code> each value. The labels
+            stand outside the plot, so keep room for them around it.</p>
+        <Example code={labelTheAxes}><LabelTheAxes /></Example>
     </Section>
 
     <Section level={3} title="Read the chart from the keyboard">
@@ -279,7 +291,9 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
 
     <Section level={3} title="Mark every point of a line with a dot">
         <p><code>chart</code> hands back each mark as data with a part to spread, so the markup is
-            yours: here a circle at every value <code>points</code> answers, over the lines.</p>
+            yours: here a circle at every value <code>points</code> answers, over the lines, and a
+            key written from <code>marks</code>, each entry carrying its series'
+            <code>data-series</code>.</p>
         <Example code={pointsOverLines}><PointsOverLines /></Example>
     </Section>
 
@@ -295,7 +309,7 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
         <Example code={targetBand}><TargetBand /></Example>
     </Section>
 
-    <Section level={3} title="Mark a launch date that falls between two months">
+    <Section level={3} title="Mark a date that falls between two months">
         <p><code>x</code> maps a value in the units of the <code>x</code> option, so a date with
             no value of its own stands where it falls between the months either side.</p>
         <Example code={markADate}><MarkADate /></Example>
@@ -308,13 +322,13 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
         <Example code={spaceByValue}><SpaceByValue /></Example>
     </Section>
 
-    <Section level={3} title="Draw a line at day zero, where the quarter closes">
+    <Section level={3} title="Draw a line down the plot at day zero">
         <p><code>xZero</code> takes zero into the x range and hands back a line down the plot
             there, as <code>zero</code> does across it.</p>
-        <Example code={quarterClose}><QuarterClose /></Example>
+        <Example code={lineAtXZero}><LineAtXZero /></Example>
     </Section>
 
-    <Section level={3} title="Draw won revenue as columns under a target line">
+    <Section level={3} title="Draw columns under a target line">
         <p>Each series' <code>kind</code> is how it is drawn: a line, a column per value or an
             area. <code>marks</code> answers them all on one pair of axes, in the order given, the
             first at the back.</p>
@@ -326,29 +340,29 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
         <Example code={sideBySide}><SideBySide /></Example>
     </Section>
 
-    <Section level={3} title="Stack won and lost deals in one column per month">
+    <Section level={3} title="Stack two series in one column per month">
         <p><code>stack</code> piles every series that names no stack of its own into one stack,
             each month's values in the order the series are given.</p>
-        <Example code={stackWonLost}><StackWonLost /></Example>
+        <Example code={stackColumns}><StackColumns /></Example>
     </Section>
 
-    <Section level={3} title="Read each month's wins as a share of the deals closed">
+    <Section level={3} title="Read each month's columns as shares of its total">
         <p><code>normalize</code> draws each stack as shares of its total, so every month
             reaches the top. The axis reads percentages, and the readout reads each count with
             its share.</p>
-        <Example code={winShares}><WinShares /></Example>
+        <Example code={stackAsShares}><StackAsShares /></Example>
     </Section>
 
-    <Section level={3} title="Stack the pipeline's stages as areas">
+    <Section level={3} title="Stack series as areas">
         <p>Areas sharing a stack fill from the one given before them. A missing value counts as
             zero toward the stack, so the area above it carries on.</p>
         <Example code={stackedAreas}><StackedAreas /></Example>
     </Section>
 
-    <Section level={3} title="Curve the stages through each month">
+    <Section level={3} title="Curve stacked areas through each month">
         <p>A series' <code>curve</code> draws its line or area as a curve through its values. It
-            never swings past the two values it joins, so a stage never reads higher than its month
-            did, and a stacked area follows the curve of the one under it.</p>
+            never swings past the two values it joins, so a series never reads higher than its
+            month did, and a stacked area follows the curve of the one under it.</p>
         <Example code={curvedAreas}><CurvedAreas /></Example>
     </Section>
 
@@ -358,7 +372,7 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
         <Example code={targetOutOfStack}><TargetOutOfStack /></Example>
     </Section>
 
-    <Section level={3} title="Group stacked columns, one group per team">
+    <Section level={3} title="Group stacked columns, one group per store">
         <p>Series naming the same <code>stack</code> pile together, and each stack takes a band
             of its month's slot beside the others.</p>
         <Example code={groupedStacks}><GroupedStacks /></Example>
@@ -370,7 +384,7 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
         <Example code={hideSeries}><HideSeries /></Example>
     </Section>
 
-    <Section level={3} title="Read dollars and deals in their own units on one axis">
+    <Section level={3} title="Read dollars and orders in their own units on one axis">
         <p>Scale each series to its peak so both fill the plot, and give each a
             <code>format</code>. The readout, and what a key move announces, write each value
             through it, given the value and its index, rather than through
@@ -380,7 +394,7 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
 
     <Section level={3} title="Compare two charts on one fixed axis">
         <p><code>bounds</code> fixes an axis's range rather than fitting it to the values, so two
-            teams' charts read on the same scale.</p>
+            stores' charts read on the same scale.</p>
         <Example code={fixedAxis}><FixedAxis /></Example>
     </Section>
 
@@ -396,6 +410,12 @@ import wonAgainstTarget from './lib/WonAgainstTarget.abide' with { type: 'text' 
             it, so the highest and lowest values stand inside the plot rather than on its edges.
             Give <code>[below, above]</code> to pad each side apart.</p>
         <Example code={padTheLine}><PadTheLine /></Example>
+    </Section>
+
+    <Section level={3} title="Start the y axis at zero">
+        <p><code>zero: true</code> takes zero into the y range, and <code>zero</code> hands back a
+            line across the plot there.</p>
+        <Example code={fromZero}><FromZero /></Example>
     </Section>
 
     <Section level={3} title="Ease columns between stacked and side by side">

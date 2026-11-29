@@ -2,18 +2,22 @@
 import { scrollSpy } from '@abide/abide'
 
 const SECTIONS = [
-    { id: 'bolt-terms', title: 'Terms' },
-    { id: 'bolt-pricing', title: 'Pricing' },
-    { id: 'bolt-signatures', title: 'Signatures' },
+    { id: 'sticky-1', title: 'Section 1' },
+    { id: 'sticky-2', title: 'Section 2' },
+    { id: 'sticky-3', title: 'Section 3' },
 ]
-const contract = scrollSpy({ items: SECTIONS })
+const spy = scrollSpy({ items: SECTIONS })
 </script>
 
+<p>
+    The scroller has <code>scroll-pt-10</code>, so a link lands its
+    section below the sticky header rather than under it.
+</p>
 <div class="h-64 scroll-pt-10 overflow-y-auto">
     <nav class="sticky top-0 flex h-10 gap-4 bg-paper"
-        {...contract.host}>
-        {#for section of contract.all key section.id}
-            <a class="data-current:font-bold" {...contract.jump(section)}>
+        {...spy.host}>
+        {#for section of spy.all key section.id}
+            <a class="data-current:font-bold" {...spy.jump(section)}>
                 {section.title}
             </a>
         {/for}

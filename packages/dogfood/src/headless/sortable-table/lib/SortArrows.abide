@@ -1,27 +1,26 @@
 <script>
-import { type Column, format, sortableTable } from '@abide/abide'
+import { type Column, sortableTable } from '@abide/abide'
 
-type Deal = { id: string; name: string; amount: number }
+type Person = { id: string; name: string; age: number }
 
-const DEALS: Deal[] = [
-    { id: 'hopper', name: 'Hopper renewal', amount: 48_000 },
-    { id: 'turing', name: 'Turing seats', amount: 22_000 },
+const PEOPLE: Person[] = [
+    { id: 'grace', name: 'Grace', age: 85 },
+    { id: 'ada', name: 'Ada', age: 36 },
 ]
-const COLUMNS: Column<Deal>[] = [
-    { key: 'name', label: 'Deal' },
-    {
-        key: 'amount',
-        label: 'Amount',
-        align: 'end',
-        format: (amount) => format.money(Number(amount)),
-    },
+const COLUMNS: Column<Person>[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'age', label: 'Age', align: 'end' },
 ]
 const table = sortableTable({
-    rows: DEALS,
+    rows: PEOPLE,
     columns: COLUMNS,
 })
 </script>
 
+<p>
+    The sorted header's <code>data-sort</code> draws ↑ or ↓, and Age's
+    <code>align: 'end'</code> sets it right.
+</p>
 <table
     {...table.table}
     class="[&_[data-align=end]]:text-right
@@ -40,11 +39,11 @@ const table = sortableTable({
         </tr>
     </thead>
     <tbody>
-        {#for deal of table.rows key deal.id}
+        {#for person of table.rows key person.id}
             <tr>
                 {#for column of COLUMNS key column.key}
                     <td {...table.column(column).cell}>
-                        {table.text(deal, column)}
+                        {table.text(person, column)}
                     </td>
                 {/for}
             </tr>

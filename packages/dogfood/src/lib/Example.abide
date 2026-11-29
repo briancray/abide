@@ -1,7 +1,7 @@
 <script server>
 // `node:fs` for its synchronous read, which bun has no api for: an async read would answer after the
 // page's markdown twin read the render (see `Tests.abide`).
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 import { crmDirectory, workspaceDirectory } from './exampleDirectory.server.ts'
 
@@ -17,6 +17,32 @@ export const serverSource = ({ path }: { path: string }) => {
         `${workspaceDirectory()}/packages/dogfood/src/${path}`,
         'utf8',
     )
+}
+
+// THE NAME OF THE FILE AN EXAMPLE SHOWS, for its tab: the page hands over the file's text alone
+// (34.21), so it is found by that text among the `.abide` files of the page's `lib`. `''` where none
+// matches, and the tab says `example.abide`.
+export const exampleFile = ({
+    route,
+    code,
+}: {
+    route: string
+    code: string
+}) => {
+    const directory = `${workspaceDirectory()}/packages/dogfood/src${route === '/' ? '' : route}/lib`
+    let names: string[]
+    try {
+        names = readdirSync(directory)
+    } catch {
+        return ''
+    }
+    for (const name of names)
+        if (
+            name.endsWith('.abide') &&
+            readFileSync(`${directory}/${name}`, 'utf8') === code
+        )
+            return name
+    return ''
 }
 
 let stylesheet: string | undefined
@@ -81,6 +107,17 @@ let states = reactive<readonly string[]>([])
 const seen = new Set<string>()
 let inspecting = reactive('html')
 const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
+
+// THE SOURCE PANE'S FILES as tabs: the example's own, and the server file it calls where it has one.
+const fileName = reactive(() =>
+    form === 'anatomy' ? exampleFile({ route: route.name, code }) : '',
+)
+const serverName = server === undefined ? '' : (server.split('/').at(-1) ?? '')
+let reading = reactive('abide')
+const files = tabs({
+    items: server === undefined ? ['abide'] : ['abide', 'server'],
+    selected: reading,
+})
 
 // The frame's markup, the selectors it carries and the states it holds, kept current as the reader
 // works it. THE BAR SHOWING THE STATES STANDS OUTSIDE THE FRAME, or writing them would be a mutation
@@ -179,6 +216,9 @@ const css = reactive(() => {
         : `/* the selectors its parts and states carry */\n${selectors}\n\n/* crm.css · the rules for the classes it writes */\n${rules.join('\n\n')}`
 })
 const copier = copy({ value: () => (inspecting === 'html' ? markup : css) })
+const sourceCopier = copy({
+    value: () => (reading === 'server' ? serverCode : code),
+})
 
 function counted(count: number, one: string, many: string): string {
     return `${count} ${count === 1 ? one : many}`
@@ -205,26 +245,43 @@ function counted(count: number, one: string, many: string): string {
                 {/if}
             </div>
         </div>
-        <div class="pane">
-            <div class="scroll">
-                <Code language="abide" caption="abide" code={code} />
-                {#if server}<Code language="ts" caption="server" code={serverCode} />{/if}
-            </div>
-        </div>
-        <div class="pane inspector" data-result>
-            <div class="inspector-bar">
-                <div class="inspector-tabs" {...inspector.list}>
-                    <button {...inspector.tab('html').button}>.html · the markup it made</button>
-                    <button {...inspector.tab('css').button}>.css · what styles it</button>
+        <div class="pane files">
+            <header class="file-bar">
+                <div class="file-tabs" {...files.list}>
+                    <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
+                    {#if server}
+                        <button data-file="ts" {...files.tab('server').button}>{serverName}</button>
+                    {/if}
                 </div>
-                <button class="group inspector-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+                <button class="group file-copy" {...sourceCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+            </header>
+            <div class="file-panel" {...files.tab('abide').panel}>
+                <div class="scroll">
+                    <Code language="abide" caption="abide" code={code} />
+                </div>
             </div>
-            <div class="inspector-panel" {...inspector.tab('html').panel}>
+            {#if server}
+                <div class="file-panel" {...files.tab('server').panel}>
+                    <div class="scroll">
+                        <Code language="ts" caption="server" code={serverCode} />
+                    </div>
+                </div>
+            {/if}
+        </div>
+        <div class="pane files" data-result>
+            <header class="file-bar">
+                <div class="file-tabs" {...inspector.list}>
+                    <button data-file="html" {...inspector.tab('html').button}>rendered.html</button>
+                    <button data-file="css" {...inspector.tab('css').button}>styles.css</button>
+                </div>
+                <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+            </header>
+            <div class="file-panel" {...inspector.tab('html').panel}>
                 <div class="scroll">
                     <pre><code>{raw(shownMarkup)}</code></pre>
                 </div>
             </div>
-            <div class="inspector-panel" {...inspector.tab('css').panel}>
+            <div class="file-panel" {...inspector.tab('css').panel}>
                 <div class="scroll">
                     <Code language="css" code={css} />
                 </div>

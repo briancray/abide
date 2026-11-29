@@ -3,14 +3,14 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import AuditTrail from './lib/AuditTrail.abide'
-import auditTrail from './lib/AuditTrail.abide' with { type: 'text' }
-import ContactIndex from './lib/ContactIndex.abide'
-import contactIndex from './lib/ContactIndex.abide' with { type: 'text' }
-import DealGrid from './lib/DealGrid.abide'
-import dealGrid from './lib/DealGrid.abide' with { type: 'text' }
-import GoToRow from './lib/GoToRow.abide'
-import goToRow from './lib/GoToRow.abide' with { type: 'text' }
+import GridWithJumps from './lib/GridWithJumps.abide'
+import gridWithJumps from './lib/GridWithJumps.abide' with { type: 'text' }
+import OnlyAScreenful from './lib/OnlyAScreenful.abide'
+import onlyAScreenful from './lib/OnlyAScreenful.abide' with { type: 'text' }
+import ScrollToItem from './lib/ScrollToItem.abide'
+import scrollToItem from './lib/ScrollToItem.abide' with { type: 'text' }
+import ScrubTheIndex from './lib/ScrubTheIndex.abide'
+import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -51,35 +51,35 @@ import goToRow from './lib/GoToRow.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Scroll through five thousand changes with only a screenful made">
+    <Section level={3} title="Scroll through five thousand items with only a screenful made">
         <p>Spread <code>host</code> on the element the items sit in, and render a keyed
             <code>{'{#for}'}</code> over <code>shown</code>, spreading <code>item</code> on each.
             How tall a row is comes from its CSS: each item is measured as it renders. The
             rows left out are the host's padding, and its scroller is the nearest one above
-            it, or the page.</p>
-        <Example code={auditTrail}><AuditTrail /></Example>
+            it, or the page. <code>shown</code> holds only the rows made.</p>
+        <Example code={onlyAScreenful}><OnlyAScreenful /></Example>
     </Section>
 
-    <Section level={3} title="Lay deals out in a grid, with a jump to each letter">
+    <Section level={3} title="Lay items out in a grid, with a jump to each letter">
         <p>Any layout works: here a CSS grid whose column count changes with its width. A row
             holds as many items as fit, measured, never handed in. Give <code>section</code>
             and <code>sections</code> lists a jump per letter, the one in view current and
             the empty ones disabled.</p>
-        <Example code={dealGrid}><DealGrid /></Example>
+        <Example code={gridWithJumps}><GridWithJumps /></Example>
     </Section>
 
-    <Section level={3} title="Bring a deal into view by its number">
+    <Section level={3} title="Bring an item into view by its number">
         <p><code>scrollTo</code> scrolls the item to the top of the view and renders it at
             once, so a caller can focus it straight after.</p>
-        <Example code={goToRow}><GoToRow /></Example>
+        <Example code={scrollToItem}><ScrollToItem /></Example>
     </Section>
 
     <Section level={3} title="Scrub an A to Z index down a long contact list">
-        <p>Set <code>scrub</code>, and a press dragged along the jumps scrolls to
+        <p>Set <code>scrub: true</code>, and a press dragged along the jumps scrolls to
             each letter it reaches, once per letter, passing over the empty ones.
             The host carries <code>data-scrubbing</code> meanwhile. Give it
             <code>touch-action: none</code> so a finger drags rather than
             scrolls the page.</p>
-        <Example code={contactIndex}><ContactIndex /></Example>
+        <Example code={scrubTheIndex}><ScrubTheIndex /></Example>
     </Section>
 </Doc>

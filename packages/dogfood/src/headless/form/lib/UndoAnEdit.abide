@@ -6,9 +6,10 @@ import { saveDeal } from './UndoAnEdit.server.ts'
 const deal = form(saveDeal)
 </script>
 
+<p>Reset is disabled until the name differs from “Ada”.</p>
 <form {...deal.form} class="row">
     <label>
-        name <input {...deal.field('name').input} value="Engine renewal">
+        name <input {...deal.field('name').input} value="Ada">
     </label>
-    <button {...deal.reset}>Undo</button>
+    <button {...deal.reset}>Reset</button>
 </form>

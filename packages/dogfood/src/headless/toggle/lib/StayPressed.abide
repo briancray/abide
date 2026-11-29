@@ -1,0 +1,8 @@
+<script>
+import { toggle } from '@abide/abide'
+
+const bold = toggle()
+</script>
+
+<button {...bold.button}>Bold</button>
+<p>Pressed: {bold.pressed ? 'yes' : 'no'}</p>

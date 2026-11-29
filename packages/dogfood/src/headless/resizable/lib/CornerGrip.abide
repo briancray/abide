@@ -5,6 +5,7 @@ const across = resizable({ axis: 'x', min: 160, label: 'Width' })
 const down = resizable({ axis: 'y', min: 80, label: 'Height' })
 </script>
 
+<p>Two resizables, one per axis, share the grip in the corner.</p>
 <div class="relative rounded-md border border-rule p-2" {...across.panel}>
     <div {...down.panel}>Drag the corner</div>
     <div

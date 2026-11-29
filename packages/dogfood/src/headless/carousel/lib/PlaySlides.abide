@@ -1,0 +1,21 @@
+<script>
+import { carousel } from '@abide/abide'
+
+const SLIDES = ['Slide 1', 'Slide 2', 'Slide 3', 'Slide 4']
+const slides = carousel({ items: SLIDES, loop: true, autoplay: 3000 })
+</script>
+
+<p>
+    This carousel has <code>autoplay: 3000</code>, so it steps on its own
+    every three seconds.
+</p>
+<div class="row">
+    <button {...slides.play}>{slides.playing ? 'Pause' : 'Play'}</button>
+    <ul {...slides.host} aria-label="Slides"
+        class="flex snap-x snap-mandatory gap-snug overflow-x-auto px-[12.5%]">
+        {#for name of SLIDES key name}
+            <li {...slides.item(name)}
+                class="shrink-0 basis-full snap-center p-snug">{name}</li>
+        {/for}
+    </ul>
+</div>

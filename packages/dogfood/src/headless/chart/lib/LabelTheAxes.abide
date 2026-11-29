@@ -1,0 +1,45 @@
+<script>
+import { chart, format } from '@abide/abide'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr']
+
+const plot = chart({
+    label: 'Sales against target by month',
+    series: [
+        { label: 'Sales', values: [10_000, 30_000, 20_000, 40_000] },
+        { label: 'Target', values: [20_000, 20_000, 30_000, 30_000] },
+    ],
+    xFormat: (month) => MONTHS[month] ?? '',
+    yFormat: (amount) => format.money(amount, { notation: 'compact' }),
+})
+</script>
+
+<div class="pb-6 pl-12">
+    <svg {...plot.root} class="h-48 w-full overflow-visible">
+        {#for tick of plot.yTicks}
+            <line {...tick.grid} />
+            <text {...tick.text} dx="-6">{tick.label}</text>
+        {/for}
+        {#for tick of plot.xTicks}
+            <text {...tick.text} dy="6">{tick.label}</text>
+        {/for}
+        {#for line of plot.lines key line.series}
+            <path {...line.path} />
+        {/for}
+        {#if plot.readout}
+            <line {...plot.crosshair?.line} />
+        {/if}
+    </svg>
+</div>
+{#if plot.readout}
+    <span {...plot.tip} class="m-0 grid rounded-md border px-3 py-2">
+        <span {...plot.readout?.heading}>{plot.readout?.label}</span>
+        {#for point of plot.readout?.values ?? []}
+            <span {...point.text}>{point.label}: {point.value}</span>
+        {/for}
+    </span>
+{/if}
+<p>
+    <code>xFormat</code> writes the months and <code>yFormat</code> the
+    dollars, on the axes and in the readout.
+</p>

@@ -1,0 +1,17 @@
+<script>
+import { notices } from '@abide/abide'
+
+const list = notices()
+const shown = list.host({ label: 'Notices' })
+const show = () => list.notify('This notice closes itself after 3 seconds.')
+</script>
+
+<button onclick={show}>Show a notice</button>
+<ul {...shown.region}>
+    {#for notice of shown.notices key notice.id}
+        <li {...shown.notice(notice).notice} class="row">
+            <span {...shown.notice(notice).text}>{notice.text}</span>
+            <button {...shown.notice(notice).close}>Close</button>
+        </li>
+    {/for}
+</ul>

@@ -1,10 +1,10 @@
 <script>
 import { popover } from '@abide/abide'
 
-const quickView = popover({ align: 'start', arrowInset: 12 })
+const pointed = popover({ align: 'start', arrowInset: 12 })
 </script>
 
-<button {...quickView.trigger}>Quick view</button>
+<button {...pointed.trigger}>Open the popover</button>
 
 <div
     class="m-0 overflow-visible rounded-lg border border-rule bg-raised
@@ -12,7 +12,7 @@ const quickView = popover({ align: 'start', arrowInset: 12 })
     before:left-(--arrow-offset) before:size-3
     before:-translate-x-1/2 before:rotate-45 before:border-t
     before:border-l before:border-rule before:bg-raised"
-    {...quickView.popover}
+    {...pointed.popover}
 >
-    Analytical Engines renewal, $42K
+    This popover has <code>arrowInset: 12</code>.
 </div>

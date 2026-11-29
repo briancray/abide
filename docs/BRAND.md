@@ -164,6 +164,16 @@ for it, so "the reshaped record can still be refreshed" earns one and "the resha
 production" does not — the second is true, no CRM has ever wanted it stated, and it is in the page's
 Rules already.
 
+**A running example explains itself.** The reader tries the frame before reading the fence, so
+every label in it says what the part DOES, or uses a sign so common it needs no saying: a button
+that opens a dialog reads "Open the dialog", the dialog closes on OK and Cancel, and the line under
+it reads "Closed with: ok". A label borrowed from a story ("Archive the deal", "Keep it") makes the
+reader decode the story before they can see the part. A page's first example is the bare part
+working. Each example after it adds one thing, and whatever it adds says so in the frame itself:
+the dialog opened with `dismissible: false` reads "This dialog has `dismissible: false` and does not
+dismiss on Escape". The CRM is where the page's Tests are set, and it is not where its examples are
+set.
+
 # Documentation structure
 
 One part, looked up rather than read in order: a page per export an app imports, or per construct

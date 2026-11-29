@@ -1,0 +1,27 @@
+<script>
+import { menu, toolbar } from '@abide/abide'
+
+const bar = toolbar({
+    role: 'menubar',
+    orientation: 'vertical',
+    label: 'Side menus',
+})
+const file = menu({ group: bar.id, side: 'right' })
+const view = menu({ group: bar.id, side: 'right' })
+</script>
+
+<p>This menubar has <code>orientation: 'vertical'</code>.</p>
+<nav {...bar.toolbar} class="fields stacked w-fit">
+    <button type="button" {...file.trigger} {...bar.item}>File</button>
+    <button type="button" {...view.trigger} {...bar.item}>View</button>
+</nav>
+<div {...file.menu} class="m-0 flex-col rounded-lg border border-rule
+    bg-raised p-tight open:flex">
+    <button {...file.item}>New</button>
+    <button {...file.item}>Open</button>
+</div>
+<div {...view.menu} class="m-0 flex-col rounded-lg border border-rule
+    bg-raised p-tight open:flex">
+    <button {...view.item}>Zoom in</button>
+    <button {...view.item}>Zoom out</button>
+</div>

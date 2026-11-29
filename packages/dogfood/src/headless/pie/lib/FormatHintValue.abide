@@ -1,0 +1,24 @@
+<script>
+import { pie } from '@abide/abide'
+
+const ring = pie({
+    label: 'Fruit sold',
+    slices: [
+        { label: 'Apples', value: 66 },
+        { label: 'Bananas', value: 34 },
+        { label: 'Cherries', value: 30 },
+    ],
+    valueFormat: (kilos) => `${kilos} kg`,
+})
+</script>
+
+<div class="flex items-center gap-6">
+    <svg {...ring.svg} class="size-32">
+        {#for slice of ring.slices key slice.index}
+            <circle {...slice.circle} />
+        {/for}
+    </svg>
+    <p>
+        <code>valueFormat</code> writes the value in the hint, here in kg.
+    </p>
+</div>

@@ -2,10 +2,10 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Won revenue against target',
+    label: 'Sales against target, a dot at every value',
     series: () => [
-        { label: 'Won', values: [18_000, 24_500, 31_000, 27_000] },
-        { label: 'Target', values: [20_000, 22_000, 24_000, 26_000] },
+        { label: 'Sales', values: [10, 30, 20, 40] },
+        { label: 'Target', values: [20, 20, 30, 30] },
     ],
 })
 </script>
@@ -24,3 +24,9 @@ const plot = chart({
         {/for}
     </svg>
 </div>
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>
+<p>A circle at every value <code>points</code> hands back.</p>

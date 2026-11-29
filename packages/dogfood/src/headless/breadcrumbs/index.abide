@@ -5,8 +5,10 @@ import Section from '#src/lib/Section.abide'
 
 import CurrentCrumb from './lib/CurrentCrumb.abide'
 import currentCrumb from './lib/CurrentCrumb.abide' with { type: 'text' }
-import DealTrail from './lib/DealTrail.abide'
-import dealTrail from './lib/DealTrail.abide' with { type: 'text' }
+import FoldTheMiddle from './lib/FoldTheMiddle.abide'
+import foldTheMiddle from './lib/FoldTheMiddle.abide' with { type: 'text' }
+import ShowTheTrail from './lib/ShowTheTrail.abide'
+import showTheTrail from './lib/ShowTheTrail.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -22,13 +24,18 @@ import dealTrail from './lib/DealTrail.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show where a deal stands, its middle folded">
-        <p>Walk <code>items</code>: a crumb gets <code>link(crumb)</code>, the last of them the
-            page itself, and an <code>overflow</code> stands where the middle folds past
-            <code>max</code>. The folded crumbs are a <code>menu</code>, handed back whole as
-            <code>menu</code>: spread its <code>trigger</code> there and its <code>menu</code> around the
+    <Section level={3} title="Show the trail of links to a page">
+        <p>Spread <code>nav</code> on a nav and walk <code>items</code>: a crumb gets
+            <code>link(crumb)</code>, and the last of them is the page itself.</p>
+        <Example code={showTheTrail}><ShowTheTrail /></Example>
+    </Section>
+
+    <Section level={3} title="Fold the middle of a long trail into a menu">
+        <p>Past <code>max</code>, an <code>overflow</code> stands where the middle folds. The
+            folded crumbs are a <code>menu</code>, handed back whole as <code>menu</code>: spread
+            its <code>trigger</code> there and its <code>menu</code> around the
             <code>folded</code> crumbs, each a <code>menuItem</code>.</p>
-        <Example code={dealTrail}><DealTrail /></Example>
+        <Example code={foldTheMiddle}><FoldTheMiddle /></Example>
     </Section>
 
     <Section level={3} title="Set the current page apart from the trail of links">

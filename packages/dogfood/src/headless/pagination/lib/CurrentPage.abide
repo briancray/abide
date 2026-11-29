@@ -4,6 +4,10 @@ import { pagination } from '@abide/abide'
 const list = pagination({ count: 5 })
 </script>
 
+<p>
+    The page showing carries <code>aria-current="page"</code>, which
+    fills its button.
+</p>
 <nav class="row" {...list.nav}>
     {#for item of list.items}
         {#if item !== 'gap'}

@@ -3,20 +3,20 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import CheckboxItem from './lib/CheckboxItem.abide'
+import checkboxItem from './lib/CheckboxItem.abide' with { type: 'text' }
 import HeaderMenus from './lib/HeaderMenus.abide'
 import headerMenus from './lib/HeaderMenus.abide' with { type: 'text' }
 import IconMenu from './lib/IconMenu.abide'
 import iconMenu from './lib/IconMenu.abide' with { type: 'text' }
-import MoveStage from './lib/MoveStage.abide'
-import moveStage from './lib/MoveStage.abide' with { type: 'text' }
-import MoveSubmenu from './lib/MoveSubmenu.abide'
-import moveSubmenu from './lib/MoveSubmenu.abide' with { type: 'text' }
 import OpenElsewhere from './lib/OpenElsewhere.abide'
 import openElsewhere from './lib/OpenElsewhere.abide' with { type: 'text' }
 import OpenLayout from './lib/OpenLayout.abide'
 import openLayout from './lib/OpenLayout.abide' with { type: 'text' }
-import PinDeal from './lib/PinDeal.abide'
-import pinDeal from './lib/PinDeal.abide' with { type: 'text' }
+import PickFromAMenu from './lib/PickFromAMenu.abide'
+import pickFromAMenu from './lib/PickFromAMenu.abide' with { type: 'text' }
+import Submenu from './lib/Submenu.abide'
+import submenu from './lib/Submenu.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -84,12 +84,12 @@ import pinDeal from './lib/PinDeal.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Move a deal to another stage from a menu">
+    <Section level={3} title="Pick an item from a menu">
         <p>Spread <code>trigger</code> on a button, <code>menu</code> on the element holding
             the items, and <code>item</code> on each item. A disabled
             one is passed over by the arrow keys, and a pick runs its own <code>onclick</code>,
             closes the menu and hands focus back to the button.</p>
-        <Example code={moveStage}><MoveStage /></Example>
+        <Example code={pickFromAMenu}><PickFromAMenu /></Example>
     </Section>
 
     <Section level={3} title="Open a submenu from an item">
@@ -98,7 +98,7 @@ import pinDeal from './lib/PinDeal.abide' with { type: 'text' }
             Give it <code>side: 'right'</code>, and ArrowRight opens it while ArrowLeft closes it,
             back to its item. A pick in it closes every menu and hands focus to the first
             button.</p>
-        <Example code={moveSubmenu}><MoveSubmenu /></Example>
+        <Example code={submenu}><Submenu /></Example>
     </Section>
 
     <Section level={3} title="Open a menu from an icon">
@@ -109,11 +109,11 @@ import pinDeal from './lib/PinDeal.abide' with { type: 'text' }
         <Example code={iconMenu}><IconMenu /></Example>
     </Section>
 
-    <Section level={3} title="Pin a deal from a menu that stays open">
+    <Section level={3} title="Check an item in a menu that stays open">
         <p>An item carrying <code>role="menuitemcheckbox"</code> or
             <code>role="menuitemradio"</code> leaves the menu open. Write its
             <code>aria-checked</code> from the app's state.</p>
-        <Example code={pinDeal}><PinDeal /></Example>
+        <Example code={checkboxItem}><CheckboxItem /></Example>
     </Section>
 
     <Section level={3} title="Open a menu from somewhere else">

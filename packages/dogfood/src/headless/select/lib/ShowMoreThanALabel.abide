@@ -1,0 +1,39 @@
+<script>
+import { select } from '@abide/abide'
+
+type Person = { id: string; name: string; role: string }
+
+const PEOPLE: Person[] = [
+    { id: 'ada', name: 'Ada Lovelace', role: 'Mathematician' },
+    { id: 'grace', name: 'Grace Hopper', role: 'Admiral' },
+    { id: 'katherine', name: 'Katherine Johnson', role: 'Physicist' },
+]
+const choose = select({
+    id: 'person',
+    options: PEOPLE,
+    label: (person) => person.name,
+})
+</script>
+
+<p>
+    Each option is an object. <code>label</code> names it, so a letter
+    jumps to the name it starts.
+</p>
+<div {...choose.root} class="picker">
+    <span id="person-label">Person</span>
+    <div {...choose.trigger} aria-labelledby="person-label">
+        {choose.value?.name ?? 'Pick a person'}
+    </div>
+    {#if choose.open}
+        <div {...choose.popup}>
+            <ul {...choose.listbox}>
+                {#for person of choose.items key person.id}
+                    <li {...choose.option(person)}>
+                        {person.name}
+                        <small class="text-muted">{person.role}</small>
+                    </li>
+                {/for}
+            </ul>
+        </div>
+    {/if}
+</div>

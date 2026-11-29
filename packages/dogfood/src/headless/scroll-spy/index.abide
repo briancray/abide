@@ -3,8 +3,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import AccountRecord from './lib/AccountRecord.abide'
-import accountRecord from './lib/AccountRecord.abide' with { type: 'text' }
+import MarkSectionInView from './lib/MarkSectionInView.abide'
+import markSectionInView from './lib/MarkSectionInView.abide' with { type: 'text' }
+import ScrollSmoothly from './lib/ScrollSmoothly.abide'
+import scrollSmoothly from './lib/ScrollSmoothly.abide' with { type: 'text' }
 import StickyHeader from './lib/StickyHeader.abide'
 import stickyHeader from './lib/StickyHeader.abide' with { type: 'text' }
 </script>
@@ -38,13 +40,20 @@ import stickyHeader from './lib/StickyHeader.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Mark the part of an account record in view">
+    <Section level={3} title="Mark the section scrolled into view">
         <p>Give each section an <code>id</code> that is its item's key, spread
             <code>host</code> on the nav and <code>jump</code> on a link per section.
             The section scrolled to carries <code>data-current</code>, the first at the
             top and the last at the end, however short. Each link is a real
-            <code>href</code>, so it works before the script runs.</p>
-        <Example code={accountRecord}><AccountRecord /></Example>
+            <code>href</code>, so it works before the script runs, and <code>current</code> is
+            the key of the section in view.</p>
+        <Example code={markSectionInView}><MarkSectionInView /></Example>
+    </Section>
+
+    <Section level={3} title="Scroll smoothly to a section">
+        <p>Give <code>behavior: 'smooth'</code>, and a jump scrolls to its section rather than
+            landing there at once.</p>
+        <Example code={scrollSmoothly}><ScrollSmoothly /></Example>
     </Section>
 
     <Section level={3} title="Land each jump below a sticky header">

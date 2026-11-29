@@ -1,7 +1,7 @@
 import { refuse } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-const TAKEN = ['Ledger audit']
+const TAKEN = ['Ada']
 
 export const addDeal = rpc.POST(({ name }: { name: string }) =>
     TAKEN.includes(name)

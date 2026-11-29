@@ -1,0 +1,27 @@
+<script>
+import { chart } from '@abide/abide'
+
+const plot = chart({
+    label: 'Sales by month, from zero',
+    series: [{ label: 'Sales', values: [30, 35, 32, 38] }],
+    zero: true,
+})
+</script>
+
+<div class="pl-12">
+    <svg {...plot.root} class="h-48 w-full overflow-visible">
+        {#for tick of plot.yTicks}
+            <text {...tick.text} dx="-6">{tick.label}</text>
+        {/for}
+        {#if plot.zero}
+            <line {...plot.zero?.line} />
+        {/if}
+        {#for line of plot.lines key line.series}
+            <path {...line.path} />
+        {/for}
+    </svg>
+</div>
+<p>
+    With <code>zero: true</code> the axis takes in 0, and a line stands
+    there.
+</p>

@@ -1,0 +1,51 @@
+<script>
+import { type Column, reactive, type Sort, sortableTable } from '@abide/abide'
+
+type Person = { id: string; name: string; age: number }
+
+const PEOPLE: Person[] = [
+    { id: 'grace', name: 'Grace', age: 85 },
+    { id: 'ada', name: 'Ada', age: 36 },
+    { id: 'linus', name: 'Linus', age: 54 },
+]
+const COLUMNS: Column<Person>[] = [
+    { key: 'name', label: 'Name' },
+    { key: 'age', label: 'Age' },
+]
+let sort = reactive<Sort | undefined>({
+    key: 'age',
+    direction: 'ascending',
+})
+const table = sortableTable({
+    rows: PEOPLE,
+    columns: COLUMNS,
+    sort,
+})
+</script>
+
+<p>
+    This table is handed <code>sort</code> as age, ascending, so it opens
+    sorted by age.
+</p>
+<table {...table.table}>
+    <thead>
+        <tr>
+            {#for column of COLUMNS key column.key}
+                <th {...table.column(column).header}>
+                    <button {...table.column(column).sort}>
+                        {column.label}
+                    </button>
+                </th>
+            {/for}
+        </tr>
+    </thead>
+    <tbody>
+        {#for person of table.rows key person.id}
+            <tr>
+                <td>{person.name}</td>
+                <td>{person.age}</td>
+            </tr>
+        {/for}
+    </tbody>
+</table>
+<p>Sorted by: {sort ? `${sort.key}, ${sort.direction}` : 'nothing'}</p>

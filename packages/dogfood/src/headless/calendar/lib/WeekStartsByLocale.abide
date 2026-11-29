@@ -1,0 +1,26 @@
+<script>
+import { calendar } from '@abide/abide'
+
+const dates = calendar({ locale: 'en-GB' })
+</script>
+
+<p><code>locale: 'en-GB'</code> starts each week on Monday.</p>
+<div class="calendar">
+    {#for shown of dates.months key shown.month}
+        <h3 {...shown.heading}>{shown.label}</h3>
+        <div {...shown.grid}>
+            <div {...dates.header}>
+                {#for weekday of dates.weekdays key weekday.day}
+                    <div {...weekday.header}>{weekday.short}</div>
+                {/for}
+            </div>
+            {#for week of shown.weeks key week[0]?.date}
+                <div {...dates.week}>
+                    {#for day of week key day.date}
+                        <div {...day.cell}>{day.day}</div>
+                    {/for}
+                </div>
+            {/for}
+        </div>
+    {/for}
+</div>

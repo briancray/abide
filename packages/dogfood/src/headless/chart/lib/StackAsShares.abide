@@ -1,0 +1,42 @@
+<script>
+import { chart } from '@abide/abide'
+
+const plot = chart({
+    label: 'Fruit sold by month, as shares',
+    series: [
+        { label: 'Apples', values: [4, 6, 5, 8], kind: 'column' },
+        { label: 'Pears', values: [3, 2, 4, 3], kind: 'column' },
+    ],
+    normalize: true,
+})
+</script>
+
+<div class="pl-12">
+    <svg {...plot.root} class="h-48 w-full overflow-visible">
+        {#for tick of plot.yTicks}
+            <text {...tick.text} dx="-6">{tick.label}</text>
+        {/for}
+        {#for bar of plot.bars key bar.key}
+            <rect {...bar.rect} />
+        {/for}
+        {#if plot.readout}
+            <line {...plot.crosshair?.line} />
+        {/if}
+    </svg>
+</div>
+{#if plot.readout}
+    <span {...plot.tip} class="m-0 grid rounded-md border px-3 py-2">
+        {#for point of plot.readout?.values ?? []}
+            <span {...point.text}>{point.label}: {point.value}</span>
+        {/for}
+    </span>
+{/if}
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>
+<p>
+    With <code>normalize: true</code> every month fills to 100%. Point at
+    a month to read each count and its share.
+</p>

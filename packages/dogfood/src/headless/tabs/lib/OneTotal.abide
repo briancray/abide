@@ -1,14 +1,14 @@
 <script>
 import { reactive, tabs } from '@abide/abide'
 
-const TOTALS: Record<string, string> = { open: '$96K', won: '$12K' }
+const TOTALS: Record<string, string> = { january: '$96K', february: '$12K' }
 
-let tab = reactive<string | undefined>('open')
-const view = tabs({ items: ['open', 'won'], selected: tab })
+let tab = reactive<string | undefined>('january')
+const view = tabs({ items: ['january', 'february'], selected: tab })
 </script>
 
 <div class="tabs" {...view.list}>
-    <button {...view.tab('open').button}>Open</button>
-    <button {...view.tab('won').button}>Won</button>
+    <button {...view.tab('january').button}>January</button>
+    <button {...view.tab('february').button}>February</button>
 </div>
-<p {...view.panel}>Total {TOTALS[tab ?? 'open']}</p>
+<p {...view.panel}>Total {TOTALS[tab ?? 'january']}</p>

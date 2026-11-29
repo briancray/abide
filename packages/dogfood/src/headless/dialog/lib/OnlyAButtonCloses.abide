@@ -1,0 +1,20 @@
+<script>
+import { dialog } from '@abide/abide'
+
+const ask = dialog({ dismissible: false })
+</script>
+
+<button onclick={() => (ask.open = true)}>Open the dialog</button>
+<dialog
+    {...ask.dialog}
+    aria-label="Only a button closes this"
+    class="rounded-lg border border-rule bg-raised p-5"
+>
+    <p>
+        This dialog has <code>dismissible: false</code> and does not
+        dismiss on Escape.
+    </p>
+    <form method="dialog" class="row">
+        <button value="ok" autofocus>OK</button>
+    </form>
+</dialog>

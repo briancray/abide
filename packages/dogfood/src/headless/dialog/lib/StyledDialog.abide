@@ -1,14 +1,18 @@
 <script>
 import { dialog } from '@abide/abide'
 
-const logging = dialog()
+const styled = dialog()
 </script>
 
-<button onclick={() => (logging.open = true)}>Log a call</button>
+<button onclick={() => (styled.open = true)}>Open the dialog</button>
 <dialog
-    {...logging.dialog}
-    aria-label="Log a call"
+    {...styled.dialog}
+    aria-label="Styled dialog"
     class="m-auto w-96 rounded-xl p-5 backdrop:bg-paper/70"
 >
-    <form method="dialog"><button>Done</button></form>
+    <p>
+        This dialog's box is styled by its own classes, and
+        <code>backdrop:</code> tints the veil behind it.
+    </p>
+    <form method="dialog"><button>Close</button></form>
 </dialog>

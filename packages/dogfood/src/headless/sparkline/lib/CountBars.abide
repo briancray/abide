@@ -4,10 +4,15 @@ import { sparkline } from '@abide/abide'
 const trend = sparkline({
     kind: 'bar',
     values: [2, 3, 3, 4, 5, 6],
-    label: 'Deals closed, 6 months',
+    label: 'Count, 6 months',
 })
 </script>
 
-<svg {...trend.svg} class="h-6 w-24">
-    <path {...trend.bars} />
-</svg>
+<span class="flex items-center gap-2">
+    <svg {...trend.svg} class="h-6 w-24">
+        <path {...trend.bars} />
+    </svg>
+    <span>
+        With <code>kind: 'bar'</code>, each value is a bar up from zero.
+    </span>
+</span>

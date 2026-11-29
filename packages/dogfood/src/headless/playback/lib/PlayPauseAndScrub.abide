@@ -1,0 +1,23 @@
+<script>
+import { playback } from '@abide/abide'
+
+const SECONDS = 12
+const clock = playback({ duration: SECONDS * 1000 })
+</script>
+
+<div class="flex flex-col gap-snug" tabindex="0" {...clock.root}>
+    <p>
+        Press ▶, drag the slider, or focus here and press Space or an
+        arrow.
+    </p>
+    <div class="row">
+        <button {...clock.play}>{clock.playing ? '❚❚' : '▶'}</button>
+        <input {...clock.scrubber} />
+        <div {...clock.toggleGroup.group}>
+            {#for rate of [0.5, 1, 2] key rate}
+                <button {...clock.toggleGroup.item(rate)}>{rate}×</button>
+            {/for}
+        </div>
+    </div>
+    <p>At: {(clock.at / 1000).toFixed(1)} s of {SECONDS} s</p>
+</div>

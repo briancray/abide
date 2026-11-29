@@ -1,0 +1,20 @@
+<script>
+import { sortableList } from '@abide/abide'
+
+const ITEMS = ['Item 1', 'Item 2', 'Item 3', 'Item 4']
+const ranks = sortableList({ items: ITEMS, multiple: true })
+</script>
+
+<p>
+    This list has <code>multiple: true</code>: Shift or ⌘ click selects
+    several, and Alt with ↑ or ↓ moves them together.
+</p>
+<ol class="flex flex-col gap-hair" aria-label="Items" {...ranks.list}>
+    {#for entry of ranks.sorted key entry}
+        <li class="row data-selected:bg-raised" {...ranks.item(entry).item}>
+            <span class="cursor-grab" {...ranks.item(entry).handle}>⠿</span>
+            {entry}
+        </li>
+    {/for}
+</ol>
+<p>Order: {ranks.sorted.join(', ')}</p>

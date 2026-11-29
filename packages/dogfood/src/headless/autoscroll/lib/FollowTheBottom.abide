@@ -1,0 +1,20 @@
+<script>
+import { autoscroll, reactive } from '@abide/abide'
+
+let entries = reactive(['Entry 1'])
+const follow = autoscroll()
+</script>
+
+<p>
+    Add entries until the list scrolls, then scroll up: it stays put, and
+    ↓ Latest takes you back down.
+</p>
+<ol class="h-32 overflow-y-auto" {...follow.host}>
+    {#for entry of entries key entry}
+        <li>{entry}</li>
+    {/for}
+</ol>
+<button {...follow.jump}>↓ Latest</button>
+<button onclick={() => {
+    entries = [...entries, `Entry ${entries.length + 1}`]
+}}>Add an entry</button>

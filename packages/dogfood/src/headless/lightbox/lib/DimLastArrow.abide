@@ -1,12 +1,13 @@
 <script>
 import { lightbox } from '@abide/abide'
 
-const PAGES = ['Terms', 'Pricing', 'Signatures']
+const PAGES = ['Page 1', 'Page 2', 'Page 3']
 const viewer = lightbox({ items: PAGES })
 </script>
 
-<button onclick={() => viewer.show('Terms')}>Read the contract</button>
-<dialog aria-label="Contract" {...viewer.dialog}>
+<button onclick={() => viewer.show('Page 1')}>Open the lightbox</button>
+<dialog aria-label="Lightbox" {...viewer.dialog}>
+    <p>The arrow with no page beyond is dimmed.</p>
     <ul
         class="flex w-80 snap-x snap-mandatory overflow-x-auto"
         {...viewer.carousel.host}

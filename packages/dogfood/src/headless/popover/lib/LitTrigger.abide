@@ -1,18 +1,18 @@
 <script>
 import { popover } from '@abide/abide'
 
-const filters = popover({ align: 'start' })
+const lit = popover({ align: 'start' })
 </script>
 
 <button
     class="aria-expanded:bg-ink aria-expanded:text-paper"
-    {...filters.trigger}
+    {...lit.trigger}
 >
-    Filters
+    Open the popover
 </button>
 <div
     class="m-0 rounded-md border border-rule bg-raised p-3"
-    {...filters.popover}
+    {...lit.popover}
 >
-    <label><input type="checkbox" /> Only my deals</label>
+    The button stays dark while this popover is open.
 </div>

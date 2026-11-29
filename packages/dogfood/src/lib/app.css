@@ -255,8 +255,8 @@
         @apply grid grid-cols-2 grid-rows-[auto_20rem] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-xl:grid-cols-1 max-xl:grid-rows-none;
     }
 
-    /* THE STAGE: the bar, then the example in a centered column, on the dot grid that says "this is
-       running" before anything in it moves. */
+    /* THE STAGE: the bar, then the example flush left at the card's own inset, on the dot grid that
+       says "this is running" before anything in it moves. */
     .playground > .stage {
         @apply col-span-full flex min-h-72 flex-col;
         /* the dot grid's period and dot size — a pattern rather than a box, so no utility spells it */
@@ -292,7 +292,7 @@
     }
 
     .playground .result {
-        @apply mx-auto my-auto w-full max-w-2xl rounded-none border-0 px-8 py-10 max-lg:px-5;
+        @apply my-auto w-full rounded-none border-0 px-6 py-10;
         background: none;
     }
 
@@ -309,68 +309,76 @@
         @apply absolute inset-0 overflow-auto;
     }
 
-    /* A pane's code is the pane: no card of its own, its caption the pane's header, held in view as
-       the pane scrolls. A snippet clips elsewhere, and a sticky caption inside a box that clips
-       sticks to that box rather than to the pane, so here it does not. */
-    .playground .snippet {
-        @apply overflow-visible rounded-none border-0 bg-transparent;
-    }
-
-    .playground .snippet + .snippet {
-        @apply mt-0 border-t border-rule;
-    }
-
-    /* A pane's header is a shade of ink over the code's ground, so it reads as the pane's chrome
-       rather than the code's first line. Mixed rather than translucent: the source's is sticky, and
-       a translucent header would show the code scrolling under it. */
-    .playground .snippet figcaption,
-    .inspector-bar {
-        @apply sticky top-0 z-1 bg-[color-mix(in_srgb,var(--color-ink)_6%,var(--color-raised))];
-    }
-
-    /* THE INSPECTOR'S HEADER IS THE SOURCE'S, in its type and its height: the two views named as
-       captions are, the one showing in ink behind the side dot, the other recessive; Copy at its end
-       copies the view showing. */
-    .playground > .inspector {
+    /* A PANE IS FILES IN TABS, as an editor shows them: a bar of tabs, each named for its file and
+       marked with its kind's dot; the tab showing is the code's own ground, joined to it, with the
+       signal's line along its top; Copy at the bar's end copies the file showing. A pane's code is
+       the panel — no card, no caption of its own: the caption stays in the document for the page's
+       twin, which reads the side from it (40.14), and the tab says the rest. */
+    .playground > .files {
         @apply flex flex-col;
     }
 
-    .inspector-bar {
-        @apply flex flex-none items-center gap-flow border-b border-rule px-4 py-3 font-mono text-chrome/3 font-medium;
+    .file-bar {
+        @apply flex min-h-10 flex-none items-stretch border-b border-rule bg-[color-mix(in_srgb,var(--color-ink)_6%,var(--color-raised))];
     }
 
-    /* The CRM draws every tab list as a segmented control; these are captions, so none of it. */
-    .inspector-tabs {
-        @apply flex items-center gap-flow rounded-none bg-transparent p-0;
+    /* The CRM draws every tab list as a segmented control; these are file tabs, so none of it. */
+    .file-tabs {
+        @apply flex items-stretch gap-0 rounded-none bg-transparent p-0;
     }
 
-    .inspector-tabs button {
-        @apply flex cursor-pointer items-center gap-tight border-0 bg-transparent p-0 font-mono text-chrome/3 font-medium text-muted shadow-none hover:bg-transparent hover:text-ink;
+    .file-tabs button {
+        @apply relative -mb-px flex cursor-pointer items-center gap-tight rounded-none border-0 border-r border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
     }
 
-    .inspector-tabs button::before {
+    .file-tabs button::before {
         content: '';
-        @apply size-2 flex-none rounded-full bg-rule;
+        @apply size-2 flex-none rounded-full bg-(--kind);
     }
 
-    .inspector-tabs button[data-selected] {
-        @apply bg-transparent text-ink shadow-none;
+    .file-tabs button[data-selected],
+    .file-tabs button[data-selected]:hover:not(:disabled) {
+        @apply bg-raised text-ink;
+        box-shadow: inset 0 2px 0 var(--color-signal);
     }
 
-    .inspector-tabs button[data-selected]::before {
-        @apply bg-cool;
+    .file-tabs [data-file=abide] {
+        --kind: var(--color-signal);
     }
 
-    .inspector-copy {
-        @apply ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink;
+    .file-tabs [data-file=ts] {
+        --kind: var(--color-warm);
     }
 
-    .inspector-panel {
+    .file-tabs [data-file=html] {
+        --kind: var(--color-cool);
+    }
+
+    .file-tabs [data-file=css] {
+        --kind: var(--color-syn-num);
+    }
+
+    .file-copy {
+        @apply ml-auto cursor-pointer self-center border-0 bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .file-panel {
         @apply relative min-h-0 flex-1;
     }
 
-    .inspector-panel pre {
-        @apply m-0 rounded-none border-0 bg-transparent;
+    /* THE CODE FILLS THE PANEL, however short: the panel's own box scrolls, both ways, so its
+       scrollbars sit at the pane's edges rather than under the last line, and every file starts
+       its first line at the same place. */
+    .file-panel .snippet {
+        @apply min-h-full overflow-visible rounded-none border-0 bg-transparent;
+    }
+
+    .file-panel .snippet figcaption {
+        @apply hidden;
+    }
+
+    .file-panel pre {
+        @apply m-0 min-h-full w-max min-w-full overflow-visible rounded-none border-0 bg-transparent p-4;
     }
 
     /* AN EXAMPLE OF A PLAYGROUND IS ONE CARD: the section's heading and prose its header, the

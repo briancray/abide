@@ -1,15 +1,17 @@
 <script>
 import { dropzone, reactive } from '@abide/abide'
 
-let attached = reactive<readonly File[]>([])
+let kept = reactive<readonly File[]>([])
 const drop = dropzone({
     onfiles: (files) => {
-        attached = [...attached, ...files]
+        kept = [...kept, ...files]
     },
 })
 </script>
 
-<label class="block border border-dashed p-4" {...drop.host}>
-    Drop papers here, or choose them: <input {...drop.input} />
-</label>
-<p>Attached: {attached.map((file) => file.name).join(', ') || 'none'}</p>
+<p>
+    <code>onfiles</code> appends each drop to a list: drop files here
+    more than once.
+</p>
+<div class="border border-dashed p-4" {...drop.host}>Drop files here</div>
+<p>Kept: {kept.map((file) => file.name).join(', ') || 'none'}</p>

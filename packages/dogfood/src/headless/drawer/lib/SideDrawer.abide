@@ -1,0 +1,22 @@
+<script>
+import { drawer } from '@abide/abide'
+
+const side = drawer({ side: 'start', min: 200, max: 480 })
+</script>
+
+<button onclick={() => (side.open = true)}>Open the drawer</button>
+<dialog
+    class="m-0 h-dvh max-h-none p-4"
+    {...side.drawer}
+    aria-label="Drawer"
+>
+    <p>
+        This drawer has <code>side: 'start'</code>. Drag its edge to size it
+        between <code>min: 200</code> and <code>max: 480</code>.
+    </p>
+    <button onclick={() => (side.open = false)}>Close</button>
+    <div
+        class="absolute inset-y-0 right-0 w-1 cursor-col-resize bg-rule"
+        {...side.handle}
+    ></div>
+</dialog>

@@ -3,14 +3,18 @@ import { breadcrumbs } from '@abide/abide'
 
 const crumbs = breadcrumbs({
     trail: [
-        { name: 'Companies', path: '#companies' },
-        { name: 'Analytical Engines', path: '#analytical' },
-        { name: 'Engine renewal', path: '#engine-renewal' },
+        { name: 'Home', path: '#home' },
+        { name: 'Fruit', path: '#fruit' },
+        { name: 'Apple', path: '#apple' },
     ],
     href: (crumb) => crumb.path,
 })
 </script>
 
+<p>
+    The last crumb carries <code>aria-current="page"</code>, which sets
+    it in bold.
+</p>
 <nav class="row" {...crumbs.nav}>
     {#for item of crumbs.items}
         {#if item !== 'overflow'}

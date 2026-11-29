@@ -1,0 +1,12 @@
+<script>
+import { time } from '@abide/abide'
+
+const WHEN = '2026-11-18T12:04:00Z'
+const inUtc = time({ timeZone: 'UTC' }).at(WHEN)
+</script>
+
+<p>
+    With <code>timeZone: 'UTC'</code>, the title shown on hover writes the
+    date in UTC.
+</p>
+<p>Hover: <time {...inUtc.time}>{inUtc.text}</time></p>

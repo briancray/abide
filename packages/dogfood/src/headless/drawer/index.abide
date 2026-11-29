@@ -3,14 +3,14 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import DealSheet from './lib/DealSheet.abide'
-import dealSheet from './lib/DealSheet.abide' with { type: 'text' }
-import FilterDrawer from './lib/FilterDrawer.abide'
-import filterDrawer from './lib/FilterDrawer.abide' with { type: 'text' }
+import BottomSheet from './lib/BottomSheet.abide'
+import bottomSheet from './lib/BottomSheet.abide' with { type: 'text' }
 import GrabberDragged from './lib/GrabberDragged.abide'
 import grabberDragged from './lib/GrabberDragged.abide' with { type: 'text' }
 import SheetSettles from './lib/SheetSettles.abide'
 import sheetSettles from './lib/SheetSettles.abide' with { type: 'text' }
+import SideDrawer from './lib/SideDrawer.abide'
+import sideDrawer from './lib/SideDrawer.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -42,21 +42,22 @@ import sheetSettles from './lib/SheetSettles.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Open filters from the side of the page">
+    <Section level={3} title="Open a drawer from the side of the page">
         <p>A drawer is a <code>dialog</code> with a <code>resizable</code>'s panel laid over it.
             Spread <code>drawer</code> on a <code>&lt;dialog&gt;</code> and
             <code>handle</code> on its inner edge. It opens, closes and dismisses as a dialog
             does, its handle sizes it as a resizable's does, and <code>data-side</code> tells
-            your CSS which edge it stands on.</p>
-        <Example code={filterDrawer}><FilterDrawer /></Example>
+            your CSS which edge it stands on. Here <code>side: 'start'</code> stands it on the
+            start edge, and <code>min</code> and <code>max</code> bound its size.</p>
+        <Example code={sideDrawer}><SideDrawer /></Example>
     </Section>
-    <Section level={3} title="Raise a list of deals from the bottom on a phone">
+    <Section level={3} title="Raise a sheet from the bottom on a phone">
         <p>Give <code>stops</code>, sizes as shares of the viewport across its edge, and a
             drawer let go settles at the nearest one, a flick carrying it on to the next.
             Dragged below every stop, it closes. A tap on the handle steps it to the next stop.
             Without <code>stops</code> it rests where it is dropped. Give
             <code>modal: false</code> to keep the page behind it usable.</p>
-        <Example code={dealSheet}><DealSheet /></Example>
+        <Example code={bottomSheet}><BottomSheet /></Example>
     </Section>
 
     <Section level={3} title="Settle the sheet with a transition">

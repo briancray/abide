@@ -4,10 +4,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ConfirmDelete from './lib/ConfirmDelete.abide'
-import confirmDelete from './lib/ConfirmDelete.abide' with { type: 'text' }
-import RenameDeal from './lib/RenameDeal.abide'
-import renameDeal from './lib/RenameDeal.abide' with { type: 'text' }
+import AskForText from './lib/AskForText.abide'
+import askForText from './lib/AskForText.abide' with { type: 'text' }
+import ConfirmBeforeDeleting from './lib/ConfirmBeforeDeleting.abide'
+import confirmBeforeDeleting from './lib/ConfirmBeforeDeleting.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -64,10 +64,11 @@ import renameDeal from './lib/RenameDeal.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Ask before deleting a deal">
-        <p><code>prompts.confirm</code> settles <code>true</code> only when the confirming button
-            closed it. Cancel, Escape and the backdrop settle <code>false</code>.</p>
-        <Example code={confirmDelete} server="headless/prompts/lib/ConfirmDelete.server.ts"><ConfirmDelete /></Example>
+    <Section level={3} title="Ask before deleting an item">
+        <p><code>prompts.confirm</code> settles <code>true</code> only when OK closed it.
+            Cancel, Escape and the backdrop settle <code>false</code>, and the line under the
+            button reads what it settled.</p>
+        <Example code={confirmBeforeDeleting} server="headless/prompts/lib/ConfirmBeforeDeleting.server.ts"><ConfirmBeforeDeleting /></Example>
     </Section>
 
     <Section level={3} title="Make the company name be typed before a delete">
@@ -85,11 +86,11 @@ import renameDeal from './lib/RenameDeal.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Ask for a deal's new name">
+    <Section level={3} title="Ask for a line of text">
         <p><code>prompts.prompt</code> settles with the text typed, or <code>undefined</code> when
             declined. The input starts from <code>value</code>, and carries the attributes
             <code>input</code> names, a <code>maxlength</code> here.</p>
-        <Example code={renameDeal}><RenameDeal /></Example>
+        <Example code={askForText}><AskForText /></Example>
     </Section>
 
     <Section level={3} title="Tell the person something and wait for the close">

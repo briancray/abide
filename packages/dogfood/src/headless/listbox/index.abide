@@ -4,10 +4,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import CallQueue from './lib/CallQueue.abide'
-import callQueue from './lib/CallQueue.abide' with { type: 'text' }
-import LeadBatch from './lib/LeadBatch.abide'
-import leadBatch from './lib/LeadBatch.abide' with { type: 'text' }
+import PickWithTheKeys from './lib/PickWithTheKeys.abide'
+import pickWithTheKeys from './lib/PickWithTheKeys.abide' with { type: 'text' }
+import SelectMany from './lib/SelectMany.abide'
+import selectMany from './lib/SelectMany.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -51,36 +51,36 @@ import leadBatch from './lib/LeadBatch.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Walk a call queue of leads with the arrow keys">
+    <Section level={3} title="Pick an option with the arrow keys and Enter">
         <p>Hand <code>listbox</code> the options — a list, or a function reading one live — and the key each is told apart by,
             and give the focused element its <code>onkeydown</code>. The arrows step, Home and End
             jump, and Enter calls <code>onpick</code>.</p>
-        <Example code={callQueue}><CallQueue /></Example>
+        <Example code={pickWithTheKeys}><PickWithTheKeys /></Example>
     </Section>
 
-    <Section level={3} title="Mark the active lead, and call one on a click">
+    <Section level={3} title="Mark the active option, and pick an option on a click">
         <p>Spread <code>listbox</code> on the list and <code>option(option)</code> on each option:
             the option carries its id, its role, <code>aria-selected</code>,
             <code>data-selected</code> and <code>data-active</code>, a pointer resting on it makes it active, and a click calls
             <code>onpick</code> with it. <code>idOf(key)</code> and <code>active</code> are there
             for anything else the markup needs.</p>
         <Code language="abide" caption="abide" code={`
-            {#for deal of leads key deal.id}
-                <li {...queue.option(deal)}>{deal.name}</li>
+            {#for option of fruits key option.id}
+                <li {...fruit.option(option)}>{option.name}</li>
             {/for}
         `} />
     </Section>
 
-    <Section level={3} title="Hand several leads over at once">
-        <p><code>multiple</code> selects many, and <code>selected</code> holds their keys. A click
-            selects one lead, ⌘ or Ctrl with it adds or takes one out, and Shift takes the run from
+    <Section level={3} title="Select several options at once">
+        <p><code>multiple: true</code> selects many, and <code>selected</code> holds their keys. A click
+            selects one option, ⌘ or Ctrl with it adds or takes one out, and Shift takes the run from
             the last one picked. Space, Shift with an arrow and ⌘A or Ctrl+A do the same from the
             keys.</p>
-        <Example code={leadBatch}><LeadBatch /></Example>
+        <Example code={selectMany}><SelectMany /></Example>
     </Section>
 
     <Section level={3} title="Keep the place in a list that keeps changing">
-        <p>The active option is a key, so it stays on its lead while the list changes around it. Once
+        <p>The active option is a key, so it stays on its option while the list changes around it. Once
             the list no longer holds it, the first option is active.</p>
         <Code language="ts" caption="shared" code={`
             import { listbox, reactive } from '@abide/abide'

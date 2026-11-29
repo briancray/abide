@@ -1,12 +1,15 @@
 <script>
 import { tabs } from '@abide/abide'
 
-const view = tabs({ items: ['details', 'notes'] })
+const view = tabs({ items: ['one', 'two'] })
 </script>
 
 <div class="tabs" {...view.list}>
-    <button {...view.tab('details').button}>Details</button>
-    <button {...view.tab('notes').button}>Notes</button>
+    <button {...view.tab('one').button}>Tab 1</button>
+    <button {...view.tab('two').button}>Tab 2</button>
 </div>
-<div {...view.tab('details').panel}><p>Acme renewal, $42K</p></div>
-<div {...view.tab('notes').panel}><textarea></textarea></div>
+<div {...view.tab('one').panel}><p>Panel 1</p></div>
+<div {...view.tab('two').panel}>
+    <p>Type here, switch to Tab 1 and back, and the text is still here.</p>
+    <textarea></textarea>
+</div>

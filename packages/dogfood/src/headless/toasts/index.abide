@@ -4,12 +4,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import RemindAda from './lib/RemindAda.abide'
-import remindAda from './lib/RemindAda.abide' with { type: 'text' }
 import ReportRefused from './lib/ReportRefused.abide'
 import reportRefused from './lib/ReportRefused.abide' with { type: 'text' }
 import SavePhone from './lib/SavePhone.abide'
 import savePhone from './lib/SavePhone.abide' with { type: 'text' }
+import ShowOnce from './lib/ShowOnce.abide'
+import showOnce from './lib/ShowOnce.abide' with { type: 'text' }
 import ToneEdges from './lib/ToneEdges.abide'
 import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
 </script>
@@ -96,7 +96,7 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
         <p>A notice already showing is not added again: with no <code>id</code>, the same words,
             tone and action make the same notice, so pressing twice shows one. Pass an
             <code>id</code> per press to show each.</p>
-        <Example code={remindAda}><RemindAda /></Example>
+        <Example code={showOnce}><ShowOnce /></Example>
     </Section>
 
     <Section level={3} title="Keep a notice up until the digest is sent">

@@ -5,12 +5,14 @@ import Section from '#src/lib/Section.abide'
 
 import LabelledThumbs from './lib/LabelledThumbs.abide'
 import labelledThumbs from './lib/LabelledThumbs.abide' with { type: 'text' }
-import PriceBand from './lib/PriceBand.abide'
-import priceBand from './lib/PriceBand.abide' with { type: 'text' }
+import OneValue from './lib/OneValue.abide'
+import oneValue from './lib/OneValue.abide' with { type: 'text' }
+import StepBy5 from './lib/StepBy5.abide'
+import stepBy5 from './lib/StepBy5.abide' with { type: 'text' }
 import SubmitBothEnds from './lib/SubmitBothEnds.abide'
 import submitBothEnds from './lib/SubmitBothEnds.abide' with { type: 'text' }
-import WinChance from './lib/WinChance.abide'
-import winChance from './lib/WinChance.abide' with { type: 'text' }
+import TwoThumbs from './lib/TwoThumbs.abide'
+import twoThumbs from './lib/TwoThumbs.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -72,15 +74,21 @@ import winChance from './lib/WinChance.abide' with { type: 'text' }
         <p>Spread <code>root</code> onto the slider, then the track, the span it fills and
             <code>thumb</code>. Drag the thumb, press the track, or focus the thumb and step it
             with the arrow keys. <code>label</code> names the thumb.</p>
-        <Example code={winChance}><WinChance /></Example>
+        <Example code={oneValue}><OneValue /></Example>
     </Section>
 
-    <Section level={3} title="Pick a band of prices with two thumbs">
+    <Section level={3} title="Move the thumb in steps">
+        <p><code>step</code> is the size of each move, by the keys, a drag or a press on the
+            track.</p>
+        <Example code={stepBy5}><StepBy5 /></Example>
+    </Section>
+
+    <Section level={3} title="Pick a low and a high value with two thumbs">
         <p>Given <code>range: true</code>, it picks a low and a high value. <code>root</code>
             is the group <code>label</code> names, and each end has a thumb,
             <code>end(0).thumb</code> and <code>end(1).thumb</code>. Drag either thumb, or focus
             one and step it with the arrow keys; neither passes the other.</p>
-        <Example code={priceBand}><PriceBand /></Example>
+        <Example code={twoThumbs}><TwoThumbs /></Example>
     </Section>
 
     <Section level={3} title="Write each thumb as a tag showing its value">

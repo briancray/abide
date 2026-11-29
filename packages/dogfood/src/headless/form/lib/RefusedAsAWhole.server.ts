@@ -3,9 +3,9 @@ import { rpc } from '@abide/abide/server'
 
 const nameTaken = refuse.named('NameTaken', {
     status: 409,
-    message: 'A deal of that name is open.',
+    message: 'Something of that name exists already.',
 })
 
 export const addDeal = rpc.POST(({ name }: { name: string }) =>
-    name === 'Ledger audit' ? nameTaken() : { name },
+    name === 'Ada' ? nameTaken() : { name },
 )

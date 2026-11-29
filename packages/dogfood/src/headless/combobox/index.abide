@@ -19,6 +19,8 @@ import OwnChips from './lib/OwnChips.abide'
 import ownChips from './lib/OwnChips.abide' with { type: 'text' }
 import OwnOptions from './lib/OwnOptions.abide'
 import ownOptions from './lib/OwnOptions.abide' with { type: 'text' }
+import PickAFruit from './lib/PickAFruit.abide'
+import pickAFruit from './lib/PickAFruit.abide' with { type: 'text' }
 import SearchCompanies from './lib/SearchCompanies.abide'
 import searchCompanies from './lib/SearchCompanies.abide' with { type: 'text' }
 </script>
@@ -112,31 +114,37 @@ import searchCompanies from './lib/SearchCompanies.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show each contact with their initials and company">
+    <Section level={3} title="Pick an option by typing part of its name">
         <p>Spread <code>input</code> onto your field, <code>popup</code> and
             <code>listbox</code> onto what holds the list while <code>open</code>, and
-            <code>option</code> onto each of <code>items</code>. An option holds whatever you
-            write; the parts carry the roles, the keys and the pick, and <code>value</code> holds
-            it.</p>
+            <code>option</code> onto each of <code>items</code>. Given <code>options</code>, the
+            list keeps the items whose label holds what was typed, ignoring case, and
+            <code>value</code> holds the pick. A press on the field lists every option, and a
+            second shuts the list; Tab reaching the field opens nothing.</p>
+        <Example code={pickAFruit}><PickAFruit /></Example>
+    </Section>
+
+    <Section level={3} title="Show more in an option than its label">
+        <p>Options may be objects: <code>label</code> is the text the list narrows on, and an
+            option holds whatever you write. The parts carry the roles, the keys and the
+            pick.</p>
         <Example code={ownOptions}><OwnOptions /></Example>
     </Section>
 
-    <Section level={3} title="Say so when no contact matches what was typed">
-        <p>Given <code>options</code>, the list keeps the items whose label holds what was typed,
-            ignoring case. <code>nothingFound</code> is true while none does, and
-            <code>empty</code> is the status saying so. A press on the field lists every contact,
-            and a second shuts the list; Tab reaching the field opens nothing.</p>
+    <Section level={3} title="Say so when nothing matches what was typed">
+        <p><code>nothingFound</code> is true while no item holds what was typed, and
+            <code>empty</code> is the status saying so.</p>
         <Example code={nothingMatches}><NothingMatches /></Example>
     </Section>
 
-    <Section level={3} title="Search companies on the server as someone types">
+    <Section level={3} title="Search the server as someone types">
         <p>Pass <code>search</code> in place of <code>options</code>: a handler call, or any async
             function. A search in flight keeps the last results listed, and
             <code>debounce</code> waits for typing to pause.</p>
         <Example code={searchCompanies}><SearchCompanies /></Example>
     </Section>
 
-    <Section level={3} title="Pick several stages, each a chip">
+    <Section level={3} title="Pick several options, each a chip">
         <p><code>multiple</code> picks many. Strings are their own key and label.
             <code>value</code> is then every item picked, and <code>chip(item)</code> is a chip and the
             button taking it out, as Backspace in the empty field takes the last.</p>
@@ -157,7 +165,7 @@ import searchCompanies from './lib/SearchCompanies.abide' with { type: 'text' }
         <Example code={capTags}><CapTags /></Example>
     </Section>
 
-    <Section level={3} title="Mark what was typed in each company">
+    <Section level={3} title="Mark what was typed in each option">
         <p><code>runs(item)</code> cuts an item's label where the list found what was typed, so
             the mark and the narrowing never disagree. Write a matched run in a
             <code>&lt;mark&gt;</code> carrying its <code>match</code> part, and the rest as

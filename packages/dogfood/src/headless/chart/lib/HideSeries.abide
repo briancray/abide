@@ -1,19 +1,24 @@
 <script>
 import { chart, reactive } from '@abide/abide'
 
-const QUALIFIED = { label: 'Qualified', values: [22_000, 26_000, 31_000] }
-const LEADS = { label: 'Leads', values: [40_000, 52_000, 47_000] }
-let leads = reactive(true)
+const APPLES = { label: 'Apples', values: [20, 30, 30] }
+const PEARS = { label: 'Pears', values: [40, 50, 40] }
+let showPears = reactive(true)
 const plot = chart({
-    label: 'Open pipeline by stage',
-    series: () => (leads ? [QUALIFIED, LEADS] : [QUALIFIED]),
+    label: 'Fruit sold by month',
+    series: () => (showPears ? [APPLES, PEARS] : [APPLES]),
     stack: true,
 })
 </script>
 
-<label><input type="checkbox" bind:checked={leads} /> Leads</label>
+<label><input type="checkbox" bind:checked={showPears} /> Show Pears</label>
 <svg {...plot.root} class="h-48 w-full">
     {#for line of plot.lines key line.series}
         <path {...line.path} />
     {/for}
 </svg>
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>

@@ -3,10 +3,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ContactBio from './lib/ContactBio.abide'
-import contactBio from './lib/ContactBio.abide' with { type: 'text' }
+import CutLongText from './lib/CutLongText.abide'
+import cutLongText from './lib/CutLongText.abide' with { type: 'text' }
 import FadeCut from './lib/FadeCut.abide'
 import fadeCut from './lib/FadeCut.abide' with { type: 'text' }
+import TwoLines from './lib/TwoLines.abide'
+import twoLines from './lib/TwoLines.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -24,16 +26,22 @@ import fadeCut from './lib/FadeCut.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Cut a contact's bio to two lines">
+    <Section level={3} title="Cut long text to a few lines">
         <p>Spread <code>text</code> on the text and <code>button</code> on a button showing the
-            rest. <code>overflowing</code> says whether the text runs past its lines, measured as
-            it resizes, so show the button only where there is more. The button is a
+            rest; it shows three lines by default. <code>overflowing</code> says whether the text
+            runs past its lines, measured as it resizes, so show the button only where there is
+            more. The button is a
             <code>disclosure</code>'s, and the text is its region, cut short rather than
             hidden.</p>
-        <Example code={contactBio}><ContactBio /></Example>
+        <Example code={cutLongText}><CutLongText /></Example>
     </Section>
 
-    <Section level={3} title="Fade the last line of a bio while it is cut">
+    <Section level={3} title="Cut text to two lines">
+        <p>Give <code>lines</code>, and the text is held to that many.</p>
+        <Example code={twoLines}><TwoLines /></Example>
+    </Section>
+
+    <Section level={3} title="Fade the last line while text is cut">
         <p>The text carries <code>data-clamped</code> while it is held to its lines.</p>
         <Example code={fadeCut}><FadeCut /></Example>
     </Section>

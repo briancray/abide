@@ -1,16 +1,16 @@
 <script>
 import { drawer } from '@abide/abide'
 
-const deals = drawer({ side: 'bottom', modal: false, stops: [0.5, 0.9] })
+const sheet = drawer({ side: 'bottom', modal: false, stops: [0.5, 0.9] })
 </script>
 
-<button onclick={() => (deals.open = true)}>Show deals</button>
+<button onclick={() => (sheet.open = true)}>Open the sheet</button>
 <dialog class="fixed inset-x-0 bottom-0 m-0 mt-auto w-full
-        not-data-following:transition-transform" {...deals.drawer}
-    aria-label="Deals">
+        not-data-following:transition-transform" {...sheet.drawer}
+    aria-label="Sheet">
     <div
         class="mx-auto my-2 h-1 w-10 rounded-full bg-rule"
-        {...deals.handle}
+        {...sheet.handle}
     ></div>
-    <p>Engine renewal</p>
+    <p>Let the handle go, and this sheet eases to the nearest stop.</p>
 </dialog>

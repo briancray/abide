@@ -1,0 +1,27 @@
+<script>
+import { lightbox } from '@abide/abide'
+
+const PAGES = ['Page 1', 'Page 2', 'Page 3']
+const viewer = lightbox({ items: PAGES })
+</script>
+
+<button onclick={() => viewer.show('Page 1')}>Open the lightbox</button>
+<dialog
+    aria-label="Lightbox"
+    {...viewer.dialog}
+    class="m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0"
+>
+    <div {...viewer.backdrop} class="grid h-full place-items-center bg-ink/60">
+        <ul
+            class="flex w-80 snap-x snap-mandatory overflow-x-auto bg-raised"
+            {...viewer.carousel.host}
+        >
+            {#for page of PAGES key page}
+                <li
+                    class="shrink-0 basis-full snap-center p-8"
+                    {...viewer.carousel.item(page)}
+                >{page}. A click beside this page closes the lightbox.</li>
+            {/for}
+        </ul>
+    </div>
+</dialog>

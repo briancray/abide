@@ -1,0 +1,13 @@
+<script>
+import { reactive, toggle } from '@abide/abide'
+
+let bold = reactive(true)
+const boldButton = toggle({ pressed: bold })
+</script>
+
+<p>
+    This toggle's <code>pressed</code> is a reactive that starts
+    <code>true</code>, and a click flips it.
+</p>
+<button {...boldButton.button}>Bold</button>
+<p>bold: {bold ? 'true' : 'false'}</p>

@@ -1,24 +1,24 @@
 <script>
 import { pie, reactive } from '@abide/abide'
 
-const SPRING = [
-    { label: 'Lead', value: 66_000 },
-    { label: 'Qualified', value: 34_000 },
-    { label: 'Proposal', value: 30_000 },
+const FIRST = [
+    { label: 'Apples', value: 66 },
+    { label: 'Bananas', value: 34 },
+    { label: 'Cherries', value: 30 },
 ]
-const SUMMER = [
-    { label: 'Lead', value: 30_000 },
-    { label: 'Qualified', value: 52_000 },
-    { label: 'Proposal', value: 48_000 },
+const SECOND = [
+    { label: 'Apples', value: 30 },
+    { label: 'Bananas', value: 52 },
+    { label: 'Cherries', value: 48 },
 ]
-let spring = reactive(true)
+let first = reactive(true)
 const ring = pie({
-    label: 'Open pipeline by stage',
-    slices: () => (spring ? SPRING : SUMMER),
+    label: 'Fruit sold',
+    slices: () => (first ? FIRST : SECOND),
 })
 </script>
 
-<button onclick={() => (spring = !spring)}>Switch quarter</button>
+<button onclick={() => (first = !first)}>Change the values</button>
 <svg {...ring.svg} class="size-40">
     {#for slice of ring.slices key slice.index}
         <circle

@@ -3,10 +3,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import JumpAnywhere from './lib/JumpAnywhere.abide'
-import jumpAnywhere from './lib/JumpAnywhere.abide' with { type: 'text' }
 import MarkWords from './lib/MarkWords.abide'
 import markWords from './lib/MarkWords.abide' with { type: 'text' }
+import ShowKeysAndEmpty from './lib/ShowKeysAndEmpty.abide'
+import showKeysAndEmpty from './lib/ShowKeysAndEmpty.abide' with { type: 'text' }
 import ShowKeywords from './lib/ShowKeywords.abide'
 import showKeywords from './lib/ShowKeywords.abide' with { type: 'text' }
 </script>
@@ -76,6 +76,6 @@ import showKeywords from './lib/ShowKeywords.abide' with { type: 'text' }
             shows it, written for a person by <code>keyLabel</code>. While <code>results</code> is empty,
             <code>empty</code> is the status saying so. Escape shuts the palette with focus back
             where it was. This page's own ⌘K is the docs' prompt, so the example opens on ⌘J.</p>
-        <Example code={jumpAnywhere}><JumpAnywhere /></Example>
+        <Example code={showKeysAndEmpty}><ShowKeysAndEmpty /></Example>
     </Section>
 </Doc>

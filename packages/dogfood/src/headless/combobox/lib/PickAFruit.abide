@@ -1,0 +1,23 @@
+<script>
+import { combobox } from '@abide/abide'
+
+const box = combobox({
+    id: 'fruit',
+    options: ['Apple', 'Banana', 'Cherry'],
+})
+</script>
+
+<div class="picker">
+    <label for={box.id}>Fruit</label>
+    <input {...box.input} placeholder="Type, or press ↓">
+    {#if box.open}
+        <div {...box.popup}>
+            <ul {...box.listbox}>
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>{fruit}</li>
+                {/for}
+            </ul>
+        </div>
+    {/if}
+</div>
+<p>Selected: {box.value ?? 'nothing'}</p>

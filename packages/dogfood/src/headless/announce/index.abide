@@ -43,7 +43,7 @@ import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Say how many deals a filter left">
+    <Section level={3} title="Say how many items a filter left">
         <p>A list narrowing as you type changes nothing a screen reader is reading. Announce the
             count, and it is read out once the typing pauses.</p>
         <Example code={filterCount}><FilterCount /></Example>
@@ -92,8 +92,8 @@ import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
 
             <button
                 onclick={() =>
-                    announce('Connection lost', { politeness: 'assertive' })}
-            >Drop the connection</button>
+                    announce('An assertive message', { politeness: 'assertive' })}
+            >Announce assertively</button>
         `} />
     </Section>
 

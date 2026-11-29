@@ -1,0 +1,16 @@
+<script>
+import { reactive, slider } from '@abide/abide'
+
+let band = reactive<readonly [number, number]>([20, 80])
+const control = slider({ range: true, value: band, label: 'Range' })
+</script>
+
+<p>With <code>range: true</code>, two thumbs pick a low and a high value.</p>
+<div {...control.root} class="slider">
+    <div {...control.track}>
+        <div {...control.fill} />
+        <span {...control.end(0).thumb} />
+        <span {...control.end(1).thumb} />
+    </div>
+</div>
+<p>Value: {band[0]} to {band[1]}</p>

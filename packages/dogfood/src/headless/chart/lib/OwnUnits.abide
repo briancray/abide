@@ -1,23 +1,23 @@
 <script>
 import { chart, format } from '@abide/abide'
 
-const WON = [18_000, 24_500, 31_000, 42_000]
-const CLOSED = [4, 6, 8, 9]
+const SALES = [10_000, 20_000, 30_000, 40_000]
+const ORDERS = [4, 6, 8, 9]
 const ofPeak = (values: number[]) =>
     values.map((value) => value / Math.max(...values))
 
 const plot = chart({
-    label: 'Won revenue and deals closed by month',
+    label: 'Sales and orders by month',
     series: [
         {
-            label: 'Won',
-            values: ofPeak(WON),
-            format: (_, month) => format.money(WON[month] ?? 0),
+            label: 'Sales',
+            values: ofPeak(SALES),
+            format: (_, month) => format.money(SALES[month] ?? 0),
         },
         {
-            label: 'Closed',
-            values: ofPeak(CLOSED),
-            format: (_, month) => `${CLOSED[month]} deals`,
+            label: 'Orders',
+            values: ofPeak(ORDERS),
+            format: (_, month) => `${ORDERS[month]} orders`,
         },
     ],
     yFormat: (share) => format.percent(share),
@@ -39,3 +39,7 @@ const plot = chart({
         {/for}
     </span>
 {/if}
+<p>
+    Both lines are drawn as shares of their peak. Point at a month: each
+    reads in its own <code>format</code>, dollars and orders.
+</p>

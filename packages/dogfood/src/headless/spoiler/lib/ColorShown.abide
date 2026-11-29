@@ -1,0 +1,15 @@
+<script>
+import { spoiler } from '@abide/abide'
+
+const secret = spoiler()
+</script>
+
+<p>
+    Once shown, the content carries <code>data-open</code>, which colors
+    the line.
+</p>
+<p class="has-data-open:text-warm">
+    The answer:
+    <button {...secret.cover}>Show</button>
+    <span {...secret.content}>42</span>
+</p>

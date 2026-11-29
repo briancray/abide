@@ -2,9 +2,9 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Calls a day',
+    label: 'Visits by day',
     series: [
-        { label: 'Calls', values: [6, 9, 4, 11, 8, 2, 7], kind: 'column' },
+        { label: 'Visits', values: [6, 9, 4, 11, 8, 2, 7], kind: 'column' },
     ],
     yTicks: 3,
 })
@@ -18,3 +18,4 @@ const plot = chart({
         <rect {...bar.rect} />
     {/for}
 </svg>
+<p>Dashed gridlines and no labels: the columns run edge to edge.</p>

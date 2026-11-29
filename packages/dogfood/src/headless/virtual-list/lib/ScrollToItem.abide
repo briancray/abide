@@ -1,0 +1,25 @@
+<script>
+import { reactive, virtualList } from '@abide/abide'
+
+const ITEMS = Array.from({ length: 10_000 }, (_, id) => ({
+    id,
+    name: `Item ${id + 1}`,
+}))
+const list = virtualList({ items: ITEMS })
+let wanted = reactive<number | undefined>(5000)
+</script>
+
+<p><code>scrollTo</code> brings the item numbered here to the top.</p>
+<label>
+    Item <input type="number" min="1" max="10000" bind:value={wanted} />
+</label>
+<button onclick={() => list.scrollTo((wanted ?? 1) - 1)}>Scroll to it</button>
+<div class="h-60 overflow-auto">
+    <div {...list.host}>
+        {#for entry of list.shown key entry.key}
+            <div class="h-7 data-[wanted]:font-semibold"
+                data-wanted={entry.index === (wanted ?? 1) - 1 ? '' : undefined}
+                {...list.item(entry)}>{entry.item.name}</div>
+        {/for}
+    </div>
+</div>

@@ -3,10 +3,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import FocusDeals from './lib/FocusDeals.abide'
-import focusDeals from './lib/FocusDeals.abide' with { type: 'text' }
-import RankDeals from './lib/RankDeals.abide'
-import rankDeals from './lib/RankDeals.abide' with { type: 'text' }
+import DragIntoOrder from './lib/DragIntoOrder.abide'
+import dragIntoOrder from './lib/DragIntoOrder.abide' with { type: 'text' }
+import MoveBetweenLists from './lib/MoveBetweenLists.abide'
+import moveBetweenLists from './lib/MoveBetweenLists.abide' with { type: 'text' }
+import MoveSeveralTogether from './lib/MoveSeveralTogether.abide'
+import moveSeveralTogether from './lib/MoveSeveralTogether.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -38,25 +40,31 @@ import rankDeals from './lib/RankDeals.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Rank deals by dragging or with the keys">
+    <Section level={3} title="Put a list in order by dragging or with the keys">
         <p>A sortable list is a <code>listbox</code>. Spread <code>list</code> on the list and
             <code>item(entry).item</code> on each item. It is one stop in the tab order: the
-            arrows, Home and End move what is active, and a click, a ⌘ or Ctrl click and a Shift
-            click select as in any listbox. Alt with ArrowUp or ArrowDown moves the item a place,
-            or the whole selection where the item is in it. Spread <code>.handle</code> on a grip
-            to drag them; it is for the pointer alone, hidden from the keyboard. Each move is
-            read out through <code>announce</code>, so stand an <code>announce.host</code> on
-            the page.</p>
-        <Example code={rankDeals}><RankDeals /></Example>
+            arrows, Home and End move what is active, and Alt with ArrowUp or ArrowDown moves the
+            item a place. Spread <code>.handle</code> on a grip to drag it; it is for the pointer
+            alone, hidden from the keyboard. <code>sorted</code> is the items in their order.
+            Each move is read out through <code>announce</code>, so stand an
+            <code>announce.host</code> on the page.</p>
+        <Example code={dragIntoOrder}><DragIntoOrder /></Example>
     </Section>
 
-    <Section level={3} title="Move deals between this week and later">
+    <Section level={3} title="Move several items together">
+        <p>With <code>multiple: true</code>, a click, a ⌘ or Ctrl click and a Shift click select
+            as in any listbox, and Alt with an arrow moves the whole selection where the item is
+            in it.</p>
+        <Example code={moveSeveralTogether}><MoveSeveralTogether /></Example>
+    </Section>
+
+    <Section level={3} title="Move items between two lists">
         <p>Give two lists the same <code>group</code> and each takes the other's items. Drag a
             grip onto the other list, or press Alt with ArrowLeft or ArrowRight to send the item
             to the list before or after it; focus goes with it. Each list's <code>order</code> is
             written on the move, and the announcement names the list by its
             <code>aria-label</code>. Give an empty list a height, so a drag has somewhere to
             land.</p>
-        <Example code={focusDeals}><FocusDeals /></Example>
+        <Example code={moveBetweenLists}><MoveBetweenLists /></Example>
     </Section>
 </Doc>

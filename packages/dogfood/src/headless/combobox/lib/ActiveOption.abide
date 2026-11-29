@@ -2,23 +2,27 @@
 import { combobox } from '@abide/abide'
 
 const box = combobox({
-    id: 'stage',
-    options: ['lead', 'qualified', 'proposal', 'won'],
+    id: 'highlighted-fruit',
+    options: ['Apple', 'Banana', 'Cherry', 'Grape'],
 })
 </script>
 
+<p>
+    The option the arrow keys are on is filled, and the one picked is
+    underlined.
+</p>
 <div class="picker">
-    <label for={box.id}>Stage</label>
+    <label for={box.id}>Fruit</label>
     <input {...box.input} placeholder="Press ↓">
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
-                {#for stage of box.items key stage}
+                {#for fruit of box.items key fruit}
                     <li
-                        {...box.option(stage)}
+                        {...box.option(fruit)}
                         class="data-active:bg-ink data-active:text-paper
                         data-selected:underline"
-                    >{stage}</li>
+                    >{fruit}</li>
                 {/for}
             </ul>
         </div>

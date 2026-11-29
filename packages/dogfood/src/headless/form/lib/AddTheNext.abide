@@ -11,9 +11,14 @@ const deal = form(addDeal, {
 })
 </script>
 
+<p>
+    This form has <code>resetOnSuccess: true</code>, so the field
+    empties once an add is answered, and <code>onsuccess</code> writes
+    the line under it.
+</p>
 <form {...deal.form} class="row">
     <label>name <input {...deal.field('name').input}></label>
-    <button {...deal.submit}>Add deal</button>
+    <button {...deal.submit}>Add</button>
 </form>
 
 <p class="status">{added}</p>

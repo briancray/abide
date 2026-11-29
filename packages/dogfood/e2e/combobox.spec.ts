@@ -55,9 +55,9 @@ test('a press on the field opens its list once, and a second press shuts it — 
     await page.goto(underMount('headless/combobox'), {
         waitUntil: 'networkidle',
     })
-    const input = page.locator('#deal-owner')
+    const input = page.locator('#fruit')
     await input.scrollIntoViewIfNeeded()
-    const options = page.locator('#deal-owner-listbox [role=option]')
+    const options = page.locator('#fruit-listbox [role=option]')
     await input.click()
     await expect(options).toHaveCount(3)
     await page.waitForTimeout(200)

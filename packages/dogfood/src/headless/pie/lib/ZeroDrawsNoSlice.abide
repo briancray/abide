@@ -1,0 +1,22 @@
+<script>
+import { pie } from '@abide/abide'
+
+const ring = pie({
+    label: 'Fruit sold',
+    slices: [
+        { label: 'Apples', value: 66 },
+        { label: 'Bananas', value: 34 },
+        { label: 'Dates', value: 0 },
+        { label: 'Cherries', value: 30 },
+    ],
+})
+</script>
+
+<div class="flex items-center gap-6">
+    <svg {...ring.svg} class="size-32">
+        {#for slice of ring.slices key slice.index}
+            <circle {...slice.circle} />
+        {/for}
+    </svg>
+    <p>Dates hold 0, so they draw no slice.</p>
+</div>

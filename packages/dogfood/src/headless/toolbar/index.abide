@@ -3,12 +3,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import DealMenus from './lib/DealMenus.abide'
-import dealMenus from './lib/DealMenus.abide' with { type: 'text' }
+import Menubar from './lib/Menubar.abide'
+import menubar from './lib/Menubar.abide' with { type: 'text' }
 import NoteFormatting from './lib/NoteFormatting.abide'
 import noteFormatting from './lib/NoteFormatting.abide' with { type: 'text' }
-import SideMenus from './lib/SideMenus.abide'
-import sideMenus from './lib/SideMenus.abide' with { type: 'text' }
+import VerticalMenubar from './lib/VerticalMenubar.abide'
+import verticalMenubar from './lib/VerticalMenubar.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -75,13 +75,13 @@ import sideMenus from './lib/SideMenus.abide' with { type: 'text' }
             <code>group</code>. The arrow keys walk the bar, ArrowDown opens a menu, and while one
             is open, ArrowLeft and ArrowRight switch to the menu beside it. Escape hands focus
             back to the bar.</p>
-        <Example code={dealMenus}><DealMenus /></Example>
+        <Example code={menubar}><Menubar /></Example>
     </Section>
 
     <Section level={3} title="Run a menubar down the side">
         <p>Given <code>orientation: 'vertical'</code>, ArrowDown and ArrowUp walk the bar. Give
             its menus <code>side: 'right'</code>, and each opens to the right of its item on
             ArrowRight and closes back to it on ArrowLeft.</p>
-        <Example code={sideMenus}><SideMenus /></Example>
+        <Example code={verticalMenubar}><VerticalMenubar /></Example>
     </Section>
 </Doc>

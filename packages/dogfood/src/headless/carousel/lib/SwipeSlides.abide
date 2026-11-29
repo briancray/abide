@@ -1,0 +1,15 @@
+<script>
+import { carousel } from '@abide/abide'
+
+const SLIDES = ['Slide 1', 'Slide 2', 'Slide 3', 'Slide 4']
+const slides = carousel({ items: SLIDES })
+</script>
+
+<ul {...slides.host} aria-label="Slides"
+    class="flex snap-x snap-mandatory gap-snug overflow-x-auto px-[12.5%]">
+    {#for name of SLIDES key name}
+        <li {...slides.item(name)} class="shrink-0 basis-full snap-center
+            border border-rule p-snug data-current:border-signal">{name}</li>
+    {/for}
+</ul>
+<p class="status">Current: {slides.current}</p>

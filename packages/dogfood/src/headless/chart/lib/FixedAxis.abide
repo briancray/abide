@@ -1,33 +1,21 @@
 <script>
 import { chart } from '@abide/abide'
 
-const BOUNDS = { y: [0, 150_000] } as const
-const east = chart({
-    label: 'Open pipeline, east',
-    series: [
-        {
-            label: 'East',
-            values: [42_000, 58_000, 51_000, 67_000],
-            kind: 'area',
-        },
-    ],
+const BOUNDS = { y: [0, 150] } as const
+const north = chart({
+    label: 'Sales, north store',
+    series: [{ label: 'North', values: [40, 60, 50, 70], kind: 'area' }],
     bounds: BOUNDS,
 })
-const west = chart({
-    label: 'Open pipeline, west',
-    series: [
-        {
-            label: 'West',
-            values: [96_000, 120_000, 104_000, 131_000],
-            kind: 'area',
-        },
-    ],
+const south = chart({
+    label: 'Sales, south store',
+    series: [{ label: 'South', values: [90, 120, 100, 130], kind: 'area' }],
     bounds: BOUNDS,
 })
 </script>
 
 <div class="grid grid-cols-2 gap-4">
-    {#for plot of [east, west]}
+    {#for plot of [north, south]}
         <div class="pl-10">
             <svg {...plot.root} class="h-40 w-full overflow-visible">
                 {#for tick of plot.yTicks}
@@ -37,6 +25,13 @@ const west = chart({
                     <path {...area.path} />
                 {/for}
             </svg>
+            {#for area of plot.areas key area.series}
+                <p>{area.label}</p>
+            {/for}
         </div>
     {/for}
 </div>
+<p>
+    Both charts have the same <code>bounds</code>, y from 0 to 150, so
+    they read on one scale.
+</p>

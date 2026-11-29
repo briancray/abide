@@ -15,5 +15,5 @@ onRefusal((refusal, call) => {
 </script>
 
 <button onclick={() => sendStatement({ id: 'c2' })}>
-    Email Grace her statement
+    Call a handler that refuses
 </button>

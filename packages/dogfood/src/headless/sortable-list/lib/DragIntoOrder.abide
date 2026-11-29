@@ -1,0 +1,16 @@
+<script>
+import { sortableList } from '@abide/abide'
+
+const ranks = sortableList({ items: ['Item 1', 'Item 2', 'Item 3'] })
+</script>
+
+<p>Drag a ⠿ grip, or focus the list and press Alt with ↑ or ↓.</p>
+<ol class="flex flex-col gap-hair" aria-label="Items" {...ranks.list}>
+    {#for entry of ranks.sorted key entry}
+        <li class="row data-active:bg-raised" {...ranks.item(entry).item}>
+            <span class="cursor-grab" {...ranks.item(entry).handle}>⠿</span>
+            {entry}
+        </li>
+    {/for}
+</ol>
+<p>Order: {ranks.sorted.join(', ')}</p>

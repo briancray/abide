@@ -1,0 +1,24 @@
+<script>
+import { chart } from '@abide/abide'
+
+const plot = chart({
+    label: 'Fruit sold by month, stacked',
+    series: [
+        { label: 'Apples', values: [4, 6, 5, 8], kind: 'column' },
+        { label: 'Pears', values: [3, 2, 4, 3], kind: 'column' },
+    ],
+    stack: true,
+})
+</script>
+
+<svg {...plot.root} class="h-48 w-full">
+    {#for bar of plot.bars key bar.key}
+        <rect {...bar.rect} />
+    {/for}
+</svg>
+<p class="row">
+    {#for mark of plot.marks key mark.series}
+        <span data-series={mark.series}>■ {mark.label}</span>
+    {/for}
+</p>
+<p>With <code>stack: true</code>, Pears stands on top of Apples.</p>

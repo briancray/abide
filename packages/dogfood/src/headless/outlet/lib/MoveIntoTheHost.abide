@@ -1,0 +1,11 @@
+<script>
+import { outlet } from '@abide/abide'
+</script>
+
+<header class="row" {...outlet.host('toolbar')}>
+    <strong>Host:</strong>
+</header>
+
+<p>The two buttons are written below this line and moved into the host.</p>
+<button {...outlet.into('toolbar')}>Button 1</button>
+<button {...outlet.into('toolbar')}>Button 2</button>

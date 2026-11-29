@@ -7,6 +7,10 @@ const deal = form(addDeal)
 </script>
 
 <form {...deal.form} class="flex flex-col items-start gap-2">
+    <p>
+        The handler's schema wants a name of two letters or more and an
+        amount of at least 1.
+    </p>
     <label>name <input {...deal.field('name').input}></label>
     <small {...deal.field('name').error} class="text-bad">
         {deal.field('name').message}
@@ -17,5 +21,5 @@ const deal = form(addDeal)
     <small {...deal.field('amount').error} class="text-bad">
         {deal.field('amount').message}
     </small>
-    <button {...deal.submit}>Add deal</button>
+    <button {...deal.submit}>Submit</button>
 </form>

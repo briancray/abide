@@ -1,0 +1,15 @@
+<script>
+import { reactive, time } from '@abide/abide'
+
+const ago = time()
+let times = reactive<number[]>([Date.now() - 3 * 3_600_000])
+</script>
+
+<button onclick={() => (times = [Date.now(), ...times])}>
+    Add the time now
+</button>
+<ul>
+    {#for at of times key at}
+        <li>Added <time {...ago.at(at).time}>{ago.at(at).text}</time></li>
+    {/for}
+</ul>

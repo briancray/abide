@@ -2,13 +2,13 @@
 import { toasts } from '@abide/abide'
 
 const shown = toasts.host()
-const saved = () => toasts.notify('Phone saved', { tone: 'success' })
-const refused = () => toasts.notify('A phone is digits', { tone: 'error' })
+const success = () => toasts.notify('Tone: success', { tone: 'success' })
+const error = () => toasts.notify('Tone: error', { tone: 'error' })
 </script>
 
 <div class="row">
-    <button onclick={saved}>Save</button>
-    <button onclick={refused}>Save letters</button>
+    <button onclick={success}>Show a success</button>
+    <button onclick={error}>Show an error</button>
 </div>
 <ol
     {...shown.region}

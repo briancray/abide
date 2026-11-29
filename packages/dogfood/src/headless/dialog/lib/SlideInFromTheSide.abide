@@ -1,0 +1,22 @@
+<script>
+import { dialog } from '@abide/abide'
+
+const drawer = dialog()
+</script>
+
+<button onclick={() => (drawer.open = true)}>Open the drawer</button>
+<dialog
+    {...drawer.dialog}
+    aria-labelledby="side-drawer-title"
+    class="m-0 ms-auto h-dvh max-h-none w-72 max-w-full p-6
+    translate-x-full open:translate-x-0 starting:open:translate-x-full
+    transition-[translate,display,overlay] transition-discrete
+    duration-200 motion-reduce:transition-none"
+>
+    <h2 id="side-drawer-title">Drawer</h2>
+    <p>
+        This dialog slides in from the edge with <code>open:</code> and
+        <code>starting:</code>.
+    </p>
+    <form method="dialog"><button>Close</button></form>
+</dialog>

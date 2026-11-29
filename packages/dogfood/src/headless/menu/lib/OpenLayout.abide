@@ -1,11 +1,12 @@
 <script>
 import { menu } from '@abide/abide'
 
-const move = menu()
+const laidOut = menu()
 </script>
 
-<button type="button" {...move.trigger}>Move to…</button>
-<div {...move.menu} class="m-0 flex-col rounded-lg open:flex">
-    <button {...move.item}>lead</button>
-    <button {...move.item}>won</button>
+<p>This menu has <code>open:flex</code>.</p>
+<button type="button" {...laidOut.trigger}>Open the menu</button>
+<div {...laidOut.menu} class="m-0 flex-col rounded-lg open:flex">
+    <button {...laidOut.item}>Item 1</button>
+    <button {...laidOut.item}>Item 2</button>
 </div>

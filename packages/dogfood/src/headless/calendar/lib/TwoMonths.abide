@@ -1,11 +1,12 @@
 <script>
 import { calendar, reactive } from '@abide/abide'
 
-let closes = reactive<string | undefined>('2026-12-15')
-const dates = calendar({ selected: closes, months: 2 })
+let picked = reactive<string | undefined>('2026-12-15')
+const dates = calendar({ selected: picked, months: 2 })
 </script>
 
-<p>Closes {closes ?? 'on no day yet'}</p>
+<p><code>months: 2</code> shows two months as one calendar.</p>
+<p>Selected: {picked ?? 'none'}</p>
 <div class="calendar">
     <div data-bar>
         <button {...dates.previous}>‹</button>

@@ -1,0 +1,27 @@
+<script>
+import { sparkline } from '@abide/abide'
+
+const ROWS = [
+    { name: 'Ada', values: [12, 18, 15, 24] },
+    { name: 'Grace', values: [30, 22, 19, 15] },
+].map((row) => ({
+    name: row.name,
+    trend: sparkline({ values: row.values, label: `${row.name}'s trend` }),
+}))
+</script>
+
+<table>
+    <tbody>
+        {#for row of ROWS key row.name}
+            <tr>
+                <td>{row.name}</td>
+                <td>
+                    <svg {...row.trend.svg} class="h-6 w-24">
+                        <path {...row.trend.line} />
+                    </svg>
+                </td>
+                <td>{row.trend.trend}</td>
+            </tr>
+        {/for}
+    </tbody>
+</table>

@@ -1,0 +1,16 @@
+<script>
+import { prompts, reactive } from '@abide/abide'
+
+import { deleteItem } from './ConfirmBeforeDeleting.server.ts'
+
+let answered = reactive('not answered yet')
+
+async function remove(id: string) {
+    const sure = await prompts.confirm({ body: 'Delete Item 1?' })
+    answered = String(sure)
+    if (sure) await deleteItem({ id })
+}
+</script>
+
+<button onclick={() => remove('item-1')}>Open the confirm</button>
+<p>Answered: {answered}</p>

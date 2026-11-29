@@ -2,9 +2,8 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Won revenue against a target band',
-    series: () => [{ label: 'Won', values: [18_000, 24_500, 31_000, 27_000] }],
-    zero: true,
+    label: 'Sales against a target band',
+    series: () => [{ label: 'Sales', values: [10, 30, 20, 40] }],
 })
 </script>
 
@@ -13,8 +12,8 @@ const plot = chart({
         <rect
             x="0"
             width="100%"
-            y={plot.y(30_000)}
-            height={plot.y(20_000) - plot.y(30_000)}
+            y={plot.y(30)}
+            height={plot.y(20) - plot.y(30)}
             fill="currentColor"
             opacity="0.1"
          />
@@ -27,3 +26,6 @@ const plot = chart({
         {/for}
     </svg>
 </div>
+<p>
+    The shaded band runs from 20 to 30, placed by <code>plot.y</code>.
+</p>
