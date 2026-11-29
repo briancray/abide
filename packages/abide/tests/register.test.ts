@@ -5,7 +5,11 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync, reactive, watch } from '#shared'
-import { collectWatches, type Disposer } from '#shared/reactive/watch.ts'
+import {
+    collectWatches,
+    type Disposer,
+    renderingComponent,
+} from '#shared/reactive/watch.ts'
 import { join, register } from '#shared/register.ts'
 
 // THE REVERT: have the disposer drop the last entry rather than its own, and `b` leaving takes `c`.
@@ -46,7 +50,7 @@ test('a watch registering from its body is not run again by the next registratio
 
 // 50.36 — A JOINED ENTRY STANDS AS LONG AS THE SETUP THAT JOINED IT: a component spreading
 // `tooltip.host` removed stops being a host. THE REVERT: have `join` call
-// `register` bare, with no watch for the setup to own, and the entry outlives its component.
+// `register` bare, handing its owner nothing, and the entry outlives its component.
 test('a joined entry leaves with the setup that joined it, and a sibling joining moves nothing', () => {
     const list = reactive<readonly string[]>([])
     const setUp = (entry: string): Disposer[] => {
@@ -64,4 +68,18 @@ test('a joined entry leaves with the setup that joined it, and a sibling joining
     expect(list.get()).toEqual(['second'])
     for (const stop of second) stop()
     expect(list.get()).toEqual([])
+})
+
+// 50.36, 12.19 — A SERVER'S RENDER OF A COMPONENT JOINS TOO, though it runs none of its watches: the
+// host that shows is decided as the markup is written. THE REVERT: have `join` register from a
+// `watch`, as it once did, and the render joins nothing — `[]` where `['host']` is due.
+test("a server's render of a component joins as a browser's setup does — 50.36, 12.19", () => {
+    const list = reactive<readonly string[]>([])
+    const outer = renderingComponent(true)
+    try {
+        join(list, 'host')
+    } finally {
+        renderingComponent(outer)
+    }
+    expect(list.get()).toEqual(['host'])
 })

@@ -72,7 +72,8 @@ async function mounted(
     const served = new URL(location.href)
     served.hash = ''
     arrive(served.href, nameOf(served.pathname), paramsOf(served.pathname), 0)
-    // 12.5 — the server pass's watches stop once its document is written, as any render's do.
+    // 12.5 — what the server pass opened stops once its document is written, as any render's does;
+    // 12.19 — its components' watches it never ran, and the hydration runs them.
     const html = new TextDecoder().decode(await render(component))
     // After the `<body …>` open tag, whatever attributes the component wrote onto it (35.15).
     const markup = document.createElement('template')

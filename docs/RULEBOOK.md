@@ -876,14 +876,15 @@ of a handler's call.
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.
 
-12.2 An `Effect` MUST run immediately, and again whenever a reactive value it read changes.
+12.2 An `Effect` MUST run immediately, and again whenever a reactive value it read changes, save
+under 12.19.
 
 12.3 Where sources are given to `watch`, the `Effect` MUST run only when those sources change.
 
 12.4 A `watch` registered inside a component MUST be owned by that component.
 
 12.5 On a server a `watch` MUST rerun as it does in a browser, and its `Disposer` MUST run at the
-teardown of the scope it was opened in.
+teardown of the scope it was opened in, save under 12.19.
 
 12.6 A throw from an `Effect` or a `Disposer`, and a read of a failed `Reactive` inside one, MUST
 reach `onError` as thrown, and MUST warn on `abide:watch` with the trace.
@@ -895,7 +896,7 @@ a rerun — and MUST NOT keep any other `Effect` the same turn woke from running
 12.8 An `Effect` that threw MUST stop its `watch`.
 
 12.9 `s.watch` MUST be `watch` narrowed to that `Reactive`, and MUST NOT diverge from it on 12.1,
-12.2 or 12.8.
+12.2, 12.8 or 12.19.
 
 12.10 An `Effect` a write woke MUST run at the end of that turn, and MUST NOT run once per write.
 
@@ -923,6 +924,12 @@ owned by one current where it is first reached, save the instance a request buil
 
 12.18 Where one turn wakes an `Effect` and an `Effect` whose run opened it, directly or through
 others, the opener MUST run, or be found to read nothing that changed, before the `Effect` it opened.
+
+12.19 Where a server is rendering a component, a `watch` 12.4 has that component own MUST NOT run its
+`Effect` or any `Disposer`, save under 12.20.
+
+12.20 12.19 MUST NOT hold of a `watch` a body opens as it runs, a handler's among them, nor of one
+a stream 11.77 makes opens.
 
 # 13. Selections
 

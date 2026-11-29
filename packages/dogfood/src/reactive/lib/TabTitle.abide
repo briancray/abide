@@ -1,11 +1,10 @@
 <script>
-import { isServer, reactive, watch } from '@abide/abide'
+import { reactive, watch } from '@abide/abide'
 
 let seats = reactive(5)
 const total = reactive(() => seats * 40)
 
 watch(() => {
-    if (isServer()) return
     const before = document.title
     document.title = `$${total} · ${before}`
     return () => (document.title = before)

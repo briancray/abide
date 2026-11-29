@@ -95,6 +95,49 @@ const OWNING: { stops: Disposer[] | undefined; free: boolean } = {
 }
 
 /**
+ * Whether the code running is a component's setup a server is rendering (12.19).
+ *
+ * SET BY THE SERVER'S RENDER AROUND EACH COMPONENT IT CALLS (`setUpComponent`), which is the one
+ * place a setup runs on a server — a browser's setup is collected (`collectWatches`) and never
+ * marked, so `mount`'s hydration runs what its render skipped — and CLEARED for what 12.20 runs
+ * inside one: a body's run (`run` in `Reactive.ts`, which reads this direct on a path walked per
+ * recompute) and `notRendering`.
+ */
+export const RENDERING: { component: boolean } = { component: false }
+
+// 12.19 — what a watch a server's render of a component opens answers, having run nothing.
+export const SKIPPED: Disposer = (): void => {}
+
+/** Marks a server's render of a component as running, or not; answers what it replaced. */
+export function renderingComponent(rendering: boolean): boolean {
+    const previous = RENDERING.component
+    RENDERING.component = rendering
+    return previous
+}
+
+/**
+ * Runs `open`, and answers what it answers, with every watch it opens run though a server is
+ * rendering the component it was reached from: 12.20's stream (11.77).
+ */
+export function notRendering<Result>(open: () => Result): Result {
+    const outer = RENDERING.component
+    RENDERING.component = false
+    try {
+        return open()
+    } finally {
+        RENDERING.component = outer
+    }
+}
+
+/**
+ * Whether a watch opened now would be owned by a component a server is rendering, and so runs
+ * nothing (12.19). One opened `unowned` is its caller's, and runs.
+ */
+export function skipsRender(): boolean {
+    return RENDERING.component && !OWNING.free
+}
+
+/**
  * The effect whose run is on the stack, which is what a watch opened now records as `enclosing`.
  *
  * 12.18 — APART FROM `TRACKING.reader`, because a block swaps its arm untracked (14.1): the reader
@@ -211,6 +254,7 @@ export function watch(
     effect: Effect,
 ): Disposer
 export function watch(first: unknown, second?: Effect): Disposer {
+    if (skipsRender()) return SKIPPED
     if (second === undefined) return owned(watchTracked(first as Effect))
     // An app hands over the VALUES; the reader list lives on each one's record. Copied
     // rather than aliased, because the reader keeps this array for its whole life and the
