@@ -5414,7 +5414,8 @@ run, as `refresh` over that `rpc` does, and MUST refresh no value for its `tags`
 
 47.27 Rows written to a `table`'s `writable` MUST be upserted by its key — `key` where given, else
 the primary key 47.37 reads, else `id` where the table declares none — and the rows written in one
-turn MUST be committed in one transaction.
+turn MUST be committed in one transaction, as its `upsert` commits them: a row carrying no value for a
+column of its key refused per 47.30, and the commit refreshing per 47.31.
 
 47.28 `table` MUST keep no more than the last 10000 changes of a table its watch has passed, save
 every change a `readable` of that table open in the same process has still to read.

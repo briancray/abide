@@ -279,7 +279,7 @@ export function table<Row extends Record<string, unknown>>(
         writable: {
             get() {
                 connection()
-                writable ??= upserts<Row>(connection, writes)
+                writable ??= upserts<Row>(upsert)
                 return writable
             },
         },
@@ -972,16 +972,17 @@ type RowWrites<Row> = {
     insert: (db: Database, rows: readonly Partial<Row>[]) => Row[]
 }
 
-/** 47.27 — rows upserted by their key, a turn's writes one transaction. */
+/**
+ * 47.27 — rows upserted by their key, a turn's writes one transaction: the table's own `upsert`, so a
+ * row with no key is refused (47.30) and a commit refreshes at once (47.31).
+ */
 function upserts<Row extends Record<string, unknown>>(
-    connection: () => Database,
-    writes: RowWrites<Row>,
+    commit: (rows: Row[]) => void,
 ): WritableStream<Row> {
     let buffered: Row[] = []
     let flushing: Promise<void> | undefined
     let failed: unknown
     let timer: ReturnType<typeof setTimeout> | undefined
-    const commit = (rows: Row[]): void => writes.upsert(connection(), rows)
     const flush = (): Promise<void> => {
         if (timer !== undefined) clearTimeout(timer)
         timer = undefined
