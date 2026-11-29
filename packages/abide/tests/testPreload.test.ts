@@ -617,6 +617,60 @@ test('the next file waits for its own answer', async () => {
     )
 }, 90_000)
 
+// 38.238 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
+// not match, and the second installs one that does and asks the same query. THE REVERT: drop
+// `forgetMediaQueries()` from the preload's `beforeEach`; the second test reads the first one's
+// list — `matches false, first list listening 1` where `matches true, first list listening 0` is
+// due — exit 1, `1 pass`.
+test("a test's matchMedia fake is asked, though an earlier test asked the same query — 38.238", async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'media-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/tests/media.test.ts': `import { expect, test } from 'bun:test'
+import { media } from '@abide/abide'
+
+const QUERY = '(prefers-color-scheme: dark)'
+
+function fakeList(matches: boolean) {
+    const listeners = new Set<unknown>()
+    const list = {
+        matches,
+        listeners,
+        addEventListener: (_type: string, listener: unknown) => listeners.add(listener),
+        removeEventListener: (_type: string, listener: unknown) => listeners.delete(listener),
+    }
+    window.matchMedia = (() => list) as never
+    return list
+}
+
+let first: ReturnType<typeof fakeList>
+
+test('a light screen', () => {
+    first = fakeList(false)
+    expect(media(QUERY).get()).toBe(false)
+})
+
+test('a dark screen', () => {
+    fakeList(true)
+    expect(
+        \`matches \${media(QUERY).get()}, first list listening \${first.listeners.size}\`,
+    ).toBe('matches true, first list listening 0')
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/media.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
 // 38.119 — A MOUNTED COMPONENT'S DYNAMIC `import('#src/…')` resolves as its static one does: from the
 // file its browser module stands for, not from the namespace that module is loaded in. THE REVERT:
 // narrow the runtime's hook in `abideModules` back to relative specifiers, and the click reads "ERR

@@ -4134,6 +4134,10 @@ whose cookie jar keeps what each call writes for the next.
 38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
 left them, a file one of them moved among them at its new path.
 
+38.238 Under `bun test` with `@abide/abide/test` preloaded, 23.32 MUST hold within one test, and each
+test MUST ask `matchMedia` afresh for a query a test before it asked, the listener that test's
+value added removed.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
