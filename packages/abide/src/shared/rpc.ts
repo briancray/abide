@@ -724,7 +724,9 @@ export function declare<Declared extends Method>(
                 : compose(rungs, async (ctx: RpcContext) =>
                       center(
                           argsOf(ctx),
-                          (ctx as { [REACHING]?: Reaching })[REACHING],
+                          (ctx as { [REACHING]?: Reaching | undefined })[
+                              REACHING
+                          ],
                       ),
                   )
         // 16.108, 13.4 — AN ANSWER THE RUNGS HANDED THROUGH UNTOUCHED IS THE HANDLER'S VALUE, ADOPTED
