@@ -17,13 +17,20 @@ import Section from '#src/lib/Section.abide'
             path: 'packages/abide/tests/report.test.ts',
             from: ["test('a report with no onReport filed is refused"],
         },
+        {
+            path: 'packages/abide/tests/report.test.ts',
+            from: ["test('a Failed an onReport threw is what the refusal says"],
+        },
     ]}
 >
     <Section level={3} title="File each problem report in the issue tracker">
         <p>Every report a person sends reaches the hook, its secrets already taken out. Throw
-            when the tracker fails, and the sender is refused and can send again.</p>
+            when the tracker fails, and the sender is refused and can send again. A
+            <code>Failed</code> thrown, as <code>refuse</code> makes, is what the sender reads; any
+            other throw reads as the report not delivered.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
+            import { refuse } from '@abide/abide'
             import { onReport } from '@abide/abide/server'
 
             onReport(async (report) => {
@@ -34,7 +41,7 @@ import Section from '#src/lib/Section.abide'
                         body: report.markdown,
                     }),
                 })
-                if (!answer.ok) throw new Error(\`tracker answered \${answer.status}\`)
+                if (!answer.ok) throw refuse(502, 'the tracker is down; try again shortly')
             })
             </script>
         `} />
