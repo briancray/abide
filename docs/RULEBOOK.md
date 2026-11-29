@@ -5723,8 +5723,8 @@ its facing edge, and MUST put it at that edge's middle where the edge is shorter
 50.36 One hint MUST show at a time. The hint, the notices, the prompts and the message `announce`
 gives MUST each show in the last `tooltip.host`, `host` of its `notices` list, `prompts.host` and
 `announce.host` of those standing, the others showing none, and a hint, a notice, a prompt or a
-message asked for with none standing MUST warn once, on `abide:tooltip`, `abide:notices`,
-`abide:prompts` and `abide:announce`.
+message asked for with none standing as it is asked, nor by the end of that turn, MUST warn once, on
+`abide:tooltip`, `abide:notices`, `abide:prompts` and `abide:announce`.
 
 50.37 A `menu`'s parts MUST be a `popover`'s, given every option the `menu` was, with `align`
 `start` and `offset` `4` where none is given: its `trigger`, `anchor` and `menu` that popover's
