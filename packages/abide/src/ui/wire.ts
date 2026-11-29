@@ -323,6 +323,9 @@ function sendsMembers(
 ): void {
     const setHere = copy.set.bind(copy)
     const patchHere = copy.patch.bind(copy)
+    // Taken before the loop: a memo whose `methods` names `POST` has a `refresh` face, and a reload
+    // read off `copy` after it was replaced would send the face again.
+    const refreshHere = copy.refresh.bind(copy)
     const send = (
         verb: Method,
         body: Record<string, unknown>,
@@ -342,9 +345,9 @@ function sendsMembers(
                 void send(verb, { given }).then(
                     (value) =>
                         isFailed(value)
-                            ? copy.refresh()
+                            ? refreshHere()
                             : setHere(...args, value),
-                    () => copy.refresh(),
+                    () => refreshHere(),
                 )
             }
         else if (held && member === 'patch')
@@ -362,14 +365,14 @@ function sendsMembers(
                 void send(verb, { given: args, ops }).then(
                     (value) =>
                         isFailed(value)
-                            ? copy.refresh()
+                            ? refreshHere()
                             : setHere(...args, value),
-                    () => copy.refresh(),
+                    () => refreshHere(),
                 )
             }
         else
             copy[member] = (...given: unknown[]): Promise<unknown> =>
-                send(verb, { given }).finally(() => copy.refresh())
+                send(verb, { given }).finally(() => refreshHere())
         ;(copy[member] as { method: Method }).method = verb
     }
 }

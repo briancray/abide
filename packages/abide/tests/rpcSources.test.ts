@@ -411,6 +411,32 @@ test("a browser's copy of a source sends each member by its verb — 16.117", as
     expect(verbs).toEqual(['PUT', 'PATCH', 'DELETE'])
 })
 
+// 16.117 — A COPY'S `refresh` FACE SENDS ONCE, and then reads this page's copy again. THE REVERT: read
+// the reload off `copy` inside `sendsMembers`; the face calls itself and `refresh` never settles.
+test("a browser's copy of a memo sends its refresh face once — 16.117", async () => {
+    const sent: string[] = []
+    globalThis.fetch = (async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET'
+        if (method !== 'GET') sent.push(`${method} ${url}`)
+        // A face that calls itself is a loop of microtasks the race's timer never runs between.
+        if (sent.length > 3) return new Promise<never>(() => {})
+        return new Response(JSON.stringify(method === 'GET' ? 0 : null), {
+            headers: { 'content-type': 'application/json' },
+        })
+    }) as unknown as typeof fetch
+    const copy = wire(['GET', 'POST'], '/crm/digest', {
+        faces: { refresh: 'POST' },
+    }) as unknown as { refresh(): Promise<unknown> }
+    const settled = await Promise.race([
+        copy.refresh().then(() => 'settled'),
+        new Promise((resolve) => setTimeout(() => resolve('open'), 500)),
+    ])
+    expect({ settled, sent }).toEqual({
+        settled: 'settled',
+        sent: ['POST /crm/digest'],
+    })
+})
+
 // 16.6 — AN `rpc` OVER A MEMO WHOSE ARGS ARE OPTIONAL IS CALLED WITHOUT THEM, as the memo is. A type
 // test: `Args` inferred from the memo's `invalidate` dropped the `undefined`, and `rpc(tags)()` was
 // refused as "expected 1-2 arguments". THE REVERT: infer the memo overload's four parameters off the
