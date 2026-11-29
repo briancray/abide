@@ -25,7 +25,10 @@ import type { Picked } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
 /** What a select lists, how an item is told apart and written, the pick it holds, the name it submits under, and where its popup opens. */
-export type SelectOptions<Item, Multiple extends boolean = false> = PlaceOptions & {
+export type SelectOptions<
+    Item,
+    Multiple extends boolean = false,
+> = PlaceOptions & {
     /** The trigger's id; the list's and each option's ids are derived from it. One is made where none is given. */
     id?: string | undefined
     /** The items to pick from, in the order they are listed; a function is read live. */

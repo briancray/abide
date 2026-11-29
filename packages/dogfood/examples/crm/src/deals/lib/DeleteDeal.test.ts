@@ -172,9 +172,9 @@ test('a confirm whose call is in flight is not declined by Escape, the backdrop 
         '[data-prompts=cancel]',
     ) as HTMLButtonElement
     expect(`cancel disabled: ${cancel.disabled}`).toBe('cancel disabled: true')
-    expect(
-        dialog().querySelector('[data-prompts=confirm]')?.textContent,
-    ).toBe('Working…')
+    expect(dialog().querySelector('[data-prompts=confirm]')?.textContent).toBe(
+        'Working…',
+    )
     if (dialog().dispatchEvent(new Event('cancel', { cancelable: true })))
         dialog().close()
     dialog().dispatchEvent(

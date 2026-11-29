@@ -25,7 +25,10 @@ import type { Picked } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
 /** What a combobox lists, how an item is told apart and written, the pick it holds, and where its popup opens. */
-export type ComboboxOptions<Item, Multiple extends boolean = false> = PlaceOptions & {
+export type ComboboxOptions<
+    Item,
+    Multiple extends boolean = false,
+> = PlaceOptions & {
     /** The input's id, for a `<label for>`; the list's and each option's ids are derived from it. One is made where none is given. */
     id?: string | undefined
     /** The items to pick from, narrowed to those whose label holds what was typed; a function is read live. */
