@@ -515,6 +515,36 @@ test('a click copies, marks the element copied, and the mark wears off — 53.21
     stop()
 })
 
+// 53.44 — A COPY THE BROWSER REFUSES IS HEARD TOO: `oncopied` is told it failed, which is what a
+// template saying so reads, and the element is not marked copied. THE REVERT: call `oncopied` only
+// once a copy lands — `[]` where `[false]` is due.
+test('a copy the browser refuses tells oncopied it failed, and marks nothing — 53.44', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+    })
+    const execCommand = document.execCommand
+    document.execCommand = (() => false) as typeof document.execCommand
+    try {
+        const heard: boolean[] = []
+        const button = element('button')
+        const stop = bindPart(
+            copy({
+                value: 'grace@hopper.example',
+                oncopied: (landed) => heard.push(landed),
+            }),
+            button,
+        )
+        button.click()
+        await Bun.sleep(0)
+        expect(heard).toEqual([false])
+        expect(button.hasAttribute('data-copied')).toBe(false)
+        stop()
+    } finally {
+        document.execCommand = execCommand
+    }
+})
+
 // THE REVERT: write `navigator.clipboard.writeText` with the plain text alone, as `copyText` did —
 // this reports `[["text/plain: Grace Hopper"]]`, and the html never reaches the clipboard.
 test('a record copies as one item holding each type it names, and a string as text/plain — 53.54, 53.103', async () => {

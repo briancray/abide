@@ -1,0 +1,16 @@
+<script>
+import { copy, reactive } from '@abide/abide'
+
+let landed = reactive<boolean | undefined>(undefined)
+const copyEmail = copy({
+    value: 'grace@hopper.example',
+    oncopied: (copied) => (landed = copied),
+})
+</script>
+
+<button {...copyEmail}>Copy email</button>
+{#if landed === true}
+    <p role="status">Copied grace@hopper.example</p>
+{:else if landed === false}
+    <p role="status">The browser kept the clipboard: select the address and copy it.</p>
+{/if}

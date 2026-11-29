@@ -13,6 +13,8 @@ import CopyLink from './lib/CopyLink.abide'
 import copyLink from './lib/CopyLink.abide' with { type: 'text' }
 import CopyRecord from './lib/CopyRecord.abide'
 import copyRecord from './lib/CopyRecord.abide' with { type: 'text' }
+import CopyStatus from './lib/CopyStatus.abide'
+import copyStatus from './lib/CopyStatus.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -38,6 +40,12 @@ import copyRecord from './lib/CopyRecord.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/elementBehaviors.test.ts',
             from: [
+                "test('a copy the browser refuses tells oncopied it failed, and marks nothing",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/elementBehaviors.test.ts',
+            from: [
                 "test('with a selector, a click on a button inside copies from that button, and nothing else does",
             ],
         },
@@ -55,6 +63,14 @@ import copyRecord from './lib/CopyRecord.abide' with { type: 'text' }
             text and writes <code>data-copied</code> on the button for 1500
             milliseconds. The button swaps its word by that attribute alone.</p>
         <Example code={copyEmail}><CopyEmail /></Example>
+    </Section>
+
+    <Section level={3} title="Say in the page whether the copy landed">
+        <p><code>copy</code> hands back attributes, and nothing a template reads. To say
+            something in the page, keep what <code>oncopied</code> hears in a
+            <code>reactive</code>: it is called once each copy lands or fails, so the template
+            can say so either way, where <code>data-copied</code> only marks a copy that landed.</p>
+        <Example code={copyStatus}><CopyStatus /></Example>
     </Section>
 
     <Section level={3} title="Copy text that changes, read at the click">
