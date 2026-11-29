@@ -75,6 +75,12 @@ export async function handlersUnder(
         try {
             let atRoute: string | undefined
             for (const each of exported) {
+                // 16.124 — an `Rpc` a function of the app's returned: its verb, its address and its
+                // options are the call's, which the build reads at the export and finds none of.
+                if (each.undeclaredRpc)
+                    throw new Error(
+                        `abide: ${relative} — \`${each.name}\` is an \`Rpc\` no call of abide's \`rpc\` declares, so the build cannot read its verb, its address or its options, and it would answer nowhere. Declare it at the export — \`export const ${each.name} = rpc(…)\` or \`rpc.POST(…)\` — with a factory returning the handler and its options rather than the \`Rpc\`. RULEBOOK 16.124.`,
+                    )
                 if (each.method === undefined) continue
                 // 16.73, 16.113 — the default or the one named for the file at the file's route, any
                 // other named one below it by its name, or wherever its `address` says.

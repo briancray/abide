@@ -185,6 +185,13 @@ async function exportsIn(
                         return {
                             name: exported.name,
                             method: declared?.method,
+                            undeclaredRpc:
+                                declared === undefined &&
+                                (await isRpcType(
+                                    checker,
+                                    abide.methods,
+                                    await checker.getTypeOfSymbol(target),
+                                )),
                             methods: declared?.methods ?? [],
                             address: declared?.address,
                             ui: declared?.ui ?? true,
@@ -245,6 +252,8 @@ type DeclaredExport = Pick<
     | 'middleware'
 > & {
     method: Declared | undefined
+    /** 16.124 — an `Rpc` by its type that no call of abide's `rpc` declares. */
+    undeclaredRpc: boolean
     /** 16.111 — every verb it answers, `method` first. */
     methods: Method[]
     /** 16.113 — the address its options name, where they name one as a literal. */
@@ -396,6 +405,20 @@ async function rpcVerbOf(
     return (await namesAbide(checker, calleeNameOf(call), 'rpc', abide.methods))
         ? undefined
         : null
+}
+
+/**
+ * 16.124 — whether `type` is an `Rpc`: it carries the `methods` abide's `rpc` file declares, which a
+ * member of its face does not (16.117 gives a member its `method` alone).
+ */
+async function isRpcType(
+    checker: Checker,
+    methods: string | undefined,
+    type: Type | undefined,
+): Promise<boolean> {
+    if (methods === undefined || type === undefined) return false
+    const answered = await checker.getPropertyOfType(type, 'methods')
+    return answered?.valueDeclaration?.path === methods
 }
 
 const RPC_VERBS: ReadonlySet<Method> = new Set([

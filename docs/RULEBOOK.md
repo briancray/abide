@@ -1519,6 +1519,10 @@ rungs never read it MUST run in a scope made without a request (42.8).
 16.123 `rpc` over a `ledger` whose options give no `args` MUST read its `GET`'s args as an `args`
 gate declaring `from` a whole number from 0, `cursor` a string and `live` a boolean would (15.8, 19.7).
 
+16.124 A server file's export whose type is an `Rpc` and which no call of abide's `rpc` declares
+(16.73) — one a function of the app's returned — MUST be refused at build, naming the export and that
+it be declared by `rpc` or one of its verb members (16.122) at the export.
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
