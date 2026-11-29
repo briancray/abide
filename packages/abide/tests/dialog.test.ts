@@ -127,3 +127,55 @@ test('an Escape a dialog beside the page is not dismissed by is left to the page
         taken: false,
     })
 })
+
+// 50.3 — `escape` AND `outside` EACH TAKE ONE WAY OF CLOSING from `dismissible`, which stands for
+// whichever is not given. THE REVERT: read `dismissible` alone in `oncancel`, `onkeydown` and the two
+// click handlers — every row reads as `dismissible` says, `[false, false, false]` where
+// `[true, false, false]` is due.
+test('escape and outside each govern one way of closing, over dismissible — 50.3', () => {
+    const closes = (options: Parameters<typeof dialog>[0]) => {
+        const results: boolean[] = []
+        for (const way of ['escape', 'backdrop', 'standIn'] as const) {
+            const open = reactive(true)
+            const parts = dialog({ ...options, open })
+            const on = (part: Record<string, unknown>, name: string) =>
+                part[name] as (event: Event) => void
+            if (way === 'escape')
+                on(
+                    parts.dialog,
+                    'oncancel',
+                )(new Event('cancel', { cancelable: true }))
+            else {
+                const element =
+                    way === 'backdrop'
+                        ? document.createElement('dialog')
+                        : document.createElement('div')
+                const click = new MouseEvent('click', {
+                    clientX: -5,
+                    clientY: -5,
+                })
+                Object.defineProperty(click, 'target', { value: element })
+                Object.defineProperty(click, 'currentTarget', {
+                    value: element,
+                })
+                on(
+                    way === 'backdrop' ? parts.dialog : parts.backdrop,
+                    'onclick',
+                )(click)
+            }
+            results.push(open.peek() === false)
+        }
+        return results
+    }
+    expect({
+        escapeOff: closes({ escape: false }),
+        outsideOff: closes({ outside: false }),
+        onlyEscape: closes({ dismissible: false, escape: true }),
+        onlyOutside: closes({ dismissible: false, outside: () => true }),
+    }).toEqual({
+        escapeOff: [false, true, true],
+        outsideOff: [true, false, false],
+        onlyEscape: [true, false, false],
+        onlyOutside: [false, true, true],
+    })
+})
