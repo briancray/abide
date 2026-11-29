@@ -6872,7 +6872,8 @@ MUST close a run back along a `baseline` of one point per x by the curve those p
 
 52.106 `meter`'s `meter` part MUST carry `role="meter"`, or `role="progressbar"` where `role` is
 `progressbar`, and `aria-valuenow`, `aria-valuemin` and `aria-valuemax` naming `value`, `min` and
-`max`, and `aria-label` naming `label` where one is given.
+`max`, and `aria-label` naming `label` where one is given, a `meter` given no `min` taking `0` and
+one given no `max` taking `1`, here and wherever its range is read.
 
 52.107 A `meter` whose `value` is `undefined` MUST carry no `aria-valuenow` on its `meter` part, and
 MUST carry `data-indeterminate` there.

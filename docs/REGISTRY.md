@@ -791,7 +791,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `meter` | `(options: MeterOptions) => Meter` | WAI-ARIA's meter, or its progress bar, as parts an app spreads onto a track and a fill of its own. | 52.106, 52.107, 52.108, 52.109, 49.2, 49.4, 49.5, 49.6, 52.117 |
-| `MeterOptions` | `{ value: number \| undefined \| (() => number \| undefined); min?: number \| (() => number); max?: number \| (() => number); low?: number \| (() => number); high?: number \| (() => number); role?: 'meter' \| 'progressbar' \| (() => 'meter' \| 'progressbar'); label?: string \| (() => string) }` | The value, the range it falls in, the bands marking it low or high, whether it is progress, and its accessible name. | 52.106, 52.107, 52.109, 49.10, 49.11 |
+| `MeterOptions` | `{ value: number \| undefined \| (() => number \| undefined); min?: number \| (() => number); max?: number \| (() => number); low?: number \| (() => number); high?: number \| (() => number); role?: 'meter' \| 'progressbar' \| (() => 'meter' \| 'progressbar'); label?: string \| (() => string) }` | The value, the range it falls in, `0` to `1` where none is given, the bands marking it low or high, whether it is progress, and its accessible name. | 52.106, 52.107, 52.108, 52.109, 49.10, 49.11 |
 | `Meter` | `{ readonly meter: Record<string, unknown>; readonly fill: Record<string, unknown>; get fraction(): number \| undefined }` | The track's part, the fill's, and how far along the range the value is. | 32.11, 52.106, 52.108, 49.3, 49.9, 52.117 |
 
 ## `dropzone`
