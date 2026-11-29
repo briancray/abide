@@ -1,11 +1,11 @@
 import type { Database } from 'bun:sqlite'
 
-import { database as opener } from '#server/database.ts'
 import type { LogStore } from '#shared/ledger.ts'
 import type { Store } from '#shared/reactive/Reactive.ts'
 import type { Schema } from '#shared/Schema.ts'
 import { expiresAfter, storedValue, storeKey } from '#shared/storedValue.ts'
 
+import { database as opener } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
 import { sqliteLog } from './sqliteLog.ts'
 

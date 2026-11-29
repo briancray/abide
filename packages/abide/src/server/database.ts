@@ -33,7 +33,7 @@ type Options = Pick<DatabaseOptions, 'readonly' | 'safeIntegers' | 'strict'> & {
  * 47.4 — the scratch directory each test file opens its databases under, keyed by `Bun.main`: `bun
  * test` without `--isolate` runs every file in one module registry, and `Bun.main` is the file running.
  */
-const scratchDirectories = new Map<string, string>()
+const SCRATCH_DIRECTORIES = new Map<string, string>()
 
 /** 47.19 — a scratch directory's name, carrying the pid of the process that made it. */
 const SCRATCH = /^abide-test-(\d+)-/
@@ -257,12 +257,12 @@ function pathOf(file: string, scratch: boolean): string {
 }
 
 function scratchDirectory(): string {
-    let directory = scratchDirectories.get(Bun.main)
+    let directory = SCRATCH_DIRECTORIES.get(Bun.main)
     if (directory === undefined) {
         const temporary = withoutTrailingSlash(Bun.env.TMPDIR ?? '/tmp')
         // 47.19 — `bun test` runs no `exit` listener, so what a finished process left is removed by
         // the next one to make a scratch directory.
-        if (scratchDirectories.size === 0)
+        if (SCRATCH_DIRECTORIES.size === 0)
             for (const name of readdirSync(temporary)) {
                 const pid = SCRATCH.exec(name)?.[1]
                 if (pid !== undefined && !isRunning(Number(pid)))
@@ -272,7 +272,7 @@ function scratchDirectory(): string {
                     })
             }
         directory = `${temporary}/abide-test-${process.pid}-${crypto.randomUUID()}`
-        scratchDirectories.set(Bun.main, directory)
+        SCRATCH_DIRECTORIES.set(Bun.main, directory)
     }
     return directory
 }

@@ -107,7 +107,7 @@ let app: BootedApp | undefined
 let mux: Mux | undefined
 // What the mux carries, which `admitsMux` reads: an app with no handler has no mux to open.
 let carried: AppSources | undefined
-const connections = new Map<number, MuxConnection>()
+const CONNECTIONS = new Map<number, MuxConnection>()
 // What stopped the app compiling, kept rather than thrown: 38.4 keeps the server up and 38.17
 // keeps it up through a bundle that failed, so the failure is something to SERVE.
 let failure = ''
@@ -180,14 +180,14 @@ async function receive(message: ToWorker): Promise<void> {
             // worker (38.14). Nothing here stops the mux, either.
             close() {},
         })
-        if (connection !== undefined) connections.set(numbered, connection)
+        if (connection !== undefined) CONNECTIONS.set(numbered, connection)
         return
     }
-    const connection = connections.get(message.connection)
+    const connection = CONNECTIONS.get(message.connection)
     if (connection === undefined) return
     if (message.kind === 'socket-message')
         return connection.message(message.text)
-    connections.delete(message.connection)
+    CONNECTIONS.delete(message.connection)
     connection.close()
 }
 

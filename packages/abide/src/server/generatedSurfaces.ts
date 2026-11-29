@@ -207,26 +207,11 @@ function openApiOf(handlers: Map<string, Mounted>): {
 }
 
 /**
- * A surface built by `build` over the route table, cached in `built`.
- *
  * 20.5 — DERIVED FROM THE ROUTE TABLE, AND KEPT WHILE IT STANDS: the table is fixed for the life of
- * the app, so each surface is built once and served thereafter. A surface's own cache, so an app
- * that opens one does not build the other.
+ * the app, so the document is built once and served thereafter, and an app that never asks for it
+ * never builds it.
  */
-function overTable<Built>(
-    built: WeakMap<Map<string, Mounted>, Built>,
-    handlers: Map<string, Mounted>,
-    build: (handlers: Map<string, Mounted>) => Built,
-): Built {
-    let found = built.get(handlers)
-    if (found === undefined) {
-        found = build(handlers)
-        built.set(handlers, found)
-    }
-    return found
-}
-
-const documents = new WeakMap<
+const DOCUMENTS = new WeakMap<
     Map<string, Mounted>,
     ReturnType<typeof openApiOf>
 >()
@@ -235,11 +220,13 @@ const documents = new WeakMap<
 export function openApi(
     handlers: Map<string, Mounted>,
 ): ReturnType<typeof openApiOf> | undefined {
-    const document = overTable(documents, handlers, openApiOf)
+    let document = DOCUMENTS.get(handlers)
+    if (document === undefined) {
+        document = openApiOf(handlers)
+        DOCUMENTS.set(handlers, document)
+    }
     return Object.keys(document.paths).length > 0 ? document : undefined
 }
-
-const published = new WeakMap<Map<string, Mounted>, Published[]>()
 
 type JsonRpc = {
     jsonrpc: '2.0'
@@ -267,41 +254,35 @@ export function mcpFailure(code: number, message: string): McpReply {
  * and refuse as they would for anyone (20.10), and in the app it was made to (42.12).
  */
 export class McpSurface {
-    readonly #handlers: Map<string, Mounted>
+    // Every handler the MCP surface lists, each a tool — a read as much as a mutation. 20.9. Built
+    // once: the route table is fixed for the life of the app (20.5).
+    readonly #published: Published[]
     readonly #answer: (request: Request) => Promise<Response>
 
     constructor(
         handlers: Map<string, Mounted>,
         answer: (request: Request) => Promise<Response>,
     ) {
+        this.#published = listed(handlers, 'mcp')
         // 20.20 — a tool's arguments are an object, so args that can never be one are no tool.
-        for (const mounted of handlers.values()) {
-            const tool = surfaceOf(mounted, 'mcp')
-            if (tool !== undefined && toolInput(tool.schema) === undefined)
+        for (const tool of this.#published) {
+            if (toolInput(tool.schema) === undefined)
                 throw new Error(
                     `abide: ${tool.name}'s args can never be an object, which is all an MCP tool is called with — give it object args, or \`clients: { mcp: false }\`. RULEBOOK 20.20.`,
                 )
         }
-        this.#handlers = handlers
         this.#answer = answer
     }
 
     /** Whether the route table publishes any handler to it. 20.7. */
     get opened(): boolean {
-        return this.#published().length > 0
-    }
-
-    #published(): Published[] {
-        // Every handler the MCP surface lists, each a tool — a read as much as a mutation. 20.9.
-        return overTable(published, this.#handlers, (handlers) =>
-            listed(handlers, 'mcp'),
-        )
+        return this.#published.length > 0
     }
 
     /** Every tool it lists. 20.9. */
     list(): ToolDefinition[] {
         const listing: ToolDefinition[] = []
-        for (const tool of this.#published()) {
+        for (const tool of this.#published) {
             if (tool.description === undefined)
                 MCP_LOG.warning(
                     `${tool.name} is published with no description.`,
@@ -343,7 +324,7 @@ export class McpSurface {
 
     /** The tool it lists as `name`, or `undefined` where it lists none. */
     tool(name: unknown): Listed | undefined {
-        return this.#published().find((one) => one.name === name)
+        return this.#published.find((one) => one.name === name)
     }
 
     async #called(
