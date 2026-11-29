@@ -9,6 +9,7 @@ import {
 import { discardedFailuresIn, failedAliasIn } from './discardedFailuresIn.ts'
 import type { PositionTable } from './PositionTable.ts'
 import { projectShadow } from './projectShadow.ts'
+import { promisedPositionsIn } from './promisedPositionsIn.ts'
 import { abideIn } from './reactiveTypes.ts'
 import type { ParsedSource } from './readSources.ts'
 import type { ShadowHost } from './ShadowHost.ts'
@@ -22,6 +23,7 @@ import { trackedMutationsIn } from './trackedMutationsIn.ts'
  * 11.30 — `warned`: every `args` defaulting a member its body's parameter does not, as warnings.
  * 15.10 — and every statement whose value is a `Failed` nothing takes, among `ambient`'s errors.
  * 38.239 — and every call of a mutation something tracks, among `warned`.
+ * 38.242 — and every template expression that may be a promise, among `warned`.
  * Both over every `.ts` under `within` and each of `sources` as the shadow its reads registered
  * for it, because a keyed value is declared in a `.ts` as often as in a `.abide` — one walk of
  * the files for the two, each finding on its own line of the file an author wrote. `scripts`
@@ -74,8 +76,8 @@ export async function appLints(
                 const sourceFile = await project.program.getSourceFile(path)
                 if (sourceFile === undefined) return
                 const shadow = authored.get(host.keyOf(path))
-                const [reads, defaults, dropped, mutations] = await Promise.all(
-                    [
+                const [reads, defaults, dropped, mutations, promised] =
+                    await Promise.all([
                         ambientPaths.size === 0
                             ? []
                             : ambientReadsIn(checker, sourceFile, ambientPaths),
@@ -89,13 +91,19 @@ export async function appLints(
                             abide,
                             shadow?.positions,
                         ),
-                    ],
-                )
+                        promisedPositionsIn(
+                            checker,
+                            sourceFile,
+                            abide,
+                            shadow?.positions,
+                        ),
+                    ])
                 if (
                     reads.length === 0 &&
                     defaults.length === 0 &&
                     dropped.length === 0 &&
-                    mutations.length === 0
+                    mutations.length === 0 &&
+                    promised.length === 0
                 )
                     return
                 const source = shadow?.source
@@ -125,7 +133,7 @@ export async function appLints(
                     ...placedFindings(
                         named,
                         text,
-                        [...defaults, ...mutations],
+                        [...defaults, ...mutations, ...promised],
                         place,
                         'warning',
                     ),

@@ -54,7 +54,9 @@ test('settled resolves, and gives up naming what loads, with fake timers install
 // "(principal.document)" is due.
 test('settled names a framework value still loading by its label — 38.205', async () => {
     keepLoads()
-    const loading = ambient('principal.document')(() => new Promise<number>(() => {}))
+    const loading = ambient('principal.document')(
+        () => new Promise<number>(() => {}),
+    )
     const stop = watch(() => {
         loading.get()
     })

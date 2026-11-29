@@ -212,7 +212,8 @@ const MOUNT_ROUTER: Navigable = {
 // And one made outside every scope already reached the mount's copies in place, so it is not replayed.
 let replaying = false
 
-type Follower = typeof RPC_SERVER.following extends Set<infer Each> ? Each : never
+type Follower =
+    typeof RPC_SERVER.following extends Set<infer Each> ? Each : never
 
 const MOUNT_FOLLOWER: Follower = {
     broadcast(rpc, member, pattern) {
@@ -221,7 +222,10 @@ const MOUNT_FOLLOWER: Follower = {
         try {
             runInScope(
                 undefined,
-                () => (rpc as Record<typeof member, (pattern: unknown) => void>)[member](pattern),
+                () =>
+                    (rpc as Record<typeof member, (pattern: unknown) => void>)[
+                        member
+                    ](pattern),
                 undefined,
             )
         } finally {
@@ -230,7 +234,11 @@ const MOUNT_FOLLOWER: Follower = {
     },
     sweep(member, tags) {
         if (currentScope() === undefined) return
-        runInScope(undefined, member === 'refresh' ? refreshOver : invalidateOver, tags)
+        runInScope(
+            undefined,
+            member === 'refresh' ? refreshOver : invalidateOver,
+            tags,
+        )
     },
     served() {},
 }

@@ -92,7 +92,9 @@ test('a hint whose plain text is empty opens nothing, describes nothing and bind
     const shown = standing()
     for (const source of [undefined, '', '<br>', '**  **']) {
         expect(tip(source)).toEqual({})
-        const anchor = document.body.appendChild(document.createElement('button'))
+        const anchor = document.body.appendChild(
+            document.createElement('button'),
+        )
         let listened = 0
         const listen = anchor.addEventListener.bind(anchor)
         anchor.addEventListener = ((...args: Parameters<typeof listen>) => {
@@ -100,12 +102,14 @@ test('a hint whose plain text is empty opens nothing, describes nothing and bind
             listen(...args)
         }) as typeof anchor.addEventListener
         const unbind = tipAgainst(source ?? '', { delay: 0 }, undefined)(anchor)
-        anchor.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+        anchor.dispatchEvent(
+            new PointerEvent('pointerenter', { pointerType: 'mouse' }),
+        )
         await Bun.sleep(1)
         flushSync()
-        expect(`${source} open: ${shown.parts.hint['data-open']}, listened: ${listened}`).toBe(
-            `${source} open: undefined, listened: 0`,
-        )
+        expect(
+            `${source} open: ${shown.parts.hint['data-open']}, listened: ${listened}`,
+        ).toBe(`${source} open: undefined, listened: 0`)
         unbind()
     }
     shown.leave()

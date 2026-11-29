@@ -18,6 +18,7 @@ import type { Annotated, ReadRpc } from '../rpc.ts'
 import { RPC_SERVER } from '../RPC_SERVER.ts'
 import type { Schema } from '../Schema.ts'
 import type { CALL_ENTRY } from './callAnswer.ts'
+import { cellOf } from './cellShape.ts'
 import {
     isMemo,
     keyedOf,
@@ -25,7 +26,6 @@ import {
     type MemoOptions,
     memoOver,
 } from './createMemo.ts'
-import { cellOf } from './cellShape.ts'
 import { DECLARED_TAGS } from './DECLARED_TAGS.ts'
 import { isReactive } from './isReactive.ts'
 import { createKeyed, isKeyed, type Keyed } from './Keyed.ts'

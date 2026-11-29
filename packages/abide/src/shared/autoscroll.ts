@@ -74,7 +74,8 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         // will ever come to say it is back at the bottom.
         const grew = (): void => {
             if (following.peek()) element.scrollTop = element.scrollHeight
-            else if (element.scrollHeight > element.clientHeight) unseen.set(true)
+            else if (element.scrollHeight > element.clientHeight)
+                unseen.set(true)
             else {
                 unseen.set(false)
                 following.set(true)

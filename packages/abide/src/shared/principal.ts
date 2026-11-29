@@ -107,9 +107,9 @@ export function principalMembers(): Members {
         expiresAt: ambient('principal.expiresAt')(
             () => document.get().expiresAt,
         ) as unknown as Reactive<string | undefined>,
-        error: ambient('principal.error')(() => document.get().error) as unknown as Reactive<
-            Failed<string, unknown> | undefined
-        >,
+        error: ambient('principal.error')(
+            () => document.get().error,
+        ) as unknown as Reactive<Failed<string, unknown> | undefined>,
         resolved: ambient('principal.resolved')(() =>
             document.get(),
         ) as unknown as Reactive<Principal>,

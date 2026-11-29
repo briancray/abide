@@ -771,11 +771,11 @@ test('a scroller its content stops overflowing follows again, with no scroll —
     log.firstChild?.remove()
     log.append(document.createElement('p'))
     await Bun.sleep(0)
-    expect([follow.following.get(), follow.jump.hidden, follow.jump['data-unseen']]).toEqual([
-        true,
-        true,
-        undefined,
-    ])
+    expect([
+        follow.following.get(),
+        follow.jump.hidden,
+        follow.jump['data-unseen'],
+    ]).toEqual([true, true, undefined])
     stop()
 })
 
