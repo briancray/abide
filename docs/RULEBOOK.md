@@ -4187,6 +4187,13 @@ body or a `watch` `Effect` tracks per 14.2, 14.3, 14.6, 14.14 and 14.16, save on
 `reactive` body that is no `async` function hands back whole per 16.107, naming an event handler as
 the repair, and a `GET` beside it where the call is the `Rpc`'s own.
 
+38.240 While any `mount` stands, an `Rpc`'s `refresh` or `invalidate` and a bare or tagged `refresh`
+or `invalidate` made inside a request or an `App.run` MUST reach what a mounted component reads as
+they reach a page following it (7.10, 13.15).
+
+38.241 While any `mount` stands, a trigger 38.240 names made outside every request and every
+`App.run` MUST run each producer it reaches once.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

@@ -484,6 +484,93 @@ test('the next test is a fresh browser, signed out', async () => {
     )
 }, 90_000)
 
+// 38.240 — A MOUNTED COMPONENT HEARS WHAT A PAGE HEARS: an `rpc.refresh` or a bare `refresh()`
+// made inside an `App.run`, or by a handler answering a request, reaches a page's copies through its
+// followers, and a mount's copies are the process's own, outside every scope. THE REVERT: drop
+// `MOUNT_FOLLOWER` from `stand` in `testMount.ts`; each of the three stays on the value before it —
+// "run 11 11 11 / 0 0 0" where "run 21 31 41 / 1 1 1" is due, exit 1. And a trigger outside every
+// scope, which reached the copy in place, is not replayed (38.241): drop the `currentScope()` guard and the
+// bare refresh runs the producer twice — "bare 2" where "bare 1" is due.
+test('a mounted component follows a trigger made in an App.run or a request — 38.240, 38.241', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'follow-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/lib/BOARD.ts': 'export const BOARD = { value: 1, runs: 0 }\n',
+        'src/board.server.ts': `import { memo } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+import { BOARD } from './lib/BOARD.ts'
+
+export const boards = memo(async (id: number) => {
+    BOARD.runs += 1
+    await Bun.sleep(1)
+    return BOARD.value * 10 + id
+})
+export default rpc(boards)
+`,
+        'src/bump.server.ts': `import { rpc } from '@abide/abide/server'
+import { BOARD } from './lib/BOARD.ts'
+import board from './board.server.ts'
+
+export default rpc.POST(async () => {
+    BOARD.value += 1
+    board.refresh()
+})
+`,
+        'src/lib/Board.abide': `<script>
+import { reactive } from '@abide/abide'
+import board from '../board.server.ts'
+
+const shown = reactive(() => board(1))
+</script>
+
+<p id="board">{shown}</p>`,
+        'src/tests/Board.test.ts': `import { expect, test } from 'bun:test'
+import { refresh } from '@abide/abide'
+import { createApp } from '@abide/abide/server'
+import { mount, settled } from '@abide/harness/abide'
+import Board from '../lib/Board.abide'
+import board from '../board.server.ts'
+import { BOARD } from '../lib/BOARD.ts'
+
+const shown = () => document.querySelector('#board')?.textContent
+const runsOf = async (trigger: () => unknown) => {
+    const before = BOARD.runs
+    await trigger()
+    await settled()
+    return BOARD.runs - before
+}
+
+test('follows a trigger made in a scope', async () => {
+    await using app = await createApp()
+    using _board = await mount(Board({}))
+    await settled()
+    const seen: string[] = []
+    const runs: number[] = []
+    runs.push(await runsOf(() => app.run(async () => { BOARD.value += 1; board.refresh() })))
+    seen.push(String(shown()))
+    runs.push(await runsOf(() => app.run(async () => { BOARD.value += 1; refresh() })))
+    seen.push(String(shown()))
+    runs.push(await runsOf(() => app.fetch(new Request('http://localhost/bump', { method: 'POST' }))))
+    seen.push(String(shown()))
+    expect(\`run \${seen.join(' ')} / \${runs.join(' ')}\`).toBe('run 21 31 41 / 1 1 1')
+    const bare = await runsOf(() => board.refresh())
+    expect(\`bare \${bare}\`).toBe('bare 1')
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/Board.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
 // 41.32, 38.119 — A MOUNT HYDRATES AS A PAGE LOAD DOES: a `media` the server cannot answer reads the
 // server's answer while the component hydrates, so its `{#if}` adopts the arm the server painted and
 // then swaps to the browser's, with no mismatch warned. THE REVERT: drop `beginHydration` and

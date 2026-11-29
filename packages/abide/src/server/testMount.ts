@@ -11,14 +11,25 @@
 // the document has no router, the mount installs one for as long as any mount stands — written to
 // `history`, so where a component navigated is `location`, `history.state` and `route`, read after
 // the navigation, and no spy records it a second time.
+//
+// 38.240 — AND IT HEARS WHAT A PAGE HEARS: a trigger the server makes inside a request or an
+// `App.run` reaches a page's copies through its followers (7.10, 13.15), and a mounted component's
+// copies are the process's own, outside every scope, which that trigger never reaches in place. So
+// while any mount stands it follows as a page does, the trigger replayed outside every scope.
 
 import { CURRENT_ROUTER, type Navigable } from '#shared/CURRENT_ROUTER.ts'
 import { beginHydration, endHydration } from '#shared/hydrating.ts'
 import { startMadeIds } from '#shared/madeId.ts'
 import { matchOf, type Params, partsOf } from '#shared/matchRoute.ts'
-import { flushSync } from '#shared/reactive/Reactive.ts'
+import {
+    flushSync,
+    invalidateOver,
+    refreshOver,
+} from '#shared/reactive/Reactive.ts'
+import { currentScope, runInScope } from '#shared/reactive/scoping.ts'
 import { arrive } from '#shared/route.ts'
 import { parseRoutePattern } from '#shared/routePattern.ts'
+import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 import { paintedCallsLanded } from '#shared/takeEarlyCall.ts'
 
 import { MOUNTABLE } from './MOUNTABLE.ts'
@@ -197,14 +208,42 @@ const MOUNT_ROUTER: Navigable = {
     },
 }
 
+// Set while a trigger is replayed: the `Rpc`'s own member reaches every follower again, this one too.
+// And one made outside every scope already reached the mount's copies in place, so it is not replayed.
+let replaying = false
+
+type Follower = typeof RPC_SERVER.following extends Set<infer Each> ? Each : never
+
+const MOUNT_FOLLOWER: Follower = {
+    broadcast(rpc, member, pattern) {
+        if (replaying || currentScope() === undefined) return
+        replaying = true
+        try {
+            runInScope(
+                undefined,
+                () => (rpc as Record<typeof member, (pattern: unknown) => void>)[member](pattern),
+                undefined,
+            )
+        } finally {
+            replaying = false
+        }
+    },
+    sweep(member, tags) {
+        if (currentScope() === undefined) return
+        runInScope(undefined, member === 'refresh' ? refreshOver : invalidateOver, tags)
+    },
+    served() {},
+}
+
 // How many mounts stand: the first installs `MOUNT_ROUTER` where the document has no router, and
-// the last one's stop removes it.
+// follows as a page does; the last one's stop removes both.
 let standing = 0
 let routerInstalled = false
 
 function stand(): void {
     standing += 1
     if (standing > 1) return
+    RPC_SERVER.following.add(MOUNT_FOLLOWER)
     routerInstalled = CURRENT_ROUTER.current === null
     if (!routerInstalled) return
     CURRENT_ROUTER.current = MOUNT_ROUTER
@@ -213,7 +252,9 @@ function stand(): void {
 
 function leave(): void {
     standing -= 1
-    if (standing > 0 || !routerInstalled) return
+    if (standing > 0) return
+    RPC_SERVER.following.delete(MOUNT_FOLLOWER)
+    if (!routerInstalled) return
     routerInstalled = false
     removeEventListener('popstate', popped)
     if (CURRENT_ROUTER.current === MOUNT_ROUTER) CURRENT_ROUTER.current = null
