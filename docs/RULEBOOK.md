@@ -7716,8 +7716,10 @@ the oldest entry kept.
 on MUST error with a refusal at status 410 naming this clause.
 
 58.18 `store.sqlite`'s `watch` MUST call what it is handed once a commit on any connection has moved
-its log's last number, looked for every 50 milliseconds from the log's first use while the app runs,
-and MUST number on past every entry a trim let go (58.2).
+its log's last number, or once the `Database` its log is read from is another than the one it was last
+read from, looked for every 50 milliseconds from the log's first use while the app runs and, while a
+read waits past its last entry, again once the app's stop ends, and MUST number on past every entry a
+trim let go (58.2).
 
 # 59. Options
 
