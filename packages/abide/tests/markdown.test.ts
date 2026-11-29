@@ -289,6 +289,20 @@ test('markdown.split cuts text into the sections markdown.incremental answers �
     expect(markdown.split('')).toEqual([])
 })
 
+// THE REVERT: drop the `PUNCTUATION` arm of the backslash in `inline`, and `\*` opens emphasis and
+// `\\(` opens math.
+test('a backslash before punctuation writes it literally, and before a backslash writes one — 52.125', () => {
+    expect(markdown('\\*not em\\* and \\_ and \\[x] and \\`x\\`')).toBe(
+        '<p>*not em* and _ and [x] and `x`</p>',
+    )
+    // The second backslash is written, and the `(` after it is read unescaped: no math opens.
+    expect(markdown('\\\\(x\\\\)')).toBe('<p>\\(x\\)</p>')
+    // A `(` needs no escape, and a backslash before a letter is itself.
+    expect(markdown('f(x) and \\a')).toBe('<p>f(x) and \\a</p>')
+    // Inside code a backslash is itself.
+    expect(markdown('`\\*`')).toBe('<p><code>\\*</code></p>')
+})
+
 // THE REVERT: drop `tagAt`, and the table cell's line break and the key are text — `one&lt;br&gt;two`.
 test('a few formatting tags a model writes are markup, and only with no attribute — 52.46', () => {
     expect(markdown('| a |\n| - |\n| one<br>two |')).toBe(

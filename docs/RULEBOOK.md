@@ -6937,6 +6937,11 @@ from then on, and its root part MUST carry `data-measured` while `measured` hold
 52.124 `markdown.split` MUST answer the source of each section `markdown.incremental` answers for its
 text, in order.
 
+52.125 `markdown` MUST write a backslash outside code that opens no math under 52.49, and stands
+before an ASCII punctuation character, as that character alone, read as no mark — a backslash before
+a backslash being one backslash, with the character after the pair read as it is — and MUST write a
+backslash before any other character as itself.
+
 # 53. Keys, element behaviors and chat
 
 53.1 `hotkeys` MUST run at most one binding per `keydown`: the first, in the order the bindings are
