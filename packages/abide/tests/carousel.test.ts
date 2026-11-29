@@ -50,13 +50,14 @@ function spread(element: HTMLElement, part: Record<string, unknown>): void {
     if (typeof release === 'function') bound.push(release as () => void)
 }
 
-// A `width`-wide scroller (100px by default) over a row of 100px items, `scrollLeft` moving the items'
-// rects, and each `scrollTo` written down. `hidden` lays it out as a closed dialog does: every rect 0,
+// A `width`-wide scroller (100px by default) over a row of `item`-wide items (100px by default),
+// `scrollLeft` moving the items' rects, and each `scrollTo` written down. `scrollWidth` is whole
+// pixels, as a browser rounds it, so a fractional row ends a fraction off where it reports. `hidden` lays it out as a closed dialog does: every rect 0,
 // and a scroll going nowhere, until `show` gives it a box and delivers the resize.
 function laidOut(
     view: ReturnType<typeof carousel<string>>,
     hidden = false,
-    { items: names = STAGES, width = 100 } = {},
+    { items: names = STAGES, width = 100, item: wide = 100 } = {},
 ) {
     const host = document.createElement('div')
     const scrolls: ScrollToOptions[] = []
@@ -72,7 +73,7 @@ function laidOut(
         get: () => (hidden ? 0 : width),
     })
     Object.defineProperty(host, 'scrollWidth', {
-        get: () => (hidden ? 0 : names.length * 100),
+        get: () => (hidden ? 0 : Math.round(names.length * wide)),
     })
     host.scrollTo = ((to: ScrollToOptions) => {
         scrolls.push(to)
@@ -81,7 +82,7 @@ function laidOut(
     const items = new Map<string, HTMLElement>()
     names.forEach((stage, index) => {
         const item = document.createElement('div')
-        item.getBoundingClientRect = () => rect(index * 100 - left)
+        item.getBoundingClientRect = () => rect(index * wide - left, wide)
         items.set(stage, item)
         host.append(item)
     })
@@ -300,6 +301,18 @@ test('next passes the items a scroll to would leave where the scroller ends — 
     looping.scrollTo('jun')
     ;(looping.next.onclick as () => void)()
     expect(looping.current).toBe('jan')
+})
+
+// THE REVERT: drop the snap to the end in `landing`, and jun stops at 501 while jul and aug stop at
+// 502, the end `scrollWidth` reports a rounding past the real one, so next stays enabled on jun and
+// its press moves the scroller under a pixel.
+test('an item landing within a pixel of where the scroller ends lands at the end — 53.67', async () => {
+    const view = carousel({ items: MONTHS, align: 'start', behavior: 'auto' })
+    laidOut(view, false, { items: MONTHS, width: 300, item: 100.2 })
+    await frame()
+    view.scrollTo('jun')
+    await frame()
+    expect(view.next.disabled).toBe(true)
 })
 
 // THE REVERT: drop `together` from `arrive`'s last line, and a scroll left at the start moves

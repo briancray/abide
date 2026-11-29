@@ -138,8 +138,11 @@ function snapportOf(host: Element, align: Align): Snapport {
     }
 }
 
+// Within a pixel of an end is that end: `scrollWidth` and `clientWidth` are whole pixels, so the end
+// they report is up to a pixel off the real one, and an item whose start lands a pixel short of it is
+// where the scroller ends rather than a stop of its own.
 const clamp = (value: number, least: number, most: number): number =>
-    value < least ? least : value > most ? most : value
+    value <= least + 1 ? least : value >= most - 1 ? most : value
 
 // 53.99 — where a scroll aligning an item leaves the scroller: short of it where the scroller ends first.
 function landing(
