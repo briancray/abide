@@ -38,6 +38,12 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
                 "test('a memo gates and shapes what its function settles to — 11.79'",
             ],
         },
+        {
+            path: 'packages/abide/tests/reactive.test.ts',
+            from: [
+                'test("a memo entry\'s readable hands on what a refresh makes, and nothing for an invalidate until a read — 11.77, 7.11, 7.14"',
+            ],
+        },
     ]}
 >
     <Section level={3} title="Keep one entry per stage">
@@ -133,6 +139,23 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
                     fetchAndHandle<Registration>(\`\${registryOrigin()}/companies/\${id}\`),
                 { global: true, transform: (entry) => entry.employees },
             )
+        `} />
+    </Section>
+
+    <Section level={3} title="Stream a stage's count each time the stage is counted again">
+        <p>A <code>memo</code>'s <code>readable</code> hands on an entry's value now, and again
+            each time the entry is made. A <code>refresh</code> makes it again at once, so the
+            stream hands that on. An <code>invalidate</code> only marks the entry stale and makes
+            nothing until something reads it, so a stream with no other reader hears nothing
+            from one.</p>
+        <Code language="ts" caption="server" code={`
+            import { memo } from '@abide/abide'
+            import { getStage } from './getStage.server.ts'
+
+            const stageCounts = memo(({ stage }: { stage: string }) => getStage({ stage }))
+
+            export const countsOf = (stage: string) => stageCounts.readable({ stage })
+            export const recount = (stage: string) => stageCounts.refresh({ stage })
         `} />
     </Section>
 </Doc>

@@ -50,6 +50,18 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/markdown.test.ts',
+            from: [
+                "test('a backslash before punctuation writes it literally, and before a backslash writes one",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/markdown.test.ts',
+            from: [
+                "test('a numeric reference and a common named one are the character they name",
+            ],
+        },
+        {
             path: 'packages/dogfood/examples/crm/src/deals/lib/NotePreview.test.ts',
             from: ["test('a note renders its markdown, and its HTML as text'"],
         },
@@ -102,6 +114,20 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
             import { markdown } from '@abide/abide'
 
             markdown('Q3 *renewal*', { inline: true }) // 'Q3 <em>renewal</em>'
+        `} />
+    </Section>
+
+    <Section level={3} title="Show a contact's typed text as typed, no marks read">
+        <p>A backslash before a mark writes the mark as itself, save <code>\(</code> and
+            <code>\[</code>, which open math. Write those two as numeric references instead,
+            <code>&amp;#40;</code> and <code>&amp;#91;</code>. A parenthesis with no backslash
+            before it is no mark, and needs neither.</p>
+        <Code language="ts" caption="shared" code={`
+            import { markdown } from '@abide/abide'
+
+            markdown('Ada (PM)') // '<p>Ada (PM)</p>'
+            markdown('\\\\*Ada\\\\* &#91;PM&#93;') // '<p>*Ada* [PM]</p>'
+            markdown('Ada \\\\(PM\\\\)') // '<p>Ada <span data-math="inline">PM</span></p>'
         `} />
     </Section>
 

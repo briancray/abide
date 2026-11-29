@@ -530,6 +530,36 @@ test('a memo entry is read as a stream of its values — 11.77', async () => {
     )
 })
 
+// 11.77, 7.11, 7.14 — WHAT A READABLE HANDS ON IS WHAT THE ENTRY MAKES: an `invalidate` marks the entry
+// and makes nothing, so the stream hands on nothing until a read runs it, where a `refresh` makes it
+// again at once and the stream hands that on. THE REVERT: have `invalidate` reload as `refresh` does
+// — `after invalidate: 2` where `after invalidate: quiet` is due.
+test("a memo entry's readable hands on what a refresh makes, and nothing for an invalidate until a read — 11.77, 7.11, 7.14", async () => {
+    let runs = 0
+    const counts = memo(async (_args: { stage: string }) => {
+        runs += 1
+        return runs
+    })
+    await counts({ stage: 'won' })
+    const reader = counts.readable({ stage: 'won' }).getReader()
+    await reader.read()
+    // One read waiting throughout: what it is handed, or `quiet` where nothing came in 30 ms.
+    const waiting = reader.read().then(({ value }) => String(value))
+    const next = async (): Promise<string> => {
+        await Bun.sleep(0)
+        flushSync()
+        return Promise.race([waiting, Bun.sleep(30).then(() => 'quiet')])
+    }
+    counts.invalidate({ stage: 'won' })
+    const afterInvalidate = await next()
+    counts.refresh({ stage: 'won' })
+    const afterRefresh = await next()
+    await reader.cancel()
+    expect(
+        `after invalidate: ${afterInvalidate}, after refresh: ${afterRefresh}`,
+    ).toBe('after invalidate: quiet, after refresh: 2')
+})
+
 // 15.19 — A MEMO'S REJECTED PROMISE IS RUN AGAIN by the next call, where a settled answer is kept.
 // THE REVERT: drop the `stale` arm from `createMemo`'s call; the second call is handed the rejection
 // and `loads: 1`.
