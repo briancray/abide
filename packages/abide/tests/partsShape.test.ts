@@ -36,6 +36,7 @@ import {
     form,
     type FormField,
     jsonInspector,
+    type JsonRow,
     lightbox,
     type Listbox,
     listbox,
@@ -233,6 +234,7 @@ function elementParts(): Record<string, unknown> {
         'tree.tree': nodes.tree,
         'tree.node.item': nodes.node('a').item,
         'tree.node.group': nodes.node('a').group,
+        'tree.node.expander': nodes.node('a').expander,
         'slider.root': thumbs.root,
         'slider.track': thumbs.track,
         'slider.fill': thumbs.fill,
@@ -720,6 +722,11 @@ test("a component built on another merges that one's part or hands its parts bac
             ['listbox', 'sortable-list'],
         ],
         ['jsonInspector.tree', inspected.tree, ['tree', 'json-inspector']],
+        [
+            'jsonInspector.row.expander',
+            inspected.row(inspected.rows[0] as JsonRow).expander,
+            ['tree', 'json-inspector'],
+        ],
         ['prompts.host.dialog', asked.dialog, ['dialog', 'prompts']],
         [
             'accordion.item.button',

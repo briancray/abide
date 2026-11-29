@@ -32,6 +32,7 @@ const foods = tree({
 <ul {...foods.tree} aria-label="Foods, selecting many" class="tree">
     {#for group of FOODS key group.id}
         <li {...foods.node(group).item}>
+            <span {...foods.node(group).expander}></span>
             {group.name}
             <ul {...foods.node(group).group}>
                 {#for food of group.under key food.id}

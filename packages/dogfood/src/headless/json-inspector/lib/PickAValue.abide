@@ -19,11 +19,7 @@ const json = jsonInspector({ value: PERSON })
         <li {...json.row(row).item}
             style:padding-inline-start="{row.level - 1}rem">
             {#if row.size !== undefined}
-                <button type="button" tabindex="-1" aria-hidden="true"
-                    onclick={(event) => {
-                        event.stopPropagation()
-                        json.row(row).toggle()
-                    }}></button>
+                <span {...json.row(row).expander}></span>
             {/if}
             {row.key ?? 'value'}
             {#if row.size === undefined}

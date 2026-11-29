@@ -5,6 +5,8 @@ import Section from '#src/lib/Section.abide'
 
 import BrowseATree from './lib/BrowseATree.abide'
 import browseATree from './lib/BrowseATree.abide' with { type: 'text' }
+import OpenFromTheRow from './lib/OpenFromTheRow.abide'
+import openFromTheRow from './lib/OpenFromTheRow.abide' with { type: 'text' }
 import SelectMany from './lib/SelectMany.abide'
 import selectMany from './lib/SelectMany.abide' with { type: 'text' }
 </script>
@@ -57,9 +59,15 @@ import selectMany from './lib/SelectMany.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Browse nested items as a tree">
-        <p>Focus the tree and press ↑ or ↓ through what shows, → to open a group, ← to close it,
-            or a letter to jump; a click or Enter picks one.</p>
+        <p>Click a chevron or press → to open a group, and ← to close it; ↑ ↓ move through what
+            shows, a letter jumps, and a click or Enter picks one.</p>
         <Example code={browseATree}><BrowseATree /></Example>
+    </Section>
+
+    <Section level={3} title="Open a group by clicking its row">
+        <p>The row carries <code>expander</code> beside <code>item</code>: a click on it picks the
+            group and opens or closes it.</p>
+        <Example code={openFromTheRow}><OpenFromTheRow /></Example>
     </Section>
     <Section level={3} title="Select several nodes with `multiple`">
         <p>This tree has <code>multiple: true</code>: ⌘ or Ctrl with a click adds a node, Shift

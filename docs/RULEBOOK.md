@@ -6612,6 +6612,11 @@ shut its list.
 51.204 A pick in a `select` whose `value` is an array MUST add the item picked to it, or take the
 item out where it holds it, and MUST leave its list open.
 
+51.205 `tree`'s `expander` part of a node MUST, on a click, expand the node where it is collapsed and
+collapse it where it is expanded, and MUST stop the click from reaching the elements holding the one
+it is spread on; it MUST do nothing where the node has no children, or where the click landed in
+another node's item. `jsonInspector`'s row's `expander` MUST be its node's (49.18).
+
 # 52. Formatting, markdown and charts
 
 52.1 Each formatter of `format` MUST write `—` for a value it cannot format.

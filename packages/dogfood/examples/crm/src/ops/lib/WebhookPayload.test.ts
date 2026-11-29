@@ -17,7 +17,7 @@ const shown = () =>
 const status = () => document.querySelector('.status')?.textContent?.trim()
 function search(text: string) {
     const input = document.querySelector(
-        '[data-json-inspector=search]',
+        '[data-json-inspector-search]',
     ) as HTMLInputElement
     input.value = text
     input.dispatchEvent(new Event('input', { bubbles: true }))
@@ -135,12 +135,14 @@ test('a click picks a row, and the row picked is inspected', async () => {
     expect(document.querySelector('pre')?.textContent).toBe('"hopper"')
 })
 
-// 51.158, 51.159 — A ROW'S TOGGLE OPENS AND SHUTS IT, and picks nothing: the chevron is the button the
-// markup puts on each object and array. THE REVERTS: leave the button out, and `/invoice` has no
-// toggle to press; let its click reach the item, and the status reads `/invoice`.
+// 51.158, 51.205 — A ROW'S CHEVRON OPENS AND SHUTS IT, and picks nothing: the chevron is the
+// `expander` the markup puts on each object and array. THE REVERTS: leave the chevron out, and
+// `/invoice` has nothing to press; let its click reach the item, and the status reads `/invoice`.
 test("a row's toggle opens and shuts it, and picks nothing", async () => {
     using _payload = await mount(WebhookPayload({}))
-    const toggle = at('/invoice').querySelector('button') as HTMLElement
+    const toggle = at('/invoice').querySelector(
+        '[data-tree-expander]',
+    ) as HTMLElement
     toggle.click()
     flushSync()
     expect(at('/invoice').getAttribute('aria-expanded')).toBe('true')
@@ -151,5 +153,5 @@ test("a row's toggle opens and shuts it, and picks nothing", async () => {
     toggle.click()
     flushSync()
     expect(shown()).not.toContain('/invoice/number')
-    expect(at('/id').querySelector('button')).toBeNull()
+    expect(at('/id').querySelector('[data-tree-expander]')).toBeNull()
 })

@@ -45,9 +45,9 @@ import searchKeysAndValues from './lib/SearchKeysAndValues.abide' with { type: '
     ]}
 >
     <Section level={3} title="Open a JSON value and pick a row">
-        <p>Click a row to pick it, and its button to open or shut it; Right and Left do the same
-            from the keys. A click opens nothing, so each object and array needs a button that
-            calls <code>row(row).toggle</code>.</p>
+        <p>Click a row to pick it, and its chevron to open or shut it; Right and Left do the same
+            from the keys. The chevron is <code>row(row).expander</code>, on each object and
+            array.</p>
         <Example code={pickAValue}><PickAValue /></Example>
     </Section>
 

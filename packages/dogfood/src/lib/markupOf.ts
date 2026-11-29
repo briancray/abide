@@ -133,8 +133,10 @@ export function statesOf(root: Element): string[] {
         const on: string[] = []
         for (const { name, value } of element.attributes) {
             if (name.startsWith('data-')) {
+                // An element two parts were spread on is named by the first, its own `item` before an
+                // `expander` laid beside it.
                 const piece = pieceOf(name)
-                if (piece !== undefined) part = piece
+                if (piece !== undefined) part ??= piece
                 else if (value !== 'false' && value !== 'closed') on.push(name)
             } else if (ARIA_STATES.has(name)) {
                 if (value !== 'false') on.push(name)
