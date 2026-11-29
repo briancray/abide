@@ -83,7 +83,14 @@ import {
     truncateProbes,
     untracked,
 } from './tracking.ts'
-import { owned, owning, SKIPPED, skipsRender, watchOver } from './watch.ts'
+import {
+    owned,
+    owning,
+    RENDERING,
+    SKIPPED,
+    skipsRender,
+    watchOver,
+} from './watch.ts'
 
 /**
  * The shape of a `transform`: the accepted value in, the stored value or a refusal out.
@@ -1935,6 +1942,9 @@ function run(cell: Cell): void {
     let produced: unknown
     const outerRun = BODY_RUN.cell
     BODY_RUN.cell = cell
+    // 12.20 — a body's run is not the setup it was reached from, a handler's among them.
+    const rendering = RENDERING.component
+    RENDERING.component = false
     try {
         // 11.32 — UNDER THE VALUE'S OWN SCOPE, not the ambient one. A drain runs every body a
         // turn's writes woke, and the turn is whichever request scheduled it — so without this a
@@ -1943,6 +1953,7 @@ function run(cell: Cell): void {
         produced = runAsRun(cell, body, cell.args)
     } catch (thrown) {
         BODY_RUN.cell = outerRun
+        RENDERING.component = rendering
         TRACKING.reader = previous
         if (reader.cursor < reader.sources.length) truncate(reader)
         if (reader.probeCursor < reader.probeSources.length)
@@ -1956,6 +1967,7 @@ function run(cell: Cell): void {
         return
     }
     BODY_RUN.cell = outerRun
+    RENDERING.component = rendering
     TRACKING.reader = previous
     // 16.3, 11.12 — A CALL'S ANSWER HANDED BACK WHOLE IS ITS VALUE, ADOPTED: the promise or the
     // stream an `Rpc` call answers carries the handler's value for those args, so the body keeps

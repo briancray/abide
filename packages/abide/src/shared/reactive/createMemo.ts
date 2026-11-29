@@ -24,6 +24,7 @@ import type { Kept, Shaping } from './index.ts'
 import type { Keyed } from './Keyed.ts'
 import { isStreaming, loadOf, patchInto, produceInto } from './producer.ts'
 import type { Reactive, Sourced, Store } from './Reactive.ts'
+import { notRendering } from './watch.ts'
 
 /**
  * What `memo` takes, and a handler declared over a body (16.110): a value's gates, shaping, identity
@@ -233,9 +234,12 @@ function readableOf<Value>(entry: Reactive<Value>): ReadableStream<Value> {
     let stop: (() => void) | undefined
     return new ReadableStream<Value>({
         start: (controller) => {
-            stop = entry.watch((value) => {
-                controller.enqueue(structuredClone(value))
-            })
+            // 12.20 — a stream built in a setup a server renders still hands on what it holds.
+            stop = notRendering(() =>
+                entry.watch((value) => {
+                    controller.enqueue(structuredClone(value))
+                }),
+            )
         },
         cancel: () => {
             stop?.()

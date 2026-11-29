@@ -89,30 +89,44 @@ function runDisposer(dispose: Disposer): void {
  * included, whose markup is deferred (41.19). The setup's code is the author's and calls `watch`
  * with no scope in hand, which is why this is ambient rather than an argument.
  */
-const OWNING: {
-    stops: Disposer[] | undefined
-    free: boolean
-    rendering: boolean
-} = {
+const OWNING: { stops: Disposer[] | undefined; free: boolean } = {
     stops: undefined,
     free: false,
-    rendering: false,
 }
+
+/**
+ * Whether the code running is a component's setup a server is rendering (12.19).
+ *
+ * SET BY THE SERVER'S RENDER AROUND EACH COMPONENT IT CALLS (`setUpComponent`), which is the one
+ * place a setup runs on a server — a browser's setup is collected (`collectWatches`) and never
+ * marked, so `mount`'s hydration runs what its render skipped — and CLEARED for what 12.20 runs
+ * inside one: a body's run (`run` in `Reactive.ts`, which reads this direct on a path walked per
+ * recompute) and `notRendering`.
+ */
+export const RENDERING: { component: boolean } = { component: false }
 
 // 12.19 — what a watch a server's render of a component opens answers, having run nothing.
 export const SKIPPED: Disposer = (): void => {}
 
-/**
- * Marks a server's render of a component as running, or not; answers what it replaced.
- *
- * 12.19 — SET BY THE SERVER'S RENDER AROUND EACH COMPONENT IT CALLS (`setUpComponent`), which is
- * the one place a setup runs on a server: a browser's setup is collected (`collectWatches`) and
- * never marked, so `mount`'s hydration runs what its render skipped.
- */
+/** Marks a server's render of a component as running, or not; answers what it replaced. */
 export function renderingComponent(rendering: boolean): boolean {
-    const previous = OWNING.rendering
-    OWNING.rendering = rendering
+    const previous = RENDERING.component
+    RENDERING.component = rendering
     return previous
+}
+
+/**
+ * Runs `open`, and answers what it answers, with every watch it opens run though a server is
+ * rendering the component it was reached from: 12.20's stream (11.77).
+ */
+export function notRendering<Result>(open: () => Result): Result {
+    const outer = RENDERING.component
+    RENDERING.component = false
+    try {
+        return open()
+    } finally {
+        RENDERING.component = outer
+    }
 }
 
 /**
@@ -120,7 +134,7 @@ export function renderingComponent(rendering: boolean): boolean {
  * nothing (12.19). One opened `unowned` is its caller's, and runs.
  */
 export function skipsRender(): boolean {
-    return OWNING.rendering && !OWNING.free
+    return RENDERING.component && !OWNING.free
 }
 
 /**

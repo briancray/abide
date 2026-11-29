@@ -925,8 +925,11 @@ owned by one current where it is first reached, save the instance a request buil
 12.18 Where one turn wakes an `Effect` and an `Effect` whose run opened it, directly or through
 others, the opener MUST run, or be found to read nothing that changed, before the `Effect` it opened.
 
-12.19 Where a server is rendering a component, a `watch` registered inside it MUST NOT run its
-`Effect`, and the stop it answers MUST do nothing.
+12.19 Where a server is rendering a component, a `watch` 12.4 has that component own MUST NOT run its
+`Effect` or any `Disposer`, save under 12.20.
+
+12.20 12.19 MUST NOT hold of a `watch` a body opens as it runs, a handler's among them, nor of one
+a stream 11.77 makes opens.
 
 # 13. Selections
 

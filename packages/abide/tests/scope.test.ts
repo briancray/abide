@@ -223,6 +223,52 @@ test("a component's watch runs nothing in a server's render, and a module's stil
     expect(moduleRuns).toBe(2)
 })
 
+// 12.20 — WHAT A SETUP REACHES IS NOT THE SETUP: a `memo`'s body, a handler's and the stream 11.77
+// makes, each reached from a component's setup in a server's render, open watches that run there as
+// 12.5 has them, where the setup's own watch beside them runs nothing (12.19). THE REVERTS: drop the
+// clearing of `RENDERING.component` in `run` — `{ memo: 0, handler: 0 }` where 1 each is due; drop
+// `notRendering` from `readableOf` — the stream holds nothing where `[0]` is due.
+test("a body, a handler and a stream a setup reaches run their watches in a server's render — 12.20", async () => {
+    const level = processWide(0)
+    const runs = { setup: 0, memo: 0, handler: 0 }
+    const opened = memo(() => {
+        watch(() => {
+            level.get()
+            runs.memo += 1
+        })
+        return 'opened'
+    })
+    const handler = rpc(() => {
+        watch(() => {
+            level.get()
+            runs.handler += 1
+        })
+        return 'answered'
+    })
+    let stream: ReadableStream<number> | undefined
+    const component = (() => {
+        watch(() => {
+            level.get()
+            runs.setup += 1
+        })
+        opened()
+        void handler()
+        stream = memo(() => level.get()).readable()
+        return { head: '', body: '<b>page</b>', document: undefined }
+    }) as unknown as Component
+    await render(component)
+    const reader = (stream as ReadableStream<number>).getReader()
+    const first = await Promise.race([
+        reader.read().then((read) => [read.value]),
+        Bun.sleep(50).then(() => []),
+    ])
+    reader.releaseLock()
+    expect({ runs, first }).toEqual({
+        runs: { setup: 0, memo: 1, handler: 1 },
+        first: [0],
+    })
+})
+
 // 12.14 — A VALUE DERIVED IN A REQUEST lets go of a global it read at the request's
 // teardown, as its watches do. Left wired, every render left its derived values on the global's
 // reader list for the life of the process. THE REVERT: drop the `owned(() => orphan(cell))` in
