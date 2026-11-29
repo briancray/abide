@@ -515,28 +515,6 @@ test('a click copies, marks the element copied, and the mark wears off — 53.21
     stop()
 })
 
-// 53.111 — A `copied` THE APP BINDS IS WRITTEN AS THE MARK IS: true once a copy lands, and false
-// `copiedFor` after the last, a second copy keeping it true past the first's. THE REVERT: drop the
-// `copied` writes from `copy` — `[false, false, false]` where `[true, true, false]` is due.
-test('a copied the app binds is true from a landed copy until copiedFor after the last — 53.111', async () => {
-    clipboardWrites()
-    const copied = reactive(false)
-    const button = element('button')
-    const stop = bindPart(copy({ value: 'ada', copiedFor: 30, copied }), button)
-    const seen: boolean[] = []
-    button.click()
-    await Bun.sleep(0)
-    seen.push(copied.get())
-    await Bun.sleep(20)
-    button.click()
-    await Bun.sleep(20)
-    seen.push(copied.get())
-    await Bun.sleep(40)
-    seen.push(copied.get())
-    expect(seen).toEqual([true, true, false])
-    stop()
-})
-
 // 53.44 — A COPY THE BROWSER REFUSES IS HEARD TOO: `oncopied` is told it failed, which is what a
 // template saying so reads, and the element is not marked copied. THE REVERT: call `oncopied` only
 // once a copy lands — `[]` where `[false]` is due.
