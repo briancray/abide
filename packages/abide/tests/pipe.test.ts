@@ -545,3 +545,136 @@ test('a queue of waiting items adds no abort listener per item — 57.6, 57.18',
         'abort listeners under 10: true',
     )
 })
+
+// 57.9 — `retries` AS A FUNCTION DECIDES EACH RETRY by its number and what failed: a busy service is
+// asked twice more, a throw is not asked again. THE REVERT: read a function `retries` as 0 in
+// `attempts`, and `busy asked: 1` where `busy asked: 3` is due.
+test('a retries function decides each retry by its number and the failure — 57.9', async () => {
+    const decided: string[] = []
+    const retries = (retry: number, failure: unknown): boolean => {
+        decided.push(
+            `${retry} ${isFailed(failure) ? failure.status : 'thrown'}`,
+        )
+        return isFailed(failure) && retry <= 2
+    }
+    let busyAsked = 0
+    const busy = pipe(
+        [
+            () => {
+                busyAsked += 1
+                return refuse(503)
+            },
+        ],
+        { retries, backoff: 1 },
+    )
+    let brokenAsked = 0
+    const broken = pipe(
+        [
+            () => {
+                brokenAsked += 1
+                throw new TypeError('bad input')
+            },
+        ],
+        { retries, backoff: 1 },
+    )
+    await busy(undefined as never).catch(() => undefined)
+    await broken(undefined as never).catch(() => undefined)
+    expect(
+        `busy asked: ${busyAsked}, broken asked: ${brokenAsked}, decided: ${decided.join(', ')}`,
+    ).toBe(
+        'busy asked: 3, broken asked: 1, decided: 1 503, 2 503, 3 503, 1 thrown',
+    )
+})
+
+// 57.22, 57.23, 57.21 — CALLS SHARING A KEY ARE ONE ITEM while it waits or runs: the step runs once,
+// both callers hear its answer, and `status` counts one item. Once it has ended, the key starts a new
+// one. THE REVERT: drop `key` from the Runner, and `runs: 3, done: 3`.
+test('calls with one key join the item waiting or running, and a later call starts anew — 57.22, 57.23, 57.21', async () => {
+    let runs = 0
+    const lookup = pipe(
+        [
+            async (id: string) => {
+                runs += 1
+                await turn()
+                return `${id}#${runs}`
+            },
+        ],
+        { key: (id: string) => id, concurrency: 4 },
+    )
+    const both = await Promise.all([lookup('c1'), lookup('c1')])
+    const later = await lookup('c1')
+    await turn()
+    const status = await lookup.status()
+    expect(
+        `both: ${both.join(' ')}, later: ${later}, runs: ${runs}, done: ${status.done}`,
+    ).toBe('both: c1#1 c1#1, later: c1#2, runs: 2, done: 2')
+})
+
+// 57.13, 57.24 — A CALL THAT LEAVES A JOINED ITEM LEAVES ALONE: it rejects with its own signal's
+// reason, and the step's signal aborts only once every call joined to the item has. THE REVERT: abort
+// the item's controller on any call leaving in `follow`, and `told after one left: true`.
+test('a joined call aborting rejects alone, and the item ends once every call has left — 57.13, 57.24', async () => {
+    let signal: AbortSignal | undefined
+    let finish = (): void => undefined
+    const lookup = pipe(
+        [
+            (id: string, told: AbortSignal) => {
+                signal = told
+                return new Promise<string>((done) => {
+                    finish = () => done(id)
+                })
+            },
+        ],
+        { key: (id: string) => id },
+    )
+    const first = new AbortController()
+    const second = new AbortController()
+    const kept = lookup('c1', first.signal)
+    const leaving = lookup('c1', second.signal).catch(
+        (reason: unknown) => `left: ${reason}`,
+    )
+    await turn()
+    second.abort('gone')
+    const left = await leaving
+    const toldAfterOne = (signal as AbortSignal).aborted
+    finish()
+    const answer = await kept
+    expect(
+        `${left}, told after one left: ${toldAfterOne}, kept: ${answer}`,
+    ).toBe('left: gone, told after one left: false, kept: c1')
+    const alone = new AbortController()
+    const abandoned = lookup('c2', alone.signal).catch(() => 'left')
+    await turn()
+    alone.abort('gone')
+    await abandoned
+    expect(`told once all left: ${(signal as AbortSignal).aborted}`).toBe(
+        'told once all left: true',
+    )
+})
+
+// 57.22, 57.23 — ON THE STREAM FACE A WRITE JOINS LIKEWISE, and its answer leaves once for each
+// write, in the order written. THE REVERT: skip `joined` in `write`, and `runs: 3`.
+test('writes with one key join the item, each leaving its answer in order — 57.22, 57.23', async () => {
+    let runs = 0
+    const lookup = pipe(
+        [
+            async (id: string) => {
+                runs += 1
+                await turn()
+                return id.toUpperCase()
+            },
+        ],
+        { key: (id: string) => id, concurrency: 4 },
+    )
+    const out: unknown[] = []
+    await streamOf(['a', 'a', 'b'])
+        .pipeThrough(lookup)
+        .pipeTo(
+            new WritableStream({
+                write(answer) {
+                    out.push(answer)
+                },
+            }),
+        )
+    expect(`runs: ${runs}, out: ${out.join(' ')}`).toBe('runs: 2, out: A A B')
+})

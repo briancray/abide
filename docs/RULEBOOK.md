@@ -7625,13 +7625,13 @@ waiting item in the order it came.
 another `pipe`.
 
 57.9 An attempt of a step that throws, that answers a refusal 15.19 counts transient, or that 57.12
-aborts MUST be made again, up to `retries` times, 0 where none is given; any other answer MUST NOT
-be.
+aborts MUST be made again, up to `retries` times, 0 where none is given, or, where `retries` is a
+function, where it answers true given the retry's number counted from 1 and what the attempt before
+it failed with, the refusal it answered or what it threw; any other answer MUST NOT be.
 
 57.10 A step's attempt made again under 57.9 MUST wait `backoff` milliseconds, 250 where none is
 given, doubled for each retry before it — or, where `backoff` is a function, what it answers given
-the retry's number counted from 1 and what the attempt before it failed with, the refusal it
-answered or what it threw — or the time the refusal's `Retry-After` names, in seconds or as an
+what 57.9 hands a `retries` function — or the time the refusal's `Retry-After` names, in seconds or as an
 HTTP date, where that is later.
 
 57.11 A refusal with a `Retry-After` MUST keep its step from starting an attempt, for every item of
@@ -7641,7 +7641,8 @@ the `pipe`, until the time it names.
 
 57.13 A step MUST be handed a signal that aborts where its attempt is aborted, where `stop` is
 called, and where the signal the `Pipe` was called with aborts, or, where it was called with none,
-where the signal `abortSignal` answers where its call was made aborts.
+where the signal `abortSignal` answers where its call was made aborts — for an item calls joined
+under 57.22, once that signal has aborted for every call joined to it.
 
 57.14 A `pipe` step 57.4 reads MUST NOT be attempted again once it has yielded.
 
@@ -7662,6 +7663,15 @@ and settle once the attempts in flight have ended.
 
 57.21 `status` MUST be one `global` `memo` entry counting the items waiting, running, done and failed, and
 whether `paused` reads true.
+
+57.22 Where `key` is given, a call or a write whose input's key matches that of an item waiting or
+running MUST join that item, and MUST NOT start an item of its own.
+
+57.23 A call or a write joined to an item MUST be answered as the one that started it is, under
+57.5, 57.15, 57.16 and 57.20.
+
+57.24 Where `key` is given, a call whose signal under 57.13 aborts before its item ends MUST reject
+with that signal's reason.
 
 # 58. Ledgers
 
