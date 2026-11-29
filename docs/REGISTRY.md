@@ -1160,7 +1160,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `trustedIdentity` | `(options: { header: string; proxies: readonly string[]; claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
+| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
 
 ## `readOnly`
 
@@ -1216,6 +1216,7 @@ type Reached = { readonly [REACHED]: true }
 | `principal.resolved` | `Reactive<Principal>` | What `onPrincipal` returned, merged over the baseline. | 26.1, 26.4, 26.25, 26.26 |
 | `principal.caller` | `Reactive<string>` | Which browser, as against who they are. | 22.10, 26.5, 26.6, 26.7, 26.19, 26.22 |
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
+| `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
@@ -1488,7 +1489,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `Ledger` | `<Entry>((from?: number \| { cursor: string }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16 |
 | `LedgerOptions` | `<Entry>{ store?: LogStore; retain?: number; ttl?: number; schema?: Schema<Entry> }` | Where the entries are kept, how many are and for how long, and what an entry must be. | 58.3, 58.9, 58.10, 58.14 |
 | `Logged` | `<Entry>{ seq: number; at: number; entry: Entry }` | One entry as a ledger keeps it: its number, when it was appended, and what it holds. | 58.2 |
-| `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17 |
+| `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; hold?: () => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17, 58.18 |
 
 ## `job`
 

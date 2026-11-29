@@ -5,6 +5,7 @@ import { afterEach, beforeAll, expect, test } from 'bun:test'
 
 import { log, onReport, type Report, report, rpc, trace } from '#server'
 import { serveLocally } from '#server/bridgeRelay.ts'
+import { refuse } from '#shared'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 
@@ -154,6 +155,43 @@ test('a report with no onReport filed is refused, and one an onReport threw on i
     const reports = received()
     expect((await send()).status).toBe(502)
     expect(reports).toHaveLength(1)
+})
+
+// 48.8, 48.10 — A `Failed` AN `onReport` THREW IS WHAT THE SENDER READS, its secrets taken out, and any
+// other throw reads as the report not delivered. THE REVERT: refuse with the fixed message whatever
+// was thrown; both details read `the report was not delivered`.
+test('a Failed an onReport threw is what the refusal says, and any other throw is not — 48.8, 48.10', async () => {
+    await using app = await inMemoryApp(sync)
+    let thrown: unknown
+    unfile.push(
+        onReport(() => {
+            throw thrown
+        }),
+    )
+    const detail = async (): Promise<string> => {
+        const answered = await app.fetch(
+            new Request('http://app.test/__abide/report', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({
+                    summary: 's',
+                    description: '',
+                    route: '/',
+                    traces: [],
+                    lines: [],
+                }),
+            }),
+        )
+        return `${answered.status} ${((await answered.json()) as { detail: string }).detail}`
+    }
+    thrown = refuse(503, `the tracker refused key ${SECRET}`)
+    const failed = await detail()
+    thrown = new Error(`the tracker refused key ${SECRET}`)
+    const other = await detail()
+    expect({ failed, other }).toEqual({
+        failed: '502 the tracker refused key [redacted ABIDE_PRINCIPAL_SECRET]',
+        other: '502 the report was not delivered',
+    })
 })
 
 // THE REVERT: `REPORTING.lines` left unfilled — a draft made on a server holds nothing.

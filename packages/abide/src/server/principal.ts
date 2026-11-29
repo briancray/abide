@@ -206,20 +206,39 @@ function resolvePrincipal(): Promise<Principal> {
 }
 
 /**
- * This request's principal, resolved from `claims` as a sealed cookie's are, with no cookie written.
+ * This request's principal, resolved from `claims` as a sealed cookie's are, with no cookie written,
+ * by `name` — what it throws naming.
  *
- * 42.19, 42.20 — `App.run`'s and `App.fetch`'s `principal`, which is why it throws where
- * `principal.set` does.
+ * 42.19, 42.20, 54.28 — `App.run`'s and `App.fetch`'s `principal`, `trustedIdentity`'s, and
+ * `principal.presume` (26.27), which is why it throws where `principal.set` does.
  */
-export function presumePrincipal(claims: Record<string, unknown>): void {
-    const scope = within('App.run principal')
+export function presumePrincipal(
+    claims: Record<string, unknown>,
+    name: string,
+): Promise<Principal> {
+    const scope = within(name)
     if (!isRecord(claims))
         throw new Error(
-            'abide: App.run and App.fetch take a principal of claims, as principal.set does. RULEBOOK 26.11.',
+            `abide: ${name} takes an object of claims, as principal.set does. RULEBOOK 26.11.`,
         )
     const expires = Date.now() + ttl()
-    scope.principal = documentOf(claims, expires)
+    const resolved = documentOf(claims, expires)
+    scope.principal = resolved
     scope.opened = { claims: asSealed(claims), expires }
+    return resolved
+}
+
+/**
+ * Signs this caller in with `claims` for the request being served alone, sealing nothing.
+ *
+ * 26.27 — as `principal.set` does, save the cookie and the answer's `abide-principal` header: a
+ * member read before it reads what it resolved to, as one read after it does.
+ */
+async function presume(claims: Record<string, unknown>): Promise<void> {
+    principalMembers().document.set(
+        await presumePrincipal(claims, 'principal.presume'),
+    )
+    PRINCIPAL_LOG.debug('presume')
 }
 
 /** What this request's principal cookie opened to, read and verified once a request. */
@@ -351,5 +370,6 @@ export const SERVER_PRINCIPAL: typeof PRINCIPAL = {
             : Promise.resolve(reachOf(principalDocument) as Promise<Principal>),
     caller: callerOrMint,
     set,
+    presume,
     clear,
 }

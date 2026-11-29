@@ -8,6 +8,10 @@ import { expect, test } from 'bun:test'
 
 import { type Change, database, rpc, table } from '#server'
 import { flushSync, reactive, watch } from '#shared'
+import {
+    abortStopSignal,
+    renewStopSignal,
+} from '#shared/reactive/abortSignal.ts'
 
 let opened = 0
 
@@ -413,4 +417,60 @@ test('a reader starting after every change was removed reads on — 47.42', asyn
         Bun.sleep(1_000).then(() => [] as Change<{ amount: number }>[]),
     ])
     expect(changes.map((change) => change.row?.amount)).toEqual([2])
+})
+
+/** What `reading` resolves to, or `fallback` once `ms` have passed without it. */
+function within<Value>(
+    reading: Promise<Value>,
+    ms: number,
+    fallback: Value,
+): Promise<Value> {
+    return Promise.race([reading, Bun.sleep(ms).then(() => fallback)])
+}
+
+// 47.24, 58.18 — A READER WAITING ACROSS THE APP'S STOP IS STILL HEARD: a stop long enough for the poll
+// to see it, as `App.stop` aborts and renews its signal, and a commit made after it by a connection the
+// table never saw reaches the reader waiting since before. THE REVERT: drop the `held > 0` return from
+// the poll's tick in `sqliteLog`; the poll ends with the stop, nothing begins it again, and the reader
+// hands on nothing (`after` is `undefined`).
+test('a reader waiting across the app stop hears a commit made after it — 47.24, 58.18', async () => {
+    const db = opener(
+        'CREATE TABLE deals (id INTEGER PRIMARY KEY, amount INTEGER)',
+    )
+    const deals = table(db, 'deals')
+    const reader = deals.readable.getReader()
+    db().run('INSERT INTO deals (id, amount) VALUES (1, 1)')
+    const before = (await reader.read()).value?.row?.amount
+    const waiting = reader.read()
+    abortStopSignal()
+    await Bun.sleep(120)
+    renewStopSignal()
+    db().run('INSERT INTO deals (id, amount) VALUES (2, 2)')
+    const after = (await within(waiting, 1_000, undefined))?.value?.row?.amount
+    await reader.cancel()
+    expect({ before, after }).toEqual({ before: 1, after: 2 })
+})
+
+// 58.17, 58.18 — A NUMBER READ IN ONE FILE SAYS NOTHING OF ANOTHER: over a file that replaced its own,
+// at the same last number, the reader is still told to look, and errors. THE REVERT: drop `seenIn` from
+// `moved` in `sqliteLog`'s `look`; both files stand at 1, no listener is called, and the reader waits
+// out the deadline (`said` is empty).
+test('a reader over another file at the same last number errors — 58.17', async () => {
+    const db = opener(
+        'CREATE TABLE deals (id INTEGER PRIMARY KEY, amount INTEGER)',
+    )
+    const deals = table(db, 'deals')
+    const reader = deals.readable.getReader()
+    deals.upsert({ id: 1, amount: 1 })
+    await reader.read()
+    const waiting = reader.read().then(
+        () => '',
+        (thrown: Error) => thrown.message,
+    )
+    // The read waiting past the last change before its file is replaced.
+    await Bun.sleep(10)
+    db.close({ remove: true })
+    deals.upsert({ id: 1, amount: 1 })
+    const said = await within(waiting, 1_000, '')
+    expect(said).toContain('RULEBOOK 58.17')
 })

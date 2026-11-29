@@ -34,6 +34,8 @@ export type LogStore = {
     position: (cursor: string, seq?: number) => number | Promise<number>
     trim: (through: number) => void | Promise<void>
     watch?: ((changed: () => void) => () => void) | undefined
+    // 58.18 — a read waiting past the last entry, held until the release it answers is called.
+    hold?: (() => () => void) | undefined
     // 58.17 — which log the store answers from, where it can be another's: a file reopened as another.
     origin?: (() => string | Promise<string>) | undefined
     // 18.46 — an append made only where `expected` is still the last number, answering the new one,
@@ -224,12 +226,15 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             return
                         }
                         // 58.5 — past the last entry the read waits for the next rather than ending.
+                        const release = log.hold?.()
                         await new Promise<void>((woke) => {
-                            wake = () => {
-                                waiting.delete(wake as () => void)
+                            const woken = (): void => {
+                                if (!waiting.delete(woken)) return
+                                release?.()
                                 woke()
                             }
-                            waiting.add(wake)
+                            wake = woken
+                            waiting.add(woken)
                         })
                     }
                 },

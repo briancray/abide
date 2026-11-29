@@ -7,6 +7,11 @@ import { flushSync } from '#shared/reactive/Reactive.ts'
 
 const DEFAULT_TIMEOUT_MILLISECONDS = 2_000
 
+// 38.205 — one millisecond waited by `Atomics.waitAsync`, which JSC times itself: bun:test's fake
+// timers stop `setTimeout` and freeze every clock, the one captured at load among them, and leave this.
+const NEVER_NOTIFIED = new Int32Array(new SharedArrayBuffer(4))
+const oneMillisecond = () => Atomics.waitAsync(NEVER_NOTIFIED, 0, 0, 1).value
+
 /**
  * Resolves once no value is loading and no effect is pending, running every effect that wakes on
  * the way; throws naming what is still pending where `timeout` passes first.
@@ -15,16 +20,20 @@ export async function settled(options?: {
     timeout?: number | undefined
 }): Promise<void> {
     const timeout = options?.timeout ?? DEFAULT_TIMEOUT_MILLISECONDS
-    const deadline = performance.now() + timeout
+    const started = performance.now()
+    // 38.205 — each wait is at least a millisecond, so their count is time passed where the clock
+    // stands still.
+    let waits = 0
     for (;;) {
         flushSync()
         // A task, not a microtask: an in-process call answers over turns of the event loop, and a
         // click's handler may start its load only after one.
-        await new Promise((resolve) => setTimeout(resolve, 1))
+        await oneMillisecond()
+        waits += 1
         flushSync()
         const pending = pendingWork()
         if (pending.loading.length === 0 && pending.effects === 0) return
-        if (performance.now() < deadline) continue
+        if (Math.max(performance.now() - started, waits) < timeout) continue
         const named: string[] = []
         if (pending.loading.length > 0)
             named.push(

@@ -4,7 +4,8 @@
 // 58.18 — ONE POLL FOR EVERY LOG WATCHED IN THE PROCESS. bun:sqlite has no update hook, and a commit
 // another connection makes is seen only by reading, so each watched log's last number is read every
 // `LOOK_EVERY` ms — an index read, and nothing more where nothing moved. The poll runs while the app
-// does, and is begun again by the next use of a log, so a closed database is never reopened by it.
+// does, and is begun again by the next use of a log, so a closed database is never reopened by it —
+// save where a read is waiting on a log, which outlasts the app's stop and is looked for past it.
 
 import type { Database } from 'bun:sqlite'
 
@@ -18,12 +19,20 @@ const LOOK_EVERY = 50
 /** 58.18 — the look of each log watched in this process, and the one timer making them. */
 const WATCHED = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
+/** 58.18 — reads waiting past a watched log's last entry: while one is, the poll outlasts a stop. */
+let held = 0
 
 function resume(): void {
-    if (timer !== undefined || WATCHED.size === 0 || appStopSignal().aborted)
+    if (
+        timer !== undefined ||
+        WATCHED.size === 0 ||
+        (held === 0 && appStopSignal().aborted)
+    )
         return
     timer = setInterval(() => {
         if (appStopSignal().aborted) {
+            // Nothing is looked at while the app stops, so a database its stop closes stays closed.
+            if (held > 0) return
             clearInterval(timer)
             timer = undefined
             return
@@ -84,8 +93,10 @@ export function sqliteLog(
     const last = `SELECT ${lastSql(table, '?1')} AS last`
     const lastOf = (db: Database): number =>
         (db.query(last).get(log()) as { last: number }).last
-    // 58.18 — the last number the watch has passed, and those told it moved.
+    // 58.18 — the last number the watch has passed, the `Database` it was read from — a number read
+    // in one says nothing of another (58.17) — and those told it moved.
     let seen: number | undefined
+    let seenIn: Database | undefined
     const listeners = new Set<() => void>()
     // Made in each `Database` the opener hands back; inside a transaction made again at the next use,
     // since its rollback unmakes them.
@@ -98,7 +109,10 @@ export function sqliteLog(
             if (!db.inTransaction) prepared = db
         }
         if (listeners.size > 0) {
-            if (seen === undefined && !db.inTransaction) seen = lastOf(db)
+            if (seen === undefined && !db.inTransaction) {
+                seen = lastOf(db)
+                seenIn = db
+            }
             resume()
         }
         return db
@@ -119,8 +133,9 @@ export function sqliteLog(
         } catch {
             return
         }
-        const moved = seen !== undefined && now !== seen
+        const moved = seen !== undefined && (now !== seen || db !== seenIn)
         seen = now
+        seenIn = db
         if (moved) for (const listener of [...listeners]) listener()
     }
     return {
@@ -221,7 +236,16 @@ export function sqliteLog(
                 if (listeners.size === 0) {
                     WATCHED.delete(look)
                     seen = undefined
+                    seenIn = undefined
                 }
+            }
+        },
+        // 58.18 — a read waiting on the log keeps it looked for until it is woken.
+        hold: () => {
+            held += 1
+            resume()
+            return () => {
+                held -= 1
             }
         },
         look,
