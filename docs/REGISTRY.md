@@ -210,7 +210,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `route.name` | `Reactive<string>` | The resolution path, the same under any mount path. | 23.1, 23.6, 23.14, 31.15 |
 | `route.index` | `Reactive<number>` | The place of the entry the address bar stands at in the history this app's router wrote. | 23.1, 23.28, 23.29, 31.15 |
 | `route.navigating` | `Reactive<boolean>` | Whether a navigation is in flight. | 23.1, 31.15 |
-| `route.query` | `<Defaults extends Record<string, string \| number \| boolean \| readonly string[]>>(defaults: Defaults) => Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>`, or `(name: string, fallback: string \| number \| boolean \| readonly string[]) => Reactive<string \| number \| boolean \| string[]>` | The address's query as one value of its defaults' shape, or one member of it as a value of its own, typed as its default is. | 30.41, 30.42, 30.43, 30.44, 30.45, 30.46, 30.47, 30.48, 30.49, 31.8 |
+| `route.query` | `<Defaults extends Record<string, string \| number \| boolean \| readonly string[]>>(defaults: Defaults) => Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>>`, or `(name: string, fallback: string \| number \| boolean \| readonly string[]) => Reactive<string \| number \| boolean \| string[]>` | The address's query as one value of its defaults' shape, or one member of it as a value of its own, typed as its default is. | 5.27, 30.41, 30.42, 30.43, 30.44, 30.45, 30.46, 30.47, 30.48, 30.49, 31.8 |
 
 The alias `route.query` widens its defaults through is declared rather than listed, not being a
 name an app writes:
@@ -306,7 +306,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `s.set` | `(value: Accepted \| Promise<Accepted> \| Reactive<Accepted, unknown, Failures, unknown>) => void \| Failures` | Write the current value here, gated by `identity`. | 3.6, 4.1, 4.2, 4.9, 4.13, 4.17, 4.18, 5.6, 9.4, 9.11, 9.12, 11.58, 11.60, 11.64, 11.65, 11.69 |
-| `s.patch` | `(mutate: (value: Stored) => void) => void` | Mutate the value in place. | 5.7, 5.22, 5.26, 9.13, 11.58, 18.11, 18.13, 32.33 |
+| `s.patch` | `(mutate: (value: Stored) => void) => void` | Mutate the value in place. | 5.7, 5.22, 5.26, 5.27, 9.13, 11.58, 18.11, 18.13, 32.33 |
 
 ### Probes
 

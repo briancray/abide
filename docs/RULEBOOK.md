@@ -382,6 +382,10 @@ then apply.
 `s.patch` does where an `s.patch` has written to that object since the value served it, and 5.2
 MUST govern it otherwise.
 
+5.27 `s.patch` on a value whose `set` is a `{ get, set }` pair's (32.6, `route.query`) MUST be that
+`set` handed a copy of what the value serves with the mutation applied, and MUST NOT mutate what it
+serves.
+
 # 6. Expiry
 
 6.1 An entry of a `memo` whose `ttl` runs out while something subscribes to it MUST be refreshed per

@@ -11,6 +11,7 @@
 import { cellOf } from './cellShape.ts'
 import { reactive } from './index.ts'
 import { brandedPrototype, type Reactive } from './Reactive.ts'
+import { untracked } from './tracking.ts'
 
 type Pair = { get(): unknown; set(value: unknown): void }
 
@@ -21,7 +22,19 @@ const PAIR_PROTOTYPE = brandedPrototype({
         this[PAIR].set(value)
         return undefined
     },
+    // 5.27 — the core's `patch` mutates the value in place, which the pair never hears; a copy
+    // mutated and set is the write the pair is for.
+    patch(this: { [PAIR]: Pair }, mutate: (value: unknown) => void): void {
+        const pair = this[PAIR]
+        const copy = structuredClone(untracked(readPair, pair, undefined))
+        mutate(copy)
+        pair.set(copy)
+    },
 })
+
+function readPair(pair: Pair): unknown {
+    return pair.get()
+}
 
 /**
  * A `Reactive` whose value is what `pair.get` answers and whose `set` writes through `pair.set`,
