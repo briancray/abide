@@ -1186,8 +1186,8 @@ function add() {
 // THE SHAPES A ROW CAN TAKE, BUILT AND PAINTED, COMPARED — the gate for the direction the adopt
 // gate cannot see.
 //
-// Adopting is one direction: a row the SERVER painted, read by the client's addressing. This is
-// the other: that a row the BROWSER built is the same
+// Adopting is one direction: a row the SERVER painted, read by the client's addressing, which
+// `dogfood/e2e/app.spec.ts` holds over every docs page in a browser. This is the other: that a row the BROWSER built is the same
 // document the server would have written. The build and the markup now read ONE description —
 // the positions the markup walk places, and the attributes `classifyAttributes` lists — but what
 // each writes is still two spellings of one answer (a `createTextNode` against bytes the parser
