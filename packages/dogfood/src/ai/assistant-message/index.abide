@@ -117,6 +117,16 @@ import Section from '#src/lib/Section.abide'
 
             <input type="file" accept="image/*" onchange={ask}>
         `} />
+        <p><code>ATTACHABLE</code> is every file <code>assistantMessage</code> reads, as an
+            <code>accept</code> list, and what <code>chat</code>'s composer takes where it is
+            given none.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { ATTACHABLE } from '@abide/abide'
+            </script>
+
+            <input type="file" accept={ATTACHABLE} onchange={ask}>
+        `} />
     </Section>
 
     <Section level={3} title="Ask whether an invoice paid a receipt">

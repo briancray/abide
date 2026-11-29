@@ -7075,7 +7075,8 @@ visitor's answer, and MUST disable the prompt's buttons where `permit` is absent
 answered.
 
 53.39 `chat`'s `autoscroll` MUST be an `autoscroll`'s parts, and its `dropzone` a `dropzone`'s given
-`accept`, every file 44.55 makes a block of where none is given, and a `paste` of `true`.
+`accept`, `ATTACHABLE` where none is given, and a `paste` of `true`; `ATTACHABLE` MUST name every file
+44.55 makes a block of, as an `accept` list.
 
 53.40 `chat`'s `transcript` part MUST carry `role="log"` and `aria-live="polite"`.
 

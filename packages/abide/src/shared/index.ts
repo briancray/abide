@@ -22,8 +22,9 @@ export type {
     AssistantMessage,
     AssistantUsage,
 } from './AssistantEvent.ts'
-// 44.52-44.55, 44.105 — a message as a visitor writes it, or as an answer's events amount to it.
-export { assistantMessage } from './assistantMessage.ts'
+// 44.52-44.55, 44.105 — a message as a visitor writes it, or as an answer's events amount to it; and
+// 53.39 — every file it makes a block of, as an `accept` list.
+export { ATTACHABLE, assistantMessage } from './assistantMessage.ts'
 // 33.23 — an element's attributes, typed as a component's props.
 export type { Attributes } from './Attributes.ts'
 // 53.61-53.78, 53.99-53.101 — a scroll-snap carousel resting on a selection, as parts.
