@@ -30,6 +30,13 @@ import {
     decodeRows,
     encoded,
 } from './columnCodec.ts'
+import { COMPARISONS } from './COMPARISONS.ts'
+import {
+    type MatchColumns,
+    matchDocument,
+    matchGate,
+    scalarsOf,
+} from './matchGate.ts'
 import type { Typed, Untyped } from './MigratedTables.ts'
 import { SQL_IDENTIFIER } from './SQL_IDENTIFIER.ts'
 import {
@@ -246,6 +253,8 @@ export function table<Row extends Record<string, unknown>>(
                 follow: (heard: () => void): void => {
                     watchOf(database, connection, name).followers.add(heard)
                 },
+                // 16.125 — its match typed by its columns, on the connection as it is (47.35).
+                args: matchGate(() => describe(acquire(), name).match),
             },
         },
         insert: { value: insert },
@@ -286,6 +295,8 @@ type Description = {
     coded: CodedColumn[]
     codecs: Map<string, ColumnCodec>
     primaryKey: string[]
+    /** 16.125 — what each column's match is read off a query as. */
+    match: MatchColumns
 }
 
 /** 47.37 — each `Database`'s tables, described the first time each is reached through it. */
@@ -314,6 +325,10 @@ function describe(db: Database, name: string): Description {
         coded: [],
         codecs: new Map(),
         primaryKey: [],
+        match: {
+            scalars: new Map(),
+            document: { type: 'object', properties: {} },
+        },
     }
     const keyed: { column: string; at: number }[] = []
     for (const column of found) {
@@ -324,6 +339,10 @@ function describe(db: Database, name: string): Description {
             description.coded.push({ column: column.name, codec })
             description.codecs.set(column.name, codec)
         }
+        const scalars = scalarsOf(column.type, codec)
+        description.match.scalars.set(column.name, scalars)
+        description.match.document.properties[column.name] =
+            matchDocument(scalars)
         if (column.pk > 0) keyed.push({ column: column.name, at: column.pk })
     }
     keyed.sort((one, other) => one.at - other.at)
@@ -380,16 +399,6 @@ function preparedConnection(
         prepare(db, name, key)
         return db
     }
-}
-
-/** 47.33 — the comparisons a `ColumnMatch` object may name, each to the operator it is. */
-const COMPARISONS: Record<string, string> = {
-    gt: '>',
-    gte: '>=',
-    lt: '<',
-    lte: '<=',
-    ne: 'IS NOT',
-    like: 'LIKE',
 }
 
 /**

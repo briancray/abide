@@ -377,6 +377,60 @@ test("a ledger's rpc reads from, live and cursor off the query — 16.123", asyn
     ])
 })
 
+// 16.125 — A TABLE'S RPC READS ITS QUERY AS ITS COLUMNS TYPE IT: `?amount={"gt":50}` a comparison
+// with a number, `?active=true` the stored 1, `?closed=null` a NULL — a text column's too, as 30.28
+// spells `null` — repeated values a list, each read by the type its column declares; and a value its
+// column cannot hold, or a comparison a match does not have, is refused at 422 (15.8). THE REVERTS:
+// give the table arm of `readOptions` no `args`; `{"gt":50}` is text, which SQLite sorts above every
+// number, `true` and `null` are text no 1 or NULL equals, all five `''`, `stage=null` is `d3`, and
+// `amount=abc` and `{"over":1}` answer 200 `[]`. List `null` after a column's types in
+// `matchDocument`; `closed=null` is `''`. Read a `BOOLEAN` column as untyped in `scalarsOf`;
+// `active=true` and `active=false` are `''`.
+test("a table's rpc reads its match off the query by its columns' types — 16.125", async () => {
+    const db = database(`rpc-sources-typed-${(opened += 1)}`, {
+        migrations: [
+            'CREATE TABLE deals (id TEXT PRIMARY KEY, stage TEXT NOT NULL, amount INTEGER NOT NULL, active BOOLEAN NOT NULL, closed TEXT)',
+            "INSERT INTO deals VALUES ('d1', 'won', 100, 1, '2026-11-01'), ('d2', 'lead', 40, 0, NULL), ('d3', 'null', 70, 0, NULL)",
+        ],
+    })
+    const app = await inMemoryApp({
+        'crm/deals.server.ts': { default: rpc(table(db, 'deals')) },
+    })
+    const ids = async (query: string): Promise<string> => {
+        const answer = await sent(app, 'GET', `/crm/deals?${query}`)
+        if (!answer.startsWith('200')) return answer
+        const rows = JSON.parse(answer.slice(4)) as { id: string }[]
+        return rows.map((row) => row.id).join(',')
+    }
+    expect([
+        await ids('amount=100'),
+        await ids(`amount=${encodeURIComponent('{"gt":50}')}`),
+        await ids('active=true'),
+        await ids('active=false'),
+        await ids('closed=null'),
+        await ids('amount=40&amount=100'),
+        await ids(`stage=won&amount=${encodeURIComponent('{"lte":100}')}`),
+        await ids('stage=null'),
+    ]).toEqual(['d1', 'd1,d3', 'd1', 'd2,d3', 'd2,d3', 'd1,d2', 'd1', ''])
+    const noNumber = await ids('amount=abc')
+    const noComparison = await ids(`amount=${encodeURIComponent('{"over":1}')}`)
+    expect([noNumber.slice(0, 3), noComparison.slice(0, 3)]).toEqual([
+        '422',
+        '422',
+    ])
+    expect([
+        (JSON.parse(noNumber.slice(4)) as { data: unknown }).data,
+        (JSON.parse(noComparison.slice(4)) as { data: unknown }).data,
+    ]).toEqual([
+        {
+            amount: [
+                'a match on amount is a number, null, a list of them, or comparisons of one',
+            ],
+        },
+        { amount: ['over is none of gt, gte, lt, lte, ne, like'] },
+    ])
+})
+
 // 16.117 — A BROWSER'S COPY OF A SOURCE SENDS EACH MEMBER BY ITS VERB, with what it was given, and
 // reads itself again once answered. THE REVERT: drop `sendsMembers` from `wire`; `delete` is no
 // function and nothing is sent. Drop the `method` `sendsMembers` writes; each member's is `undefined`.
