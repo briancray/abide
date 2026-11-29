@@ -274,6 +274,52 @@ test('an import that binds or loads something else, or a statement moved, is a d
         expect(sameTemplate(before, script(after))).toBe(false)
 })
 
+// THE REVERT: keep a leading `|` or `&` among `sameTemplate`'s tokens; the union `bun fmt` breaks
+// over lines reads as a different template, it is kept as written with one finding, and the two
+// spellings of each type below read as two.
+test('a union or an intersection bun fmt leads with its operator is the same template — 38.127', async () => {
+    const { text, findings } = await formatted(`<script>
+type Kind = 'alpha-long-name' | 'beta-long-name' | 'gamma-long-name' | 'delta-long-name' | 'epsilon'
+let kind: Kind = 'alpha-long-name'
+</script>
+
+<p>{kind}</p>
+`)
+    expect(findings).toEqual([])
+    expect(text).toContain(
+        `type Kind =\n    | 'alpha-long-name'\n    | 'beta-long-name'`,
+    )
+    const script = (code: string) =>
+        parseAbide(`<script>\n${code}\n</script>\n<p>{a}</p>\n`)
+    const pairs = (...each: [string, string][]) => each
+    for (const [leading, inline] of pairs(
+        [
+            `type K = {\n    kind:\n        | 'a'\n        | 'b'\n}`,
+            `type K = { kind: 'a' | 'b' }`,
+        ],
+        [`type K =\n    & A\n    & B`, `type K = A & B`],
+        [
+            `let f = (x: | A | B): | A | B => x`,
+            `let f = (x: A | B): A | B => x`,
+        ],
+        [`type K = Array<\n    | A\n    | B\n>`, `type K = Array<A | B>`],
+        [`type K = [\n    | A\n    | B,\n]`, `type K = [A | B]`],
+        [
+            `type K<T> = T extends A ? | B | C : D`,
+            `type K<T> = T extends A ? B | C : D`,
+        ],
+    ))
+        expect(sameTemplate(script(leading), script(inline))).toBe(true)
+    // An operator between two operands is the type's, and moving or swapping one is a change.
+    for (const [before, after] of pairs(
+        [`type K = A | B`, `type K = A & B`],
+        [`type K = A | B`, `type K = | A B`],
+        [`let x = a | b`, `let x = a & b`],
+        [`type K = A | B | C`, `type K = A | C`],
+    ))
+        expect(sameTemplate(script(before), script(after))).toBe(false)
+})
+
 // THE REVERT: return the batch's refusal for the whole file; the slot that parses is left as
 // written too.
 test('a piece bun fmt refuses is kept as written and reported on its line, and the rest formatted — 38.128', async () => {

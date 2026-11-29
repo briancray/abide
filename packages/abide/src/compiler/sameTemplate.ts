@@ -139,17 +139,26 @@ function blockShape(code: string): string {
 
 /**
  * Code's tokens, with what a printer adds or drops at will taken out: the separators `;` and `,`,
- * the parentheses, and how a string or a number is spelled. A template literal's text is a token,
- * so a line moved inside one is a different token.
+ * the parentheses, a union's or an intersection's LEADING `|` or `&` (one standing where an operand
+ * is due, which `bun fmt` writes when it breaks the type over lines), and how a string or a number
+ * is spelled. A template literal's text is a token, so a line moved inside one is a different token.
  */
 function tokensOf(code: string): string[] {
     const tokens: string[] = []
-    for (const token of tokenize(code))
+    let previous: SyntaxKind | undefined
+    for (const token of tokenize(code)) {
+        const before = previous
+        previous = token.kind
         switch (token.kind) {
             case SyntaxKind.SemicolonToken:
             case SyntaxKind.CommaToken:
             case SyntaxKind.OpenParenToken:
             case SyntaxKind.CloseParenToken:
+                continue
+            case SyntaxKind.BarToken:
+            case SyntaxKind.AmpersandToken:
+                if (before === undefined || LEAD_A_TYPE.has(before)) continue
+                tokens.push(token.text)
                 continue
             case SyntaxKind.StringLiteral:
                 tokens.push(
@@ -164,8 +173,27 @@ function tokensOf(code: string): string[] {
             default:
                 tokens.push(token.text)
         }
+    }
     return tokens
 }
+
+/** What a type follows, so a `|` or `&` after one leads the type rather than joining two. */
+const LEAD_A_TYPE = new Set<SyntaxKind>([
+    SyntaxKind.ColonToken,
+    SyntaxKind.EqualsToken,
+    SyntaxKind.LessThanToken,
+    SyntaxKind.CommaToken,
+    SyntaxKind.OpenParenToken,
+    SyntaxKind.OpenBracketToken,
+    SyntaxKind.OpenBraceToken,
+    SyntaxKind.BarToken,
+    SyntaxKind.AmpersandToken,
+    SyntaxKind.QuestionToken,
+    SyntaxKind.EqualsGreaterThanToken,
+    SyntaxKind.ExtendsKeyword,
+    SyntaxKind.AsKeyword,
+    SyntaxKind.SatisfiesKeyword,
+])
 
 /** A style with its whitespace and its `;`s taken out, which CSS reads none of outside a string. */
 function styleShape(style: string): string {
