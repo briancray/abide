@@ -1,0 +1,48 @@
+// 38.205 — `settled` UNDER FAKE TIMERS: bun:test's `jest.useFakeTimers()` stops every `setTimeout` and
+// freezes every clock, so a wait on either neither resolves nor throws.
+
+import { afterEach, expect, jest, test } from 'bun:test'
+
+import { settled } from '#server/settled.ts'
+import { reactive, watch } from '#shared'
+import { keepLoads } from '#shared/reactive/producer.ts'
+
+afterEach(() => {
+    jest.useRealTimers()
+})
+
+/** What `waiting` settles to, or `'neither'` once enough reads of a file have passed without it. */
+async function outcome(waiting: Promise<void>): Promise<string> {
+    let said: string | undefined
+    waiting.then(
+        () => {
+            said = 'resolved'
+        },
+        (thrown: Error) => {
+            said = thrown.message
+        },
+    )
+    // Turns of the event loop that no fake timer stops, for as long as the timeout and some.
+    for (let turn = 0; said === undefined && turn < 20_000; turn++)
+        await Bun.file(import.meta.path).bytes()
+    return said ?? 'neither'
+}
+
+// THE REVERT: wait on `setTimeout(resolve, 1)` and `performance.now()` in `settled` again; the wait never
+// ends under the fakes, and both read `neither`. Drop only `waits` from the deadline and the idle wait
+// resolves while the stuck one still reads `neither`.
+test('settled resolves, and gives up naming what loads, with fake timers installed — 38.205', async () => {
+    keepLoads()
+    jest.useFakeTimers()
+    const idle = await outcome(settled({ timeout: 50 }))
+    const loading = reactive(() => new Promise<number>(() => {}))
+    const stop = watch(() => {
+        loading.get()
+    })
+    const stuck = await outcome(settled({ timeout: 50 }))
+    stop()
+    expect({ idle, stuck: stuck.includes('1 still loading') }).toEqual({
+        idle: 'resolved',
+        stuck: true,
+    })
+})

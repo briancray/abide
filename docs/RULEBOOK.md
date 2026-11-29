@@ -3997,8 +3997,9 @@ is still loading and no effect is pending, and MUST NOT resolve before a turn of
 passed since it was called. A value nothing reads, with no run of its own in flight and a source
 moved since the run that left it loading, is not still loading.
 
-38.205 `settled` MUST throw where its timeout passes first, naming each value still loading — by the
-method and address of the handler a call reached it through, where one did.
+38.205 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
+test has faked its timers, naming each value still loading — by the method and address of the
+handler a call reached it through, where one did.
 
 38.206 A value that goes loading MUST NOT be kept for `settled` in a process that has not loaded
 `@abide/abide/test`.
