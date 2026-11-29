@@ -227,6 +227,9 @@ export async function bridge(options: {
                 for await (const line of readLines(
                     stream.body as ReadableStream<Uint8Array>,
                 )) {
+                    // Every line is life, a heartbeat comment included (44.27); and a frame is one
+                    // `data:` line, as the site's relay writes it — unlike `callTool`'s reader, which
+                    // gathers an arbitrary MCP server's multi-line events.
                     silence.refresh()
                     if (!line.startsWith('data: ')) continue
                     const frame = JSON.parse(
