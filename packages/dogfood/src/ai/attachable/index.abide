@@ -1,0 +1,54 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/ai/assistant-message', '/headless/chat', '/headless/dropzone']}
+    tests={[
+        {
+            path: 'packages/abide/tests/assistantBlocks.test.ts',
+            from: [
+                "test('ATTACHABLE is the accept chat takes by default, each file it names one assistantMessage reads — 53.39, 44.55'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Take every file a model reads in a file picker">
+        <p><code>ATTACHABLE</code> is every file <code>assistantMessage</code> makes a block of,
+            as an <code>accept</code> list. It is what <code>chat</code>'s composer takes where it
+            is given no <code>accept</code>.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { ATTACHABLE, assistantMessage } from '@abide/abide'
+            import { askAssistant } from './askAssistant.server.ts'
+
+            async function ask(event: Event) {
+                const files = (event.target as HTMLInputElement).files ?? []
+                const message = await assistantMessage('user', [...files])
+                askAssistant({ messages: [message] })
+            }
+            </script>
+
+            <input type="file" multiple accept={ATTACHABLE} onchange={ask}>
+        `} />
+    </Section>
+
+    <Section level={3} title="Let the composer take a log file too">
+        <p>Widen the list rather than restating it, and hand <code>attach</code> what reads the
+            file it adds, every other file left to <code>assistantMessage</code>.</p>
+        <Code language="ts" caption="browser" code={`
+            import { ATTACHABLE, assistantMessage, chat } from '@abide/abide'
+
+            const talk = chat({
+                ask,
+                accept: \`\${ATTACHABLE},.log\`,
+                attach: async (file) =>
+                    file.name.endsWith('.log')
+                        ? [{ type: 'text', text: await file.text() }]
+                        : (await assistantMessage('user', [file])).content,
+            })
+        `} />
+    </Section>
+</Doc>

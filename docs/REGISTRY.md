@@ -1538,8 +1538,13 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `assistantMessage` | `(role: 'user' \| 'assistant', parts: readonly (string \| Blob \| URL \| AssistantContent)[]) => Promise<AssistantMessage & { content: AssistantContent[] }>` | A message as the Messages API holds it: what was written and attached, in the order given. | 44.37, 44.52, 44.53, 44.54, 44.55 |
-| `ATTACHABLE` | `string` | Every file `assistantMessage` makes a block of, as an `<input accept>` writes it. | 44.55, 53.39 |
 | `assistantMessage` | `(role: 'assistant', events: readonly AssistantEvent[]) => AssistantMessage[]` | The answer form, the messages an answer's events amount to. | 44.105, 44.106 |
+
+## `ATTACHABLE`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `ATTACHABLE` | `string` | Every file `assistantMessage` makes a block of, as an `<input accept>` writes it. | 44.55, 53.39 |
 
 ## `provider`
 
