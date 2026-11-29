@@ -4,7 +4,6 @@ import {
     isCallExpression,
     isExpressionStatement,
     isParenthesizedExpression,
-    isTypeAliasDeclaration,
 } from 'typescript/unstable/ast/is'
 import type {
     Checker,
@@ -14,6 +13,7 @@ import type {
 
 import type { Finding } from './Diagnostics.ts'
 import { FRAMEWORK_SOURCES } from './FRAMEWORK_SOURCES.ts'
+import { aliasSymbolIn } from './reactiveTypes.ts'
 
 // 15.10 — A REFUSAL BUILT AND DROPPED. `refuse` hands its `Failed` back rather than throwing it (15.4),
 // so one written as a statement is answered by nothing: the run goes on past it as though the check
@@ -28,14 +28,11 @@ const MESSAGE =
 export async function failedAliasIn(
     project: Project,
 ): Promise<CheckedSymbol | undefined> {
-    const file = await project.program.getSourceFile(FRAMEWORK_SOURCES.failed)
-    for (const statement of file?.statements ?? [])
-        if (
-            isTypeAliasDeclaration(statement) &&
-            statement.name.text === 'Failed'
-        )
-            return project.checker.getSymbolAtLocation(statement.name)
-    return undefined
+    return aliasSymbolIn(
+        project,
+        await project.program.getSourceFile(FRAMEWORK_SOURCES.failed),
+        'Failed',
+    )
 }
 
 /** 15.10 — each statement in `sourceFile` whose value is a `Failed` nothing takes. */

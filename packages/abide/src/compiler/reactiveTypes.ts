@@ -158,17 +158,7 @@ export async function abideIn(project: Project): Promise<Abide> {
         project.program.getSourceFile(FRAMEWORK_SOURCES.jsonSchema),
         project.program.getSourceFile(FRAMEWORK_SOURCES.bindable),
     ])
-    let selection: CheckedSymbol | undefined
-    for (const statement of selects?.statements ?? [])
-        if (
-            isTypeAliasDeclaration(statement) &&
-            statement.name.text === 'Selection'
-        ) {
-            selection = await project.checker.getSymbolAtLocation(
-                statement.name,
-            )
-            break
-        }
+    const selection = await aliasSymbolIn(project, selects, 'Selection')
     const [reactive, shared, pair] = await Promise.all([
         literalSymbolOf(project, declares, 'Reactive'),
         literalSymbolOf(project, shares, 'Shared'),
@@ -186,6 +176,18 @@ export async function abideIn(project: Project): Promise<Abide> {
         deepEqual: deepEqual?.path,
         jsonSchema: documents?.path,
     }
+}
+
+/** The symbol of the type alias `name` declares in `file`, as the checker names it, or `undefined`. */
+export async function aliasSymbolIn(
+    project: Project,
+    file: Awaited<ReturnType<Project['program']['getSourceFile']>>,
+    name: string,
+): Promise<CheckedSymbol | undefined> {
+    for (const statement of file?.statements ?? [])
+        if (isTypeAliasDeclaration(statement) && statement.name.text === name)
+            return project.checker.getSymbolAtLocation(statement.name)
+    return undefined
 }
 
 /**
