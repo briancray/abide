@@ -6,7 +6,6 @@ import { addDeal } from './RefusedAsAWhole.server.ts'
 const deal = form(addDeal)
 </script>
 
-<p>The server answers “Ada” with a 409 that names no field.</p>
 <form {...deal.form} class="row">
     <label>
         name <input {...deal.field('name').input} value="Ada">

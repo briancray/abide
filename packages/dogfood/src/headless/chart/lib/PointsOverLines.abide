@@ -29,4 +29,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>A circle at every value <code>points</code> hands back.</p>

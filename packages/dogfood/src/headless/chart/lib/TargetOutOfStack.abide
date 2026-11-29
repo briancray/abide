@@ -22,7 +22,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>
-    Target has <code>stack: false</code>, so it is drawn at its own values
-    rather than on top of the stack.
-</p>

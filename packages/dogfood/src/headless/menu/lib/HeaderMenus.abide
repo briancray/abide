@@ -7,7 +7,6 @@ const file = menu(HOVER)
 const edit = menu(HOVER)
 </script>
 
-<p>Rest on File, then move to Edit: one <code>group</code> switches them.</p>
 <nav class="row">
     <button type="button" {...file.trigger}>File</button>
     <button type="button" {...edit.trigger}>Edit</button>

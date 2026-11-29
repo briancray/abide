@@ -7,7 +7,6 @@ let picked = reactive<readonly [string, string | undefined] | undefined>(
 const dates = calendar({ range: true, selected: picked })
 </script>
 
-<p><code>range: true</code> picks a start, then an end.</p>
 <p>Selected: {picked?.[0] ?? '…'} to {picked?.[1] ?? '…'}</p>
 <div class="calendar">
     <div data-bar>

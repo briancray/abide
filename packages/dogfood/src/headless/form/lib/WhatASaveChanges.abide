@@ -7,7 +7,6 @@ const deal = form(saveDeal)
 </script>
 
 <form {...deal.form} class="fields stacked">
-    <p>Edit a field: <code>changes</code> below holds only what moved.</p>
     <label>
         name <input {...deal.field('name').input} value="Ada">
     </label>

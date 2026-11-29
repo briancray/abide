@@ -11,7 +11,6 @@ const control = slider({
 let sent = reactive('')
 </script>
 
-<p>With <code>name: 'amount'</code>, both ends submit as fields.</p>
 <form
     onsubmit={(event) => {
         event.preventDefault()

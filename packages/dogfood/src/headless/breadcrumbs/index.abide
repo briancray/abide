@@ -25,21 +25,18 @@ import showTheTrail from './lib/ShowTheTrail.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Show the trail of links to a page">
-        <p>Spread <code>nav</code> on a nav and walk <code>items</code>: a crumb gets
-            <code>link(crumb)</code>, and the last of them is the page itself.</p>
+        <p>Each crumb links to its page, and the last, Apple, is the page you are on.</p>
         <Example code={showTheTrail}><ShowTheTrail /></Example>
     </Section>
 
-    <Section level={3} title="Fold the middle of a long trail into a menu">
-        <p>Past <code>max</code>, an <code>overflow</code> stands where the middle folds. The
-            folded crumbs are a <code>menu</code>, handed back whole as <code>menu</code>: spread
-            its <code>trigger</code> there and its <code>menu</code> around the
-            <code>folded</code> crumbs, each a <code>menuItem</code>.</p>
+    <Section level={3} title="Fold the middle of a long trail with `max`">
+        <p>This trail has <code>max: 3</code>, so its middle folds into …, and … opens a menu of
+            the folded crumbs.</p>
         <Example code={foldTheMiddle}><FoldTheMiddle /></Example>
     </Section>
 
-    <Section level={3} title="Set the current page apart from the trail of links">
-        <p>The last crumb carries <code>aria-current="page"</code>.</p>
+    <Section level={3} title="Set the current page apart with `aria-current`">
+        <p>The last crumb carries <code>aria-current="page"</code>, which sets it in bold.</p>
         <Example code={currentCrumb}><CurrentCrumb /></Example>
     </Section>
 </Doc>

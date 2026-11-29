@@ -23,10 +23,6 @@ const box = combobox({
 })
 </script>
 
-<p>
-    This combobox has <code>search</code> in place of
-    <code>options</code>: it asks the server once typing pauses.
-</p>
 <div {...box.root} class="picker">
     <label for={box.id}>Company</label>
     <input {...box.input} placeholder="Search companies">

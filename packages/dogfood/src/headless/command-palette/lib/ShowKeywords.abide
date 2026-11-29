@@ -22,7 +22,7 @@ const palette = commandPalette({
 </script>
 
 <button onclick={() => (open = true)}>Open the palette</button>
-<p>Type a keyword such as "wave", then Enter. Ran: {ran}.</p>
+<p>Ran: {ran}.</p>
 <dialog {...palette.dialog} class="palette">
     <input {...palette.input} placeholder="Type a command or a keyword">
     <ul {...palette.listbox}>

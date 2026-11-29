@@ -18,4 +18,3 @@ const plot = chart({
         <rect {...bar.rect} />
     {/for}
 </svg>
-<p>Dashed gridlines and no labels: the columns run edge to edge.</p>

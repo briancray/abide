@@ -61,27 +61,18 @@ import verticalMenubar from './lib/VerticalMenubar.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Put a row of controls behind one tab stop">
-        <p>Spread <code>toolbar</code> on the container and <code>item</code> on each control,
-            beside any part of its own, such as a <code>toggle</code>'s button. Tab reaches the
-            toolbar once, at the control focused last. The arrow keys move between the
-            controls, passing over a disabled one. A field keeps its own arrow keys, and so does
-            a control that handles them, such as a menu's button opening on ArrowDown.</p>
+        <p>Tab into the toolbar and press ← or → between Bold, Italic and Link. Tab leaves it,
+            and Shift+Tab comes back to the control focused last.</p>
         <Example code={noteFormatting}><NoteFormatting /></Example>
     </Section>
-
-    <Section level={3} title="Make a menubar of menus">
-        <p>Given <code>role: 'menubar'</code>, each item is a menu item, so spread it on each
-            menu's trigger, and hand every menu the bar's <code>id</code> as its
-            <code>group</code>. The arrow keys walk the bar, ArrowDown opens a menu, and while one
-            is open, ArrowLeft and ArrowRight switch to the menu beside it. Escape hands focus
-            back to the bar.</p>
+    <Section level={3} title="Make a menubar with `role: 'menubar'`">
+        <p>This toolbar has <code>role: 'menubar'</code>: press ↓ on File to open it, ← or → to
+            switch menus, and Escape to go back to the bar.</p>
         <Example code={menubar}><Menubar /></Example>
     </Section>
-
-    <Section level={3} title="Run a menubar down the side">
-        <p>Given <code>orientation: 'vertical'</code>, ArrowDown and ArrowUp walk the bar. Give
-            its menus <code>side: 'right'</code>, and each opens to the right of its item on
-            ArrowRight and closes back to it on ArrowLeft.</p>
+    <Section level={3} title="Run a menubar down the side with `orientation`">
+        <p>This menubar has <code>orientation: 'vertical'</code>: ↓ and ↑ walk it, → opens a menu
+            to the right of its item, and ← closes it.</p>
         <Example code={verticalMenubar}><VerticalMenubar /></Example>
     </Section>
 </Doc>

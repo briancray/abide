@@ -80,22 +80,21 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Say whether a save landed">
-        <p>A notice takes itself down after three seconds, and an error's after ten, long enough
-            to reach its action.</p>
+        <p>Press Save for a success notice, or save fewer than seven digits for an error one.
+            An error's notice stays ten seconds rather than three, long enough to reach its
+            action.</p>
         <Example code={savePhone} server="headless/toasts/lib/SavePhone.server.ts"><SavePhone /></Example>
     </Section>
 
-    <Section level={3} title="Offer a report of a call that failed">
-        <p><code>onRefusal</code> hands you the trace of every refused call. Pass it to
-            <code>report</code> from the notice's action, and the report opens holding the
-            server's lines for that call.</p>
+    <Section level={3} title="Offer a report of a failed call with `onRefusal`">
+        <p>Press the button, and the call is refused: Report this on its notice opens a report
+            holding the server's lines for that call.</p>
         <Example code={reportRefused} server="headless/toasts/lib/ReportRefused.server.ts"><ReportRefused /></Example>
     </Section>
 
     <Section level={3} title="Show a repeated notice once">
-        <p>A notice already showing is not added again: with no <code>id</code>, the same words,
-            tone and action make the same notice, so pressing twice shows one. Pass an
-            <code>id</code> per press to show each.</p>
+        <p>Press Show a notice twice, and one notice shows: the same words, tone and action make
+            the same notice. Pass an <code>id</code> per call to show each.</p>
         <Example code={showOnce}><ShowOnce /></Example>
     </Section>
 
@@ -193,9 +192,9 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Edge an error's notice in red">
-        <p>Each notice carries its tone as <code>data-tone</code>: <code>info</code>,
-            <code>success</code> or <code>error</code>.</p>
+    <Section level={3} title="Edge an error's notice in red with `data-tone`">
+        <p>Show a success or an error: each notice carries its tone as <code>data-tone</code>,
+            which colors its edge.</p>
         <Example code={toneEdges}><ToneEdges /></Example>
     </Section>
 </Doc>

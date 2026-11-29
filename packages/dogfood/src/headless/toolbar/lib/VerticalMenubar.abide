@@ -10,7 +10,6 @@ const file = menu({ group: bar.id, side: 'right' })
 const view = menu({ group: bar.id, side: 'right' })
 </script>
 
-<p>This menubar has <code>orientation: 'vertical'</code>.</p>
 <nav {...bar.toolbar} class="fields stacked w-fit">
     <button type="button" {...file.trigger} {...bar.item}>File</button>
     <button type="button" {...view.trigger} {...bar.item}>View</button>

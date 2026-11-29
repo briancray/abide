@@ -4,10 +4,6 @@ import { resizable } from '@abide/abide'
 const notes = resizable({ edge: 'start', min: 120, max: 320 })
 </script>
 
-<p>
-    This panel has <code>edge: 'start'</code>: its handle stands before
-    it, so dragging left grows it.
-</p>
 <div class="flex h-32 rounded-md border border-rule">
     <main class="flex-1 p-2">The rest</main>
     <div class="w-1 cursor-col-resize bg-rule" {...notes.handle}></div>

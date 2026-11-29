@@ -53,59 +53,52 @@ import trendPerRow from './lib/TrendPerRow.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Draw a trend line and read its direction">
-        <p><code>sparkline</code> hands back the line as a part and the trend as a word:
-            <code>up</code>, <code>down</code> or <code>flat</code>, the last value against the
-            first. The drawing stretches to the box your class gives the <code>svg</code>, and
-            the markup around it is yours.</p>
+        <p>The line draws four values, and <code>trend</code> reads <code>up</code>: the last value
+            against the first.</p>
         <Example code={trendLine}><TrendLine /></Example>
     </Section>
 
-    <Section level={3} title="Mark the last value with a dot">
-        <p><code>dot</code> marks the last value, where <code>ended</code> says there is
-            one.</p>
+    <Section level={3} title="Mark the last value with `dot`">
+        <p><code>dot</code> marks the last value, where <code>ended</code> says there is one.</p>
         <Example code={endMark}><EndMark /></Example>
     </Section>
 
     <Section level={3} title="Keep the end dot round on a stretched trend">
-        <p><code>dot</code> carries where the last value stands as <code>--x</code> and
-            <code>--y</code>, percentages of the box, so a <code>span</code> placed by them stays
-            round however the <code>svg</code> is stretched.</p>
+        <p>A <code>span</code> placed by the dot's <code>--x</code> and <code>--y</code> stays round
+            however the <code>svg</code> stretches.</p>
         <Example code={endDot}><EndDot /></Example>
     </Section>
 
     <Section level={3} title="Leave a gap where a value is missing">
-        <p>A <code>null</code> or <code>undefined</code> value leaves a gap in the
-            <code>line</code>.</p>
+        <p>The third value is <code>null</code>, so the line has a gap.</p>
         <Example code={gapForMissing}><GapForMissing /></Example>
     </Section>
 
     <Section level={3} title="Show a trend in each row of a table">
-        <p>One <code>sparkline</code> per row, each drawn in its own cell.</p>
+        <p>Each row draws its own <code>sparkline</code> in a cell, with its trend beside it.</p>
         <Example code={trendPerRow}><TrendPerRow /></Example>
     </Section>
 
-    <Section level={3} title="Color a trend green going up and red going down">
-        <p>The <code>svg</code> carries the trend as <code>data-trend</code>, and the line
-            draws in <code>currentColor</code>, so a class keyed on the attribute colors it.</p>
+    <Section level={3} title="Color a trend by `data-trend`">
+        <p>The line draws in <code>currentColor</code>, and a class keyed on <code>data-trend</code>
+            turns up green and down red.</p>
         <Example code={trendColors}><TrendColors /></Example>
     </Section>
 
-    <Section level={3} title="Show a count as bars up from zero">
-        <p><code>kind: 'bar'</code> scales the values from zero and draws each as a bar in
-            <code>bars</code>, so a count rising by one a month reads as a steady row rather than
-            a swing.</p>
+    <Section level={3} title="Show a count as bars with `kind`">
+        <p>With <code>kind: 'bar'</code>, each value is a bar up from zero, so a count rising by one
+            a month reads as a steady row.</p>
         <Example code={countBars}><CountBars /></Example>
     </Section>
 
-    <Section level={3} title="Fill the area under a trend">
-        <p><code>area</code> is the shape under the line, as <code>data-sparkline="area"</code>.</p>
+    <Section level={3} title="Fill under a trend with `area`">
+        <p><code>area</code> fills the shape under the line.</p>
         <Example code={filledTrend}><FilledTrend /></Example>
     </Section>
 
-    <Section level={3} title="Leave room under a trend for its fill">
-        <p><code>pad: [below, above]</code> widens the range under and over the values by those
-            shares of its span, so the line stands clear of the bottom and the fill shows under
-            its lowest point.</p>
+    <Section level={3} title="Leave room under a trend with `pad`">
+        <p>With <code>pad: [0.5, 0.1]</code>, the line stands clear of the bottom and the fill shows
+            under its lowest point.</p>
         <Example code={roomUnderTrend}><RoomUnderTrend /></Example>
     </Section>
 </Doc>

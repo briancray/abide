@@ -21,7 +21,3 @@ const plot = chart({
         </svg>
     </svg>
 </div>
-<p>
-    The axis stops at 100, and the nested <code>svg</code> clips the line's
-    130 at the top of the plot.
-</p>

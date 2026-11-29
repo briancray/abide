@@ -52,9 +52,7 @@ import selectMany from './lib/SelectMany.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Pick an option with the arrow keys and Enter">
-        <p>Hand <code>listbox</code> the options — a list, or a function reading one live — and the key each is told apart by,
-            and give the focused element its <code>onkeydown</code>. The arrows step, Home and End
-            jump, and Enter calls <code>onpick</code>.</p>
+        <p>Focus the list, step with the arrow keys, and press Enter.</p>
         <Example code={pickWithTheKeys}><PickWithTheKeys /></Example>
     </Section>
 
@@ -71,11 +69,9 @@ import selectMany from './lib/SelectMany.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Select several options at once">
-        <p><code>multiple: true</code> selects many, and <code>selected</code> holds their keys. A click
-            selects one option, ⌘ or Ctrl with it adds or takes one out, and Shift takes the run from
-            the last one picked. Space, Shift with an arrow and ⌘A or Ctrl+A do the same from the
-            keys.</p>
+    <Section level={3} title="Select several options with `multiple`">
+        <p>This listbox has <code>multiple: true</code>: Shift and ⌘ or Ctrl with a click select
+            more than one, as Space and Shift with an arrow do from the keys.</p>
         <Example code={selectMany}><SelectMany /></Example>
     </Section>
 

@@ -13,7 +13,6 @@ function filter(text: string) {
 }
 </script>
 
-<p>Type, and a screen reader hears how many fruits match.</p>
 <input
     placeholder="Filter"
     value={query}

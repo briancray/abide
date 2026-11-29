@@ -9,10 +9,6 @@ const SECTIONS = [
 const spy = scrollSpy({ items: SECTIONS, behavior: 'smooth' })
 </script>
 
-<p>
-    This scroll spy has <code>behavior: 'smooth'</code>, so a link
-    scrolls to its section rather than jumping there.
-</p>
 <div class="flex gap-4">
     <nav class="flex flex-col" {...spy.host}>
         {#for section of spy.all key section.id}

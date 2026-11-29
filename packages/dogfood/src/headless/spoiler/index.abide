@@ -27,15 +27,13 @@ import coverText from './lib/CoverText.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Hide text until a reader presses Show">
-        <p>Spread <code>cover</code> on a button and <code>content</code> on what it stands in
-            for. The content is hidden outright while covered, so neither find in page nor a
-            screen reader reaches it, and pressing the cover puts it in the cover's place with
-            focus on it. <code>open</code> reads <code>true</code> once it shows.</p>
+        <p>Press Show: the answer takes the cover's place with focus on it, and Shown turns
+            <code>true</code>. While covered, neither find in page nor a screen reader reaches it.</p>
         <Example code={coverText}><CoverText /></Example>
     </Section>
 
-    <Section level={3} title="Color the line once the hidden text shows">
-        <p>The content carries <code>data-open</code> once its cover is pressed.</p>
+    <Section level={3} title="Color the line once shown with `data-open`">
+        <p>Press Show: the content carries <code>data-open</code>, which colors the line.</p>
         <Example code={colorShown}><ColorShown /></Example>
     </Section>
 </Doc>

@@ -4,7 +4,6 @@ import { tabs } from '@abide/abide'
 const view = tabs({ items: ['one', 'two'] })
 </script>
 
-<p>The selected tab carries <code>data-selected</code>, which underlines it.</p>
 <div class="flex [&_[data-selected]]:border-b-2" {...view.list}>
     <button {...view.tab('one').button}>Tab 1</button>
     <button {...view.tab('two').button}>Tab 2</button>

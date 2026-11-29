@@ -78,39 +78,39 @@ import weekStartsByLocale from './lib/WeekStartsByLocale.abide' with { type: 'te
         },
     ]}
 >
-    <Section level={3} title="Pick a day from a month of days">
-        <p>Hand <code>calendar</code> the date you hold as <code>selected</code>, and spread its
-            parts on markup: a grid per month, a row per week, a cell per day. A click or Enter
-            picks a day; the arrows, Page Up and Page Down move through the days and the months.</p>
+    <Section level={3} title="Pick a day">
+        <p>Click a day, or focus one and move with the arrows, Page Up and Page Down; Enter
+            picks it.</p>
         <Example code={pickADay}><PickADay /></Example>
     </Section>
-    <Section level={3} title="Show two months side by side">
-        <p>Name how many <code>months</code> to show, here <code>2</code>, and spread each one's grid. They are one
-            calendar: one day in the tab order, and the arrows walk from one month into the
-            next.</p>
+
+    <Section level={3} title="Show two months with `months`">
+        <p>This calendar has <code>months: 2</code>: the two are one calendar, one day in the
+            tab order, and the arrows walk from one month into the next.</p>
         <Example code={twoMonths}><TwoMonths /></Example>
     </Section>
-    <Section level={3} title="Pick a range of days">
-        <p>Set <code>range: true</code> and the first pick is the start, the next the end, whichever
-            order they come in. Until the end is picked, the days up to the one pointed at or
-            focused carry <code>data-preview</code>.</p>
+
+    <Section level={3} title="Pick a range of days with `range`">
+        <p>This calendar has <code>range: true</code>: click a start, then an end, and until
+            you pick the end the days up to the one you point at are shaded.</p>
         <Example code={pickRange}><PickRange /></Example>
     </Section>
-    <Section level={3} title="Open the calendar from a button, on the day the keys move from">
-        <p>Spread <code>popover</code>'s parts around the grid, and focus the cell
-            <code>idOf</code> names for <code>active</code> as it opens.</p>
+
+    <Section level={3} title="Open the calendar from a button with `popover`">
+        <p>Press Open the calendar: focus lands on the selected day, and picking a day closes
+            it.</p>
         <Example code={openOnTheDay}><OpenOnTheDay /></Example>
     </Section>
-    <Section level={3} title="Start each week on a locale's first day">
-        <p>Name the <code>locale</code> and the week starts where that locale starts it, Monday for
-            <code>en-GB</code>.</p>
+
+    <Section level={3} title="Start each week on a locale's first day with `locale`">
+        <p>This calendar has <code>locale: 'en-GB'</code> and starts each week on Monday.</p>
         <Example code={weekStartsByLocale}><WeekStartsByLocale /></Example>
     </Section>
+
     <Section level={3} title="Show a month nobody picks from">
-        <p>The weeks, the weekdays and the paging stand without the keyboard. Write a table over
-            <code>months</code> and <code>weekdays</code>, and leave <code>grid</code> and each
-            day's <code>cell</code> unspread: no day takes focus. Point the paging buttons'
-            <code>aria-controls</code> at the table, since the grids they name are not there.</p>
+        <p>Page with ‹ and ›: no day takes focus or a pick, and ● marks a day. The paging
+            buttons' <code>aria-controls</code> point at the table, since the grids they name
+            are not there.</p>
         <Example code={readOnlyMonth}><ReadOnlyMonth /></Example>
     </Section>
 </Doc>

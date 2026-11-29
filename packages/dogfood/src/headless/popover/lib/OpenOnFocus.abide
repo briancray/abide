@@ -4,7 +4,6 @@ import { popover } from '@abide/abide'
 const peek = popover({ openOnFocus: true })
 </script>
 
-<p>Tab to the name to open the card.</p>
 <a href="#grace" {...peek.anchor}>Grace Hopper</a>
 <div class="m-0 w-64 rounded-md bg-raised p-3" {...peek.popover}>
     <strong>Grace Hopper</strong>

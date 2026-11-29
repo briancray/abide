@@ -6,10 +6,6 @@ const clock = playback({ duration: SECONDS * 1000 })
 </script>
 
 <div class="flex flex-col gap-snug" tabindex="0" {...clock.root}>
-    <p>
-        Press ▶, drag the slider, or focus here and press Space or an
-        arrow.
-    </p>
     <div class="row">
         <button {...clock.play}>{clock.playing ? '❚❚' : '▶'}</button>
         <input {...clock.scrubber} />

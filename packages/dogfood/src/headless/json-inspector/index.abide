@@ -45,20 +45,15 @@ import searchKeysAndValues from './lib/SearchKeysAndValues.abide' with { type: '
     ]}
 >
     <Section level={3} title="Open a JSON value and pick a row">
-        <p>Hand <code>jsonInspector</code> a JSON value and it is a row per value, each told apart
-            by its JSON Pointer. The rows are flat: render <code>rows</code> as one list, spread
-            <code>row(row).item</code> on each, and indent by <code>row.level</code>. The keys are
-            <code>tree</code>'s, so Right opens an object, Left closes it, and a click or Enter picks
-            the row <code>inspected</code> answers. A click opens nothing, so give each object
-            and array a button that calls <code>row(row).toggle</code>.</p>
+        <p>Click a row to pick it, and its button to open or shut it; Right and Left do the same
+            from the keys. A click opens nothing, so each object and array needs a button that
+            calls <code>row(row).toggle</code>.</p>
         <Example code={pickAValue}><PickAValue /></Example>
     </Section>
 
-    <Section level={3} title="Search keys and values">
-        <p>Spread <code>search</code> on an input. While it holds text, only the rows that match
-            show, with the rows holding them opened. <code>keyRuns</code> and
-            <code>valueRuns</code> mark what was found. Clear the search and the tree is as you left
-            it.</p>
+    <Section level={3} title="Search keys and values with `search`">
+        <p>Type “london”: only the rows that match show, with what was found marked. Clear it and
+            the tree is as you left it.</p>
         <Example code={searchKeysAndValues}><SearchKeysAndValues /></Example>
     </Section>
 </Doc>

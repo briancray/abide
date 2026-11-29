@@ -9,7 +9,6 @@ const list = virtualList({ items: ITEMS })
 let wanted = reactive<number | undefined>(5000)
 </script>
 
-<p><code>scrollTo</code> brings the item numbered here to the top.</p>
 <label>
     Item <input type="number" min="1" max="10000" bind:value={wanted} />
 </label>

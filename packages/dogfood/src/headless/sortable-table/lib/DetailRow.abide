@@ -14,7 +14,6 @@ const table = sortableTable({
 })
 </script>
 
-<p>Each row has a detail row under it, and a sort moves the two together.</p>
 <table {...table.table}>
     <thead>
         <tr>

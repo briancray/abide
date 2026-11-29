@@ -34,42 +34,37 @@ import panelOnTheRight from './lib/PanelOnTheRight.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Size a sidebar by dragging its edge">
-        <p>Spread <code>panel</code> on the panel and <code>handle</code> on the edge between it
-            and its neighbour. The arrow keys step it, Home and End take it to its bounds, Enter
-            collapses it and restores it, and a double click gives it back its own size.
-            <code>size</code> reads the width it was given, or nothing while it has its own.</p>
+        <p>Drag the bar, or focus it and press the arrow keys, Home, End or Enter. A double
+            click gives the panel back its own width.</p>
         <Example code={dragTheEdge}><DragTheEdge /></Example>
     </Section>
 
-    <Section level={3} title="Keep a panel between a smallest and a largest size">
-        <p>The panel keeps to <code>min</code> and <code>max</code>, and, given
-            <code>keep</code>, to its parent's room less the pixels left to what stands beside
-            it.</p>
+    <Section level={3} title="Keep a panel within `min`, `max` and `keep`">
+        <p>Drag the bar either way: the panel stays between 120px and 320px, and
+            <code>keep: 160</code> leaves 160px beside it.</p>
         <Example code={keepWithinBounds}><KeepWithinBounds /></Example>
     </Section>
 
-    <Section level={3} title="Size a panel on the right from its left edge">
-        <p>Give <code>edge: 'start'</code> where the handle stands before the panel: moving it
-            left grows the panel.</p>
+    <Section level={3} title="Size a panel on the right with `edge: 'start'`">
+        <p>The handle stands before the panel, so dragging it left grows the panel.</p>
         <Example code={panelOnTheRight}><PanelOnTheRight /></Example>
     </Section>
 
-    <Section level={3} title="Hold a panel's size in a reactive the page keeps">
-        <p>Hand in <code>size</code> to keep it, in a store or anywhere else: it opens at the
-            size held, and every drag writes it back.</p>
+    <Section level={3} title="Hold a panel's size with `size`">
+        <p>The panel opens at the 180px the page's <code>reactive</code> holds, every drag
+            writes it back, and Reset to 180px writes it from the page.</p>
         <Example code={holdTheSize}><HoldTheSize /></Example>
     </Section>
 
     <Section level={3} title="Size a box from its corner">
-        <p>One <code>resizable</code> per axis, both handles spread on one grip. A drag moves
-            each along its own axis, and each answers only the arrow keys of its own. With no
-            <code>keep</code>, the box its height sizes grows with it rather than bounding
-            it.</p>
+        <p>Drag the corner: two resizables, one per axis, share the grip, and each answers only
+            the arrow keys of its own axis.</p>
         <Example code={cornerGrip}><CornerGrip /></Example>
     </Section>
 
     <Section level={3} title="Color the edge while it is dragged">
-        <p>The handle carries <code>data-dragging</code> from the press to the release.</p>
+        <p>Drag the bar: it carries <code>data-dragging</code> from the press to the release,
+            and turns color.</p>
         <Example code={colorWhileDragged}><ColorWhileDragged /></Example>
     </Section>
 </Doc>

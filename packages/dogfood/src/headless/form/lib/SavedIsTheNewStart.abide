@@ -6,7 +6,6 @@ import { saveDeal } from './SavedIsTheNewStart.server.ts'
 const deal = form(saveDeal)
 </script>
 
-<p>Once a save is answered, Reset goes back to the saved name.</p>
 <form {...deal.form} class="row">
     <label>
         name <input {...deal.field('name').input} value="Ada">

@@ -14,10 +14,6 @@ const crumbs = breadcrumbs({
 })
 </script>
 
-<p>
-    This trail has <code>max: 3</code>, so its middle folds into …,
-    and … opens a menu of the folded crumbs.
-</p>
 <nav class="row" {...crumbs.nav}>
     {#for item of crumbs.items}
         {#if item === 'overflow'}

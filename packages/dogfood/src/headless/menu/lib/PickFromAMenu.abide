@@ -16,4 +16,4 @@ const pick = menu()
         >{fruit}</button>
     {/for}
 </div>
-<p>Picked: {picked}. Disabled in the menu, the arrow keys pass over it.</p>
+<p>Picked: {picked}</p>

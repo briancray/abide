@@ -29,7 +29,3 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<p>
-    No SVG here: the chart is a <code>div</code> and each column a
-    <code>span</code>.
-</p>

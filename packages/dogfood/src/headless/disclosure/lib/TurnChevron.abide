@@ -4,10 +4,6 @@ import { disclosure } from '@abide/abide'
 const details = disclosure()
 </script>
 
-<p>
-    The button carries <code>data-open</code> while the region shows,
-    and the chevron turns with it.
-</p>
 <button class="group" {...details.button}>
     <span class="inline-block transition-transform group-data-open:rotate-90">
         ›

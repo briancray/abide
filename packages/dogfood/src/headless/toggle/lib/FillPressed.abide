@@ -4,7 +4,6 @@ import { toggle } from '@abide/abide'
 const bold = toggle()
 </script>
 
-<p>The button fills while pressed, by <code>data-checked</code>.</p>
 <button class="data-checked:bg-signal data-checked:text-paper" {...bold.button}>
     Bold
 </button>

@@ -4,10 +4,6 @@ import { accordion } from '@abide/abide'
 const sections = accordion()
 </script>
 
-<p>
-    The open section's button carries <code>data-open</code>, which
-    colors it.
-</p>
 <button class="data-open:text-signal" {...sections.item('one').button}>
     Section 1
 </button>

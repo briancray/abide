@@ -41,26 +41,20 @@ import stickyHeader from './lib/StickyHeader.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Mark the section scrolled into view">
-        <p>Give each section an <code>id</code> that is its item's key, spread
-            <code>host</code> on the nav and <code>jump</code> on a link per section.
-            The section scrolled to carries <code>data-current</code>, the first at the
-            top and the last at the end, however short. Each link is a real
-            <code>href</code>, so it works before the script runs, and <code>current</code> is
-            the key of the section in view.</p>
+        <p>Scroll the sections or press a link: the link of the section in view turns bold, and In
+            view reads its key.</p>
         <Example code={markSectionInView}><MarkSectionInView /></Example>
     </Section>
 
-    <Section level={3} title="Scroll smoothly to a section">
-        <p>Give <code>behavior: 'smooth'</code>, and a jump scrolls to its section rather than
-            landing there at once.</p>
+    <Section level={3} title="Scroll smoothly with `behavior`">
+        <p>This scroll spy has <code>behavior: 'smooth'</code>, so a link scrolls to its section
+            rather than jumping there.</p>
         <Example code={scrollSmoothly}><ScrollSmoothly /></Example>
     </Section>
 
     <Section level={3} title="Land each jump below a sticky header">
-        <p>Set <code>scroll-padding-top</code> on the scroller, or
-            <code>scroll-margin-top</code> on the sections. A section is current
-            from where a jump lands it, so a jump never lands on the section
-            before.</p>
+        <p>The scroller has <code>scroll-pt-10</code>, so a link lands its section below the sticky
+            header rather than under it.</p>
         <Example code={stickyHeader}><StickyHeader /></Example>
     </Section>
 </Doc>

@@ -11,10 +11,6 @@ const crumbs = breadcrumbs({
 })
 </script>
 
-<p>
-    The last crumb carries <code>aria-current="page"</code>, which sets
-    it in bold.
-</p>
 <nav class="row" {...crumbs.nav}>
     {#for item of crumbs.items}
         {#if item !== 'overflow'}

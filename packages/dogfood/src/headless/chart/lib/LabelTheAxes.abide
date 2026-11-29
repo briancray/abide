@@ -39,7 +39,3 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<p>
-    <code>xFormat</code> writes the months and <code>yFormat</code> the
-    dollars, on the axes and in the readout.
-</p>

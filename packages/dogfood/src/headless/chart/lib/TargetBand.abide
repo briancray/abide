@@ -26,6 +26,3 @@ const plot = chart({
         {/for}
     </svg>
 </div>
-<p>
-    The shaded band runs from 20 to 30, placed by <code>plot.y</code>.
-</p>

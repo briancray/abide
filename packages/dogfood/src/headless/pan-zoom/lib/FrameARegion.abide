@@ -4,7 +4,6 @@ import { panZoom } from '@abide/abide'
 const map = panZoom({ label: 'Map' })
 </script>
 
-<p><code>fit(box)</code> moves and zooms the map so the box fills it.</p>
 <div
     class="h-48 overflow-hidden rounded-md border border-rule"
     {...map.surface}

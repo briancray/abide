@@ -21,4 +21,3 @@ const plot = chart({
         >{bar.value}</text>
     {/for}
 </svg>
-<p>Each column's value is written at its top, from the bar's own place.</p>

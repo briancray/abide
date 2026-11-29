@@ -7,7 +7,6 @@ const deal = form(addDeal)
 </script>
 
 <form {...deal.form} class="flex flex-col items-start gap-2">
-    <p>The server refuses the name “Ada”, as taken.</p>
     <label>
         name <input {...deal.field('name').input} value="Ada">
     </label>

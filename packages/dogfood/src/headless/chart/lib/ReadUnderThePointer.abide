@@ -25,4 +25,3 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<p>Point at the chart to read both lines at that point.</p>

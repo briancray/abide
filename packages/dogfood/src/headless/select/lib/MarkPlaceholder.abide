@@ -7,10 +7,6 @@ const choose = select({
 })
 </script>
 
-<p>
-    The field is italic while nothing is picked, by
-    <code>data-placeholder</code>.
-</p>
 <div {...choose.root} class="picker">
     <span id="priority-label">Priority</span>
     <div

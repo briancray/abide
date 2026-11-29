@@ -11,11 +11,8 @@ const ring = pie({
 })
 </script>
 
-<div class="flex items-center gap-6">
-    <svg {...ring.svg} class="size-32">
-        {#for slice of ring.slices key slice.index}
-            <circle {...slice.circle} />
-        {/for}
-    </svg>
-    <p>Rest the pointer on a slice to read its value and share.</p>
-</div>
+<svg {...ring.svg} class="size-32">
+    {#for slice of ring.slices key slice.index}
+        <circle {...slice.circle} />
+    {/for}
+</svg>

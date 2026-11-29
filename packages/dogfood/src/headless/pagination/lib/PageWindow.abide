@@ -10,10 +10,6 @@ const nearby = reactive(() => {
 })
 </script>
 
-<p>
-    The numbers are five pages around the one showing, worked out
-    here rather than read from <code>items</code>.
-</p>
 <nav class="row" {...list.nav}>
     <button {...list.previous}>‹</button>
     {#for at of nearby key at}<button {...list.link(at)}>{at}</button>{/for}

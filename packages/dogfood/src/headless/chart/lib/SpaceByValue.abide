@@ -25,7 +25,3 @@ const plot = chart({
         {/for}
     </svg>
 </div>
-<p>
-    Measured on days 3, 9, 14, 30, 45 and 90. With
-    <code>xAxis: 'values'</code> the ticks stand at round days.
-</p>

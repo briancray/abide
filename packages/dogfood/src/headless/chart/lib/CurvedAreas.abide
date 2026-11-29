@@ -31,4 +31,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>Both areas have <code>curve: true</code>.</p>

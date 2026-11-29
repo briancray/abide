@@ -22,7 +22,3 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<p>
-    Tab to the chart, then step it with the arrow keys, Home and End.
-    Escape hides the readout.
-</p>

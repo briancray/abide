@@ -14,5 +14,5 @@ const pointed = popover({ align: 'start', arrowInset: 12 })
     before:border-l before:border-rule before:bg-raised"
     {...pointed.popover}
 >
-    This popover has <code>arrowInset: 12</code>.
+    The arrow points at the button.
 </div>

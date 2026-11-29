@@ -18,7 +18,6 @@ const table = sortableTable({
 })
 </script>
 
-<p>Press a header to sort by it, and press it again to turn it round.</p>
 <table {...table.table}>
     <thead>
         <tr>

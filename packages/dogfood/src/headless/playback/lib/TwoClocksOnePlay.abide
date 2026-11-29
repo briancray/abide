@@ -6,10 +6,6 @@ const long = playback({ duration: 12_000, playing })
 const beat = playback({ duration: 1000, loop: true, playing })
 </script>
 
-<p>
-    Both clocks share one <code>playing</code>: one runs 12 s, and the dot
-    loops every second with <code>loop: true</code>.
-</p>
 <div class="row">
     <button {...long.play}>{playing ? '❚❚' : '▶'}</button>
     <!-- the dot's opacity, from where the beat is in its second -->

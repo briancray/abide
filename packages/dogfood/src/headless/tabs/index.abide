@@ -61,37 +61,30 @@ import underlineSelected from './lib/UnderlineSelected.abide' with { type: 'text
     ]}
 >
     <Section level={3} title="Switch between panels with tabs">
-        <p>Spread <code>list</code> on the row, <code>tab(item).button</code> on each tab, and
-            <code>panel</code> on the one panel, and branch on
-            <code>selected</code>, the key of the tab selected: the first, until another is.</p>
+        <p>Press Tab 2, or focus a tab and press ← or →, and the panel follows.</p>
         <Example code={switchPanels}><SwitchPanels /></Example>
     </Section>
-
-    <Section level={3} title="Show one total under two tabs">
-        <p>Two tabs need not mean two panels. Spread <code>panel</code> once: it takes the
-            selected tab's id and label, so each tab controls it while selected.</p>
+    <Section level={3} title="Show one total per tab with `selected`">
+        <p>Press February, and the one panel under the tabs shows its total.</p>
         <Example code={oneTotal}><OneTotal /></Example>
     </Section>
-
     <Section level={3} title="Filter a list with tabs">
-        <p>The list is the panel. Spread <code>panel</code> on the <code>&lt;ul&gt;</code> and
-            filter its rows by the selected key.</p>
+        <p>The list is the panel: press Vegetables, and it keeps only that kind.</p>
         <Example code={filterList}><FilterList /></Example>
     </Section>
-
-    <Section level={3} title="Keep a draft in a tab while another shows">
-        <p>Spread <code>tab(item).panel</code> on a panel per tab. A panel is hidden while another
-            tab is selected, and keeps what it holds.</p>
+    <Section level={3} title="Keep a draft in a tab with `tab(item).panel`">
+        <p>Type in Tab 2, switch to Tab 1 and back, and the text is still there: each tab has a
+            panel, hidden while another tab is selected.</p>
         <Example code={keepDraft}><KeepDraft /></Example>
     </Section>
-
     <Section level={3} title="Put a count beside each tab's name">
-        <p>A tab is an element, so it holds anything.</p>
+        <p>The Notes tab holds a count beside its name: a tab is an element, so it holds
+            anything.</p>
         <Example code={tabCount}><TabCount /></Example>
     </Section>
-
-    <Section level={3} title="Underline the selected tab">
-        <p>The selected tab carries <code>data-selected</code>.</p>
+    <Section level={3} title="Underline the selected tab with `data-selected`">
+        <p>The selected tab carries <code>data-selected</code>, which underlines it: press Tab 2
+            to move it.</p>
         <Example code={underlineSelected}><UnderlineSelected /></Example>
     </Section>
 </Doc>

@@ -9,10 +9,6 @@ const setup = wizard({
 })
 </script>
 
-<p>
-    This wizard has <code>valid</code>, so Next waits until the name
-    is filled in.
-</p>
 <ol class="row capitalize">
     {#for step of STEPS key step}<li {...setup.step(step)}>{step}</li>{/for}
 </ol>

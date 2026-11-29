@@ -21,4 +21,3 @@ const ring = pie({
     {/for}
 </svg>
 <p>Picked: {picked}</p>
-<p>Bananas are <code>disabled</code> and take no pick.</p>

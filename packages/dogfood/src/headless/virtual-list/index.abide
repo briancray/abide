@@ -51,35 +51,25 @@ import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Scroll through five thousand items with only a screenful made">
-        <p>Spread <code>host</code> on the element the items sit in, and render a keyed
-            <code>{'{#for}'}</code> over <code>shown</code>, spreading <code>item</code> on each.
-            How tall a row is comes from its CSS: each item is measured as it renders. The
-            rows left out are the host's padding, and its scroller is the nearest one above
-            it, or the page. <code>shown</code> holds only the rows made.</p>
+    <Section level={3} title="Scroll through five thousand items">
+        <p>Scroll the list, and Rows made stays a screenful of the 5000. The scroller is the
+            nearest one above the host, or the page.</p>
         <Example code={onlyAScreenful}><OnlyAScreenful /></Example>
     </Section>
-
-    <Section level={3} title="Lay items out in a grid, with a jump to each letter">
-        <p>Any layout works: here a CSS grid whose column count changes with its width. A row
-            holds as many items as fit, measured, never handed in. Give <code>section</code>
-            and <code>sections</code> lists a jump per letter, the one in view current and
-            the empty ones disabled.</p>
+    <Section level={3} title="Lay items in a grid, with jumps by `section`">
+        <p>Press a letter to jump to it. No item starts with G, so G is disabled. A row holds as
+            many items as fit across the grid, measured, never handed in.</p>
         <Example code={gridWithJumps}><GridWithJumps /></Example>
     </Section>
-
-    <Section level={3} title="Bring an item into view by its number">
-        <p><code>scrollTo</code> scrolls the item to the top of the view and renders it at
-            once, so a caller can focus it straight after.</p>
+    <Section level={3} title="Bring an item into view with `scrollTo`">
+        <p>Enter a number and press Scroll to it: the item comes to the top and is rendered at
+            once, so you can focus it straight after.</p>
         <Example code={scrollToItem}><ScrollToItem /></Example>
     </Section>
-
-    <Section level={3} title="Scrub an A to Z index down a long contact list">
-        <p>Set <code>scrub: true</code>, and a press dragged along the jumps scrolls to
-            each letter it reaches, once per letter, passing over the empty ones.
-            The host carries <code>data-scrubbing</code> meanwhile. Give it
-            <code>touch-action: none</code> so a finger drags rather than
-            scrolls the page.</p>
+    <Section level={3} title="Scrub an A to Z index with `scrub`">
+        <p>This index has <code>scrub: true</code>: press a letter and drag along the letters,
+            and the list follows each one you reach. Give the index
+            <code>touch-action: none</code> so a finger drags rather than scrolls the page.</p>
         <Example code={scrubTheIndex}><ScrubTheIndex /></Example>
     </Section>
 </Doc>

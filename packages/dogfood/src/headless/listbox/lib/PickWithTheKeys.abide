@@ -15,7 +15,6 @@ const fruit = listbox({
 })
 </script>
 
-<p>Focus the list, step with the arrow keys, and press Enter.</p>
 <ul {...fruit.listbox} tabindex="0" onkeydown={fruit.onkeydown}
     aria-label="Fruits" aria-activedescendant={fruit.activeId}
     class="[&_[data-active]]:bg-signal/10">

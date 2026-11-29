@@ -18,4 +18,3 @@ const plot = chart({
         {/for}
     </svg>
 </div>
-<p>Drag the box's corner: the chart redraws to fill the new size.</p>

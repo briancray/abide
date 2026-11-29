@@ -33,27 +33,27 @@ import pageWindow from './lib/PageWindow.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Page through a list with buttons">
-        <p>Spread <code>nav</code> on a nav, and walk <code>items</code>: a number is a page
-            for <code>link(page)</code>, and a <code>gap</code> stands for the pages left out.
-            <code>previous</code> and <code>next</code> are disabled at the ends.</p>
+        <p>Press a number, Previous or Next: the line under the nav reads the page, the far
+            pages fold into a …, and Previous and Next are disabled at the ends.</p>
         <Example code={pageButtons}><PageButtons /></Example>
     </Section>
 
-    <Section level={3} title="Link each page to its own address">
-        <p>Give <code>href</code>, and each part is a link to its page's address, so it works
-            before the page hydrates and a page can be shared.</p>
+    <Section level={3} title="Link each page to its address with `href`">
+        <p>Each page is a link to its own <code>?page=</code> address, so it works before the
+            page hydrates and a page can be shared.</p>
         <Example code={pageLinks}><PageLinks /></Example>
     </Section>
 
     <Section level={3} title="Fill the button of the page showing">
-        <p>The page showing carries <code>aria-current="page"</code>.</p>
+        <p>Press a number: the page showing carries <code>aria-current="page"</code>, which
+            fills its button.</p>
         <Example code={currentPage}><CurrentPage /></Example>
     </Section>
 
-    <Section level={3} title="Show five pages around the one showing, with no first or last">
-        <p><code>items</code> is one way to choose the numbers. <code>link(page)</code> takes any
-            page, so walk a window you work out instead; <code>previous</code> and
-            <code>next</code> still step and stop at the ends.</p>
+    <Section level={3} title="Show five pages around the one showing">
+        <p>Step with ‹ and ›: the numbers are five pages around the one showing, worked out
+            here rather than read from <code>items</code>, and ‹ and › still stop at the
+            ends.</p>
         <Example code={pageWindow}><PageWindow /></Example>
     </Section>
 </Doc>

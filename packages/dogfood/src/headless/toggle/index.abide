@@ -23,26 +23,21 @@ import stayPressed from './lib/StayPressed.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Keep a button pressed until the next click">
-        <p>Spread <code>button</code> on a button. A click flips
-            <code>pressed</code>, and the button says which it is with
-            <code>aria-pressed</code> and <code>data-checked</code>.</p>
+        <p>Click Bold, and it stays pressed until the next click.</p>
         <Example code={stayPressed}><StayPressed /></Example>
     </Section>
-
-    <Section level={3} title="Turn a setting on and off with a switch">
-        <p>Give <code>role: 'switch'</code> for an on/off setting. The button reads as a switch,
-            with <code>aria-checked</code>.</p>
+    <Section level={3} title="Turn a setting on and off with `role: 'switch'`">
+        <p>This toggle has <code>role: 'switch'</code>: click Notifications, and it reads as a
+            switch turned on, with <code>aria-checked</code>.</p>
         <Example code={onOffSwitch}><OnOffSwitch /></Example>
     </Section>
-
-    <Section level={3} title="Start pressed from a reactive">
-        <p>A <code>Reactive</code> handed in as <code>pressed</code> is the one it flips, so it
-            starts where the reactive stands.</p>
+    <Section level={3} title="Start pressed with `pressed`">
+        <p>This toggle's <code>pressed</code> is a reactive that starts <code>true</code>, and a
+            click on Bold flips it.</p>
         <Example code={startPressed}><StartPressed /></Example>
     </Section>
-
-    <Section level={3} title="Fill the button while it is pressed">
-        <p>The button carries <code>data-checked</code> while it is pressed.</p>
+    <Section level={3} title="Fill the button while pressed with `data-checked`">
+        <p>Click Bold: it fills while pressed, by <code>data-checked</code>.</p>
         <Example code={fillPressed}><FillPressed /></Example>
     </Section>
 </Doc>

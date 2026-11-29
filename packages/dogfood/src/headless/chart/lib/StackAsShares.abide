@@ -36,7 +36,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>
-    With <code>normalize: true</code> every month fills to 100%. Point at
-    a month to read each count and its share.
-</p>

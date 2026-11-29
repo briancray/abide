@@ -23,7 +23,3 @@ const plot = chart({
         {/for}
     </svg>
 </div>
-<p>
-    With <code>xZero: true</code> the range takes in day 0, and the dashed
-    line stands there.
-</p>

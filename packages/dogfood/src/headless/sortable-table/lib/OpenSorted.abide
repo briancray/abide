@@ -23,10 +23,6 @@ const table = sortableTable({
 })
 </script>
 
-<p>
-    This table is handed <code>sort</code> as age, ascending, so it opens
-    sorted by age.
-</p>
 <table {...table.table}>
     <thead>
         <tr>

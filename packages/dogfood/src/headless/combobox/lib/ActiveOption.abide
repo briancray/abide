@@ -7,10 +7,6 @@ const box = combobox({
 })
 </script>
 
-<p>
-    The option the arrow keys are on is filled, and the one picked is
-    underlined.
-</p>
 <div class="picker">
     <label for={box.id}>Fruit</label>
     <input {...box.input} placeholder="Press ↓">

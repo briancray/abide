@@ -22,7 +22,6 @@ async function save() {
 }
 </script>
 
-<p>Save fewer than seven digits for an error notice.</p>
 <div class="row">
     <input bind:value={phone} aria-label="Phone">
     <button onclick={save}>Save</button>

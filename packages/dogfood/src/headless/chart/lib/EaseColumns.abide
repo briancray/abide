@@ -28,4 +28,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>A CSS transition on the rects eases each change.</p>

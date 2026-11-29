@@ -6,8 +6,6 @@ let month = reactive<string | undefined>('2026-12')
 const dates = calendar({ month })
 </script>
 
-<p>No day takes focus or a pick; ● marks a day.</p>
-
 {#for shown of dates.months key shown.month}
     <div class="row">
         <button {...dates.previous} aria-controls="read-only-month">‹</button>

@@ -10,6 +10,6 @@ const view = tabs({ items: ['one', 'two'] })
 </div>
 <div {...view.tab('one').panel}><p>Panel 1</p></div>
 <div {...view.tab('two').panel}>
-    <p>Type here, switch to Tab 1 and back, and the text is still here.</p>
+    <p>Panel 2</p>
     <textarea></textarea>
 </div>

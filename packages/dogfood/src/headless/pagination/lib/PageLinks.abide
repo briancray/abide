@@ -4,10 +4,6 @@ import { pagination } from '@abide/abide'
 const list = pagination({ count: 5, href: (page) => `?page=${page}` })
 </script>
 
-<p>
-    This pagination has <code>href</code>, so each page is a link to
-    its own <code>?page=</code> address.
-</p>
 <nav class="row" {...list.nav}>
     {#for item of list.items}
         {#if item === 'gap'}<span>…</span>{:else}

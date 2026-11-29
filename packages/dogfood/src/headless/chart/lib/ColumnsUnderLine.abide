@@ -23,6 +23,3 @@ const plot = chart({
         {/if}
     {/for}
 </svg>
-<p>
-    Sales has <code>kind: 'column'</code>; Target is a line, drawn in front.
-</p>

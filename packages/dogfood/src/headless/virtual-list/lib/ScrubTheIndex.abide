@@ -44,10 +44,6 @@ const contacts = virtualList({
 })
 </script>
 
-<p>
-    This index has <code>scrub: true</code>: press a letter and drag
-    along the letters.
-</p>
 <div class="flex gap-2">
     <div class="h-80 grow overflow-auto">
         <ul {...contacts.host}>

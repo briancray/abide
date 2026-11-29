@@ -21,7 +21,3 @@ const plot = chart({
         {/for}
     </svg>
 </div>
-<p>
-    With <code>zero: true</code> the axis takes in 0, and a line stands
-    there.
-</p>

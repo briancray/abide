@@ -7,10 +7,7 @@ const trend = sparkline({
 })
 </script>
 
-<span class="flex items-center gap-2">
-    <svg {...trend.svg} class="h-8 w-32">
-        <path {...trend.area} />
-        <path {...trend.line} />
-    </svg>
-    <span><code>area</code> fills the shape under the line.</span>
-</span>
+<svg {...trend.svg} class="h-8 w-32">
+    <path {...trend.area} />
+    <path {...trend.line} />
+</svg>

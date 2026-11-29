@@ -6,7 +6,6 @@ const file = menu({ group: bar.id })
 const view = menu({ group: bar.id })
 </script>
 
-<p>This toolbar has <code>role: 'menubar'</code>.</p>
 <nav {...bar.toolbar} class="row">
     <button type="button" {...file.trigger} {...bar.item}>File</button>
     <button type="button" {...view.trigger} {...bar.item}>View</button>

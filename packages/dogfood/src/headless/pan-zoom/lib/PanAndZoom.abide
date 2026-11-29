@@ -4,10 +4,6 @@ import { panZoom } from '@abide/abide'
 const map = panZoom({ label: 'Map' })
 </script>
 
-<p>
-    Drag to pan, and hold Ctrl or ⌘ with the wheel to zoom. Focused, the
-    arrows pan, + and - zoom, and 0 goes home.
-</p>
 <div
     class="h-48 overflow-hidden rounded-md border border-rule"
     {...map.surface}

@@ -40,31 +40,24 @@ import titleInZone from './lib/TitleInZone.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show how long ago a time was, kept current">
-        <p>Spread <code>at(value).time</code> onto a <code>&lt;time&gt;</code> for its
-            <code>datetime</code> and a <code>title</code> with the date in full, and write
-            <code>at(value).text</code> inside it, as <code>format.relative</code> writes it. Add
-            the time now: it reads <code>now</code>, and a minute on it reads
-            <code>1 minute ago</code>. One clock ticks every time on the page, when the soonest
-            label turns.</p>
+    <Section level={3} title="Show how long ago a time was">
+        <p>Press Add the time now: the new row reads <code>now</code>, and a minute on it reads
+            <code>1 minute ago</code>. Hover a time for the date in full.</p>
         <Example code={addedTimes}><AddedTimes /></Example>
     </Section>
-
-    <Section level={3} title="Write each row's due date in a time element">
-        <p>One set of parts serves a whole list: spread <code>at(when).time</code> onto a
-            <code>&lt;time&gt;</code> for its <code>datetime</code> and its
-            <code>title</code>, and write <code>at(when).text</code> inside it. Each time is kept
-            current by the page's one clock for as long as it stands.</p>
+    <Section level={3} title="Write a due date on each row">
+        <p>Each row's <code>&lt;time&gt;</code> reads how far off its date is, and stays current
+            for as long as the row stands.</p>
         <Example code={dueDates}><DueDates /></Example>
     </Section>
-
-    <Section level={3} title="Write the label short in a narrow column">
-        <p><code>style</code> takes <code>format.relative</code>'s styles.</p>
+    <Section level={3} title="Write the label short with `style`">
+        <p>This label has <code>style: 'narrow'</code>, one of <code>format.relative</code>'s
+            styles.</p>
         <Example code={shortLabel}><ShortLabel /></Example>
     </Section>
-
-    <Section level={3} title="Write the full date in a fixed zone">
-        <p><code>timeZone</code> is the zone the <code>title</code> writes the date in.</p>
+    <Section level={3} title="Write the full date in one zone with `timeZone`">
+        <p>With <code>timeZone: 'UTC'</code>, the title shown on hover writes the date in
+            UTC.</p>
         <Example code={titleInZone}><TitleInZone /></Example>
     </Section>
 </Doc>

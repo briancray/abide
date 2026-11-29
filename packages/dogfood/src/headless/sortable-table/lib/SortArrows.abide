@@ -17,10 +17,6 @@ const table = sortableTable({
 })
 </script>
 
-<p>
-    The sorted header's <code>data-sort</code> draws ↑ or ↓, and Age's
-    <code>align: 'end'</code> sets it right.
-</p>
 <table
     {...table.table}
     class="[&_[data-align=end]]:text-right

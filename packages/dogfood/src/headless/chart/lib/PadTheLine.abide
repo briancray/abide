@@ -19,7 +19,3 @@ const plot = chart({
         {/for}
     </svg>
 </div>
-<p>
-    With <code>pad: 0.15</code> the highest and lowest values stand inside
-    the plot, off its edges.
-</p>

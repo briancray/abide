@@ -4,7 +4,6 @@ import { menu } from '@abide/abide'
 const laidOut = menu()
 </script>
 
-<p>This menu has <code>open:flex</code>.</p>
 <button type="button" {...laidOut.trigger}>Open the menu</button>
 <div {...laidOut.menu} class="m-0 flex-col rounded-lg open:flex">
     <button {...laidOut.item}>Item 1</button>

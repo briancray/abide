@@ -6,10 +6,6 @@ let size = reactive<string | undefined>(undefined)
 const sizes = toggleGroup({ items: SIZES, value: size, deselectable: true })
 </script>
 
-<p>
-    This group has <code>deselectable: true</code>: press the picked
-    size again to unpick it.
-</p>
 <div class="tabs" {...sizes.group}>
     {#for each of SIZES key each}
         <button {...sizes.item(each)}>{each}</button>

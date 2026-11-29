@@ -22,7 +22,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>
-    Pears has no value in the middle month, so it counts as zero there and
-    Plums carries on above it.
-</p>

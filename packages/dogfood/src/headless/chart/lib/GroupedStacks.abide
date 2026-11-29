@@ -42,7 +42,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>
-    Series with <code>stack: 'north'</code> pile together, beside the
-    <code>'south'</code> stack.
-</p>

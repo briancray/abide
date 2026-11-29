@@ -14,10 +14,6 @@ const basket = listbox({
 })
 </script>
 
-<p>
-    This listbox has <code>multiple: true</code>: Shift and ⌘ or Ctrl
-    with a click select more than one.
-</p>
 <ul {...basket.listbox} tabindex="0" onkeydown={basket.onkeydown}
     aria-label="Pick many" aria-activedescendant={basket.activeId}
     class="fields select-none [&_[data-active]]:bg-signal/10

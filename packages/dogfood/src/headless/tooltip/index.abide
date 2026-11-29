@@ -48,32 +48,26 @@ import markHinted from './lib/MarkHinted.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Explain an element on hover and on focus">
-        <p>Spread <code>tooltip.tip</code> on the element it explains, and the text describes it from
-            the first paint. Nothing is written beside it, so it
-            works in a list, a table row or a flex row alike. Give the element a
-            <code>tabindex</code> where it is not focusable, or a keyboard never reaches the
-            hint. The hint shows in the popover the root layout spreads <code>tooltip.host</code>
-            on.</p>
+        <p>Hover or focus the text for its hint. Give an element that is not focusable a
+            <code>tabindex</code>, or a keyboard never reaches the hint.</p>
         <Example code={hintOnHover}><HintOnHover /></Example>
     </Section>
 
     <Section level={3} title="Write a hint in markdown">
-        <p>A hint's text is markdown: a heading over a few lines, emphasis, a list. A link is
-            written as its text, since a pointer never reaches a hint, and a heading sits at the
-            deepest level, under the page's own. The element is described by the plain text, so
-            a screen reader hears no <code>#</code> or <code>**</code>.</p>
+        <p>Hover or focus the text: the hint shows a heading and bold, and a screen reader hears
+            it with no <code>#</code> or <code>**</code>.</p>
         <Example code={markdownHint}><MarkdownHint /></Example>
     </Section>
 
-    <Section level={3} title="Open a hint under its anchor">
-        <p><code>side</code> is where the hint goes; with no room there, it takes another
+    <Section level={3} title="Open a hint under its anchor with `side`">
+        <p>Hover the star, and the hint opens below it; with no room there, it takes another
             side.</p>
         <Example code={hintBelow}><HintBelow /></Example>
     </Section>
 
-    <Section level={3} title="Open a hint with no wait">
-        <p><code>delay</code> is how long a pointer rests before the hint opens. A click does not
-            open it at once; a key that moves focus to the element does.</p>
+    <Section level={3} title="Open a hint at once with `delay`">
+        <p>Hover the star, and the hint opens at once. A click does not open it; a key that moves
+            focus to the star does, whatever the delay.</p>
         <Example code={hintWithNoWait}><HintWithNoWait /></Example>
     </Section>
 
@@ -124,9 +118,9 @@ import markHinted from './lib/MarkHinted.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Underline every term that has a hint">
-        <p>Every element a <code>tooltip.tip</code> is spread on carries
-            <code>data-tooltip="anchor"</code>, so one rule on the paragraph marks them all.</p>
+    <Section level={3} title="Underline every term that has a hint with `data-tooltip`">
+        <p>Each element a tip is spread on carries <code>data-tooltip="anchor"</code>, so one
+            rule on the paragraph underlines both terms.</p>
         <Example code={markHinted}><MarkHinted /></Example>
     </Section>
 </Doc>

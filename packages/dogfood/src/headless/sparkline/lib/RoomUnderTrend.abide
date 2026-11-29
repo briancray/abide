@@ -8,13 +8,7 @@ const trend = sparkline({
 })
 </script>
 
-<span class="flex items-center gap-2">
-    <svg {...trend.svg} class="h-10 w-40">
-        <path {...trend.area} />
-        <path {...trend.line} />
-    </svg>
-    <span>
-        With <code>pad: [0.5, 0.1]</code>, the line stands clear of the
-        bottom.
-    </span>
-</span>
+<svg {...trend.svg} class="h-10 w-40">
+    <path {...trend.area} />
+    <path {...trend.line} />
+</svg>

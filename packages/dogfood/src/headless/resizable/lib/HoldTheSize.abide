@@ -5,10 +5,6 @@ let width = reactive<number | undefined>(180)
 const side = resizable({ size: width, min: 120, max: 320 })
 </script>
 
-<p>
-    This panel is handed <code>size</code>, a <code>reactive</code> the
-    page holds, so it opens 180px wide.
-</p>
 <div class="flex h-32 rounded-md border border-rule">
     <aside class="shrink-0 p-2" {...side.panel}>Panel</aside>
     <div class="w-1 cursor-col-resize bg-rule" {...side.handle}></div>

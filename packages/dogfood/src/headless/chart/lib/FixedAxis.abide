@@ -31,7 +31,3 @@ const south = chart({
         </div>
     {/for}
 </div>
-<p>
-    Both charts have the same <code>bounds</code>, y from 0 to 150, so
-    they read on one scale.
-</p>

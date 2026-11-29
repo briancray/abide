@@ -10,10 +10,6 @@ const edit = inlineEdit({
 })
 </script>
 
-<p>
-    This edit has a <code>save</code> that throws on empty text: clear
-    it and press Enter.
-</p>
 <button {...edit.view}>{text}</button>
 <input aria-label="Text" {...edit.input} />
 {#if edit.error}<p class="status">{edit.error}</p>{/if}

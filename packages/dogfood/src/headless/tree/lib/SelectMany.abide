@@ -28,10 +28,6 @@ const foods = tree({
 })
 </script>
 
-<p>
-    This tree has <code>multiple: true</code>: ⌘ or Ctrl with a click
-    adds a node, and Shift takes the run.
-</p>
 <p>Selected: {foods.selected.join(', ') || 'none'}</p>
 <ul {...foods.tree} aria-label="Foods, selecting many" class="tree">
     {#for group of FOODS key group.id}

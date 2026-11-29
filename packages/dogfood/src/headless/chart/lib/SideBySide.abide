@@ -20,4 +20,3 @@ const plot = chart({
         <span data-series={mark.series}>■ {mark.label}</span>
     {/for}
 </p>
-<p>Two column series with no stack stand side by side in each month.</p>

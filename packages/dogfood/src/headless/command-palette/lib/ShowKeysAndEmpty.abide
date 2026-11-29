@@ -22,7 +22,7 @@ const palette = commandPalette({
 </script>
 
 <button onclick={() => (open = true)}>Open this palette</button>
-<p>Press {keyLabel('mod+j')}, type "new", then Enter. Ran: {ran}.</p>
+<p>Ran: {ran}.</p>
 <dialog {...palette.dialog} class="palette">
     <input {...palette.input} placeholder="Type “zz” for no match">
     <ul {...palette.listbox}>

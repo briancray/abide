@@ -24,4 +24,3 @@ const plot = chart({
     </svg>
 </div>
 <p>Picked: {picked === undefined ? 'none' : MONTHS[picked]}</p>
-<p>Mar has no value and is <code>disabled</code>: a click there picks none.</p>

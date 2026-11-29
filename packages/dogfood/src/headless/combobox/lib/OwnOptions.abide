@@ -20,10 +20,6 @@ const initials = (name: string) =>
         .join('')
 </script>
 
-<p>
-    Each option is an object. <code>label</code> names it, and the
-    option shows more than its name.
-</p>
 <div class="picker">
     <label for={box.id}>Person</label>
     <input {...box.input} placeholder="Type a name">

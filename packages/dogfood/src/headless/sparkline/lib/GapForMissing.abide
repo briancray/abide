@@ -7,9 +7,6 @@ const trend = sparkline({
 })
 </script>
 
-<span class="flex items-center gap-2">
-    <svg {...trend.svg} class="h-6 w-24">
-        <path {...trend.line} />
-    </svg>
-    <span>The third value is <code>null</code>, so the line has a gap.</span>
-</span>
+<svg {...trend.svg} class="h-6 w-24">
+    <path {...trend.line} />
+</svg>

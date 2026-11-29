@@ -6,7 +6,6 @@ import { addDeal } from './WaitOnTheCall.server.ts'
 const deal = form(addDeal)
 </script>
 
-<p>The server takes 1.5 seconds to answer.</p>
 <form {...deal.form} class="row">
     <label>
         name <input {...deal.field('name').input} value="Ada">

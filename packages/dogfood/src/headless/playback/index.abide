@@ -31,20 +31,15 @@ import twoClocksOnePlay from './lib/TwoClocksOnePlay.abide' with { type: 'text' 
     ]}
 >
     <Section level={3} title="Play, pause and scrub a timeline">
-        <p>One clock moves <code>at</code> while <code>playing</code>, each frame by the time
-            passed times <code>rate</code>. Its parts are made of public ones: <code>play</code>
-            is a <code>toggle</code>'s button, the speeds its <code>toggleGroup</code> over
-            the rates, and the keys on <code>root</code> are <code>hotkeys</code> — Space plays
-            and pauses, the arrows step it. <code>scrubber</code> goes on an
-            <code>&lt;input&gt;</code>.</p>
+        <p>Press ▶, drag the slider, pick a speed, or focus the player and press Space or an
+            arrow: the line under it reads where the clock stands.</p>
         <Example code={playPauseAndScrub}><PlayPauseAndScrub /></Example>
     </Section>
 
-    <Section level={3} title="Animate two things at their own lengths from one play button">
-        <p>Make a <code>playback</code> per thing that moves and hand them all one
-            <code>playing</code>. Each keeps its own <code>at</code>, <code>duration</code> and
-            <code>loop</code>, and one press plays them all. The first to reach its end without
-            <code>loop</code> writes <code>playing</code> false, pausing the rest.</p>
+    <Section level={3} title="Play two clocks from one button with `playing`">
+        <p>Press ▶: both clocks share one <code>playing</code>, so one runs 12 s while the dot
+            loops every second with <code>loop: true</code>. The first to reach its end without
+            <code>loop</code> pauses the rest.</p>
         <Example code={twoClocksOnePlay}><TwoClocksOnePlay /></Example>
     </Section>
 </Doc>

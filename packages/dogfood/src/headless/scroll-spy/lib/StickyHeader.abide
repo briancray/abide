@@ -9,10 +9,6 @@ const SECTIONS = [
 const spy = scrollSpy({ items: SECTIONS })
 </script>
 
-<p>
-    The scroller has <code>scroll-pt-10</code>, so a link lands its
-    section below the sticky header rather than under it.
-</p>
 <div class="h-64 scroll-pt-10 overflow-y-auto">
     <nav class="sticky top-0 flex h-10 gap-4 bg-paper"
         {...spy.host}>

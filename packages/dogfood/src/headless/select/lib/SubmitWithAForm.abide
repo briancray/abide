@@ -16,10 +16,6 @@ function submit(event: SubmitEvent) {
 </script>
 
 <form class="fields stacked" onsubmit={submit}>
-    <p>
-        This select has <code>name: 'fruit'</code>, so the pick is sent
-        with the form.
-    </p>
     <div {...choose.root} class="picker">
         <span id="submitted-fruit-label">Fruit</span>
         <div {...choose.trigger} aria-labelledby="submitted-fruit-label">

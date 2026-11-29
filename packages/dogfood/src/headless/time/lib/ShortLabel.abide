@@ -5,5 +5,4 @@ const WHEN = '2026-11-18T12:04:00Z'
 const short = time({ style: 'narrow' }).at(WHEN)
 </script>
 
-<p>This label has <code>style: 'narrow'</code>.</p>
 <p>Narrow: <time {...short.time}>{short.text}</time></p>

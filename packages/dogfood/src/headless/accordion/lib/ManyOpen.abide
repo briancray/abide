@@ -4,10 +4,6 @@ import { accordion } from '@abide/abide'
 const sections = accordion({ multiple: true })
 </script>
 
-<p>
-    This accordion has <code>multiple: true</code>, so opening a section
-    leaves the others open.
-</p>
 <button {...sections.item('one').button}>Section 1</button>
 <p {...sections.item('one').region}>What section 1 holds.</p>
 <button {...sections.item('two').button}>Section 2</button>

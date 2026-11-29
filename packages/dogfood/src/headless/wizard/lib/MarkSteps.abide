@@ -5,10 +5,6 @@ const STEPS = ['first', 'second', 'third']
 const setup = wizard({ steps: STEPS })
 </script>
 
-<p>
-    The steps done carry <code>data-done</code>, and the one on
-    <code>aria-current="step"</code>, each colored by it.
-</p>
 <ol
     class="row capitalize text-muted [&_[aria-current]]:text-ink
     [&_[data-done]]:text-signal"

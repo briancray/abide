@@ -66,44 +66,39 @@ import styledDialog from './lib/StyledDialog.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Read which button closed a dialog">
-        <p>Spread <code>dialog</code>'s part onto a <code>&lt;dialog&gt;</code>. It opens
-            modal while <code>ask.open</code> is true, every close writes <code>false</code> back,
-            and <code>onclose</code> hands you the <code>value</code> of the button that closed it.
-            Escape and the backdrop close it with no value.</p>
+        <p>Open the dialog and close it with OK, Cancel, Escape or the backdrop: Closed with reads
+            the button's <code>value</code>, or nothing.</p>
         <Example code={okOrCancel}><OkOrCancel /></Example>
     </Section>
 
-    <Section level={3} title="Keep a dialog open until a button answers">
-        <p>With <code>dismissible: false</code>, Escape and the backdrop leave the dialog open,
-            and only a button in its form closes it. <code>escape</code> and
-            <code>outside</code> decide each of the two apart.</p>
+    <Section level={3} title="Keep a dialog open with `dismissible: false`">
+        <p>Open the dialog and press Escape or click the backdrop: it stays open until OK
+            answers.</p>
         <Example code={onlyAButtonCloses}><OnlyAButtonCloses /></Example>
     </Section>
 
-    <Section level={3} title="Open one dialog from every row of a list">
-        <p>Hand <code>open</code> a <code>memo</code> over the value the rows write. A close
-            writes <code>false</code> to the memo, and it stands until the memo reruns, so clear
-            the value in <code>onclose</code>, or the same row opens nothing the second time.</p>
+    <Section level={3} title="Open one dialog from every row with `open`">
+        <p>Open Item 1, close it, and open it again: each button opens the same dialog on its
+            item. <code>onclose</code> clears the item, or the same row opens nothing the second
+            time.</p>
         <Example code={oneDialogPerRow}><OneDialogPerRow /></Example>
     </Section>
 
-    <Section level={3} title="Style the dialog box and the veil behind the dialog">
-        <p>The <code>&lt;dialog&gt;</code> is yours, so its classes are too. The
-            <code>backdrop:</code> variant reaches the veil, and <code>data-open</code> is present
-            while it shows.</p>
+    <Section level={3} title="Style the dialog box and its veil with `backdrop:`">
+        <p>Open the dialog: its own classes style the box, and <code>backdrop:</code> tints the
+            veil behind it.</p>
         <Example code={styledDialog}><StyledDialog /></Example>
     </Section>
 
-    <Section level={3} title="Close a full-screen dialog by a click beside its content">
-        <p>A dialog that fills the screen has no backdrop outside its box to click. Spread
-            <code>backdrop</code> on the element that stands for one: a click on that element,
-            and not on what it holds, closes the dialog where it is dismissible.</p>
+    <Section level={3} title="Close a full-screen dialog with `backdrop`">
+        <p>Open the dialog and click beside the box: a click on the element with
+            <code>backdrop</code>, and not on what it holds, closes it.</p>
         <Example code={clickBesideToClose}><ClickBesideToClose /></Example>
     </Section>
 
     <Section level={3} title="Slide a dialog in from the side">
-        <p>A drawer is a dialog laid out at an edge by its own classes: modal the same way, with
-            <code>open:</code> and <code>starting:</code> easing it in and out.</p>
+        <p>Open the drawer: <code>open:</code> and <code>starting:</code> ease it in from the edge
+            and out again.</p>
         <Example code={slideInFromTheSide}><SlideInFromTheSide /></Example>
     </Section>
 </Doc>

@@ -8,11 +8,6 @@ const trend = sparkline({
 })
 </script>
 
-<span class="flex items-center gap-2">
-    <svg {...trend.svg} class="h-6 w-24">
-        <path {...trend.bars} />
-    </svg>
-    <span>
-        With <code>kind: 'bar'</code>, each value is a bar up from zero.
-    </span>
-</span>
+<svg {...trend.svg} class="h-6 w-24">
+    <path {...trend.bars} />
+</svg>

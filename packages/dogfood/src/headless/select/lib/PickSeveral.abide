@@ -8,10 +8,6 @@ const choose = select({
 })
 </script>
 
-<p>
-    This select has <code>multiple: true</code>, and the list stays
-    open while you pick.
-</p>
 <div {...choose.root} class="picker">
     <span id="fruits-label">Fruits</span>
     <div {...choose.trigger} aria-labelledby="fruits-label">

@@ -30,23 +30,19 @@ import stepANumber from './lib/StepANumber.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Step a number with keys and buttons">
-        <p>Spread <code>input</code> on a field, and <code>decrement</code> and
-            <code>increment</code> on the buttons beside it. The arrow keys step it by
-            <code>step</code>, 1 unless given, and PageUp and PageDown ten at a time. The buttons stand outside the
-            tab order, since the field holds the keys.</p>
+        <p>Press − or +, or focus the field and press ↑ or ↓, or PageUp and PageDown for ten. Tab
+            skips the buttons, since the field holds the keys.</p>
         <Example code={stepANumber}><StepANumber /></Example>
     </Section>
 
-    <Section level={3} title="Keep a number between a least and a most">
-        <p>Given <code>min</code> and <code>max</code>, Home and End go to the bounds. A number is
-            taken as it is typed once it stands within them and on <code>step</code>, and kept to
-            both when the field is left.</p>
+    <Section level={3} title="Keep a number in range with `min` and `max`">
+        <p>This spinbutton has <code>min: 1</code> and <code>max: 50</code>: Home and End go to the
+            bounds, and a number typed past either is kept to it when the field is left.</p>
         <Example code={keepToARange}><KeepToARange /></Example>
     </Section>
 
     <Section level={3} title="Dim a button at the end of the range">
-        <p><code>increment</code> is disabled at <code>max</code> and <code>decrement</code> at
-            <code>min</code>.</p>
+        <p>With <code>min: 1</code> and <code>max: 3</code>, − dims at 1 and + dims at 3.</p>
         <Example code={dimAtLimit}><DimAtLimit /></Example>
     </Section>
 </Doc>

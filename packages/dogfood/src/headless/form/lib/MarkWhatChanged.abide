@@ -6,10 +6,6 @@ import { saveDeal } from './MarkWhatChanged.server.ts'
 const deal = form(saveDeal)
 </script>
 
-<p>
-    A field typed away from its first value carries
-    <code>data-changed</code>, styled here in color.
-</p>
 <form {...deal.form} class="row">
     <label>name
         <input {...deal.field('name').input} value="Ada"

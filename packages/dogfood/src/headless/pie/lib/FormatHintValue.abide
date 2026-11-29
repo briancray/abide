@@ -12,13 +12,8 @@ const ring = pie({
 })
 </script>
 
-<div class="flex items-center gap-6">
-    <svg {...ring.svg} class="size-32">
-        {#for slice of ring.slices key slice.index}
-            <circle {...slice.circle} />
-        {/for}
-    </svg>
-    <p>
-        <code>valueFormat</code> writes the value in the hint, here in kg.
-    </p>
-</div>
+<svg {...ring.svg} class="size-32">
+    {#for slice of ring.slices key slice.index}
+        <circle {...slice.circle} />
+    {/for}
+</svg>

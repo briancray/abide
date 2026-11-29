@@ -13,7 +13,6 @@ const PERSON = {
 const json = jsonInspector({ value: PERSON })
 </script>
 
-<p>Click a row to pick it, and its button to open or shut it.</p>
 <p class="status">Picked: {json.inspected?.pointer ?? 'nothing yet'}</p>
 <ul {...json.tree} aria-label="JSON" class="tree">
     {#for row of json.rows key row.pointer}

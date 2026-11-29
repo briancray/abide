@@ -5,10 +5,6 @@ const FRUITS = ['Apple', 'Banana', 'Cherry', 'Grape', 'Lemon']
 const box = combobox({ options: () => FRUITS, multiple: true })
 </script>
 
-<p>
-    This combobox has <code>multiple: true</code>. Backspace in the
-    empty field takes out the last chip.
-</p>
 <div class="picker">
     <label for={box.id}>Fruits</label>
     <div {...box.root} class="flex flex-wrap gap-1">

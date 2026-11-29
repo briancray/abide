@@ -30,7 +30,3 @@ const plot = chart({
          />
     </svg>
 </div>
-<p>
-    The dashed line marks 15 February, placed by <code>plot.x</code>
-    between two months.
-</p>

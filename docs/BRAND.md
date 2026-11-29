@@ -169,10 +169,11 @@ every label in it says what the part DOES, or uses a sign so common it needs no 
 that opens a dialog reads "Open the dialog", the dialog closes on OK and Cancel, and the line under
 it reads "Closed with: ok". A label borrowed from a story ("Archive the deal", "Keep it") makes the
 reader decode the story before they can see the part. A page's first example is the bare part
-working. Each example after it adds one thing, and whatever it adds says so in the frame itself:
-the dialog opened with `dismissible: false` reads "This dialog has `dismissible: false` and does not
-dismiss on Escape". The CRM is where the page's Tests are set, and it is not where its examples are
-set.
+working. Each example after it adds one thing: its heading names the option it adds, and the one
+line over the frame says what that does, in the frame's own terms — "This dialog has
+`dismissible: false` and does not dismiss on Escape". That line is the only text between the
+heading and the frame, and the frame does not repeat it. The CRM is where the page's Tests are set,
+and it is not where its examples are set.
 
 # Documentation structure
 
@@ -269,7 +270,10 @@ three pages later.
   A fourth voice restating any of them is the layer that keeps getting written: a heading saying a
   derived value reruns when what it read changes, then a sentence saying reading is what
   subscribes, then code whose comment says the total follows the seats — three ways to say it
-  before anything had been shown.
+  before anything had been shown. AN EXAMPLE WITH A RUNNING FRAME HAS TWO: the heading — short, as
+  it anchors the page's contents, naming the option where the example adds one ("Move several
+  items together with `multiple`") — and one line saying what to do in the frame and what it
+  shows. The frame is the situation and the reason, so a paragraph over it says them a second time.
 * **Second person, imperative.** What *you* write, what *it* does. "You write one instead", not
   "an author writes one instead".
 * **Say it plainly. The instruction is the shortest a claim comes in.** "Set `ttl` to keep it

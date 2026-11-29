@@ -65,9 +65,9 @@ import confirmBeforeDeleting from './lib/ConfirmBeforeDeleting.abide' with { typ
     ]}
 >
     <Section level={3} title="Ask before deleting an item">
-        <p><code>prompts.confirm</code> settles <code>true</code> only when OK closed it.
-            Cancel, Escape and the backdrop settle <code>false</code>, and the line under the
-            button reads what it settled.</p>
+        <p>Open the confirm and answer it: the line under the button reads <code>true</code>
+            only when OK closed it, and <code>false</code> for Cancel, Escape or the
+            backdrop.</p>
         <Example code={confirmBeforeDeleting} server="headless/prompts/lib/ConfirmBeforeDeleting.server.ts"><ConfirmBeforeDeleting /></Example>
     </Section>
 
@@ -86,10 +86,9 @@ import confirmBeforeDeleting from './lib/ConfirmBeforeDeleting.abide' with { typ
         `} />
     </Section>
 
-    <Section level={3} title="Ask for a line of text">
-        <p><code>prompts.prompt</code> settles with the text typed, or <code>undefined</code> when
-            declined. The input starts from <code>value</code>, and carries the attributes
-            <code>input</code> names, a <code>maxlength</code> here.</p>
+    <Section level={3} title="Ask for a line of text with `prompts.prompt`">
+        <p>Open the prompt, type a name and press OK: the line under the button reads it.
+            Cancel settles <code>undefined</code> and keeps the old name.</p>
         <Example code={askForText}><AskForText /></Example>
     </Section>
 

@@ -5,7 +5,6 @@ let picked = reactive(50)
 const control = slider({ value: picked, label: 'Value', step: 5 })
 </script>
 
-<p>With <code>step: 5</code>, the thumb moves in fives.</p>
 <div {...control.root} class="slider">
     <div {...control.track}>
         <div {...control.fill} />

@@ -53,52 +53,52 @@ import zeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide' with { type: 'text' 
     ]}
 >
     <Section level={3} title="Draw each value as its share of a total">
-        <p><code>pie</code> hands back a part per slice to spread on a <code>circle</code>. Each
-            sweeps its share of the total, clockwise from the top in the order given.</p>
+        <p>Each fruit's slice sweeps its share of the total, clockwise from the top in the order
+            given.</p>
         <Example code={sharesOfATotal}><SharesOfATotal /></Example>
     </Section>
 
     <Section level={3} title="Skip a slice that holds nothing">
-        <p>A slice whose value is <code>0</code> draws nothing, and the others close up.</p>
+        <p>Dates hold <code>0</code>, so they draw no slice, and the others close up.</p>
         <Example code={zeroDrawsNoSlice}><ZeroDrawsNoSlice /></Example>
     </Section>
 
-    <Section level={3} title="Leave a hole for a donut">
-        <p><code>inner</code> is the hole's width as a share of the radius.</p>
+    <Section level={3} title="Leave a hole for a donut with `inner`">
+        <p>This pie has <code>inner: 0.6</code>, so it leaves a hole 0.6 of the radius.</p>
         <Example code={donut}><Donut /></Example>
     </Section>
 
     <Section level={3} title="Draw a donut with a legend">
-        <p>Each slice carries its label, value and share beside the part its circle spreads, so
-            the legend beside the ring is plain markup.</p>
+        <p>Each slice carries its label and share, so the legend beside the ring is a list
+            walked over the same slices.</p>
         <Example code={ownLegend}><OwnLegend /></Example>
     </Section>
 
     <Section level={3} title="Read a slice's value and share on hover">
-        <p>A pointer resting on a slice opens its label, value and share where the page's
-            <code>tooltip.host</code> is spread.</p>
+        <p>Rest the pointer on a slice to read its label, value and share. The hint opens where
+            the page's <code>tooltip.host</code> is spread.</p>
         <Example code={hoverHint}><HoverHint /></Example>
     </Section>
 
-    <Section level={3} title="Write the hint's value in a unit">
-        <p><code>valueFormat</code> writes the value the hint shows.</p>
+    <Section level={3} title="Write the hint's value in a unit with `valueFormat`">
+        <p>Rest the pointer on a slice: the hint writes its value in kg.</p>
         <Example code={formatHintValue}><FormatHintValue /></Example>
     </Section>
 
     <Section level={3} title="Ease the slices when the values change">
-        <p>A slice's sweep is a CSS <code>stroke-dasharray</code> on the same element whatever
-            its value becomes, so a transition on it animates every change.</p>
+        <p>Press Change the values: each slice eases to its new sweep, as a transition on
+            <code>stroke-dasharray</code> animates every change.</p>
         <Example code={easeSlices}><EaseSlices /></Example>
     </Section>
 
-    <Section level={3} title="Pick a value from its slice">
-        <p><code>onpick</code> is called with the index of the slice clicked.</p>
+    <Section level={3} title="Pick a value from its slice with `onpick`">
+        <p>Click a slice: the line under the pie reads the fruit it picked.</p>
         <Example code={pickSlice}><PickSlice /></Example>
     </Section>
 
-    <Section level={3} title="Keep a slice from taking a pick">
-        <p>A slice <code>disabled</code> holds for takes no pick, and carries
-            <code>data-disabled</code>.</p>
+    <Section level={3} title="Keep a slice from taking a pick with `disabled`">
+        <p>Bananas are <code>disabled</code>: a click on their slice picks nothing, and it
+            carries <code>data-disabled</code>.</p>
         <Example code={disabledSlice}><DisabledSlice /></Example>
     </Section>
 </Doc>

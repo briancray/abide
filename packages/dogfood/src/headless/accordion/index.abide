@@ -25,20 +25,18 @@ import oneOpen from './lib/OneOpen.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Open one section at a time">
-        <p>Each key's <code>item</code> is a <code>disclosure</code>: spread its
-            <code>button</code> and its <code>region</code> as you would one alone. Opening a
-            section closes the one open, closing it leaves none, and <code>open</code> holds the key
-            open.</p>
+        <p>Open a section and the one open closes; the line under it names the key open.</p>
         <Example code={oneOpen}><OneOpen /></Example>
     </Section>
 
-    <Section level={3} title="Let several sections stay open">
-        <p>Give <code>multiple: true</code>, and <code>open</code> holds every key open.</p>
+    <Section level={3} title="Let several sections stay open with `multiple`">
+        <p>This accordion has <code>multiple: true</code>, so opening a section leaves the others
+            open.</p>
         <Example code={manyOpen}><ManyOpen /></Example>
     </Section>
 
-    <Section level={3} title="Light the heading of the open section">
-        <p>Each section's button carries <code>data-open</code> while its region shows.</p>
+    <Section level={3} title="Light the open section's heading with `data-open`">
+        <p>Open a section: its button carries <code>data-open</code>, which colors it.</p>
         <Example code={lightOpen}><LightOpen /></Example>
     </Section>
 </Doc>

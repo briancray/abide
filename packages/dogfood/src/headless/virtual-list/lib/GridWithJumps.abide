@@ -17,7 +17,6 @@ const grid = virtualList({
 })
 </script>
 
-<p>Press a letter to jump to it. No item starts with G, so G is disabled.</p>
 <div class="flex gap-4">
     <div class="h-80 grow overflow-auto">
         <div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2"

@@ -25,17 +25,14 @@ import refuseAnEmptySave from './lib/RefuseAnEmptySave.abide' with { type: 'text
     ]}
 >
     <Section level={3} title="Edit a value where it stands">
-        <p>Spread <code>view</code> on a button showing the value and <code>input</code> on a
-            field. A press opens the field holding the value, selected. Enter, or leaving the
-            field, writes <code>value</code>; Escape puts it back, and focus goes back to the
-            button when an edit ends.</p>
+        <p>Press the text, type, then Enter or leave the field to write it; Escape puts it
+            back.</p>
         <Example code={editInPlace}><EditInPlace /></Example>
     </Section>
 
-    <Section level={3} title="Wait on a save before the value changes">
-        <p>Given <code>save</code>, an edit calls it and waits on it before <code>value</code>
-            changes. A save that throws keeps the field open, its message in
-            <code>error</code>.</p>
+    <Section level={3} title="Wait on a save with `save`">
+        <p>Clear the text and press Enter: the <code>save</code> throws on empty text, so the field
+            stays open with its message.</p>
         <Example code={refuseAnEmptySave}><RefuseAnEmptySave /></Example>
     </Section>
 </Doc>

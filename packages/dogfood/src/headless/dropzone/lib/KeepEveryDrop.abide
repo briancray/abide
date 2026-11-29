@@ -9,9 +9,5 @@ const drop = dropzone({
 })
 </script>
 
-<p>
-    <code>onfiles</code> appends each drop to a list: drop files here
-    more than once.
-</p>
 <div class="border border-dashed p-4" {...drop.host}>Drop files here</div>
 <p>Kept: {kept.map((file) => file.name).join(', ') || 'none'}</p>

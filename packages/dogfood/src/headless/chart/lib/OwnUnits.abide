@@ -39,7 +39,3 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<p>
-    Both lines are drawn as shares of their peak. Point at a month: each
-    reads in its own <code>format</code>, dollars and orders.
-</p>

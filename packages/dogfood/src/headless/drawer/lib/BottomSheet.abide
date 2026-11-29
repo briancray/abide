@@ -15,8 +15,5 @@ const sheet = drawer({
         class="mx-auto my-2 h-1 w-10 rounded-full bg-rule"
         {...sheet.handle}
     ></div>
-    <p>
-        This sheet has <code>stops: [0.25, 0.5, 0.9]</code> and
-        <code>modal: false</code>. Drag or tap the handle.
-    </p>
+    <p>Filters, settings, or a deal's details.</p>
 </dialog>

@@ -6,7 +6,6 @@ let styles = reactive<readonly string[]>([])
 const chips = toggleGroup({ items: STYLES, multiple: true, value: styles })
 </script>
 
-<p>This group has <code>multiple: true</code>.</p>
 <div class="tabs" {...chips.group}>
     {#for style of STYLES key style}
         <button {...chips.item(style)}>{style}</button>

@@ -5,10 +5,6 @@ let entries = reactive(['Entry 1'])
 const follow = autoscroll()
 </script>
 
-<p>
-    Add entries until the list scrolls, then scroll up: it stays put, and
-    ↓ Latest takes you back down.
-</p>
 <ol class="h-32 overflow-y-auto" {...follow.host}>
     {#for entry of entries key entry}
         <li>{entry}</li>
