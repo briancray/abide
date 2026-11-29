@@ -171,7 +171,7 @@ function parsed(text: string, fallback: unknown): unknown {
 }
 
 /**
- * 30.43, 30.44, 30.45, 30.46, 30.48, 30.50 — navigates once, in place unless `replace` is false, to the standing address with the
+ * 30.43, 30.44, 30.45, 30.46, 30.48, 30.50, 30.51 — navigates once, in place unless `replace` is false, to the standing address with the
  * members the defaults name rewritten from `value`, and every other member left where it stands.
  */
 function queryWrite(
@@ -201,8 +201,9 @@ function queryWrite(
         // A later write's navigation is still going, and stands until it arrives.
         if (navigating.peek() === address) navigating.set(undefined)
     }
-    navigate(address, {
+    // 30.51 — `finally`, so a navigation that fails is reported as a link's is rather than dropped.
+    void navigate(address, {
         replace: options.replace ?? true,
         keepScroll: true,
-    }).then(arrived, arrived)
+    }).finally(arrived)
 }

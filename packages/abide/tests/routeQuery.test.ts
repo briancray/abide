@@ -5,6 +5,8 @@
 
 import { afterEach, expect, test } from 'bun:test'
 
+import { inAFreshProcess } from '@abide/harness/gate'
+
 import { flushSync, reactive, route, url } from '#shared'
 import { CURRENT_ROUTER, type NavigateOptions } from '#shared/CURRENT_ROUTER.ts'
 import { routeQuery, routeQueryMember } from '#shared/routeQuery.ts'
@@ -305,6 +307,32 @@ test('writes in one turn build on each other, through any defaults — 30.48', a
         tab: 'mine',
         open: true,
     })
+})
+
+// 30.51 — a navigation that fails is left unhandled, as a link's is. It was caught and dropped, so a
+// write whose page failed to arrive said nothing anywhere. THE REVERT: `.then(arrived, arrived)` in
+// `queryWrite`; nothing is reported, and the write's `navigating` still clears.
+// IN A FRESH PROCESS, because `bun test` fails whichever test an unhandled rejection lands in.
+test('a write whose navigation fails is reported — 30.51', async () => {
+    const run = await inAFreshProcess(`
+import { CURRENT_ROUTER } from '${import.meta.dir}/../src/shared/CURRENT_ROUTER.ts'
+import { reactive } from '${import.meta.dir}/../src/shared/index.ts'
+import { routeQuery } from '${import.meta.dir}/../src/shared/routeQuery.ts'
+
+const reported = []
+process.on('unhandledRejection', (reason) => reported.push(String(reason)))
+CURRENT_ROUTER.current = {
+    go: () => Promise.reject(new Error('the page failed to arrive')),
+    step: async () => {},
+}
+const query = routeQuery(reactive(new URL('https://crm.invalid/usage')), { days: 1 })
+query.set({ days: 7 })
+const going = query.get().days
+await Bun.sleep(20)
+console.log('reported=' + JSON.stringify(reported), 'going=' + going, 'after=' + query.get().days)`)
+    expect(run.output).toContain(
+        'reported=["Error: the page failed to arrive"] going=7 after=1',
+    )
 })
 
 // 30.48 THROUGH A BOUND PROP. A child's cell for a prop it writes ADOPTS the caller's `route.query`

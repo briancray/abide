@@ -298,7 +298,7 @@ import { navigate, route } from '@abide/abide'
 <button id="next" onclick={() => navigate('/next?page=2')}>next</button>
 <button id="swap" onclick={() => navigate('/swapped', { replace: true })}>swap</button>`,
         'src/tests/Where.test.ts': `import { afterEach, expect, test } from 'bun:test'
-import { navigate } from '@abide/abide'
+import { flushSync, navigate } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 import Where from '../lib/Where.abide'
 
@@ -317,10 +317,12 @@ test('route is the address, and a navigation is the history', async () => {
         expect(at()).toBe('/start#key 0 /start')
         const entries = history.length
         click('#next')
+        flushSync()
         expect(at()).toBe('/next?page=2 1 /next')
         expect(location.pathname + location.search).toBe('/next?page=2')
         expect(history.length).toBe(entries + 1)
         click('#swap')
+        flushSync()
         expect(at()).toBe('/swapped 1 /swapped')
         expect(history.length).toBe(entries + 1)
         await navigate(-1)
@@ -331,6 +333,64 @@ test('route is the address, and a navigation is the history', async () => {
 `,
     })
     const ran = await spawned(['bun', 'test', './src/tests/Where.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
+// 38.235 — A NAVIGATION UNDER `mount` ENDS ITS TURN AS THE CLIENT ROUTER'S DOES, at the drain rather
+// than inside the write. The router `mount` stood flushed as it arrived, so every read after a
+// navigation found the turn already drained — and two path writes through a bound `route.query`,
+// which undid each other in the browser (11.85), passed here. THE REVERT: drop the `markAdopter`
+// call in `Reactive.ts`; the address stays `/usage` where `?days=7` is due. Put the flush back in
+// `arrived` as well and it passes again, which is the gap this closes.
+test('a navigation under mount leaves its turn to the drain, as the page does — 38.235, 11.85', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'query-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/lib/Usage.abide': `<script>
+import { route } from '@abide/abide'
+import View from './View.abide'
+
+let view = route.query({ days: 1, day: '' })
+</script>
+
+<View bind:view={view} />`,
+        'src/lib/View.abide': `<script>
+import { props } from '@abide/abide'
+
+const { view } = props<{ view: { days: number; day: string } }>()
+
+function pickSpan(days: number): void {
+    view.days = days
+    view.day = ''
+}
+</script>
+
+<button id="week" onclick={() => pickSpan(7)}>{view.days}</button>`,
+        'src/tests/Usage.test.ts': `import { expect, test } from 'bun:test'
+import { flushSync } from '@abide/abide'
+import { mount } from '@abide/harness/abide'
+import Usage from '../lib/Usage.abide'
+
+test('two path writes in one handler build on each other', async () => {
+    history.replaceState(null, '', '/usage')
+    using _usage = await mount(Usage({}))
+    document.querySelector<HTMLButtonElement>('#week')?.click()
+    flushSync()
+    expect(location.pathname + location.search).toBe('/usage?days=7')
+    expect(document.querySelector('#week')?.textContent).toBe('7')
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/Usage.test.ts'], {
         cwd,
     })
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(

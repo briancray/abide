@@ -163,11 +163,14 @@ function paramsOf(pathname: string): Params {
     return (parts && matchOf(parseRoutePattern(standingRoute), parts)) ?? {}
 }
 
-/** `route` at the document's address, and every effect that woke for it run. */
+/**
+ * `route` at the document's address, its effects left to the end of the turn as the client router
+ * leaves them: a flush here served every read after a navigation drained, and a read the browser
+ * makes before the drain passed under `mount` and failed in the page.
+ */
 function arrived(): void {
     const pathname = location.pathname
     arrive(location.href, nameOf(pathname), paramsOf(pathname), indexOfEntry())
-    flushSync()
 }
 
 // Every `step` waiting on the next `popstate`, settled together as the client router's are (30.38).

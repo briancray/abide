@@ -2447,6 +2447,9 @@ other member of the address standing.
 30.50 A write to the value `route.query` answers whose options name a `separator` MUST write each
 non-empty list its defaults name as its name once, its values joined by that `separator`.
 
+30.51 A write to the value `route.query` answers whose `navigate` rejects MUST leave the rejection
+unhandled, as a link's navigation leaves it.
+
 # 31. Reading and writing by name
 
 31.1 Inside a `.abide` file a name bound to a `Reactive` MUST be read wherever 31.3 does not hold it.
