@@ -19,6 +19,16 @@ export type QueryDefaults = Record<
     string | number | boolean | readonly string[]
 >
 
+/**
+ * 30.41, 30.44, 30.50 — how `route.query` spells a list and how a write goes into the history: a
+ * list joined by `separator` rather than repeated, and a write that pushes an entry where `replace`
+ * is false.
+ */
+export type QueryOptions = {
+    separator?: string | undefined
+    replace?: boolean | undefined
+}
+
 /** 30.41 — the value `route.query` reads, each member widened from its default's literal. */
 export type QueryOf<Defaults extends QueryDefaults> = {
     [Name in keyof Defaults]: Defaults[Name] extends string
@@ -42,6 +52,7 @@ const NAVIGATING = new WeakMap<Reactive<URL>, Reactive<URL | undefined>>()
 export function routeQuery<Defaults extends QueryDefaults>(
     address: Reactive<URL>,
     defaults: Defaults,
+    options: QueryOptions = {},
 ): Reactive<QueryOf<Defaults>, Partial<QueryOf<Defaults>>> {
     let navigating = NAVIGATING.get(address)
     if (navigating === undefined) {
@@ -53,7 +64,11 @@ export function routeQuery<Defaults extends QueryDefaults>(
         {
             get: () => {
                 const standing = address.get()
-                return queryRead(going.get() ?? standing, defaults)
+                return queryRead(
+                    going.get() ?? standing,
+                    defaults,
+                    options.separator,
+                )
             },
             set: (value) =>
                 queryWrite(
@@ -61,6 +76,7 @@ export function routeQuery<Defaults extends QueryDefaults>(
                     going,
                     defaults,
                     value as Record<string, unknown>,
+                    options,
                 ),
         },
         // 30.47 — a change to a member the defaults do not name, or to the path, is the same value.
@@ -82,8 +98,13 @@ export function routeQueryMember<Default extends QueryDefaults[string]>(
     address: Reactive<URL>,
     name: string,
     fallback: Default,
+    options: QueryOptions = {},
 ): Reactive<QueryMemberOf<Default>> {
-    const whole = routeQuery(address, { [name]: fallback } as QueryDefaults)
+    const whole = routeQuery(
+        address,
+        { [name]: fallback } as QueryDefaults,
+        options,
+    )
     return pairReactive(
         {
             get: () => (whole.get() as Record<string, unknown>)[name],
@@ -98,6 +119,7 @@ export function routeQueryMember<Default extends QueryDefaults[string]>(
 function queryRead(
     address: URL,
     defaults: QueryDefaults,
+    separator: string | undefined,
 ): Record<string, unknown> {
     const read: Record<string, unknown> = {}
     const search = address.searchParams
@@ -115,7 +137,9 @@ function queryRead(
                             `&${bareName(name)}&`,
                         )
                       ? []
-                      : values
+                      : separator === undefined
+                        ? values
+                        : splitEach(values, separator)
             continue
         }
         const text = search.get(name)
@@ -124,18 +148,30 @@ function queryRead(
     return read
 }
 
+/** 30.41 — every repeat of a list member split on `separator`, in order. */
+function splitEach(values: string[], separator: string): string[] {
+    const split: string[] = []
+    for (const value of values)
+        for (const each of value.split(separator)) split.push(each)
+    return split
+}
+
 /** 30.42 — a member's text as its default's type, or the default where the text is not one. */
 function parsed(text: string, fallback: unknown): unknown {
     if (typeof fallback === 'number') {
         return numberFromText(text) ?? fallback
     }
     if (typeof fallback === 'boolean')
-        return text === 'true' ? true : text === 'false' ? false : fallback
+        return text === 'true' || text === '1'
+            ? true
+            : text === 'false' || text === '0'
+              ? false
+              : fallback
     return text
 }
 
 /**
- * 30.43, 30.44, 30.45, 30.46, 30.48 — navigates once, in place, to the standing address with the
+ * 30.43, 30.44, 30.45, 30.46, 30.48, 30.50 — navigates once, in place unless `replace` is false, to the standing address with the
  * members the defaults name rewritten from `value`, and every other member left where it stands.
  */
 function queryWrite(
@@ -143,6 +179,7 @@ function queryWrite(
     navigating: Reactive<URL | undefined>,
     defaults: QueryDefaults,
     value: Record<string, unknown>,
+    options: QueryOptions,
 ): void {
     if (CURRENT_ROUTER.current === null) throw noRouter('A route.query write')
     const standing = navigating.peek() ?? (current.peek() as URL)
@@ -156,7 +193,7 @@ function queryWrite(
         const name = new URLSearchParams(member).keys().next().value as string
         if (!Object.hasOwn(defaults, name)) search += `&${member}`
     }
-    const own = queryText(members, defaults)
+    const own = queryText(members, defaults, options.separator)
     if (own !== '') search += `&${own}`
     address.search = search.slice(1)
     navigating.set(address)
@@ -164,8 +201,8 @@ function queryWrite(
         // A later write's navigation is still going, and stands until it arrives.
         if (navigating.peek() === address) navigating.set(undefined)
     }
-    navigate(address, { replace: true, keepScroll: true }).then(
-        arrived,
-        arrived,
-    )
+    navigate(address, {
+        replace: options.replace ?? true,
+        keepScroll: true,
+    }).then(arrived, arrived)
 }

@@ -16,12 +16,17 @@ import { canonicalJson } from './reactive/argsContract.ts'
  *
  * 30.40 — A DEFAULT IS COMPARED IN THAT SPELLING, so `3` and `'3'` are one value, as they are once
  * the address is read back.
+ *
+ * 30.50 — HANDED A `separator`, a non-empty list of primitives is its member once, its values joined
+ * by it, which `route.query` splits on the read.
  */
 export function queryText(
     members: Record<string, unknown>,
     defaults?: Record<string, unknown>,
+    separator?: string,
 ): string {
     const query = new URLSearchParams()
+    let joined = ''
     let bare = ''
     for (const [name, value] of Object.entries(members)) {
         if (value === undefined) continue
@@ -30,10 +35,33 @@ export function queryText(
         if (isStructured(value)) query.append(name, canonicalJson(value))
         else if (!Array.isArray(value)) query.append(name, String(value))
         else if (value.length === 0) bare += `&${bareName(name)}`
+        else if (separator !== undefined)
+            joined += `&${joinedMember(name, value, separator)}`
         else for (const each of value) query.append(name, String(each))
     }
-    const text = query.toString()
-    return text === '' ? bare.slice(1) : text + bare
+    const text = query.toString() + joined + bare
+    return text.startsWith('&') ? text.slice(1) : text
+}
+
+/** 30.50 — a list as one member, each value encoded as `URLSearchParams` encodes it, joined raw. */
+function joinedMember(
+    name: string,
+    values: readonly unknown[],
+    separator: string,
+): string {
+    // The sub-delims a query carries literally stay unescaped: `tags=a,b`, not `tags=a%2Cb`.
+    const literal = encodeURIComponent(separator).replace(
+        /%(2C|3B|3A|40|24|2F)/gi,
+        (escaped) => decodeURIComponent(escaped),
+    )
+    let text = `${bareName(name)}=`
+    for (let at = 0; at < values.length; at += 1) {
+        if (at > 0) text += literal
+        text += new URLSearchParams([['', String(values[at])]])
+            .toString()
+            .slice(1)
+    }
+    return text
 }
 
 /** Whether a member is written as JSON rather than as text: a record, or a list holding a record or a list. */

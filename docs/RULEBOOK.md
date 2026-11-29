@@ -2373,8 +2373,9 @@ negative, and MUST settle once the entry the next history step arrives at is arr
 the spelling of the member of the same name in its defaults.
 
 30.41 `route.query` MUST read each member its defaults name from `route.url`'s query as its
-default's type: a number as a number, `true` or `false` as a boolean, text as text, and a list as
-every repeat of the name as text, a name with no `=` being the empty list per 30.28.
+default's type: a number as a number, `true` or `1` as true and `false` or `0` as false, text as
+text, and a list as every repeat of the name as text, each repeat split on its options' `separator`
+where they name one, a name with no `=` being the empty list per 30.28.
 
 30.42 A member `route.url` does not carry, or whose text 30.41 cannot read as its default's type,
 MUST read as its default.
@@ -2382,9 +2383,9 @@ MUST read as its default.
 30.43 A write to the value `route.query` answers MUST set each member its defaults name to what the
 write carries, and a member the write leaves out or leaves `undefined` to its default.
 
-30.44 A write to the value `route.query` answers MUST be one `navigate`, with `replace` and
-`keepScroll`, to the address 30.48 names with its query rewritten, each member at its default left
-out per 30.40.
+30.44 A write to the value `route.query` answers MUST be one `navigate`, with `keepScroll`, and
+with `replace` unless its options carry `replace: false`, to the address 30.48 names with its query
+rewritten, each member at its default left out per 30.40.
 
 30.45 A write to the value `route.query` answers MUST leave every member of the query of the address
 30.48 names that its defaults do not name as it stands.
@@ -2402,6 +2403,9 @@ address that `navigate` goes to, and `route.url` otherwise.
 own: read as `route.query` handed defaults naming that member alone reads it (30.41, 30.42), and
 written as a write to that value carrying the member alone (30.43-30.48), so a write leaves every
 other member of the address standing.
+
+30.50 A write to the value `route.query` answers whose options name a `separator` MUST write each
+non-empty list its defaults name as its name once, its values joined by that `separator`.
 
 # 31. Reading and writing by name
 
