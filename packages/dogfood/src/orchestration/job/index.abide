@@ -38,6 +38,10 @@ import Section from '#src/lib/Section.abide'
         },
         {
             path: 'packages/abide/tests/job.test.ts',
+            from: ["test('a run started from a request reads no cookie"],
+        },
+        {
+            path: 'packages/abide/tests/job.test.ts',
             from: [
                 "test('a last run within the interval is waited out, and an older one is run at once",
             ],
@@ -189,6 +193,34 @@ import Section from '#src/lib/Section.abide'
 
             export const importDeals = rpc.POST((options: { stage?: string } = {}) =>
                 dealImport.run(options),)
+        `} />
+    </Section>
+
+    <Section level={3} title="Send the digest to the rep who pressed Send">
+        <p>A run is outside every request, even one <code>Job.run</code> is called from, so it has
+            no signed-in rep: <code>principal</code> reads no one and <code>cookies()</code> throws.
+            The handler is in the request, so it reads who pressed and the density they keep in a
+            cookie, and hands both to the run as its input. The morning's run is handed
+            <code>undefined</code>, and mails the team.</p>
+        <Code language="ts" caption="server" code={`
+            import { log, principal } from '@abide/abide'
+            import { cookies, job, rpc } from '@abide/abide/server'
+
+            export const digest = job({
+                name: 'digest',
+                cron: '0 8 * * 1-5',
+                run: (asked?: { to: string; density: string }) => {
+                    const to = asked?.to ?? 'the team'
+                    log.info(\`digest to \${to}, \${asked?.density ?? 'comfortable'}\`)
+                },
+            })
+
+            export const sendMyDigest = rpc.POST(() =>
+                digest.run({
+                    to: String(principal.resolved.get().id),
+                    density: cookies().get('density') ?? 'comfortable',
+                }),
+            )
         `} />
     </Section>
 

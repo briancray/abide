@@ -9,6 +9,7 @@ import type { App, BootedApp } from '#server/createApp.ts'
 import { inOpenScope, scopeFor } from '#server/requestScope.ts'
 import {
     abortSignal,
+    cookies,
     type Memo,
     pipe,
     reactive,
@@ -419,6 +420,37 @@ test('a pipe called in a run is told to stop when the job stops — 54.32, 57.13
     await started.promise
     await scheduled.stop()
     expect(`step told: ${told}`).toBe('step told: true')
+})
+
+// 54.32, 54.19, 22.8 — A RUN HAS NO REQUEST, SO IT READS NO COOKIE: a run `Job.run` starts from a
+// request throws at `cookies()`, and what the caller read from that request reaches it as its input.
+// THE REVERT: call `work` outside `ownedBy` in `job.ts`, and the run reads the request's cookie itself.
+test('a run started from a request reads no cookie, and is handed what its caller read — 54.32, 54.19, 22.8', async () => {
+    let read = ''
+    const digest = job({
+        name: 'noRequest',
+        every: 0,
+        run: (asked?: { density: string }) => {
+            try {
+                read = `cookie: ${cookies().get('density')}`
+            } catch {
+                read = 'cookies threw'
+            }
+            read += `, handed: ${asked?.density}`
+        },
+    })
+    const scope = scopeFor(
+        new Request('http://crm.test/sendDigest', {
+            headers: { cookie: 'density=compact' },
+        }),
+        undefined,
+        undefined,
+    )
+    await inOpenScope(scope, () =>
+        digest.run({ density: cookies().get('density') ?? 'comfortable' }),
+    )
+    await digest.stop()
+    expect(read).toBe('cookies threw, handed: compact')
 })
 
 // 54.33 — A CRON JOB NEVER RUN WAITS FOR ITS FIRST TIME, where an `every` job runs as the app opens,

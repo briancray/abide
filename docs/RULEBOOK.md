@@ -7692,7 +7692,8 @@ settle to that number.
 that entry's number.
 
 58.5 A `Ledger` called MUST answer a stream handing on, in order, every entry numbered past `from`, 0
-where none is given, and past the last entry MUST wait for the next rather than end.
+where none is given, and past the last entry MUST wait for the next rather than end, save where
+58.19 ends it.
 
 58.6 A `Ledger` called with a `cursor` MUST start past the entry the cursor was last moved past, and MUST move
 the cursor past an entry once its reader asks for the next.
@@ -7733,6 +7734,9 @@ on MUST error with a refusal at status 410 naming this clause.
 58.18 `store.sqlite`'s `watch` MUST call what it is handed once a commit on any connection has moved
 its log's last number, looked for every 50 milliseconds from the log's first use while the app runs,
 and MUST number on past every entry a trim let go (58.2).
+
+58.19 A `Ledger` called with `live` false MUST end once it has handed on the last entry kept when it
+was first read, and MUST NOT hand on an entry appended after.
 
 # 59. Options
 
