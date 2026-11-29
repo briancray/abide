@@ -55,8 +55,9 @@ import Section from '#src/lib/Section.abide'
             answers true for.</p>
         <Code language="ts" caption="server" code={`
             import { middleware, trustedIdentity } from '@abide/abide/server'
-            // A stand-in: the addresses service discovery lists for the gateway now.
-            import { GATEWAY_PODS } from './lib/GATEWAY_PODS.server.ts'
+
+            // A stand-in for the addresses service discovery lists for the gateway now.
+            const GATEWAY_PODS = new Set(['10.42.0.7', '10.42.3.12'])
 
             middleware(
                 trustedIdentity({

@@ -67,8 +67,9 @@ import Section from '#src/lib/Section.abide'
             the ones that check the caller.</p>
         <Code language="ts" caption="server" code={`
             import { type Middleware, principal } from '@abide/abide'
+
             // A stand-in: the CRM signs in by email, not by key.
-            import { KEYS } from './lib/KEYS.server.ts'
+            const KEYS = new Map([['key-for-maya', { id: 'maya' }]])
 
             export const apiKey: Middleware = async (next, { request }) => {
                 const member = KEYS.get(request.headers.get('x-api-key') ?? '')
