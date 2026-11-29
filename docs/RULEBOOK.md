@@ -7106,8 +7106,10 @@ message in place of 53.36's, and `chat` MUST NOT send, as 53.34 does not while `
 
 53.49 `pairing`'s `step` MUST be `offline` while `online` is false, whatever its status.
 
-53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom as what the
-element holds changes, while `following` is true.
+53.50 `autoscroll`'s `host` MUST keep the element it is spread on scrolled to its bottom, while
+`following` is true, after a `load` event at a node inside it, and a node added to or removed from its
+subtree, text in it changed or an attribute in it written, save one written on an element carrying
+`data-autoscroll`.
 
 53.51 `keyLabel` writing for an Apple platform MUST write Enter as ↩, Escape as ⎋, Backspace as ⌫,
 Delete as ⌦ and Tab as ⇥.

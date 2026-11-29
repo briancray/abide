@@ -722,3 +722,36 @@ test('a scroller follows its bottom until the reader scrolls up, and the jump ta
     await line()
     expect(log.scrollTop).toBe(height - 40)
 })
+
+// 53.50 — CONTENT GROWS WITHOUT A NODE ARRIVING: a `<details>` opening writes an attribute and an
+// image loading fires a `load` that does not bubble, and the scroller follows both; its own
+// `data-following` is not content. THE REVERT: observe as `autoscroll` once did, with no `attributes`
+// and no captured `load` — `[0, 0]` where `[140, 180]` is due.
+test('a scroller follows a details opening and an image loading inside it — 53.50', async () => {
+    const log = element()
+    const details = log.appendChild(document.createElement('details'))
+    const image = log.appendChild(document.createElement('img'))
+    let height = 100
+    Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+    Object.defineProperty(log, 'scrollHeight', { get: () => height })
+    const follow = autoscroll()
+    // Spread as a template spreads it: its attributes written, then bound.
+    log.setAttribute('data-autoscroll', 'host')
+    const stop = bindPart(follow.host, log)
+    const tops: number[] = []
+    height += 40
+    details.open = true
+    await Bun.sleep(0)
+    tops.push(log.scrollTop)
+    height += 40
+    image.dispatchEvent(new Event('load'))
+    tops.push(log.scrollTop)
+    expect(tops).toEqual([140, 180])
+    // Its own attribute written, scrolled up: nothing arrived, so nothing is unseen.
+    log.scrollTop = 0
+    log.dispatchEvent(new Event('scroll'))
+    log.setAttribute('data-following', '')
+    await Bun.sleep(0)
+    expect(follow.jump['data-unseen']).toBeUndefined()
+    stop()
+})
