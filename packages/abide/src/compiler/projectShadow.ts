@@ -33,7 +33,13 @@ import type {
     Setup,
     TemplateNode,
 } from './TemplateNode.ts'
-import { closerOf, nesting, type Token, tokenize } from './tokenize.ts'
+import {
+    closerOf,
+    endsOperand,
+    nesting,
+    type Token,
+    tokenize,
+} from './tokenize.ts'
 
 export type Span = { start: number; end: number }
 
@@ -1004,8 +1010,10 @@ function servedExports(body: string): {
 }
 
 /**
- * The index of the last token of the expression starting at `first`: up to a `;` at its depth, or
- * the token before a line opening the next top-level statement.
+ * The index of the last token of the expression starting at `first`: up to a `;` at its depth, or a
+ * line break where automatic semicolon insertion ends it — the token before the break completes an
+ * operand and the one after cannot continue one, so `f\n(x)` is a call and `f\nconsole.log(f)` two
+ * statements, as JavaScript reads them.
  */
 function statementEnd(
     body: string,
@@ -1016,6 +1024,15 @@ function statementEnd(
     for (let at = first; at < tokens.length; at += 1) {
         const token = tokens[at] as Token
         const moved = nesting(token.kind)
+        if (depth === 0 && at > first) {
+            const previous = tokens[at - 1] as Token
+            if (
+                endsExpression(previous.kind) &&
+                !continuesExpression(token.kind) &&
+                body.slice(previous.end, token.start).includes('\n')
+            )
+                return at - 1
+        }
         if (moved !== 0) {
             depth += moved
             if (depth < 0) return at - 1
@@ -1023,36 +1040,61 @@ function statementEnd(
         }
         if (depth !== 0) continue
         if (token.kind === SyntaxKind.SemicolonToken) return at - 1
-        if (
-            at > first &&
-            STATEMENT_HEADS.has(token.text) &&
-            body
-                .slice((tokens[at - 1] as Token).end, token.start)
-                .includes('\n')
-        )
-            return at - 1
     }
     return tokens.length - 1
 }
 
-/** What opens a top-level statement, where a line starting with one ends the expression above it. */
-const STATEMENT_HEADS = new Set([
-    'export',
-    'import',
-    'const',
-    'let',
-    'var',
-    'function',
-    'async',
-    'type',
-    'interface',
-    'class',
-    'enum',
-    'declare',
-    'if',
-    'for',
-    'while',
-])
+/** Whether an expression can end at a token of `kind` — a closer, a postfix, or an operand. */
+function endsExpression(kind: SyntaxKind): boolean {
+    switch (kind) {
+        case SyntaxKind.CloseParenToken:
+        case SyntaxKind.CloseBracketToken:
+        case SyntaxKind.CloseBraceToken:
+        case SyntaxKind.TemplateTail:
+        case SyntaxKind.PlusPlusToken:
+        case SyntaxKind.MinusMinusToken:
+            return true
+        // Contextual keywords a type or a value still follows.
+        case SyntaxKind.AsKeyword:
+        case SyntaxKind.SatisfiesKeyword:
+        case SyntaxKind.KeyOfKeyword:
+            return false
+        default:
+            return endsOperand(kind)
+    }
+}
+
+/**
+ * Whether a token of `kind` opening a line continues the expression above it: a binary operator, a
+ * member access, a call, an index or a tagged template. `!`, `++` and `--` there are prefixes, and
+ * `as` / `satisfies` take no line break before them, so none of those does.
+ */
+function continuesExpression(kind: SyntaxKind): boolean {
+    switch (kind) {
+        case SyntaxKind.OpenParenToken:
+        case SyntaxKind.OpenBracketToken:
+        case SyntaxKind.DotToken:
+        case SyntaxKind.QuestionDotToken:
+        case SyntaxKind.CommaToken:
+        case SyntaxKind.TemplateHead:
+        case SyntaxKind.NoSubstitutionTemplateLiteral:
+        case SyntaxKind.InKeyword:
+        case SyntaxKind.InstanceOfKeyword:
+            return true
+        case SyntaxKind.ExclamationToken:
+        case SyntaxKind.PlusPlusToken:
+        case SyntaxKind.MinusMinusToken:
+        case SyntaxKind.AtToken:
+        case SyntaxKind.HashToken:
+        case SyntaxKind.BacktickToken:
+            return false
+        default:
+            return (
+                kind >= SyntaxKind.FirstBinaryOperator &&
+                kind <= SyntaxKind.LastBinaryOperator
+            )
+    }
+}
 
 /**
  * 16.70 — each name a server block EXPORTS, given an address under a name no author writes: its

@@ -551,6 +551,77 @@ export function* more() { yield 2 }
     expect(answered.sort()).toEqual(['more', 'plain', 'ticks', 'value'])
 })
 
+// 16.70 — A SERVER BLOCK'S EXPORT IS WRAPPED TO WHERE JAVASCRIPT ENDS IT, which is a line break as
+// often as a `;` once a formatter drops them: the `rpc` closes before any following statement, and a
+// line opening with `(`, `.`, an operator or a template continues the value, as JavaScript reads it.
+// THE REVERT: end the value only at a `;` or a line opening with a declaration keyword (the old
+// `STATEMENT_HEADS`); the check reports TS1005 and the built server module is not a program, its
+// `rpc` closing after `console.log(called)`.
+test('a server block export is wrapped up to where its statement ends — 16.70', async () => {
+    const root = appFixture({
+        'index.abide': `<script server>
+export const called = () => {
+    return 1
+}
+console.log(called)
+export const tried = () => 2
+try {
+    console.log(tried)
+} catch {}
+export const thrown = () => 3
+if (!thrown) throw new Error('no')
+export const counted = 4
+switch (counted) {
+}
+export const chained = [1, 2]
+    .map((each) => each * 2)
+    .filter(Boolean)
+export const invoked = (() => () => 5)
+()
+export const tagged = String.raw
+\`raw\`
+export const summed = 1
+    + 2
+!summed
+</script>
+
+<p>home</p>`,
+    })
+    const found = await checkApp(root)
+    expect(found.filter((one) => one.category === 'error')).toEqual([])
+    const { files, mounts } = await compileApp(root)
+    const server = files['index.abide']?.server ?? ''
+    expect(() =>
+        new Bun.Transpiler({ loader: 'ts' }).transformSync(server),
+    ).not.toThrow()
+    for (const wrapped of [
+        '__abide_rpc(() => {\n    return 1\n})\nconsole.log(called)',
+        '__abide_rpc(() => 2)\ntry',
+        '__abide_rpc(4)\nswitch',
+        '__abide_rpc([1, 2]\n    .map((each) => each * 2)\n    .filter(Boolean))',
+        '__abide_rpc((() => () => 5)\n())',
+        '__abide_rpc(String.raw\n`raw`)',
+        '__abide_rpc(1\n    + 2)\n!summed',
+    ])
+        expect(server).toContain(wrapped)
+    const answered: string[] = []
+    for (const mount of mounts)
+        if (mount.address.startsWith('/__abide/handlers/'))
+            answered.push(
+                mount.address.slice(mount.address.lastIndexOf('/') + 1),
+            )
+    expect(answered.sort()).toEqual([
+        'called',
+        'chained',
+        'counted',
+        'invoked',
+        'summed',
+        'tagged',
+        'thrown',
+        'tried',
+    ])
+})
+
 // 34.22 — ONE FILE, ONE MODULE SCOPE ON THE SERVER: a server block importing a name its `<script>`
 // imports is the one binding, which the browser's module carries alone — binding by binding, so a
 // statement importing one name both blocks use and one only the server does keeps the second.
