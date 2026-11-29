@@ -382,6 +382,10 @@ then apply.
 `s.patch` does where an `s.patch` has written to that object since the value served it, and 5.2
 MUST govern it otherwise.
 
+5.27 `s.patch` on a value whose `set` is a `{ get, set }` pair's (32.6, `route.query`) MUST be that
+`set` handed a copy of what the value serves with the mutation applied, and MUST NOT mutate what it
+serves.
+
 # 6. Expiry
 
 6.1 An entry of a `memo` whose `ttl` runs out while something subscribes to it MUST be refreshed per
@@ -3668,8 +3672,8 @@ its `props` call declares that the tag does not yet pass.
 its code, linked to that clause on the documentation's rulebook page.
 
 38.119 `mount` MUST render the component it is given into the document's body as the server renders
-it, after what the body already holds, MUST hydrate it there with that component's browser module,
-and MUST run every effect the hydration woke before it settles; its `Mounted`'s stop MUST remove what
+it, after what the body already holds, MUST hydrate it there with that component's browser module
+as a page hydrates (41.25, 41.32), and MUST run every effect the hydration woke before it settles; its `Mounted`'s stop MUST remove what
 it rendered; it MUST throw where the component was not imported from a `.abide` and bound, or where
 the process has no DOM.
 

@@ -79,7 +79,7 @@ import {
     nameLoad,
     streamingOrSettled,
 } from './reactive/producer.ts'
-import { isStreamBody } from './reactive/Reactive.ts'
+import { adopting, isStreamBody } from './reactive/Reactive.ts'
 import { builtHere, isForwarder } from './reactive/scoped.ts'
 import { SERVES_NO_REACTIVE } from './reactive/SERVED_BODIES.ts'
 import { checkArgs, refuse } from './refuse.ts'
@@ -225,6 +225,14 @@ export type RpcContext<Args = unknown> = { request: Request; args: () => Args }
  * onion's center keys the value by them rather than by what the gate made of them.
  */
 const SENT: unique symbol = Symbol('abide.sent')
+
+/**
+ * 16.108 — what the center of a call's rungs reached and what it settled to, carried on the context
+ * under a key no rung spells so a context a rung spread from it carries the same record.
+ */
+const REACHING: unique symbol = Symbol('abide.reaching')
+
+type Reaching = { reached: unknown; settled: unknown }
 
 /**
  * What a rung's `next` answers as a declaration types it: opaque, so what the rung answers in the
@@ -676,13 +684,14 @@ export function declare<Declared extends Method>(
             SENT in ctx ? (ctx as { [SENT]: unknown })[SENT] : ctx.args()
         // 16.121 — THE REQUEST IS READ WHEN A RUNG READS IT, so rungs that never do run in an
         // `App.run` scope made without one (42.8).
-        const contextOf = (args: unknown): RpcContext =>
+        const contextOf = (args: unknown, reaching: Reaching): RpcContext =>
             ({
                 get request() {
                     return RPC_SERVER.request()
                 },
                 args: argsOnce(gateOf(contract), args),
                 [SENT]: args,
+                [REACHING]: reaching,
             }) as RpcContext
         // 16.32 BEHIND RUNGS — A STREAM'S CHUNKS ARE FORWARDED, not collected. The center of the
         // onion is an async function, and a `Reactive` is thenable (1.4), so handing a streaming value
@@ -691,12 +700,20 @@ export function declare<Declared extends Method>(
         // stream on as its chunks — a generator, which is not thenable. The value the call reaches
         // resolves to it and is a stream of its own from then (9.6), so a second call joining it
         // (1.8) reads the same accumulation. A refusal a rung answers with is the value's refusal.
-        const center = async (args: unknown): Promise<unknown> => {
+        const center = async (
+            args: unknown,
+            reaching?: Reaching,
+        ): Promise<unknown> => {
             const reached = reach(args)
             const started = performance.now()
             try {
                 const settled = await streamingOrSettled(reached)
-                return settled === STREAMING ? chunksOfStream(reached) : settled
+                if (settled === STREAMING) return chunksOfStream(reached)
+                if (reaching !== undefined) {
+                    reaching.reached = reached
+                    reaching.settled = settled
+                }
+                return settled
             } finally {
                 RPC_SERVER.handled?.(rpc, performance.now() - started)
             }
@@ -704,11 +721,32 @@ export function declare<Declared extends Method>(
         const onion =
             rungs.length === 0
                 ? null
-                : compose(rungs, async (ctx: RpcContext) => center(argsOf(ctx)))
+                : compose(rungs, async (ctx: RpcContext) =>
+                      center(
+                          argsOf(ctx),
+                          (ctx as { [REACHING]?: Reaching | undefined })[
+                              REACHING
+                          ],
+                      ),
+                  )
+        // 16.108, 13.4 — AN ANSWER THE RUNGS HANDED THROUGH UNTOUCHED IS THE HANDLER'S VALUE, ADOPTED
+        // (11.12): the entry a call reads then follows that value's refresh, invalidate and writes,
+        // where the settled snapshot never moved. One a rung made itself, or a refusal, is the answer.
         const answer =
             onion === null
                 ? center
-                : (args: unknown): Promise<unknown> => onion(contextOf(args))
+                : async (args: unknown): Promise<unknown> => {
+                      const reaching: Reaching = {
+                          reached: undefined,
+                          settled: undefined,
+                      }
+                      const answered = await onion(contextOf(args, reaching))
+                      return reaching.reached !== undefined &&
+                          answered === reaching.settled &&
+                          !isFailed(answered)
+                          ? adopting(reaching.reached as Reactive<unknown>)
+                          : answered
+                  }
         // 16.89 — `refreshes` IS THE OUTERMOST LAYER, outside every rung, so what any of them
         // refuses with refreshes nothing; and it is no rung, so a guarded `GET`'s follow (18.8) does
         // not count it as one.

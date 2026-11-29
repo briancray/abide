@@ -116,6 +116,25 @@ test('a write through one member changes that member alone — 30.43, 31.8', () 
     ])
 })
 
+// 5.27 — a patch reaches the address as a write does, rather than mutating what the value served.
+test('a patch is a write: one navigation, and the value served is left alone — 5.27, 30.44', () => {
+    const address = reactive(
+        new URL('https://crm.invalid/deals?watch=3&tags=a'),
+    )
+    const { went } = standIn(address)
+    const query = routeQuery(address, DEFAULTS)
+    const served = query.get()
+    query.patch((value) => {
+        value.watch = 4
+        value.tags.push('b')
+    })
+    expect(went.map(([to]) => to)).toEqual([
+        'https://crm.invalid/deals?watch=4&tags=a&tags=b',
+    ])
+    expect(served).toEqual({ ...DEFAULTS, watch: 3, tags: ['a'] })
+    expect(query.get()).toEqual({ ...DEFAULTS, watch: 4, tags: ['a', 'b'] })
+})
+
 test('a write leaves every member its defaults do not name where it stands — 30.45', () => {
     const address = reactive(
         new URL('https://crm.invalid/deals?q=hopper&watch=3&sort'),

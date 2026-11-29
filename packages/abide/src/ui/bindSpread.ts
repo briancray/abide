@@ -7,6 +7,7 @@
 
 import { BIND_ELEMENT } from '#shared/BIND_ELEMENT.ts'
 import { isControl, isControlProperty } from '#shared/isControlProperty.ts'
+import { untracked } from '#shared/reactive/tracking.ts'
 import type { Disposer } from '#shared/reactive/watch.ts'
 import { spreadEntries } from '#shared/spread.ts'
 
@@ -15,23 +16,32 @@ import { listen, unlisten } from './listen.ts'
 import type { Scope } from './Scope.ts'
 import { writeAttribute, writeControl } from './setAttribute.ts'
 
-/** Keeps an element's spread attributes and `on<event>` listeners written as the value changes. */
+/**
+ * Keeps an element's spread attributes, `on<event>` listeners and element binding as the value
+ * changes; answers the record `bindSpreadElement` hands the binding over through.
+ *
+ * 32.99 — ONE WATCH FOR THE WHOLE SPREAD, its element binding included. The binding is read on every
+ * run, since a value can come to carry one it did not (`{...(open ? tip : {})}`), and a read that has
+ * not landed is the watch's to wait on rather than the mount's to throw.
+ */
 export function bindSpread(
     element: Element,
     read: () => unknown,
     explicit: readonly string[],
     scope: Scope,
-): void {
+): SpreadBinding {
+    const binding = new SpreadBinding(element, scope)
     let written = new Set<string>()
     const listeners = new Map<string, EventListener>()
     const tag = element.localName
     const control = isControl(tag)
     scope.watch(() => {
+        const value = read()
         const wanted: [string, EventListener][] = []
         const held: string[] = []
         const next = new Set<string>()
         for (const [name, text] of spreadEntries(
-            read(),
+            value,
             explicit,
             wanted,
             held,
@@ -62,7 +72,61 @@ export function bindSpread(
                 unlisten(element, event, listener)
                 listeners.delete(event)
             }
+        binding.carry(memberOf(value))
     })
+    return binding
+}
+
+/**
+ * 32.99 — A SPREAD'S ELEMENT BINDING, handed the element as `bind:element` hands it: at the region's
+ * mount, once the element is connected (32.68), bound again only when the value carries another, and
+ * its `Disposer` run when it is replaced or the region is torn down. What lets a headless component
+ * carry behavior an attribute cannot — a property to set, a popover to place — inside the one spread.
+ *
+ * Until the mount, the spread's watch only records what the value carries.
+ */
+class SpreadBinding {
+    element: Element
+    scope: Scope
+    carried: unknown = undefined
+    bound: unknown = undefined
+    disposer: Disposer | undefined = undefined
+    mounted = false
+    owned = false
+
+    constructor(element: Element, scope: Scope) {
+        this.element = element
+        this.scope = scope
+    }
+
+    carry(member: unknown): void {
+        this.carried = member
+        if (this.mounted) this.bind()
+    }
+
+    bind(): void {
+        const next = this.carried
+        if (next === this.bound) return
+        this.disposer?.()
+        this.bound = next
+        this.disposer =
+            next === undefined
+                ? undefined
+                : untracked(bindElement, this.element, next)
+        // A spread that never carries a binding puts nothing on its scope.
+        if (this.disposer !== undefined && !this.owned) {
+            this.owned = true
+            this.scope.stops.push(() => this.disposer?.())
+        }
+    }
+}
+
+/** Hands the spread's element to the binding its value carries, at the region's mount (32.68). */
+export function bindSpreadElement(binding: SpreadBinding | undefined): void {
+    // A spread whose own unit mismatched made no binding (`warnMismatch`).
+    if (binding === undefined) return
+    binding.mounted = true
+    binding.bind()
 }
 
 function controlProperty(
@@ -73,34 +137,6 @@ function controlProperty(
 ): void {
     const lower = name.toLowerCase()
     if (isControlProperty(tag, lower)) writeControl(element, lower, text)
-}
-
-/**
- * 32.99 — A SPREAD'S ELEMENT BINDING, handed the element as `bind:element` hands it: at the region's
- * mount, once the element is connected (32.68), bound again only when the value carries another, and
- * its `Disposer` run when it is replaced or the region is torn down. What lets a headless component carry
- * behavior an attribute cannot — a property to set, a popover to place — inside the one spread.
- *
- * A SPREAD CARRYING NONE AT MOUNT PAYS NOTHING: no watch is made for it. A parts value's shape is
- * fixed when it is made, so one that carries no binding at mount never comes to, and a spread in a
- * row of a long list costs no watch per row for a binding it does not have.
- */
-export function bindSpreadElement(
-    element: Element,
-    read: () => unknown,
-    scope: Scope,
-): void {
-    if (memberOf(read()) === undefined) return
-    let bound: unknown
-    let disposer: Disposer | undefined
-    scope.watch(() => {
-        const next = memberOf(read())
-        if (next === bound) return
-        disposer?.()
-        bound = next
-        disposer = next === undefined ? undefined : bindElement(element, next)
-    })
-    scope.stops.push(() => disposer?.())
 }
 
 function memberOf(value: unknown): unknown {

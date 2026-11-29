@@ -1598,6 +1598,8 @@ function absorb(cell: Cell, result: unknown, answered: boolean): void {
             // 3.10 — WHAT A WRITE HERE SETTLED TO, and a body's stand-in for an answer it could not
             // get (16.81), are held as written here rather than produced.
             else if (!answered) acceptHere(cell, settled)
+            else if (settled instanceof Adopting)
+                adoptAnswer(cell, settled.value)
             else if (settled instanceof StandIn) {
                 acceptHere(cell, settled.value)
                 writtenHere(cell)
@@ -2944,6 +2946,22 @@ class StandIn {
 /** A body's stand-in for the answer it could not get, which `synced` reads false over (16.81). */
 export function standIn(value: unknown): unknown {
     return new StandIn(value)
+}
+
+/**
+ * What an async body settles to where it hands back a `Reactive` to adopt (11.12), which a promise
+ * cannot resolve to, since a `Reactive` is thenable (1.4). A CLASS for `StandIn`'s reason.
+ */
+class Adopting {
+    value: unknown
+    constructor(value: unknown) {
+        this.value = value
+    }
+}
+
+/** What an async body settles to so the value it runs for adopts `value` (11.12). */
+export function adopting(value: Reactive<unknown>): unknown {
+    return new Adopting(value)
 }
 
 /**
