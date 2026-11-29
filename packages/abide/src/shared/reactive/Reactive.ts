@@ -29,7 +29,7 @@ import { UNEXPECTED } from '../UNEXPECTED.ts'
 import { WORK } from '../WORK.ts'
 import { BODY_RUN, endRun } from './abortSignal.ts'
 import { armWindow } from './armTimer.ts'
-import { entryOfAnswer } from './callAnswer.ts'
+import { CALL_ENTRY, entryOfAnswer } from './callAnswer.ts'
 import { CELL } from './CELL.ts'
 import {
     type Adoption,
@@ -281,6 +281,12 @@ export type Reactive<
             // 11.69 — a promise that is no `Reactive`, as `Held` spells it: through this arm a
             // `Reactive` of other failures was taken as any thenable is.
             | (PromiseLike<Accepted> & { invalidate?: never | undefined })
+            // 16.107 — a streaming call's answer, adopted as its value: told from a bare async
+            // iterable by the entry it carries, which a bare one is stored as rather than read.
+            | (AsyncIterable<unknown> & {
+                  readonly [CALL_ENTRY]:
+                      { readonly value: Accepted } | undefined
+              })
             | Reactive<Accepted, unknown, Failures, unknown>,
         // Same reason as `watch` below — a `set` that returns nothing infers `void`, and 4.18's refusal is the other arm.
     ): void | Failures
@@ -3907,7 +3913,11 @@ const MEMBERS = {
             cell.bareWrite &&
             (value === null ||
                 (typeof value !== 'object' && typeof value !== 'function') ||
-                typeof (value as PromiseLike<unknown>).then !== 'function')
+                // 16.107 — a streaming call's answer has no `then` and is still a call's answer,
+                // so the brand is read too, or the stream was stored where its value is adopted.
+                (typeof (value as PromiseLike<unknown>).then !== 'function' &&
+                    (value as { [CALL_ENTRY]?: unknown })[CALL_ENTRY] ===
+                        undefined))
         ) {
             produce(cell, value)
             return undefined
@@ -4251,7 +4261,10 @@ const SIMPLE_PROTOTYPE = brandedPrototype({
             cell.owes !== OWES_RELOAD &&
             (value === null ||
                 (typeof value !== 'object' && typeof value !== 'function') ||
-                typeof (value as PromiseLike<unknown>).then !== 'function')
+                // 16.107, as `MEMBERS.set` reads it.
+                (typeof (value as PromiseLike<unknown>).then !== 'function' &&
+                    (value as { [CALL_ENTRY]?: unknown })[CALL_ENTRY] ===
+                        undefined))
         ) {
             // INSIDE THE ARM, so the fallback below bumps it once rather than twice.
             // A generation is only ever compared against a snapshot a load took, so

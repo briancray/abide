@@ -85,9 +85,10 @@ export type CallAnswer<Value, Failures, Produced> = ([Value] extends [Produced]
         ? Promise<Value>
         : AsyncIterable<Produced>
     : AsyncIterable<Produced>) & {
-    // Typed only: the value and the refusals a derived `reactive` adopting the answer serves as its own
-    // (11.12), and what the build reads a handler's value off (19.21).
-    readonly [CALL_ENTRY]?:
+    // The value and the refusals a derived `reactive` adopting the answer serves as its own (11.12),
+    // and what the build reads a handler's value off (19.21). REQUIRED, as `carryEntry` always
+    // stamps it, so a `set` can tell a streaming call's answer from a bare async iterable (16.107).
+    readonly [CALL_ENTRY]:
         | {
               readonly value: Value
               readonly failures: Failures
