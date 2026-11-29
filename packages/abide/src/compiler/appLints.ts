@@ -12,13 +12,15 @@ import { abideIn } from './reactiveTypes.ts'
 import type { ParsedSource } from './readSources.ts'
 import type { ShadowHost } from './ShadowHost.ts'
 import { ShadowMap } from './ShadowMap.ts'
+import { trackedMutationsIn } from './trackedMutationsIn.ts'
 
 /**
  * What the build refuses and warns on in the app's `.ts` files and its `.abide` `sources`.
  *
  * 11.37 — `ambient`: every read of a request's ambient inside a `global` value's body, as errors.
- * 11.30 — `unkeyed`: every `args` defaulting a member its body's parameter does not, as warnings.
+ * 11.30 — `warned`: every `args` defaulting a member its body's parameter does not, as warnings.
  * 15.10 — and every statement whose value is a `Failed` nothing takes, among `ambient`'s errors.
+ * 38.238 — and every call of a mutation a body tracks, among `warned`.
  * Both over every `.ts` under `within` and each of `sources` as the shadow its reads registered
  * for it, because a keyed value is declared in a `.ts` as often as in a `.abide` — one walk of
  * the files for the two, each finding on its own line of the file an author wrote. `scripts`
@@ -29,9 +31,9 @@ export async function appLints(
     within: string,
     sources: readonly Omit<ParsedSource, 'quiet'>[],
     scripts: boolean,
-): Promise<{ ambient: Diagnosis[]; unkeyed: Diagnosis[] }> {
+): Promise<{ ambient: Diagnosis[]; warned: Diagnosis[] }> {
     const ambient: Diagnosis[] = []
-    const unkeyed: Diagnosis[] = []
+    const warned: Diagnosis[] = []
     await host.ask(async (project) => {
         const checker = project.checker
         const abide = await abideIn(project)
@@ -61,19 +63,23 @@ export async function appLints(
             files.map(async (path) => {
                 const sourceFile = await project.program.getSourceFile(path)
                 if (sourceFile === undefined) return
-                const [reads, defaults, dropped] = await Promise.all([
-                    ambientPaths.size === 0
-                        ? []
-                        : ambientReadsIn(checker, sourceFile, ambientPaths),
-                    argsDefaultsIn(checker, sourceFile, abide.jsonSchema),
-                    failed === undefined
-                        ? []
-                        : discardedFailuresIn(checker, sourceFile, failed),
-                ])
+                const [reads, defaults, dropped, mutations] = await Promise.all(
+                    [
+                        ambientPaths.size === 0
+                            ? []
+                            : ambientReadsIn(checker, sourceFile, ambientPaths),
+                        argsDefaultsIn(checker, sourceFile, abide.jsonSchema),
+                        failed === undefined
+                            ? []
+                            : discardedFailuresIn(checker, sourceFile, failed),
+                        trackedMutationsIn(checker, sourceFile, abide),
+                    ],
+                )
                 if (
                     reads.length === 0 &&
                     defaults.length === 0 &&
-                    dropped.length === 0
+                    dropped.length === 0 &&
+                    mutations.length === 0
                 )
                     return
                 const shadow = authored.get(host.keyOf(path))
@@ -100,13 +106,19 @@ export async function appLints(
                         'error',
                     ),
                 )
-                unkeyed.push(
-                    ...placedFindings(named, text, defaults, place, 'warning'),
+                warned.push(
+                    ...placedFindings(
+                        named,
+                        text,
+                        [...defaults, ...mutations],
+                        place,
+                        'warning',
+                    ),
                 )
             }),
         )
     })
     ambient.sort(byPlace)
-    unkeyed.sort(byPlace)
-    return { ambient, unkeyed }
+    warned.sort(byPlace)
+    return { ambient, warned }
 }

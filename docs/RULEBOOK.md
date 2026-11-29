@@ -4134,6 +4134,11 @@ whose cookie jar keeps what each call writes for the next.
 38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
 left them, a file one of them moved among them at its new path.
 
+38.238 `abide check` MUST warn on each call of an `Rpc` sent with a verb other than `GET` that a
+`reactive` body or a `watch` `Effect` tracks per 14.3, 14.6, 14.14 and 14.16, save one whose answer
+a `reactive` body that is no `async` function hands back whole per 16.107, naming an event handler
+and a `GET` as the repairs.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

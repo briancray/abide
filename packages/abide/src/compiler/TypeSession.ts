@@ -75,7 +75,7 @@ export class TypeSession {
         within: string,
         sources: readonly Omit<ParsedSource, 'quiet'>[],
         scripts = true,
-    ): Promise<{ ambient: Diagnosis[]; unkeyed: Diagnosis[] }> {
+    ): Promise<{ ambient: Diagnosis[]; warned: Diagnosis[] }> {
         return appLints(this.host, within, sources, scripts)
     }
 
