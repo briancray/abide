@@ -1,4 +1,4 @@
-// 38.239 — A MUTATION A BODY TRACKS IS A WARNING: the call subscribes the body (16.108) to a value
+// 38.214 — A MUTATION A BODY TRACKS IS A WARNING: the call subscribes the body (16.108) to a value
 // released whether or not anything reads it (16.7, 6.5), so the body runs again and sends it again.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -83,7 +83,7 @@ beforeAll(async () => {
         'lib/flow.ts': FLOW,
     })
     found = (await checkApp(app)).filter((diagnosis) =>
-        diagnosis.message.includes('38.239'),
+        diagnosis.message.includes('38.214'),
     )
 }, 60_000)
 
@@ -99,7 +99,7 @@ afterAll(removeTemporaryModules)
 // is not found, nor the ledger's `append` (26, 31); hand `trackedMutationsIn` no `positions`, and
 // nothing in the template (31, 33, 36) is; count a `watch` reached as a member, and the
 // `s.watch` effect (lib/flow.ts:6) is found too.
-test('a call of a mutation something tracks is a warning where it is, and no other call is — 38.239', () => {
+test('a call of a mutation something tracks is a warning where it is, and no other call is — 38.214', () => {
     expect(
         found.map(
             ({ path, line, column }) =>

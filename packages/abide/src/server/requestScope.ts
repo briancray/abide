@@ -446,7 +446,7 @@ export function currentRequestScope(): RequestScope | undefined {
     return STORAGE.getStore()
 }
 
-// 38.236 — WHAT A TEST'S WORK READS AS THE REQUEST, where it runs outside every one: one browser's
+// 38.212 — WHAT A TEST'S WORK READS AS THE REQUEST, where it runs outside every one: one browser's
 // session, its cookies kept from call to call, for one test. Read only by the ambients 22.1 names,
 // never by 11.32's filing, so a value a test reaches is the one it was. `App.run`'s scope carries a
 // request of its own or none, and a `job`'s run is outside every request and session alike (54.32).

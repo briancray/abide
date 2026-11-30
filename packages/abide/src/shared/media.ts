@@ -41,7 +41,7 @@ export function media(query: string): Reactive<boolean> {
 }
 
 /**
- * 38.238 — drops every held query and its listener, so the next ask calls `matchMedia` again: the
+ * 38.213 — drops every held query and its listener, so the next ask calls `matchMedia` again: the
  * test preload's, between tests, where a test's fake `matchMedia` would otherwise meet the query an
  * earlier test asked.
  */

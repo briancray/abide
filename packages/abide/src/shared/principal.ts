@@ -134,7 +134,7 @@ export function principalMembers(): Members {
 }
 
 /**
- * Drops the members for the next access to build again — 38.236, as a test's session opens: built
+ * Drops the members for the next access to build again — 38.212, as a test's session opens: built
  * before it, outside every request, they hold the last test's principal or what 22.1 threw there,
  * and a value that failed is served while it reloads.
  */

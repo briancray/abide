@@ -12,7 +12,6 @@ const COMMANDS = new Set([
     'abide check',
     'abide call assistant/searchContacts name=Ada',
     'abide call assistant/searchContacts',
-    'abide upgrade --check --from 0.139.0',
     'abide-bridge',
 ])
 // The package that declares each program as its `bin`.

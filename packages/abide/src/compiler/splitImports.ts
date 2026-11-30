@@ -3,7 +3,6 @@ import { SyntaxKind } from 'typescript/unstable/ast'
 import { COMPONENT_QUERY, TEXT_SUFFIX } from '#server/MODULE_QUERIES.ts'
 import { SHARED_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
-import type { Splice } from './rewriteCode.ts'
 import { isContextualKeyword, type Token, tokenize } from './tokenize.ts'
 
 /**
@@ -552,50 +551,4 @@ export function withoutProps(imports: string): string {
         from = statement.end
     }
     return (out + imports.slice(from)).replace(/\n{2,}/g, '\n')
-}
-
-/**
- * The splice dropping `statement` whole: from its line's indent, through its line break and the blank
- * line that set it apart from the code after it.
- */
-export function droppedImport(
-    text: string,
-    statement: ImportStatement,
-): Splice {
-    let start = statement.start
-    while (text[start - 1] === ' ' || text[start - 1] === '\t') start -= 1
-    let end = statement.end
-    if (text[end] === '\n') end += 1
-    if (text[end] === '\n') end += 1
-    return { start, end, text: '' }
-}
-
-/**
- * The braces of `statement`'s named imports rewritten to hold `names`, sorted as a formatter sorts
- * them and laid out as the braces were — one line, or one name a line.
- */
-export function namedImports(
-    text: string,
-    statement: ImportStatement,
-    names: string[],
-): Splice {
-    const open = text.indexOf('{', statement.start)
-    const close = text.indexOf('}', open)
-    const list = text.slice(open + 1, close)
-    const sorted = [...names].sort((a, b) =>
-        a
-            .replace(/^type\s+/, '')
-            .localeCompare(b.replace(/^type\s+/, ''), 'en', {
-                sensitivity: 'base',
-            }),
-    )
-    const multiline = list.includes('\n')
-    const indent = multiline ? (/\n([ \t]*)\S/.exec(list)?.[1] ?? '    ') : ''
-    return {
-        start: open,
-        end: close + 1,
-        text: multiline
-            ? `{\n${sorted.map((name) => `${indent}${name},`).join('\n')}\n}`
-            : `{ ${sorted.join(', ')} }`,
-    }
 }

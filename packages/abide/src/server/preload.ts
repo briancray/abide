@@ -17,7 +17,7 @@ import { addDerived } from './config.ts'
 import { appRoot } from './createApp.ts'
 import { openTestSession } from './requestScope.ts'
 
-// 38.206 — the loads `settled` waits on, kept from here on and in no process that did not load this.
+// 38.200 — the loads `settled` waits on, kept from here on and in no process that did not load this.
 keepLoads()
 
 // 38.120 — a sign-in seals under test where the app declared no secret: derived, so the app's
@@ -33,18 +33,18 @@ if (root !== undefined && !(await isWorkspaceRoot(root)))
 
 // 38.133 — EACH TEST STARTS COLD: a handler's answer another test settled is otherwise served at once
 // to the next in the process, so a test passes or fails by the order `bun test` happened to run it in
-// — and, a test being a browser of its own (38.236), an answer a rung admitted one caller to is
+// — and, a test being a browser of its own (38.212), an answer a rung admitted one caller to is
 // served to the next caller unasked. Outside the test runner — a bench or a script importing
 // `mount`'s module — there is no runner to register with, and nothing to reset.
 //
-// 38.204 — AND EACH TEST WAITS ON ITS OWN LOADS: a value an earlier test left loading — a stream
+// 38.198 — AND EACH TEST WAITS ON ITS OWN LOADS: a value an earlier test left loading — a stream
 // still open, a call nothing answered — is that test's, and `settled` in this one does not wait on it.
 //
-// 38.236 — AND EACH TEST IS A FRESH BROWSER: a session of its own, signed out, that what it calls
+// 38.212 — AND EACH TEST IS A FRESH BROWSER: a session of its own, signed out, that what it calls
 // outside every request reads as the request. The principal's members are built again from it:
 // built before, outside every request, they hold the last test's, or what 22.1 threw there.
 //
-// 38.238 — AND EACH TEST ASKS ITS OWN `matchMedia`: a query an earlier test asked is otherwise held
+// 38.213 — AND EACH TEST ASKS ITS OWN `matchMedia`: a query an earlier test asked is otherwise held
 // with that test's list, and a fake this test installs is never asked.
 let first = true
 try {

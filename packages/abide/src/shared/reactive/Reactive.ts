@@ -492,7 +492,7 @@ export function flushSync(): void {
 }
 
 /**
- * 38.204-38.206 — THE LOADS A TEST WAITS ON, kept only once `@abide/abide/test` asks for them. A
+ * 38.198-38.200 — THE LOADS A TEST WAITS ON, kept only once `@abide/abide/test` asks for them. A
  * value going loading is not otherwise listed anywhere, so `settled` would have nothing to read; and
  * a list every page kept would hold every value that ever loaded, so outside a test nothing is kept
  * and the one cost is the `null` check where a load starts.
@@ -547,7 +547,7 @@ export function pendingWork(): { loading: string[]; effects: number } {
  * Whether `cell` is loading only until a read pulls it: no run of its own in flight, a source moved
  * since the run that left it loading, and nothing reading it — so nothing will ever finish the load.
  *
- * 38.204 — the derived values over a principal a sign-in sets (26.24) are the case: built once while
+ * 38.198 — the derived values over a principal a sign-in sets (26.24) are the case: built once while
  * it resolved, they wait on a document that has since landed, and nothing reads them until a page
  * does.
  */

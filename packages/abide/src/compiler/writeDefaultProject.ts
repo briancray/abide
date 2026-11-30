@@ -20,7 +20,7 @@ export const COMPILER_OPTIONS = {
     target: 'esnext',
     module: 'preserve',
     moduleResolution: 'bundler',
-    // 38.218 — Bun runs every `.ts` as a module, a script with no `import` or `export` among them.
+    // 38.210 — Bun runs every `.ts` as a module, a script with no `import` or `export` among them.
     moduleDetection: 'force',
     allowImportingTsExtensions: true,
     noEmit: true,

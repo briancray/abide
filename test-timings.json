@@ -37,7 +37,7 @@
     "packages/abide/tests/bridgeCall.test.ts": 2224,
     "packages/abide/tests/loweredFile.test.ts": 2085,
     "packages/abide/tests/shell.test.ts": 2048,
-    "packages/abide/tests/upgrade.test.ts": 2016,
+    "packages/abide/tests/agentNotes.test.ts": 2016,
     "packages/abide/tests/dependencies.test.ts": 1972,
     "packages/abide/tests/poll.test.ts": 1941,
     "packages/abide/tests/serve.test.ts": 1927,

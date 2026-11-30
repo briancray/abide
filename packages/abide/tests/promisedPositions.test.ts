@@ -1,4 +1,4 @@
-// 38.242 — A PROMISE WHERE A TEMPLATE WRITES A VALUE IS A WARNING: a template expression is never
+// 38.217 — A PROMISE WHERE A TEMPLATE WRITES A VALUE IS A WARNING: a template expression is never
 // awaited (32.57), so the slot reads `[object Promise]` and the condition takes its first arm.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -42,7 +42,7 @@ beforeAll(async () => {
         'lib/lookup.server.ts': HANDLERS,
     })
     found = (await checkApp(app)).filter((diagnosis) =>
-        diagnosis.message.includes('38.242'),
+        diagnosis.message.includes('38.217'),
     )
 }, 60_000)
 
@@ -52,7 +52,7 @@ afterAll(removeTemporaryModules)
 // are due. The near misses — a `Reactive` over the call in a slot and a condition, a plain value, a
 // `{#for}` row and the call in a listener — are not found; drop the `isReactiveType` skip and `held`
 // is found twice more (10:33, 12:6).
-test('a template position that may be a promise is a warning, and no other is — 38.242', () => {
+test('a template position that may be a promise is a warning, and no other is — 38.217', () => {
     expect(
         found.map(
             ({ path, line, column }) =>

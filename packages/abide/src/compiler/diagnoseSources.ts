@@ -23,7 +23,7 @@ export type DiagnosedSource = Omit<ReadSource, 'quiet'> &
  * 38.3 — WHAT THE CHECKER SAYS ABOUT EACH FILE AS IT RUNS, placed on the `.abide` line. Each
  * source is checked as its lowered program (`checkedShadow`), which is registered for the life
  * of the host beside its shadow for the reason a shadow is; and every `.ts` root of the
- * project in the app's package is checked as it stands (38.209), where `scripts` asks for them — an editor
+ * project in the app's package is checked as it stands (38.203), where `scripts` asks for them — an editor
  * asking about one page does not want the whole app. `sources` carry their text, which is what
  * a position is a line of. A `quiet` source is lowered and not reported on: a component an
  * editor's page imports, which is there for the props the page is held to (33.4).
@@ -155,7 +155,7 @@ export async function diagnoseSources(
                                 ),
                             ),
                     )
-            // 38.212 — over its declaration files too, which is where an augmentation is written.
+            // 38.206 — over its declaration files too, which is where an augmentation is written.
             if (scripts)
                 for (const path of host.packageRoots(project, within, true))
                     if (!host.holds(path))
@@ -218,7 +218,7 @@ const DECLARED_MODULE = /^declare module ['"](@abide\/[^'"]+)['"]/gm
 const MODULE_SYNTAX = /^(import|export)\b/m
 
 /**
- * 38.212 — A `declare module` OF ABIDE'S IN A FILE THAT IMPORTS AND EXPORTS NOTHING declares the
+ * 38.206 — A `declare module` OF ABIDE'S IN A FILE THAT IMPORTS AND EXPORTS NOTHING declares the
  * module rather than adding to it: the file is a script, so the declaration is an ambient module of
  * that name, which the whole program then reads in place of the package — every name the app
  * imports from it reads as missing, at every import, and none of them points here.
@@ -233,7 +233,7 @@ function replacedModules(path: string, text: string): Diagnosis[] {
                 text,
                 match.index,
                 'error',
-                `abide: this file imports and exports nothing, so \`declare module '${match[1]}'\` declares the module in place of the package rather than adding to it, and every name the app imports from it reads as missing. Add \`import '${match[1]}'\` above it. RULEBOOK 38.212.`,
+                `abide: this file imports and exports nothing, so \`declare module '${match[1]}'\` declares the module in place of the package rather than adding to it, and every name the app imports from it reads as missing. Add \`import '${match[1]}'\` above it. RULEBOOK 38.206.`,
             ),
         )
     }

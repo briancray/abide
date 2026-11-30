@@ -68,22 +68,6 @@ export function nesting(kind: SyntaxKind): number {
     }
 }
 
-/** The index of each comma between the arguments of the call whose `(` is at `open`, in order. */
-export function argumentCommas(
-    tokens: readonly Token[],
-    open: number,
-): number[] {
-    const close = closerOf(tokens, open)
-    const commas: number[] = []
-    let depth = 0
-    for (let index = open + 1; index < close; index += 1) {
-        const kind = (tokens[index] as Token).kind
-        depth += nesting(kind)
-        if (depth === 0 && kind === SyntaxKind.CommaToken) commas.push(index)
-    }
-    return commas
-}
-
 /** The index of the token closing the opener at `open`, or -1 where nothing closes it. */
 export function closerOf(tokens: readonly Token[], open: number): number {
     let depth = 0
@@ -389,26 +373,6 @@ export function skipQuoted(source: string, open: number): number {
         }
         if (char === quote) return at + 1
         at += 1
-    }
-    return at
-}
-
-/** The index past a call's `<…>` type arguments, or `at` where there are none. */
-export function afterTypeArguments(
-    tokens: readonly Token[],
-    at: number,
-): number {
-    if ((tokens[at] as Token | undefined)?.kind !== SyntaxKind.LessThanToken)
-        return at
-    let depth = 0
-    for (let index = at; index < tokens.length; index += 1) {
-        const kind = (tokens[index] as Token).kind
-        if (kind === SyntaxKind.LessThanToken) depth += 1
-        else if (kind === SyntaxKind.GreaterThanToken) depth -= 1
-        else if (kind === SyntaxKind.GreaterThanGreaterThanToken) depth -= 2
-        else if (kind === SyntaxKind.GreaterThanGreaterThanGreaterThanToken)
-            depth -= 3
-        if (depth <= 0) return index + 1
     }
     return at
 }

@@ -416,7 +416,7 @@ const retries: number = config.RETRIES
 const wrong: string = config.RETRIES
 </script>`
 
-// 38.208 — A DIRECT CALL TAKES A PROP AS ITS VALUE OR AS A `Reactive` OF IT, the write path a
+// 38.202 — A DIRECT CALL TAKES A PROP AS ITS VALUE OR AS A `Reactive` OF IT, the write path a
 // `bind:` hands over (32.6), and nothing else: a `Reactive` of another type is still refused.
 const DIRECT = `import { reactive } from '@abide/abide'
 import Held from './Held.abide'
@@ -821,7 +821,7 @@ test('a listener is typed by its target, as a function or an object — 32.95, 3
 
 // THE REVERT: re-export the default in place of `__directly` in `ShadowHost.standIn`;
 // the bound call reports TS2322 too (3 against 2).
-test('a direct call takes a prop as its value or a Reactive of it — 38.208', () => {
+test('a direct call takes a prop as its value or a Reactive of it — 38.202', () => {
     expect(
         inFile('lib/direct.ts').map(({ line, code }) => ({ line, code })),
     ).toEqual([
@@ -1745,13 +1745,13 @@ import { raw } from '@abide/abide'
     ).toEqual(['unused/index.abide'])
 }, 60_000)
 
-// 38.209, 38.210 — EVERY FILE OF THE APP'S PACKAGE IS CHECKED, its tests, scripts and browser specs as well as
+// 38.203, 38.204 — EVERY FILE OF THE APP'S PACKAGE IS CHECKED, its tests, scripts and browser specs as well as
 // its `src`: `bun check` runs an app's `check` script in place of `tsc`, so what `abide check` skips
 // nothing checks. A package nested inside it is its own check's. THE REVERTS: hand
 // `diagnoseSources` `rootsUnder` in place of `packageRoots`; `tests/planted.ts` goes unreported, 0
 // findings where 1 is due. Drop the nested-package test in `packageRoots`; `nested/planted.ts` is
 // reported too, 2 where 1 is due.
-test('a check reports every file of the app’s package, and none of a package nested in it — 38.209, 38.210', async () => {
+test('a check reports every file of the app’s package, and none of a package nested in it — 38.203, 38.204', async () => {
     const planted = 'export const planted: string = 5\n'
     const root = temporaryModule({
         'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
@@ -1777,12 +1777,12 @@ test('a check reports every file of the app’s package, and none of a package n
     ).toEqual(['tests/planted.ts'])
 }, 60_000)
 
-// 38.212 — AN AUGMENTATION IN A FILE THAT IMPORTS NOTHING REPLACES THE MODULE: every import of
+// 38.206 — AN AUGMENTATION IN A FILE THAT IMPORTS NOTHING REPLACES THE MODULE: every import of
 // `@abide/abide` in the app reads as missing, and the checker's own errors point at those imports and
 // never at the file that did it. So the file is named, at its `declare module`, and the same
 // augmentation under an `import` is not. THE REVERT: drop `replacedModules` from `diagnoseSources`;
 // the shadowing file goes unnamed, and only the imports it broke are reported.
-test('a declare module of abide in a file importing nothing is named at its line — 38.212', async () => {
+test('a declare module of abide in a file importing nothing is named at its line — 38.206', async () => {
     const augment = `declare module '@abide/abide' {
     interface Health {
         database: string
@@ -1809,7 +1809,7 @@ test('a declare module of abide in a file importing nothing is named at its line
     const found = await checkApp(`${root}/src`)
     const named: string[] = []
     for (const diagnosis of found)
-        if (diagnosis.message.includes('38.212'))
+        if (diagnosis.message.includes('38.206'))
             named.push(
                 `${relative(realpathSync(root), diagnosis.path)}:${diagnosis.line}`,
             )

@@ -1,4 +1,4 @@
-// 38.205 — `settled` UNDER FAKE TIMERS, and what it names: bun:test's `jest.useFakeTimers()` stops every `setTimeout` and
+// 38.199 — `settled` UNDER FAKE TIMERS, and what it names: bun:test's `jest.useFakeTimers()` stops every `setTimeout` and
 // freezes every clock, so a wait on either neither resolves nor throws.
 
 import { afterEach, expect, jest, test } from 'bun:test'
@@ -32,7 +32,7 @@ async function outcome(waiting: Promise<void>): Promise<string> {
 // THE REVERT: wait on `setTimeout(resolve, 1)` and `performance.now()` in `settled` again; the wait never
 // ends under the fakes, and both read `neither`. Drop only `waits` from the deadline and the idle wait
 // resolves while the stuck one still reads `neither`.
-test('settled resolves, and gives up naming what loads, with fake timers installed — 38.205', async () => {
+test('settled resolves, and gives up naming what loads, with fake timers installed — 38.199', async () => {
     keepLoads()
     jest.useFakeTimers()
     const idle = await outcome(settled({ timeout: 50 }))
@@ -48,11 +48,11 @@ test('settled resolves, and gives up naming what loads, with fake timers install
     })
 })
 
-// 38.205 — A FRAMEWORK VALUE IS NAMED FOR WHAT IT IS: an ambient — the principal's members, `route`'s,
+// 38.199 — A FRAMEWORK VALUE IS NAMED FOR WHAT IT IS: an ambient — the principal's members, `route`'s,
 // `online` — left loading is named by its label, not by the kind of value it is. THE REVERT: drop the
 // label `ambient` writes on each scope's copy; the stuck one is named "(derived)" where
 // "(principal.document)" is due.
-test('settled names a framework value still loading by its label — 38.205', async () => {
+test('settled names a framework value still loading by its label — 38.199', async () => {
     keepLoads()
     const loading = ambient('principal.document')(
         () => new Promise<number>(() => {}),

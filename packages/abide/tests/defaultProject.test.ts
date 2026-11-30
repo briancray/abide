@@ -56,7 +56,7 @@ test('an app with no tsconfig.json is typed against a default project — 38.30'
 
 // THE REVERT: drop `moduleDetection` from `COMPILER_OPTIONS`, and a script awaiting at its top with
 // no `import` or `export` is refused as no module (TS1375) — a file Bun runs as it is.
-test('the default project reads a script with no import or export as a module — 38.218', async () => {
+test('the default project reads a script with no import or export as a module — 38.210', async () => {
     const app = temporaryModule({
         'index.abide': '<main><p>seeded</p></main>',
         'lib/seed.ts':

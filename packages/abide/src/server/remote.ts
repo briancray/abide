@@ -78,7 +78,7 @@ export async function callHandler(
             (handler?.method as Method | undefined) ??
             (args === undefined ? 'GET' : 'POST')) as Method,
     )
-    // 38.216 — a guess the app refuses as the wrong method is sent again as the one method its
+    // 38.209 — a guess the app refuses as the wrong method is sent again as the one method its
     // `Allow` names, HEAD and OPTIONS aside: a 405 ran nothing, so the resend is the only call made.
     if (guessed && answer.status === 405) {
         const allowed: string[] = []

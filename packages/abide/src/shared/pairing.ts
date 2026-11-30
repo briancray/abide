@@ -171,7 +171,7 @@ function setUp(
     // the copy read `NotLanded` in flight, which left a template expression empty (32.23), and threw
     // the failure out of every read outside an `.error()` arm (2.2).
     const status: PairingStatus = reactive<BridgeStatus | undefined>(undefined)
-    // 38.205 — named for the load `settled` waits on, as the copy below is.
+    // 38.199 — named for the load `settled` waits on, as the copy below is.
     cellOf(status).label = 'pairing.status'
     if (read !== undefined) {
         const { copy } = read
