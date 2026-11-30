@@ -312,6 +312,17 @@ function declaredTypes(): Set<string> {
                     /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ??
                         '',
                 )
+        // A SECOND OVERLOAD — `…`, or `<Default extends …>(…) => …` — binds its own leading list, as
+        // the first does. Without this a type parameter only the second names reads as a type
+        // nothing declares.
+        for (const match of (signature ?? '').matchAll(/`, or `</g))
+            for (const part of binder(
+                (signature ?? '').slice((match.index ?? 0) + 6),
+            ).split(','))
+                declared.add(
+                    /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ??
+                        '',
+                )
         // A MAPPED TYPE binds its key where it uses it — `[K in RequiredNames<P>]` is the
         // same declaration a leading `<…>` makes, in the other syntax. `ParamsOf<P>` is
         // three of them, and without this the key reads as a type nothing declares.
