@@ -6,7 +6,8 @@
 import type { ProviderEvent, ToolAnswer } from '@abide/abide/server'
 
 import { callTool } from './callTool.ts'
-import { claudeTurn, type TurnRequest } from './claudeTurn.ts'
+import { chats } from './chats.ts'
+import { claudeTurn, launchOf, type TurnRequest } from './claudeTurn.ts'
 import { connections } from './connections.ts'
 import { callGrant, PERMISSION_SERVER } from './grant.ts'
 import { messageOf } from './messageOf.ts'
@@ -36,6 +37,7 @@ export type TurnFrame =
       }
     | { type: 'cancel'; turn: string }
     | { type: 'disconnect'; connection: string }
+    | { type: 'close'; chat: string }
     | { type: 'permit'; turn: string; id: number; allow: boolean }
 
 /** What a bridge reports of a turn. */
@@ -153,12 +155,13 @@ export function serveTurns(options: {
     say: (line: string) => void
     beforeTurn: () => Promise<void>
     replyMilliseconds?: number
+    idleMilliseconds?: number
 }): {
     /** Hands the core a frame the site sent. */
     take: (frame: TurnFrame) => void
     /** Ends `turn`, reporting it failed with `message`. 44.46. */
     miss: (turn: string, message: string) => void
-    /** Ends every turn, the way a cancel does, and every connection. */
+    /** Ends every turn, the way a cancel does, and every connection and chat. */
     cancelAll: () => void
     /** Ends every turn and stops the MCP server. */
     stop: () => void
@@ -177,6 +180,8 @@ export function serveTurns(options: {
     const kept = connections()
     let asked = 0
     const secret = crypto.randomUUID()
+    // The turn each chat's Claude Code is running, by the address it was given.
+    const carrying = new Map<string, string>()
     // TOOLS ARE RELAYED, NEVER CALLED FROM HERE: Claude Code is handed an MCP server on loopback, behind
     // a path no other process is told, and each request it makes there is reported for the site to
     // answer. Beside it, under `/permission`, the server whose one tool is each permission prompt
@@ -188,9 +193,14 @@ export function serveTurns(options: {
         // where bun's own idle timeout would cut every call past 10 seconds.
         idleTimeout: 0,
         async fetch(request) {
-            const [, given, turn, server] = new URL(request.url).pathname.split(
-                '/',
-            )
+            const [, given, address, server] = new URL(
+                request.url,
+            ).pathname.split('/')
+            // A chat's Claude Code asks as whichever turn it is running.
+            const turn =
+                address === undefined
+                    ? undefined
+                    : (carrying.get(address) ?? address)
             if (
                 given !== secret ||
                 turn === undefined ||
@@ -271,6 +281,19 @@ export function serveTurns(options: {
         },
     })
 
+    const mcpUrl = (id: string): string =>
+        `http://127.0.0.1:${shim.port}/${secret}/${id}`
+    const held = chats({
+        mcpUrl,
+        carry(id, turn) {
+            if (turn === undefined) carrying.delete(id)
+            else carrying.set(id, turn)
+        },
+        ...(options.idleMilliseconds === undefined
+            ? {}
+            : { idleMilliseconds: options.idleMilliseconds }),
+    })
+
     // ONE LIFECYCLE for a turn and a call: registered to be cancelled, readied, worked, and answered
     // once — by what it settled to, or a cancel's own reason where one cut it — and then forgotten.
     // A cancel or a signal aborts with no reason of its own, and ends the turn as asked.
@@ -313,16 +336,34 @@ export function serveTurns(options: {
         served(
             turn.id,
             async (signal) => {
-                await claudeTurn(turn, {
+                const claude = {
                     claude: options.claude,
                     claudeArgs: [...options.claudeArgs(turn)],
                     full: options.full,
-                    mcpUrl: `http://127.0.0.1:${shim.port}/${secret}/${turn.id}`,
-                    signal,
-                    report: (event) =>
-                        report({ type: 'event', turn: turn.id, event }),
                     say: options.say,
-                })
+                }
+                const launch = await launchOf(turn, claude)
+                const said = (event: ProviderEvent): void =>
+                    report({ type: 'event', turn: turn.id, event })
+                // 44.117 — on the Claude Code its chat keeps open, or one of its own.
+                if (turn.chat === undefined)
+                    await claudeTurn(
+                        turn,
+                        launch,
+                        mcpUrl(turn.id),
+                        claude,
+                        signal,
+                        said,
+                    )
+                else
+                    await held.turn(
+                        turn,
+                        turn.chat,
+                        launch,
+                        claude,
+                        signal,
+                        said,
+                    )
                 return { type: 'end', turn: turn.id }
             },
             () => {
@@ -378,6 +419,7 @@ export function serveTurns(options: {
     const cancelAll = (): void => {
         for (const controller of turns.values()) controller.abort()
         kept.endAll()
+        held.closeAll()
     }
     return {
         take(frame) {
@@ -403,6 +445,7 @@ export function serveTurns(options: {
                     ),
                 )
             } else if (frame.type === 'disconnect') kept.end(frame.connection)
+            else if (frame.type === 'close') held.close(frame.chat)
             else turns.get(frame.turn)?.abort()
         },
         miss(turn, message) {

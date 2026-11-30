@@ -37,6 +37,19 @@ export type TurnRequest = {
     prompt: unknown[]
     config: ClaudeCodeConfig
     maxTurns: number
+    chat?: ChatRequest
+}
+
+/**
+ * The open chat a turn is of (44.117): what else has to be as it was for its Claude Code to be handed
+ * this turn, the turn that Claude Code ran last where the transcript goes on from it, and the message
+ * that goes on — the turn's `prompt` being the whole transcript, for a Claude Code that holds none of it.
+ */
+export type ChatRequest = {
+    id: string
+    key: string
+    continues?: string
+    next?: unknown[]
 }
 
 /** What a tool answered, as a `user` line carries it: its words, or blocks — an image as the API's or as MCP's. */
@@ -61,6 +74,8 @@ type CodeLine = {
             | string
             | {
                   type: string
+                  name?: string
+                  input?: unknown
                   tool_use_id?: string
                   content?: Answered[] | string
                   is_error?: boolean
@@ -192,25 +207,46 @@ function siteNamed(event: NonNullable<CodeLine['event']>): ProviderEvent {
     } as ProviderEvent
 }
 
-/**
- * Runs `turn` with `claude`, reporting each event, until Claude Code ends it or `signal` does.
- *
- * Throws where Claude Code fails, with what it said.
- */
-export async function claudeTurn(
+/** A Claude Code running, handed one message at a time. */
+export type ClaudeProcess = {
+    /**
+     * Runs `prompt`, reporting each event, until Claude Code ends it. Throws where it fails, with what
+     * it said — an `ExitedClaude` where it exited first. `signal` aborting ends the process.
+     */
+    turn(
+        prompt: unknown[],
+        signal: AbortSignal,
+        report: (event: ProviderEvent) => void,
+    ): Promise<void>
+    /** Whether it can be handed another: alive, its last turn ended well, and nothing left running. 44.121. */
+    reusable(): boolean
+    /** Nothing more is asked of it, so it ends with the turn it was handed. */
+    endInput(): void
+    /** Ends it, its directory removed by the time this returns. */
+    endNow(): void
+    end(): Promise<void>
+}
+
+/** Claude Code gone before it ended a turn. */
+export class ExitedClaude extends Error {}
+
+/** What every Claude Code of a bridge is run with, and by. */
+export type ClaudeOptions = {
+    claude: string
+    claudeArgs: string[]
+    /** Everything `claude` has is given, as by the native app's own bridge. 44.78, 44.82. */
+    full: boolean
+    say: (line: string) => void
+}
+
+/** What a turn's Claude Code is launched with, and whether a budget caps the whole of its run. */
+export type Launch = { flags: string[]; servers: unknown; budgeted: boolean }
+
+/** How `turn` is launched, each tool it asked for and was not given said. */
+export async function launchOf(
     turn: TurnRequest,
-    options: {
-        claude: string
-        claudeArgs: string[]
-        /** Everything `claude` has is given, as by the native app's own bridge. 44.78, 44.82. */
-        full: boolean
-        /** The site's MCP server; the permission server is `${mcpUrl}/permission`. */
-        mcpUrl: string
-        signal: AbortSignal
-        report: (event: ProviderEvent) => void
-        say: (line: string) => void
-    },
-): Promise<void> {
+    options: ClaudeOptions,
+): Promise<Launch> {
     const { flags, grant } = await launchFlags(
         turn.config,
         options.claudeArgs,
@@ -218,91 +254,248 @@ export async function claudeTurn(
     )
     if (!options.full)
         for (const notice of withheldNotices(grant)) options.say(notice)
-    const { directory, remove } = await scratchDirectory()
+    let budgeted = false
+    for (const flag of flags)
+        if (flag === '--max-budget-usd' || flag.startsWith('--max-budget-usd='))
+            budgeted = true
+    return {
+        flags: [...flags, '--max-turns', String(turn.maxTurns)],
+        servers: grant.servers,
+        budgeted,
+    }
+}
+
+// 44.121 — THE BUILT-IN TOOLS THAT LEAVE NOTHING RUNNING once they have answered. A list of what is
+// safe rather than of what is not: one Claude Code adds is not kept over until it is read here.
+const SETTLED_TOOLS = new Set([
+    'Read',
+    'Grep',
+    'Glob',
+    'Edit',
+    'Write',
+    'NotebookEdit',
+    'WebFetch',
+    'WebSearch',
+    'ToolSearch',
+    'TodoWrite',
+])
+
+/** Starts Claude Code as `launch` says, its site's MCP server at `mcpUrl`. */
+export async function startClaude(
+    launch: Launch,
+    mcpUrl: string,
+    { claude, full }: ClaudeOptions,
+): Promise<ClaudeProcess> {
+    const { directory, remove, removeNow } = await scratchDirectory()
     const config = `${directory}/mcp.json`
-    await Bun.write(
-        config,
-        JSON.stringify({
-            mcpServers: {
-                // 44.82 — a full bridge's Claude Code reads the visitor's servers where `claude` would.
-                ...(options.full ? {} : grant.servers),
-                [SERVER_NAME]: { type: 'http', url: options.mcpUrl },
-                [PERMISSION_SERVER]: {
-                    type: 'http',
-                    url: `${options.mcpUrl}/permission`,
-                },
-            },
-        }),
-    )
-    const child = Bun.spawn({
-        cmd: [
-            options.claude,
-            ...flags,
-            // The protocol's own, last so that nothing before them overrides one.
-            '-p',
-            '--input-format',
-            'stream-json',
-            '--output-format',
-            'stream-json',
-            '--verbose',
-            '--include-partial-messages',
-            '--no-session-persistence',
-            '--permission-prompt-tool',
-            PERMISSION_TOOL,
-            '--mcp-config',
-            config,
-            '--max-turns',
-            String(turn.maxTurns),
-        ],
-        cwd: directory,
-        // The environment as it is NOW: without one, bun finds `claude` on the `PATH` the process
-        // started with and hands the child that, where a native app assigns the login shell's after.
-        env: { ...Bun.env },
-        stdin: 'pipe',
-        stdout: 'pipe',
-        stderr: 'pipe',
-        signal: options.signal,
-    })
-    child.stdin.write(
-        `${JSON.stringify({ type: 'user', message: { role: 'user', content: turn.prompt } })}\n`,
-    )
-    child.stdin.end()
-    const stderr = new Response(child.stderr).text()
+    let child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>
     try {
-        for await (const text of readLines(child.stdout)) {
-            if (text === '') continue
-            const line = JSON.parse(text) as CodeLine
-            // 44.2 — each run as the API streamed it, event for event: Claude Code's partial
-            // messages are the API's own events, and nothing is reshaped but a site tool's name.
-            if (line.type === 'stream_event' && line.event !== undefined)
-                options.report(siteNamed(line.event))
-            // What a call answered, which Claude Code reports in the user message it sends back.
-            else if (
-                line.type === 'user' &&
-                Array.isArray(line.message?.content)
-            ) {
-                for (const block of line.message.content)
-                    if (block.type === 'tool_result')
-                        options.report({
-                            type: 'tool_result',
-                            tool_use_id: block.tool_use_id as string,
-                            content: blocksOf(block.content),
-                            is_error: block.is_error === true,
-                        })
-            } else if (line.type === 'result') {
-                // The turn cap ends the answer as `provider.claudeApi`'s does: a call left unanswered.
-                if (line.subtype === 'error_max_turns') return
-                if (line.is_error === true)
-                    throw new Error(line.result ?? line.subtype ?? 'failed')
-                return
-            }
-        }
-        if (options.signal.aborted) return
-        throw new Error(
-            `claude exited ${await child.exited} with no result\n${(await stderr).slice(-2000)}`,
+        await Bun.write(
+            config,
+            JSON.stringify({
+                mcpServers: {
+                    // 44.82 — a full bridge's Claude Code reads the visitor's servers where `claude` would.
+                    ...(full ? {} : (launch.servers as object)),
+                    [SERVER_NAME]: { type: 'http', url: mcpUrl },
+                    [PERMISSION_SERVER]: {
+                        type: 'http',
+                        url: `${mcpUrl}/permission`,
+                    },
+                },
+            }),
         )
-    } finally {
-        child.kill()
+        child = Bun.spawn({
+            cmd: [
+                claude,
+                ...launch.flags,
+                // The protocol's own, last so that nothing before them overrides one.
+                '-p',
+                '--input-format',
+                'stream-json',
+                '--output-format',
+                'stream-json',
+                '--verbose',
+                '--include-partial-messages',
+                '--no-session-persistence',
+                '--permission-prompt-tool',
+                PERMISSION_TOOL,
+                '--mcp-config',
+                config,
+            ],
+            cwd: directory,
+            // The environment as it is NOW: without one, bun finds `claude` on the `PATH` the process
+            // started with and hands the child that, where a native app assigns the login shell's after.
+            env: { ...Bun.env },
+            stdin: 'pipe',
+            stdout: 'pipe',
+            stderr: 'pipe',
+        })
+    } catch (thrown) {
         await remove()
+        throw thrown
+    }
+    let said = ''
+    const stderr = (async () => {
+        const decoder = new TextDecoder()
+        for await (const chunk of child.stderr)
+            said = (said + decoder.decode(chunk, { stream: true })).slice(-2000)
+    })().catch(() => {})
+    let alive = true
+    let settled = false
+    // The turn being read, or none between two.
+    let reading:
+        | {
+              report: (event: ProviderEvent) => void
+              end: () => void
+              fail: (thrown: unknown) => void
+          }
+        | undefined
+    const take = (text: string): void => {
+        const line = JSON.parse(text) as CodeLine
+        if (line.type === 'system') {
+            // A task of its own outlives the turn that started it.
+            if (line.subtype?.startsWith('task_') === true) settled = false
+            return
+        }
+        if (reading === undefined) {
+            // 44.121 — what it says with no turn asking is no turn's, so it is asked nothing more.
+            if (
+                line.type === 'stream_event' ||
+                line.type === 'assistant' ||
+                line.type === 'user' ||
+                line.type === 'result'
+            )
+                child.kill()
+            return
+        }
+        // 44.2 — each run as the API streamed it, event for event: Claude Code's partial
+        // messages are the API's own events, and nothing is reshaped but a site tool's name.
+        if (line.type === 'stream_event' && line.event !== undefined)
+            reading.report(siteNamed(line.event))
+        // A call whole, its input with it: whether what it started ends with it.
+        else if (
+            line.type === 'assistant' &&
+            Array.isArray(line.message?.content)
+        ) {
+            for (const block of line.message.content)
+                if (block.type === 'tool_use' && !settles(block))
+                    settled = false
+        }
+        // What a call answered, which Claude Code reports in the user message it sends back.
+        else if (line.type === 'user' && Array.isArray(line.message?.content)) {
+            for (const block of line.message.content)
+                if (block.type === 'tool_result')
+                    reading.report({
+                        type: 'tool_result',
+                        tool_use_id: block.tool_use_id as string,
+                        content: blocksOf(block.content),
+                        is_error: block.is_error === true,
+                    })
+        } else if (line.type === 'result') {
+            // The turn cap ends the answer as `provider.claudeApi`'s does: a call left unanswered.
+            if (line.subtype === 'error_max_turns') {
+                settled = false
+                reading.end()
+            } else if (line.is_error === true) {
+                settled = false
+                reading.fail(new Error(line.result ?? line.subtype ?? 'failed'))
+            } else reading.end()
+        }
+    }
+    const read = (async () => {
+        try {
+            for await (const text of readLines(child.stdout))
+                if (text !== '') take(text)
+        } catch (thrown) {
+            reading?.fail(thrown)
+            child.kill()
+        }
+        alive = false
+        const exited = await child.exited
+        await stderr
+        reading?.fail(
+            new ExitedClaude(`claude exited ${exited} with no result\n${said}`),
+        )
+    })()
+    return {
+        async turn(prompt, signal, report) {
+            settled = true
+            const stop = (): void => {
+                settled = false
+                child.kill()
+            }
+            signal.addEventListener('abort', stop, { once: true })
+            if (signal.aborted) stop()
+            try {
+                await new Promise<void>((end, fail) => {
+                    reading = { report, end, fail }
+                    try {
+                        child.stdin.write(
+                            `${JSON.stringify({ type: 'user', message: { role: 'user', content: prompt } })}\n`,
+                        )
+                        void Promise.resolve(child.stdin.flush()).catch(
+                            () => {},
+                        )
+                    } catch {
+                        // Its stdin is closed because it is gone.
+                        fail(new ExitedClaude('claude exited with no result'))
+                    }
+                    if (!alive)
+                        fail(new ExitedClaude('claude exited with no result'))
+                })
+            } catch (thrown) {
+                if (!signal.aborted) throw thrown
+            } finally {
+                reading = undefined
+                signal.removeEventListener('abort', stop)
+            }
+        },
+        reusable: () => alive && settled && !child.killed,
+        endInput() {
+            child.stdin.end()
+        },
+        endNow() {
+            child.kill()
+            removeNow()
+        },
+        async end() {
+            child.kill()
+            await read
+            await remove()
+        },
+    }
+}
+
+/** Whether the call `block` leaves nothing running once it has answered. 44.121. */
+function settles(block: { name?: string; input?: unknown }): boolean {
+    const name = block.name ?? ''
+    if (name.startsWith('mcp__') || SETTLED_TOOLS.has(name)) return true
+    return (
+        name === 'Bash' &&
+        (block.input as { run_in_background?: unknown } | undefined)
+            ?.run_in_background !== true
+    )
+}
+
+/**
+ * Runs `turn` on a Claude Code of its own, ended with it.
+ *
+ * Throws where Claude Code fails, with what it said.
+ */
+export async function claudeTurn(
+    turn: TurnRequest,
+    launch: Launch,
+    mcpUrl: string,
+    options: ClaudeOptions,
+    signal: AbortSignal,
+    report: (event: ProviderEvent) => void,
+): Promise<void> {
+    const claude = await startClaude(launch, mcpUrl, options)
+    try {
+        const running = claude.turn(turn.prompt, signal, report)
+        claude.endInput()
+        await running
+    } finally {
+        await claude.end()
     }
 }

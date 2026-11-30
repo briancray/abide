@@ -330,6 +330,7 @@ export async function* runTurn({
     answer,
     signal,
     local,
+    chat,
 }: Asker & {
     prompt: unknown[]
     config: unknown
@@ -337,11 +338,27 @@ export async function* runTurn({
     /** Never rejects: its failure is a reply too. */
     answer: (method: string, params: unknown) => Promise<unknown>
     signal: AbortSignal
+    chat?: OpenChat | undefined
 }): AsyncGenerator<ProviderEvent> {
     const bridge = await pairedBridge(caller, signedIn, local)
     const { turn, inbox } = opened(bridge)
+    if (chat !== undefined) {
+        // One moved to another bridge leaves nothing open on the last.
+        if (chat.bridge !== bridge) closeChat(chat)
+        chat.bridge = bridge
+        chat.turn = turn
+    }
     // `bridge.frames` is read at each push: a resumed stream (44.26) replaces it.
-    bridge.frames.push({ type: 'turn', id: turn, prompt, config, maxTurns })
+    bridge.frames.push({
+        type: 'turn',
+        id: turn,
+        prompt,
+        config,
+        maxTurns,
+        ...(chat === undefined
+            ? {}
+            : { chat: { id: chat.id, key: chat.key, ...chat.continuing } }),
+    })
     // 44.18 — a caller hanging up ends the run on the bridge.
     const cancel = (): void => {
         bridge.frames.push({ type: 'cancel', turn })
@@ -481,6 +498,23 @@ export async function runCall({
         signal.removeEventListener('abort', cancel)
         closed(bridge, turn)
     }
+}
+
+/**
+ * 44.117 — an open chat as the relay knows it: the bridge its last turn ran on and that turn, what has
+ * to be as it was for the next to go on from it, and how it would.
+ */
+export type OpenChat = {
+    id: string
+    key: string
+    bridge: Bridge | undefined
+    turn: string
+    continuing: { continues: string; next: unknown[] } | undefined
+}
+
+/** Ends the Claude Code `chat` keeps open on its bridge, once the turn it is running ends. 44.117. */
+export function closeChat(chat: OpenChat): void {
+    chat.bridge?.frames.push({ type: 'close', chat: chat.id })
 }
 
 /** 44.108 — a connection as the relay knows it: its id on the bridge its first call reached. */

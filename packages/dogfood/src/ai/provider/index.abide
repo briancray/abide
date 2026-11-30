@@ -29,6 +29,12 @@ import Section from '#src/lib/Section.abide'
                 "test('every call is made on the server the first started — 44.108'",
             ],
         },
+        {
+            path: 'packages/abide/tests/bridgeOpen.test.ts',
+            from: [
+                "test('an open Claude Code is handed each next message alone — 44.117'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Run the CRM assistant on the Claude API">
@@ -102,5 +108,21 @@ import Section from '#src/lib/Section.abide'
         `} />
         <p>A call is never handed to a model. Once its server exits, every call after is refused
             502, and you connect again.</p>
+    </Section>
+
+    <Section level={3} title="Keep Claude Code open for a deal's chat">
+        <p><code>provider.claudeCode.open</code> takes what <code>provider.claudeCode</code> does, and
+            keeps its Claude Code running for the next message. Hold one for each conversation:
+            it ends when you dispose it, or after five minutes with nothing asked.</p>
+        <Code language="ts" caption="server" code={`
+            import { assistant, type AssistantMessage, provider } from '@abide/abide/server'
+
+            const chat = provider.claudeCode.open({ tools: ['WebSearch'] })
+
+            const answer = (messages: AssistantMessage[]) => assistant(messages, chat)
+        `} />
+        <p>The next message has to follow the transcript as <code>assistantMessage</code> made it. A
+            turn that does not follow, or that sets <code>maxBudgetUsd</code>, starts a fresh Claude
+            Code from the whole transcript.</p>
     </Section>
 </Doc>

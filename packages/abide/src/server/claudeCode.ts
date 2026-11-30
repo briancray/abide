@@ -24,8 +24,10 @@ import bridgePackage from '@abide/bridge/package.json' with { type: 'json' }
 import { PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
 import type {
     AssistantContent,
+    AssistantEvent,
     AssistantMessage,
 } from '#shared/AssistantEvent.ts'
+import { assistantMessage } from '#shared/assistantMessage.ts'
 import { BRIDGE_SCHEME } from '#shared/BRIDGE_SCHEME.ts'
 import type { BridgeStatus } from '#shared/BridgeStatus.ts'
 import { mounted } from '#shared/mount.ts'
@@ -40,11 +42,14 @@ import {
     type Provider,
     type ProviderEvent,
     type ToolAnswer,
+    type Toolbox,
 } from './assistant.ts'
 import {
     type Asker,
     type CallConnection,
+    closeChat,
     disconnect,
+    type OpenChat,
     pairingArgs,
     pairingNow,
     pairingStatus,
@@ -98,29 +103,153 @@ type PairingOptions = Pick<ClaudeCodeConfig, 'tools'> & {
 /** The visitor's own Claude Code, reached through the bridge paired to their browser. */
 function claudeCodeProvider(config: ClaudeCodeConfig = {}): Provider {
     return {
-        async *run(messages, tools, { maxTurns, signal }) {
-            // 44.103 — refused before the bridge is asked, rather than answered by Claude Code's 400.
-            for (const message of messages)
-                for (const piece of message.content)
-                    if (!cachedAnHour(piece))
-                        throw refuse(
-                            400,
-                            `A ${piece.type} in the transcript is cached for five minutes, and Claude Code caches for an hour after it — name ttl: '1h'. RULEBOOK 44.103.`,
-                        )
-            yield* runTurn({
-                ...asker(),
-                prompt: foldedContent(messages),
-                config,
-                maxTurns,
-                // 44.17 — answered by the app's own MCP surface, through the turn's `Toolbox`.
-                answer: (method, params) =>
-                    forwardOf(tools)(method, params).catch((thrown: unknown) =>
-                        mcpFailure(-32603, String(thrown)),
-                    ),
-                signal,
-            })
+        async *run(messages, tools, limits) {
+            yield* turnOf(asker(), messages, tools, limits, config, undefined)
         },
     }
+}
+
+/** A turn answering `messages` on the Claude Code `asking` reaches, of `chat` where one is open. */
+async function* turnOf(
+    asking: Asker,
+    messages: Parameters<Provider['run']>[0],
+    tools: Toolbox,
+    { maxTurns, signal }: Parameters<Provider['run']>[2],
+    config: ClaudeCodeConfig,
+    chat: OpenChat | undefined,
+): AsyncGenerator<ProviderEvent> {
+    // 44.103 — refused before the bridge is asked, rather than answered by Claude Code's 400.
+    for (const message of messages)
+        for (const piece of message.content)
+            if (!cachedAnHour(piece))
+                throw refuse(
+                    400,
+                    `A ${piece.type} in the transcript is cached for five minutes, and Claude Code caches for an hour after it — name ttl: '1h'. RULEBOOK 44.103.`,
+                )
+    yield* runTurn({
+        ...asking,
+        prompt: foldedContent(messages),
+        config,
+        maxTurns,
+        // 44.17 — answered by the app's own MCP surface, through the turn's `Toolbox`.
+        answer: (method, params) =>
+            forwardOf(tools)(method, params).catch((thrown: unknown) =>
+                mcpFailure(-32603, String(thrown)),
+            ),
+        signal,
+        chat,
+    })
+}
+
+/**
+ * The visitor's own Claude Code as a provider, kept running between the turns of one conversation, so
+ * each after the first starts no process: until it is disposed, its life its holder's and no
+ * request's. 44.117.
+ *
+ * A turn it cannot take — another conversation's, an edited transcript's, one asked while it answers —
+ * is run as `provider.claudeCode`'s is, so sharing one is never wrong, and only slower.
+ */
+function open(config: ClaudeCodeConfig = {}): Provider & AsyncDisposable {
+    const chat: OpenChat = {
+        id: randomToken(9, 'base64url'),
+        key: '',
+        bridge: undefined,
+        turn: '',
+        continuing: undefined,
+    }
+    // What its Claude Code holds, as a page sends it back, and the turn that left it so.
+    let holds: { turn: string; transcript: unknown } | undefined
+    let busy = false
+    let closed = false
+    return {
+        async *run(messages, tools, limits) {
+            if (closed)
+                throw new Error(
+                    'abide: a provider.claudeCode.open was asked to run after it was disposed. RULEBOOK 44.117.',
+                )
+            const asking = asker()
+            // 44.119 — one answering already takes no other.
+            if (busy) {
+                yield* turnOf(
+                    asking,
+                    messages,
+                    tools,
+                    limits,
+                    config,
+                    undefined,
+                )
+                return
+            }
+            busy = true
+            try {
+                const last = messages.at(-1) as (typeof messages)[number]
+                const continued =
+                    holds !== undefined &&
+                    Bun.deepEquals(
+                        holds.transcript,
+                        transcriptOf(messages.slice(0, -1)),
+                        true,
+                    )
+                chat.continuing =
+                    continued && holds !== undefined
+                        ? { continues: holds.turn, next: foldedContent([last]) }
+                        : undefined
+                // 44.120 — who asks, and the tools they are offered.
+                chat.key = JSON.stringify([
+                    asking.caller,
+                    asking.signedIn,
+                    tools.list,
+                ])
+                // Unknown until this one has ended well: a turn cut short left words no page has.
+                holds = undefined
+                const events: ProviderEvent[] = []
+                for await (const event of turnOf(
+                    asking,
+                    messages,
+                    tools,
+                    limits,
+                    config,
+                    chat,
+                )) {
+                    events.push(event)
+                    yield event
+                }
+                holds = {
+                    turn: chat.turn,
+                    transcript: transcriptOf([
+                        ...messages,
+                        // A result's `value` is beside its block (44.106), so without it they fold alike.
+                        ...assistantMessage(
+                            'assistant',
+                            events as AssistantEvent[],
+                        ),
+                    ]),
+                }
+            } finally {
+                busy = false
+                // Disposed while it answered, it is ended now that it has.
+                if (closed) closeChat(chat)
+            }
+        },
+        async [Symbol.asyncDispose]() {
+            closed = true
+            closeChat(chat)
+        },
+    }
+}
+
+/** What of `messages` a model is shown, as it reads once sent: compared with what one was shown. 44.118. */
+function transcriptOf(messages: readonly AssistantMessage[]): unknown {
+    const shown: AssistantMessage[] = []
+    for (const { role, content } of messages)
+        shown.push({
+            role,
+            content:
+                typeof content === 'string'
+                    ? [{ type: 'text', text: content }]
+                    : content,
+        })
+    return JSON.parse(JSON.stringify(shown))
 }
 
 /**
@@ -476,11 +605,13 @@ export const claudeCode: typeof claudeCodeProvider & {
     bridge: typeof bridge
     callTool: typeof callTool
     connect: typeof connect
+    open: typeof open
     permit: typeof permit
 } = Object.assign(claudeCodeProvider, {
     bridge,
     callTool,
     connect,
+    open,
     permit,
 })
 

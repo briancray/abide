@@ -5261,6 +5261,33 @@ MUST refuse 502, and make by no turn, a call the bridge could not make.
 44.116 `provider.claudeCode.callTool` and a `ToolConnection` MUST end a call once the `signal` it was
 given aborts.
 
+44.117 `provider.claudeCode.open` MUST answer each turn as `provider.claudeCode` would, and where
+44.118 to 44.122 allow it on the Claude Code its turn before ran on, handed the last message alone; that
+Claude Code MUST end once its `[Symbol.asyncDispose]` is called and any turn it is running ends, and a
+turn asked after MUST throw.
+
+44.118 A bridge MUST hand `provider.claudeCode.open`'s Claude Code a turn only where the transcript
+before its last message is, role for role and block for block, the transcript of the turn it answered
+last followed by what `assistantMessage` makes of that answer's events (44.105), and MUST start another
+from the whole transcript otherwise.
+
+44.119 `provider.claudeCode.open` asked a turn while it answers one MUST run it as `provider.claudeCode`
+does, without waiting.
+
+44.120 A bridge MUST NOT hand `provider.claudeCode.open`'s Claude Code a turn asked by another browser or
+sign-in, or of another `ClaudeCodeConfig`, `maxTurns` or list of `Toolbox` tools, or where the visitor's
+options or the MCP servers it was started with have changed.
+
+44.121 A bridge MUST NOT hand `provider.claudeCode.open`'s Claude Code another turn once a turn on it
+failed, was stopped or reached `maxTurns`, started a task or called a built-in tool that may leave
+something running, or once it wrote anything between two turns.
+
+44.122 A bridge MUST NOT keep a Claude Code run with a budget, the site's `maxBudgetUsd` or the visitor's
+own.
+
+44.123 A bridge MUST end `provider.claudeCode.open`'s Claude Code once it has been handed no turn for 5
+minutes.
+
 # 45. Offline
 
 45.1 Where `ABIDE_OFFLINE` is on, a page `abide build` built MUST register the worker

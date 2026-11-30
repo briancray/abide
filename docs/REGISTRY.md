@@ -1560,6 +1560,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `provider.claudeCode.bridge` | `(options?: { tools?: string[]; full?: boolean; note?: string }) => AsyncGenerator<BridgeStatus>` | This browser's pairing, as it changes. | 44.14, 44.20, 44.22, 44.32, 44.33, 44.34, 44.40, 44.56, 44.59, 44.60, 44.76, 44.85, 44.91 |
 | `provider.claudeCode.callTool` | `(tool: string, input: unknown, options?: { signal?: AbortSignal }) => Promise<ToolAnswer>` | What one MCP tool of the visitor's machine answered, called through the bridge paired with their browser with no model, or by a turn where the bridge cannot make the call. | 44.93, 44.94, 44.95, 44.96, 44.97, 44.98, 44.99, 44.107, 44.113, 44.116 |
 | `provider.claudeCode.connect` | `(server: string) => ToolConnection` | A connection to one MCP server of the visitor's machine, opened by its first call. | 44.108, 44.109, 44.112, 44.115 |
+| `provider.claudeCode.open` | `(config?: ClaudeCodeConfig) => Provider & { [Symbol.asyncDispose](): Promise<void> }` | The visitor's own Claude Code as a provider, kept running between the turns of one conversation. | 44.117, 44.118, 44.119, 44.120, 44.121, 44.122, 44.123 |
 | `ToolConnection` | `{ callTool(tool: string, input: unknown, options?: { signal?: AbortSignal }): Promise<ToolAnswer>; [Symbol.asyncDispose](): Promise<void> }` | One MCP server of the visitor's machine, kept open for the calls made on it. | 44.108, 44.109, 44.110, 44.111, 44.112, 44.113, 44.114, 44.115, 44.116 |
 | `provider.claudeCode.permit` | `(id: string, allow: boolean) => void` | The asking browser's answer to a `permission` event its bridge's turn is waiting on. | 44.83 |
 | `BridgeStatus` | `{ paired: boolean; missing: string[]; command: string; link: string; install: string }` | Whether a bridge is paired, the tools it cannot make available, and the command and the link that pair one, with the command that installs what opens the link. | 44.20, 44.40, 44.56, 44.59, 44.60, 44.78 |
@@ -1932,7 +1933,7 @@ site's `provider.claudeCode`.
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
-| `abide-bridge <site> <code> [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | This machine's Claude Code, paired with the browser a site minted the code for. | 44.15, 44.16, 44.24, 44.25, 44.27, 44.29, 44.30, 44.44, 44.45, 44.46, 44.47, 44.58, 44.61, 44.81, 44.82, 44.84, 44.94, 44.95, 44.96, 44.97, 44.108, 44.111, 44.112 |
+| `abide-bridge <site> <code> [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | This machine's Claude Code, paired with the browser a site minted the code for. | 44.15, 44.16, 44.24, 44.25, 44.27, 44.29, 44.30, 44.44, 44.45, 44.46, 44.47, 44.58, 44.61, 44.81, 44.82, 44.84, 44.94, 44.95, 44.96, 44.97, 44.108, 44.111, 44.112, 44.121, 44.122, 44.123 |
 | `abide-bridge install [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | What opens a site's `abide-bridge` links on this machine, registered. | 44.41, 44.42, 44.43, 44.44, 44.62, 44.64, 44.65, 44.86, 44.87, 44.88, 44.89, 44.90, 44.91, 44.92 |
 | `abide-bridge uninstall` | `abide-bridge install`, undone. | 44.43 |
 | `abide-bridge forget [<site>]` | The sites a link pairs with unasked, made to ask again. | 44.62, 44.66 |
