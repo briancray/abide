@@ -7,11 +7,14 @@ import {
     definedClass,
     flagOf,
     type Id,
+    nsString,
     objcClass,
+    selector,
     send,
     sendFlag,
     sendNumber,
     sendPair,
+    sendTyped,
     stringOf,
 } from '#server/appKit.ts'
 import { openWakePort, sleepInAppKit } from '#server/appKitLoop.ts'
@@ -49,6 +52,41 @@ if (Bun.isMainThread) {
     sendPair(window, 'setFrameOrigin:', -5000, -5000)
     sendFlag(window, 'setReleasedWhenClosed:', false)
     send(window, 'orderFront:', null)
+    // A sheet is a window of its own, which fades in to ITS alpha whatever its parent's is, and AppKit
+    // moves one that is off the screen back onto it. Told before the sheet is shown, so it never is.
+    const hider = send(
+        definedClass('SheetHider', {
+            'hideWindows:': {
+                types: 'v@:@',
+                args: [FFIType.ptr],
+                returns: FFIType.void,
+                run: () => {
+                    const windows = send(
+                        send(application, 'windows'),
+                        'objectEnumerator',
+                    )
+                    let each = send(windows, 'nextObject')
+                    while (each !== null) {
+                        sendNumber(each, 'setAlphaValue:', 0, FFIType.f64)
+                        // Nor does one nobody sees take a click meant for what is under it.
+                        sendFlag(each, 'setIgnoresMouseEvents:', true)
+                        each = send(windows, 'nextObject')
+                    }
+                },
+            },
+        }),
+        'new',
+    )
+    sendTyped(
+        send(objcClass('NSNotificationCenter'), 'defaultCenter'),
+        'addObserver:selector:name:object:',
+        [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr],
+        FFIType.void,
+        hider,
+        selector('hideWindows:'),
+        nsString('NSWindowWillBeginSheetNotification'),
+        null,
+    )
 
     const held: ((checked: Checked) => void)[] = []
     let fronts = 0
@@ -95,8 +133,14 @@ if (Bun.isMainThread) {
         }
         return found
     }
+    let mostVisible = 0
     const sheet = () => {
         const attached = send(window, 'attachedSheet')
+        if (attached !== null)
+            mostVisible = Math.max(
+                mostVisible,
+                sendTyped(attached, 'alphaValue', [], FFIType.f64) as number,
+            )
         return attached === null
             ? undefined
             : seen(send(attached, 'contentView'))
@@ -177,6 +221,7 @@ if (Bun.isMainThread) {
         () => {
             send(application, 'terminate:', null)
             report.quitsAsked = quitsAsked
+            report.mostVisible = mostVisible
         },
     ]
     let step = 0

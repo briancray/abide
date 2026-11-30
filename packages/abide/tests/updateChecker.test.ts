@@ -1,5 +1,5 @@
 // 38.178 — the sheet shown while an update is checked for, on a real window in a child with no Dock
-// icon: the window is off the screen and transparent, so nobody watching sees it.
+// icon: the window and every sheet on it are transparent, so nobody watching sees them.
 
 import { expect, test } from 'bun:test'
 
@@ -14,6 +14,8 @@ const TIMEOUT_MILLISECONDS = 45000
 // cancelled read's answer as `staged`; no return where one is open reads the feed twice
 // (`pickedAgain.reads` 2); the sheet left open is what `current` finds; and a sheet that prevents
 // termination leaves `quitsAsked` at 0.
+// The sheets shown on the screen of whoever runs the tests, as they are without `SheetHider`, are
+// `mostVisible` 1.
 test.skipIf(process.platform !== 'darwin')(
     'an update check shows a sheet until it finds something, is cancelled, or the app quits',
     async () => {
@@ -47,6 +49,7 @@ test.skipIf(process.platform !== 'darwin')(
                 bars: 0,
             },
             quitsAsked: 1,
+            mostVisible: 0,
         })
     },
     TIMEOUT_MILLISECONDS,
