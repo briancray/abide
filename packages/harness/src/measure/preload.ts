@@ -34,8 +34,13 @@ const WIRE = [
     'TransformStream',
     'WritableStream',
 ] as const
+// 43.52 — A TIMEOUT STAYS BUN'S. happy-dom runs every pending 0 ms timeout off one real timer, so each
+// runs in the async context of whichever was set first — a request another test made, whose scope the
+// rest then read. Both or neither: the one clears only what the other set.
+const TIMERS = ['setTimeout', 'clearTimeout'] as const
+const KEPT = [...WIRE, ...TIMERS] as const
 const native: Record<string, unknown> = {}
-for (const name of WIRE) native[name] = globalThis[name]
+for (const name of KEPT) native[name] = globalThis[name]
 // 43.35 — a document a test parses names its stylesheets and scripts, and a DOM that fetched them
 // would fetch them from a host nothing answers, in whichever test file happened to parse one.
 // happy-dom fetches neither unless told to — a stylesheet needs `enableCSSFileLoading`, a script
@@ -57,7 +62,7 @@ const DomFormData = globalThis.FormData as unknown as new (
     form?: unknown,
     submitter?: unknown,
 ) => Iterable<[string, unknown]>
-for (const name of WIRE) Object.assign(globalThis, { [name]: native[name] })
+for (const name of KEPT) Object.assign(globalThis, { [name]: native[name] })
 bridgeFiles()
 install()
 installPopover()

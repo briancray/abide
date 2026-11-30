@@ -4,6 +4,7 @@
 // the cookie reads `null` and `bytes` is not a function.
 
 import { expect, test } from 'bun:test'
+import { AsyncLocalStorage } from 'node:async_hooks' // bun has no context-carrying api of its own
 
 test('the preload leaves bun its own fetch family — 43.28', async () => {
     const request = new Request('http://app.invalid/', {
@@ -292,4 +293,56 @@ test('a form reset empties its file inputs — 43.48', () => {
     form.reset()
     expect([input.files?.length, input.value]).toEqual([0, ''])
     form.remove()
+})
+
+// 43.52 — A TIMER RUNS IN THE ASYNC CONTEXT IT WAS SET IN. happy-dom runs every 0 ms timeout pending
+// off one real timer, so each ran in the context of whichever was set first: a `refresh` an app put
+// off with `setTimeout(…, 0)` ran in an earlier test's request, and reached nothing held outside it
+// (13.8). THE REVERT: take `setTimeout` out of the preload's `TIMERS`; the second 0 ms timeout reads
+// `first` where `second` is due.
+test('a timer runs in the async context it was set in — 43.52', async () => {
+    const context = new AsyncLocalStorage<string>()
+    const ran: string[] = []
+    const run = (name: string, later: (callback: () => void) => unknown) =>
+        new Promise<void>((done) => {
+            for (const set of ['first', 'second'])
+                context.run(set, () =>
+                    later(() => {
+                        ran.push(`${name}: ${set} in ${context.getStore()}`)
+                        if (set === 'second') done()
+                    }),
+                )
+        })
+    await run('setTimeout 0', (callback) => setTimeout(callback, 0))
+    await run('setTimeout 1', (callback) => setTimeout(callback, 1))
+    await run('setImmediate', (callback) => setImmediate(callback))
+    await run('queueMicrotask', (callback) => queueMicrotask(callback))
+    await run('requestAnimationFrame', (callback) =>
+        requestAnimationFrame(callback),
+    )
+    await run('setInterval', (callback) => {
+        const timer = setInterval(() => {
+            clearInterval(timer)
+            callback()
+        }, 1)
+    })
+    const due: string[] = []
+    for (const name of [
+        'setTimeout 0',
+        'setTimeout 1',
+        'setImmediate',
+        'queueMicrotask',
+        'requestAnimationFrame',
+        'setInterval',
+    ])
+        due.push(`${name}: first in first`, `${name}: second in second`)
+    expect(ran).toEqual(due)
+    let cleared = true
+    clearTimeout(
+        setTimeout(() => {
+            cleared = false
+        }, 0),
+    )
+    await Bun.sleep(5)
+    expect(cleared).toBe(true)
 })
