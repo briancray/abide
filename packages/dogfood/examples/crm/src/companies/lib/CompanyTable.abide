@@ -22,10 +22,7 @@ const table = sortableTable({
         <tr>
             {#for column of COLUMNS key column.key}
                 <th {...table.column(column).header}>
-                    <button
-                        {...table.column(column).sort}
-                        class="bg-transparent p-0 text-muted"
-                    >{column.label}</button>
+                    <button {...table.column(column).sort}>{column.label}</button>
                 </th>
             {/for}
         </tr>

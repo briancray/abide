@@ -337,15 +337,17 @@
     }
 
     th {
+        position: relative;
         font: 500 .75rem/1rem var(--font-sans);
         color: var(--color-muted);
         text-align: left;
-        padding: 0 1rem .5rem 0;
+        padding: .5rem .75rem;
         border-bottom: 1px solid var(--color-rule);
     }
 
     /* A SORT IS THE HEADER, not a button under it: the header's own type, no box, and the
-       direction drawn beside the name once the column is the sort. */
+       direction drawn beside the name once the column is the sort. The button stays `static`, so
+       its `::before` covers the whole cell and a press anywhere in the header is a press of it. */
     th button {
         font: inherit;
         color: inherit;
@@ -358,6 +360,12 @@
         gap: var(--spacing-hair);
     }
 
+    th button::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+    }
+
     th button:hover:not(:disabled) {
         background: none;
         color: var(--color-ink);
@@ -367,32 +375,39 @@
         color: var(--color-ink);
     }
 
-    th[aria-sort=ascending] button::after {
+    /* Every sortable header holds the arrow's room, so a sort moves no column's width. */
+    th button::after {
         content: '↑';
+        width: 1em;
+        text-align: center;
         color: var(--color-signal);
+        visibility: hidden;
+    }
+
+    th[aria-sort] button::after {
+        visibility: visible;
     }
 
     th[aria-sort=descending] button::after {
         content: '↓';
-        color: var(--color-signal);
+    }
+
+    /* The arrow goes before an end-aligned name, which keeps the name over its column's edge. */
+    th[data-align=end] button {
+        flex-direction: row-reverse;
     }
 
     td {
-        padding: .75rem 1rem .75rem 0;
-        border-bottom: 1px solid var(--color-rule);
+        padding: .75rem;
         vertical-align: top;
     }
 
-    tbody tr {
-        transition: background-color .12s ease;
-    }
-
-    tbody tr:hover {
-        background: color-mix(in srgb, var(--color-ink) 3%, transparent);
-    }
-
-    tr:last-child td {
-        border-bottom: 0;
+    /* A detail row is striped with the row it sits under rather than counted as one. */
+    :where(
+        tbody tr:nth-child(even of :not([data-sortable-table-detail])),
+        tbody tr:nth-child(even of :not([data-sortable-table-detail])) + [data-sortable-table-detail]
+    ) {
+        background: color-mix(in srgb, var(--color-ink) 5%, transparent);
     }
 
     /* WIDGET DEFAULTS, keyed by the ROLE a helper's parts spread rather than by a class, because a

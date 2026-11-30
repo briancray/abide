@@ -20,8 +20,9 @@ const table = sortableTable({
 <table
     {...table.table}
     class="[&_[data-align=end]]:text-right
-    [&_[data-sort=ascending]_button]:after:content-['_↑']
-    [&_[data-sort=descending]_button]:after:content-['_↓']"
+    [&_th_button]:after:invisible [&_th_button]:after:content-['↑']
+    [&_[data-sort]_button]:after:visible
+    [&_[data-sort=descending]_button]:after:content-['↓']"
 >
     <thead>
         <tr>

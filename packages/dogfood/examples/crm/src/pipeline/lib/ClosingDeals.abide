@@ -52,8 +52,9 @@ const table = sortableTable({
 <table
     {...table.table}
     class="[&_[data-align=end]]:text-right [&_[data-sort]_button]:text-signal
-    [&_[data-sort=ascending]_button]:after:content-['_↑']
-    [&_[data-sort=descending]_button]:after:content-['_↓']"
+    [&_th_button]:after:invisible [&_th_button]:after:content-['↑']
+    [&_[data-sort]_button]:after:visible
+    [&_[data-sort=descending]_button]:after:content-['↓']"
 >
     <thead>
         <tr>
@@ -62,10 +63,7 @@ const table = sortableTable({
                     {#if column.sortable === false}
                         {column.label}
                     {:else}
-                        <button
-                            {...table.column(column).sort}
-                            class="bg-transparent p-0 text-muted"
-                        >{column.label}</button>
+                        <button {...table.column(column).sort}>{column.label}</button>
                     {/if}
                 </th>
             {/for}
@@ -77,7 +75,7 @@ const table = sortableTable({
                 {...table.row(deal).row}
                 data-stage={deal.stage}
                 onclick={() => (picked = deal.name)}
-                class="cursor-pointer data-[stage=won]:font-semibold"
+                class="cursor-pointer hover:bg-ink/8 data-[stage=won]:font-semibold"
             >
                 {#for column of COLUMNS key column.key}
                     <td {...table.column(column).cell}>
