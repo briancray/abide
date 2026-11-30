@@ -3941,8 +3941,12 @@ window, bring the window to the front and close the panel, rather than hand it t
 
 38.178 A page's `alert`, `confirm` and `prompt` in the window `abide native`'s executable opens, or
 in its menu bar extra's panel, MUST show as a sheet on that window or panel, `prompt`'s with a field
-holding the text it was given and answering what the field holds, or `null` where it is cancelled,
-and what checking for an update finds as one on the window, brought to the front.
+holding the text it was given and answering what the field holds, or `null` where it is cancelled.
+Picking the `update` role with none staged MUST bring the window to the front and show the check as
+a sheet on it, with a Cancel button, replaced by one of what the check finds with the window brought
+to the front again. A cancelled sheet MUST show nothing of what its check finds, picking the role
+again while one is open MUST only bring the window to the front, and the sheet MUST NOT keep the app
+from quitting.
 
 38.179 The app `abide native`'s executable starts, its launcher's page and its timers MUST go on
 answering while the window is resized, a menu of it is held open or a sheet of 38.178 is shown, and

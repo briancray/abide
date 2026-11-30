@@ -29,6 +29,7 @@ import {
     windowButton,
 } from './appKit.ts'
 import { onSignal, sleepInAppKit } from './appKitLoop.ts'
+import { ask } from './ask.ts'
 import { installMenu } from './installMenu.ts'
 import { type Launcher, VIBRANCY_MATERIALS } from './launcherOptions.ts'
 import { menuBar, menuBarExtraMenu, opensInWindow } from './menuBar.ts'
@@ -42,6 +43,7 @@ import {
 import type { Checked, Staged } from './NativeUpdater.ts'
 import { nativeUserAgent } from './nativeUserAgent.ts'
 import { pageBridge } from './pageBridge.ts'
+import { updateChecker } from './updateChecker.ts'
 import { WINDOW_STYLE } from './WINDOW_STYLE.ts'
 import { windowBridge } from './windowBridge.ts'
 
@@ -621,7 +623,7 @@ export function openNativeWindow(
         extra?.setMenu(built)
     }
     const choose = (item: Exclude<NativeMenuItem, 'separator'>): void => {
-        if (item.role === 'update') return checkForUpdates()
+        if (item.role === 'update') return checkForUpdates?.()
         if (item.role === 'connect') return navigate(`${base}?focus=connect`)
         // 38.74.
         if (item.role === 'disconnect')
@@ -660,48 +662,10 @@ export function openNativeWindow(
                   }
         tellPages('update', detail)
     }
-    // 38.145 — a staged update is installed by restarting; with none, the feed is read now and
-    // the person told what it found.
-    const checkForUpdates = (): void => {
-        if (updates === undefined) return
-        if (updates.staged !== undefined) return restart()
-        void updates.check().then((checked) => {
-            // 38.178 — told on the window, brought forward to be read.
-            front()
-            if (checked.outcome === 'current')
-                ask(
-                    window,
-                    nsString(`${appName} ${version} is the latest version.`),
-                    false,
-                )
-            else if (checked.outcome === 'unreachable')
-                ask(
-                    window,
-                    nsString(
-                        `Updates could not be checked. ${checked.reason}.`,
-                    ),
-                    false,
-                )
-            // 38.143 — reported by the launcher's thread, which read it.
-            else if (checked.outcome === 'refused')
-                ask(
-                    window,
-                    nsString(`The update was refused: ${checked.reason}.`),
-                    false,
-                )
-            else
-                ask(
-                    window,
-                    nsString(
-                        `${appName} ${checked.staged.version} is ready. Restart to install it now?`,
-                    ),
-                    true,
-                    (accepted) => {
-                        if (accepted) restart()
-                    },
-                )
-        })
-    }
+    const checkForUpdates =
+        updates === undefined
+            ? undefined
+            : updateChecker(window, appName, version, updates, front, restart)
     if (updates !== undefined)
         updates.onStaged = () => {
             showMenu(shownMenu)
@@ -1121,46 +1085,5 @@ function printPage(view: Id): void {
         null,
         null,
         null,
-    )
-}
-
-// 38.178 — an `NSAlert` with `message`, a sheet on `window`; `answered` hears whether it was
-// accepted, and what its field holds where it has one — given `field`, its text to start with.
-function ask(
-    window: Id,
-    message: Id,
-    cancellable: boolean,
-    answered: (accepted: boolean, text: string) => void = () => {},
-    field?: string,
-): void {
-    const panel = created('NSAlert')
-    send(panel, 'setMessageText:', message)
-    send(panel, 'addButtonWithTitle:', nsString('OK'))
-    if (cancellable) send(panel, 'addButtonWithTitle:', nsString('Cancel'))
-    const input =
-        field === undefined
-            ? null
-            : send(
-                  objcClass('NSTextField'),
-                  'textFieldWithString:',
-                  nsString(field),
-              )
-    if (input !== null) {
-        sendPair(input, 'setFrameSize:', 260, 24)
-        send(panel, 'setAccessoryView:', input)
-        send(panel, 'layout')
-        send(send(panel, 'window'), 'setInitialFirstResponder:', input)
-    }
-    send(
-        panel,
-        'beginSheetModalForWindow:completionHandler:',
-        window,
-        // NSAlertFirstButtonReturn.
-        blockOnce([FFIType.i64], (response: bigint) =>
-            answered(
-                Number(response) === 1000,
-                input === null ? '' : stringOf(send(input, 'stringValue')),
-            ),
-        ),
     )
 }
