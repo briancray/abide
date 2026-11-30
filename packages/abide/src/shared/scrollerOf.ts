@@ -5,17 +5,29 @@
 /** What scrolls: an element whose overflow does, or the window. */
 export type Scroller = Element | Window
 
-// An element whose overflow scrolls, as `overflow-y` says.
+// An element whose overflow may scroll, as `overflow-y` says: `visible` computes to `auto` beside an
+// `overflow-x` that scrolls, so a wrapper scrolling sideways alone reads as one too.
 const SCROLLS = new Set(['auto', 'scroll', 'overlay'])
 
-/** The element `element` scrolls in: its nearest ancestor whose overflow scrolls, or the window. */
+// A wrapper scrolling sideways alone is as tall as what it holds, so it is told by having nothing to
+// scroll down while taller than the window. One no taller is kept: a scroller with too little in it yet
+// to scroll reads the same, and what either holds is in view whole. `scrollHeight` rounds, hence the pixel.
+const isUnbounded = (element: Element): boolean =>
+    element.clientHeight > window.innerHeight &&
+    element.scrollHeight <= element.clientHeight + 1
+
+/** The element `element` scrolls down in: its nearest ancestor whose overflow does, or the window. */
 export function scrollerOf(element: Element): Scroller {
     for (
         let ancestor = element.parentElement;
         ancestor !== null;
         ancestor = ancestor.parentElement
     )
-        if (SCROLLS.has(getComputedStyle(ancestor).overflowY)) return ancestor
+        if (
+            SCROLLS.has(getComputedStyle(ancestor).overflowY) &&
+            !isUnbounded(ancestor)
+        )
+            return ancestor
     return window
 }
 

@@ -6189,8 +6189,9 @@ the host's row gap counted.
 51.60 `virtualList` MUST read nothing as its `host` is bound, and MUST answer its first `initial`
 items as `shown` until its first measurement, on a server as in a browser.
 
-51.61 `virtualList` MUST follow the nearest ancestor of its `host` whose overflow scrolls, or the
-window where none does.
+51.61 `virtualList` MUST follow the nearest ancestor of its `host` whose vertical overflow scrolls, or
+the window where none does, passing over one taller than the window with nothing to scroll down, and
+MUST find it again at each resize of its `host`.
 
 51.62 `virtualList`'s `host` MUST carry, as its block padding, the height of the rows before `shown`
 and of the rows after it.
@@ -6543,8 +6544,9 @@ key — stands last at or above where its scroller lands it, its `scroll-margin-
 51.170 `scrollSpy`'s `current` MUST be the key of the item whose element stands last in its scroller
 while its scroller is scrolled to its end, where it scrolls at all.
 
-51.171 `scrollSpy` MUST follow the nearest ancestor of the first of its items' elements whose
-overflow scrolls, or the window where none does.
+51.171 `scrollSpy` MUST follow the nearest ancestor of the first of its items' elements whose vertical
+overflow scrolls, or the window where none does, passing over one taller than the window with nothing
+to scroll down, and MUST find it again each time it measures.
 
 51.172 `scrollSpy` MUST NOT read an element's layout as its scroller scrolls.
 

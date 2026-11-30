@@ -118,10 +118,13 @@ export function scrollSpy<Item>(
             keys = []
             return
         }
-        // 51.171 — found at the first measurement with a section in the document.
-        if (scroller === undefined) {
-            scroller = scrollerOf(first)
-            const signal = (listening as AbortController).signal
+        // 51.171 — found at each measurement with a section in the document.
+        const holding = scrollerOf(first)
+        if (scroller !== holding) {
+            scroller = holding
+            listening?.abort()
+            listening = new AbortController()
+            const { signal } = listening
             scroller.addEventListener('scroll', () => schedule(false), {
                 passive: true,
                 signal,
@@ -176,7 +179,6 @@ export function scrollSpy<Item>(
     }
 
     const bind = (_host: Element): Disposer => {
-        listening = new AbortController()
         // 51.173 — `items` changing measures again, a frame on.
         const stopItems = watch(() => {
             items()

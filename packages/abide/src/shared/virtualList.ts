@@ -310,9 +310,11 @@ export function virtualList<Item>(
             const measured = getComputedStyle(element)
             columnGap = Number.parseFloat(measured.columnGap) || 0
             rowGap = Number.parseFloat(measured.rowGap) || 0
-            // 51.61 — found at the first delivery, never as it is bound.
-            if (scroller === undefined) {
-                const found = scrollerOf(element)
+            // 51.61 — found at each delivery, never as it is bound: which ancestor scrolls is told by
+            // what it holds.
+            const found = scrollerOf(element)
+            if (scroller !== found) {
+                stopScroller?.()
                 scroller = found
                 found.addEventListener('scroll', schedule, { passive: true })
                 found.addEventListener('scrollend', scrollEnded)
