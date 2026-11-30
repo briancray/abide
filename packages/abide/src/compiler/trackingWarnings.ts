@@ -96,7 +96,9 @@ export function trackedKind(functionNode: Node): Body['kind'] | undefined {
     const name = calleeName(parent)
     // 14.4 — a `memo` is keyed, and does not track; a function handed to `reactive` is a body (4.20).
     if (name === 'reactive') return 'derived'
-    if (name === 'watch') return 'watch'
+    // 12.9, 14.6 — `s.watch(effect)` is `watch` narrowed to `s`, and tracks nothing: only the bare
+    // call is the effect that tracks.
+    if (name === 'watch' && isIdentifier(parent.expression)) return 'watch'
     return undefined
 }
 

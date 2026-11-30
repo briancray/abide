@@ -64,6 +64,9 @@ const FLOW = `import { reactive } from '@abide/abide'
 import { ask } from './questions.server.ts'
 
 export const asked = reactive(async () => await ask({ q: 'b' }))
+export const narrowed = asked.watch(() => {
+    void ask({ q: 'c' })
+})
 `
 
 let app = ''
@@ -89,11 +92,13 @@ afterAll(removeTemporaryModules)
 // THE REVERT: drop `trackedMutationsIn` from `appLints`; nothing is found, `[]` where eleven calls
 // are due. The near misses — a `GET` in a body or a template slot, a watch over named sources, a
 // call past the body's first `await`, one in a function the body keeps, an answer a body that is no
-// `async` function hands back whole (16.107), and one in an event handler — are not found;
+// `async` function hands back whole (16.107), one in an event handler, and one in an `s.watch`
+// effect, which is `watch` narrowed to `s` and tracks nothing (12.9, 14.6) — are not found;
 // `handedBackWhole` answering false finds lines 20 and 22 as well. Each widening has its own: read
 // the verb off the declaring `rpc` call rather than the type, and `made` (25), built by a function,
 // is not found, nor the ledger's `append` (26, 31); hand `trackedMutationsIn` no `positions`, and
-// nothing in the template (31, 33, 36) is.
+// nothing in the template (31, 33, 36) is; count a `watch` reached as a member, and the
+// `s.watch` effect (lib/flow.ts:6) is found too.
 test('a call of a mutation something tracks is a warning where it is, and no other call is — 38.239', () => {
     expect(
         found.map(
