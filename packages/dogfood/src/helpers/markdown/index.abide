@@ -58,6 +58,12 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/markdown.test.ts',
             from: [
+                "test('markdown.escape writes text that shows as written, wherever it is put",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/markdown.test.ts',
+            from: [
                 "test('a numeric reference and a common named one are the character they name",
             ],
         },
@@ -118,14 +124,22 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Show a contact's typed text as typed, no marks read">
-        <p>A backslash before a mark writes the mark as itself, save <code>\(</code> and
-            <code>\[</code>, which open math. Write those two as numeric references instead,
-            <code>&amp;#40;</code> and <code>&amp;#91;</code>. A parenthesis with no backslash
-            before it is no mark, and needs neither.</p>
+        <p><code>markdown.escape</code> writes a name or a title as markdown that shows it as
+            typed, in a heading, a list item, a table cell or a link's text. It stays on one line,
+            with a newline in it a line break. Don't put what it answers inside code, where
+            nothing is read.</p>
         <Code language="ts" caption="shared" code={`
             import { markdown } from '@abide/abide'
 
-            markdown('Ada (PM)') // '<p>Ada (PM)</p>'
+            const name = '*Ada* (PM)'
+            markdown(\`# \${markdown.escape(name)}\`) // '<h1>*Ada* (PM)</h1>'
+        `} />
+        <p>In markdown you write yourself, a backslash before a mark writes the mark as itself,
+            save <code>\(</code> and <code>\[</code>, which open math. Write those two as numeric
+            references instead, <code>&amp;#40;</code> and <code>&amp;#91;</code>.</p>
+        <Code language="ts" caption="shared" code={`
+            import { markdown } from '@abide/abide'
+
             markdown('\\\\*Ada\\\\* &#91;PM&#93;') // '<p>*Ada* [PM]</p>'
             markdown('Ada \\\\(PM\\\\)') // '<p>Ada <span data-math="inline">PM</span></p>'
         `} />

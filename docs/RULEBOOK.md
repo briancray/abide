@@ -7179,6 +7179,11 @@ a time their caller gives `false`, the part their `style` writes by default incl
 52.127 `format.relative` MUST write a time less than a minute from `now` as zero seconds before or
 after it, as the time is, which `numeric` of `auto` writes as `now`.
 
+52.128 `markdown.escape` MUST answer `text` as one line of markdown that `markdown` shows as that
+text, with no mark in it read, no address in it linked and each newline in it a line break, wherever
+it stands outside code, math, a tag and an address: as a paragraph or a line of one, and as the text
+of a heading, a list item, a quote, a table cell, an emphasis or a link.
+
 # 53. Keys, element behaviors and chat
 
 53.1 `hotkeys` MUST run at most one binding per `keydown`: the first, in the order the bindings are

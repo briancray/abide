@@ -303,6 +303,80 @@ test('a backslash before punctuation writes it literally, and before a backslash
     expect(markdown('`\\*`')).toBe('<p><code>\\*</code></p>')
 })
 
+// THE REVERT: escape each punctuation mark with a backslash, and `Ada (PM)` is a math span.
+test('markdown.escape writes text that shows as written, wherever it is put — 52.128', () => {
+    expect(markdown.escape('Ada (PM)')).toBe('Ada (PM)')
+    expect(markdown.escape('')).toBe('')
+    // What each text shows: its characters as HTML, a newline a line break.
+    const shown = (text: string) =>
+        text
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;')
+            .replace(/\r\n?|\n/g, '<br>')
+    type Place = readonly [string, string, string, string]
+    const places: readonly Place[] = [
+        ['', '', '<p>', '</p>'],
+        ['one\n', '\ntwo', '<p>one<br>', '<br>two</p>'],
+        ['# ', '', '<h1>', '</h1>'],
+        ['- ', '', '<ul><li>', '</li></ul>'],
+        ['1. ', '', '<ol><li>', '</li></ol>'],
+        ['> ', '', '<blockquote><p>', '</p></blockquote>'],
+        ['a **', '** b', '<p>a <strong>', '</strong> b</p>'],
+        ['a *', '* b', '<p>a <em>', '</em> b</p>'],
+        ['a ~~', '~~ b', '<p>a <del>', '</del> b</p>'],
+        ['[', '](/ada)', '<p><a href="/ada">', '</a></p>'],
+        ['', '[b](/b)', '<p>', '<a href="/b">b</a></p>'],
+        ['costs $5 ', ' and $x', '<p>costs $5 ', ' and $x</p>'],
+        ['', '> b</b>', '<p>', '&gt; b&lt;/b&gt;</p>'],
+        [
+            '| a | b |\n| - | - |\n| ',
+            ' | c |',
+            '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>',
+            '</td><td>c</td></tr></tbody></table>',
+        ],
+    ]
+    const texts = [
+        'Ada (PM)',
+        '\\(x\\) \\[x\\]',
+        '$x$ $$y$$',
+        '- item',
+        '+',
+        '12. twelfth',
+        '1) first',
+        '[x] done',
+        'https://example.com/a and <ada@example.com>',
+        'C #',
+        'a | b \\',
+        ' padded\t',
+        '\u00a0nbsp\ufeff',
+        '&amp; &#40;',
+        'one\n\n- two\r\n```',
+        'Hi!',
+        '<b>bold</b> one<br>two',
+        '> quoted',
+        'a <b',
+    ]
+    const wrong: string[] = []
+    const check = (text: string, [before, after, opens, closes]: Place) => {
+        const source = before + markdown.escape(text) + after
+        if (markdown(source) !== opens + shown(text) + closes)
+            wrong.push(source)
+    }
+    // Every pair of what a mark is made of in every place, and every three of them in a paragraph,
+    // where a mark opens with no help from what stands around it.
+    const alphabet = [...'\\()[]{}*_~`$<>&#|!:/+-.=1ab ', 'http://b', '\n']
+    for (const first of alphabet)
+        for (const second of alphabet) {
+            texts.push(first + second)
+            for (const third of alphabet)
+                check(first + second + third, places[0] as Place)
+        }
+    for (const text of texts) for (const place of places) check(text, place)
+    expect(wrong.slice(0, 10)).toEqual([])
+})
+
 // THE REVERT: drop `tagAt`, and the table cell's line break and the key are text — `one&lt;br&gt;two`.
 test('a few formatting tags a model writes are markup, and only with no attribute — 52.46', () => {
     expect(markdown('| a |\n| - |\n| one<br>two |')).toBe(

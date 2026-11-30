@@ -82,3 +82,21 @@ markdown.split = function split(text: string): string[] {
     }
     return pieces
 }
+
+// What `markdown.escape` writes as a reference: the space and the bullet or number a text opens
+// with, the space it ends with, every mark, and the colon a bare address is linked by.
+const MARKS = /\r\n?|\n|^[\s+-]|^\d+[.)]|\s$|[\\`*_~[\]!<>&$#|]|:(?=\/\/)/g
+
+/**
+ * 52.128 — `text` as markdown that shows it exactly as written, on one line: a name or a title put
+ * into a heading, a list item, a table cell, an emphasis or a link's text.
+ */
+// Numeric references and no backslashes: `\(` and `\[` open math (52.49), a backslash is read by a
+// table's cells before its marks are, and `\$` still closes a `$$`.
+markdown.escape = function escape(text: string): string {
+    return text.replace(MARKS, (found) =>
+        found[0] === '\n' || found[0] === '\r'
+            ? '<br>'
+            : `${found.slice(0, -1)}&#${found.charCodeAt(found.length - 1)};`,
+    )
+}
