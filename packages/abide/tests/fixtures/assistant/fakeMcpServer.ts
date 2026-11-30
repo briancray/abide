@@ -42,6 +42,8 @@ for await (const line of readLines(Bun.stdin.stream())) {
                 serverInfo: { name: 'calendar', version: '1' },
             },
         })
+    else if (message.method === 'notifications/cancelled')
+        await Bun.write(`${directory}/${process.pid}.cancelled`, '')
     else if (message.method === 'tools/call') {
         const input = message.params?.arguments ?? {}
         if (input.hang === true) continue
@@ -73,6 +75,7 @@ for await (const line of readLines(Bun.stdin.stream())) {
                         type: 'text',
                         text: JSON.stringify({
                             input,
+                            pid: process.pid,
                             cwd: process.cwd(),
                             entries: await readdir(process.cwd()),
                             started: await started(),

@@ -7,6 +7,7 @@ import type { ProviderEvent, ToolAnswer } from '@abide/abide/server'
 
 import { callTool } from './callTool.ts'
 import { claudeTurn, type TurnRequest } from './claudeTurn.ts'
+import { connections } from './connections.ts'
 import { callGrant, PERMISSION_SERVER } from './grant.ts'
 import { messageOf } from './messageOf.ts'
 import { SentCall } from './SentCall.ts'
@@ -15,7 +16,13 @@ import { SentCall } from './SentCall.ts'
 const REPLY_MILLISECONDS = 120_000
 
 /** What a site asks of one call: the MCP tool, as `mcp__<server>__<tool>`, and its input. 44.93. */
-export type CallRequest = { id: string; name: string; input: unknown }
+export type CallRequest = {
+    id: string
+    name: string
+    input: unknown
+    /** The connection it is made on, or the server is started for it alone. 44.108. */
+    connection?: string
+}
 
 /** What a site sends a bridge about its turns and calls; a cancel ends either. */
 export type TurnFrame =
@@ -28,6 +35,7 @@ export type TurnFrame =
           reply: Record<string, unknown>
       }
     | { type: 'cancel'; turn: string }
+    | { type: 'disconnect'; connection: string }
     | { type: 'permit'; turn: string; id: number; allow: boolean }
 
 /** What a bridge reports of a turn. */
@@ -150,7 +158,7 @@ export function serveTurns(options: {
     take: (frame: TurnFrame) => void
     /** Ends `turn`, reporting it failed with `message`. 44.46. */
     miss: (turn: string, message: string) => void
-    /** Ends every turn, the way a cancel does. */
+    /** Ends every turn, the way a cancel does, and every connection. */
     cancelAll: () => void
     /** Ends every turn and stops the MCP server. */
     stop: () => void
@@ -166,6 +174,7 @@ export function serveTurns(options: {
         waiter.answer(reply)
     }
     const turns = new Map<string, AbortController>()
+    const kept = connections()
     let asked = 0
     const secret = crypto.randomUUID()
     // TOOLS ARE RELAYED, NEVER CALLED FROM HERE: Claude Code is handed an MCP server on loopback, behind
@@ -324,7 +333,8 @@ export function serveTurns(options: {
         )
 
     // 44.93, 44.97 — A CALL IS MADE AS IT ARRIVES, beside every other call and turn, by the grant a turn
-    // naming its tool alone would have (44.94), on the visitor's server started for it alone (44.95).
+    // naming its tool alone would have (44.94), on the visitor's server started for it alone (44.95),
+    // or on the one its connection keeps open (44.108).
     const call = (asked: CallRequest): Promise<void> =>
         served(asked.id, async (signal) => {
             const granted = await callGrant(
@@ -340,6 +350,21 @@ export function serveTurns(options: {
                     message: granted.refused,
                 }
             }
+            if (asked.connection !== undefined)
+                return {
+                    type: 'answer',
+                    turn: asked.id,
+                    answer: await kept.call(
+                        asked.connection,
+                        {
+                            server: granted.server,
+                            configuration: granted.configuration,
+                            name: granted.name,
+                            input: asked.input,
+                        },
+                        signal,
+                    ),
+                }
             const answer = await callTool(
                 granted.server,
                 granted.configuration,
@@ -352,6 +377,7 @@ export function serveTurns(options: {
 
     const cancelAll = (): void => {
         for (const controller of turns.values()) controller.abort()
+        kept.endAll()
     }
     return {
         take(frame) {
@@ -376,7 +402,8 @@ export function serveTurns(options: {
                         'The person at the page said no.',
                     ),
                 )
-            } else turns.get(frame.turn)?.abort()
+            } else if (frame.type === 'disconnect') kept.end(frame.connection)
+            else turns.get(frame.turn)?.abort()
         },
         miss(turn, message) {
             turns.get(turn)?.abort(new MissedTurn(message))

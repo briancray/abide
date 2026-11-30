@@ -4916,8 +4916,8 @@ where 44.82 runs the bridge full; it MUST NOT be approved without asking unless 
 `--allowedTools` names it, and the bridge MUST say once each tool the site asked for that it cannot make
 available.
 
-44.30 A bridge stopped by `SIGTERM`, `SIGINT` or `SIGHUP` MUST end every Claude Code run it started
-before it exits.
+44.30 A bridge stopped by `SIGTERM`, `SIGINT` or `SIGHUP` MUST end every Claude Code run and every MCP
+server's process it started, and remove each such server's directory, before it exits.
 
 44.31 A conversation MUST write one `debug` line on `abide:assistant` when its events end, naming
 its last run's stop reason, the transcript's length, the tool calls it made, the input and output
@@ -5175,10 +5175,10 @@ names that tool alone, and only where the visitor's `--disallowedTools` names no
 `mcp__<server>` or `mcp__<server>__*`, MUST NOT ask anything past that grant, and
 `provider.claudeCode.callTool` MUST refuse 403 any other call, with what the bridge said of it.
 
-44.95 A bridge MUST make a call on the server 44.58 finds for its tool, started for that call alone —
-its command run in an empty directory removed when the call ends, or its http address sent the
-headers its configuration names, overridden by those its `headersHelper` writes for that call, and no
-other credential — and ended with the call, and MUST report
+44.95 A bridge MUST make a call on the server 44.58 finds for its tool, started for that call alone,
+save as 44.108 keeps one — its command run in an empty directory removed when the server ends, or its
+http address sent the headers its configuration names, overridden by those its `headersHelper` writes
+as it is started, and no other credential — and ended with the call, and MUST report
 to `provider.claudeCode.callTool` a call it could not make, for 44.99 to make.
 
 44.96 A bridge MUST say, as it pairs with `/__abide/bridge`, that it makes calls, and
@@ -5232,6 +5232,34 @@ and a call that failed, or that nothing has answered, MUST have none.
 44.107 `provider.claudeCode.callTool` MUST refuse 502, and MUST NOT make again, a call lost with its
 bridge, or one the bridge's server was sent and did not answer, save where an http server answered it
 401, 403 or 404.
+
+44.108 A `ToolConnection` MUST make every call on one server, which its first call starts as 44.95 does
+and the bridge keeps until the `ToolConnection`'s `[Symbol.asyncDispose]` is called or the bridge stops,
+whatever requests end meanwhile.
+
+44.109 A `ToolConnection` MUST refuse 409 a call that reaches any bridge but the one its first call did.
+
+44.110 A `ToolConnection` MUST send each call without waiting on any other, and a call of one whose
+caller hangs up MUST end alone, its server told by `notifications/cancelled`.
+
+44.111 A bridge MUST run a server's `headersHelper` again where an http server answers a call 401, and
+MUST send that call once more with what it writes.
+
+44.112 A bridge MUST say, as it pairs with `/__abide/bridge`, that it keeps a `ToolConnection`'s server,
+and a `ToolConnection` MUST refuse 409 a call that reaches a paired bridge that did not.
+
+44.113 `provider.claudeCode.callTool` and a `ToolConnection` called outside a request, or in the run of
+a `global` value, MUST call as the request 44.100 runs a conversation as, and MUST throw where 44.100
+runs none.
+
+44.114 A `ToolConnection` whose server exited, answered its session 404, or is configured otherwise than
+when it was started MUST refuse 502 every call after, and MUST NOT start another.
+
+44.115 A `ToolConnection` MUST be granted each call as 44.94 grants `provider.claudeCode.callTool`'s, and
+MUST refuse 502, and make by no turn, a call the bridge could not make.
+
+44.116 `provider.claudeCode.callTool` and a `ToolConnection` MUST end a call once the `signal` it was
+given aborts.
 
 # 45. Offline
 

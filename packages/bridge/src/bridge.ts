@@ -65,9 +65,10 @@ export async function bridge(options: {
             tls,
         })
     }
-    // 44.96 — `calls` says, as it pairs, that this bridge makes a call of one tool with no model.
+    // 44.96 — `calls` says, as it pairs, that this bridge makes a call of one tool with no model,
+    // and `connects` that it keeps a server open for a connection's (44.112).
     let stream = await dial(
-        `?code=${encodeURIComponent(options.code)}&calls=1`,
+        `?code=${encodeURIComponent(options.code)}&calls=1&connects=1`,
         {},
     )
     if (!stream.ok || stream.body === null)

@@ -12,7 +12,8 @@
 //
 // 44.93 — ONE TOOL OF THE VISITOR'S MACHINE CAN BE CALLED WITH NO MODEL, through `callTool`: the bridge
 // speaks MCP to the server itself, under the grant a turn naming that tool alone would have, and
-// asks nothing past it (44.94). Where the bridge cannot make it, a turn does (44.99).
+// asks nothing past it (44.94). Where the bridge cannot make it, a turn does (44.99). `connect` keeps the
+// server of such calls open for whoever holds it, and no turn makes those (44.108).
 
 export type { BridgeStatus } from '#shared/BridgeStatus.ts'
 
@@ -28,6 +29,8 @@ import type {
 import { BRIDGE_SCHEME } from '#shared/BRIDGE_SCHEME.ts'
 import type { BridgeStatus } from '#shared/BridgeStatus.ts'
 import { mounted } from '#shared/mount.ts'
+import { randomToken } from '#shared/randomToken.ts'
+import { abortSignal } from '#shared/reactive/abortSignal.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 
@@ -40,6 +43,8 @@ import {
 } from './assistant.ts'
 import {
     type Asker,
+    type CallConnection,
+    disconnect,
     pairingArgs,
     pairingNow,
     pairingStatus,
@@ -52,9 +57,17 @@ import { callerOf } from './callerOf.ts'
 import { config, ownOrigin, settingOn } from './config.ts'
 import { mcpFailure } from './generatedSurfaces.ts'
 import { followedOwn, mountedOwn } from './mountHandlers.ts'
-import { fromNativeWindow } from './nativeWindow.ts'
+import { fromNativeWindow, windowApp, windowAsker } from './nativeWindow.ts'
 import { signedInAs } from './principal.ts'
-import { request } from './requestScope.ts'
+import {
+    type AnsweringApp,
+    currentRequestScope,
+    inGlobalRun,
+    inOpenScope,
+    releaseScope,
+    request,
+    scopeFor,
+} from './requestScope.ts'
 
 /**
  * The Claude Code options a site may set for a turn, and the tools of the visitor's machine it asks
@@ -288,21 +301,100 @@ function permit(id: string, allow: boolean): void {
 /**
  * What the MCP tool `tool` of the visitor's machine, named `mcp__<server>__<tool>`, answered `input`,
  * called through this browser's bridge with no model (44.93), or by a turn where the bridge could not
- * make the call itself (44.99). Ended where the request is.
+ * make the call itself (44.99). Ended where the request is, or `options.signal` aborts.
  *
  * Throws 409 where no bridge is paired, 403 where the visitor did not give the site the tool to call
  * (44.94), and 502 where neither the bridge nor a turn made the call, or it was made and not answered
  * (44.107).
  */
-async function callTool(tool: string, input: unknown): Promise<ToolAnswer> {
-    const asking = asker()
-    const called = await runCall({
-        ...asking,
-        name: tool,
-        input,
-        signal: request().signal,
+function callTool(
+    tool: string,
+    input: unknown,
+    options: CallOptions = {},
+): Promise<ToolAnswer> {
+    return asAsker(options.signal, async (signal) => {
+        const asking = asker()
+        const called = await runCall({ ...asking, name: tool, input, signal })
+        return called ?? calledByTurn(asking, tool, input, signal)
     })
-    return called ?? calledByTurn(asking, tool, input)
+}
+
+/** What a direct call takes beside its tool and input. */
+type CallOptions = { signal?: AbortSignal | undefined }
+
+/**
+ * Runs `body` as who asks: the request being answered or — 44.113 — outside one, the native app's
+ * window, as a conversation there runs (44.100). It is handed what ends the call: the caller's
+ * `given`, and the request or the app's own life.
+ */
+async function asAsker<Answer>(
+    given: AbortSignal | undefined,
+    body: (signal: AbortSignal) => Promise<Answer>,
+): Promise<Answer> {
+    const asking = inGlobalRun() ? undefined : currentRequestScope()?.request
+    const owner = asking === undefined ? abortSignal() : asking.signal
+    const signal = given === undefined ? owner : AbortSignal.any([owner, given])
+    if (asking !== undefined) return body(signal)
+    const window = windowAsker()
+    if (window === undefined)
+        throw new Error(
+            'abide: an MCP tool was called outside a request, and there is no one to call it as — no request is being answered, and outside the native app there is no window to ask as. RULEBOOK 44.113.',
+        )
+    const scope = scopeFor(window, window, windowApp() as AnsweringApp)
+    try {
+        return await inOpenScope(scope, () => body(signal))
+    } finally {
+        releaseScope(scope)
+    }
+}
+
+/** One MCP server of the visitor's machine, kept open for every call made here. */
+export type ToolConnection = {
+    /** What `tool` of the server answered `input`. */
+    callTool(
+        tool: string,
+        input: unknown,
+        options?: CallOptions,
+    ): Promise<ToolAnswer>
+    [Symbol.asyncDispose](): Promise<void>
+}
+
+/**
+ * A connection to the MCP server `server` of the visitor's machine, opened by its first call and kept
+ * for every one after it until it is disposed. 44.108.
+ *
+ * Its life is its holder's, and no request's. A call throws as `callTool`'s does, and 502 where the
+ * server could not be reached or is lost — made by no turn.
+ */
+function connect(server: string): ToolConnection {
+    const connection: CallConnection = {
+        id: randomToken(9, 'base64url'),
+        server,
+        bridge: undefined,
+    }
+    const closing = new AbortController()
+    return {
+        callTool(tool, input, { signal: given } = {}) {
+            return asAsker(
+                given === undefined
+                    ? closing.signal
+                    : AbortSignal.any([closing.signal, given]),
+                async (signal) =>
+                    // Never `undefined`: what a connection could not make is thrown.
+                    (await runCall({
+                        ...asker(),
+                        name: `mcp__${server}__${tool}`,
+                        input,
+                        signal,
+                        connection,
+                    })) as ToolAnswer,
+            )
+        },
+        async [Symbol.asyncDispose]() {
+            closing.abort()
+            disconnect(connection)
+        },
+    }
 }
 
 /**
@@ -315,9 +407,10 @@ async function calledByTurn(
     asking: Asker,
     tool: string,
     input: unknown,
+    ended: AbortSignal,
 ): Promise<ToolAnswer> {
     const ending = new AbortController()
-    const signal = AbortSignal.any([request().signal, ending.signal])
+    const signal = AbortSignal.any([ended, ending.signal])
     let callId: string | undefined
     for await (const event of runTurn({
         ...asking,
@@ -382,10 +475,12 @@ function mcpContentOf(
 export const claudeCode: typeof claudeCodeProvider & {
     bridge: typeof bridge
     callTool: typeof callTool
+    connect: typeof connect
     permit: typeof permit
 } = Object.assign(claudeCodeProvider, {
     bridge,
     callTool,
+    connect,
     permit,
 })
 

@@ -4,7 +4,8 @@
 //
 //   GET  /__abide/bridge?code=…   the pairing, answered by a server-sent stream of what the bridge is
 //                                 to do: the token it posts with, each turn, each call, each tool
-//                                 reply, a cancel. `&calls=1` says the bridge makes calls (44.96).
+//                                 reply, a cancel. `&calls=1` says the bridge makes calls (44.96),
+//                                 `&connects=1` that it keeps a server open for them (44.112).
 //   GET  /__abide/bridge?holder=… who a code was minted for, as an opaque string, without spending it, the app's name and the note it was minted with
 //                                 (44.63): what a bridge always allowing a site checks a link against.
 //   GET  /__abide/bridge          the same stream, resumed by the token after it dropped (44.26).
@@ -81,6 +82,8 @@ type Bridge = {
     missing: string[]
     // 44.96 — whether it said, as it paired, that it makes calls.
     calls: boolean
+    // 44.112 — and that it keeps a server open for a connection's.
+    connects: boolean
 }
 
 /** A pairing as a status stream says it: whether a bridge is paired, the code that pairs one, and what it cannot give. */
@@ -241,7 +244,12 @@ async function localBridge(): Promise<Bridge> {
     if (LOCAL.bridge !== undefined) return LOCAL.bridge
     const { serveTurns } = await import('@abide/bridge/serveTurns')
     if (LOCAL.bridge !== undefined) return LOCAL.bridge
-    const bridge = newBridge('', '', { watched: false, asked: [], calls: true })
+    const bridge = newBridge('', '', {
+        watched: false,
+        asked: [],
+        calls: true,
+        connects: true,
+    })
     LOCAL.bridge = bridge
     const core = serveTurns({
         site: 'this app',
@@ -429,16 +437,26 @@ export async function runCall({
     name,
     input,
     signal,
+    connection,
 }: Asker & {
     name: string
     input: unknown
     signal: AbortSignal
+    connection?: CallConnection | undefined
 }): Promise<ToolAnswer | undefined> {
     const bridge = await pairedBridge(caller, signedIn, local)
+    if (signal.aborted) throw refuse.aborted()
+    if (connection !== undefined) bind(connection, bridge)
     // 44.96 — a bridge that never said it makes calls would leave one waiting forever.
-    if (!bridge.calls) return undefined
+    else if (!bridge.calls) return undefined
     const { turn, inbox } = opened(bridge)
-    bridge.frames.push({ type: 'call', id: turn, name, input })
+    bridge.frames.push({
+        type: 'call',
+        id: turn,
+        name,
+        input,
+        ...(connection === undefined ? {} : { connection: connection.id }),
+    })
     // 44.98 — a caller hanging up ends the call on the bridge.
     const cancel = (): void => {
         bridge.frames.push({ type: 'cancel', turn })
@@ -452,7 +470,8 @@ export async function runCall({
                 // 44.98 — a caller gone wants no turn to make it either.
                 if (signal.aborted) throw refuse.aborted()
                 // 44.107 — nor is one its server may have run made twice.
-                if (item.sent)
+                // A connection's is made by no turn: what its server holds is there alone (44.108).
+                if (item.sent || connection !== undefined)
                     throw refuse(502, `The call failed: ${item.message}`)
                 return undefined
             }
@@ -462,6 +481,38 @@ export async function runCall({
         signal.removeEventListener('abort', cancel)
         closed(bridge, turn)
     }
+}
+
+/** 44.108 — a connection as the relay knows it: its id on the bridge its first call reached. */
+export type CallConnection = {
+    id: string
+    server: string
+    bridge: Bridge | undefined
+}
+
+/**
+ * Holds `connection` to `bridge`, where its first call reached it.
+ *
+ * Throws 409 where it is held to another, or `bridge` keeps no server open. 44.109, 44.112.
+ */
+function bind(connection: CallConnection, bridge: Bridge): void {
+    if (connection.bridge === undefined && bridge.connects)
+        connection.bridge = bridge
+    if (connection.bridge === bridge) return
+    throw refuse(
+        409,
+        connection.bridge === undefined
+            ? `The Claude Code paired with this browser keeps no connection open: its bridge is an older release.`
+            : `This connection to ${connection.server} was opened on another bridge. Connect again.`,
+    )
+}
+
+/** Ends what `connection` keeps open on its bridge. 44.108. */
+export function disconnect(connection: CallConnection): void {
+    connection.bridge?.frames.push({
+        type: 'disconnect',
+        connection: connection.id,
+    })
 }
 
 /**
@@ -730,6 +781,7 @@ function pair(request: Request): Response {
         watched: WATCHERS.has(pairing.key),
         asked: pairing.tools,
         calls: query.get('calls') === '1',
+        connects: query.get('connects') === '1',
     })
     BY_KEY.set(bridge.key, bridge)
     BY_TOKEN.set(bridge.token, bridge)
@@ -760,7 +812,7 @@ function holderAnswer(code: string): Response {
 function newBridge(
     key: string,
     token: string,
-    opened: Pick<Bridge, 'watched' | 'asked' | 'calls'>,
+    opened: Pick<Bridge, 'watched' | 'asked' | 'calls' | 'connects'>,
 ): Bridge {
     return {
         key,
@@ -774,6 +826,7 @@ function newBridge(
         asked: opened.asked,
         missing: [],
         calls: opened.calls,
+        connects: opened.connects,
     }
 }
 

@@ -23,6 +23,12 @@ import Section from '#src/lib/Section.abide'
                 "test('a permission prompt is answered by the paired page alone — 44.81, 44.83'",
             ],
         },
+        {
+            path: 'packages/abide/tests/bridgeConnect.test.ts',
+            from: [
+                "test('every call is made on the server the first started — 44.108'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Run the CRM assistant on the Claude API">
@@ -75,10 +81,26 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { provider } from '@abide/abide/server'
 
-            const { content, failed } = await provider.claudeCode.callTool(
+            const { content, isError } = await provider.claudeCode.callTool(
                 'mcp__calendar__meetings',
                 { day: 'today' },
             )
         `} />
+    </Section>
+
+    <Section level={3} title="Read every page of a search on one connection">
+        <p><code>provider.claudeCode.connect</code> starts an MCP server at its first call and keeps
+            it for the calls after. It lives as long as you hold it: <code>await using</code> ends
+            it with the block, and one in a module lasts until the app quits. Its calls share
+            whatever the server remembers, so open one for each piece of work that should not.</p>
+        <Code language="ts" caption="server" code={`
+            import { provider } from '@abide/abide/server'
+
+            await using calendar = provider.claudeCode.connect('calendar')
+            const monday = await calendar.callTool('meetings', { day: 'monday' })
+            const tuesday = await calendar.callTool('meetings', { day: 'tuesday' })
+        `} />
+        <p>A call is never handed to a model. Once its server exits, every call after is refused
+            502, and you connect again.</p>
     </Section>
 </Doc>
