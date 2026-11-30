@@ -6,8 +6,8 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
-import { type Change, database, rpc, table } from '#server'
-import { flushSync, reactive, watch } from '#shared'
+import { type Change, database, job, rpc, table } from '#server'
+import { flushSync, memo, reactive, watch } from '#shared'
 import {
     abortStopSignal,
     renewStopSignal,
@@ -366,6 +366,66 @@ test('readable after a cancelled reader is a new stream that reads on — 47.24'
     const reading = taken(deals.readable, 1)
     deals.upsert({ id: 1, amount: 7 })
     expect((await reading).map((change) => change.row?.amount)).toEqual([7])
+})
+
+// 47.24 — A STREAM EVERY READER SHARES IS NO ONE READER'S: reached first in a `memo` run, it outlives the
+// run, the next run aborting the signal its reach was made under. THE REVERT: hand the ledger's read no
+// `signal` in `changesOf`; the reader errors with that run's AbortError as the second run starts.
+test('readable first reached in a memo run outlives the run — 47.24, 58.20', async () => {
+    const db = opener(
+        'CREATE TABLE deals (id INTEGER PRIMARY KEY, amount INTEGER)',
+    )
+    const deals = table(db, 'deals')
+    let reading: Promise<unknown> | undefined
+    const held = memo(
+        () => {
+            reading ??= deals.readable
+                .getReader()
+                .read()
+                .then(
+                    ({ value }) => value?.row?.amount,
+                    (thrown: Error) => thrown.name,
+                )
+            return 1
+        },
+        { global: true },
+    )
+    await held()
+    // The read waiting past the last change before its run is replaced.
+    await Bun.sleep(5)
+    held.refresh()
+    await held()
+    // A turn between: a read woken with a change already kept hands that on ahead of its signal.
+    await Bun.sleep(5)
+    deals.upsert({ id: 1, amount: 7 })
+    expect(await within(reading!, 1_000, 'nothing')).toBe(7)
+})
+
+// 47.24 — AND OUTLIVES THE WORK A `job` RUN IS, stopped while the reader waits: what waits on it is let go by
+// the `signal` it pipes with. THE REVERT: the same, and the reader errors as the job stops.
+test('readable first reached in a job run outlives the job — 47.24, 54.20', async () => {
+    const db = opener(
+        'CREATE TABLE deals (id INTEGER PRIMARY KEY, amount INTEGER)',
+    )
+    const deals = table(db, 'deals')
+    let reading: Promise<unknown> | undefined
+    const follow = job(
+        () => {
+            const reader = deals.readable.getReader()
+            reading = reader.read().then(
+                ({ value }) => value?.row?.amount,
+                (thrown: Error) => thrown.name,
+            )
+            return Bun.sleep(5)
+        },
+        { every: 3_600_000 },
+    )
+    const ran = follow.run()
+    await Bun.sleep(1)
+    await follow.stop()
+    await ran
+    deals.upsert({ id: 1, amount: 7 })
+    expect(await within(reading!, 1_000, 'nothing')).toBe(7)
 })
 
 // 47.42, 58.17 — A READER FOLLOWS ITS OPENER: over the same file reopened it reads on, and over another

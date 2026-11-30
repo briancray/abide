@@ -791,7 +791,14 @@ function changesOf<Row>(
     const reading = { position: watch.log.last() }
     watch.readers.add(reading)
     watch.changes ??= ledger<Logged>({ store: watch.log })
-    const source = watch.changes(reading.position).getReader()
+    // 47.24 — a signal of its own, never aborted: handed none, the read ends with the run, request or
+    // job that reached the stream first (58.20), and every other reader of it with that.
+    const source = watch
+        .changes({
+            from: reading.position,
+            signal: new AbortController().signal,
+        })
+        .getReader()
     let ended = false
     const done = (): void => {
         ended = true

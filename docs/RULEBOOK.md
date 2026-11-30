@@ -5459,7 +5459,7 @@ reached it through that `Database`.
 
 47.24 A `table`'s `readable` MUST hand on, in order, every change committed after it was first
 reached, each as the row after and the row before, and reached after the stream it answered was
-cancelled or errored MUST answer a new one.
+cancelled or errored MUST answer a new one. No signal `abortSignal` answers where it is reached MUST end it.
 
 47.25 A write rolled back MUST hand on no change.
 
