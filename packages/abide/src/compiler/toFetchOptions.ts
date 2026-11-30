@@ -12,6 +12,7 @@ import { SyntaxKind } from 'typescript/unstable/ast'
 
 import { abideBindings } from './hookCalls.ts'
 import type { Note } from './Migration.ts'
+import { dropSplice, propertiesOf, type Property } from './objectProperties.ts'
 import {
     lineAround,
     rewriteCode,
@@ -23,7 +24,6 @@ import {
     afterTypeArguments,
     argumentCommas,
     closerOf,
-    nesting,
     type Token,
     tokenize,
 } from './tokenize.ts'
@@ -41,18 +41,6 @@ export function toFetchOptions(
         word: 'fetchAndHandle',
         module: (code) => optionsMoved(code, note),
     })
-}
-
-/** One top-level property of an options literal: its name, and the tokens its value spans. */
-type Property = {
-    name: string
-    /** The name's token. */
-    start: number
-    /** The value's last token — the name's own where it is shorthand. */
-    end: number
-    /** The comma after it, or -1 where it is the last. */
-    comma: number
-    shorthand: boolean
 }
 
 function optionsMoved(code: string, note: Note): string {
@@ -115,61 +103,10 @@ function optionsMoved(code: string, note: Note): string {
             })
         else
             for (const property of drops)
-                edits.push(dropSplice(tokens, property))
+                edits.push(dropSplice(code, tokens, property))
     }
     const out = spliced(code, edits)
     for (const at of new Set(noted))
         note(lineAround(out, splicedOffset(at, edits)), TO_PIPE)
     return out
-}
-
-/** Each property at the top of the object literal whose braces are at `open` and `close`. */
-function propertiesOf(
-    tokens: readonly Token[],
-    open: number,
-    close: number,
-): Property[] {
-    const properties: Property[] = []
-    let start = open + 1
-    let depth = 0
-    for (let at = open + 1; at <= close; at += 1) {
-        const kind = (tokens[at] as Token).kind
-        const ends =
-            at === close || (depth === 0 && kind === SyntaxKind.CommaToken)
-        if (!ends) {
-            depth += nesting(kind)
-            continue
-        }
-        if (at > start) {
-            const name = tokens[start] as Token
-            const colon = tokens[start + 1]?.kind === SyntaxKind.ColonToken
-            properties.push({
-                name: name.kind === SyntaxKind.Identifier ? name.text : '',
-                start,
-                end: at - 1,
-                comma: at === close ? -1 : at,
-                shorthand: !colon,
-            })
-        }
-        start = at + 1
-    }
-    return properties
-}
-
-/** The splice taking `property` out with the comma that joins it to its neighbour. */
-function dropSplice(tokens: readonly Token[], property: Property): Splice {
-    const start = (tokens[property.start] as Token).start
-    if (property.comma !== -1)
-        return {
-            start,
-            end: (tokens[property.comma + 1] as Token).start,
-            text: '',
-        }
-    // The last property: the comma ahead of it goes instead.
-    const ahead = tokens[property.start - 1] as Token
-    return {
-        start: ahead.start,
-        end: (tokens[property.end] as Token).end,
-        text: '',
-    }
 }

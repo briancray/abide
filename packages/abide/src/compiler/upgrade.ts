@@ -20,6 +20,7 @@ import { toRefuseNamed } from './toRefuseNamed.ts'
 import { toRpc } from './toRpc.ts'
 import { toServedValues } from './toServedValues.ts'
 import { toShared } from './toShared.ts'
+import { toJobWork, toPipeSignal } from './toSignalOptions.ts'
 import { toSourceOptions } from './toSourceOptions.ts'
 
 /** A file's text before and after `abide upgrade`: `null` after, for a file it moves away from. */
@@ -101,6 +102,10 @@ const MIGRATIONS: Migration[] = [
     { version: '0.145.0', migrate: eachSource(toReactive) },
     // 38.234 — `fetchAndHandle` asks once: a `timeout` is the `signal`'s, and asking again a `pipe`'s.
     { version: '0.145.0', migrate: eachSource(toFetchOptions) },
+    // 38.243 — a `job` takes its work ahead of its options.
+    { version: '0.154.0', migrate: eachSource(toJobWork) },
+    // 38.244 — a `pipe`'s step and its call take their signal in their options.
+    { version: '0.154.0', migrate: eachSource(toPipeSignal) },
 ]
 
 /**

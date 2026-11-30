@@ -113,11 +113,14 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
             import { askRegistry } from './askRegistry.server.ts'
 
             const registrations = memo(
-                ({ id }: { id: string }) => askRegistry(id, abortSignal()),
+                ({ id }: { id: string }) => askRegistry(id, { signal: abortSignal() }),
                 { global: true, ttl: 0 },
             )
 
-            export const registrationFor = (id: string, signal: AbortSignal) =>
+            export const registrationFor = (
+                id: string,
+                { signal }: { signal: AbortSignal },
+            ) =>
                 registrations({ id }, { signal })
         `} />
     </Section>

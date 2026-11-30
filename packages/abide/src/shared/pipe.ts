@@ -13,22 +13,16 @@ import { type Failed, isFailed, refusedTransiently, retryAt } from './Failed.ts'
 import { isAsyncIterable } from './isAsyncIterable.ts'
 import { live } from './live.ts'
 import { messageOf } from './messageOf.ts'
-import { appStopSignal } from './reactive/abortSignal.ts'
-import {
-    abortSignal,
-    type Memo,
-    memo,
-    type Reactive,
-    watch,
-} from './reactive/index.ts'
+import { abortSignal, appStopSignal, runUnder } from './reactive/abortSignal.ts'
+import { type Memo, memo, type Reactive, watch } from './reactive/index.ts'
 import { isThenable } from './reactive/isThenable.ts'
 import { refuse } from './refuse.ts'
 import { type Backoff, backoffWait } from './retryWait.ts'
 import { sleep } from './sleep.ts'
 import { SOURCE_KIND } from './SOURCE_KIND.ts'
 
-/** A step's function: the item, and the signal that says its attempt is over. */
-type StepFunction = (input: never, signal: AbortSignal) => unknown
+/** A step's function: the item, and in its options the signal that says its attempt is over. */
+type StepFunction = (input: never, options: { signal: AbortSignal }) => unknown
 
 /** What one place in a pipe's steps holds: a function — a pipe is one — or several run at once. */
 export type Step = StepFunction | readonly StepFunction[]
@@ -62,7 +56,7 @@ export type PipeOptions<In = unknown> = {
  */
 export type Pipe<In, Out, Fanned extends boolean = false> = ((
     input: In,
-    signal?: AbortSignal,
+    options?: { signal?: AbortSignal | undefined },
 ) => Promise<Fanned extends true ? Out[] : Out>) & {
     readonly readable: ReadableStream<Out | Failed<string, unknown>>
     readonly writable: WritableStream<In>
@@ -93,7 +87,7 @@ type AnyFans<Steps> = Steps extends readonly [infer First, ...infer Rest]
     : false
 type StepIn<S> = S extends readonly (infer Member)[]
     ? StepIn<Member>
-    : S extends (input: infer In, signal: AbortSignal) => unknown
+    : S extends (input: infer In, options: { signal: AbortSignal }) => unknown
       ? In
       : never
 type LastOut<Steps> = Steps extends readonly [...unknown[], infer Last]
@@ -123,8 +117,10 @@ export function pipe<const Steps extends readonly [Step, ...Step[]]>(
         steps as readonly Step[],
         (options ?? {}) as PipeOptions<unknown>,
     )
-    const call = (input: unknown, signal?: AbortSignal): Promise<unknown> =>
-        runner.call(input, signal)
+    const call = (
+        input: unknown,
+        options?: { signal?: AbortSignal | undefined },
+    ): Promise<unknown> => runner.call(input, options?.signal)
     return Object.defineProperties(call, {
         // 16.117 — read by `rpc` for its face.
         [SOURCE_KIND]: { value: { kind: 'pipe' } },
@@ -172,16 +168,27 @@ class Joined {
     }
 }
 
+/** One pull of a streaming step, as `runUnder` calls it. */
+function pulled(
+    iterator: AsyncIterator<unknown>,
+): Promise<IteratorResult<unknown>> {
+    return iterator.next()
+}
+
 /** A streaming step's attempt that yielded: the first chunk, and the rest to come. */
 class Streamed {
     first: IteratorResult<unknown>
     iterator: AsyncIterator<unknown>
+    // 57.25 — what its attempt was handed, which each later pull runs under too.
+    signal: AbortSignal
     constructor(
         first: IteratorResult<unknown>,
         iterator: AsyncIterator<unknown>,
+        signal: AbortSignal,
     ) {
         this.first = first
         this.iterator = iterator
+        this.signal = signal
     }
 }
 
@@ -516,7 +523,12 @@ class Runner {
                     return
                 }
                 // 57.14 — past its first chunk, a stream's failure is the item's: no attempt again.
-                step = await answer.iterator.next()
+                step = await runUnder(
+                    answer.signal,
+                    pulled,
+                    answer.iterator,
+                    undefined,
+                )
             }
             return
         }
@@ -616,17 +628,19 @@ class Runner {
             for (const answer of answers) if (isFailed(answer)) return answer
             return answers
         }
-        let answer = (step as (input: unknown, signal: AbortSignal) => unknown)(
-            input,
+        let answer = runUnder(
             signal,
+            step as (input: unknown, options: object) => unknown,
+            input,
+            { signal },
         )
         // A `Reactive` is thenable and iterable (1.4): its value is the step's answer, settled here
         // ahead of the iterable check, as a promise's is.
         if (isThenable(answer)) answer = await answer
         if (isAsyncIterable(answer)) {
             const iterator = answer[Symbol.asyncIterator]()
-            const first = await iterator.next()
-            return new Streamed(first, iterator)
+            const first = await runUnder(signal, pulled, iterator, undefined)
+            return new Streamed(first, iterator, signal)
         }
         return answer
     }

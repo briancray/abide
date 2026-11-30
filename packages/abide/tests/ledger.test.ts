@@ -5,7 +5,7 @@
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
-import { store } from '#server'
+import { job, store } from '#server'
 import {
     jsonSchema,
     ledger,
@@ -13,6 +13,9 @@ import {
     type LogStore,
     reactive,
 } from '#shared'
+import { SOURCE_KIND } from '#shared/SOURCE_KIND.ts'
+
+import { inMemoryApp } from './inMemoryApp.ts'
 
 /**
  * The numbers of the entries `log` keeps, in order: read from 0 until a turn passes with nothing
@@ -349,4 +352,104 @@ test('a cursor read with live false moves the cursor past every entry it handed 
     expect(`first: ${first}; second: ${second}`).toBe(
         'first: 1:a,2:b; second: 3:c',
     )
+})
+
+const settledWithin = <Value>(asked: Promise<Value>): Promise<string> =>
+    Promise.race([
+        asked.then(
+            () => 'ended',
+            (thrown: Error) => thrown.name,
+        ),
+        Bun.sleep(300).then(() => 'waiting'),
+    ])
+
+const readOut = async (read: ReadableStream<unknown>): Promise<void> => {
+    for await (const _ of read);
+}
+
+// 58.20 — A WAITING READ ENDS WITH THE WORK THAT MADE IT: a job's stop waits on its run (54.20), and a run
+// waiting on an entry nobody appends would hold it for ever. THE REVERT: drop `told` from the wait, and
+// `waiting`.
+test('a job’s stop ends a read its run waits on — 58.20, 54.20', async () => {
+    const calls = ledger<string>()
+    await calls.append('Ada')
+    let read = ''
+    const follow = job(
+        async () => {
+            read = await settledWithin(readOut(calls()))
+        },
+        { every: 3_600_000 },
+    )
+    void follow.run()
+    await Bun.sleep(5)
+    expect(await settledWithin(follow.stop())).toBe('ended')
+    expect(read).toBe('AbortError')
+})
+
+// 58.20 — A SIGNAL HANDED IN ENDS THE READ WHEREVER IT STANDS, with its reason, and alone. THE REVERT:
+// drop `handed` from the pull, and an aborted read ends as `ended`.
+test('a read handed a signal errors with its reason — 58.20', async () => {
+    const calls = ledger<string>()
+    await calls.append('Ada')
+    expect(
+        await settledWithin(
+            readOut(calls({ live: false, signal: AbortSignal.abort() })),
+        ),
+    ).toBe('AbortError')
+    expect(
+        await settledWithin(
+            readOut(calls({ signal: AbortSignal.timeout(10) })),
+        ),
+    ).toBe('TimeoutError')
+    expect(await settledWithin(readOut(calls()))).toBe('waiting')
+})
+
+// 58.20 — WORK WINDING DOWN STILL READS WHAT IS KEPT: the ambient signal ends a wait and nothing else.
+// THE REVERT: read `told` where the pull reads `handed`, and `AbortError`.
+test('a read that does not wait is not ended by the signal it is made under — 58.20, 58.19', async () => {
+    const calls = ledger<string>()
+    await calls.append('Ada')
+    let read = ''
+    const winding = job(
+        async (_input, { signal }) => {
+            await new Promise((told) => signal.addEventListener('abort', told))
+            read = await settledWithin(readOut(calls({ live: false })))
+        },
+        { every: 3_600_000 },
+    )
+    void winding.run()
+    await Bun.sleep(5)
+    await winding.stop()
+    expect(read).toBe('ended')
+})
+
+// 58.20, 58.18 — A READ OUTSIDE ALL WORK WAITS THROUGH THE APP'S STOP, which ends no read by itself. THE
+// REVERT: take 7.20's signal as any other, and `AbortError`.
+test('a read made outside all work waits through the app’s stop — 58.20, 58.18', async () => {
+    const calls = ledger<string>()
+    const app = await inMemoryApp({})
+    const read = settledWithin(readOut(calls()))
+    await Bun.sleep(5)
+    await app.stop()
+    expect(await read).toBe('waiting')
+})
+
+// 58.20 — A `signal` NAMED IN WHAT WAS SENT IS NO SIGNAL. THE REVERT: hand on the value whole, and the
+// read holds an object that is none.
+test('a ledger’s rpc args carry no signal to its read — 58.20, 16.123', () => {
+    const { args } = (
+        ledger<string>() as unknown as Record<
+            symbol,
+            {
+                args: {
+                    '~standard': { validate: (value: unknown) => unknown }
+                }
+            }
+        >
+    )[SOURCE_KIND] as {
+        args: { '~standard': { validate: (value: unknown) => unknown } }
+    }
+    expect(args['~standard'].validate({ from: 1, signal: {} })).toEqual({
+        value: { from: 1 },
+    })
 })

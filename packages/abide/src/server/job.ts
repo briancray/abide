@@ -48,15 +48,10 @@ export type Job<Input = undefined> = {
     stop: () => Promise<JobStatus>
 }
 
-/** 54.11 — what a job is: its name, its schedule, its work, and what holds or remembers it. */
-export type JobOptions<Input = undefined> = {
+/** 54.11 — what a job takes beside its work: its name, its schedule, and what holds or remembers it. */
+export type JobOptions = {
     /** 54.16 — what a failed run is logged under, beside `job`. */
     name?: string | undefined
-    /** 54.19, 54.32, 54.42 — the work, handed what `Job.run` was given (`undefined` where a look started it) and what reports how far it has got; `abortSignal()` in it says stop. */
-    run: (
-        input: Input | undefined,
-        progress: (value: unknown) => void,
-    ) => unknown
     /** 54.14 — where the status is kept, so a restart resumes the schedule and keeps the last run's result. */
     store?: Store<JobStatus> | undefined
     /** 54.43 — the pace its status is written at, as a `memo`'s `throttle` paces its owner's writes (5.24): what a run reporting often wants. */
@@ -125,9 +120,19 @@ const LONGEST_LOOK = 60_000
 /** 54.33 — how often a `cron` job looks, so a run starts within a second of the time it is due. */
 const CRON_LOOK = 1_000
 
-/** Work run every `every` milliseconds on the server, one run at a time: 54.11-54.20. */
-export function job<Input = undefined>(options: JobOptions<Input>): Job<Input> {
-    const { every, cron, timeZone, run: work, from = 'end' } = options
+/**
+ * `work` run every `every` milliseconds on the server, one run at a time: 54.11-54.20. It is handed what
+ * `Job.run` was given — `undefined` where a look started it — and in its options the signal that says
+ * stop and what reports how far it has got (54.19, 54.42).
+ */
+export function job<Input = undefined>(
+    work: (
+        input: Input | undefined,
+        options: { signal: AbortSignal; progress: (value: unknown) => void },
+    ) => unknown,
+    options: JobOptions,
+): Job<Input> {
+    const { every, cron, timeZone, from = 'end' } = options
     // 54.35 — one schedule, said one way; a type error in TypeScript, and this for JavaScript.
     if ((every === undefined) === (cron === undefined))
         throw new TypeError('A job takes `every` or `cron`, and not both.')
@@ -203,7 +208,9 @@ export function job<Input = undefined>(options: JobOptions<Input>): Job<Input> {
         let failure: unknown
         try {
             // 54.32 — its own owner, whichever request asked for it or look started it.
-            const answered = await ownedBy(signal, () => work(input, progress))
+            const answered = await ownedBy(signal, () =>
+                work(input, { signal, progress }),
+            )
             // 54.16 — a run answering a refusal failed, as one throwing did.
             if (isFailed(answered)) throw answered
             lastError = null

@@ -76,14 +76,16 @@ async function until(
 test('a run asked for while one is in flight joins it, and its input reaches no run — 54.13', async () => {
     const handed: (number | undefined)[] = []
     const release = Promise.withResolvers<void>()
-    const digest = job({
-        name: 'joined',
-        every: 3_600_000,
-        run: async (input?: number) => {
+    const digest = job(
+        async (input?: number) => {
             handed.push(input)
             await release.promise
         },
-    })
+        {
+            name: 'joined',
+            every: 3_600_000,
+        },
+    )
     const asked = [digest.run(1), digest.run(2), digest.run(3)]
     expect((await digest.status())?.running).toBe(true)
     release.resolve()
@@ -100,13 +102,15 @@ test('a run asked for while one is in flight joins it, and its input reaches no 
 // THE REVERT: call `run` with `undefined` whoever started it, and `handed` reads `undefined` twice.
 test('Job.run hands the run its input, and a look hands it undefined — 54.19', async () => {
     const handed: ({ limit: number } | undefined)[] = []
-    const imported = job({
-        name: 'handed',
-        every: 3_600_000,
-        run: (options?: { limit: number }) => {
+    const imported = job(
+        (options?: { limit: number }) => {
             handed.push(options)
         },
-    })
+        {
+            name: 'handed',
+            every: 3_600_000,
+        },
+    )
     await serving(async () => {
         await until(imported.status, (status) => status.lastRun !== null)
         await imported.run({ limit: 3 })
@@ -118,11 +122,10 @@ test('Job.run hands the run its input, and a look hands it undefined — 54.19',
 // THE REVERT: measure from the end under `from: 'start'` too, and the next run is a full hour after
 // the last one ended rather than after it started.
 test('a job measured from the start names its next run an interval after the last run started — 54.22', async () => {
-    const digest = job({
+    const digest = job(() => Bun.sleep(30), {
         name: 'fromStart',
         every: 3_600_000,
         from: 'start',
-        run: () => Bun.sleep(30),
     })
     const ran = await digest.run()
     const fromEnd =
@@ -132,7 +135,7 @@ test('a job measured from the start names its next run an interval after the las
 
 // THE REVERT: drop `global` from the status, and the request's run is the request's alone.
 test('a run in a request writes the status every caller reads — 54.15', async () => {
-    const digest = job({ name: 'requested', every: 3_600_000, run: () => {} })
+    const digest = job(() => {}, { name: 'requested', every: 3_600_000 })
     await using app = await inMemoryApp({})
     const ran = await app.run(() => digest.run())
     expect(await digest.status()).toEqual(ran)
@@ -141,13 +144,15 @@ test('a run in a request writes the status every caller reads — 54.15', async 
 
 test('a failed run rejects, is logged under job:<name> and kept, and the next run clears it — 54.16, 54.36', async () => {
     let fail = true
-    const digest = job({
-        name: 'failing',
-        every: 3_600_000,
-        run: () => {
+    const digest = job(
+        () => {
             if (fail) throw new Error('the mail server refused')
         },
-    })
+        {
+            name: 'failing',
+            every: 3_600_000,
+        },
+    )
     const before = (log.records.peek() ?? []).length
     const thrown = await digest.run().catch((error: Error) => error.message)
     expect(
@@ -162,12 +167,14 @@ test('a failed run rejects, is logged under job:<name> and kept, and the next ru
 })
 
 test('a failed run of a job given no name is logged under job — 54.16', async () => {
-    const unnamed = job({
-        every: 3_600_000,
-        run: () => {
+    const unnamed = job(
+        () => {
             throw new Error('the mail server refused')
         },
-    })
+        {
+            every: 3_600_000,
+        },
+    )
     const before = (log.records.peek() ?? []).length
     await unnamed.run().catch(() => undefined)
     const logged = (log.records.peek() ?? [])
@@ -183,10 +190,8 @@ test('a job never run runs once the app opens, and again each interval, one at a
     let most = 0
     let runs = 0
     const ran = Promise.withResolvers<void>()
-    const looked = job({
-        name: 'looked',
-        every: 5,
-        run: async () => {
+    const looked = job(
+        async () => {
             inFlight += 1
             most = Math.max(most, inFlight)
             // A run longer than the interval, so the clock looks while it is in flight.
@@ -195,7 +200,11 @@ test('a job never run runs once the app opens, and again each interval, one at a
             runs += 1
             if (runs === 3) ran.resolve()
         },
-    })
+        {
+            name: 'looked',
+            every: 5,
+        },
+    )
     await serving(async () => {
         // A run asked for between the clock's looks.
         void looked.run()
@@ -207,22 +216,26 @@ test('a job never run runs once the app opens, and again each interval, one at a
 
 test('a last run within the interval is waited out, and an older one is run at once — 54.14', async () => {
     let runs = 0
-    const recent = job({
-        name: 'recent',
-        every: 3_600_000,
-        run: () => {
+    const recent = job(
+        () => {
             runs += 1
         },
-        store: kept(Date.now() - 60_000),
-    })
-    const stale = job({
-        name: 'stale',
-        every: 3_600_000,
-        run: () => {
+        {
+            name: 'recent',
+            every: 3_600_000,
+            store: kept(Date.now() - 60_000),
+        },
+    )
+    const stale = job(
+        () => {
             runs += 10
         },
-        store: kept(Date.now() - 7_200_000),
-    })
+        {
+            name: 'stale',
+            every: 3_600_000,
+            store: kept(Date.now() - 7_200_000),
+        },
+    )
     await serving(async () => {
         await until(recent.status, (status) => status.nextRun !== null)
         await until(stale.status, (status) => status.lastRun !== null)
@@ -237,15 +250,17 @@ test('a last run within the interval is waited out, and an older one is run at o
 test('an interval of 0 runs nothing, and names no next run — 54.18', async () => {
     let runs = 0
     const looked = Promise.withResolvers<void>()
-    const paused = job({
-        name: 'paused',
-        every: () => 0,
-        run: () => {
+    const paused = job(
+        () => {
             runs += 1
         },
-        // Read on the first look, which goes on to run the job where it is due.
-        store: kept(undefined, () => looked.resolve()),
-    })
+        {
+            name: 'paused',
+            every: () => 0,
+            // Read on the first look, which goes on to run the job where it is due.
+            store: kept(undefined, () => looked.resolve()),
+        },
+    )
     await serving(() => looked.promise)
     expect(runs).toBe(0)
     expect((await paused.status())?.nextRun).toBe(null)
@@ -257,10 +272,8 @@ test('an interval of 0 runs nothing, and names no next run — 54.18', async () 
 test('stop aborts the run in flight, waits on it, and starts no run after — 54.17, 54.19, 54.20', async () => {
     let runs = 0
     const started = Promise.withResolvers<void>()
-    const digest = job({
-        name: 'stopped',
-        every: 3_600_000,
-        run: () => {
+    const digest = job(
+        () => {
             const signal = abortSignal()
             runs += 1
             started.resolve()
@@ -270,7 +283,11 @@ test('stop aborts the run in flight, waits on it, and starts no run after — 54
                 ),
             )
         },
-    })
+        {
+            name: 'stopped',
+            every: 3_600_000,
+        },
+    )
     void digest.run()
     await started.promise
     const stopped = await digest.stop()
@@ -291,15 +308,17 @@ test('stop aborts the run in flight, waits on it, and starts no run after — 54
 test('a run that overruns its interval is not aborted by the looks after it — 54.19, 54.22', async () => {
     const release = Promise.withResolvers<void>()
     let told: AbortSignal | undefined
-    const scrape = job({
-        name: 'overrun',
-        every: 5,
-        from: 'start',
-        run: async () => {
+    const scrape = job(
+        async () => {
             told ??= abortSignal()
             await release.promise
         },
-    })
+        {
+            name: 'overrun',
+            every: 5,
+            from: 'start',
+        },
+    )
     await serving(async () => {
         await until(scrape.status, (status) => status.running)
         await Bun.sleep(40)
@@ -315,14 +334,16 @@ test('a run that overruns its interval is not aborted by the looks after it — 
 test('a paused job starts no run from a look, and Job.run still runs — 54.31', async () => {
     const paused = reactive(true)
     let runs = 0
-    const sweep = job({
-        name: 'paused',
-        every: 5,
-        paused,
-        run: () => {
+    const sweep = job(
+        () => {
             runs += 1
         },
-    })
+        {
+            name: 'paused',
+            every: 5,
+            paused,
+        },
+    )
     await serving(async () => {
         await Bun.sleep(30)
         const whilePaused = runs
@@ -343,16 +364,18 @@ test('abortSignal in a run asked for from a request outlives the request, and en
     const release = Promise.withResolvers<void>()
     const started = Promise.withResolvers<void>()
     let inside: AbortSignal | undefined
-    const exporting = job({
-        name: 'owned',
-        every: 3_600_000,
-        run: async () => {
+    const exporting = job(
+        async () => {
             await Bun.sleep(0)
             inside = abortSignal()
             started.resolve()
             await release.promise
         },
-    })
+        {
+            name: 'owned',
+            every: 3_600_000,
+        },
+    )
     const hangUp = new AbortController()
     const scope = scopeFor(
         new Request('http://crm.test/export', { signal: hangUp.signal }),
@@ -375,16 +398,18 @@ test('abortSignal in a run asked for from a request outlives the request, and en
 test('abortSignal in a run that overruns its interval is not aborted by the looks after it — 54.32', async () => {
     const release = Promise.withResolvers<void>()
     let inside: AbortSignal | undefined
-    const scrape = job({
-        name: 'owned overrun',
-        every: 5,
-        from: 'start',
-        run: async () => {
+    const scrape = job(
+        async () => {
             await Bun.sleep(0)
             inside ??= abortSignal()
             await release.promise
         },
-    })
+        {
+            name: 'owned overrun',
+            every: 5,
+            from: 'start',
+        },
+    )
     await serving(async () => {
         await until(scrape.status, (status) => status.running)
         await Bun.sleep(40)
@@ -402,7 +427,7 @@ test('a pipe called in a run is told to stop when the job stops — 54.32, 57.13
     const started = Promise.withResolvers<void>()
     let told = false
     const nightly = pipe([
-        (_item: undefined, signal: AbortSignal) =>
+        (_item: undefined, { signal }: { signal: AbortSignal }) =>
             new Promise<void>((resolve) => {
                 started.resolve()
                 signal.addEventListener('abort', () => {
@@ -411,10 +436,9 @@ test('a pipe called in a run is told to stop when the job stops — 54.32, 57.13
                 })
             }),
     ])
-    const scheduled = job({
+    const scheduled = job(() => nightly(undefined), {
         name: 'piped',
         every: 3_600_000,
-        run: () => nightly(undefined),
     })
     void scheduled.run()
     await started.promise
@@ -427,10 +451,8 @@ test('a pipe called in a run is told to stop when the job stops — 54.32, 57.13
 // THE REVERT: call `work` outside `ownedBy` in `job.ts`, and the run reads the request's cookie itself.
 test('a run started from a request reads no cookie, and is handed what its caller read — 54.32, 54.19, 22.8', async () => {
     let read = ''
-    const digest = job({
-        name: 'noRequest',
-        every: 0,
-        run: (asked?: { density: string }) => {
+    const digest = job(
+        (asked?: { density: string }) => {
             try {
                 read = `cookie: ${cookies().get('density')}`
             } catch {
@@ -438,7 +460,11 @@ test('a run started from a request reads no cookie, and is handed what its calle
             }
             read += `, handed: ${asked?.density}`
         },
-    })
+        {
+            name: 'noRequest',
+            every: 0,
+        },
+    )
     const scope = scopeFor(
         new Request('http://crm.test/sendDigest', {
             headers: { cookie: 'density=compact' },
@@ -459,22 +485,26 @@ test('a run started from a request reads no cookie, and is handed what its calle
 test('a cron job never run waits for its first time, and missed times run once — 54.33', async () => {
     let runs = 0
     let caughtUp = 0
-    const waiting = job({
-        name: 'new year',
-        cron: '0 0 1 1 *',
-        run: () => {
+    const waiting = job(
+        () => {
             runs += 1
         },
-    })
+        {
+            name: 'new year',
+            cron: '0 0 1 1 *',
+        },
+    )
     // Three new years missed since the last run, and one run for all of them.
-    const behind = job({
-        name: 'missed new years',
-        cron: '0 0 1 1 *',
-        run: () => {
+    const behind = job(
+        () => {
             caughtUp += 1
         },
-        store: kept(Date.now() - 3 * 366 * 86_400_000),
-    })
+        {
+            name: 'missed new years',
+            cron: '0 0 1 1 *',
+            store: kept(Date.now() - 3 * 366 * 86_400_000),
+        },
+    )
     await serving(async () => {
         await until(waiting.status, (status) => status.nextRun !== null)
         await until(behind.status, (status) => status.lastRun !== null)
@@ -496,11 +526,10 @@ test('a cron job never run waits for its first time, and missed times run once �
 // 54.34 — `timeZone` IS WHERE THE CRON'S CLOCK IS READ. THE REVERT: drop `tz` from the parse, and
 // the next run is 2:00 on the server's clock rather than Kiritimati's, fourteen hours past UTC.
 test('a cron job reads its times in its timeZone — 54.34', async () => {
-    const nightly = job({
+    const nightly = job(() => {}, {
         name: 'kiritimati nightly',
         cron: '0 2 * * *',
         timeZone: 'Pacific/Kiritimati',
-        run: () => {},
     })
     await serving(async () => {
         await until(nightly.status, (status) => status.nextRun !== null)
@@ -519,19 +548,18 @@ test('a cron job reads its times in its timeZone — 54.34', async () => {
 test('a job given both every and cron, neither, or a cron that does not parse throws — 54.35', () => {
     const run = () => {}
     expect(() =>
-        job({ every: 1_000, cron: '* * * * *', run } as never),
+        job(run, { every: 1_000, cron: '* * * * *' } as never),
     ).toThrow(TypeError)
-    expect(() => job({ run } as never)).toThrow(TypeError)
-    expect(() => job({ cron: 'every night', run })).toThrow()
+    expect(() => job(run, {} as never)).toThrow(TypeError)
+    expect(() => job(run, { cron: 'every night' })).toThrow()
 })
 
 // 54.36 — A RUN ANSWERING A REFUSAL FAILED, as one throwing did: `Job.run` rejects with it, and the
 // status keeps its message. THE REVERT: drop the `isFailed` test from `runOnce`; the run resolves and
 // `lastError: null`.
 test('a run answering a refusal rejects and is kept as a failure — 54.36', async () => {
-    const digest = job({
+    const digest = job(() => refuse(503, 'the mail server is down'), {
         every: 3_600_000,
-        run: () => refuse(503, 'the mail server is down'),
     })
     const status = await digest
         .run()
@@ -547,14 +575,16 @@ test('a run answering a refusal rejects and is kept as a failure — 54.36', asy
 // leaves `lastResult: undefined` where `report 1` is due.
 test('a run records how long it took, and the last good answer survives a failure — 54.38', async () => {
     let fail = false
-    const report = job({
-        every: 3_600_000,
-        run: async () => {
+    const report = job(
+        async () => {
             await Bun.sleep(20)
             if (fail) throw new Error('down')
             return 'report 1'
         },
-    })
+        {
+            every: 3_600_000,
+        },
+    )
     await report.run()
     const ok = await report.status()
     fail = true
@@ -583,20 +613,22 @@ test('a job opens on its stored status and waits out its stored last run — 54.
             progress: 'halfway',
         },
     }
-    const resumed = job({
-        name: 'resumed',
-        every: 3_600_000,
-        run: () => {
+    const resumed = job(
+        () => {
             runs += 1
             return `sent ${runs}`
         },
-        store: {
-            get: () => stored.value,
-            set: (value) => {
-                stored.value = value
+        {
+            name: 'resumed',
+            every: 3_600_000,
+            store: {
+                get: () => stored.value,
+                set: (value) => {
+                    stored.value = value
+                },
             },
         },
-    })
+    )
     await serving(() =>
         until(resumed.status, (status) => status.nextRun !== null),
     )
@@ -615,10 +647,8 @@ test('a job opens on its stored status and waits out its stored last run — 54.
 test('App.stop aborts the run a job has in flight and waits on it — 7.20, 54.40', async () => {
     let started = false
     let ended = false
-    const digest = job({
-        name: 'drained',
-        every: 3_600_000,
-        run: async () => {
+    const digest = job(
+        async () => {
             started = true
             const signal = abortSignal()
             await new Promise((done) =>
@@ -627,7 +657,11 @@ test('App.stop aborts the run a job has in flight and waits on it — 7.20, 54.4
             await Bun.sleep(5)
             ended = true
         },
-    })
+        {
+            name: 'drained',
+            every: 3_600_000,
+        },
+    )
     const app: App = await inMemoryApp({})
     ;(app as BootedApp).openMux()
     while (!started) await Bun.sleep(1)
@@ -641,14 +675,16 @@ test('App.stop aborts the run a job has in flight and waits on it — 7.20, 54.4
 // `runs before the delay: 1`.
 test('a job given delay makes its first look that long after the app opens — 54.41', async () => {
     let runs = 0
-    const delayed = job({
-        name: 'delayed',
-        every: 3_600_000,
-        delay: 60,
-        run: () => {
+    const delayed = job(
+        () => {
             runs += 1
         },
-    })
+        {
+            name: 'delayed',
+            every: 3_600_000,
+            delay: 60,
+        },
+    )
     await serving(async () => {
         await Bun.sleep(20)
         expect(`runs before the delay: ${runs}`).toBe(
@@ -666,16 +702,18 @@ test('a job given delay makes its first look that long after the app opens — 5
 test('a run reports how far it has got into its status, and nothing once it ends — 54.42', async () => {
     const step = Promise.withResolvers<void>()
     let late: (value: unknown) => void = () => undefined
-    const digest = job({
-        name: 'reporting',
-        every: 3_600_000,
-        run: async (_input, progress) => {
+    const digest = job(
+        async (_input, { progress }) => {
             progress('1 of 3')
             await step.promise
             progress('2 of 3')
             late = progress
         },
-    })
+        {
+            name: 'reporting',
+            every: 3_600_000,
+        },
+    )
     const running = digest.run()
     const midway = (await digest.status()).progress
     step.resolve()
@@ -691,17 +729,19 @@ test('a run reports how far it has got into its status, and nothing once it ends
 // THE REVERT: drop `throttle` from the status memo's options, and `woke` reads 32 — the start, every
 // report and the end — rather than a handful.
 test('a job given throttle writes its status at that pace — 54.43', async () => {
-    const digest = job({
-        name: 'paced',
-        every: 3_600_000,
-        throttle: 200,
-        run: async (_input, progress) => {
+    const digest = job(
+        async (_input, { progress }) => {
             for (let done = 1; done <= 30; done++) {
                 progress(done)
                 await Bun.sleep(2)
             }
         },
-    })
+        {
+            name: 'paced',
+            every: 3_600_000,
+            throttle: 200,
+        },
+    )
     let woke = 0
     const reader = digest.status.readable().getReader()
     const reading = (async () => {
@@ -716,4 +756,19 @@ test('a job given throttle writes its status at that pace — 54.43', async () =
     await reading
     await reader.cancel()
     expect(woke).toBeLessThan(10)
+})
+
+// 54.19, 54.32 — THE RUN IS HANDED THE SIGNAL `abortSignal` ANSWERS IN IT. THE REVERT: hand `work` its
+// `progress` alone, and `same: false`.
+test('a run is handed its signal in its options, the one abortSignal answers — 54.19, 54.32', async () => {
+    let same = false
+    const digest = job(
+        (_input, { signal }) => {
+            same = signal === abortSignal()
+        },
+        { every: 3_600_000 },
+    )
+    await digest.run()
+    await digest.stop()
+    expect(`same: ${same}`).toBe('same: true')
 })

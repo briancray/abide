@@ -12,7 +12,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { job } from '#server'
 import { serveCompilation } from '#server/abideModules.ts'
 import { workerExports } from '#server/workerExports.ts'
-import { abortSignal, reactive } from '#shared'
+import { abortSignal, pipe, reactive } from '#shared'
 import { keyedValue } from '#shared/reactive/index.ts'
 import type { WorkerExport } from '#shared/worker/WorkerMessage.ts'
 
@@ -73,6 +73,14 @@ export async function busy(
     return 'finished'
 }
 
+export async function told(
+    milliseconds: number,
+    { signal }: { signal: AbortSignal },
+): Promise<string> {
+    if (milliseconds === 0) await new Promise(() => {})
+    return 'told ' + signal.aborted
+}
+
 export async function fails(): Promise<never> {
     throw new TypeError('failed in the thread')
 }
@@ -109,6 +117,10 @@ type Thread = {
     finite: (to: number) => AsyncGenerator<number, string>
     ticking: (record: string) => Promise<string>
     busy: (milliseconds: number, signal: AbortSignal) => Promise<string>
+    told: (
+        milliseconds: number,
+        options: { signal: AbortSignal },
+    ) => Promise<string>
     fails: () => Promise<never>
     echo: (value: unknown) => Promise<unknown>
     never: () => Promise<never>
@@ -240,17 +252,19 @@ test('a call whose signal has aborted already starts no thread — 55.6, 55.8', 
     ).toBe(0)
     expect(thrown).toBe('before')
     let ended: unknown
-    const late = job({
-        name: 'late',
-        every: 3_600_000,
-        run: async () => {
+    const late = job(
+        async () => {
             const signal = abortSignal()
             await Bun.sleep(20)
             ended = await thread
                 .onMainThread()
                 .catch((error: unknown) => error === signal.reason)
         },
-    })
+        {
+            name: 'late',
+            every: 3_600_000,
+        },
+    )
     expect(
         await threadsStarted(async () => {
             const running = late.run()
@@ -267,15 +281,17 @@ test('a call handed a signal ends on it alone, not where its caller stops — 55
     let answered: unknown
     let calling = () => {}
     const called = new Promise<void>((done) => (calling = done))
-    const sharing = job({
-        name: 'sharing',
-        every: 3_600_000,
-        run: async () => {
+    const sharing = job(
+        async () => {
             const answer = thread.busy(300, new AbortController().signal)
             calling()
             answered = await answer.catch((error: unknown) => error)
         },
-    })
+        {
+            name: 'sharing',
+            every: 3_600_000,
+        },
+    )
     const running = sharing.run()
     await called
     await sharing.stop()
@@ -305,21 +321,21 @@ test('a worker file the thread imports is the module itself, run in that thread 
 // the call with the stop (55.8) — the call handed no signal of its own.
 test('a job whose run is a worker export runs it off the main thread, and stopping it ends the thread — 54.19, 54.32, 55.8', async () => {
     let onMain: boolean | undefined
-    const offloaded = job({
-        name: 'offloaded',
-        every: 3_600_000,
-        run: async () => {
+    const offloaded = job(
+        async () => {
             onMain = await thread.onMainThread()
         },
-    })
+        {
+            name: 'offloaded',
+            every: 3_600_000,
+        },
+    )
     await offloaded.run()
     expect(onMain).toBe(false)
     await offloaded.stop()
     let ended: string | undefined
-    const waiting = job({
-        name: 'waiting',
-        every: 3_600_000,
-        run: async () => {
+    const waiting = job(
+        async () => {
             const signal = abortSignal()
             ended = await thread.never().then(
                 (answered) => `answered ${answered}`,
@@ -329,7 +345,11 @@ test('a job whose run is a worker export runs it off the main thread, and stoppi
                         : String(thrown),
             )
         },
-    })
+        {
+            name: 'waiting',
+            every: 3_600_000,
+        },
+    )
     const running = waiting.run()
     await waiting.stop()
     await running
@@ -376,4 +396,17 @@ test('an export that is no async function nor async generator function is refuse
         expect(refused).toBeInstanceOf(Error)
         expect((refused as Error).message).toContain('RULEBOOK 55.3')
     }
+})
+
+// 55.6 — A SIGNAL IN AN OPTIONS OBJECT IS ONE AMONG THE ARGUMENTS, as a pipe hands its step. THE REVERT:
+// read only a bare argument in `#started`; the options cannot be cloned, and a `DataCloneError`.
+test('a worker export as a pipe’s step is handed a signal, and ends with its attempt — 55.6, 57.13', async () => {
+    expect(await pipe([thread.told])(1)).toBe('told false')
+    const ended = await pipe([thread.told])(0, {
+        signal: AbortSignal.timeout(20),
+    }).catch((thrown: Error) => thrown.name)
+    expect(ended).toBe('TimeoutError')
+    // Its OWN signal: a `Request` has one of its prototype's, and a spread would send it emptied.
+    const inherited = Object.create({ signal: AbortSignal.abort() })
+    expect(await thread.echo(inherited)).toEqual({})
 })

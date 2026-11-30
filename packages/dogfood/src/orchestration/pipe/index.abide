@@ -160,7 +160,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { fetchAndHandle, pipe } from '@abide/abide/server'
 
-            const lookup = (domain: string, signal: AbortSignal) =>
+            const lookup = (domain: string, { signal }: { signal: AbortSignal }) =>
                 fetchAndHandle(\`https://enrich.example/\${domain}\`, { signal })
 
             export const enrich = pipe([lookup], {
@@ -181,7 +181,7 @@ import Section from '#src/lib/Section.abide'
             import { fetchAndHandle, pipe } from '@abide/abide/server'
             import { registryOrigin } from './registryOrigin.server.ts'
 
-            const lookup = (id: string, signal: AbortSignal) =>
+            const lookup = (id: string, { signal }: { signal: AbortSignal }) =>
                 fetchAndHandle(\`\${registryOrigin()}/companies/\${id}\`, { signal })
 
             export const askRegistry = pipe([lookup], {
@@ -201,7 +201,7 @@ import Section from '#src/lib/Section.abide'
             import { fetchAndHandle, pipe } from '@abide/abide/server'
             import { registryOrigin } from './registryOrigin.server.ts'
 
-            const lookup = (id: string, signal: AbortSignal) =>
+            const lookup = (id: string, { signal }: { signal: AbortSignal }) =>
                 fetchAndHandle(\`\${registryOrigin()}/companies/\${id}\`, { signal })
 
             export const askRegistry = pipe([lookup], {
@@ -216,8 +216,8 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Stop asking once the tab hangs up">
         <p>A pipe called inside a request with no signal of its own takes that request's
             <a href={url('/ambients/abort-signal')}><code>abortSignal</code></a>: when the tab
-            that asked hangs up, the item ends and its step's fetch is aborted. Pass a signal
-            as the second argument and the item ends on that one instead.</p>
+            that asked hangs up, the item ends and its step's fetch is aborted. Call it with
+            <code>{'{ signal }'}</code> and the item ends on that one instead.</p>
         <Code language="ts" caption="server" code={`
             import { rpc } from '@abide/abide/server'
             import { askRegistry } from './askRegistry.server.ts'

@@ -4,10 +4,8 @@ import { job } from '@abide/abide/server'
 import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
 
 /** The deals pulled in from the old CRM, every one or those at one stage, run only when someone asks. */
-export const dealImport = job({
-    name: 'dealImport',
-    every: 0,
-    run: async (options?: { stage?: string }) => {
+export const dealImport = job(
+    async (options?: { stage?: string }) => {
         const stage = options?.stage
         const deals =
             stage === undefined
@@ -18,4 +16,8 @@ export const dealImport = job({
         // 54.38 — what a run answers is its status's `lastResult`.
         return deals.length
     },
-})
+    {
+        name: 'dealImport',
+        every: 0,
+    },
+)

@@ -107,18 +107,20 @@ import Section from '#src/lib/Section.abide'
             import { crmDatabase } from '../../pipeline/lib/crmDatabase.server.ts'
             import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
 
-            export const digest = job({
-                name: 'digest',
-                cron: '0 8 * * 1-5',
-                timeZone: 'America/New_York',
-                run: async () => {
+            export const digest = job(
+                async () => {
                     const leads = DEALS.filter((deal) => deal.stage === 'lead')
                     await Bun.sleep(300) // the mail going out
                     crmDatabase.sql\`INSERT INTO digests (sentAt) VALUES (\${Date.now()})\`
                     log.info(\`digest sent: \${leads.length} leads to follow up\`)
                 },
-                store: store.sqlite(crmDatabase, 'digest'),
-            })
+                {
+                    name: 'digest',
+                    cron: '0 8 * * 1-5',
+                    timeZone: 'America/New_York',
+                    store: store.sqlite(crmDatabase, 'digest'),
+                },
+            )
         `} />
     </Section>
 
@@ -155,7 +157,7 @@ import Section from '#src/lib/Section.abide'
 
             const askRegistry = pipe(
                 [
-                    (id: string, signal: AbortSignal) =>
+                    (id: string, { signal }: { signal: AbortSignal }) =>
                         fetchAndHandle<Registration>(
                             \`\${registryOrigin()}/companies/\${id}\`,
                             { signal },

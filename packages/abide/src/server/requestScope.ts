@@ -155,16 +155,20 @@ const GLOBAL_RUN = new AsyncLocalStorage<true>()
 // Apart from STORAGE: a run is narrower than its request, and ends without the request ending.
 const RUN = new AsyncLocalStorage<RunMark>()
 
-// 54.32 — THE SIGNAL THAT OWNS WORK OUTSIDE EVERY REQUEST AND RUN, where one narrower than the app's
-// stop does: a `job`'s run.
-const OWNER = new AsyncLocalStorage<AbortSignal>()
+// 54.32, 57.25 — THE SIGNAL THAT OWNS WORK OUTSIDE EVERY RUN, and the request it was entered in, where
+// one narrower than that request or the app's stop does: a `job`'s run, outside every request, and a
+// `pipe`'s step. A request entered inside is narrower again, told by its not being `scope`.
+type Owner = { signal: AbortSignal; scope: RequestScope | undefined }
+const OWNER = new AsyncLocalStorage<Owner>()
 
 /** Runs `body` outside every request and `memo` run, `abortSignal` answering `signal` in it: 54.32. */
 export function ownedBy<Result>(
     signal: AbortSignal,
     body: () => Result,
 ): Result {
-    return STORAGE.run(undefined, () => RUN.exit(() => OWNER.run(signal, body)))
+    return STORAGE.run(undefined, () =>
+        RUN.exit(() => OWNER.run({ signal, scope: undefined }, body)),
+    )
 }
 
 /** 7.25 — the signal of the request `scope` answers, aborted by 7.20's stop too, or `undefined`. */
@@ -226,10 +230,19 @@ SCOPING.provider = {
         RUN.run(mark, runScoped, scope, body, given, global),
     currentRun: () => RUN.getStore(),
     requestSignal,
-    // A request entered inside a job's run is the narrower owner.
     ownerSignal: () => {
         const scope = STORAGE.getStore()
-        return scope === undefined ? OWNER.getStore() : requestSignal(scope)
+        const owner = OWNER.getStore()
+        // A request entered inside the owner's work is the narrower of the two.
+        return owner !== undefined && owner.scope === scope
+            ? owner.signal
+            : requestSignal(scope)
+    },
+    runUnder: (signal, body, given, options) => {
+        const owner = { signal, scope: STORAGE.getStore() }
+        return RUN.getStore() === undefined
+            ? OWNER.run(owner, body, given, options)
+            : RUN.exit(() => OWNER.run(owner, body, given, options))
     },
 }
 

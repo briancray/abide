@@ -17,7 +17,7 @@ function piped(
 ): Promise<unknown> {
     return pipe(
         [
-            (asked: string, signal: AbortSignal) =>
+            (asked: string, { signal }: { signal: AbortSignal }) =>
                 fetchAndHandle(asked, { signal }),
         ],
         options,

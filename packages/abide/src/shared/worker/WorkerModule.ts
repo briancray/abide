@@ -2,6 +2,7 @@
 // (55.4), posts the call to it, answers what the export answered there — a promise, or an async
 // generator pulled a chunk at a time (55.5) — and ends the thread once the call is done (55.11).
 
+import { isRecord } from '../isRecord.ts'
 import { abortSignal } from '../reactive/abortSignal.ts'
 import type { FromWorker, ToWorker } from './WorkerMessage.ts'
 
@@ -98,14 +99,28 @@ export class WorkerModule {
         fail: (error: unknown) => void,
     ): Thread {
         const signals: number[] = []
+        const optionSignals: number[] = []
         const ending: AbortSignal[] = []
         const sent = args.slice()
         for (let at = 0; at < sent.length; at += 1) {
-            const signal = sent[at]
-            if (!(signal instanceof AbortSignal)) continue
-            signals.push(at)
-            sent[at] = undefined
-            ending.push(signal)
+            const given = sent[at]
+            if (given instanceof AbortSignal) {
+                signals.push(at)
+                sent[at] = undefined
+                ending.push(given)
+                continue
+            }
+            // 55.6 — the `signal` of an options object, which is how a pipe's step is handed its own.
+            // Its own, since a `Request` has one too and is no object a spread keeps.
+            if (
+                !isRecord(given) ||
+                !Object.hasOwn(given, 'signal') ||
+                !(given.signal instanceof AbortSignal)
+            )
+                continue
+            optionSignals.push(at)
+            sent[at] = { ...given, signal: undefined }
+            ending.push(given.signal)
         }
         // 55.8 — A SIGNAL HANDED IN IS WHAT THE CALL ENDS ON, as a pipe's item does (57.13): a draw
         // many requests wait on is not the first requester's to end. Read only where none is given,
@@ -148,7 +163,12 @@ export class WorkerModule {
             )
         }
         try {
-            worker.postMessage({ name, args: sent, signals } satisfies ToWorker)
+            worker.postMessage({
+                name,
+                args: sent,
+                signals,
+                optionSignals,
+            } satisfies ToWorker)
         } catch (thrown) {
             // 55.2 — an argument the thread cannot be handed rejects the call.
             thread.end()

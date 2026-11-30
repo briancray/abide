@@ -9,8 +9,9 @@
 
 import { SyntaxKind } from 'typescript/unstable/ast'
 
+import { propertiesOf } from './objectProperties.ts'
 import { type CodeRewrite, rewriteCode } from './rewriteCode.ts'
-import { argumentCommas, type Token, tokenize } from './tokenize.ts'
+import { argumentCommas, closerOf, type Token, tokenize } from './tokenize.ts'
 
 /** 38.219 — `text`, a file at `path`, with each `job`'s name moved into its options and each `runNow` named `run`. */
 export function toJob(text: string, path: string): string {
@@ -55,6 +56,14 @@ function jobsMoved(code: string): string {
         const comma = first > open + 1 ? first : -1
         const options = tokens[comma + 1]
         if (comma === -1 || options?.kind !== SyntaxKind.OpenBraceToken)
+            continue
+        // Options with no `run` are handed beside a job's work, not its name (38.243).
+        const close = closerOf(tokens, comma + 1)
+        if (
+            !propertiesOf(tokens, comma + 1, close).some(
+                (property) => property.name === 'run',
+            )
+        )
             continue
         const name = code.slice(
             (tokens[open + 1] as Token).start,

@@ -406,15 +406,14 @@ job('score', { every: 300_000, run: scoreAll })
     expect(after('src/lib/digest.server.ts'))
         .toBe(`import { job, rpc } from '@abide/abide/server'
 
-export const digest = job({ name: 'digest', every: 60_000, run: mail })
-export const nightly = job({
+export const digest = job(mail, { name: 'digest', every: 60_000 })
+export const nightly = job((signal) => sweep(signal), {
     name: \`nightly\`,
     every: 86_400_000,
-    run: (signal) => sweep(signal),
 })
-export const named = job({ name: NAME, every: 0, run: mail })
+export const named = job(mail, { name: NAME, every: 0 })
 export const queued = queue.job('kept', { run: mail })
-export const moved = job({ name: 'moved', every: 0, run: mail })
+export const moved = job(mail, { name: 'moved', every: 0 })
 const { runNow } = legacy
 export default rpc(() => digest.run(), { methods: ['POST'], tags: ['digest'] })
 export const maybe = () => nightly?.run()
@@ -1336,4 +1335,46 @@ test('abide upgrade drops an emptied import with the blank line under it — 38.
     const after = toDerived(module, 'src/a.ts')
     expect(after.startsWith('\n')).toBe(false)
     expect(after).toContain('reactive.derived(() => memo)')
+})
+
+// 38.243, 38.244 — `signal` IS AN OPTION OF THE RUN AND THE STEP: a job's work comes ahead of its options
+// and reads `progress` out of an object, and a step and a pipe's call read and hand `{ signal }`. THE
+// REVERT: drop both migrations from `MIGRATIONS`; nothing is changed and `upgrade` answers no edits.
+test('abide upgrade moves a job its work first and a pipe its signal into options — 38.243, 38.244', async () => {
+    const app = temporaryModule({
+        'src/lib/work.server.ts': `import { job, pipe } from '@abide/abide/server'
+
+const lookup = (id: string, signal: AbortSignal) => ask(id, signal)
+export const enrich = pipe([lookup, (n: number, told) => save(n, told)])
+export const once = (id: string, signal: AbortSignal) => enrich(id, signal)
+export const imported = job<string>({
+    every: 0,
+    run: async (_input, progress) => progress('half'),
+    // Kept across restarts.
+    store: kept,
+})
+export const elsewhere = job(options)
+`,
+    })
+    const notes: string[] = []
+    const edits = await upgrade(app, '0.153.0', (note) =>
+        notes.push(note.message),
+    )
+    expect(edits[0]?.after)
+        .toBe(`import { job, pipe } from '@abide/abide/server'
+
+const lookup = (id: string, { signal }: { signal: AbortSignal }) => ask(id, signal)
+export const enrich = pipe([lookup, (n: number, { signal: told }) => save(n, told)])
+export const once = (id: string, signal: AbortSignal) => enrich(id, { signal })
+export const imported = job<string>(async (_input, { progress }) => progress('half'), {
+    every: 0,
+    // Kept across restarts.
+    store: kept,
+})
+export const elsewhere = job(options)
+`)
+    expect(notes.length).toBe(1)
+    for (const edit of edits)
+        await Bun.write(`${app}/${edit.path}`, edit.after ?? '')
+    expect(await upgrade(app, '0.153.0')).toEqual([])
 })

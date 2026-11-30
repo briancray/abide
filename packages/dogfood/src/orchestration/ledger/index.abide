@@ -14,6 +14,13 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/ledger.test.ts',
             from: [
+                "test('a job’s stop ends a read its run waits on — 58.20, 54.20'",
+                "test('a read handed a signal errors with its reason — 58.20'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/ledger.test.ts',
+            from: [
                 "test('appends are numbered in order, each kept after the last — 58.2'",
             ],
         },
@@ -123,14 +130,27 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
 
             const calls = ledger<{ contact: string; minutes: number }>()
 
-            job({
-                name: 'callDigest',
-                cron: '0 8 * * 1-5',
-                run: async () => {
+            job(
+                async () => {
                     const since = calls({ cursor: 'digest', live: false })
                     return (await Array.fromAsync(since)).length
                 },
-            })
+                { name: 'callDigest', cron: '0 8 * * 1-5' },
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="End a waiting read with the job that started the read">
+        <p>A read waiting for its next entry ends with the job's run, request or pipe step that
+            made it, rejecting with the stop. Hand it a <code>signal</code>, and it ends on
+            that one instead, wherever it stands.</p>
+        <Code language="ts" caption="server" code={`
+            import { ledger } from '@abide/abide/server'
+
+            const calls = ledger<{ contact: string; minutes: number }>()
+
+            // Follow the log for a minute.
+            const minute = calls({ signal: AbortSignal.timeout(60_000) })
         `} />
     </Section>
 

@@ -470,16 +470,16 @@ MUST answer a signal of that run's own.
 entry is released, where 16.48 or 16.59 ends its load, and where its owner's signal aborts: 7.25's for a value filed in a request
 (11.32), and 7.20's for any other, a `global` value's included.
 
-7.24 On a server, `abortSignal` called in work a `reactive` or `memo` run carries across an `await` MUST answer
+7.24 On a server, `abortSignal` called in work a `reactive` or `memo` run carries across an `await`, 57.25's aside, MUST answer
 7.22's signal of that run, and a signal already aborted once a new run of that value has started or
 the value or its entry has been released.
 
-7.25 `abortSignal` called in a request, outside every run 7.22 and 7.24 name, MUST answer a signal
+7.25 `abortSignal` called in a request, outside every run 7.22 and 7.24 name and 57.25's step, MUST answer a signal
 that aborts where the received request's signal does, 18.18's close of a connection among them, and
 where 7.20 aborts.
 
 7.26 In a browser, `abortSignal` called outside a `reactive` or `memo` body's synchronous part and the steps of its
-stream MUST answer 7.20's signal.
+stream, and outside a step as 57.25 says, MUST answer 7.20's signal.
 
 # 8. Stores
 
@@ -4210,6 +4210,14 @@ they reach a page following it (7.10, 13.15).
 or key whose type may be a promise that is no `Reactive`, naming a `reactive` holding it as the
 repair.
 
+38.243 The migration keyed to 0.154.0 MUST move ahead of a `job`'s options the `run` an object literal
+written in place holds, read a second parameter of one written in place out of its options as
+`progress`, keep every comment, and note by 38.226 each `job` whose `run` it cannot find or rewrite.
+
+38.244 The migration keyed to 0.154.0 MUST read the second parameter of a `pipe`'s step, written in its
+list or bound in its file, out of its options as `signal`, hand the second argument of a call of a
+`pipe` bound in its file in options as `signal`, and note by 38.226 each such step it cannot rewrite.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -7504,8 +7512,8 @@ until a run ends without throwing.
 54.18 A `job` whose `every` is not a positive number MUST start no run from a look, and its
 `nextRun` MUST be null while it is not.
 
-54.19 `run` MUST be handed the input the `Job.run` that started it was called with, and `undefined`
-where a look started it, and a run's signal MUST be one aborted where 7.20's is, and where `Job.stop`
+54.19 A `job`'s work MUST be handed the input the `Job.run` that started it was called with, and
+`undefined` where a look started it, and beside it, as its options' `signal`, the run's signal, which MUST be one aborted where 7.20's is, and where `Job.stop`
 is called.
 
 54.20 `Job.stop` MUST settle once a run in flight has ended, and a `job` it stopped MUST start no
@@ -7584,7 +7592,7 @@ drained, before `onStop` runs and within 42.17's deadline.
 54.41 A `job` given `delay` MUST make its first look `delay` milliseconds after the app opens, rather
 than as it opens.
 
-54.42 A `job`'s run MUST be handed, beside its input, a function writing what it is given to the
+54.42 A `job`'s run MUST be handed, as its options' `progress`, a function writing what it is given to the
 job's status as `progress`, which MUST be `undefined` while no run is going and from a run's start
 until that run first reports, and a report made once its run has ended MUST write nothing.
 
@@ -7606,7 +7614,7 @@ MUST be a build error naming the file and the export.
 55.5 A call to an `async function*` export MUST answer an async generator running the export's
 generator one chunk for each chunk read, and returning what it returned.
 
-55.6 An abort of an `AbortSignal` among a call's arguments MUST end the call's thread at once,
+55.6 An abort of an `AbortSignal` among a call's arguments, or that one of them holds as its own `signal`, MUST end the call's thread at once,
 rejecting the call with that signal's reason, and a call made with one aborted already MUST start no
 thread; the export MUST be handed, in its place, a signal that never aborts.
 
@@ -7615,8 +7623,7 @@ included.
 
 55.8 A thread MUST end where the signal `abortSignal` answers where its call was made aborts, 7.20's
 among them, rejecting its call with that abort, and a call made where that signal has aborted
-already MUST start no thread — save a call handed an `AbortSignal` among its arguments, which 55.6
-alone ends.
+already MUST start no thread — save a call handed a signal 55.6 names, which 55.6 alone ends.
 
 55.9 A thread that fails outside its export MUST reject its call.
 
@@ -7782,8 +7789,8 @@ the `pipe`, until the time it names.
 
 57.12 An attempt MUST be aborted once it runs past `timeout` milliseconds.
 
-57.13 A step MUST be handed a signal that aborts where its attempt is aborted, where `stop` is
-called, and where the signal the `Pipe` was called with aborts, or, where it was called with none,
+57.13 A step MUST be handed, as its options' `signal`, one that aborts where its attempt is aborted, where `stop` is
+called, and where the signal in the options the `Pipe` was called with aborts, or, where it was called with none,
 where the signal `abortSignal` answers where its call was made aborts — for an item calls joined
 under 57.22, once that signal has aborted for every call joined to it.
 
@@ -7815,6 +7822,10 @@ running MUST join that item, and MUST NOT start an item of its own.
 
 57.24 Where `key` is given, a call whose signal under 57.13 aborts before its item ends MUST reject
 with that signal's reason.
+
+57.25 `abortSignal` called in a step, outside every run and request entered in it, MUST answer the
+signal 57.13 hands that step: across every `await` on a server, and in a browser in the step's
+synchronous part and each pull of its stream.
 
 # 58. Ledgers
 
@@ -7877,6 +7888,11 @@ trim let go (58.2).
 
 58.19 A `Ledger` called with `live` false MUST end once it has handed on the last entry kept when it
 was first read, and MUST NOT hand on an entry appended after.
+
+58.20 A read MUST error with the reason of the `signal` its call was handed once that has aborted.
+Where it was handed none, a read waiting past the last entry MUST error with the reason of the signal
+`abortSignal` answers where its call was made once that has aborted, save 7.20's signal itself, and
+no other read MUST be ended by it.
 
 # 59. Options
 

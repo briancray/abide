@@ -19,6 +19,7 @@
 // stops mid-entry finds that entry again — at least once, never skipped.
 
 import { isRecord } from './isRecord.ts'
+import { abortSignal, appStopSignal } from './reactive/abortSignal.ts'
 import { refuse } from './refuse.ts'
 import { runSchema, type Schema, type StandardSchemaV1 } from './Schema.ts'
 import { SOURCE_KIND } from './SOURCE_KIND.ts'
@@ -79,9 +80,10 @@ const LEDGER_READ: StandardSchemaV1<LedgerRead | undefined> & {
                     message: '`live` is true or false',
                     path: ['live'],
                 })
-            return issues.length === 0
-                ? { value: value as LedgerRead }
-                : { issues }
+            if (issues.length > 0) return { issues }
+            // 58.20 — A CALLER'S `signal` IS THE CALL'S: one named in what was sent is no signal.
+            const { signal: _, ...read } = value
+            return { value: read as LedgerRead }
         },
         jsonSchema: { input: () => LEDGER_READ_DOCUMENT },
     },
@@ -124,8 +126,16 @@ export type LedgerOptions<Entry> = {
 export type Ledger<Entry> = ((
     from?:
         | number
-        | { from?: number | undefined; live?: boolean | undefined }
-        | { cursor: string; live?: boolean | undefined },
+        | {
+              from?: number | undefined
+              live?: boolean | undefined
+              signal?: AbortSignal | undefined
+          }
+        | {
+              cursor: string
+              live?: boolean | undefined
+              signal?: AbortSignal | undefined
+          },
 ) => ReadableStream<Logged<Entry>>) & {
     append: (
         entry: Entry,
@@ -236,6 +246,13 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                   : undefined
         // 58.19 — a read that is not live ends at the last entry held as it is first pulled.
         const live = typeof from !== 'object' || from.live !== false
+        // 58.20 — A SIGNAL HANDED IN ENDS THE READ WHEREVER IT STANDS; the one the read was called under
+        // ends only its wait, so a request draining under the app's stop still reads what is kept. The
+        // app's own stop ends neither: 58.18 keeps such a read waiting through it.
+        const handed = typeof from === 'object' ? from.signal : undefined
+        const ambient = abortSignal()
+        const told =
+            handed ?? (ambient === appStopSignal() ? undefined : ambient)
         let end: number | undefined
         let delivered: number | undefined
         let origin: string | undefined
@@ -253,6 +270,10 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                     if (!live) end ??= await log.last()
                     for (;;) {
                         if (cancelled) return
+                        if (handed?.aborted === true) {
+                            controller.error(handed.reason)
+                            return
+                        }
                         if (end !== undefined && position >= end) {
                             controller.close()
                             return
@@ -311,15 +332,21 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             return
                         }
                         // 58.5 — past the last entry the read waits for the next rather than ending.
+                        if (told?.aborted === true) {
+                            controller.error(told.reason)
+                            return
+                        }
                         const release = log.hold?.()
                         await new Promise<void>((woke) => {
                             const woken = (): void => {
                                 if (!waiting.delete(woken)) return
+                                told?.removeEventListener('abort', woken)
                                 release?.()
                                 woke()
                             }
                             wake = woken
                             waiting.add(woken)
+                            told?.addEventListener('abort', woken)
                         })
                     }
                 },

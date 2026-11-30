@@ -103,16 +103,18 @@ import Section from '#src/lib/Section.abide'
             import { job } from '@abide/abide/server'
             import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
 
-            export const digest = job({
-                name: 'digest',
-                cron: '0 8 * * 1-5',
-                timeZone: 'America/New_York',
-                run: async () => {
+            export const digest = job(
+                async () => {
                     const leads = DEALS.filter((deal) => deal.stage === 'lead')
                     await Bun.sleep(300) // the mail going out
                     log.info(\`digest sent: \${leads.length} leads to follow up\`)
                 },
-            })
+                {
+                    name: 'digest',
+                    cron: '0 8 * * 1-5',
+                    timeZone: 'America/New_York',
+                },
+            )
         `} />
     </Section>
 
@@ -147,11 +149,10 @@ import Section from '#src/lib/Section.abide'
             import { refuse } from '@abide/abide'
             import { job, rpc } from '@abide/abide/server'
 
-            export const dealImport = job({
-                name: 'dealImport',
-                every: 0,
-                run: importDeals,
-            })
+            export const dealImport = job(
+                importDeals,
+                { name: 'dealImport', every: 0 },
+            )
 
             const importRunning = refuse.named('ImportRunning', {
                 status: 409,
@@ -169,7 +170,7 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Import only the deals at one stage">
-        <p>What <code>Job.run</code> is given is what <code>run</code> is handed, so a press can say
+        <p>What <code>Job.run</code> is given is what the work is handed, so a press can say
             what to import. A run the schedule starts is handed <code>undefined</code>, and the input
             of a <code>Job.run</code> that joins a run in flight is never read.</p>
         <Code language="ts" caption="server" code={`
@@ -177,10 +178,8 @@ import Section from '#src/lib/Section.abide'
             import { job, rpc } from '@abide/abide/server'
             import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
 
-            export const dealImport = job({
-                name: 'dealImport',
-                every: 0,
-                run: async (options?: { stage?: string }) => {
+            export const dealImport = job(
+                async (options?: { stage?: string }) => {
                     const deals = DEALS.filter(
                         (deal) =>
                             options?.stage === undefined ||
@@ -189,7 +188,8 @@ import Section from '#src/lib/Section.abide'
                     await Bun.sleep(300) // the old CRM paging out its deals
                     log.info(\`imported: \${deals.length} deals\`)
                 },
-            })
+                { name: 'dealImport', every: 0 },
+            )
 
             export const importDeals = rpc.POST((options: { stage?: string } = {}) =>
                 dealImport.run(options),)
@@ -206,14 +206,13 @@ import Section from '#src/lib/Section.abide'
             import { log, principal } from '@abide/abide'
             import { cookies, job, rpc } from '@abide/abide/server'
 
-            export const digest = job({
-                name: 'digest',
-                cron: '0 8 * * 1-5',
-                run: (asked?: { to: string; density: string }) => {
+            export const digest = job(
+                (asked?: { to: string; density: string }) => {
                     const to = asked?.to ?? 'the team'
                     log.info(\`digest to \${to}, \${asked?.density ?? 'comfortable'}\`)
                 },
-            })
+                { name: 'digest', cron: '0 8 * * 1-5' },
+            )
 
             export const sendMyDigest = rpc.POST(() =>
                 digest.run({
@@ -233,13 +232,15 @@ import Section from '#src/lib/Section.abide'
             import { job, store } from '@abide/abide/server'
             import { crmDatabase } from '../../pipeline/lib/crmDatabase.server.ts'
 
-            job({
-                name: 'digest',
-                cron: '0 8 * * 1-5',
-                timeZone: 'America/New_York',
-                run: mailDigest,
-                store: store.sqlite(crmDatabase, 'digest'),
-            })
+            job(
+                mailDigest,
+                {
+                    name: 'digest',
+                    cron: '0 8 * * 1-5',
+                    timeZone: 'America/New_York',
+                    store: store.sqlite(crmDatabase, 'digest'),
+                },
+            )
         `} />
     </Section>
 
@@ -249,7 +250,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { job } from '@abide/abide/server'
 
-            job({ name: 'score', every: 300_000, from: 'start', run: scoreAll })
+            job(scoreAll, { name: 'score', every: 300_000, from: 'start' })
         `} />
     </Section>
 
@@ -260,20 +261,24 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { job } from '@abide/abide/server'
 
-            job({ name: 'score', every: 3_600_000, delay: 60_000, run: scoreAll })
+            job(scoreAll, { name: 'score', every: 3_600_000, delay: 60_000 })
         `} />
     </Section>
 
     <Section level={3} title="Run the scoring in a thread of its own">
-        <p>A worker file's export is a function a job's <code>run</code> can be: each run is a
-            thread of its own, and the call answers the run's <code>abortSignal()</code>, so
-            stopping the job ends the thread.</p>
+        <p>Call a worker file's export in the run: each call is a thread of its own, and answers
+            the run's <code>abortSignal()</code>, so stopping the job ends the thread.</p>
         <Code language="ts" caption="server" code={`
             import { job } from '@abide/abide/server'
 
             import { scoreDeals } from './scoreDeals.worker.ts'
 
-            job({ name: 'score', every: 300_000, run: scoreDeals })
+            job(
+                async () => {
+                    for await (const _ of scoreDeals());
+                },
+                { name: 'score', every: 300_000 },
+            )
         `} />
     </Section>
 
@@ -283,26 +288,24 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { job, reactive } from '@abide/abide/server'
 
-            import { scoreDeals } from './scoreDeals.worker.ts'
-
             export const migrating = reactive(false)
-            job({ name: 'score', every: 300_000, paused: migrating, run: scoreDeals })
+            job(scoreAll, { name: 'score', every: 300_000, paused: migrating })
         `} />
     </Section>
 
     <Section level={3} title="Run a pipe of steps on a schedule">
         <p>A <code>pipe</code> called in a run reads the run's <code>abortSignal()</code>, so the
-            job's stop ends the steps in flight with no signal handed to it.</p>
+            job's stop ends the steps in flight with no signal handed to it. A run is handed the same
+            signal beside its input, as <code>{'{ signal, progress }'}</code>.</p>
         <Code language="ts" caption="server" code={`
             import { job, pipe } from '@abide/abide/server'
             import { getDeal } from '../deals/getDeal.server.ts'
 
             const nightly = pipe([() => getDeal({ id: 'd2' }), (deal) => deal.name])
-            job({
-                name: 'nightly',
-                every: 86_400_000,
-                run: () => nightly(undefined),
-            })
+            job(
+                () => nightly(undefined),
+                { name: 'nightly', every: 86_400_000 },
+            )
         `} />
     </Section>
 </Doc>

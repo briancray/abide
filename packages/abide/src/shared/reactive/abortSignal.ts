@@ -12,9 +12,9 @@ let STOPPING = new AbortController()
  * The value whose body is running on this stack — its synchronous part, or a step of its stream —
  * for `abortSignal` to answer that run's own signal in a browser (7.22, 7.26). Set and restored
  * around the call, so a body that reaches another value's body sees its own again once that one
- * returns. A server reads the run `runAsRun` carries instead, which survives an `await` (7.24).
+ * returns — or the signal a `pipe`'s step is handed, while that step is what runs (57.25). A server reads the run `runAsRun` carries instead, which survives an `await` (7.24).
  */
-export const BODY_RUN: { cell: Cell | null } = { cell: null }
+export const BODY_RUN: { cell: Cell | AbortSignal | null } = { cell: null }
 
 /**
  * The signal that says stop to the work this is called in — the innermost owner it runs under, which
@@ -26,8 +26,9 @@ export function abortSignal(): AbortSignal {
     const provider = SCOPING.provider
     if (provider === null) {
         const cell = BODY_RUN.cell
-        return cell === null
-            ? STOPPING.signal
+        if (cell === null) return STOPPING.signal
+        return cell instanceof AbortSignal
+            ? cell
             : runSignal(cell, STOPPING.signal)
     }
     const mark = provider.currentRun()
@@ -40,6 +41,28 @@ export function abortSignal(): AbortSignal {
         ? STOPPING.signal
         : (provider.requestSignal(cell.scope) ?? STOPPING.signal)
     return runSignal(cell, owner)
+}
+
+/**
+ * 57.25 — `body`, a step or one pull of its stream, with `abortSignal` answering `signal` in it: across
+ * every `await` on a server, and in its synchronous part in a browser, as a `reactive` body's is (7.26).
+ */
+export function runUnder<Given, Options, Result>(
+    signal: AbortSignal,
+    body: (given: Given, options: Options) => Result,
+    given: Given,
+    options: Options,
+): Result {
+    const provider = SCOPING.provider
+    if (provider !== null)
+        return provider.runUnder(signal, body, given, options)
+    const outer = BODY_RUN.cell
+    BODY_RUN.cell = signal
+    try {
+        return body(given, options)
+    } finally {
+        BODY_RUN.cell = outer
+    }
 }
 
 /** 7.22 — the current run's signal, made on the first ask and aborted where `owner` is (7.23). */

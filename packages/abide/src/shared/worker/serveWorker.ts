@@ -56,6 +56,8 @@ export function serveWorker(
         const args = data.args
         // 55.6 — the caller's abort ends this thread, so the signal the export holds never aborts.
         for (const at of data.signals) args[at] = NEVER_ABORTED
+        for (const at of data.optionSignals)
+            (args[at] as { signal: AbortSignal }).signal = NEVER_ABORTED
         try {
             const exported = (await module)[data.name] as (
                 ...args: unknown[]

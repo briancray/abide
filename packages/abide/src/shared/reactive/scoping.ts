@@ -83,9 +83,16 @@ type Scoping = {
     requestSignal(scope: Scope | undefined): AbortSignal | undefined
     /**
      * The signal of the work running outside every run: the request's (7.25), or the `job` run's it
-     * is owned by (54.32) — or `undefined` where neither is.
+     * is owned by (54.32), or a `pipe`'s step's (57.25) — or `undefined` where neither is.
      */
     ownerSignal(): AbortSignal | undefined
+    /** `body` in the request it is called in and outside every run, `signal` its owner's: 57.25. */
+    runUnder<Given, Options, Result>(
+        signal: AbortSignal,
+        body: (given: Given, options: Options) => Result,
+        given: Given,
+        options: Options,
+    ): Result
 }
 
 /** A value's run as a server carries it: the value, and the `runEpoch` the run started at. */

@@ -57,10 +57,9 @@ afterEach(() => {
 // `sourceVerbs`; the global memo's first row is `["GET","PUT","PATCH","POST"]` where `["GET"]` is due.
 test("an rpc answers the verbs a source's members write by — 16.111, 16.117", () => {
     const deals = table<Deal>(crm(), 'deals')
-    const digest = job({
+    const digest = job(() => undefined, {
         name: 'rpc-sources-digest',
         every: 3_600_000,
-        run: () => undefined,
     })
     const verbs = [
         rpc(memo(() => 1, { global: true })).methods,
@@ -281,13 +280,15 @@ test("a value's write refreshes what its refreshes names — 16.89", async () =>
 test("a job's, a pipe's and a ledger's rpc read and write their own members — 16.117", async () => {
     let ran = 0
     const digest = rpc(
-        job({
-            name: 'rpc-sources-run',
-            every: 3_600_000,
-            run: () => {
+        job(
+            () => {
                 ran += 1
             },
-        }),
+            {
+                name: 'rpc-sources-run',
+                every: 3_600_000,
+            },
+        ),
     )
     const doubled = rpc(pipe([(n: number) => n * 2]))
     const notes = rpc(ledger<string>())

@@ -113,7 +113,7 @@ test('a 503 is asked once, and answered as its FetchFailed — 54.7, 54.9', asyn
 const piped = (url: string): Promise<unknown> =>
     pipe(
         [
-            (asking: string, signal: AbortSignal) =>
+            (asking: string, { signal }: { signal: AbortSignal }) =>
                 fetchAndHandle(asking, { signal }),
         ],
         { retries: 2, backoff: 1 },

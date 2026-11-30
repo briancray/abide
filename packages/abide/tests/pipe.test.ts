@@ -5,7 +5,15 @@
 
 import { expect, test } from 'bun:test'
 
-import { flushSync, isFailed, pipe, reactive, refuse } from '#shared'
+import {
+    abortSignal,
+    flushSync,
+    isFailed,
+    memo,
+    pipe,
+    reactive,
+    refuse,
+} from '#shared'
 import { holdUntil } from '#shared/Failed.ts'
 
 const turn = (): Promise<void> => Bun.sleep(1)
@@ -271,7 +279,7 @@ test('an attempt past timeout is aborted through its signal and tried again — 
     let attempts = 0
     const slow = pipe(
         [
-            (n: number, signal: AbortSignal) =>
+            (n: number, { signal }: { signal: AbortSignal }) =>
                 new Promise<number>((settle, fail) => {
                     attempts += 1
                     if (attempts === 2) settle(n)
@@ -290,7 +298,7 @@ test('a pipe called in a memo body is told when the run is superseded — 57.13,
     const signals: AbortSignal[] = []
     const search = pipe(
         [
-            (_q: string, signal: AbortSignal) => {
+            (_q: string, { signal }: { signal: AbortSignal }) => {
                 signals.push(signal)
                 return new Promise<string>(() => undefined)
             },
@@ -318,7 +326,7 @@ test('a pipe called with a signal ends on it alone, not on the run it was called
     const signals: AbortSignal[] = []
     const lane = pipe(
         [
-            (_q: string, signal: AbortSignal) => {
+            (_q: string, { signal }: { signal: AbortSignal }) => {
                 signals.push(signal)
                 return new Promise<string>((_settle, fail) =>
                     signal.addEventListener('abort', () => fail(signal.reason)),
@@ -329,7 +337,7 @@ test('a pipe called with a signal ends on it alone, not on the run it was called
     )
     const shared = new AbortController()
     const q = reactive('a')
-    const found = reactive(() => lane(q.get(), shared.signal))
+    const found = reactive(() => lane(q.get(), { signal: shared.signal }))
     found.peek()
     await turn()
     q.set('ab')
@@ -469,7 +477,7 @@ test('a paused pipe starts no attempt until the pause lifts — 57.17', async ()
 test('stop aborts every attempt in flight and refuses every later call — 57.18', async () => {
     let told = false
     const job = pipe([
-        (_n: number, signal: AbortSignal) =>
+        (_n: number, { signal }: { signal: AbortSignal }) =>
             new Promise<number>((_settle, fail) => {
                 signal.addEventListener('abort', () => {
                     told = true
@@ -618,7 +626,7 @@ test('a joined call aborting rejects alone, and the item ends once every call ha
     let finish = (): void => undefined
     const lookup = pipe(
         [
-            (id: string, told: AbortSignal) => {
+            (id: string, { signal: told }: { signal: AbortSignal }) => {
                 signal = told
                 return new Promise<string>((done) => {
                     finish = () => done(id)
@@ -629,8 +637,8 @@ test('a joined call aborting rejects alone, and the item ends once every call ha
     )
     const first = new AbortController()
     const second = new AbortController()
-    const kept = lookup('c1', first.signal)
-    const leaving = lookup('c1', second.signal).catch(
+    const kept = lookup('c1', { signal: first.signal })
+    const leaving = lookup('c1', { signal: second.signal }).catch(
         (reason: unknown) => `left: ${reason}`,
     )
     await turn()
@@ -643,7 +651,7 @@ test('a joined call aborting rejects alone, and the item ends once every call ha
         `${left}, told after one left: ${toldAfterOne}, kept: ${answer}`,
     ).toBe('left: gone, told after one left: false, kept: c1')
     const alone = new AbortController()
-    const abandoned = lookup('c2', alone.signal).catch(() => 'left')
+    const abandoned = lookup('c2', { signal: alone.signal }).catch(() => 'left')
     await turn()
     alone.abort('gone')
     await abandoned
@@ -677,4 +685,45 @@ test('writes with one key join the item, each leaving its answer in order — 57
             }),
         )
     expect(`runs: ${runs}, out: ${out.join(' ')}`).toBe('runs: 2, out: A A B')
+})
+
+// 57.13 — A MEMO IS A STEP AS IT IS, its load ended with the attempt. THE REVERT: hand the step the bare
+// signal; the memo reads no `signal` of it, and `answered 2`.
+test('a memo as a step is handed the attempt’s signal in its options — 57.13', async () => {
+    const doubled = memo(async (n: number) => {
+        await Bun.sleep(60)
+        return n * 2
+    })
+    const answer = await pipe([doubled])(1, {
+        signal: AbortSignal.timeout(10),
+    }).then(
+        (n) => `answered ${n}`,
+        (thrown: Error) => thrown.name,
+    )
+    expect(answer).toBe('TimeoutError')
+})
+
+// 57.25 — THE AMBIENT SIGNAL IN A STEP IS THE STEP'S: in its synchronous part and each pull of a
+// stream, no server being loaded here. THE REVERT: call the step without `runUnder`, and every one reads false.
+test('in a browser abortSignal in a step answers its signal until it awaits — 57.25', async () => {
+    const same: boolean[] = []
+    const awaited = pipe([
+        async (_n: number, { signal }: { signal: AbortSignal }) => {
+            same.push(abortSignal() === signal)
+            await Bun.sleep(1)
+            same.push(abortSignal() === signal)
+        },
+    ])
+    const streamed = pipe([
+        async function* (_n: number, { signal }: { signal: AbortSignal }) {
+            same.push(abortSignal() === signal)
+            yield 1
+            same.push(abortSignal() === signal)
+        },
+    ])
+    const outside = abortSignal()
+    await awaited(1, { signal: new AbortController().signal })
+    await streamed(1, { signal: new AbortController().signal })
+    expect(same).toEqual([true, false, true, true])
+    expect(abortSignal() === outside).toBe(true)
 })

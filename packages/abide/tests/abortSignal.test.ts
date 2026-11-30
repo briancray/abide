@@ -9,7 +9,7 @@ import { expect, test } from 'bun:test'
 import { job } from '#server'
 import type { App, BootedApp } from '#server/createApp.ts'
 import { inOpenScope, scopeFor } from '#server/requestScope.ts'
-import { abortSignal, log, reactive, watch } from '#shared'
+import { abortSignal, log, pipe, reactive, refresh, watch } from '#shared'
 import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { SCOPING } from '#shared/reactive/scoping.ts'
 import { collectWatches } from '#shared/reactive/watch.ts'
@@ -76,16 +76,18 @@ test('a revalidation giving up on abortSignal is not warned on — 4.12, 37.28',
 test('abortSignal is aborted from the stop through its drain, and fresh once the stop resolves — 7.20, 7.21', async () => {
     let started = false
     let duringTheDrain: boolean | undefined
-    job({
-        every: 60_000,
-        run: async () => {
+    job(
+        async () => {
             started = true
             await givenUp(abortSignal()).catch(() => undefined)
             // A turn past the abort, as a run winding down takes, and still inside the drain.
             await Bun.sleep(5)
             duringTheDrain = appStopSignal().aborted
         },
-    })
+        {
+            every: 60_000,
+        },
+    )
     const app = await inMemoryApp({})
     serving(app)
     while (!started) await Bun.sleep(1)
@@ -259,4 +261,70 @@ test('in a browser, abortSignal after an await in a memo body is the app’s —
     } finally {
         SCOPING.provider = provider
     }
+})
+
+// 7.22, 7.23, 9.6 — A STREAM A BODY HANDS BACK IS ITS RUN'S, not the end of it: the signal the body took
+// stands until the next run, a refresh's among them, which is a run of its own. THE REVERTS: end the run
+// in `pumpRun`, and the first reads `true`; call the body outside `openRun`, and `own: false`.
+test('a body handing back a stream keeps its signal until its next run — 7.22, 7.23, 9.6', async () => {
+    const signals: AbortSignal[] = []
+    const outside = abortSignal()
+    const held = reactive(() => {
+        signals.push(abortSignal())
+        return new ReadableStream<number>({
+            start: (controller) => controller.enqueue(1),
+        })
+    })
+    await Bun.sleep(1)
+    const first = signals[0] as AbortSignal
+    expect(`first: ${first.aborted}`).toBe('first: false')
+    refresh(held)
+    await Bun.sleep(1)
+    const second = signals[1] as AbortSignal
+    expect(
+        `first: ${first.aborted}, second: ${second.aborted}, own: ${second !== outside}`,
+    ).toBe('first: true, second: false, own: true')
+})
+
+// 57.25 — THE AMBIENT SIGNAL IN A STEP IS THE STEP'S: before and after an await, and in each pull of a
+// stream. THE REVERT: call the step without `runUnder`, and every one reads false.
+test('abortSignal in a step answers the signal the step is handed — 57.25', async () => {
+    const same: boolean[] = []
+    const awaited = pipe([
+        async (_n: number, { signal }: { signal: AbortSignal }) => {
+            same.push(abortSignal() === signal)
+            await Bun.sleep(1)
+            same.push(abortSignal() === signal)
+        },
+    ])
+    const streamed = pipe([
+        async function* (_n: number, { signal }: { signal: AbortSignal }) {
+            same.push(abortSignal() === signal)
+            yield 1
+            same.push(abortSignal() === signal)
+        },
+    ])
+    const outside = abortSignal()
+    await awaited(1, { signal: new AbortController().signal })
+    await streamed(1, { signal: new AbortController().signal })
+    expect(same).toEqual([true, true, true, true])
+    expect(abortSignal() === outside).toBe(true)
+})
+
+// 57.25, 54.32 — THE STEP IS THE NARROWER OWNER, and keeps the request it was called in: a request entered
+// inside the step is narrower again. THE REVERT: answer the request's signal ahead of the owner's in
+// `ownerSignal`, and `step: false`.
+test('in a request a step’s signal is its own, and a request it enters is narrower — 57.25, 7.25', async () => {
+    const asking = () =>
+        scopeFor(new Request('http://crm.test/'), undefined, undefined)
+    let said = ''
+    const step = pipe([
+        async (_n: number, { signal }: { signal: AbortSignal }) => {
+            const own = abortSignal() === signal
+            const inner = await inOpenScope(asking(), async () => abortSignal())
+            said = `step: ${own}, inner: ${inner !== signal}`
+        },
+    ])
+    await inOpenScope(asking(), () => step(1))
+    expect(said).toBe('step: true, inner: true')
 })
