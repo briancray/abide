@@ -1,5 +1,15 @@
 # @abide/harness
 
+## 0.8.1
+
+### Patch Changes
+
+- 7d3b907: `@abide/harness/preload` leaves bun's own `setTimeout` and `clearTimeout` the globals, so a 0 ms timeout runs in the async context it was set in, rather than in that of whichever pending one was set first (RULEBOOK 43.52)
+- Updated dependencies [c169a9d]
+- Updated dependencies [8574afa]
+- Updated dependencies [069742e]
+  - @abide/abide@0.154.0
+
 ## 0.8.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # @abide/abide
 
+## 0.154.0
+
+### Minor Changes
+
+- c169a9d: **BREAKING:** a headless component that takes a list takes it as `items`, and hands its items back as `items` (49.22). Taken: `options` of `listbox`, `select` and `combobox`, `roots` of `tree`, `steps` of `wizard`, `rows` of `sortableTable`, `commands` of `commandPalette` and `trail` of `breadcrumbs` are each `items`. Handed back: `sorted` of `sortableList`, `rows` of `sortableTable`, `results` of `commandPalette` and `all` of `scrollSpy` are each `items`, and `items` of `breadcrumbs`, which can hold an `'overflow'`, is `shown`
+
+### Patch Changes
+
+- 8574afa: a handler whose args are a required record is handed `{}` where they are absent, over http, MCP and in process, rather than `undefined` (11.86)
+- 069742e: `abide check` no longer warns on a mutation called inside an `s.watch` effect, which is `watch` narrowed to `s` and tracks nothing (12.9, 14.6, 38.239)
+
 ## 0.153.0
 
 ### Minor Changes
