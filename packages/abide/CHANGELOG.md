@@ -1,5 +1,25 @@
 # @abide/abide
 
+## 0.155.0
+
+### Minor Changes
+
+- 7ab4e68: an `abide:sql` debug channel: each `sql` call and each `table` read, delete and write batch is an internal span carrying its statement text and row count, never a bound value (RULEBOOK 47.54-47.57)
+- 66e09f5: **BREAKING:** a `job` takes its work ahead of its options, and hands it `{ signal, progress }` beside its input: `job({ every, run: (input, progress) => … })` is `job((input, { signal, progress }) => …, { every })`, and `JobOptions` takes no type argument (54.19, 54.42). `abide upgrade` rewrites both (38.243)
+- 66e09f5: a `ledger` read takes a `signal`, and one waiting on its next entry ends with the job's run, request, body or step that made it, so `Job.stop` no longer hangs on one (58.20)
+- 66e09f5: **BREAKING:** a `pipe` hands each step `{ signal }` and is called with the same, so a `memo` is a step as it is: `pipe([(id, signal) => …])` is `pipe([(id, { signal }) => …])`, and `enrich(id, signal)` is `enrich(id, { signal })` (57.13). `abide upgrade` rewrites both (38.244). `abortSignal()` in a step answers the step's own signal (57.25), and a worker export takes a signal in an options object (55.6)
+- ff8e0ac: `virtualList` runs across with `axis: 'x'`, from either side as its scroller's direction starts: its rows become columns, the items left out become its host's inline padding, and it follows the nearest ancestor scrolling sideways. `axis` is read live, so a list can turn (51.209)
+- f65db92: `virtualList` takes `size`, an item's length as its CSS ends it: rows of unequal lengths stand where their sizes put them, nothing is measured, and a size that animates moves nothing but itself (51.210)
+
+### Patch Changes
+
+- 86236d5: a virtualList or scrollSpy in a wrapper scrolling sideways follows what scrolls down (51.61, 51.171) ([`123f549`](https://github.com/briancray/abide/commit/123f549044945b0bc97fa59fdfa0732ad3ef917e))
+- 86236d5: the resting item's element bound again scrolls nothing (53.111) ([`ebb1e99`](https://github.com/briancray/abide/commit/ebb1e99dfb6dc2ba788e0f33e870eba6223da62f))
+- a6f51c3: a `reactive` or `memo` body that hands back a stream keeps the signal `abortSignal()` gave it until its next run, where it was aborted as the stream began (7.23)
+- 757ce29: `refresh` and `invalidate` take in whatever a body hands back after it has handed back a stream, where a promise, a plain value or a failure threw `iterable[Symbol.asyncIterator] is not a function`; and a stream replaced by a plain value is cancelled, where its next chunk landed over that value (9.6)
+- a90e464: Check for Updates… in a native app shows a "Checking for Updates…" sheet as it is picked, with a moving progress bar and a Cancel button, where nothing showed until the feed had been read (38.178)
+- 724f7cc: `virtualList` raises no "ResizeObserver loop" notice as its layout or the window changes (51.206), and its `sections.current` counts its scroller's scroll padding, so the section jumped to under a sticky header is the one marked (51.64). The section jumped to stays `current` from the press until the reader scrolls from where it landed, though its first item is in the middle of a row or too near the end to reach the top (51.207, 51.208), and a `scroll-padding-top` in percent is read as one, by `virtualList` and by `scrollSpy` (51.63, 51.169). In a browser `onError` is not handed a "ResizeObserver loop" notice (37.29), and is handed an `Error` of the event's message, rather than `null`, for an `error` event that carries no error (37.30)
+
 ## 0.154.0
 
 ### Minor Changes
