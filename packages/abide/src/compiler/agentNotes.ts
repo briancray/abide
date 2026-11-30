@@ -1,4 +1,4 @@
-// 38.195-38.197, 38.202, 38.203 — WHAT AN APP'S `AGENTS.md` RESTATES OF ABIDE. Every abide fact an agent needs
+// 38.195-38.197 — WHAT AN APP'S `AGENTS.md` RESTATES OF ABIDE. Every abide fact an agent needs
 // ships in the package's `ABIDE.md` and updates with it; a copy in the app's own notes is a second
 // statement that stops being true one release later. A paragraph counts only where it is WORD FOR
 // WORD one `ABIDE.md` holds or one an earlier scaffold wrote — the app's own rewording of a fact is
@@ -64,18 +64,12 @@ export function paragraphsOf(lines: readonly string[]): Paragraph[] {
 }
 
 /**
- * What a paragraph restates (38.196), and the paragraph the scaffold's `AGENTS.md` opens with, as its
- * lines and its text — read once from the package running, so the `ABIDE.md` compared against is
- * the one installed.
+ * What a paragraph restates (38.196) — read once from the package running, so the `ABIDE.md` compared
+ * against is the one installed.
  */
-let owned:
-    | Promise<{
-          restated: Set<string>
-          pointer: { lines: string[]; text: string }
-      }>
-    | undefined
+let owned: Promise<Set<string>> | undefined
 
-function ownedByAbide() {
+function restatedOfAbide(): Promise<Set<string>> {
     owned ??= (async () => {
         const restated = new Set<string>()
         for (const file of [
@@ -86,21 +80,13 @@ function ownedByAbide() {
                 (await Bun.file(file).text()).split('\n'),
             ))
                 if (!paragraph.heading) restated.add(paragraph.text)
-        const scaffoldLines = (
-            await Bun.file(`${ABIDE_DIRECTORY}scaffold/AGENTS.md`).text()
-        ).split('\n')
-        let pointer: { lines: string[]; text: string } | undefined
-        for (const paragraph of paragraphsOf(scaffoldLines)) {
+        for (const paragraph of paragraphsOf(
+            (
+                await Bun.file(`${ABIDE_DIRECTORY}scaffold/AGENTS.md`).text()
+            ).split('\n'),
+        ))
             restated.delete(paragraph.text)
-            if (pointer === undefined && !paragraph.heading)
-                pointer = {
-                    lines: scaffoldLines.slice(paragraph.start, paragraph.end),
-                    text: paragraph.text,
-                }
-        }
-        if (pointer === undefined)
-            throw new Error('abide: the scaffold AGENTS.md holds no paragraph')
-        return { restated, pointer }
+        return restated
     })()
     return owned
 }
@@ -113,7 +99,7 @@ export async function agentNoteFindings(
     if (!(await file.exists())) return []
     const text = await file.text()
     const lines = text.split('\n')
-    const { restated } = await ownedByAbide()
+    const restated = await restatedOfAbide()
     const found: Diagnosis[] = []
     const starts = lineStarts(text)
     for (const paragraph of paragraphsOf(lines)) {
@@ -124,74 +110,9 @@ export async function agentNoteFindings(
                     text,
                     starts[paragraph.start] as number,
                     'warning',
-                    'this paragraph restates what the installed `@abide/abide/ABIDE.md` holds, and stops being true as abide changes; `abide upgrade` removes it. RULEBOOK 38.196.',
+                    'this paragraph restates what the installed `@abide/abide/ABIDE.md` holds, and stops being true as abide changes; remove it. RULEBOOK 38.196.',
                 ),
             )
     }
     return found
-}
-
-/**
- * 38.202, 38.203 — `text` without the paragraphs 38.196 warns at and the headings that leaves empty, opened
- * with the scaffold's pointer to `ABIDE.md` where it lacks one; `text` itself where nothing restates.
- */
-export async function withoutRestatedNotes(text: string): Promise<string> {
-    const lines = text.split('\n')
-    const { restated, pointer } = await ownedByAbide()
-    const paragraphs = paragraphsOf(lines)
-    const removed = new Set<Paragraph>()
-    let holdsPointer = false
-    for (const paragraph of paragraphs) {
-        if (paragraph.text === pointer.text) holdsPointer = true
-        if (!paragraph.heading && restated.has(paragraph.text))
-            removed.add(paragraph)
-    }
-    if (removed.size === 0) return text
-    // A HEADING GOES where everything under it went: its section, to the next heading of its level or
-    // above, held a paragraph that was removed and holds none that stays. The file's title stays, the
-    // pointer going under it.
-    const titled = (lines[0] ?? '').startsWith('# ')
-    for (let index = 0; index < paragraphs.length; index++) {
-        const heading = paragraphs[index] as Paragraph
-        if (!heading.heading || heading.start === 0) continue
-        const level = headingLevel(lines[heading.start] as string)
-        let emptied = false
-        let kept = false
-        for (let next = index + 1; next < paragraphs.length; next++) {
-            const under = paragraphs[next] as Paragraph
-            if (
-                under.heading &&
-                headingLevel(lines[under.start] as string) <= level
-            )
-                break
-            if (removed.has(under)) emptied = true
-            else if (!under.heading) kept = true
-        }
-        if (emptied && !kept) removed.add(heading)
-    }
-    const dropped = new Set<number>()
-    for (const paragraph of removed)
-        for (let line = paragraph.start; line < paragraph.end; line++)
-            dropped.add(line)
-    const kept: string[] = []
-    for (let index = 0; index < lines.length; index++) {
-        if (dropped.has(index)) continue
-        const line = lines[index] as string
-        // the blank lines around a removed paragraph close up into one
-        if (
-            line.trim() === '' &&
-            (kept.length === 0 || kept.at(-1)?.trim() === '')
-        )
-            continue
-        kept.push(line)
-        if (!holdsPointer && titled && index === 0)
-            kept.push('', ...pointer.lines)
-    }
-    if (!holdsPointer && !titled) kept.unshift(...pointer.lines, '')
-    while (kept.length > 0 && (kept.at(-1) as string).trim() === '') kept.pop()
-    return `${kept.join('\n')}\n`
-}
-
-function headingLevel(line: string): number {
-    return (/^#+/.exec(line)?.[0] ?? '').length
 }

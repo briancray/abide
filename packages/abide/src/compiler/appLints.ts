@@ -22,8 +22,8 @@ import { trackedMutationsIn } from './trackedMutationsIn.ts'
  * 11.37 — `ambient`: every read of a request's ambient inside a `global` value's body, as errors.
  * 11.30 — `warned`: every `args` defaulting a member its body's parameter does not, as warnings.
  * 15.10 — and every statement whose value is a `Failed` nothing takes, among `ambient`'s errors.
- * 38.239 — and every call of a mutation something tracks, among `warned`.
- * 38.242 — and every template expression that may be a promise, among `warned`.
+ * 38.214 — and every call of a mutation something tracks, among `warned`.
+ * 38.217 — and every template expression that may be a promise, among `warned`.
  * Both over every `.ts` under `within` and each of `sources` as the shadow its reads registered
  * for it, because a keyed value is declared in a `.ts` as often as in a `.abide` — one walk of
  * the files for the two, each finding on its own line of the file an author wrote. `scripts`

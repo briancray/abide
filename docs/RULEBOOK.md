@@ -3780,7 +3780,7 @@ in its `bunfig.toml` (38.43), and a stylesheet importing `tailwindcss` that its 
 MUST start as a bare `invalidate` (13.6) leaves the values the tests before it loaded.
 
 38.134 A prop a test hands a component it binds for `mount` as an own getter MUST be read through
-that getter on each read the component makes, and any other prop but a `Reactive` (38.207) MUST be
+that getter on each read the component makes, and any other prop but a `Reactive` (38.201) MUST be
 the value it held when the component was bound.
 
 38.135 `abide routes` MUST print beside each handler every rung its declaration's `middleware`
@@ -4019,7 +4019,7 @@ files where the input is `multiple`.
 `abide native` writes opens MUST be present, and MUST reach the camera, the microphone and the
 person's location only once the person allows it through the platform.
 
-## Agent notes and upgrading
+## Agent notes
 
 38.195 The `AGENTS.md` `abide scaffold` writes MUST state nothing of abide but where the installed
 package holds the instructions 38.104 names.
@@ -4032,155 +4032,53 @@ and MUST warn at no other paragraph of it.
 38.197 A paragraph of an `AGENTS.md` or an `ABIDE.md` that 38.196 reads MUST be a heading line, a
 list item and the lines under it, a fenced block, or a run of lines between blank lines.
 
-38.198 `abide upgrade` MUST apply, in the order of the releases they are keyed to, the migrations the
-abide running it holds keyed to a release after the one `--from` names, and every one where `--from`
-names none.
-
-38.199 A migration `abide upgrade` applies MUST change only what is written in the form the release
-it is keyed to replaced.
-
-38.200 `abide upgrade` run over what it wrote MUST change nothing.
-
-38.201 `abide upgrade` MUST print each file it changes as a unified diff, and `abide upgrade --check`
-MUST print the same, write nothing, and exit non-zero where a file would change.
-
-38.202 The migration keyed to 0.140.0 MUST remove from the `AGENTS.md` beside the app's
-`package.json` every paragraph 38.196 warns at, and every heading below the file's first line it
-leaves with no paragraph under it.
-
-38.203 Where 38.202 removes a paragraph from a file holding none the `AGENTS.md` `abide scaffold`
-writes opens with, it MUST put that one under the file's first line where that is a heading, and at
-its top otherwise.
-
 ## Tests
 
-38.204 `settled` MUST resolve only once no value that went loading since the test awaiting it began
+38.198 `settled` MUST resolve only once no value that went loading since the test awaiting it began
 is still loading and no effect is pending, and MUST NOT resolve before a turn of the event loop has
 passed since it was called. A value nothing reads, with no run of its own in flight and a source
 moved since the run that left it loading, is not still loading.
 
-38.205 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
+38.199 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
 test has faked its timers, naming each value still loading — by the method and address of the
 handler a call reached it through, where one did, and a value abide itself holds, a `principal`
 member, a `route` member or a `pairing`'s status among them, by what it is.
 
-38.206 A value that goes loading MUST NOT be kept for `settled` in a process that has not loaded
+38.200 A value that goes loading MUST NOT be kept for `settled` in a process that has not loaded
 `@abide/abide/test`.
 
-38.207 A prop a test hands a component it binds for `mount` as a `Reactive` MUST reach the component
+38.201 A prop a test hands a component it binds for `mount` as a `Reactive` MUST reach the component
 as 32.6 has a `bind:` hand it over.
 
-38.208 `abide check` MUST hold a prop a `.ts` file calls a `.abide` file's component with to the
+38.202 `abide check` MUST hold a prop a `.ts` file calls a `.abide` file's component with to the
 type its `props` call declares for it, or to a `Reactive` holding and taking that type.
 
-38.209 `abide check` MUST report what the checker says of every file the app's `tsconfig.json`
+38.203 `abide check` MUST report what the checker says of every file the app's `tsconfig.json`
 includes inside the app's package, its source or not.
 
-38.210 `abide check` MUST NOT report a file inside a package nested in the app's package.
+38.204 `abide check` MUST NOT report a file inside a package nested in the app's package.
 
-38.211 `abide run` MUST import a `.abide` file as the compilation of the app's sources as they stand,
+38.205 `abide run` MUST import a `.abide` file as the compilation of the app's sources as they stand,
 served before the script loads.
 
-38.212 `abide check` MUST refuse, at its line, a `declare module` of an `@abide/` entry in a file of
+38.206 `abide check` MUST refuse, at its line, a `declare module` of an `@abide/` entry in a file of
 the app's package that imports and exports nothing.
 
-38.213 A `menuItem` whose `key` is set MUST, while a function its `on` filed is filed, run every such
+38.207 A `menuItem` whose `key` is set MUST, while a function its `on` filed is filed, run every such
 function on a `keydown` in a browser page that `hotkeys` would match to that key with `cmd` read as
 `mod`, and MUST NOT in the native app's window.
 
-38.214 A function `MenuEntry.on` filed in a component's setup MUST be unfiled once that component is
+38.208 A function `MenuEntry.on` filed in a component's setup MUST be unfiled once that component is
 disposed.
 
-38.215 The migration keyed to 0.143.0 MUST rename to `memo` every `reactive` handed a function its
-file writes in place or binds to the name it is handed, and MUST import `memo` where it does.
-
-38.216 `abide call` given no `--method`, for a handler no build where it runs names, MUST call again
+38.209 `abide call` given no `--method`, for a handler no build where it runs names, MUST call again
 with the one method a `405` answer's `Allow` names besides `HEAD` and `OPTIONS`, and MUST NOT call
 again where `--method` was given.
 
-38.217 The migration keyed to 0.143.0 MUST rename to `key` the `by` dividing a `{#for}` head's
-subject from its key, and every `by` property of an options object written in place as the second
-argument of a `reactive` or a `memo`.
-
-38.218 The `tsconfig.json` `abide scaffold` writes, and the default project 38.30 types an app
+38.210 The `tsconfig.json` `abide scaffold` writes, and the default project 38.30 types an app
 against, MUST read every `.ts` file as a module, one with no `import` or `export` among them.
 
-38.219 The migration keyed to 0.144.0 MUST move the first argument of a `job` call handed an object
-literal second into that object as its `name`, and MUST rename to `run` every `runNow` read as a
-member.
-
-38.220 The migration keyed to 0.144.0 MUST rename to `root` every `svg` read as a member of a name
-its file binds to a `chart` call, and MUST NOT rename any other `svg`.
-
-38.221 The migration keyed to 0.144.0 MUST rename `jump` to `autoscroll.jump`, `progress` to
-`meter`, `overflow` to `menu`, `speed` to `toggleGroup`, and each member of `Carousel` to the same
-member of `carousel`, where each is read as a member of a name its file binds, with `const`, `let`
-or `var`, to a call of `chat`, `wizard`, `breadcrumbs`, `playback` and `lightbox` respectively, and
-MUST leave the same member read off any other name.
-
-38.222 The migration keyed to 0.144.0 MUST move the status, the message and the options handed
-`refuse.named` after its name into one options object handed second, MUST drop an argument written
-`undefined`, MUST spread options not written in place as an object literal, and MUST leave a call
-handed an object literal second.
-
-38.223 The migration keyed to 0.144.0 MUST rename to `computed` every `memo` handed a body written in
-place that declares no parameter and given no option 11.81 refuses, MUST leave every other `memo`,
-and MUST import `reactive.derived` where it renames one.
-
-38.224 The migration keyed to 0.144.0 MUST hand to a `computed`, as its body's answer, the call of a `.abide` page's
-`const` or `let` initialized by one call of a handler the page imports by default from a
-`.handler.ts` file, or of `health`, and MUST import `reactive.derived` where it wraps one.
-
-38.225 The migration keyed to 0.144.0 MUST rename `fetchData` to `fetchAndHandle` where a file
-imports it from abide, at its import and at each use, and MUST leave a member of that name; MUST, where
-a call's answer is declared to a name the file hands `isFailed`, catch the call's `FetchFailed` into
-that answer; and MUST note, by 38.226, every other call in a file that calls `isFailed`, and every call
-handed a `ttl`.
-
-38.226 `abide upgrade` MUST print, after its diffs, each line a migration noted as changed in meaning
-and not rewritten, as its path and line in the file the migrations left with what to do there.
-
-38.227 The migration keyed to 0.144.0 MUST rewrite a `memo`'s or a handler's `poll` as a `ttl` of its
-interval where it is a number or declares no `delay`, and MUST note, by 38.226, each `poll` it
-rewrote, each it left, each `reactive` or `reactive.derived` given an option 11.81 refuses, and each
-given options not written out in place, whose members it cannot read.
-
-38.228 The migration keyed to 0.144.0 MUST spell every use of abide's `computed` as `reactive.derived`,
-MUST import `reactive` where the file did not, and MUST drop `computed` from the import.
-
-38.229 The migration keyed to 0.144.0 MUST turn the `reactive.share` calls of a literal key one file
-alone uses into calls of one handle declared at that file's module level from the first call's
-`create`, and MUST note, by 38.226, each call of a key several files use, each call whose key is no
-literal, and each call whose `create` differs from its handle's.
-
-38.230 The migration keyed to 0.144.0 MUST note, by 38.226, each handler declared over a name the app
-declares as a `reactive` or a `reactive.derived`, in the file of the handler or in the app file it
-imports the name from.
-
-38.231 The migration keyed to 0.145.0 MUST rewrite each call of abide's `GET` as `rpc`, naming `GET`
-in its options' `methods` where its first argument is not a function, a `memo` or a plain value the
-module shows it to be, and
-each of `POST`, `PUT`, `PATCH` and `DELETE` as `rpc` whose options' `methods` names that verb, so no
-address answers a verb it did not; MUST write that `methods` as a formatter would; MUST move each
-`<name>.handler.ts` to `<name>.server.ts`, and every import specifier naming it with it, noting by
-38.226 one whose server file is already there; MUST export a moved file's default as `<name>`, and
-import it by that name wherever it was imported as the default, save where `<name>` is no identifier
-or the file already declares it; and MUST export each `rpc` a `<script server>` binds,
-as its value where the `rpc` takes no options, noting by 38.226 each one that takes them.
-
-38.232 The migration keyed to 0.145.0 MUST, ahead of 38.233, hand back from a body every function
-abide's `reactive` is handed that its file writes in place or binds to the name it is handed, as
-the answer of a body written in its place, and MUST leave every other `reactive`.
-
-38.233 The migration keyed to 0.145.0 MUST spell every `derived` member of abide's `reactive` as
-`reactive`, and MUST leave a `derived` member of anything else.
-
-38.234 The migration keyed to 0.145.0 MUST, in each call of abide's `fetchAndHandle` whose options
-are an object literal written in place, spell a `timeout` as a `signal` of `AbortSignal.timeout` where
-the options name no `signal`, remove a `retries` of 0, and note by 38.226 each `retries`, `backoff`
-and `timeout` it leaves.
-
-38.235 Under `mount`, `route`'s `url`, `params`, `name` and `index` MUST be the document's address —
+38.211 Under `mount`, `route`'s `url`, `params`, `name` and `index` MUST be the document's address —
 its `url` without the fragment and `index` 0 for the server pass, per 23.29, and for the hydration
 its whole `url` and the `index` the standing `history` entry was written with, per 23.28; where the
 component mounted last is a page, `name` its route and `params` what that route matches in the
@@ -4190,42 +4088,31 @@ mount to the last one's stop that writes a `navigate` to a URL into `history` �
 standing one where `replace` is set — and steps `history` for a number, per 30.38, and `route` MUST
 arrive at each entry it reaches before the `navigate` settles.
 
-38.236 Under `bun test` with `@abide/abide/test` preloaded, work outside every request and every
+38.212 Under `bun test` with `@abide/abide/test` preloaded, work outside every request and every
 `job`'s run MUST read as its request — for `principal`, `cookies`, `request` and a handler's rungs —
 one session per test, at the document's address as the test begins and carrying no cookie then,
 whose cookie jar keeps what each call writes for the next.
 
-38.237 Each migration `abide upgrade` applies MUST read the app's files as the migrations before it
-left them, a file one of them moved among them at its new path.
-
-38.238 Under `bun test` with `@abide/abide/test` preloaded, 23.32 MUST hold within one test, and each
+38.213 Under `bun test` with `@abide/abide/test` preloaded, 23.32 MUST hold within one test, and each
 test MUST ask `matchMedia` afresh for a query a test before it asked, the listener that test's
 value added removed.
 
-38.239 `abide check` MUST warn on each call whose type says it is sent with a verb other than
+38.214 `abide check` MUST warn on each call whose type says it is sent with a verb other than
 `GET` — of an `Rpc`, or of a member of its face (16.117) — that a template expression, a `reactive`
 body or a `watch` `Effect` tracks per 14.2, 14.3, 14.6, 14.14 and 14.16, save one whose answer a
 `reactive` body that is no `async` function hands back whole per 16.107, naming an event handler as
 the repair, and a `GET` beside it where the call is the `Rpc`'s own.
 
-38.240 While any `mount` stands, an `Rpc`'s `refresh` or `invalidate` and a bare or tagged `refresh`
+38.215 While any `mount` stands, an `Rpc`'s `refresh` or `invalidate` and a bare or tagged `refresh`
 or `invalidate` made inside a request or an `App.run` MUST reach what a mounted component reads as
 they reach a page following it (7.10, 13.15).
 
-38.241 While any `mount` stands, a trigger 38.240 names made outside every request and every
+38.216 While any `mount` stands, a trigger 38.215 names made outside every request and every
 `App.run` MUST run each producer it reaches once.
 
-38.242 `abide check` MUST warn on each slot, attribute value, `{#if}` condition and `{#for}` subject
+38.217 `abide check` MUST warn on each slot, attribute value, `{#if}` condition and `{#for}` subject
 or key whose type may be a promise that is no `Reactive`, naming a `reactive` holding it as the
 repair.
-
-38.243 The migration keyed to 0.154.0 MUST move ahead of a `job`'s options the `run` an object literal
-written in place holds, read a second parameter of one written in place out of its options as
-`progress`, keep every comment, and note by 38.226 each `job` whose `run` it cannot find or rewrite.
-
-38.244 The migration keyed to 0.154.0 MUST read the second parameter of a `pipe`'s step, written in its
-list or bound in its file, out of its options as `signal`, hand the second argument of a call of a
-`pipe` bound in its file in options as `signal`, and note by 38.226 each such step it cannot rewrite.
 
 # 39. Head and view transitions
 

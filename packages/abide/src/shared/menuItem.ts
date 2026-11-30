@@ -2,7 +2,7 @@
 // `<script>`, and the window shows the menus filed while it stands. An item made by
 // `menuItem` is one a page answers; the rest are an address or a role, which need no page.
 //
-// 38.213 — AND ITS KEY IS THE PAGE'S TOO, where no menu bar takes it: one declaration of the item
+// 38.207 — AND ITS KEY IS THE PAGE'S TOO, where no menu bar takes it: one declaration of the item
 // is its menu entry in the native app and its shortcut in a browser. Not in the window, whose menu
 // bar runs the item on the same key.
 
@@ -72,7 +72,7 @@ export class MenuEntry {
     key: string | undefined
     href: string | undefined
     private readonly answers = new Set<() => unknown>()
-    /** 38.213 — the page's listener for `key`, while an answer is filed. */
+    /** 38.207 — the page's listener for `key`, while an answer is filed. */
     private listener: ((event: KeyboardEvent) => void) | undefined = undefined
 
     constructor(item: {
@@ -87,7 +87,7 @@ export class MenuEntry {
 
     /**
      * Files `answer` to run each time the item is picked, or its key pressed in a page with no menu
-     * bar to take it; returns what unfiles it. 38.214 — filed in a component's setup, it is unfiled
+     * bar to take it; returns what unfiles it. 38.208 — filed in a component's setup, it is unfiled
      * as the component is disposed.
      */
     on(answer: () => unknown): () => void {
@@ -99,7 +99,7 @@ export class MenuEntry {
         })
     }
 
-    // 38.213 — `cmd` is the menu bar's ⌘, which in a page is `mod`: Ctrl where there is no ⌘. A key
+    // 38.207 — `cmd` is the menu bar's ⌘, which in a page is `mod`: Ctrl where there is no ⌘. A key
     // holding a modifier is the item's in a field too, as the menu bar's is; a bare one is the field's.
     private listen(): void {
         if (this.listener !== undefined || this.key === undefined) return

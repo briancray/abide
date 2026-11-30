@@ -43,7 +43,7 @@ test('a request carrying the cookie is signed in', async () => {
     expect(signedIn).toBe(true)
 })
 
-// 38.236 — A MOUNTED SIGN-IN SIGNS THE TEST IN: the call reads the test's session, and the page
+// 38.212 — A MOUNTED SIGN-IN SIGNS THE TEST IN: the call reads the test's session, and the page
 // reads who it signed in as. THE REVERT: have `within` read the request scope alone — the
 // test above built the principal outside every request, and the mount throws "principal() was
 // called outside a request".

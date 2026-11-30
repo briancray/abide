@@ -89,7 +89,7 @@ function clear() {
 }
 
 // ⌘K (Ctrl+K off a Mac) opens the answers: the native app's Ask menu item, whose key a page in a
-// browser answers itself, from anywhere, a field included (38.213) — and, open already, it goes
+// browser answers itself, from anywhere, a field included (38.207) — and, open already, it goes
 // back to the composer.
 ASK_ITEM.on(() => {
     if (open) composer()?.focus()

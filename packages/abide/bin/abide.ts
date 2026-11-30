@@ -21,8 +21,6 @@ import { formatAbide } from '#compiler/formatAbide.ts'
 import { parseAbide } from '#compiler/parseAbide.ts'
 import { scaffold } from '#compiler/scaffold.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
-import { unifiedDiff } from '#compiler/unifiedDiff.ts'
-import { upgrade, type UpgradeNote } from '#compiler/upgrade.ts'
 import {
     abideModules,
     type Compilation,
@@ -105,7 +103,6 @@ const DISK: Host = {
         compile: inApp(compile),
         native: inApp(nativeApp),
         lsp,
-        upgrade: inApp(upgradeCommand),
     },
 }
 
@@ -852,44 +849,6 @@ async function check(
         `abide check: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`,
     )
     return errors > 0 ? 1 : 0
-}
-
-/**
- * `abide upgrade`: every migration past `--from` over the app's own files, each change printed as a
- * diff and written — or, under `--check`, printed and failed on, and nothing written. 38.198, 38.201.
- */
-async function upgradeCommand(
-    { root }: AppDirectories,
-    { values }: Given,
-): Promise<number> {
-    if (values.from !== undefined && !Bun.semver.satisfies(values.from, '*')) {
-        console.error(
-            `abide upgrade: --from takes a release, such as 0.139.0 — not '${values.from}'.`,
-        )
-        return 1
-    }
-    const directory = packageDirectory(root)
-    const notes: UpgradeNote[] = []
-    const edits = await upgrade(directory, values.from, (note) =>
-        notes.push(note),
-    )
-    for (const { path, before, after } of edits) {
-        console.log(unifiedDiff(path, before, after ?? ''))
-        if (values.check === true) continue
-        // 38.231 — a file a migration moved away from is gone.
-        if (after === null) await Bun.file(`${directory}/${path}`).delete()
-        else await Bun.write(`${directory}/${path}`, after)
-    }
-    // 38.226 — after the diffs, so the last thing read is what is left to do.
-    for (const { path, line, message } of notes)
-        console.log(`${path}:${line} — ${message}`)
-    const files = `${edits.length} file${edits.length === 1 ? '' : 's'}`
-    console.log(
-        edits.length === 0
-            ? 'abide upgrade: nothing to change'
-            : `abide upgrade: ${files} ${values.check === true ? 'would change' : 'changed'}`,
-    )
-    return values.check === true && edits.length > 0 ? 1 : 0
 }
 
 /** The paths a command's `[path…]` names, each as the real path a finding is filed under. */

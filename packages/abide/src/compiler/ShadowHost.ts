@@ -157,7 +157,7 @@ export class ShadowHost {
                 ? 'declare const text: string\nexport default text\n'
                 : undefined
         // 34.33 — WHAT A `.abide` EXPORTS, to anything importing it: the component its checked
-        // module declares, as a direct call takes it (38.208), and what its `<script module>`
+        // module declares, as a direct call takes it (38.202), and what its `<script module>`
         // exports by name. The checker resolves `./x.abide` by trying `./x.abide.d.ts`. A STAR
         // rather than the names, so this text is the path's alone and never stale beside an edit —
         // which also carries the scaffolding's own exports (`DIRECT_CALL`, 16.70's), each under a
@@ -575,7 +575,7 @@ export * from '${checked}'
     }
 
     /**
-     * 38.209, 38.210 — THE APP'S OWN FILES the checker holds as roots: every one in the package the app at
+     * 38.203, 38.204 — THE APP'S OWN FILES the checker holds as roots: every one in the package the app at
      * `appRoot` is part of — its tests, its scripts and its browser specs as well as its source —
      * and neither in a package nested inside it, a dependency, nor — save where `declarations` asks —
      * a declaration file. THE PACKAGE,

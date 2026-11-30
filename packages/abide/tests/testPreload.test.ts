@@ -224,12 +224,12 @@ test('the getter source moves the mounted label', async () => {
     )
 }, 90_000)
 
-// 38.207 — A PROP HANDED AS A `Reactive` IS BOUND TO IT, as a tag's `bind:` would be (32.6): the
+// 38.201 — A PROP HANDED AS A `Reactive` IS BOUND TO IT, as a tag's `bind:` would be (32.6): the
 // component reads it live and its write by name reaches the caller's value. THE REVERT: hand every
 // prop to `boundModule`'s accessors as `() => value`; a prop the component only reads is then the
 // `Reactive` itself, which has no `toUpperCase` — exit 1, `0 pass`. (One it writes adopts the
 // `Reactive` either way, through its cell — 11.12.)
-test('a prop handed to a mounted component as a Reactive is bound to it — 38.207', async () => {
+test('a prop handed to a mounted component as a Reactive is bound to it — 38.201', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'bound-prop-fixture',
@@ -274,12 +274,12 @@ test('the caller reads what the component wrote, and the component what the call
     )
 }, 90_000)
 
-// 38.235 — A MOUNTED COMPONENT STANDS AT THE DOCUMENT'S ADDRESS, and navigates through a router the
+// 38.211 — A MOUNTED COMPONENT STANDS AT THE DOCUMENT'S ADDRESS, and navigates through a router the
 // mount installs: its setup reads `route.url` in both halves — the server's without the fragment,
 // which no request carries — and a push, a replace and a step land in `history`, where the test reads
 // them back. THE REVERT: take `arrive` and `holdRouter` out of `testMount.ts`; the server pass's
 // setup throws "a <script> setup read a value that has not landed" — exit 1, `0 pass`.
-test('a mounted component reads route at the document address, and navigates — 38.235', async () => {
+test('a mounted component reads route at the document address, and navigates — 38.211', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'route-fixture',
@@ -340,13 +340,13 @@ test('route is the address, and a navigation is the history', async () => {
     )
 }, 90_000)
 
-// 38.235 — A NAVIGATION UNDER `mount` ENDS ITS TURN AS THE CLIENT ROUTER'S DOES, at the drain rather
+// 38.211 — A NAVIGATION UNDER `mount` ENDS ITS TURN AS THE CLIENT ROUTER'S DOES, at the drain rather
 // than inside the write. The router `mount` stood flushed as it arrived, so every read after a
 // navigation found the turn already drained — and two path writes through a bound `route.query`,
 // which undid each other in the browser (11.85), passed here. THE REVERT: drop the `markAdopter`
 // call in `Reactive.ts`; the address stays `/usage` where `?days=7` is due. Put the flush back in
 // `arrived` as well and it passes again, which is the gap this closes.
-test('a navigation under mount leaves its turn to the drain, as the page does — 38.235, 11.85', async () => {
+test('a navigation under mount leaves its turn to the drain, as the page does — 38.211, 11.85', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'query-fixture',
@@ -398,10 +398,10 @@ test('two path writes in one handler build on each other', async () => {
     )
 }, 90_000)
 
-// 38.235 — A MOUNTED PAGE RESOLVES THE ADDRESS AGAINST ITS OWN ROUTE: its params, and its route as
+// 38.211 — A MOUNTED PAGE RESOLVES THE ADDRESS AGAINST ITS OWN ROUTE: its params, and its route as
 // the name. THE REVERT: drop `held.pages.set` from `addCompilation`; the page is read as a component
 // — "invoice  at /invoices/7" where "invoice 7 at /invoices/[id]" is due.
-test('a mounted page reads the params its route matches in the address — 38.235', async () => {
+test('a mounted page reads the params its route matches in the address — 38.211', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'params-fixture',
@@ -435,7 +435,7 @@ test('the params are the address', async () => {
     )
 }, 90_000)
 
-// 38.236 — A TEST'S CALLS ARE ONE BROWSER'S SESSION: a sign-in one call makes is who the next call
+// 38.212 — A TEST'S CALLS ARE ONE BROWSER'S SESSION: a sign-in one call makes is who the next call
 // is, through a rung that reads the request. THE REVERT: have `within` read `STORAGE` alone again;
 // the sign-in's `principal.set` throws "called outside a request" and the page reads `who: ` where
 // `who: ada` is due — exit 1, `0 pass`.
@@ -447,10 +447,10 @@ test('the params are the address', async () => {
 // AND THE NEXT TEST IS A FRESH BROWSER, signed out. THE REVERT: drop `forgetPrincipalMembers` from
 // the preload's `beforeEach`; the members still hold the test before's — `true` where `false` is due.
 //
-// 38.204 — AND `settled` STILL SETTLES after the sign-in, though the derived values over the
+// 38.198 — AND `settled` STILL SETTLES after the sign-in, though the derived values over the
 // principal it set were left loading and nothing reads them. THE REVERT: drop `stalledUnread` from
 // `pendingWork`; `settled` throws "4 still loading", each a `principal` member.
-test("a test's calls share one session, and a sign-in is the next call's — 38.236, 38.204", async () => {
+test("a test's calls share one session, and a sign-in is the next call's — 38.212, 38.198", async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'session-fixture',
@@ -544,14 +544,14 @@ test('the next test is a fresh browser, signed out', async () => {
     )
 }, 90_000)
 
-// 38.240 — A MOUNTED COMPONENT HEARS WHAT A PAGE HEARS: an `rpc.refresh` or a bare `refresh()`
+// 38.215 — A MOUNTED COMPONENT HEARS WHAT A PAGE HEARS: an `rpc.refresh` or a bare `refresh()`
 // made inside an `App.run`, or by a handler answering a request, reaches a page's copies through its
 // followers, and a mount's copies are the process's own, outside every scope. THE REVERT: drop
 // `MOUNT_FOLLOWER` from `stand` in `testMount.ts`; each of the three stays on the value before it —
 // "run 11 11 11 / 0 0 0" where "run 21 31 41 / 1 1 1" is due, exit 1. And a trigger outside every
-// scope, which reached the copy in place, is not replayed (38.241): drop the `currentScope()` guard and the
+// scope, which reached the copy in place, is not replayed (38.216): drop the `currentScope()` guard and the
 // bare refresh runs the producer twice — "bare 2" where "bare 1" is due.
-test('a mounted component follows a trigger made in an App.run or a request — 38.240, 38.241', async () => {
+test('a mounted component follows a trigger made in an App.run or a request — 38.215, 38.216', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'follow-fixture',
@@ -820,12 +820,12 @@ test('the next file waits for its own answer', async () => {
     )
 }, 90_000)
 
-// 38.238 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
+// 38.213 — EACH TEST ASKS ITS OWN `matchMedia`: the first test asks a query through a fake that does
 // not match, and the second installs one that does and asks the same query. THE REVERT: drop
 // `forgetMediaQueries()` from the preload's `beforeEach`; the second test reads the first one's
 // list — `matches false, first list listening 1` where `matches true, first list listening 0` is
 // due — exit 1, `1 pass`.
-test("a test's matchMedia fake is asked, though an earlier test asked the same query — 38.238", async () => {
+test("a test's matchMedia fake is asked, though an earlier test asked the same query — 38.213", async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'media-fixture',
@@ -1082,14 +1082,14 @@ test('a private handler a mounted component calls', async () => {
     )
 }, 90_000)
 
-// 38.204 — A TEST AWAITS `settled` AFTER A CLICK, and reads the page as the call left it: a click's
-// handler awaits a slow call and writes what it answered. 38.205 — AND A CALL THAT NEVER ANSWERS IS
+// 38.198 — A TEST AWAITS `settled` AFTER A CLICK, and reads the page as the call left it: a click's
+// handler awaits a slow call and writes what it answered. 38.199 — AND A CALL THAT NEVER ANSWERS IS
 // NAMED by the time `settled` gives up. THE REVERT: drop `keepLoads()` from `preload.ts`; nothing is
 // kept, `settled` resolves on its first turn, the page still reads "none" and the hung call is never
 // named — exit 1, `0 pass`. Drop `nameLoad` from the `Rpc`'s call in `rpc.ts` and the hung call is
 // named "(reactive)" — `1 pass`. And each test waits on its own: drop `keepLoads()` from the
 // `beforeEach` in `preload.ts` and the click waits on the hung call too, "1 still loading" — `1 pass`.
-test('settled waits out a call a click made, and names one that never answers — 38.204, 38.205', async () => {
+test('settled waits out a call a click made, and names one that never answers — 38.198, 38.199', async () => {
     const cwd = temporaryModule({
         'package.json': JSON.stringify({
             name: 'settled-fixture',
@@ -1153,10 +1153,10 @@ test('a click is settled, past the call the test above left hanging', async () =
     )
 }, 90_000)
 
-// 38.206 — NOTHING IS KEPT FOR `settled` WHERE THE TEST ENTRY NEVER LOADED: a page or a server keeps
+// 38.200 — NOTHING IS KEPT FOR `settled` WHERE THE TEST ENTRY NEVER LOADED: a page or a server keeps
 // no list of the values that went loading. Taken in a child, since this process loaded the entry.
 // THE REVERT: call `keepLoads()` where `Reactive.ts` declares it; this reports `["memo"]`.
-test('a process that never loaded @abide/abide/test keeps no load — 38.206', async () => {
+test('a process that never loaded @abide/abide/test keeps no load — 38.200', async () => {
     const run = await inAFreshProcess(`
 import { memo, reactive } from '${import.meta.dir}/../src/shared/reactive/index.ts'
 import { pendingWork } from '${import.meta.dir}/../src/shared/reactive/producer.ts'

@@ -14,7 +14,6 @@ import {
     type PositionKind,
     PositionTable,
 } from './PositionTable.ts'
-import type { Splice } from './rewriteCode.ts'
 import {
     attributedImports,
     IMPORT_ATTRIBUTES,
@@ -41,6 +40,9 @@ import {
     type Token,
     tokenize,
 } from './tokenize.ts'
+
+/** One replacement made in a script's text: `start` to `end` becomes `text`. */
+type Splice = { start: number; end: number; text: string }
 
 export type Span = { start: number; end: number }
 

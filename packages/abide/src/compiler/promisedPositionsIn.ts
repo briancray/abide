@@ -5,7 +5,7 @@ import type { Finding } from './Diagnostics.ts'
 import type { PositionKind, PositionTable } from './PositionTable.ts'
 import { type Abide, isReactiveType, unionMembers } from './reactiveTypes.ts'
 
-// 38.242 — A PROMISE WHERE A TEMPLATE WRITES A VALUE. A template expression is never awaited (32.57),
+// 38.217 — A PROMISE WHERE A TEMPLATE WRITES A VALUE. A template expression is never awaited (32.57),
 // so a promise there is written as the object it is — a slot reads `[object Promise]` and a
 // condition takes its first arm, whatever the promise settles to. A `Reactive` is thenable too
 // (1.4) and is read rather than written, so it is no promise here.
@@ -18,7 +18,7 @@ const WRITTEN: ReadonlySet<PositionKind> = new Set([
     'key',
 ])
 
-/** 38.242 — each template position in `positions` whose type may be a promise that is no `Reactive`. */
+/** 38.217 — each template position in `positions` whose type may be a promise that is no `Reactive`. */
 export async function promisedPositionsIn(
     checker: Checker,
     sourceFile: Node,
@@ -36,7 +36,7 @@ export async function promisedPositionsIn(
             if (await isReactiveType(checker, abide, member, false)) continue
             found.push({
                 at: node.getStart(),
-                message: `abide: \`${node.getText()}\` may be a promise, and a template expression is never awaited, so it is written as the promise rather than what it settles to. Hold it in a \`reactive(() => …)\` and write that. RULEBOOK 38.242.`,
+                message: `abide: \`${node.getText()}\` may be a promise, and a template expression is never awaited, so it is written as the promise rather than what it settles to. Hold it in a \`reactive(() => …)\` and write that. RULEBOOK 38.217.`,
             })
             break
         }

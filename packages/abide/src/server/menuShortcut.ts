@@ -9,7 +9,7 @@ const NAMED_KEYS: Record<string, string> = {
     escape: '\x1b',
     backspace: '\b',
     delete: '\x7f',
-    // 38.213 — spelled as `hotkeys` matches them in a page and `keyLabel` writes them.
+    // 38.207 — spelled as `hotkeys` matches them in a page and `keyLabel` writes them.
     arrowup: '\uf700',
     arrowdown: '\uf701',
     arrowleft: '\uf702',

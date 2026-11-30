@@ -261,10 +261,10 @@ console.log('top level done')
     expect(ran.exitCode).toBe(3)
 })
 
-// 38.211 — A SCRIPT IMPORTS A `.abide` as a test does, so `render` turns a component into its bytes
+// 38.205 — A SCRIPT IMPORTS A `.abide` as a test does, so `render` turns a component into its bytes
 // from `abide run`. THE REVERT: drop the served build from `run`; the import is the file's path, and
 // `render` throws that the component is not a function.
-test('run imports a .abide, so a script renders a component — 38.211', async () => {
+test('run imports a .abide, so a script renders a component — 38.205', async () => {
     const dir = temporaryModule({
         'package.json': '{ "name": "sheets", "type": "module" }',
         'src/index.abide': '<p>home</p>',
@@ -305,10 +305,10 @@ test('call answers with the value, and exits 7 on a refusal and 8 on a fault —
     )
 })
 
-// 38.216 — A METHOD NOBODY ASKED FOR IS THE ONE THE APP ALLOWS: run where no build names the handler,
+// 38.209 — A METHOD NOBODY ASKED FOR IS THE ONE THE APP ALLOWS: run where no build names the handler,
 // args make the guess a POST, and the GET it reaches answers 405 with its `Allow`. An asked method is
 // sent as asked. THE REVERT: drop the resend in `callHandler`; the call exits 7 on "Method Not Allowed".
-test('call sends the method the app allows where it guessed one — 38.216', async () => {
+test('call sends the method the app allows where it guessed one — 38.209', async () => {
     const call = (...args: string[]) =>
         spawned(['bun', BIN, 'call', '--url', base, ...args])
     const echoed = await call('things/echo', 'id=4310')

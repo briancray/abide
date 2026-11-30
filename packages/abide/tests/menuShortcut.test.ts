@@ -23,10 +23,10 @@ test("a MenuItem's key reads the modifiers and keys hotkeys reads — 53.9", () 
     expect(() => menuShortcut('hyper+k')).toThrow('RULEBOOK 53.9')
 })
 
-// 38.213 — AN ARROW IS SPELLED AS A PAGE MATCHES IT, so one `key` works in the menu bar and in the
+// 38.207 — AN ARROW IS SPELLED AS A PAGE MATCHES IT, so one `key` works in the menu bar and in the
 // page. THE REVERT: key the arrows as `up` and the rest — `cmd+arrowup` fills the menu bar with the
 // literal `arrowup`.
-test("a MenuItem's arrow keys are spelled as hotkeys and keyLabel spell them — 38.213", () => {
+test("a MenuItem's arrow keys are spelled as hotkeys and keyLabel spell them — 38.207", () => {
     expect(menuShortcut('cmd+arrowup')).toEqual({
         keyEquivalent: '\uf700',
         modifiers: COMMAND,

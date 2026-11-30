@@ -23,12 +23,6 @@ import Terminal from '#src/lib/Terminal.abide'
             path: 'packages/abide/tests/routes.test.ts',
             from: ["test('abide routes prints the same map as text"],
         },
-        {
-            path: 'packages/abide/tests/upgrade.test.ts',
-            from: [
-                "test('abide upgrade --check prints the diff, writes nothing and fails",
-            ],
-        },
     ]}
 >
     <Section level={3} title="Start a new app and serve it while you work">
@@ -82,17 +76,5 @@ import Terminal from '#src/lib/Terminal.abide'
             abide compile
             ./crm start --port 8080
         `} />
-    </Section>
-
-    <Section level={3} title="Move your files past what a release changed">
-        <p>Name the release you upgraded from. <code>--check</code> prints the diff and writes
-            nothing.</p>
-        <Code code={`
-            bun add @abide/abide@latest
-            abide upgrade --check --from 0.139.0
-            abide upgrade --from 0.139.0
-        `} />
-        <p>The check, run in the CRM when this page loaded:</p>
-        <Terminal command="abide upgrade --check --from 0.139.0" />
     </Section>
 </Doc>

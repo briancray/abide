@@ -90,10 +90,10 @@ function press(init: KeyboardEventInit): void {
     )
 }
 
-// 38.213 — THE ITEM'S KEY IS THE PAGE'S WHERE NO MENU BAR TAKES IT, `cmd` read as `mod` (Ctrl off an
+// 38.207 — THE ITEM'S KEY IS THE PAGE'S WHERE NO MENU BAR TAKES IT, `cmd` read as `mod` (Ctrl off an
 // Apple platform), and only while an answer is filed. THE REVERT: drop `listen()` from `on` — the
 // press runs nothing, `printed: 0` where `1` is due.
-test("a menu item's key runs it in a page with no menu bar, while it is answered — 38.213", () => {
+test("a menu item's key runs it in a page with no menu bar, while it is answered — 38.207", () => {
     const printReport = menuItem({ label: 'Print Report…', key: 'cmd+p' })
     let printed = 0
     const unfile = printReport.on(() => {
@@ -108,7 +108,7 @@ test("a menu item's key runs it in a page with no menu bar, while it is answered
 
 // THE REVERT: drop the `native()` check in `listen` — the window's own menu bar and the page both
 // run the item, `printed: 1` where `0` is due from the page.
-test("in the native app's window the key is the menu bar's alone — 38.213", () => {
+test("in the native app's window the key is the menu bar's alone — 38.207", () => {
     Object.defineProperty(navigator, 'userAgent', {
         configurable: true,
         get: () => 'Mozilla/5.0 (Macintosh) abide-native/1.0.0 (Deals)',
@@ -127,10 +127,10 @@ test("in the native app's window the key is the menu bar's alone — 38.213", ()
     }
 })
 
-// 38.214 — FILED IN A SETUP, UNFILED WITH IT, so a page needs no `watch` around `on`. THE REVERT:
+// 38.208 — FILED IN A SETUP, UNFILED WITH IT, so a page needs no `watch` around `on`. THE REVERT:
 // return the bare unfile from `on` rather than `owned(...)` — a pick after the setup ended still runs
 // it, `after: 1` where `0` is due.
-test('an answer filed in a setup is unfiled as the setup ends — 38.214', () => {
+test('an answer filed in a setup is unfiled as the setup ends — 38.208', () => {
     const refresh = menuItem({ label: 'Refresh' })
     let ran = 0
     const stops: (() => void)[] = []

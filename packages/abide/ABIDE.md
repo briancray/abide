@@ -32,13 +32,13 @@ affected code saying what it did, and tell the user.
   interaction did with `measure`, both from `@abide/harness/abide` (RULEBOOK 38.119, 43.23) — a
   test that only reads the text back passes against a component doing ten times the work.
   A prop the test moves is handed as its `Reactive` — `Label({ label })` — which the component
-  reads live and writes back to as a `bind:` would (RULEBOOK 38.207, 38.208), or as a getter —
+  reads live and writes back to as a `bind:` would (RULEBOOK 38.201, 38.202), or as a getter —
   `Label({ get label() { return source.get() } })` — read through on every read (RULEBOOK 38.134); any
   other prop is the value it was given.
   A test waits on a value landing — `await` the handler call, or the `Reactive` the component
   reads, which is thenable (RULEBOOK 1.4), or, after a click whose calls the test cannot reach,
   `await settled()` from `@abide/harness/abide`, which waits until no value is loading and names
-  any that never lands (RULEBOOK 38.204, 38.205) — never on `Bun.sleep` or a timer.
+  any that never lands (RULEBOOK 38.198, 38.199) — never on `Bun.sleep` or a timer.
   Assert the work as a ceiling — `atMost(work, { wakes: 9, nodesCreated: 0 })` from
   `@abide/harness/gate` (RULEBOOK 43.40) — not as `expect(work.wakes).toBe(9)`: `wakes`,
   `bindingRuns` and `descents` count abide's internals, and an exact number breaks on a release that
@@ -63,9 +63,9 @@ affected code saying what it did, and tell the user.
   43.31, 43.32, 43.33).
 - `bun run format` — `abide format` over every `.abide`, then `bun fmt` over the rest. Run it once
   your changes are done.
-- `bunx abide upgrade --from <the release you left>` — after moving `@abide/abide` to a new
-  release, changes what each release since then changed in how an app is written, and prints the
-  diff (RULEBOOK 38.198, 38.201). `--check` prints it without writing.
+- After moving `@abide/abide` to a new release, read each BREAKING entry of
+  `node_modules/@abide/abide/CHANGELOG.md` past the release you left, change what it names, then run
+  `abide check` and the tests.
 - `bun run dev` — serves the app on a local port and rebuilds when a file changes.
 - `bun run build` then `bun run start` — the production build, and the app served from it.
 - The native app `abide native` writes, opened from the Finder, prints to

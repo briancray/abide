@@ -6,13 +6,13 @@
 // list that shows it — each keep the markup their watches write to, and each one's stop takes away
 // what it added.
 //
-// 38.235 — AT THE DOCUMENT'S ADDRESS, as a page load is: `route` arrives at it for the server pass
+// 38.211 — AT THE DOCUMENT'S ADDRESS, as a page load is: `route` arrives at it for the server pass
 // with the fragment a server never receives taken off, and again whole for the hydration. Where
 // the document has no router, the mount installs one for as long as any mount stands — written to
 // `history`, so where a component navigated is `location`, `history.state` and `route`, read after
 // the navigation, and no spy records it a second time.
 //
-// 38.240 — AND IT HEARS WHAT A PAGE HEARS: a trigger the server makes inside a request or an
+// 38.215 — AND IT HEARS WHAT A PAGE HEARS: a trigger the server makes inside a request or an
 // `App.run` reaches a page's copies through its followers (7.10, 13.15), and a mounted component's
 // copies are the process's own, outside every scope, which that trigger never reaches in place. So
 // while any mount stands it follows as a page does, the trigger replayed outside every scope.
@@ -43,7 +43,7 @@ type Mountable = {
             props: Record<string, () => unknown>,
         ) => { stop(): void } | undefined
     }>
-    /** 38.235 — the route of a page, or `null` for any other component. */
+    /** 38.211 — the route of a page, or `null` for any other component. */
     route: string | null
 }
 
@@ -145,7 +145,7 @@ function indexOfEntry(): number {
     return typeof state?.index === 'number' ? state.index : 0
 }
 
-// 38.235 — the route of the page mounted last, which the address is resolved against.
+// 38.211 — the route of the page mounted last, which the address is resolved against.
 let standingRoute: string | undefined
 
 /**

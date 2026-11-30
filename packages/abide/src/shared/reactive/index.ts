@@ -498,7 +498,7 @@ function filed(
 
 /**
  * `reactive` for a framework ambient — `route`, `online` — filed per scope whatever the load order,
- * each scope's copy carrying `label` as its name, so a load `settled` waits on (38.205) says which.
+ * each scope's copy carrying `label` as its name, so a load `settled` waits on (38.199) says which.
  *
  * A factory decides at construction, and a value abide itself builds at import can be built before
  * the server has installed its provider, which made it one value for every request in the process.

@@ -113,7 +113,7 @@ type Held = {
     files: Map<string, CompiledFile>
     handlers: Map<string, HandlerFace>
     tables: Map<string, string>
-    /** 38.235 — each page's route, by its path: what `mount` resolves the address against. */
+    /** 38.211 — each page's route, by its path: what `mount` resolves the address against. */
     pages: Map<string, string>
 }
 
@@ -625,8 +625,8 @@ function compiledAt(served: Held, path: string): CompiledFile {
 // as the module holds it: one evaluation, which the component face shares.
 // 38.119 — and it carries what `mount` hydrates it with: the same accessors, and its browser module.
 // 38.134 — a prop written as a getter is read through it on every read, as a parent's would be.
-// 38.207 — and one handed as a `Reactive` is bound to it, as a tag's `bind:` would be.
-// 38.235 — and a page carries its route, which `mount` resolves the document's address against.
+// 38.201 — and one handed as a `Reactive` is bound to it, as a tag's `bind:` would be.
+// 38.211 — and a page carries its route, which `mount` resolves the document's address against.
 function boundModule(path: string, route: string | undefined): string {
     return `import component from ${JSON.stringify(path)}
 export * from ${JSON.stringify(path)}
