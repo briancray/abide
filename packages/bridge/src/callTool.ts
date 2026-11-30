@@ -7,6 +7,7 @@ import type { ToolAnswer } from '@abide/abide/server'
 import { messageOf } from './messageOf.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
+import { SentCall } from './SentCall.ts'
 
 // The version the bridge PROPOSES as a client to a visitor's MCP server — not abide's
 // `MCP_PROTOCOL_VERSION`, the one abide serves, so the two move independently.
@@ -33,6 +34,9 @@ type RpcMessage = {
     error?: { message?: string }
 }
 
+/** A message an http server answered with a status that says it read none of it. 44.107. */
+class UnreadMessage extends Error {}
+
 /** One server spoken to: a request it answers, a notification it is sent, and the end of it. */
 type Session = {
     send(message: {
@@ -46,7 +50,8 @@ type Session = {
 /**
  * What `tool` of the server named `name`, run as `configured`, answered `input`.
  *
- * Throws where the server cannot be started or reached, or fails the protocol before the call.
+ * Throws where the server cannot be started or reached, or fails the protocol before the call, and a
+ * `SentCall` where it was sent the call and may have run it (44.107).
  */
 export async function callTool(
     name: string,
@@ -91,11 +96,17 @@ export async function callTool(
                 `The ${name} MCP server refused to start a session: ${opened.error.message}`,
             )
         await session.send({ method: 'notifications/initialized' })
-        const called = await session.send({
-            id: 2,
-            method: 'tools/call',
-            params: { name: tool, arguments: input ?? {} },
-        })
+        const called = await session
+            .send({
+                id: 2,
+                method: 'tools/call',
+                params: { name: tool, arguments: input ?? {} },
+            })
+            .catch((thrown: unknown) => {
+                throw thrown instanceof UnreadMessage
+                    ? thrown
+                    : new SentCall(messageOf(thrown))
+            })
         // A call the server refused is the tool's answer, failed, as Claude Code would show it.
         if (called?.error !== undefined)
             return {
@@ -315,11 +326,11 @@ function httpSession(
             })
             sessionId = answer.headers.get('mcp-session-id') ?? sessionId
             if (answer.status === 401 || answer.status === 403)
-                throw new Error(
+                throw new UnreadMessage(
                     `The ${name} MCP server asks for a sign-in (${answer.status}): a call carries only the headers its configuration names and its headersHelper writes, and none Claude Code signed in with.`,
                 )
             if (!answer.ok)
-                throw new Error(
+                throw new (answer.status === 404 ? UnreadMessage : Error)(
                     `The ${name} MCP server answered ${message.method} ${answer.status}: ${(await answer.text()).slice(0, 2000)}`,
                 )
             if (message.id === undefined || answer.body === null) {

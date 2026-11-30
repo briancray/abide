@@ -5190,8 +5190,8 @@ turn.
 
 44.98 `provider.claudeCode.callTool` MUST end its call on the bridge when the caller hangs up.
 
-44.99 `provider.claudeCode.callTool` MUST make a call the paired bridge could not (44.95, 44.96) by a
-turn granted that tool alone, telling the model the input and allowing the permission prompt for that
+44.99 `provider.claudeCode.callTool` MUST make a call the paired bridge could not (44.95, 44.96), save
+one 44.107 refuses, by a turn granted that tool alone, telling the model the input and allowing the permission prompt for that
 tool as 44.94 allows the call, MUST answer what the tool answered in that turn rather than what the
 model said of it, MUST end the turn on the bridge once the tool has answered, and MUST refuse 502
 where the turn ended without calling it.
@@ -5228,6 +5228,10 @@ with nothing in it, MUST be left out.
 folded from (44.49), kept beside the block, which MUST carry nothing the Messages API does not take;
 for a block no event was folded into, its words read as JSON, and `undefined` where they spell none;
 and a call that failed, or that nothing has answered, MUST have none.
+
+44.107 `provider.claudeCode.callTool` MUST refuse 502, and MUST NOT make again, a call lost with its
+bridge, or one the bridge's server was sent and did not answer, save where an http server answered it
+401, 403 or 404.
 
 # 45. Offline
 

@@ -291,7 +291,8 @@ function permit(id: string, allow: boolean): void {
  * make the call itself (44.99). Ended where the request is.
  *
  * Throws 409 where no bridge is paired, 403 where the visitor did not give the site the tool to call
- * (44.94), and 502 where neither the bridge nor a turn made the call.
+ * (44.94), and 502 where neither the bridge nor a turn made the call, or it was made and not answered
+ * (44.107).
  */
 async function callTool(tool: string, input: unknown): Promise<ToolAnswer> {
     const asking = asker()

@@ -519,3 +519,40 @@ test('a call the bridge could not make is made by a turn, ended at its answer �
     }
     expect(alive).toBe(false)
 }, 30_000)
+
+// 44.107 — A CALL ITS SERVER MAY HAVE RUN IS NOT MADE AGAIN: the server exits once it has read the
+// call, and no turn makes it a second time. THE REVERT: report every failed call as one the bridge
+// could not make, and the scripted Claude Code answers it, 200 where 502 is due.
+test('a call its server was sent is not made again by a turn — 44.107', async () => {
+    await rm(RECORD, { force: true })
+    const { config } = await visitorServers()
+    await pairBridge('dies', [
+        '--mcp-config',
+        config,
+        '--tools',
+        'mcp__calendar',
+    ])
+    const answer = await call('dies', 'mcp__calendar__meetings', { die: true })
+    expect(answer.status).toBe(502)
+    await answer.text()
+    expect(await Bun.file(RECORD).exists()).toBe(false)
+}, 30_000)
+
+// 44.107 — nor one lost with its bridge, where another bridge has taken the pairing meanwhile. THE
+// REVERT: drop `sent` from what `dropBridge` tells a call, and the second bridge makes it, 200.
+test('a call lost with its bridge is not made again on the next — 44.107', async () => {
+    await rm(RECORD, { force: true })
+    const { directory, config } = await visitorServers()
+    const args = ['--mcp-config', config, '--tools', 'mcp__calendar']
+    await pairBridge('replaced', args)
+    const answer = call('replaced', 'mcp__calendar__meetings', { hang: true })
+    for (let tries = 0; tries < 100; tries++) {
+        if ((await readdir(`${directory}/started`)).length > 0) break
+        await Bun.sleep(50)
+    }
+    await pairBridge('replaced', args)
+    const answered = await answer
+    expect(answered.status).toBe(502)
+    await answered.text()
+    expect(await Bun.file(RECORD).exists()).toBe(false)
+}, 30_000)

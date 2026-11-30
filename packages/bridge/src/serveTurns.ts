@@ -9,6 +9,7 @@ import { callTool } from './callTool.ts'
 import { claudeTurn, type TurnRequest } from './claudeTurn.ts'
 import { callGrant, PERMISSION_SERVER } from './grant.ts'
 import { messageOf } from './messageOf.ts'
+import { SentCall } from './SentCall.ts'
 
 // 44.24 — how long a relayed MCP request waits for the site's reply.
 const REPLY_MILLISECONDS = 120_000
@@ -47,7 +48,8 @@ export type TurnReport =
           input: unknown
       }
     | { type: 'end'; turn: string }
-    | { type: 'fail'; turn: string; message: string }
+    // `sent` where a call's server may have run it, so it is made no second time. 44.107.
+    | { type: 'fail'; turn: string; message: string; sent?: boolean }
     | { type: 'answer'; turn: string; answer: ToolAnswer }
     | { type: 'refused'; turn: string; message: string }
 
@@ -281,13 +283,16 @@ export function serveTurns(options: {
             report(
                 message === undefined
                     ? settled
-                    : { type: 'fail', turn: id, message },
+                    : { type: 'fail', turn: id, message, sent: true },
             )
         } catch (thrown) {
             report({
                 type: 'fail',
                 turn: id,
                 message: missed() ?? messageOf(thrown),
+                ...(thrown instanceof SentCall || missed() !== undefined
+                    ? { sent: true }
+                    : {}),
             })
         } finally {
             turns.delete(id)

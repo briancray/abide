@@ -58,6 +58,8 @@ type TurnItem = {
     method: string
     params: unknown
     message: string
+    /** Of a call's failure: whether its server may have run it. 44.107. */
+    sent: boolean
 }
 
 /** One paired bridge: what it is sent, and the turns it is answering. */
@@ -417,8 +419,8 @@ function closed(bridge: Bridge, turn: string): void {
  *
  * Answers `undefined` where the bridge could not make it — a release that makes no calls (44.96), or
  * a server it could not start or reach (44.95) — for a turn to make instead (44.99). Throws 409 where
- * nothing is paired and 403 where the bridge refused it (44.94), and ends the call where `signal`
- * aborts.
+ * nothing is paired, 403 where the bridge refused it (44.94) and 502 where its server may have run it
+ * and nothing says so (44.107), and ends the call where `signal` aborts.
  */
 export async function runCall({
     caller,
@@ -446,7 +448,14 @@ export async function runCall({
         for await (const item of inbox) {
             if (item.kind === 'answer') return item.event as ToolAnswer
             if (item.kind === 'refused') throw refuse(403, item.message)
-            if (item.kind === 'fail') return undefined
+            if (item.kind === 'fail') {
+                // 44.98 — a caller gone wants no turn to make it either.
+                if (signal.aborted) throw refuse.aborted()
+                // 44.107 — nor is one its server may have run made twice.
+                if (item.sent)
+                    throw refuse(502, `The call failed: ${item.message}`)
+                return undefined
+            }
         }
         return undefined
     } finally {
@@ -659,6 +668,7 @@ function item(
         method?: string | undefined
         params?: unknown
         message?: string | undefined
+        sent?: boolean | undefined
     },
 ): TurnItem {
     return {
@@ -668,6 +678,7 @@ function item(
         method: fields.method ?? '',
         params: fields.params,
         message: fields.message ?? '',
+        sent: fields.sent === true,
     }
 }
 
@@ -680,7 +691,10 @@ function dropBridge(bridge: Bridge): void {
     bridge.held = undefined
     for (const turn of bridge.turns.values()) {
         turn.push(
-            item('fail', { message: 'the Claude Code bridge disconnected' }),
+            item('fail', {
+                message: 'the Claude Code bridge disconnected',
+                sent: true,
+            }),
         )
         turn.close()
     }
@@ -827,6 +841,7 @@ type BridgeReport = {
     method?: string | undefined
     params?: unknown
     message?: string | undefined
+    sent?: boolean | undefined
 }
 
 /** The tools of `asked` that `reported` names: a bridge says what it cannot give of no other. */

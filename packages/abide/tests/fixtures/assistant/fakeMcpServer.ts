@@ -4,7 +4,7 @@
 // started by the time it answered.
 //
 // Each start writes `<pid>.json` to `$FAKE_MCP_DIR`. A call with `wait: n` answers once `n` servers have
-// started there, or 5 seconds on; one with `hang` never answers. It asks its client for its roots before
+// started there, or 5 seconds on; one with `hang` never answers, and one with `die` exits unanswered. It asks its client for its roots before
 // it answers, as a server may, and says a line that is not JSON first.
 
 import { readdir } from 'node:fs/promises' // bun has no directory listing of its own
@@ -45,6 +45,7 @@ for await (const line of readLines(Bun.stdin.stream())) {
     else if (message.method === 'tools/call') {
         const input = message.params?.arguments ?? {}
         if (input.hang === true) continue
+        if (input.die === true) process.exit(3)
         print({ jsonrpc: '2.0', id: 'roots', method: 'roots/list' })
         if (message.params?.name !== 'meetings') {
             print({
