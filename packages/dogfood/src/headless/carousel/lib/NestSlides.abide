@@ -1,0 +1,46 @@
+<script>
+import { carousel } from '@abide/abide'
+
+const trip = (id: string, names: string[]) => ({
+    id,
+    names,
+    photos: carousel({ items: names }),
+})
+const TRIPS = [
+    trip('Coast', ['Harbor', 'Lighthouse', 'Cove', 'Pier']),
+    trip('Desert', ['Canyon', 'Dunes', 'Mesa', 'Oasis']),
+    trip('Alps', ['Meadow', 'Glacier', 'Summit', 'Lake']),
+]
+const trips = carousel({ items: TRIPS, label: (each) => each.id })
+</script>
+
+<div class="row">
+    <button {...trips.previous}>Previous trip</button>
+    <button {...trips.next}>Next trip</button>
+</div>
+<ul {...trips.host} aria-label="Trips" class="flex snap-x snap-mandatory
+    gap-snug overflow-x-auto px-[12.5%]">
+    {#for each of TRIPS key each.id}
+        <li {...trips.item(each)}
+            class="min-w-0 shrink-0 basis-full snap-center p-snug">
+            <div class="row">
+                <button {...each.photos.previous}
+                    aria-label={`Previous ${each.id} photo`}>‹</button>
+                <strong>{each.id}: {each.photos.current}</strong>
+                <button {...each.photos.next}
+                    aria-label={`Next ${each.id} photo`}>›</button>
+            </div>
+            <ul {...each.photos.host} aria-label={each.id} class="flex snap-x
+                snap-mandatory gap-snug overflow-x-auto overscroll-x-contain
+                px-[12.5%]">
+                {#for photo of each.names key photo}
+                    <li {...each.photos.item(photo)}
+                        class="photo shrink-0 basis-full snap-center">
+                        {photo}
+                    </li>
+                {/for}
+            </ul>
+        </li>
+    {/for}
+</ul>
+<p class="status">Current: {trips.current}</p>

@@ -5,6 +5,8 @@ import Section from '#src/lib/Section.abide'
 
 import LoopSlides from './lib/LoopSlides.abide'
 import loopSlides from './lib/LoopSlides.abide' with { type: 'text' }
+import NestSlides from './lib/NestSlides.abide'
+import nestSlides from './lib/NestSlides.abide' with { type: 'text' }
 import PlaySlides from './lib/PlaySlides.abide'
 import playSlides from './lib/PlaySlides.abide' with { type: 'text' }
 import RestOnSlide from './lib/RestOnSlide.abide'
@@ -138,5 +140,14 @@ import swipeSlides from './lib/SwipeSlides.abide' with { type: 'text' }
             also holds still under the pointer or focus, and arrives paused for a reader who
             prefers reduced motion.</p>
         <Example code={playSlides}><PlaySlides /></Example>
+    </Section>
+
+    <Section level={3} title="Nest a carousel inside each slide">
+        <p>Swipe the photos and the trip stays put; step to another trip and back, and each is
+            still on the photo you left it at. Each trip has a carousel for its photos:
+            <code>min-w-0</code> on the trip keeps its row scrolling rather than widening it, and
+            <code>overscroll-x-contain</code> on the photos keeps a swipe past the last one from
+            moving the trips.</p>
+        <Example code={nestSlides}><NestSlides /></Example>
     </Section>
 </Doc>
