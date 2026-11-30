@@ -951,10 +951,32 @@
         }
 
         &[aria-pressed=true],
-        &[aria-selected=true],
         &[aria-checked=true] {
             @apply border-signal bg-signal text-paper;
         }
+    }
+
+    /* A TAB LIST STANDS ON A CARD: the selected tab is the card's own ground and overlaps its top
+       edge, so the two read as one sheet. A row of filters writes the same class and stays pills. */
+    &[role=tablist] {
+        @apply rounded-none border-b border-rule bg-transparent p-0;
+    }
+
+    &[role=tablist] button {
+        @apply -mb-px rounded-t-lg rounded-b-none border-transparent bg-transparent px-4 py-2 text-muted;
+
+        &:hover {
+            @apply border-transparent border-b-rule text-ink;
+        }
+
+        &[aria-selected=true] {
+            @apply border-rule border-b-raised bg-raised text-ink shadow-none;
+        }
+    }
+
+    /* the list draws the card's top edge, so no margin may part the two */
+    &[role=tablist] ~ [data-tabs-panel] {
+        @apply mt-0 list-inside rounded-b-lg border border-t-0 border-rule bg-raised p-flow;
     }
 }
 

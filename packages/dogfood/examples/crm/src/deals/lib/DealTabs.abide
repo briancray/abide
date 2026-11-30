@@ -14,7 +14,7 @@ const view = tabs({ items: VIEWS, selected: tab })
 const deal = reactive(() => getDeal({ id: 'd1' }))
 </script>
 
-<div class="flex flex-col gap-snug">
+<div>
     <div class="tabs" {...view.list}>
         {#for each of VIEWS key each.id}
             <button {...view.tab(each).button}>{each.label}</button>
