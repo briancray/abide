@@ -1,5 +1,23 @@
 # @abide/abide
 
+## 0.156.0
+
+### Minor Changes
+
+- de16106: `provider.claudeCode.open(config)` keeps the visitor's Claude Code running between the turns of one conversation, so each message after the first starts no process. A transcript it does not hold, word for word, is answered by another, so one shared between conversations never mixes them (44.117-44.123)
+- 67c6811: **BREAKING:** `abide upgrade` and its `--from` flag are gone, and its migrations with them. To move an app to a new release, read each BREAKING entry of this changelog past the release you left, change what it names, then run `abide check` and the tests. For a `pipe` imported from another file, that includes each call: `enrich(id, signal)` is `enrich(id, { signal })`
+- 04dfa7b: `markdown.escape` writes plain text, a name or a title, as markdown that shows it exactly as written. A backslash before every punctuation mark does not: `\(` and `\[` open math (52.49, 52.128)
+- f0f1e1a: `provider.claudeCode.connect(server)` keeps one of the visitor's MCP servers open for every call made on it, until it is disposed: a search of twenty pages starts the server once and runs its `headersHelper` once, again only on a 401 (44.108-44.116). `callTool` takes a `signal`, and both call as the native app's window outside a request (44.113)
+
+### Patch Changes
+
+- 6fe7f1c: `provider.claudeCode.callTool` no longer makes a call twice: one whose server exited or whose bridge went after it was sent refuses 502, where a turn made it again (44.107)
+- 66e0d18: a `table`'s `readable` is ended by no run, request or job it is first reached in: a stream opened in a `memo` body errored with an `AbortError` at that value's next run, for every reader of it (47.24)
+- Updated dependencies [6fe7f1c]
+- Updated dependencies [de16106]
+- Updated dependencies [f0f1e1a]
+  - @abide/bridge@0.10.0
+
 ## 0.155.0
 
 ### Minor Changes
