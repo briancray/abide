@@ -4702,8 +4702,8 @@ record itself.
 43.51 `measure` MUST throw where a case is already armed, a case whose body has not yet settled
 included.
 
-43.52 A callback handed to `setTimeout` under `@abide/harness/preload` MUST run in the async context
-it was set in.
+43.52 A callback handed to `setTimeout` or `setInterval` under `@abide/harness/preload` MUST run in the
+async context it was set in, and an interval MUST be ended by its `clearInterval` alone.
 
 # 44. The assistant
 

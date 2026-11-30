@@ -34,10 +34,17 @@ const WIRE = [
     'TransformStream',
     'WritableStream',
 ] as const
-// 43.52 — A TIMEOUT STAYS BUN'S. happy-dom runs every pending 0 ms timeout off one real timer, so each
+// 43.52 — A TIMER STAYS BUN'S. happy-dom runs every pending 0 ms timeout off one real timer, so each
 // runs in the async context of whichever was set first — a request another test made, whose scope the
-// rest then read. Both or neither: the one clears only what the other set.
-const TIMERS = ['setTimeout', 'clearTimeout'] as const
+// rest then read. Its `setInterval` ends an interval at its callback's first throw, and every one the
+// window set as it is torn down, so a poll the process shares dies with one test's window. Set and
+// clear, or neither: the one clears only what the other set.
+const TIMERS = [
+    'setTimeout',
+    'clearTimeout',
+    'setInterval',
+    'clearInterval',
+] as const
 const KEPT = [...WIRE, ...TIMERS] as const
 const native: Record<string, unknown> = {}
 for (const name of KEPT) native[name] = globalThis[name]

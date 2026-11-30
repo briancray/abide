@@ -346,3 +346,20 @@ test('a timer runs in the async context it was set in — 43.52', async () => {
     await Bun.sleep(5)
     expect(cleared).toBe(true)
 })
+
+// 43.52 — AN INTERVAL IS ENDED BY ITS CLEAR ALONE. happy-dom's is ended by the window's teardown, and at
+// its callback's first throw: a poll a whole process shares was then dead for every file after. THE
+// REVERT: take `setInterval` out of the preload's `TIMERS`; no tick follows the abort.
+test("an interval outlives the window's own tasks — 43.52", async () => {
+    let ticks = 0
+    const timer = setInterval(() => {
+        ticks += 1
+    }, 1)
+    await (
+        window as unknown as { happyDOM: { abort: () => Promise<void> } }
+    ).happyDOM.abort()
+    const before = ticks
+    await Bun.sleep(30)
+    clearInterval(timer)
+    expect(ticks).toBeGreaterThan(before)
+})
