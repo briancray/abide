@@ -30,7 +30,14 @@ export function onError(hook: (error: unknown) => unknown): () => void {
 function listen(): void {
     // A SERVER'S SLOT IS LEFT AS IT IS: a test with a document and a server has both lanes.
     UNEXPECTED.report ??= handedUnexpected
-    addEventListener('error', (event) => surfaced((event as ErrorEvent).error))
+    addEventListener('error', (event) => {
+        const { error, message } = event as ErrorEvent
+        if (error != null) surfaced(error)
+        // 37.29 — the browser put a delivery off to the next frame, and nothing failed. Told by its
+        // text: nothing else on the event says which notice it is, in any engine.
+        else if (!message?.startsWith('ResizeObserver loop'))
+            surfaced(error, new Error(message))
+    })
     addEventListener('unhandledrejection', (event) =>
         surfaced((event as PromiseRejectionEvent).reason),
     )
@@ -42,13 +49,15 @@ function handedUnexpected(error: unknown): void {
     hand(error)
 }
 
-function surfaced(error: unknown): void {
+// `heard` is what the hooks are handed for `error`: the event's message, where it carries no error
+// (37.30) — while what 12.6 handed is still told by `error` itself.
+function surfaced(error: unknown, heard: unknown = error): void {
     const at = SURFACING.indexOf(error)
     if (at !== -1) {
         SURFACING.splice(at, 1)
         return
     }
-    hand(error)
+    hand(heard)
 }
 
 // 37.28 — every browser route to the hooks passes here, so an abort reaches none of them.

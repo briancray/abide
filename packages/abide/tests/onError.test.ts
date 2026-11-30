@@ -103,6 +103,29 @@ test('a disposer that threw reaches onError — 12.6, 37.17', () => {
     expect(heard()).toEqual(['inner:disposer', 'outer:disposer'])
 })
 
+// THE REVERT: hand on `event.error` as it is, and each hook throws reading `message` of null: the list reads `[]`.
+// Drop the check on the message's text, and it reads each notice too, once per hook.
+test('an error event with no error is handed as its message, and a resize loop is not — 37.29, 37.30', () => {
+    for (const message of [
+        'ResizeObserver loop completed with undelivered notifications.',
+        'ResizeObserver loop limit exceeded',
+        'Script error.',
+    ])
+        dispatchEvent(new ErrorEvent('error', { error: null, message }))
+    expect(heard()).toEqual(['inner:Script error.', 'outer:Script error.'])
+})
+
+// 12.7's rethrow of a `null` surfaces as an event with no error, and is one failure still. THE REVERT:
+// match `heard` rather than `error` against `SURFACING`, and the list reads `Uncaught null` per hook.
+test('a null 12.6 handed is not handed again as it surfaces — 37.17, 37.30', () => {
+    UNEXPECTED.report?.(null)
+    heard()
+    dispatchEvent(
+        new ErrorEvent('error', { error: null, message: 'Uncaught null' }),
+    )
+    expect(heard()).toEqual([])
+})
+
 // THE REVERT: drop `isAbort`'s check from `surfaced`, and the list reads the abort twice over.
 test('an abort nothing caught reaches no onError — 37.28', () => {
     const event = new Event('unhandledrejection') as Event & { reason: unknown }

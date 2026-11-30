@@ -730,7 +730,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `virtualList` | `<Item>(options: VirtualListOptions<Item>) => VirtualList<Item>` | A long list's items that are in view, measured from the app's own markup — a list or a CSS grid — as parts to spread, for a keyed `{#for}` over just those items. | 51.58, 51.59, 51.60, 51.61, 51.62, 51.63, 51.96, 51.97, 51.166, 32.99, 49.3 |
+| `virtualList` | `<Item>(options: VirtualListOptions<Item>) => VirtualList<Item>` | A long list's items that are in view, measured from the app's own markup — a list or a CSS grid — as parts to spread, for a keyed `{#for}` over just those items. | 51.58, 51.59, 51.60, 51.61, 51.62, 51.63, 51.96, 51.97, 51.166, 51.206, 51.207, 51.208, 32.99, 49.3 |
 | `VirtualListOptions` | `<Item>{ items: readonly Item[] \| (() => readonly Item[]); key?: (item: Item) => string \| number; section?: (item: Item) => string; labels?: readonly string[] \| (() => readonly string[]); overscan?: number \| (() => number); initial?: number; estimate?: number; behavior?: 'auto' \| 'smooth' \| (() => 'auto' \| 'smooth'); scrub?: boolean \| (() => boolean) }` | The items, how one is told apart and grouped, the rows past each end, what renders before a measurement, how a jump scrolls, and whether a drag along the jumps scrubs them. | 51.58, 51.60, 51.64, 51.167, 49.10, 49.11, 49.16, 49.21, 49.22 |
 | `VirtualList` | `<Item>{ readonly host: Record<string, unknown>; item(entry: VirtualListEntry<Item>): Record<string, unknown>; get shown(): readonly VirtualListEntry<Item>[]; readonly sections: Sections<VirtualListSection> & { get all(): readonly VirtualListSection[] }; scrollTo(index: number): void }` | The host's part, an item's part, the items to render, the sections and their jumps, and what scrolls to an item. | 51.58, 51.62, 51.63, 49.9, 49.22 |
 | `VirtualListEntry` | `<Item>{ item: Item; index: number; key: string }` | One item `shown` renders: the item, where it stands in `items`, and its key. | 51.58 |
@@ -1360,7 +1360,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onError` | `(fn: (error: unknown) => unknown) => () => void` | Runs on an unexpected error at the calling file's route, or in the browser while the calling component stands. | 37.5, 37.8, 37.13, 37.16, 37.17, 37.18, 37.21, 37.28, 12.6 |
+| `onError` | `(fn: (error: unknown) => unknown) => () => void` | Runs on an unexpected error at the calling file's route, or in the browser while the calling component stands. | 37.5, 37.8, 37.13, 37.16, 37.17, 37.18, 37.21, 37.28, 37.29, 37.30, 12.6 |
 
 ## `onRefusal`
 

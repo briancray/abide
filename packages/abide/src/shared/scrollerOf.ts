@@ -35,12 +35,24 @@ export function rootOf(scroller: Scroller): Element {
 
 /** What a section's top in the viewport adds up to where `scroller` lands it: its scroll less its scroll padding. */
 export function offsetIn(scroller: Scroller): number {
-    const viewTop = viewTopOf(scroller)
-    const padding =
-        Number.parseFloat(
-            getComputedStyle(rootOf(scroller)).scrollPaddingTop,
-        ) || 0
-    return scrolledIn(scroller) - viewTop - padding
+    return (
+        scrolledIn(scroller) - viewTopOf(scroller) - scrollPaddingOf(scroller)
+    )
+}
+
+/** As far as `scroller` scrolls. */
+export function scrollEndOf(scroller: Scroller): number {
+    return rootOf(scroller).scrollHeight - viewHeightOf(scroller)
+}
+
+/** How far below the top of its view a scroller lands what it scrolls to. */
+export function scrollPaddingOf(scroller: Scroller): number {
+    const written = getComputedStyle(rootOf(scroller)).scrollPaddingTop
+    const padding = Number.parseFloat(written) || 0
+    // A percentage is computed as written: it is of the scroller's view.
+    return written.endsWith('%')
+        ? (padding / 100) * viewHeightOf(scroller)
+        : padding
 }
 
 /** Where the scroller's view starts in the viewport: the top of the window, or of the element. */

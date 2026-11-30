@@ -3362,6 +3362,11 @@ refusing with it.
 NOT reach it, on a server as in a browser: an abort is asked for, as 37.25's aborted call is, and is
 no failure.
 
+37.29 An `error` event of the window's that reports a `ResizeObserver` loop MUST NOT reach `onError`.
+
+37.30 An `error` event of the window's that carries no error and is not 37.29's MUST be handed
+`onError` under 37.17 as an `Error` of the event's message.
+
 # 38. Commands
 
 ## The commands
@@ -6192,7 +6197,7 @@ the scroller's scroll padding, and `shown` MUST hold that item before the scroll
 51.64 `virtualList`'s `sections` MUST answer each label `section` writes, in the order its first item
 stands, with that item's index — or, where `labels` is given, each of `labels` in order, with `-1` for
 one no item stands in — and MUST answer as `current` the label of the section the first item its
-scroller shows stands in.
+scroller shows past its scroll padding stands in, 51.207 aside.
 
 51.65 `commandPalette` MUST turn `open` on and off on `hotkey`, wherever focus is, its own input
 included; its `dialog` part MUST be `dialog`'s, opened modal by `open`, with focus in its input.
@@ -6656,6 +6661,17 @@ item out where it holds it, and MUST leave its list open.
 collapse it where it is expanded, and MUST stop the click from reaching the elements holding the one
 it is spread on; it MUST do nothing where the node has no children, or where the click landed in
 another node's item. `jsonInspector`'s row's `expander` MUST be its node's (49.18).
+
+51.206 `virtualList` MUST NOT change its `host`'s block padding or `shown` while a resize of its
+`host`, its items or its scroller is being delivered.
+
+51.207 From a `scrollTo` until 51.208 ends it, or the item scrolled to no longer stands at its index,
+`virtualList`'s `sections` MUST answer as `current` the label of the section that item stands in.
+
+51.208 `virtualList` MUST end what 51.207 holds once its scroller stands more than half a row further
+from where the `scrollTo` lands than the nearest it has been to there, or ends a scroll that moved it
+since the `scrollTo` more than half a row from there, or its `host` is unbound; a distance the scroller is moved by a change to
+the rows' measure MUST NOT end it.
 
 # 52. Formatting, markdown and charts
 

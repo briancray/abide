@@ -1,4 +1,4 @@
-// 51.58-51.64, 51.95-51.97, 51.166 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, as parts spread on the app's
+// 51.58-51.64, 51.95-51.97, 51.166, 51.206-51.208 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, as parts spread on the app's
 // own markup: a list, a CSS grid, rows that wrap — laid out by the app's CSS, and measured rather than
 // described. The host's width and the items as they render say how many items a row holds and how tall
 // a row is, so a breakpoint, a layout switched or a font loaded re-derives both with nothing handed in.
@@ -9,6 +9,15 @@
 // NOTHING IS READ AT BIND (32.82): sizes arrive from the shared resize observer once the browser has
 // laid things out, the scroller is found at the first of them, and a scroll is read once a frame. Until
 // the first measurement, `shown` is the first `initial` items, on a server as in a browser.
+//
+// A DELIVERY RECORDS SIZES AND WRITES NOTHING ELSE (51.206): what they derive pads the host and changes
+// which rows stand in it, and an observed element resized while a delivery is under way is a resize
+// loop the browser reports. So they are derived in the next frame, ahead of its layout.
+//
+// THE SECTION JUMPED TO IS NOT ALWAYS THE ONE READ where the jump lands (51.207): its first item can be
+// in the middle of a row, or too near the end for its row to reach the top. So a jump is remembered, and
+// let go (51.208) by how far the scroller is from where it lands — never by a wheel, a touch or a key,
+// which a scrollbar dragged has none of and a scrub along the index has too many of.
 
 import { resized } from './element/resized.ts'
 import { keyOfItem, type KeyOption } from './itemKey.ts'
@@ -18,12 +27,18 @@ import { reactive } from './reactive/index.ts'
 import { type Disposer, watch } from './reactive/watch.ts'
 import {
     offsetIn,
+    scrolledIn,
+    scrollEndOf,
     type Scroller,
     scrollerOf,
+    scrollPaddingOf,
     viewHeightOf,
     viewTopOf,
 } from './scrollerOf.ts'
 import { type Sections, sections } from './sections.ts'
+
+// A browser lands a scroll on a whole device pixel, so a row jumped to may stand up to one short.
+const LANDED_WITHIN = 1
 
 /** What `virtualList` lists, how an item is told apart and grouped, and how much is rendered first. */
 export type VirtualListOptions<Item> = {
@@ -90,6 +105,14 @@ export function virtualList<Item>(
     const perRow = reactive(1)
     const rowSize = reactive(estimate)
     const firstRow = reactive(0)
+    // 51.64 — the first row past the scroll padding: what a sticky header does not cover. Apart from
+    // `firstRow`, since the rows the padding covers still show where what covers them is translucent.
+    const currentRow = reactive(0)
+    // 51.207 — the item last scrolled to, its index and its key, until it is let go. Its key with it,
+    // since an index names another item once `items` changes.
+    const jumped = reactive<{ index: number; key: string } | undefined>(
+        undefined,
+    )
     const fits = reactive(0)
     const measured = reactive(false)
 
@@ -137,6 +160,15 @@ export function virtualList<Item>(
     let columnGap = 0
     let rowGap = 0
     let frame = 0
+    // A size was delivered that nothing has been derived from yet.
+    let stale = false
+    // What was derived changed, and `hold` has not yet taken it in.
+    let remeasured = false
+    // The nearest the scroller has been to where `jumped` lands, since the sizes last changed.
+    let nearest = Number.POSITIVE_INFINITY
+    // Where the scroller stood as `jumped` was scrolled to, and whether a scroll has ended since it left.
+    let jumpedFrom = 0
+    let ended = false
     // What each rendered item measured, its inline and its block size.
     const sizes = new Map<Element, { inline: number; block: number }>()
 
@@ -146,6 +178,8 @@ export function virtualList<Item>(
     let itemInline = 0
     let itemBlock = 0
     const derive = (): void => {
+        if (!stale) return
+        stale = false
         if (sizes.size > 0) {
             let blocks = 0
             itemInline = 0
@@ -163,15 +197,18 @@ export function virtualList<Item>(
             ),
         )
         const size = itemBlock + rowGap
-        if (per !== perRow.peek()) perRow.set(per)
-        if (Math.abs(size - (rowSize.peek() ?? 0)) > 0.5) rowSize.set(size)
-        schedule()
+        const wraps = per !== perRow.peek()
+        const grows = Math.abs(size - (rowSize.peek() ?? 0)) > 0.5
+        if (wraps) perRow.set(per)
+        if (grows) rowSize.set(size)
+        if (wraps || grows) remeasured = true
     }
 
     // 51.58, 51.61 — once a frame: where the view stands over the host, read after the browser's
     // layout rather than in the scroll event that moved it.
     const read = (): void => {
         frame = 0
+        derive()
         if (host === undefined || scroller === undefined || itemInline === 0)
             return
         const hostTop = host.getBoundingClientRect().top
@@ -184,23 +221,78 @@ export function virtualList<Item>(
             0,
             Math.ceil((viewHeight + Math.min(0, above)) / size) + 1,
         )
+        const landed = above + scrollPaddingOf(scroller) + LANDED_WITHIN
+        const reading = Math.max(0, Math.floor(landed / size))
         if (row !== firstRow.peek()) firstRow.set(row)
+        if (reading !== currentRow.peek()) currentRow.set(reading)
         if (across !== fits.peek()) fits.set(across)
         if (!measured.peek()) measured.set(true)
+        if (jumped.peek() !== undefined) hold(scroller, hostTop, size)
+        remeasured = false
+    }
+
+    // 51.208 — lets the item jumped to go once the scroller is half a row further from where it lands than
+    // it has been, or has stopped short of there.
+    const hold = (into: Scroller, hostTop: number, size: number): void => {
+        // Sizes just derived move the landing now and the rows at this frame's layout, which can move the
+        // scroll with them: neither is the reader's, so the distance is taken afresh a frame on.
+        if (remeasured) {
+            nearest = Number.POSITIVE_INFINITY
+            schedule()
+            return
+        }
+        const row = Math.floor(
+            (jumped.peek()?.index ?? 0) / (perRow.peek() ?? 1),
+        )
+        const scrolled = scrolledIn(into)
+        const lands = Math.max(
+            0,
+            Math.min(hostTop + offsetIn(into) + row * size, scrollEndOf(into)),
+        )
+        const distance = Math.abs(scrolled - lands)
+        const slack = size / 2
+        if (distance > nearest + slack) return letGo()
+        nearest = Math.min(nearest, distance)
+        // 51.208 — stopped short: by another scroll, or by the reader.
+        if (ended && distance > slack) letGo()
+        ended = false
+    }
+    const letGo = (): void => {
+        jumped.set(undefined)
+        ended = false
+    }
+    const scrollEnded = (): void => {
+        if (scroller === undefined || jumped.peek() === undefined) return
+        // Nothing has moved since the jump, so what ended is the scroll before it.
+        if (scrolledIn(scroller) === jumpedFrom) return
+        ended = true
+        schedule()
     }
     const schedule = (): void => {
         if (frame === 0 && typeof requestAnimationFrame === 'function')
             frame = requestAnimationFrame(read)
     }
+    // 51.206
+    const resizedSince = (): void => {
+        stale = true
+        schedule()
+    }
 
     function scrollTo(index: number): void {
         if (host === undefined || scroller === undefined) return
+        // A jump between a delivery and its frame lands by what was delivered.
+        derive()
         const row = Math.floor(index / (perRow.peek() ?? 1))
         const size = rowSize.peek() ?? estimate
         const top =
             host.getBoundingClientRect().top + offsetIn(scroller) + row * size
         // 51.63 — in `shown` before the scroll lands.
         firstRow.set(row)
+        const item = items()[index]
+        nearest = Number.POSITIVE_INFINITY
+        ended = false
+        jumpedFrom = scrolledIn(scroller)
+        jumped.set(item === undefined ? undefined : { index, key: keyOf(item) })
         scroller.scrollTo({ top, behavior: live(options.behavior) ?? 'auto' })
     }
 
@@ -223,6 +315,7 @@ export function virtualList<Item>(
                 const found = scrollerOf(element)
                 scroller = found
                 found.addEventListener('scroll', schedule, { passive: true })
+                found.addEventListener('scrollend', scrollEnded)
                 const stopSize =
                     found === window
                         ? (() => {
@@ -233,10 +326,11 @@ export function virtualList<Item>(
                         : resized(found as Element, schedule)
                 stopScroller = () => {
                     found.removeEventListener('scroll', schedule)
+                    found.removeEventListener('scrollend', scrollEnded)
                     stopSize()
                 }
             }
-            derive()
+            resizedSince()
         })
         // 51.97 — unbound, it follows nothing.
         return () => {
@@ -248,6 +342,7 @@ export function virtualList<Item>(
             if (host === element) {
                 host = undefined
                 scroller = undefined
+                letGo()
             }
         }
     }
@@ -271,12 +366,16 @@ export function virtualList<Item>(
             all.push({ label, index: at.get(label) ?? -1 })
         return all
     })
-    // 51.64 — the section the first item in view stands in.
+    // 51.64, 51.207 — the section the first item past the scroll padding stands in, or the one jumped to.
     const current = reactive(() => {
         const listed: VirtualListSection[] = []
         for (const section of sectionList.get())
             if (section.index !== -1) listed.push(section)
-        const first = measured.get() ? firstRow.get() * perRow.get() : 0
+        const to = jumped.get()
+        const there = to === undefined ? undefined : items()[to.index]
+        let first = measured.get() ? currentRow.get() * perRow.get() : 0
+        if (to !== undefined && there !== undefined && keyOf(there) === to.key)
+            first = to.index
         return listed[lastAtOrBefore(listed, (section) => section.index, first)]
             ?.label
     })
@@ -314,7 +413,7 @@ export function virtualList<Item>(
                                 box?.blockSize ??
                                 measuredEntry.contentRect.height,
                         })
-                        derive()
+                        resizedSince()
                     },
                     'border-box',
                 )

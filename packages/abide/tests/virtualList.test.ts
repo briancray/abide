@@ -1,11 +1,11 @@
-// 51.58-51.64, 51.95-51.97, 51.166 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, measured from the markup they
+// 51.58-51.64, 51.95-51.97, 51.166, 51.206-51.208 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, measured from the markup they
 // sit in. The emulator lays nothing out, so the test is the browser: it delivers each resize the shared
 // observer would, runs each frame a browser would, and says where the host stands as the view scrolls.
 // What a keyed `{#for}` over `shown` renders is the CRM's tests', which mount one.
 
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
-import { flushSync, virtualList } from '#shared'
+import { flushSync, reactive, virtualList } from '#shared'
 
 const heard: ResizeObserverCallback[] = []
 const frames: FrameRequestCallback[] = []
@@ -213,6 +213,105 @@ test('sections start where their first item does, the one in view is current, an
     ;(list.sections.jump(two).onclick as () => void)()
     expect(went.at(-1)).toBe(66 * 60)
     expect(list.sections.jump(none).disabled).toBe(true)
+    stop()
+})
+
+// THE REVERT: call `derive` from the host's listener, and the padding reads the narrower layout's before
+// its frame. Out of `scrollTo`, and the jump lands by three items a row.
+test('a delivery changes nothing until its frame, and a jump before it lands by what it delivered — 51.206, 51.63', () => {
+    const list = virtualList({ items: NUMBERS, initial: 10 })
+    const { host, layOut, went, stop } = standing(list)
+    layOut()
+    const before = [indices(list), host.style.paddingBlockEnd]
+    laidOut(host, 250, 2000)
+    expect([indices(list), host.style.paddingBlockEnd]).toEqual(before)
+    list.scrollTo(500)
+    // Row 250 of 2 a row, 60 pixels each.
+    expect(went).toEqual([250 * 60])
+    stop()
+})
+
+// THE REVERT: read `current` off `firstRow`, and it is '0' at the landing; set `firstRow`
+// to the row past the padding, and `shown` starts two rows late.
+test('current is the section past the scroll padding, and shown still holds the rows it covers — 51.64, 51.58', () => {
+    const list = virtualList({
+        items: NUMBERS,
+        initial: 10,
+        overscan: 0,
+        section: (n) => String(Math.floor(n / 99)),
+    })
+    const { scroller, layOut, scrolled, stop } = standing(list)
+    scroller.style.scrollPaddingTop = '88px'
+    layOut()
+    // Row 33, three a row, is section 1's first, landed half a pixel short of the padding.
+    scrolled(33 * 60 - 88 - 0.5)
+    expect(list.sections.current).toBe('1')
+    expect(list.shown[0]?.index).toBe(31 * 3)
+    stop()
+})
+
+// THE REVERT: keep the index alone, and an item put before it hands the mark to the item now there.
+test('an item jumped to is let go once another stands at its index — 51.207', () => {
+    const items = reactive(NUMBERS)
+    const list = virtualList({
+        items: () => items.get(),
+        initial: 10,
+        section: (n) => String(Math.floor(n / 100)),
+    })
+    const { layOut, stop } = standing(list)
+    layOut()
+    list.scrollTo(200)
+    expect(list.sections.current).toBe('2')
+    items.set(NUMBERS.slice(50))
+    flushSync()
+    expect(list.sections.current).toBe('0')
+    stop()
+})
+
+// THE REVERT: take the distance in the frame the sizes are derived, and the layout switched lets it go.
+test('a layout switched after a jump keeps its section, and a scroll of half a row from there does not — 51.208', () => {
+    const list = virtualList({
+        items: NUMBERS,
+        initial: 10,
+        section: (n) => String(Math.floor(n / 100)),
+    })
+    const { scroller, host, layOut, scrolled, stop } = standing(list)
+    Object.defineProperty(scroller, 'scrollHeight', { get: () => 40_000 })
+    layOut()
+    // Item 200 is mid-row: row 66 begins with 198, of section 1.
+    list.scrollTo(200)
+    scrolled(66 * 60)
+    expect(list.sections.current).toBe('2')
+    // Two a row: its row is 100 now, and nothing moved the scroll.
+    laidOut(host, 250, 2000)
+    frame()
+    frame()
+    expect(list.sections.current).toBe('2')
+    scrolled(66 * 60 - 29)
+    expect(list.sections.current).toBe('2')
+    scrolled(66 * 60 - 31)
+    expect(list.sections.current).toBe('1')
+    stop()
+})
+
+// THE REVERT: have `derive` hand back whether it changed, and the jump's own call loses it to the frame's.
+test('a jump before the frame of a layout switched keeps its section — 51.208, 51.206', () => {
+    const list = virtualList({
+        items: NUMBERS,
+        initial: 10,
+        section: (n) => String(Math.floor(n / 100)),
+    })
+    const { scroller, host, layOut, stop } = standing(list)
+    Object.defineProperty(scroller, 'scrollHeight', { get: () => 40_000 })
+    layOut()
+    laidOut(host, 250, 2000)
+    list.scrollTo(200)
+    // The scroll lands before the frame, and the rows at that frame's layout put it 100 pixels off.
+    scroller.scrollTop = 100 * 60
+    frame()
+    scroller.scrollTop = 100 * 60 - 100
+    frame()
+    expect(list.sections.current).toBe('2')
     stop()
 })
 
