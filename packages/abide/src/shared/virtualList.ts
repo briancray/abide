@@ -1,4 +1,4 @@
-// 51.58-51.64, 51.95-51.97, 51.166, 51.206-51.209 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, as parts spread on the app's
+// 51.58-51.64, 51.95-51.97, 51.166, 51.206-51.210 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, as parts spread on the app's
 // own markup: a list, a CSS grid, rows that wrap — laid out by the app's CSS, and measured rather than
 // described. The host's width and the items as they render say how many items a row holds and how tall
 // a row is, so a breakpoint, a layout switched or a font loaded re-derives both with nothing handed in.
@@ -45,6 +45,8 @@ import { type Sections, sections } from './sections.ts'
 // A browser lands a scroll on a whole device pixel, so a row jumped to may stand up to one short.
 const LANDED_WITHIN = 1
 
+const startItself = (start: number): number => start
+
 /** What `virtualList` lists, how an item is told apart and grouped, and how much is rendered first. */
 export type VirtualListOptions<Item> = {
     /** The items, in order; a function is read live. */
@@ -57,6 +59,8 @@ export type VirtualListOptions<Item> = {
     labels?: Live<readonly string[]> | undefined
     /** Rows rendered past each end of the view. `3` by default; a function is read live. */
     overscan?: Live<number> | undefined
+    /** An item's height in pixels, or its width across, its gap left out: an item a row, each as long as this says rather than as measured. Reactive values it reads are followed. */
+    size?: ((item: Item) => number) | undefined
     /** Items rendered before the first measurement, and on a server. `40` by default. */
     initial?: number | undefined
     /** An item's height in pixels, or its width across, before one is measured. `48` by default. */
@@ -123,6 +127,42 @@ export function virtualList<Item>(
     )
     const fits = reactive(0)
     const measured = reactive(false)
+    // 51.210 — where each row starts, and the end after the last, where `size` says how long one is. Kept
+    // whole, so a scroll's frame searches it and adds nothing up.
+    const gapAlong = reactive(0)
+    const starts = reactive((): Float64Array | undefined => {
+        const sizeOf = options.size
+        if (sizeOf === undefined) return undefined
+        const list = items()
+        const gap = gapAlong.get()
+        const built = new Float64Array(list.length + 1)
+        let at = 0
+        for (let index = 0; index < list.length; index += 1) {
+            at += sizeOf(list[index] as Item) + gap
+            built[index + 1] = at
+        }
+        return built
+    })
+    // Where a row starts, and the row standing at a distance, from the host's start.
+    const startOf = (
+        row: number,
+        known: Float64Array | undefined,
+        size: number,
+    ): number =>
+        known === undefined
+            ? row * size
+            : (known[Math.max(0, Math.min(row, known.length - 1))] as number)
+    const rowAt = (
+        distance: number,
+        known: Float64Array | undefined,
+        size: number,
+    ): number =>
+        Math.max(
+            0,
+            known === undefined
+                ? Math.floor(distance / size)
+                : lastAtOrBefore(known, startItself, distance),
+        )
 
     const shown = reactive((): readonly VirtualListEntry<Item>[] => {
         const list = items()
@@ -151,14 +191,19 @@ export function virtualList<Item>(
         const entries = shown.get()
         const per = measured.get() ? perRow.get() : 1
         const size = rowSize.get()
+        const known = starts.get()
         const rows = Math.ceil(list.length / per)
         const first = entries[0]
         const last = entries.at(-1)
         if (first === undefined || last === undefined)
             return { before: 0, after: 0 }
         return {
-            before: Math.floor(first.index / per) * size,
-            after: Math.max(0, rows - Math.ceil((last.index + 1) / per)) * size,
+            before: startOf(Math.floor(first.index / per), known, size),
+            after: Math.max(
+                0,
+                startOf(rows, known, size) -
+                    startOf(Math.ceil((last.index + 1) / per), known, size),
+            ),
         }
     })
 
@@ -176,6 +221,8 @@ export function virtualList<Item>(
     let stale = false
     // What was derived changed, and `hold` has not yet taken it in.
     let remeasured = false
+    // The starts the last read was by.
+    let readBy: Float64Array | undefined
     // The nearest the scroller has been to where `jumped` lands, since the sizes last changed.
     let nearest = Number.POSITIVE_INFINITY
     // Where the scroller stood as `jumped` was scrolled to, and whether a scroll has ended since it left.
@@ -193,6 +240,13 @@ export function virtualList<Item>(
         if (!stale) return
         stale = false
         const across = isAcross()
+        const along = across ? columnGap : rowGap
+        // 51.210 — what `size` says is all there is to derive from.
+        if (options.size !== undefined) {
+            gapAlong.set(along)
+            if (perRow.peek() !== 1) perRow.set(1)
+            return
+        }
         if (sizes.size > 0) {
             let total = 0
             itemAcross = 0
@@ -212,7 +266,7 @@ export function virtualList<Item>(
                     (itemAcross + gap),
             ),
         )
-        const size = itemAlong + (across ? columnGap : rowGap)
+        const size = itemAlong + along
         const wraps = per !== perRow.peek()
         const grows = Math.abs(size - (rowSize.peek() ?? 0)) > 0.5
         if (wraps) perRow.set(per)
@@ -226,30 +280,42 @@ export function virtualList<Item>(
         frame = 0
         if (turned) follow()
         derive()
-        if (host === undefined || scroller === undefined || itemAcross === 0)
-            return
+        if (host === undefined || scroller === undefined) return
+        const known = starts.peek()
+        if (known === undefined && itemAcross === 0) return
+        if (known !== readBy) remeasured = true
+        readBy = known
         const start = startIn(host, scroller, run)
         const view = viewSizeOf(scroller, run)
         const size = rowSize.peek() ?? estimate
         const above = -start
-        const row = Math.max(0, Math.floor(above / size))
+        const row = rowAt(above, known, size)
         const fitting = Math.max(
             0,
-            Math.ceil((view + Math.min(0, above)) / size) + 1,
+            known === undefined
+                ? Math.ceil((view + Math.min(0, above)) / size) + 1
+                : above + view < 0
+                  ? 0
+                  : rowAt(above + view, known, size) - row + 1,
         )
         const landed = above + scrollPaddingOf(scroller, run) + LANDED_WITHIN
-        const reading = Math.max(0, Math.floor(landed / size))
+        const reading = rowAt(landed, known, size)
         if (row !== firstRow.peek()) firstRow.set(row)
         if (reading !== currentRow.peek()) currentRow.set(reading)
         if (fitting !== fits.peek()) fits.set(fitting)
         if (!measured.peek()) measured.set(true)
-        if (jumped.peek() !== undefined) hold(scroller, start, size)
+        if (jumped.peek() !== undefined) hold(scroller, start, size, known)
         remeasured = false
     }
 
     // 51.208 — lets the item jumped to go once the scroller is half a row further from where it lands than
     // it has been, or has stopped short of there.
-    const hold = (into: Scroller, start: number, size: number): void => {
+    const hold = (
+        into: Scroller,
+        start: number,
+        size: number,
+        known: Float64Array | undefined,
+    ): void => {
         // Sizes just derived move the landing now and the rows at this frame's layout, which can move the
         // scroll with them: neither is the reader's, so the distance is taken afresh a frame on.
         if (remeasured) {
@@ -264,12 +330,16 @@ export function virtualList<Item>(
         const lands = Math.max(
             0,
             Math.min(
-                start + scrolled - scrollPaddingOf(into, run) + row * size,
+                start +
+                    scrolled -
+                    scrollPaddingOf(into, run) +
+                    startOf(row, known, size),
                 scrollEndOf(into, run),
             ),
         )
         const distance = Math.abs(scrolled - lands)
-        const slack = size / 2
+        const slack =
+            (startOf(row + 1, known, size) - startOf(row, known, size)) / 2
         if (distance > nearest + slack) return letGo()
         nearest = Math.min(nearest, distance)
         // 51.208 — stopped short: by another scroll, or by the reader.
@@ -339,7 +409,7 @@ export function virtualList<Item>(
             startIn(host, scroller, run) +
             scrolled -
             scrollPaddingOf(scroller, run) +
-            row * size
+            startOf(row, starts.peek(), size)
         // 51.63 — in `shown` before the scroll lands.
         firstRow.set(row)
         const item = items()[index]
@@ -354,6 +424,10 @@ export function virtualList<Item>(
         host = element
         const style = (element as HTMLElement).style
         let padded: boolean | undefined
+        // 51.210 — sizes said anew move the rows under the view.
+        const stopStarts = watch(() => {
+            if (starts.get() !== undefined && scroller !== undefined) schedule()
+        })
         const stopPadding = watch(() => {
             const { before, after } = padding.get()
             const across = isAcross()
@@ -384,6 +458,7 @@ export function virtualList<Item>(
         })
         // 51.97 — unbound, it follows nothing.
         return () => {
+            stopStarts()
             stopPadding()
             stopHost()
             stopScroller?.()
@@ -452,6 +527,8 @@ export function virtualList<Item>(
             'data-virtual-list-item': '',
             'data-index': entry.index,
             'bind:element': (element: Element): Disposer => {
+                // 51.210 — said rather than measured, so a size that animates is not followed.
+                if (options.size !== undefined) return () => {}
                 const stop = resized(
                     element,
                     (measuredEntry) => {

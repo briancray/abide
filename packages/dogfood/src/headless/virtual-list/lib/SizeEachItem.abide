@@ -1,0 +1,34 @@
+<script>
+import { reactive, virtualList } from '@abide/abide'
+
+const ITEMS = Array.from({ length: 5000 }, (_, index) => ({
+    id: index,
+    name: `Item ${index + 1}`,
+}))
+let open = reactive(2)
+const list = virtualList({
+    items: ITEMS,
+    axis: 'x',
+    size: ({ id }) => (id === open ? 192 : 44),
+})
+</script>
+
+<p>Open: {ITEMS[open]?.name}</p>
+<div class="overflow-x-auto">
+    <div class="flex w-max gap-1" {...list.host}>
+        {#for { item, index, key } of list.shown key key}
+            <button
+                class="h-40 shrink-0 bg-raised transition-[width]
+                {item.id === open ? 'w-48' : 'w-11'}"
+                aria-pressed={item.id === open}
+                aria-label={item.name}
+                onclick={() => {
+                    open = item.id
+                }}
+                {...list.item({ item, index, key })}
+            >
+                {index + 1}
+            </button>
+        {/for}
+    </div>
+</div>

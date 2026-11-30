@@ -3,7 +3,7 @@
  * `items` are ascending by `keyOf`.
  */
 export function lastAtOrBefore<Item>(
-    items: readonly Item[],
+    items: ArrayLike<Item>,
     keyOf: (item: Item) => number,
     offset: number,
 ): number {

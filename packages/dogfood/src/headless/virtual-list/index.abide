@@ -13,6 +13,8 @@ import ScrollToItem from './lib/ScrollToItem.abide'
 import scrollToItem from './lib/ScrollToItem.abide' with { type: 'text' }
 import ScrubTheIndex from './lib/ScrubTheIndex.abide'
 import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
+import SizeEachItem from './lib/SizeEachItem.abide'
+import sizeEachItem from './lib/SizeEachItem.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -43,6 +45,12 @@ import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
             path: 'packages/abide/tests/virtualList.test.ts',
             from: [
                 "test('a list run across pads its inline sides, and scrolls from the side it starts at",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/virtualList.test.ts',
+            from: [
+                "test('each row is as long as `size` says, read live and never measured",
             ],
         },
         {
@@ -88,5 +96,11 @@ import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
             wide as what it holds and what it leaves out. Items are taken to be as wide as those
             measured are on average, so give them one width.</p>
         <Example code={runAcross}><RunAcross /></Example>
+    </Section>
+    <Section level={3} title="Size each item with `size`">
+        <p>Press an item and it opens wider than the rest, with nothing after it jumping as it
+            scrolls out of view. <code>size</code> answers the width an item ends at, so the list
+            holds still while your CSS animates toward it. Keep the two the same.</p>
+        <Example code={sizeEachItem}><SizeEachItem /></Example>
     </Section>
 </Doc>

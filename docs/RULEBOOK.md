@@ -6685,6 +6685,10 @@ as height, the row gap and the column gap as each other, block padding as inline
 horizontal, taller as wider, and the top of its scroller as that side of it; and a change of `axis`
 MUST take off its `host` the padding it wrote along the other.
 
+51.210 Where `size` is given, `virtualList` MUST hold one item a row, MUST take each row to be as tall
+as `size` answers for its item and the host's row gap, wherever 51.58-51.63 and 51.207-51.209 read a row's
+height, MUST follow what `size` reads, and MUST NOT measure an item.
+
 # 52. Formatting, markdown and charts
 
 52.1 Each formatter of `format` MUST write `—` for a value it cannot format.

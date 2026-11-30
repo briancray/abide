@@ -52,6 +52,37 @@ const SCROLLER =
 const GRID =
     '#list.x { display: grid; grid-auto-flow: column; grid-template-rows: 40px 40px; }'
 
+// A shelf: the item open is wider, and its width animates.
+const SIZED = `<script>
+import { reactive, virtualList } from '@abide/abide'
+
+const ITEMS = Array.from({ length: 5000 }, (_, index) => ({ id: index }))
+let open = reactive(0)
+const list = virtualList({
+    items: ITEMS,
+    axis: 'x',
+    size: ({ id }) => (id === open ? 192 : 44),
+})
+</script>
+
+<main>
+    <button id="end" onclick={() => { open = 4990; list.scrollTo(4990) }}>end</button>
+    <div id="scroller">
+        <div id="list" {...list.host}>
+            {#for entry of list.shown key entry.key}
+                <div class="item" class:open={entry.item.id === open} {...list.item(entry)}>{entry.index}</div>
+            {/for}
+        </div>
+    </div>
+</main>
+
+<style>
+#scroller { width: 800px; overflow-x: auto; }
+#list { display: flex; width: max-content; gap: 4px; }
+.item { width: 44px; height: 100px; flex: none; overflow: hidden; transition: width 300ms; }
+.item.open { width: 192px; }
+</style>`
+
 let server: Subprocess | undefined
 let base = ''
 
@@ -70,6 +101,7 @@ test.beforeAll(async ({}, testInfo) => {
             'wrapped/index.abide': fixture(
                 `${SCROLLER}#wrap { width: max-content; overflow-y: auto; }`,
             ),
+            'sized/index.abide': SIZED,
             'window/index.abide': fixture(''),
         },
     ))
@@ -160,4 +192,41 @@ test('a list turned while it stands is measured along the other axis — 51.209'
     await page.click('#far')
     await page.waitForTimeout(300)
     expect((await standing(page, 4000)).in).toBeCloseTo(20, 0)
+})
+
+// THE REVERT: hand `size` nothing to do with `padding`'s starts, and an item after the open one stands 148
+// pixels short once the open one is out of `shown`; measure items, and it strays as the width animates.
+test('items stand where their sizes put them, the open one in view or out of it — 51.210', async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 1000, height: 600 })
+    await page.goto(`${base}/sized`)
+    await page.waitForTimeout(500)
+    // The furthest any item strays from where the sizes put it.
+    const strays = (open: number) =>
+        page.evaluate((at) => {
+            const scroller = document.querySelector('#scroller') as HTMLElement
+            const origin =
+                scroller.getBoundingClientRect().left - scroller.scrollLeft
+            let most = 0
+            for (const item of document.querySelectorAll('.item')) {
+                const index = Number(item.getAttribute('data-index'))
+                const due = origin + index * 48 + (index > at ? 148 : 0)
+                const left = item.getBoundingClientRect().left
+                most = Math.max(most, Math.abs(left - due))
+            }
+            return most
+        }, open)
+    for (const left of [0, 100, 300, 600, 5000, 100_000, 300, 0]) {
+        await page
+            .locator('#scroller')
+            .evaluate((element, to) => element.scrollTo(to, 0), left)
+        await page.waitForTimeout(120)
+        expect(await strays(0)).toBeLessThan(1)
+        expect(await page.locator('.item').count()).toBeLessThan(30)
+    }
+    await page.click('#end')
+    await page.waitForTimeout(600)
+    expect(await strays(4990)).toBeLessThan(1)
+    await expect(page.locator('.item.open')).toBeInViewport()
 })

@@ -409,6 +409,46 @@ test('a list turned with nothing resized follows what scrolls it the other way �
     stop()
 })
 
+// THE REVERT: take a row as `estimate` long in `scrollTo`, `padding` or `read`, and each reads 48 a row; peek
+// `starts` in `padding`, and an item opened leaves it; keep `starts` from scheduling, and no frame is due.
+test('each row is as long as `size` says, read live and never measured — 51.210', () => {
+    const open = reactive(5)
+    let asked = 0
+    const list = virtualList({
+        items: NUMBERS,
+        initial: 10,
+        overscan: 0,
+        size: (n) => {
+            asked += 1
+            return n === open.get() ? 190 : 40
+        },
+    })
+    const { scroller, host, layOut, scrolled, went, stop } = standing(list)
+    layOut()
+    // 50 a row with its gap, the open one 200.
+    list.scrollTo(100)
+    expect(went).toEqual([100 * 50 + 150])
+    scrolled(150)
+    // Rows 3 and 4, and the open one to 450: the view ends there, at row 6's first pixel.
+    expect(indices(list)).toEqual([3, 4, 5, 6])
+    const before = asked
+    scrolled(5150)
+    expect(asked).toBe(before)
+    expect([list.shown[0]?.index, host.style.paddingBlockStart]).toEqual([
+        100,
+        '5150px',
+    ])
+    // Opened past the view: what is before it is shorter by what the last one gives back.
+    open.set(900)
+    flushSync()
+    expect(asked).toBe(before + NUMBERS.length)
+    expect(host.style.paddingBlockStart).toBe('5000px')
+    expect(frames.length).toBe(1)
+    frame()
+    expect(list.shown[0]?.index).toBe(Math.floor(scroller.scrollTop / 50))
+    stop()
+})
+
 // THE REVERT: keep the host and the scroll listener past the disposer, and a scroll after it moves the
 // list.
 test('an unbound host follows nothing — 51.97', () => {
