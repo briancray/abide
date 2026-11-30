@@ -42,7 +42,7 @@ const deals = reactive(() => listClosing())
 let sort = reactive<Sort | undefined>({ key: 'closes', direction: 'ascending' })
 let picked = reactive<string | undefined>(undefined)
 const table = sortableTable({
-    rows: () => deals,
+    items: () => deals,
     columns: COLUMNS,
     sort,
 })
@@ -70,7 +70,7 @@ const table = sortableTable({
         </tr>
     </thead>
     <tbody>
-        {#for deal of table.rows key deal.id}
+        {#for deal of table.items key deal.id}
             <tr
                 {...table.row(deal).row}
                 data-stage={deal.stage}

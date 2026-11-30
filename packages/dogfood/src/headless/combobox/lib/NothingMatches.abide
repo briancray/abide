@@ -15,7 +15,7 @@ const contacts = reactive(() => listContacts())
 let contact = reactive<Contact | undefined>(undefined)
 const box = combobox({
     id: 'nothing-matches',
-    options: () => contacts,
+    items: () => contacts,
     label: (each) => each.name,
     value: contact,
 })

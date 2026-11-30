@@ -11,7 +11,7 @@ let team = reactive<Contact[]>([])
 // its own remove button.
 const box = combobox({
     id: 'deal-team',
-    options: () => contacts,
+    items: () => contacts,
     label: (each) => each.name,
     multiple: true,
     value: team,

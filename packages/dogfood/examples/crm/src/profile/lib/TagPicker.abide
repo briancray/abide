@@ -8,7 +8,7 @@ let tags = reactive<readonly string[]>(['investor'], {
     schema: jsonSchema<readonly string[]>({ type: 'array', maxItems: 3 }),
 })
 const box = combobox({
-    options: KNOWN,
+    items: KNOWN,
     multiple: true,
     value: tags,
     create: (text) => text.toLowerCase(),

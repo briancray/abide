@@ -5695,6 +5695,10 @@ focus for that gesture, and MUST NOT call a callback it was handed for that gest
 compare keys as they are held, and MUST write a key as text only into an element's id or another
 attribute.
 
+49.22 A headless component over a list MUST take that list as `items`, MUST hand back as `items` a
+list to render that holds items of it — every one or some, in whatever order — and MUST NOT hand
+back as `items` a list whose entries are anything else, where it takes one.
+
 # 50. Dialogs, toasts and popovers
 
 50.1 `dialog`'s part MUST hold the `<dialog>` it is spread on open while `open` is true, with
@@ -6039,7 +6043,7 @@ is shut.
 
 51.15 `combobox` MUST list the items `search` answers for its input's text, where `search` is given.
 
-51.16 `combobox` MUST list each of `options` whose `label` holds its input's text, ignoring case,
+51.16 `combobox` MUST list each of `items` whose `label` holds its input's text, ignoring case,
 where `search` is not given.
 
 51.17 `combobox` MUST NOT call `search` while its list is shut.
@@ -6123,9 +6127,9 @@ and any other pair as text in the `en-US` locale, the numerals in it compared by
 
 51.48 `sortBy` MUST hand back a new array, and MUST leave `items` in the order it holds them.
 
-51.49 `sortableTable`'s `rows` MUST answer its rows in the order `sortBy` hands back for the value
-of the column `sort` names, and in the order its `rows` hold them where `sort` is `undefined` or
-names no column.
+51.49 The `items` a `sortableTable` hands back MUST be its rows in the order `sortBy` hands back for
+the value of the column `sort` names, and in the order the `items` it takes hold them where `sort`
+is `undefined` or names no column.
 
 51.50 A press on `sortableTable`'s `sort` part for a column MUST turn the direction round where `sort`
 names that column, and MUST otherwise sort by the column in its `firstDirection`, ascending where it
@@ -6182,7 +6186,7 @@ scroller shows stands in.
 51.65 `commandPalette` MUST turn `open` on and off on `hotkey`, wherever focus is, its own input
 included; its `dialog` part MUST be `dialog`'s, opened modal by `open`, with focus in its input.
 
-51.66 `commandPalette` MUST list each of `commands`, in the order given, whose `label` and
+51.66 `commandPalette` MUST list each of `items`, in the order given, whose `label` and
 `keywords` together hold every word typed in its input, ignoring case.
 
 51.67 `commandPalette` MUST keep and move its active command as a `listbox` over the commands it lists
@@ -6204,7 +6208,7 @@ text and checked while `selected` holds the row's key, and its `row` part MUST w
 on such a row.
 
 51.73 A press on `sortableTable`'s `select` part MUST add its row's key to `selected` or take it
-out, `selected` keeping the order of `rows`.
+out, `selected` keeping the order of the `items` it takes.
 
 51.74 A press with Shift on `sortableTable`'s `select` part MUST check or clear, as it turns, every
 row from the row whose checkbox was pressed last to it, in the order the rows show.
@@ -6407,13 +6411,13 @@ back and forward by `step`, kept from `0` to `duration`, as `hotkeys` binds them
 where the press's target is in a control inside `root` other than `root` itself (a button, a field,
 a link, or an element whose `role` is a widget's), whose own keys the press is.
 
-51.136 `breadcrumbs`' `items` MUST be every crumb of `trail`, in order, where it holds no more than
+51.136 `breadcrumbs`' `shown` MUST be every crumb of `items`, in order, where it holds no more than
 `max`, and otherwise its first crumb, an `overflow`, and its last `max` less one.
 
-51.137 `breadcrumbs`' `folded` MUST be the crumbs of `trail` `items` leaves out, in order.
+51.137 `breadcrumbs`' `folded` MUST be the crumbs of `items` that `shown` leaves out, in order.
 
 51.138 `breadcrumbs`' `link` of a crumb MUST carry `href` naming the address `href` answers for it,
-and the link of the last crumb of `trail` MUST carry `aria-current="page"`.
+and the link of the last crumb of `items` MUST carry `aria-current="page"`.
 
 51.139 `breadcrumbs`' `menu` MUST be a `menu`'s parts, and its `menuItem` of a crumb MUST carry
 `role="menuitem"` and `href` naming the crumb's address.
@@ -6421,7 +6425,7 @@ and the link of the last crumb of `trail` MUST carry `aria-current="page"`.
 51.140 `breadcrumbs`' `nav` part MUST carry `aria-label` naming `label`, `Breadcrumb` where none is
 given.
 
-51.141 `wizard`'s `current` MUST be the key `current` was handed, or the first of `steps` where that is
+51.141 `wizard`'s `current` MUST be the key `current` was handed, or the first of `items` where that is
 no step's.
 
 51.142 `wizard`'s `next` MUST move to the step after the one on, and MUST be disabled on the last and
@@ -6432,11 +6436,11 @@ disabled on the first.
 `data-done`, a click on which MUST move to that step; a click on a step after it MUST move nowhere.
 
 51.144 `wizard`'s `meter` MUST be a `meter`'s parts, whose `value` is the place of the step on among
-`steps`, counted from one, and whose `max` is how many steps there are.
+`items`, counted from one, and whose `max` is how many steps there are.
 
-51.145 `sortableList`'s `sorted` MUST be `items` in the order `order` names their keys, any item
-`order` does not name following, in the order given, save as 51.179 finds and leaves them for a list
-of a `group`.
+51.145 The `items` a `sortableList` hands back MUST be the `items` it takes, in the order `order`
+names their keys, any item `order` does not name following, in the order given, save as 51.179 finds
+and leaves them for a list of a `group`.
 
 51.146 A pointer pressed on an item's `handle` and moved MUST place the items 51.147 names after
 every other item whose middle, as it stood when the pointer was pressed, is above the pointer, and
@@ -6453,9 +6457,9 @@ MUST be the `listbox`'s.
 51.149 `sortableList` moving items MUST `announce`, for one item, its `label` and its place among the
 items, and for several, how many and the places they span.
 
-51.150 `sortableList`'s `list` part MUST be a `listbox`'s `listbox` part over `sorted`, given `multiple`
-and `selected`, in the tab order and naming the active option as its `aria-activedescendant`, and each
-item's `item` part MUST be that listbox's `option` part.
+51.150 `sortableList`'s `list` part MUST be a `listbox`'s `listbox` part over the `items` it hands
+back, given `multiple` and `selected`, in the tab order and naming the active option as its
+`aria-activedescendant`, and each item's `item` part MUST be that listbox's `option` part.
 
 51.151 An item's `handle` part MUST carry `aria-hidden="true"` and MUST NOT stand in the tab order.
 
@@ -6542,9 +6546,10 @@ address's fragment with the item's key.
 naming its `sorted` keys without them, and MUST set the other's `order` to its keys with them placed
 together as the move names.
 
-51.179 The `sorted` of a `sortableList` of a `group` MUST hold, for a key its `order` names that no
-item of its `items` answers, the item of that key among the `items` of another list of its `group`, and
-MUST NOT hold an item its `order` does not name that the `order` of another list of its `group` names.
+51.179 The `items` handed back by a `sortableList` of a `group` MUST hold, for a key its `order`
+names that no item of the `items` it takes answers, the item of that key among the `items` taken by
+another list of its `group`, and MUST NOT hold an item its `order` does not name that the `order` of
+another list of its `group` names.
 
 51.180 Alt with ArrowLeft or ArrowRight on the `list` of a `sortableList` of a `group` MUST move the
 items 51.147 names into the list of that `group` before or after it, in the document order of their

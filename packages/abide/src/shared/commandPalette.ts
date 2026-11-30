@@ -30,7 +30,7 @@ export type Command = {
 /** What the palette lists, what opens it, and what it is called. */
 export type CommandPaletteOptions = {
     /** What the palette can do, in the order it lists them, each told apart by its `label`; a function is read live. */
-    commands: Live<readonly Command[]>
+    items: Live<readonly Command[]>
     /** Whether the palette is showing: a `Reactive` to open it from a button of the app's own. One of the palette's own by default. */
     open?: Bindable<boolean> | undefined
     /** The binding that opens and shuts it, as `hotkeys` reads one. `'mod+k'` by default. */
@@ -68,7 +68,7 @@ export type CommandPaletteParts = {
     /** What shows where nothing typed matches a command: a status a screen reader reads. */
     readonly empty: Record<string, unknown>
     /** The commands listed for what is typed, in the order given. */
-    get results(): readonly Command[]
+    get items(): readonly Command[]
     /** Whether the palette is showing: the `open` handed in, or one of the palette's own. */
     readonly open: Reactive<boolean>
 }
@@ -80,7 +80,7 @@ const MATCH = { 'data-command-palette-match': '' }
 export function commandPalette(
     options: CommandPaletteOptions,
 ): CommandPaletteParts {
-    const { commands, id = madeId('palette') } = options
+    const { items: commands, id = madeId('palette') } = options
     // 49.11 — read where they are used; the id is the ids' base, fixed for the life of the parts.
     const label = () => live(options.label) ?? 'Commands'
     const open = bindable(options.open) ?? reactive(false)
@@ -120,7 +120,7 @@ export function commandPalette(
 
     const list = listbox({
         id,
-        options: () => found.get(),
+        items: () => found.get(),
         key: (command) => command.label,
         onpick: run,
     })
@@ -212,7 +212,7 @@ export function commandPalette(
             },
         }),
         empty: { role: 'status', 'data-command-palette-empty': '' },
-        get results() {
+        get items() {
             return found.get()
         },
         open,

@@ -180,13 +180,13 @@ test('every part is a member, a function of its item, or an action — 49.9', ()
 function elementParts(): Record<string, unknown> {
     const view = tabs({ items: ['a'] })
     const opener = menu()
-    const nodes = tree<string>({ roots: ['a'], children: () => undefined })
+    const nodes = tree<string>({ items: ['a'], children: () => undefined })
     const thumbs = slider({ label: 'Amount', range: true })
-    const palette = commandPalette({ commands: [COMMAND] })
-    const box = combobox({ options: () => ['a'], multiple: true })
-    const choose = select({ options: ['a'] })
+    const palette = commandPalette({ items: [COMMAND] })
+    const box = combobox({ items: () => ['a'], multiple: true })
+    const choose = select({ items: ['a'] })
     const table = sortableTable({
-        rows: [ROW],
+        items: [ROW],
         columns: [COLUMN],
         key: (row) => row.id,
     })
@@ -206,7 +206,7 @@ function elementParts(): Record<string, unknown> {
     const follow = autoscroll()
     const regions = standing(() => announce.host())
     const long = virtualList({ items: [1, 2, 3] })
-    const keys = listbox({ options: ['a'] })
+    const keys = listbox({ items: ['a'] })
     const slides = carousel({ items: ['a', 'b'] })
     const spy = scrollSpy({ items: ['a', 'b'] })
     // Typed into, so each has a run of its label marked.
@@ -373,18 +373,18 @@ const held = (value: unknown): boolean =>
 test('every option an app binds is optional and handed back, and every id is made — 49.8', () => {
     const view = tabs({ items: ['a', 'b'] })
     const opener = menu()
-    const nodes = tree<string>({ roots: ['a'], children: () => undefined })
+    const nodes = tree<string>({ items: ['a'], children: () => undefined })
     const thumbs = slider({ label: 'Amount', range: true, min: 10, max: 40 })
-    const palette = commandPalette({ commands: [COMMAND] })
-    const box = combobox({ options: () => ['a', 'b'] })
-    const choose = select({ options: ['a', 'b'] })
+    const palette = commandPalette({ items: [COMMAND] })
+    const box = combobox({ items: () => ['a', 'b'] })
+    const choose = select({ items: ['a', 'b'] })
     const table = sortableTable({
-        rows: [ROW],
+        items: [ROW],
         columns: [COLUMN],
         key: (row) => row.id,
     })
     const modal = dialog()
-    const keys = listbox({ options: () => ['a'] })
+    const keys = listbox({ items: () => ['a'] })
     const drop = dropzone()
     const follow = autoscroll()
     const slides = carousel({ items: ['a', 'b'] })
@@ -456,8 +456,7 @@ test('every option an app binds takes a { get, set } pair — 49.8, 32.6', () =>
     const open = { get: () => true, set: () => {} }
     const bound: Record<string, unknown> = {
         'dialog.open': dialog({ open }).open,
-        'commandPalette.open': commandPalette({ commands: [COMMAND], open })
-            .open,
+        'commandPalette.open': commandPalette({ items: [COMMAND], open }).open,
         'menu.open': menu({ open }).open,
         'autoscroll.following': autoscroll({ following: open }).following,
     }
@@ -484,13 +483,13 @@ test('options handed as accessors are read as they are used — 33.5, 49.11', ()
         },
     })
     const palette = commandPalette({
-        commands: [COMMAND],
+        items: [COMMAND],
         get label() {
             return named
         },
     })
     const box = combobox({
-        options: () => ['a'],
+        items: () => ['a'],
         get key() {
             return keyOf
         },
@@ -517,16 +516,16 @@ test('options handed as accessors are read as they are used — 33.5, 49.11', ()
 // alone and ignore the option -> 'menu' answers its own id where 'given-menu' is due.
 test('every headless component that writes ids takes the id given and hands it back — 49.8', () => {
     const made: Record<string, { id: string }> = {
-        listbox: listbox({ id: 'given-listbox', options: ['a'] }),
-        combobox: combobox({ id: 'given-combobox', options: ['a'] }),
+        listbox: listbox({ id: 'given-listbox', items: ['a'] }),
+        combobox: combobox({ id: 'given-combobox', items: ['a'] }),
         commandPalette: commandPalette({
             id: 'given-commandPalette',
-            commands: [COMMAND],
+            items: [COMMAND],
         }),
         tabs: tabs({ id: 'given-tabs', items: ['a'] }),
         tree: tree<string>({
             id: 'given-tree',
-            roots: ['a'],
+            items: ['a'],
             children: () => undefined,
         }),
         slider: slider({ id: 'given-slider', label: 'Amount' }),
@@ -541,10 +540,10 @@ test('every headless component that writes ids takes the id given and hands it b
 })
 
 // 49.10 — A VALUE OPTION TAKES THE VALUE ITSELF as well as a function answering it: a list handed as a
-// constant is listed. THE REVERT: call `options` as a function in `listbox` -> it throws on the array.
+// constant is listed. THE REVERT: call `items` as a function in `listbox` -> it throws on the array.
 test('a value option takes the value itself or a function answering it — 49.10', () => {
-    const constant = listbox({ options: ['a', 'b'] })
-    const answered = listbox({ options: () => ['a', 'b'] })
+    const constant = listbox({ items: ['a', 'b'] })
+    const answered = listbox({ items: () => ['a', 'b'] })
     expect([constant.active, answered.active]).toEqual(['a', 'a'])
 })
 
@@ -561,7 +560,7 @@ test('an option answering undefined takes its default, as one left out does — 
         max: unset as never,
     })
     const palette = commandPalette({
-        commands: [COMMAND],
+        items: [COMMAND],
         label: unset as never,
     })
     expect([
@@ -577,25 +576,25 @@ test('an option answering undefined takes its default, as one left out does — 
 // THE REVERT: drop `data-open` from `tree`'s item, and `tree.node.item open` is named.
 test('a part carrying aria-current or aria-expanded carries data-current or data-open with it — 49.17', () => {
     const named = (crumb: string) => `/${crumb}`
-    const crumbs = breadcrumbs({ trail: ['home', 'deals'], href: named })
+    const crumbs = breadcrumbs({ items: ['home', 'deals'], href: named })
     const list = pagination({ count: 3 })
-    const steps = wizard({ steps: ['plan', 'pay'] })
+    const steps = wizard({ items: ['plan', 'pay'] })
     // With no month written it shows today's, so today is among its cells.
     const days = calendar()
     const cells = days.months[0]?.weeks.flat() ?? []
     const today = cells.find((day) => day.cell['aria-current'] !== undefined)
     const other = cells.find((day) => day !== today)
     const nodes = tree<string>({
-        roots: ['a', 'b'],
+        items: ['a', 'b'],
         children: (node) => (node === 'a' ? ['a1'] : undefined),
         expanded: reactive<readonly string[]>(['a']),
     })
     const long = virtualList({ items: [1, 2], section: (item) => `s${item}` })
     const spy = scrollSpy({ items: ['a', 'b'] })
     const shown = popover()
-    const box = combobox({ options: () => ['a'] })
-    const choose = select({ options: ['a'] })
-    const palette = commandPalette({ commands: [COMMAND] })
+    const box = combobox({ items: () => ['a'] })
+    const choose = select({ items: ['a'] })
+    const palette = commandPalette({ items: [COMMAND] })
     const more = disclosure({ open: reactive(true) })
     const opener = menu()
     const parts: Record<string, unknown> = {
@@ -696,23 +695,23 @@ test("a component built on another merges that one's part or hands its parts bac
         ],
         [
             'combobox.option',
-            combobox({ options: ['a'] }).option('a'),
+            combobox({ items: ['a'] }).option('a'),
             ['listbox', 'combobox'],
         ],
         [
             'combobox.listbox',
-            combobox({ options: ['a'] }).listbox,
+            combobox({ items: ['a'] }).listbox,
             ['listbox', 'combobox'],
         ],
         [
             'commandPalette.listbox',
-            commandPalette({ commands: [COMMAND] }).listbox,
+            commandPalette({ items: [COMMAND] }).listbox,
             ['listbox', 'command-palette'],
         ],
         ['clamp.text', clamp().text, ['disclosure', 'clamp']],
         [
             'commandPalette.dialog',
-            commandPalette({ commands: [COMMAND] }).dialog,
+            commandPalette({ items: [COMMAND] }).dialog,
             ['dialog', 'command-palette'],
         ],
         ['sortableList.list', sorted.list, ['listbox', 'sortable-list']],
@@ -751,10 +750,10 @@ test("a component built on another merges that one's part or hands its parts bac
         ],
     ]
     const crumbs = breadcrumbs({
-        trail: ['home'],
+        items: ['home'],
         href: (crumb) => `/${crumb}`,
     })
-    const steps = wizard({ steps: ['plan'] })
+    const steps = wizard({ items: ['plan'] })
     const viewer = lightbox({ items: ['a'] })
     const replay = playback({ duration: 1 })
     // `?.` so a component missing the member reports it below rather than throwing here.
@@ -862,7 +861,7 @@ test('nothing the package ships is a stylesheet — 49.4', async () => {
 // drop the `aria-selected` override from `combobox`'s option — the held option reads `'false'`.
 test("a combobox picking many writes each option's aria-selected from what it holds — 51.55", () => {
     const parts = combobox({
-        options: ['Lead', 'Won', 'Lost'],
+        items: ['Lead', 'Won', 'Lost'],
         multiple: true,
         value: reactive(['Won', 'Lost']),
     })

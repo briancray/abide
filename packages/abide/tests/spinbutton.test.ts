@@ -94,7 +94,7 @@ test('a number is taken as it is typed, where it already stands within its bound
 test('a wizard goes on only where its step is valid, and back to any step done — 51.141, 51.142, 51.143', () => {
     const named = reactive(false)
     const signup = wizard({
-        steps: ['account', 'plan', 'invite'],
+        items: ['account', 'plan', 'invite'],
         valid: (step) => step !== 'account' || named.get(),
     })
     expect([
@@ -127,7 +127,7 @@ test('a wizard goes on only where its step is valid, and back to any step done �
 
 // THE REVERT: count the steps done as the meter's value, and the first step reads as none of the way.
 test("a wizard's meter is of the step on among its steps — 51.144", () => {
-    const signup = wizard({ steps: ['account', 'plan', 'invite', 'done'] })
+    const signup = wizard({ items: ['account', 'plan', 'invite', 'done'] })
     expect(signup.meter.meter['aria-valuenow']).toBe(1)
     signup.current.set('invite')
     flushSync()

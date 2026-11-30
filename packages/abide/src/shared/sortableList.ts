@@ -60,7 +60,7 @@ export type SortableList<
     /** An item's parts. */
     item(item: Item): SortableItem
     /** The items in the order put. */
-    get sorted(): readonly Item[]
+    get items(): readonly Item[]
     /** The keys of the items in the order put; written, it puts them in that order. */
     readonly order: Reactive<readonly Key[]>
     /** The keys selected, as the `listbox` holds them. */
@@ -175,7 +175,7 @@ export function sortableList<
     // 51.150 — the listbox over the items as put.
     const choices: Listbox<Item, Multiple, ItemKey> = listbox({
         ...(options as unknown as ListboxOptions<Item, Multiple, ItemKey>),
-        options: sorted,
+        items: sorted,
     })
     const keys = (): ItemKey[] => (sorted.peek() ?? []).map(keyOf)
     // The selection as each of its two shapes, read by the one `multiple` says it is.
@@ -445,7 +445,7 @@ export function sortableList<
             },
         }),
         item,
-        get sorted() {
+        get items() {
             return sorted.get()
         },
         order: order as Reactive<readonly Key[]>,

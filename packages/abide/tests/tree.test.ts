@@ -13,7 +13,7 @@ afterEach(() => document.body.replaceChildren())
 test('a refused selection leaves focus on the item it was on — 49.19', () => {
     const view = tree({
         id: 'refused',
-        roots: ['a', 'b', 'c'],
+        items: ['a', 'b', 'c'],
         key: (letter) => letter,
         label: (letter) => letter,
         children: () => undefined,
@@ -73,7 +73,7 @@ test('an expander opens and closes its node, stops its click at itself, and does
     const fruit: Food = { id: 'fruit', under: [apple] }
     const view = tree<Food, false, string>({
         id: 'foods',
-        roots: [fruit],
+        items: [fruit],
         key: (food) => food.id,
         label: (food) => food.id,
         children: (food) => food.under,

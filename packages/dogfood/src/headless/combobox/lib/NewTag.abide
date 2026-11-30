@@ -2,7 +2,7 @@
 import { combobox } from '@abide/abide'
 
 const box = combobox({
-    options: ['investor', 'speaker', 'mentor'],
+    items: ['investor', 'speaker', 'mentor'],
     multiple: true,
     create: (text) => text.toLowerCase(),
 })

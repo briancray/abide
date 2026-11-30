@@ -858,6 +858,148 @@
     }
 }
 
+/* A drawer: a sheet flush with its edge of the page, rounded only on its inner corners, its title
+   bar over what scrolls and its actions along the bottom. Its handle is wider than the line it
+   draws, so a pointer finds it: the inner edge of a side drawer, a grabber across a bottom sheet.
+   The entrance animates `translate`, which the drag's `transform` and an app's transition on it
+   (RULEBOOK 50.85) are both left clear of. */
+@utility drawer {
+    @apply fixed inset-0 z-50 m-0 max-h-none max-w-none flex-col overflow-hidden border-0 p-0 shadow-sm open:flex;
+
+    &::backdrop {
+        @apply bg-[#0B110F]/50 backdrop-blur-none;
+    }
+
+    &:is([data-side=start], [data-side=end]) {
+        @apply h-dvh w-80 max-w-[calc(100vw-2rem)];
+    }
+
+    &:is([data-side=top], [data-side=bottom]) {
+        @apply mx-auto h-[50dvh] max-h-dvh w-full max-w-xl;
+    }
+
+    &[data-side=start] {
+        @apply me-auto rounded-none rounded-e-2xl open:animate-[drawer-start_.24s_ease-out];
+    }
+
+    &[data-side=end] {
+        @apply ms-auto rounded-none rounded-s-2xl open:animate-[drawer-end_.24s_ease-out];
+    }
+
+    &[data-side=top] {
+        @apply mb-auto rounded-none rounded-b-2xl open:animate-[drawer-top_.24s_ease-out];
+    }
+
+    &[data-side=bottom] {
+        @apply mt-auto rounded-none rounded-t-2xl open:animate-[drawer-bottom_.24s_ease-out];
+    }
+
+    /* a sheet over a page still in use has no backdrop, so an edge parts the two */
+    &:not(:modal) {
+        @apply border border-rule;
+    }
+
+    & header {
+        @apply flex shrink-0 items-center justify-between gap-snug px-5 py-3;
+    }
+
+    & h2 {
+        @apply font-display text-title/6 font-semibold text-ink;
+    }
+
+    & header button {
+        @apply grid size-8 place-items-center rounded-full border-0 bg-transparent p-0 text-title/4 text-muted shadow-none;
+    }
+
+    & form {
+        @apply flex min-h-0 flex-1 flex-col gap-flow overflow-y-auto px-5 py-3;
+    }
+
+    & form > label:has(> select, > input:not([type=checkbox], [type=radio])) {
+        @apply w-full;
+    }
+
+    & footer {
+        @apply mt-auto flex justify-end gap-tight pt-flow text-chrome;
+    }
+
+    /* rows of a name and a figure, a rule between two */
+    & ul {
+        @apply m-0 flex min-h-0 flex-1 list-none flex-col gap-0 overflow-y-auto px-5 pt-0 pb-5;
+    }
+
+    & ul:not(.fields) li {
+        @apply flex items-baseline justify-between gap-snug py-3 not-first:border-t not-first:border-rule;
+    }
+
+    & ul:not(.fields) li span {
+        @apply text-chrome text-muted;
+    }
+
+    & ul.fields {
+        @apply gap-snug;
+    }
+
+    & [data-drawer-handle] {
+        @apply shrink-0 touch-none outline-none;
+    }
+
+    /* `:where`, so an example's own `data-dragging:before:` outranks the grabber drawn here */
+    & :where([data-drawer-handle])::before {
+        content: '';
+        @apply h-1 w-10 rounded-full bg-muted/40;
+    }
+
+    & [data-drawer-handle]:focus-visible::before,
+    &:is([data-side=start], [data-side=end]) [data-drawer-handle]:hover::before {
+        @apply bg-signal;
+    }
+
+    &:is([data-side=start], [data-side=end]) [data-drawer-handle] {
+        @apply absolute inset-y-0 grid w-3 cursor-col-resize place-items-center;
+
+        &::before {
+            @apply h-10 w-1;
+        }
+    }
+
+    &[data-side=start] [data-drawer-handle] {
+        @apply end-0;
+    }
+
+    &[data-side=end] [data-drawer-handle] {
+        @apply start-0;
+    }
+
+    &:is([data-side=top], [data-side=bottom]) [data-drawer-handle] {
+        @apply grid h-6 w-full cursor-grab place-items-center active:cursor-grabbing;
+    }
+}
+
+@keyframes drawer-start {
+    from {
+        translate: -100% 0;
+    }
+}
+
+@keyframes drawer-end {
+    from {
+        translate: 100% 0;
+    }
+}
+
+@keyframes drawer-top {
+    from {
+        translate: 0 -100%;
+    }
+}
+
+@keyframes drawer-bottom {
+    from {
+        translate: 0 100%;
+    }
+}
+
 /* A list put in order by hand: each item a card with its grip and its place, the active one ringed
    while the list has focus, the selected tinted, the grabbed faded. */
 @utility sortable {

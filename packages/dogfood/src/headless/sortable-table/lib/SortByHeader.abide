@@ -13,7 +13,7 @@ const COLUMNS: Column<Person>[] = [
     { key: 'age', label: 'Age' },
 ]
 const table = sortableTable({
-    rows: PEOPLE,
+    items: PEOPLE,
     columns: COLUMNS,
 })
 </script>
@@ -31,7 +31,7 @@ const table = sortableTable({
         </tr>
     </thead>
     <tbody>
-        {#for person of table.rows key person.id}
+        {#for person of table.items key person.id}
             <tr>
                 <td>{person.name}</td>
                 <td>{person.age}</td>

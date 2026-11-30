@@ -25,7 +25,7 @@ export type ListboxOptions<
     /** The base every option's element id is derived from; unique on the page. One is made where none is given. */
     id?: string | undefined
     /** The options in the order they render; a function is read live. */
-    options: Live<readonly Option[]>
+    items: Live<readonly Option[]>
     /** Whether an arrow past either end goes round to the other end. `true` unless set; a function is read live. */
     wrap?: Live<boolean> | undefined
     /** 51.98 — whether it selects many, each press changing the selection rather than moving it. `false` by default. */
@@ -86,7 +86,7 @@ export function listbox<
 ): Listbox<Option, Multiple, Key> {
     // 49.11 — read where they are used; the id and whether it selects many are fixed for the life of
     // the parts.
-    const options = () => live(given.options)
+    const options = () => live(given.items)
     const id = given.id ?? madeId('listbox')
     // Keys are held as `ItemKey` inside, and as `Key` at the surface.
     const key = (option: Option): ItemKey =>
@@ -103,7 +103,7 @@ export function listbox<
     const chosen = many
         ? reactive<ItemKey | undefined>(undefined)
         : (selection.selected as Reactive<ItemKey | undefined>)
-    const order = listedKeys(given.options, key)
+    const order = listedKeys(given.items, key)
     const orderOf = () => order.get()
     // 51.101 — `mod+a` as `hotkeys` reads it, only where it selects many.
     const selectAll = many

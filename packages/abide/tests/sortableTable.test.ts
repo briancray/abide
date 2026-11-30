@@ -16,7 +16,7 @@ test('a refused check leaves the range anchor where it was, and puts the box bac
         }),
     })
     const table = sortableTable({
-        rows: ['a', 'b', 'c', 'd'],
+        items: ['a', 'b', 'c', 'd'],
         columns: [],
         key: (letter) => letter,
         selected,

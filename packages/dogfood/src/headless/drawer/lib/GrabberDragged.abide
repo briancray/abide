@@ -4,13 +4,22 @@ import { drawer } from '@abide/abide'
 const sheet = drawer({ side: 'bottom', modal: false, stops: [0.25, 0.5] })
 </script>
 
-<button onclick={() => (sheet.open = true)}>Open the sheet</button>
-<dialog class="fixed inset-x-0 bottom-0 m-0 mt-auto w-full" {...sheet.drawer}
-    aria-label="Sheet">
+<button onclick={() => (sheet.open = true)}>Calls today</button>
+<dialog class="drawer" aria-label="Calls today" {...sheet.drawer}>
     <div
-        class="mx-auto my-2 h-1 w-10 rounded-full bg-rule
-            data-dragging:w-16 data-dragging:bg-signal"
+        class="before:transition-all data-dragging:before:w-16
+            data-dragging:before:bg-signal"
         {...sheet.handle}
     ></div>
-    <p>The handle widens while it is dragged.</p>
+    <header>
+        <h2>Calls today</h2>
+        <button aria-label="Close" onclick={() => (sheet.open = false)}>
+            ×
+        </button>
+    </header>
+    <ul>
+        <li>Ada Lovelace <span>9:30</span></li>
+        <li>Grace Hopper <span>11:00</span></li>
+        <li>Charles Babbage <span>14:15</span></li>
+    </ul>
 </dialog>

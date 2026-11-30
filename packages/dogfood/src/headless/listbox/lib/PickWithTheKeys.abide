@@ -10,7 +10,7 @@ const fruits: Fruit[] = [
 let picked = reactive('nothing yet')
 const fruit = listbox({
     id: 'fruits',
-    options: () => fruits,
+    items: () => fruits,
     onpick: (option) => (picked = option.name),
 })
 </script>

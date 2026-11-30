@@ -20,7 +20,7 @@ const FOODS: Food[] = [
 ]
 
 const foods = tree({
-    roots: FOODS,
+    items: FOODS,
     children: (food: Food) => food.under,
     label: (food: Food) => food.name,
 })

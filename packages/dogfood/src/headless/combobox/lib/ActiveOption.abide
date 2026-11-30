@@ -3,7 +3,7 @@ import { combobox } from '@abide/abide'
 
 const box = combobox({
     id: 'highlighted-fruit',
-    options: ['Apple', 'Banana', 'Cherry', 'Grape'],
+    items: ['Apple', 'Banana', 'Cherry', 'Grape'],
 })
 </script>
 

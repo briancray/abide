@@ -2,7 +2,7 @@
 import { wizard } from '@abide/abide'
 
 const STEPS = ['first', 'second', 'third']
-const setup = wizard({ steps: STEPS })
+const setup = wizard({ items: STEPS })
 </script>
 
 <ol

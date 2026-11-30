@@ -226,7 +226,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
 
     const view = tree({
         id: base,
-        roots: () => found.get()?.roots ?? [parsed.get().root],
+        items: () => found.get()?.roots ?? [parsed.get().root],
         children: (row: JsonRow) =>
             (found.get()?.kept ?? parsed.get().entries).get(row.pointer),
         key: (row: JsonRow) => row.pointer,

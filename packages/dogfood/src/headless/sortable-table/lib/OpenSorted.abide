@@ -17,7 +17,7 @@ let sort = reactive<Sort | undefined>({
     direction: 'ascending',
 })
 const table = sortableTable({
-    rows: PEOPLE,
+    items: PEOPLE,
     columns: COLUMNS,
     sort,
 })
@@ -36,7 +36,7 @@ const table = sortableTable({
         </tr>
     </thead>
     <tbody>
-        {#for person of table.rows key person.id}
+        {#for person of table.items key person.id}
             <tr>
                 <td>{person.name}</td>
                 <td>{person.age}</td>

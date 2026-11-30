@@ -10,7 +10,7 @@ const PEOPLE: Person[] = [
 ]
 const choose = select({
     id: 'person',
-    options: PEOPLE,
+    items: PEOPLE,
     label: (person) => person.name,
 })
 </script>

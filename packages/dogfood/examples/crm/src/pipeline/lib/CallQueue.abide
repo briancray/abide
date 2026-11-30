@@ -9,7 +9,7 @@ let calling = reactive('')
 
 const queue = listbox({
     id: 'leads',
-    options: () => leads,
+    items: () => leads,
     onpick: (deal) => {
         calling = deal.name
     },

@@ -1,19 +1,32 @@
 <script>
 import { drawer } from '@abide/abide'
 
-const side = drawer({ side: 'start', min: 200, max: 480 })
+const filters = drawer({ side: 'start', min: 280, max: 480 })
 </script>
 
-<button onclick={() => (side.open = true)}>Open the drawer</button>
-<dialog
-    class="m-0 h-dvh max-h-none p-4"
-    {...side.drawer}
-    aria-label="Drawer"
->
-    <p>Filters, settings, or a deal's details.</p>
-    <button onclick={() => (side.open = false)}>Close</button>
-    <div
-        class="absolute inset-y-0 right-0 w-1 cursor-col-resize bg-rule"
-        {...side.handle}
-    ></div>
+<button onclick={() => (filters.open = true)}>Filter deals</button>
+<dialog class="drawer" aria-label="Filter deals" {...filters.drawer}>
+    <header>
+        <h2>Filter deals</h2>
+        <button aria-label="Close" onclick={() => (filters.open = false)}>
+            ×
+        </button>
+    </header>
+    <form method="dialog">
+        <label>
+            Stage
+            <select autofocus>
+                <option>Any stage</option>
+                <option>Qualified</option>
+                <option>Proposal</option>
+            </select>
+        </label>
+        <label>Worth at least <input type="number" value="5000" /></label>
+        <label><input type="checkbox" checked /> Closing this month</label>
+        <footer>
+            <button type="reset">Reset</button>
+            <button type="submit">Show deals</button>
+        </footer>
+    </form>
+    <div {...filters.handle}></div>
 </dialog>

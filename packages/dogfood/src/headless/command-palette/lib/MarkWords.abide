@@ -4,7 +4,7 @@ import { commandPalette, reactive } from '@abide/abide'
 let open = reactive(false)
 const palette = commandPalette({
     id: 'marked-palette',
-    commands: [
+    items: [
         { label: 'Say hello', run: () => {} },
         { label: 'Say goodbye', run: () => {} },
     ],
@@ -17,7 +17,7 @@ const palette = commandPalette({
 <dialog {...palette.dialog} class="palette">
     <input {...palette.input} placeholder="Type “say he”">
     <ul {...palette.listbox}>
-        {#for command of palette.results key command.label}
+        {#for command of palette.items key command.label}
             <li {...palette.command(command).option}>
                 <span {...palette.command(command).label}>
                     {#for run of palette.command(command).runs}

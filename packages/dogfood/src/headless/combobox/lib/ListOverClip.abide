@@ -3,7 +3,7 @@ import { combobox } from '@abide/abide'
 
 const box = combobox({
     id: 'clipped-name',
-    options: ['Ada Lovelace', 'Grace Hopper', 'Katherine Johnson'],
+    items: ['Ada Lovelace', 'Grace Hopper', 'Katherine Johnson'],
 })
 </script>
 

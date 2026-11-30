@@ -4,7 +4,7 @@ import { commandPalette, reactive } from '@abide/abide'
 let open = reactive(false)
 let ran = reactive('nothing yet')
 const palette = commandPalette({
-    commands: [
+    items: [
         {
             label: 'Say hello',
             keywords: ['greet', 'wave'],
@@ -26,7 +26,7 @@ const palette = commandPalette({
 <dialog {...palette.dialog} class="palette">
     <input {...palette.input} placeholder="Type a command or a keyword">
     <ul {...palette.listbox}>
-        {#for command of palette.results key command.label}
+        {#for command of palette.items key command.label}
             <li {...palette.command(command).option}>
                 {command.label}
                 <small class="text-muted">{command.keywords?.join(', ')}</small>

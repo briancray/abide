@@ -6,11 +6,11 @@ const ranks = sortableList({ items: DEALS })
 </script>
 
 <ol class="sortable" aria-label="Deals to chase" {...ranks.list}>
-    {#for deal of ranks.sorted key deal}
+    {#for deal of ranks.items key deal}
         <li {...ranks.item(deal).item}>
             <span {...ranks.item(deal).handle}>⠿</span>
             {deal}
         </li>
     {/for}
 </ol>
-<p class="status">Order: {ranks.sorted.join(', ')}</p>
+<p class="status">Order: {ranks.items.join(', ')}</p>

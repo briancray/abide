@@ -20,7 +20,7 @@ const COMMANDS = [
 
 let open = reactive(false)
 const palette = commandPalette({
-    commands: COMMANDS,
+    items: COMMANDS,
     open,
     id: 'command-palette',
     label: 'Jump to',
@@ -33,7 +33,7 @@ const palette = commandPalette({
         placeholder="Go to a page or run a command"
     >
     <ul {...palette.listbox}>
-        {#for command of palette.results key command.label}
+        {#for command of palette.items key command.label}
             <li {...palette.command(command).option}>
                 <span {...palette.command(command).label}>
                     {#for run of palette.command(command).runs}
@@ -50,7 +50,7 @@ const palette = commandPalette({
             </li>
         {/for}
     </ul>
-    {#if palette.results.length === 0}
+    {#if palette.items.length === 0}
         <p {...palette.empty}>Nothing matches.</p>
     {/if}
 </dialog>

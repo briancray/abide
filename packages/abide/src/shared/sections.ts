@@ -13,12 +13,10 @@
 import { type Live, live } from './live.ts'
 import { reactive } from './reactive/index.ts'
 
-/** A jump index over sections: its host, every section, the one in view, and a section's jump. */
+/** A jump index over sections: its host, the one in view, and a section's jump. */
 export type Sections<Section> = {
     /** The index's part: what a pointer scrubs where `scrub` is on, `data-scrubbing` while it does. */
     readonly host: Record<string, unknown>
-    /** Every section, in order. */
-    get all(): readonly Section[]
     /** The key of the section in view. */
     get current(): string | undefined
     /** A section's jump: `aria-current` and `data-current` while its section is the one in view. */
@@ -61,13 +59,12 @@ function nearest(
     return found
 }
 
-/** The parts of a jump index over `all`, its jumps named `data-<name>-jump`. */
+/** The parts of a jump index, its jumps named `data-<name>-jump`. */
 export function sections<Section>(of: {
     /** The headless component's name in kebab case, for its `data-` attribute (49.3). */
     name: string
     /** What the host's `data-` attribute holds, and what else the host carries. */
     host: Record<string, unknown>
-    all: () => readonly Section[]
     current: () => string | undefined
     keyOf: (section: Section) => string
     /** What a section's jump carries besides what every jump does: a button's type, a link's address. */
@@ -131,9 +128,6 @@ export function sections<Section>(of: {
             },
             onpointerup: end,
             onpointercancel: end,
-        },
-        get all() {
-            return of.all()
         },
         get current() {
             return of.current()

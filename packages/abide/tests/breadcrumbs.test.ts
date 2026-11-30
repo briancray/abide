@@ -20,11 +20,11 @@ const names = (items: readonly (Crumb | 'overflow')[]) =>
 test('past max, the first crumb and the last stay, the middle folded — 51.136, 51.137', () => {
     const max = reactive(3)
     const crumbs = breadcrumbs({
-        trail: TRAIL,
+        items: TRAIL,
         href: (crumb) => crumb.path,
         max,
     })
-    expect(names(crumbs.items)).toEqual([
+    expect(names(crumbs.shown)).toEqual([
         'Home',
         '…',
         'Deals',
@@ -36,14 +36,14 @@ test('past max, the first crumb and the last stay, the middle folded — 51.136,
     ])
     max.set(10)
     flushSync()
-    expect(names(crumbs.items)).toHaveLength(5)
+    expect(names(crumbs.shown)).toHaveLength(5)
     expect(crumbs.folded).toEqual([])
 })
 
 // THE REVERT: drop `aria-current` from a crumb's link, and the page reads like any link.
 test('each crumb links to its address, the page itself current, and the folded ones are menu items — 51.138, 51.139, 51.140', () => {
     const crumbs = breadcrumbs({
-        trail: TRAIL,
+        items: TRAIL,
         href: (crumb) => crumb.path,
         max: 3,
     })

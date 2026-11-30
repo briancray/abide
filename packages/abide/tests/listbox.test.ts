@@ -35,7 +35,11 @@ function click(part: Record<string, unknown>, held: MouseEventInit = {}) {
 // lights `b` rather than keeping `c`.
 test('the active key stays on its option while the list changes — 51.1, 51.2, 51.3', () => {
     const options = reactive(['a', 'b', 'c'])
-    const list = listbox({ id: 'letters', options, key: (letter) => letter })
+    const list = listbox({
+        id: 'letters',
+        items: options,
+        key: (letter) => letter,
+    })
     expect(list.active).toBe('a')
     press(list.onkeydown, 'End')
     expect(list.active).toBe('c')
@@ -54,7 +58,7 @@ test('the arrows go round the ends unless `wrap` is off — 51.4, 51.5, 51.6', (
     const letters = ['a', 'b', 'c']
     const round = listbox({
         id: 'round',
-        options: () => letters,
+        items: () => letters,
         key: (letter) => letter,
     })
     press(round.onkeydown, 'ArrowUp')
@@ -63,7 +67,7 @@ test('the arrows go round the ends unless `wrap` is off — 51.4, 51.5, 51.6', (
     expect(round.active).toBe('a')
     const held = listbox({
         id: 'held',
-        options: () => letters,
+        items: () => letters,
         key: (letter) => letter,
         wrap: false,
     })
@@ -83,7 +87,7 @@ test('Enter picks and Escape calls `onescape`, cancelling only what they act on 
     let escaped = 0
     const list = listbox({
         id: 'letters',
-        options: () => ['a', 'b'],
+        items: () => ['a', 'b'],
         key: (letter) => letter,
         onpick: (letter) => picked.push(letter),
         onescape: () => {
@@ -96,7 +100,7 @@ test('Enter picks and Escape calls `onescape`, cancelling only what they act on 
     expect([picked, escaped, enter.defaultPrevented]).toEqual([['b'], 1, true])
     const bare = listbox({
         id: 'bare',
-        options: () => ['a'],
+        items: () => ['a'],
         key: (letter) => letter,
     })
     expect(press(bare.onkeydown, 'Enter').defaultPrevented).toBe(false)
@@ -107,7 +111,7 @@ test('Enter picks and Escape calls `onescape`, cancelling only what they act on 
 test('each key has its own id, and the active one’s is `activeId` — 51.10, 51.11', () => {
     const list = listbox({
         id: 'letters',
-        options: () => ['a b', 'a-b'],
+        items: () => ['a b', 'a-b'],
         key: (letter) => letter,
     })
     expect(list.idOf('a b')).not.toBe(list.idOf('a-b'))
@@ -120,7 +124,7 @@ test('each key has its own id, and the active one’s is `activeId` — 51.10, 5
 // every option reads active; let the pointer move to the key, as the arrows do, and `selected` and
 // `aria-selected` follow it — b reads selected.
 test('an option’s part carries its id and whether it is active, and a pointer on it activates it without selecting it — 51.94', () => {
-    const list = listbox({ id: 'letters', options: () => ['a', 'b', 'c'] })
+    const list = listbox({ id: 'letters', items: () => ['a', 'b', 'c'] })
     const a = list.option('a')
     const b = list.option('b')
     const c = list.option('c')
@@ -157,7 +161,7 @@ test('an option’s part carries its id and whether it is active, and a pointer 
 test('a click selects one, `mod` toggles, and Shift selects the run from the anchor — 51.98, 51.99, 51.100', () => {
     const list = listbox({
         id: 'stages',
-        options: () => ['a', 'b', 'c', 'd'],
+        items: () => ['a', 'b', 'c', 'd'],
         multiple: true,
     })
     expect(list.listbox['aria-multiselectable']).toBe('true')
@@ -184,7 +188,7 @@ test('Space toggles, Shift with an arrow extends, and `mod+a` selects all — 51
     const selected = reactive<readonly string[]>([])
     const list = listbox({
         id: 'stages',
-        options: () => ['a', 'b', 'c', 'd'],
+        items: () => ['a', 'b', 'c', 'd'],
         multiple: true,
         selected,
     })
@@ -210,7 +214,7 @@ test('selecting one, the selection is the key last moved to, and a click picks i
     const selected = reactive<string | undefined>('c')
     const list = listbox({
         id: 'stages',
-        options: () => ['a', 'b', 'c'],
+        items: () => ['a', 'b', 'c'],
         selected,
         onpick: (stage) => picked.push(stage),
     })
@@ -237,7 +241,7 @@ test('selecting one, the selection is the key last moved to, and a click picks i
 test('a refused write leaves the active option, the pointer and onpick as they stood — 49.19', () => {
     const picked: string[] = []
     const one = listbox({
-        options: ['a', 'b', 'c', 'd'],
+        items: ['a', 'b', 'c', 'd'],
         key: (letter) => letter,
         selected: reactive<string | undefined>('a', {
             schema: jsonSchema<string | undefined>({ enum: ['a'] }),
@@ -253,7 +257,7 @@ test('a refused write leaves the active option, the pointer and onpick as they s
     expect([one.selected.get(), one.active, picked]).toEqual(['a', 'c', []])
 
     const many = listbox({
-        options: ['x', 'y', 'z'],
+        items: ['x', 'y', 'z'],
         key: (letter) => letter,
         multiple: true,
         selected: reactive<readonly string[]>(['x'], {

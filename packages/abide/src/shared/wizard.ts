@@ -19,7 +19,7 @@ import { reactiveOver } from './reactiveOver.ts'
 /** The steps, how each is told apart, the one on, and whether the one on may be left forward. */
 export type WizardOptions<Step, Key extends ItemKey = KeyOf<Step>> = {
     /** The steps, in order; a function is read live. */
-    steps: Live<readonly Step[]>
+    items: Live<readonly Step[]>
     /** The key of the step on: a `Reactive` to read and set. Held by the parts, and handed back as `current`, where none is given. A key no step has is the first. */
     current?: Bindable<Key | undefined> | undefined
     /** Whether a step is done enough to go on from. Every step is by default. */
@@ -50,7 +50,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
         bindable(options.current) ?? reactive<Key | undefined>(undefined)
     const keyOf = (step: Step) =>
         keyOfItem(options.key as ((step: Step) => Key) | undefined, step)
-    const steps = listedKeys(options.steps, keyOf)
+    const steps = listedKeys(options.items, keyOf)
     // 51.141 — a key no step has is the first.
     const at = (): number =>
         Math.max(0, steps.get().indexOf(picked.get() as Key))
@@ -61,7 +61,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
     }
     // Whether the step at `index` may be left forward: the step itself is what `valid` is handed.
     const valid = (index: number): boolean => {
-        const step = live(options.steps)[index]
+        const step = live(options.items)[index]
         return (
             step === undefined ||
             options.valid === undefined ||

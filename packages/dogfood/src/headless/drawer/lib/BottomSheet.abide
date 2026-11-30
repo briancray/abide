@@ -1,19 +1,23 @@
 <script>
 import { drawer } from '@abide/abide'
 
-const sheet = drawer({
-    side: 'bottom',
-    modal: false,
-    stops: [0.25, 0.5, 0.9],
-})
+const sheet = drawer({ side: 'bottom', modal: false, stops: [0.25, 0.5, 0.9] })
 </script>
 
-<button onclick={() => (sheet.open = true)}>Open the sheet</button>
-<dialog class="fixed inset-x-0 bottom-0 m-0 mt-auto w-full" {...sheet.drawer}
-    aria-label="Sheet">
-    <div
-        class="mx-auto my-2 h-1 w-10 rounded-full bg-rule"
-        {...sheet.handle}
-    ></div>
-    <p>Filters, settings, or a deal's details.</p>
+<button onclick={() => (sheet.open = true)}>Closing this week</button>
+<dialog class="drawer" aria-label="Closing this week" {...sheet.drawer}>
+    <div {...sheet.handle}></div>
+    <header>
+        <h2>Closing this week</h2>
+        <button aria-label="Close" onclick={() => (sheet.open = false)}>
+            ×
+        </button>
+    </header>
+    <ul>
+        <li>Engine renewal <span>$12,000</span></li>
+        <li>Babbage pilot <span>$12,500</span></li>
+        <li>Hopper &amp; Co renewal <span>$48,000</span></li>
+        <li>Compiler support <span>$7,200</span></li>
+        <li>Loom refit <span>$21,000</span></li>
+    </ul>
 </dialog>

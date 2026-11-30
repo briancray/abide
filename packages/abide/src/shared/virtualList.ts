@@ -67,7 +67,10 @@ export type VirtualList<Item> = {
     /** The items to render: the rows in view and `overscan` rows past each end. */
     get shown(): readonly VirtualListEntry<Item>[]
     /** The sections `section` groups the items into, and the jumps between them. */
-    readonly sections: Sections<VirtualListSection>
+    readonly sections: Sections<VirtualListSection> & {
+        /** Every section, in order. */
+        get all(): readonly VirtualListSection[]
+    }
     /** Scrolls the item at `index` to the top of the view, past its scroll padding. */
     scrollTo(index: number): void
 }
@@ -278,6 +281,21 @@ export function virtualList<Item>(
             ?.label
     })
 
+    const index = sections<VirtualListSection>({
+        name: 'virtual-list',
+        host: { 'data-virtual-list-sections': '' },
+        current: () => current.get(),
+        keyOf: (section) => section.label,
+        // 51.96
+        jump: (section) => ({
+            type: 'button',
+            disabled: section.index === -1,
+        }),
+        // 51.166
+        go: (section) => scrollTo(section.index),
+        scrub: () => live(options.scrub),
+    })
+
     return {
         host: { 'bind:element': bindHost, 'data-virtual-list-host': '' },
         item: (entry) => ({
@@ -309,21 +327,17 @@ export function virtualList<Item>(
         get shown() {
             return shown.get()
         },
-        sections: sections({
-            name: 'virtual-list',
-            host: { 'data-virtual-list-sections': '' },
-            all: () => sectionList.get(),
-            current: () => current.get(),
-            keyOf: (section) => section.label,
-            // 51.96
-            jump: (section) => ({
-                type: 'button',
-                disabled: section.index === -1,
-            }),
-            // 51.166
-            go: (section) => scrollTo(section.index),
-            scrub: () => live(options.scrub),
-        }),
+        // Spelled out: a spread of `index` would read `current` once, here.
+        sections: {
+            host: index.host,
+            get all() {
+                return sectionList.get()
+            },
+            get current() {
+                return index.current
+            },
+            jump: index.jump,
+        },
         scrollTo,
     }
 }

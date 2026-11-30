@@ -24,9 +24,7 @@ test('a command whose close `open` refuses is not run — 51.68, 49.19', () => {
     const ran: string[] = []
     const palette = commandPalette({
         open,
-        commands: [
-            { label: 'Archive deal', run: () => ran.push('Archive deal') },
-        ],
+        items: [{ label: 'Archive deal', run: () => ran.push('Archive deal') }],
     })
     open.set(true)
     flushSync()

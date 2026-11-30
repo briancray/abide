@@ -12,7 +12,7 @@ const COMMANDS = [
     },
 ]
 const palette = commandPalette({
-    commands: COMMANDS,
+    items: COMMANDS,
     hotkey: 'mod+j',
     id: 'deal-commands',
     label: 'Deal commands',
@@ -22,7 +22,7 @@ const palette = commandPalette({
 <dialog {...palette.dialog} class="palette">
     <input {...palette.input} placeholder="Run a deal command">
     <ul {...palette.listbox}>
-        {#for command of palette.results key command.label}
+        {#for command of palette.items key command.label}
             <li {...palette.command(command).option}>
                 <span {...palette.command(command).label}>
                     {#for run of palette.command(command).runs}
@@ -41,7 +41,7 @@ const palette = commandPalette({
             </li>
         {/for}
     </ul>
-    {#if palette.results.length === 0}
+    {#if palette.items.length === 0}
         <p {...palette.empty}>No command matches.</p>
     {/if}
 </dialog>

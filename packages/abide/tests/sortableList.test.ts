@@ -101,7 +101,7 @@ test('sorted is the items in the order put, any it does not name after them — 
     const { ranks } = standing({
         order: reactive<readonly string[]>(['Ulysses', 'Dune']),
     })
-    expect(ranks.sorted).toEqual(['Ulysses', 'Dune', 'Emma', 'Beloved'])
+    expect(ranks.items).toEqual(['Ulysses', 'Dune', 'Emma', 'Beloved'])
 })
 
 // THE REVERT: count only the middles a whole item above the pointer, and a drag past two items lands
@@ -110,7 +110,7 @@ test('a grip dragged places its item among the others by the pointer, marked whi
     const { ranks, drag } = standing()
     // Past the middles of Emma (60) and Ulysses (100), short of Beloved's (140).
     drag('Dune', 110)
-    expect(ranks.sorted).toEqual(['Emma', 'Ulysses', 'Dune', 'Beloved'])
+    expect(ranks.items).toEqual(['Emma', 'Ulysses', 'Dune', 'Beloved'])
     expect(ranks.item('Dune').item['data-grabbed']).toBeUndefined()
     expect(said.peek()?.text).toBe('Dune moved, 3 of 4.')
 })
@@ -123,12 +123,12 @@ test('Alt with an arrow moves the active item, and the arrows alone move what is
     expect(ranks.list['aria-activedescendant']).toBe(ranks.item('Emma').item.id)
     key('ArrowDown', { altKey: true })
     key('ArrowDown', { altKey: true })
-    expect(ranks.sorted).toEqual(['Dune', 'Ulysses', 'Beloved', 'Emma'])
+    expect(ranks.items).toEqual(['Dune', 'Ulysses', 'Beloved', 'Emma'])
     expect(said.peek()?.text).toBe('Emma moved, 4 of 4.')
     key('ArrowDown', { altKey: true })
-    expect(ranks.sorted).toEqual(['Dune', 'Ulysses', 'Beloved', 'Emma'])
+    expect(ranks.items).toEqual(['Dune', 'Ulysses', 'Beloved', 'Emma'])
     key('ArrowUp', { altKey: true })
-    expect(ranks.sorted).toEqual(['Dune', 'Ulysses', 'Emma', 'Beloved'])
+    expect(ranks.items).toEqual(['Dune', 'Ulysses', 'Emma', 'Beloved'])
 })
 
 // THE REVERT: move the item taken alone whatever is selected, and a selection drags apart.
@@ -141,14 +141,14 @@ test('picking many, the selection moves as one, by the keys or a drag — 51.147
     expect(ranks.item('Ulysses').item['aria-selected']).toBe('true')
     // Ulysses is active: Alt+ArrowDown moves both, gathered, a place on.
     key('ArrowDown', { altKey: true })
-    expect(ranks.sorted).toEqual(['Emma', 'Dune', 'Ulysses', 'Beloved'])
+    expect(ranks.items).toEqual(['Emma', 'Dune', 'Ulysses', 'Beloved'])
     expect(said.peek()?.text).toBe('2 items moved, 2 to 3 of 4.')
     // A drag of a selected item's grip takes the selection with it.
     drag('Dune', 170)
-    expect(ranks.sorted).toEqual(['Emma', 'Beloved', 'Dune', 'Ulysses'])
+    expect(ranks.items).toEqual(['Emma', 'Beloved', 'Dune', 'Ulysses'])
     // A drag of an item outside the selection moves it alone.
     drag('Emma', 170)
-    expect(ranks.sorted).toEqual(['Beloved', 'Dune', 'Ulysses', 'Emma'])
+    expect(ranks.items).toEqual(['Beloved', 'Dune', 'Ulysses', 'Emma'])
 })
 
 // THE REVERT: announce the move whatever `place` answered, and a refused Alt+ArrowDown reads out
@@ -158,7 +158,7 @@ test('Alt with an arrow whose order is refused moves nothing and says nothing �
     const { ranks, key } = standing({ order })
     const before = said.peek()
     key('ArrowDown', { altKey: true })
-    expect(ranks.sorted).toEqual(BOOKS)
+    expect(ranks.items).toEqual(BOOKS)
     expect(said.peek()).toBe(before)
 })
 
@@ -254,8 +254,8 @@ test("a list of a group finds a key it names among its group's items, and leaves
     const { ranked, pool } = grouped('found')
     ranked.ranks.order.set(['Ulysses'])
     flushSync()
-    expect(ranked.ranks.sorted).toEqual(['Ulysses', 'Dune', 'Emma'])
-    expect(pool.ranks.sorted).toEqual(['Beloved'])
+    expect(ranked.ranks.items).toEqual(['Ulysses', 'Dune', 'Emma'])
+    expect(pool.ranks.items).toEqual(['Beloved'])
 })
 
 // THE REVERT: write the order of the list the items enter and not of the one they leave, and an item
@@ -268,7 +268,7 @@ test('Alt with ArrowLeft and ArrowRight carries the active item into the list be
         ['Ulysses', 'Dune', 'Emma'],
         ['Beloved'],
     ])
-    expect(pool.ranks.sorted).toEqual(['Beloved'])
+    expect(pool.ranks.items).toEqual(['Beloved'])
     expect(document.activeElement).toBe(ranked.list)
     expect(ranked.ranks.list['aria-activedescendant']).toBe(
         ranked.ranks.item('Ulysses').item.id,
@@ -276,11 +276,11 @@ test('Alt with ArrowLeft and ArrowRight carries the active item into the list be
     expect(said.peek()?.text).toBe('Ulysses moved to Ranked, 1 of 3.')
     // Ranked stands first: a step left of it moves nothing, and is kept from the browser.
     expect(ranked.key('ArrowLeft', { altKey: true })).toBe(true)
-    expect(ranked.ranks.sorted).toEqual(['Ulysses', 'Dune', 'Emma'])
+    expect(ranked.ranks.items).toEqual(['Ulysses', 'Dune', 'Emma'])
     ranked.key('ArrowDown')
     ranked.key('ArrowRight', { altKey: true })
-    expect(ranked.ranks.sorted).toEqual(['Ulysses', 'Emma'])
-    expect(pool.ranks.sorted).toEqual(['Beloved', 'Dune'])
+    expect(ranked.ranks.items).toEqual(['Ulysses', 'Emma'])
+    expect(pool.ranks.items).toEqual(['Beloved', 'Dune'])
     expect([ranked.ranks.selected.get(), pool.ranks.selected.get()]).toEqual([
         undefined,
         'Dune',
@@ -298,7 +298,7 @@ test('a carry whose either order is refused leaves both lists, focus and the ann
     })
     full.pool.list.focus()
     full.pool.key('ArrowLeft', { altKey: true })
-    expect([full.ranked.ranks.sorted, full.pool.ranks.sorted]).toEqual([
+    expect([full.ranked.ranks.items, full.pool.ranks.items]).toEqual([
         ['Dune', 'Emma'],
         ['Ulysses', 'Beloved'],
     ])
@@ -307,7 +307,7 @@ test('a carry whose either order is refused leaves both lists, focus and the ann
     })
     kept.pool.list.focus()
     kept.pool.key('ArrowLeft', { altKey: true })
-    expect([kept.ranked.ranks.sorted, kept.pool.ranks.sorted]).toEqual([
+    expect([kept.ranked.ranks.items, kept.pool.ranks.items]).toEqual([
         ['Dune', 'Emma'],
         ['Ulysses', 'Beloved'],
     ])
@@ -324,7 +324,7 @@ test('the items selected move into another list as one, selected there — 51.18
     ranked.key('ArrowDown', { shiftKey: true })
     expect(ranked.ranks.selected.get()).toEqual(['Dune', 'Emma'])
     ranked.key('ArrowRight', { altKey: true })
-    expect(pool.ranks.sorted).toEqual(['Dune', 'Emma', 'Ulysses', 'Beloved'])
+    expect(pool.ranks.items).toEqual(['Dune', 'Emma', 'Ulysses', 'Beloved'])
     expect([ranked.ranks.selected.get(), pool.ranks.selected.get()]).toEqual([
         [],
         ['Dune', 'Emma'],
@@ -338,13 +338,13 @@ test("a grip dragged into another list of its group moves its item there, among 
     press(ranked.grips.get('Dune') as HTMLElement)
     // Over Pool, past the middle of Ulysses (20) and short of Beloved's (60).
     move(150, 50)
-    expect(pool.ranks.sorted).toEqual(['Ulysses', 'Dune', 'Beloved'])
-    expect(ranked.ranks.sorted).toEqual(['Emma'])
+    expect(pool.ranks.items).toEqual(['Ulysses', 'Dune', 'Beloved'])
+    expect(ranked.ranks.items).toEqual(['Emma'])
     expect(pool.ranks.item('Dune').item['data-grabbed']).toBe('')
     expect(ranked.ranks.item('Dune').item['data-grabbed']).toBeUndefined()
     // Over neither list, the item stays in the list it was last in.
     move(500, 90)
-    expect(pool.ranks.sorted).toEqual(['Ulysses', 'Beloved', 'Dune'])
+    expect(pool.ranks.items).toEqual(['Ulysses', 'Beloved', 'Dune'])
     letGo()
     expect(pool.ranks.item('Dune').item['data-grabbed']).toBeUndefined()
     expect(said.peek()?.text).toBe('Dune moved to Pool, 3 of 3.')

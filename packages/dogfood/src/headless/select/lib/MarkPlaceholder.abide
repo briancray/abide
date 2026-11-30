@@ -3,7 +3,7 @@ import { select } from '@abide/abide'
 
 const choose = select({
     id: 'priority',
-    options: ['low', 'normal', 'high'],
+    items: ['low', 'normal', 'high'],
 })
 </script>
 

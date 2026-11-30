@@ -22,7 +22,7 @@ const written = (runs: readonly LabelRun[]) =>
 // lowers to two characters, and `İzmir Co` reads `İzmir C[o]`.
 test('an option’s label marks where the typed text is, as the list is narrowed by it — 51.16, 51.106', () => {
     const box = combobox({
-        options: ['Hopper & Co', 'İzmir Co', 'Babbage Ltd'],
+        items: ['Hopper & Co', 'İzmir Co', 'Babbage Ltd'],
     })
     box.open.set(true)
     type(box.input, 'cO')
@@ -41,22 +41,20 @@ test('an option’s label marks where the typed text is, as the list is narrowed
 // THE REVERT: mark each word's run on its own, and `hop hopper` marks `Hop` and then `per` apart.
 test('a command’s label marks the first place each word typed is, runs that meet marked as one — 51.66, 51.107', () => {
     const palette = commandPalette({
-        commands: [
+        items: [
             { label: 'Open Hopper & Co', run: () => {} },
             { label: 'New deal', keywords: ['hopper'], run: () => {} },
         ],
     })
     type(palette.input, 'co hop')
-    expect(palette.results.map((command) => command.label)).toEqual([
+    expect(palette.items.map((command) => command.label)).toEqual([
         'Open Hopper & Co',
     ])
-    expect(written(palette.command(palette.results[0]!).runs)).toBe(
+    expect(written(palette.command(palette.items[0]!).runs)).toBe(
         'Open [Hop]per & [Co]',
     )
     type(palette.input, 'hop hopper')
     expect(
-        palette.results.map((command) =>
-            written(palette.command(command).runs),
-        ),
+        palette.items.map((command) => written(palette.command(command).runs)),
     ).toEqual(['Open [Hopper] & Co', 'New deal'])
 })

@@ -32,7 +32,7 @@ export type SelectOptions<
     /** The trigger's id; the list's and each option's ids are derived from it. One is made where none is given. */
     id?: string | undefined
     /** The items to pick from, in the order they are listed; a function is read live. */
-    options: Live<readonly Item[]>
+    items: Live<readonly Item[]>
     /** 51.204 — whether it picks many: a pick adds an item or takes it out again. `false` by default. */
     multiple?: Multiple | undefined
     /** The pick, where the app holds it: a `Reactive` to read and set. Held by the parts, and handed back as `value`, where none is given. */
@@ -80,7 +80,7 @@ export function select<Item, Multiple extends boolean = false>(
     const key = (item: Item): ItemKey => keyOfItem(options.key, item)
     const label = (item: Item) => writtenBy(options.label, item)
     const many = options.multiple === true
-    const listed = () => live(options.options)
+    const listed = () => live(options.items)
     const value = (bindable(options.value) ??
         (many
             ? reactive<readonly Item[]>([])
@@ -106,7 +106,7 @@ export function select<Item, Multiple extends boolean = false>(
 
     const list = listbox({
         id,
-        options: listed,
+        items: listed,
         key,
         selected: moved,
         onpick: pick,

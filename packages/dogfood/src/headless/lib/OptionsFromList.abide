@@ -2,7 +2,7 @@
 import { listbox } from '@abide/abide'
 
 const leads = ['Acme renewal', 'Engines upgrade', 'Hopper & Co']
-const batch = listbox({ options: leads, multiple: true })
+const batch = listbox({ items: leads, multiple: true })
 </script>
 
 <ul

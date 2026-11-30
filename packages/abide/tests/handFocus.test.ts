@@ -52,7 +52,7 @@ test("pages' next stepping to the last page hands focus to previous — 49.15", 
 
 // THE REVERT: drop the hand-off from `wizard`'s `next`, and the last step leaves focus nowhere.
 test("wizard's next onto the last step hands focus to previous, and previous onto the first to next — 49.15", () => {
-    const steps = wizard({ steps: ['account', 'plan'] })
+    const steps = wizard({ items: ['account', 'plan'] })
     const { previous, next } = spread({
         previous: steps.previous,
         next: steps.next,

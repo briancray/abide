@@ -4,7 +4,7 @@ import { reactive, wizard } from '@abide/abide'
 let name = reactive('')
 const STEPS = ['name', 'review']
 const setup = wizard({
-    steps: STEPS,
+    items: STEPS,
     valid: (step) => step !== 'name' || name.trim() !== '',
 })
 </script>

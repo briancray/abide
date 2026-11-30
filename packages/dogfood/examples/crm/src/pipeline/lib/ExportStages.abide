@@ -6,7 +6,7 @@ import { STAGES } from './STAGES.ts'
 let stages = reactive<string[]>([])
 const choose = select({
     id: 'export-stages',
-    options: STAGES,
+    items: STAGES,
     multiple: true,
     name: 'stages',
     value: stages,

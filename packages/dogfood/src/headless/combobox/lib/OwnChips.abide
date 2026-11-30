@@ -2,7 +2,7 @@
 import { combobox } from '@abide/abide'
 
 const FRUITS = ['Apple', 'Banana', 'Cherry', 'Grape', 'Lemon']
-const box = combobox({ options: () => FRUITS, multiple: true })
+const box = combobox({ items: () => FRUITS, multiple: true })
 </script>
 
 <div class="picker">

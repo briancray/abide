@@ -20,7 +20,7 @@ import { cellText, sortRows } from './sortRows.ts'
 /** The rows and columns of a sortable table, how a row is told apart, and its sort and selection. */
 export type SortableTableOptions<Row, Key extends ItemKey = KeyOf<Row>> = {
     /** The rows, in the order they show while no column is sorted. */
-    rows: Live<readonly Row[]>
+    items: Live<readonly Row[]>
     /** The columns: what each sorts by, shows and lines up on. */
     columns: Live<readonly Column<Row>[]>
     /** The column sorted by and its direction: hand it a `Reactive` to read and set the sort. */
@@ -56,7 +56,7 @@ export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
     /** The table. */
     readonly table: Record<string, unknown>
     /** The rows in the order the sort names: what a keyed `{#for}` walks. */
-    get rows(): readonly Row[]
+    get items(): readonly Row[]
     /** One column's parts. */
     column(column: Column<Row>): SortableTableColumn
     /** One row's parts. */
@@ -86,7 +86,7 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
         reactive<readonly Key[] | undefined>(undefined)) as Reactive<
         readonly ItemKey[] | undefined
     >
-    const rows = () => live(options.rows)
+    const rows = () => live(options.items)
     const columns = () => live(options.columns)
 
     const sorted = reactive(() => sortRows(rows(), columns(), sort.get()))
@@ -156,7 +156,7 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
 
     return {
         table: { 'data-sortable-table-table': '' },
-        get rows() {
+        get items() {
             return sorted.get()
         },
         column: (column) => ({

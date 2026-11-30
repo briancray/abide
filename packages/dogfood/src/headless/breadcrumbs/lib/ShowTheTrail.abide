@@ -2,7 +2,7 @@
 import { breadcrumbs } from '@abide/abide'
 
 const crumbs = breadcrumbs({
-    trail: [
+    items: [
         { name: 'Home', path: '#home' },
         { name: 'Fruit', path: '#fruit' },
         { name: 'Apple', path: '#apple' },
@@ -12,7 +12,7 @@ const crumbs = breadcrumbs({
 </script>
 
 <nav class="row" {...crumbs.nav}>
-    {#for item of crumbs.items}
+    {#for item of crumbs.shown}
         {#if item !== 'overflow'}
             <a {...crumbs.link(item)}>{item.name}</a>
         {/if}

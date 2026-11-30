@@ -10,7 +10,7 @@ const later = sortableList({
 
 <div class="grid grid-cols-2 gap-snug">
     <ol class="sortable min-h-24" aria-label="This week" {...thisWeek.list}>
-        {#for deal of thisWeek.sorted key deal}
+        {#for deal of thisWeek.items key deal}
             <li {...thisWeek.item(deal).item}>
                 <span {...thisWeek.item(deal).handle}>⠿</span>
                 {deal}
@@ -18,7 +18,7 @@ const later = sortableList({
         {/for}
     </ol>
     <ol class="sortable min-h-24" aria-label="Later" {...later.list}>
-        {#for deal of later.sorted key deal}
+        {#for deal of later.items key deal}
             <li {...later.item(deal).item}>
                 <span {...later.item(deal).handle}>⠿</span>
                 {deal}

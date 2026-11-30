@@ -13,7 +13,7 @@ const spy = scrollSpy({ items: SECTIONS })
 <p>In view: {spy.current}</p>
 <div class="flex gap-4">
     <nav class="flex flex-col" {...spy.host}>
-        {#for section of spy.all key section.id}
+        {#for section of spy.items key section.id}
             <a class="data-current:font-bold" {...spy.jump(section)}>
                 {section.title}
             </a>

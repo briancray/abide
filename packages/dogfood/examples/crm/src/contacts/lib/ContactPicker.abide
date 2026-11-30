@@ -9,7 +9,7 @@ const contacts = reactive(() => listContacts())
 let contact = reactive<Contact | undefined>(undefined)
 const box = combobox({
     id: 'deal-contact',
-    options: () => contacts,
+    items: () => contacts,
     label: (each) => each.name,
     value: contact,
 })

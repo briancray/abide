@@ -7,7 +7,7 @@ let name = reactive('')
 let stage = reactive('lead')
 const STEPS = ['name', 'stage', 'review']
 const setup = wizard({
-    steps: STEPS,
+    items: STEPS,
     valid: (step) => step !== 'name' || name.trim() !== '',
 })
 </script>

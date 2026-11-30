@@ -37,7 +37,7 @@ let deals = reactive<Deal[]>([
 ])
 let selected = reactive<readonly string[]>([])
 const table = sortableTable({
-    rows: () => deals,
+    items: () => deals,
     columns: COLUMNS,
     selected,
 })
@@ -67,7 +67,7 @@ function markLost() {
         </tr>
     </thead>
     <tbody>
-        {#for deal of table.rows key deal.id}
+        {#for deal of table.items key deal.id}
             <tr {...table.row(deal).row}>
                 <td {...table.row(deal).select}><input {...table.row(deal).checkbox}></td>
                 <td>{deal.name}</td>

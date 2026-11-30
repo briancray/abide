@@ -9,7 +9,7 @@ const fruits: Fruit[] = [
 ]
 const basket = listbox({
     id: 'basket',
-    options: () => fruits,
+    items: () => fruits,
     multiple: true,
 })
 </script>

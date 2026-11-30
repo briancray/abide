@@ -118,7 +118,7 @@ test('a disclosure, a splitter and a spin button naming an element not there eac
 test('a tree item spread outside any tree warns', async () => {
     const warned = await warnings(() => {
         const accounts = tree<string>({
-            roots: ['Acme'],
+            items: ['Acme'],
             children: () => undefined,
             key: (name) => name,
             label: (name) => name,

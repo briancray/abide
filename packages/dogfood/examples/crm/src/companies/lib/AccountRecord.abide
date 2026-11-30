@@ -12,7 +12,7 @@ const record = scrollSpy({ items: SECTIONS, behavior: 'smooth' })
 
 <div class="flex gap-4">
     <nav class="flex flex-col" {...record.host}>
-        {#for section of record.all key section.id}
+        {#for section of record.items key section.id}
             <a class="data-current:font-bold" {...record.jump(section)}>
                 {section.title}
             </a>

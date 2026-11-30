@@ -12,7 +12,7 @@ const COLUMNS: Column<Company>[] = [
 
 const companies = reactive(() => listCompanies())
 const table = sortableTable({
-    rows: () => companies,
+    items: () => companies,
     columns: COLUMNS,
 })
 </script>
@@ -28,7 +28,7 @@ const table = sortableTable({
         </tr>
     </thead>
     <tbody>
-        {#for company of table.rows key company.id}
+        {#for company of table.items key company.id}
             <tr {...table.row(company).row}>
                 <td>
                     <a href={url('/companies/[id=SLUG]', { id: company.id })}>

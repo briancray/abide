@@ -4,13 +4,23 @@ import { drawer } from '@abide/abide'
 const sheet = drawer({ side: 'bottom', modal: false, stops: [0.5, 0.9] })
 </script>
 
-<button onclick={() => (sheet.open = true)}>Open the sheet</button>
-<dialog class="fixed inset-x-0 bottom-0 m-0 mt-auto w-full
-        not-data-following:transition-transform" {...sheet.drawer}
-    aria-label="Sheet">
-    <div
-        class="mx-auto my-2 h-1 w-10 rounded-full bg-rule"
-        {...sheet.handle}
-    ></div>
-    <p>Let the handle go, and this sheet eases to the nearest stop.</p>
+<button onclick={() => (sheet.open = true)}>Engine renewal</button>
+<dialog
+    class="drawer not-data-following:transition-transform
+        not-data-following:duration-200"
+    aria-label="Engine renewal"
+    {...sheet.drawer}
+>
+    <div {...sheet.handle}></div>
+    <header>
+        <h2>Engine renewal</h2>
+        <button aria-label="Close" onclick={() => (sheet.open = false)}>
+            ×
+        </button>
+    </header>
+    <ul class="fields">
+        <li><span>stage</span><strong>Proposal</strong></li>
+        <li><span>amount</span><strong>$12,000</strong></li>
+        <li><span>closes</span><strong>December 4</strong></li>
+    </ul>
 </dialog>

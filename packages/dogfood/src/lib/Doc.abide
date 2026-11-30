@@ -155,11 +155,11 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
 </main>
 {#if !wide}
     <aside class="toc" {...toc.host}>
-        {#if toc.all.length > 1}
+        {#if toc.items.length > 1}
             <section>
                 <h2 id="toc-title">On this page</h2>
                 <ul aria-labelledby="toc-title">
-                    {#for heading of toc.all}
+                    {#for heading of toc.items}
                         <li class="lvl-{heading.level}"><a {...toc.jump(heading)}>{raw(inline(heading.title))}</a></li>
                     {/for}
                 </ul>

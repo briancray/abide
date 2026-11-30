@@ -41,7 +41,7 @@ function press(handler: (event: KeyboardEvent) => void, key: string): void {
 function walkListbox(): string[] {
     const list = listbox({
         id: 'walk',
-        options: reactive(ITEMS),
+        items: reactive(ITEMS),
         key: (each: string) => each,
     })
     const landed: string[] = []
@@ -198,7 +198,7 @@ test('a letter walks the items that start with it, in a menu as in a tree — 50
     document.body.replaceChildren()
 
     const view = tree({
-        roots: NAMES,
+        items: NAMES,
         children: () => undefined,
         key: (name: string) => name,
         label: (name: string) => name,

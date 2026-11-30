@@ -189,10 +189,16 @@ test("a select's and a combobox's popup take the placement they are given — 50
     const options = ['Lead', 'Won']
     const side = () => 'top' as const
     expect([
-        placed(select({ options }), 'trigger'),
-        placed(select({ options, side, align: 'end', offset: 10 }), 'trigger'),
-        placed(combobox({ options }), 'input'),
-        placed(combobox({ options, side, align: 'end', offset: 10 }), 'input'),
+        placed(select({ items: options }), 'trigger'),
+        placed(
+            select({ items: options, side, align: 'end', offset: 10 }),
+            'trigger',
+        ),
+        placed(combobox({ items: options }), 'input'),
+        placed(
+            combobox({ items: options, side, align: 'end', offset: 10 }),
+            'input',
+        ),
     ]).toEqual([
         '124px auto auto 100px',
         '60px auto auto 80px',

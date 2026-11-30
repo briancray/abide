@@ -5,7 +5,7 @@ let tags = reactive<readonly string[]>(['investor'], {
     schema: jsonSchema<readonly string[]>({ type: 'array', maxItems: 2 }),
 })
 const box = combobox({
-    options: ['investor', 'speaker', 'mentor'],
+    items: ['investor', 'speaker', 'mentor'],
     multiple: true,
     value: tags,
 })

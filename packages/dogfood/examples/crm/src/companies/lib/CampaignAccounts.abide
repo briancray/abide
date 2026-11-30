@@ -22,7 +22,7 @@ const REGIONS: Account[] = [
 let expanded = reactive<readonly string[]>(['europe', 'americas'])
 let selected = reactive<readonly string[]>([])
 const accounts = tree({
-    roots: REGIONS,
+    items: REGIONS,
     children: (account: Account) => account.under,
     label: (account: Account) => account.name,
     multiple: true,

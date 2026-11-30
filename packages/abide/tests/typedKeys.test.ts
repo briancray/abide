@@ -46,7 +46,7 @@ test('a number key is picked as a number, and written as text only in an id — 
     expect(shown.get()).toBe(20)
 
     const people = listbox({
-        options: [{ name: 'Ada', born: 1815 }],
+        items: [{ name: 'Ada', born: 1815 }],
         key: (person) => person.born,
         multiple: true,
     })
@@ -78,16 +78,16 @@ test('every component picking by key is typed by its keys — 49.21', () => {
         open: reactive<number | undefined>(1),
     }).open
     const rows: Reactive<readonly number[] | undefined> = sortableTable({
-        rows: [{ id: 3 }],
+        items: [{ id: 3 }],
         columns: [],
     }).selected
     const nodes: Reactive<readonly number[]> = tree({
-        roots: [{ id: 4 }],
+        items: [{ id: 4 }],
         children: () => [],
         label: () => 'four',
     }).expanded
     const step: Reactive<number | undefined> = wizard({
-        steps: [1, 2, 3],
+        items: [1, 2, 3],
     }).current
     void [open, rows, nodes, step]
     expect(true).toBe(true)

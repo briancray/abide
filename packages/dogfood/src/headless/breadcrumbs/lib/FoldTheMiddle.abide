@@ -8,14 +8,14 @@ const TRAIL = [
     { name: 'Apple', path: '#apple' },
 ]
 const crumbs = breadcrumbs({
-    trail: TRAIL,
+    items: TRAIL,
     href: (crumb) => crumb.path,
     max: 3,
 })
 </script>
 
 <nav class="row" {...crumbs.nav}>
-    {#for item of crumbs.items}
+    {#for item of crumbs.shown}
         {#if item === 'overflow'}
             <button {...crumbs.menu.trigger}>…</button>
         {:else}

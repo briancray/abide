@@ -32,8 +32,8 @@ export type ComboboxOptions<
     /** The input's id, for a `<label for>`; the list's and each option's ids are derived from it. One is made where none is given. */
     id?: string | undefined
     /** The items to pick from, narrowed to those whose label holds what was typed; a function is read live. */
-    options?: Live<readonly Item[]> | undefined
-    /** Finds the items for what was typed, in place of narrowing `options`: a handler call, or any async function. */
+    items?: Live<readonly Item[]> | undefined
+    /** Finds the items for what was typed, in place of narrowing `items`: a handler call, or any async function. */
     search?(
         query: string,
     ):
@@ -160,7 +160,7 @@ export function combobox<Item, Multiple extends boolean = false>(
         if (search !== undefined) return search(text)
         const needle = needles.get()[0]
         const kept: Item[] = []
-        for (const item of live(options.options) ?? NOTHING)
+        for (const item of live(options.items) ?? NOTHING)
             if (needle === undefined || needle.test(label(item)))
                 kept.push(item)
         return kept
@@ -189,7 +189,7 @@ export function combobox<Item, Multiple extends boolean = false>(
 
     const list = listbox({
         id,
-        options: listed,
+        items: listed,
         key,
         onpick: pick,
         onescape: dismiss,

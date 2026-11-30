@@ -29,7 +29,7 @@ export type TreeOptions<
     /** The base the ids its parts write are derived from; unique on the page. One is made where none is given. */
     id?: string | undefined
     /** The top level's nodes, in the order they render; a function is read live. */
-    roots: Live<readonly Node[]>
+    items: Live<readonly Node[]>
     /** A node's children, in order; none, or an empty list, for a leaf. */
     children(node: Node): readonly Node[] | undefined
     /** The keys of the nodes expanded, where the app holds them: a `Reactive` to read and set. Held by the parts, none expanded, and handed back as `expanded`, where none is given. */
@@ -97,7 +97,7 @@ export function tree<
     const key = (node: Node): ItemKey =>
         keyOfItem(options.key as ((node: Node) => Key) | undefined, node)
     const label = (node: Node) => writtenBy(options.label, node)
-    const rootsOf = () => live(options.roots)
+    const rootsOf = () => live(options.items)
     const expanded = (bindable(options.expanded) ??
         reactive<readonly Key[]>([])) as Reactive<readonly ItemKey[]>
     const many = options.multiple === true

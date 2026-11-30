@@ -9,7 +9,7 @@ import { withPart } from './withPart.ts'
 /** The trail, where each crumb leads, how many show before the middle folds, and the nav's name. */
 export type BreadcrumbsOptions<Crumb> = {
     /** The crumbs from the top down, the last the page itself; a function is read live. */
-    trail: Live<readonly Crumb[]>
+    items: Live<readonly Crumb[]>
     /** The address a crumb leads to. */
     href: (crumb: Crumb) => string
     /** How many crumbs show before the middle folds into the menu. Every one by default; a function is read live. */
@@ -23,7 +23,7 @@ export type Breadcrumbs<Crumb> = {
     /** The nav's attributes. */
     readonly nav: Record<string, unknown>
     /** The crumbs shown, in order, an `'overflow'` standing where the middle folds. */
-    get items(): readonly (Crumb | 'overflow')[]
+    get shown(): readonly (Crumb | 'overflow')[]
     /** The crumbs folded into the menu, in order. */
     get folded(): readonly Crumb[]
     /** A crumb's link: its address, and `aria-current` on the page itself. */
@@ -38,7 +38,7 @@ export type Breadcrumbs<Crumb> = {
 export function breadcrumbs<Crumb>(
     options: BreadcrumbsOptions<Crumb>,
 ): Breadcrumbs<Crumb> {
-    const trail = () => live(options.trail)
+    const trail = () => live(options.items)
     // 51.136, 51.137 — the first, then the last `max - 1`, the rest folded between.
     const cut = (): { shown: (Crumb | 'overflow')[]; folded: Crumb[] } => {
         const all = trail()
@@ -60,7 +60,7 @@ export function breadcrumbs<Crumb>(
                 return live(options.label) ?? 'Breadcrumb'
             },
         },
-        get items() {
+        get shown() {
             return cut().shown
         },
         get folded() {

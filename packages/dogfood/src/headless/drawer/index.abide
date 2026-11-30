@@ -43,7 +43,7 @@ import sideDrawer from './lib/SideDrawer.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Open a drawer from the side of the page">
-        <p>Open the drawer and drag its edge to size it between 200 and 480 pixels.</p>
+        <p>Open the filters and drag their edge to size them between 280 and 480 pixels.</p>
         <Example code={sideDrawer}><SideDrawer /></Example>
     </Section>
 

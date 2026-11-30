@@ -7,10 +7,11 @@ const sheet = drawer({ side: 'bottom', modal: false, stops: [0.5, 0.9] })
 </script>
 
 <button onclick={() => (sheet.open = true)}>Show Engine renewal</button>
-<dialog class="fixed inset-x-0 bottom-0 m-0 mt-auto w-full
+<dialog class="drawer
         not-data-following:transition-transform not-data-following:duration-200"
     {...sheet.drawer} aria-label="Engine renewal">
-    <div class="mx-auto my-2 h-1 w-10 rounded-full bg-rule" {...sheet.handle}></div>
+    <div {...sheet.handle}></div>
+    <header><h2>Engine renewal</h2></header>
     <ul class="fields">
         <li><span>deal</span><strong>Engine renewal</strong></li>
         <li><span>amount</span><strong>{format.money(12_000, { maximumFractionDigits: 0 })}</strong></li>

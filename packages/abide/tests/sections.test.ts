@@ -11,6 +11,7 @@ afterEach(() => document.body.replaceChildren())
 /** `index`'s host and a jump per section, spread as a template would spread them, stacked 20 pixels apart. */
 function rendered<Section>(
     index: Sections<Section>,
+    listed: readonly Section[],
     tag: 'button' | 'a',
     label: (section: Section) => string,
 ) {
@@ -30,7 +31,7 @@ function rendered<Section>(
     }
     spread(host, index.host)
     let row = 0
-    for (const section of index.all) {
+    for (const section of listed) {
         const jump = document.createElement(tag)
         const top = row * 20
         jump.getBoundingClientRect = () =>
@@ -73,6 +74,7 @@ test('a drag down the index jumps once per jump it reaches, past a disabled one 
     })
     const { clicked, pointer } = rendered(
         list.sections,
+        list.sections.all,
         'button',
         (section) => section.label,
     )
@@ -102,6 +104,7 @@ test('the host is marked and holds the pointer from the first jump a scrub makes
     })
     const { captured, pointer } = rendered(
         list.sections,
+        list.sections.all,
         'button',
         (section) => section.label,
     )
@@ -123,6 +126,7 @@ test('an index with scrub off leaves a drag alone — 51.167', () => {
     })
     const { clicked, pointer } = rendered(
         list.sections,
+        list.sections.all,
         'button',
         (section) => section.label,
     )
@@ -135,8 +139,9 @@ test('an index with scrub off leaves a drag alone — 51.167', () => {
 // THE REVERT: scrub `virtualList`'s index alone, and `scrollSpy`'s links take no drag — one option, two
 // meanings.
 test('a scroll spy is scrubbed as a list is, each link reached clicked — 51.167', () => {
-    const spy = scrollSpy({ items: ['intro', 'pricing', 'terms'], scrub: true })
-    const { clicked, pointer } = rendered(spy, 'a', (key) => key)
+    const items = ['intro', 'pricing', 'terms']
+    const spy = scrollSpy({ items, scrub: true })
+    const { clicked, pointer } = rendered(spy, items, 'a', (key) => key)
     pointer('pointerdown', 10)
     pointer('pointermove', 30)
     pointer('pointermove', 50)

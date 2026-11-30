@@ -10,7 +10,7 @@ const PEOPLE: Person[] = [
 ]
 const box = combobox({
     id: 'person',
-    options: () => PEOPLE,
+    items: () => PEOPLE,
     label: (person) => person.name,
 })
 const initials = (name: string) =>
