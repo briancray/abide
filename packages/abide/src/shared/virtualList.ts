@@ -1,7 +1,10 @@
-// 51.58-51.64, 51.95-51.97, 51.166, 51.206-51.208 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, as parts spread on the app's
+// 51.58-51.64, 51.95-51.97, 51.166, 51.206-51.209 — THE ITEMS OF A LONG LIST THAT ARE IN VIEW, as parts spread on the app's
 // own markup: a list, a CSS grid, rows that wrap — laid out by the app's CSS, and measured rather than
 // described. The host's width and the items as they render say how many items a row holds and how tall
 // a row is, so a breakpoint, a layout switched or a font loaded re-derives both with nothing handed in.
+//
+// `axis: 'x'` RUNS THE LIST ACROSS, and everything here is said of a list running down: across, a row is
+// a column, its height is its width, the host's width is its height, and its block padding its inline.
 //
 // THE ROWS LEFT OUT ARE THE HOST'S BLOCK PADDING, not spacer elements: a spacer in a grid takes a cell,
 // and padding leaves every layout as it is. The host's own block padding is therefore the list's.
@@ -26,14 +29,16 @@ import { type Live, live } from './live.ts'
 import { reactive } from './reactive/index.ts'
 import { type Disposer, watch } from './reactive/watch.ts'
 import {
-    offsetIn,
+    type Run,
+    runOf,
+    scrollAlong,
     scrolledIn,
     scrollEndOf,
     type Scroller,
     scrollerOf,
     scrollPaddingOf,
-    viewHeightOf,
-    viewTopOf,
+    startIn,
+    viewSizeOf,
 } from './scrollerOf.ts'
 import { type Sections, sections } from './sections.ts'
 
@@ -44,6 +49,8 @@ const LANDED_WITHIN = 1
 export type VirtualListOptions<Item> = {
     /** The items, in order; a function is read live. */
     items: Live<readonly Item[]>
+    /** Which way the list runs: down by default, or across at `'x'`, from the side its direction starts at. A function is read live. */
+    axis?: Live<'x' | 'y'> | undefined
     /** The section an item stands in — the letter its title starts with, say — for `sections`. */
     section?: ((item: Item) => string) | undefined
     /** Every section `sections` lists, in order, those with no item among them; a function is read live. */
@@ -52,7 +59,7 @@ export type VirtualListOptions<Item> = {
     overscan?: Live<number> | undefined
     /** Items rendered before the first measurement, and on a server. `40` by default. */
     initial?: number | undefined
-    /** An item's height in pixels before one is measured. `48` by default. */
+    /** An item's height in pixels, or its width across, before one is measured. `48` by default. */
     estimate?: number | undefined
     /** How `scrollTo` and a section's jump scroll. `'auto'` by default; a function is read live. */
     behavior?: Live<'auto' | 'smooth'> | undefined
@@ -86,7 +93,7 @@ export type VirtualList<Item> = {
         /** Every section, in order. */
         get all(): readonly VirtualListSection[]
     }
-    /** Scrolls the item at `index` to the top of the view, past its scroll padding. */
+    /** Scrolls the item at `index` to the start of the view, past its scroll padding. */
     scrollTo(index: number): void
 }
 
@@ -99,6 +106,7 @@ export function virtualList<Item>(
     const estimate = options.estimate ?? 48
     const items = () => live(options.items)
     const keyOf = (item: Item) => String(keyOfItem(options.key, item))
+    const isAcross = () => live(options.axis) === 'x'
 
     // What the measurements say: items a row holds, a row's height with its gap, the first row in view
     // and how many fit — and whether there is anything measured yet.
@@ -156,7 +164,11 @@ export function virtualList<Item>(
 
     let host: Element | undefined
     let scroller: Scroller | undefined
+    let run: Run = 'down'
+    // `axis` changed since the scroller was found.
+    let turned = false
     let hostWidth = 0
+    let hostHeight = 0
     let columnGap = 0
     let rowGap = 0
     let frame = 0
@@ -175,28 +187,32 @@ export function virtualList<Item>(
     // 51.59 — a row holds what fits across the host beside the first item measured, gaps counted, and
     // is as tall as the items measured are on average, its gap counted.
     // The last measure taken, kept for a resize of the host that lands while no item is measured.
-    let itemInline = 0
-    let itemBlock = 0
+    let itemAcross = 0
+    let itemAlong = 0
     const derive = (): void => {
         if (!stale) return
         stale = false
+        const across = isAcross()
         if (sizes.size > 0) {
-            let blocks = 0
-            itemInline = 0
+            let total = 0
+            itemAcross = 0
             for (const size of sizes.values()) {
-                if (itemInline === 0) itemInline = size.inline
-                blocks += size.block
+                if (itemAcross === 0)
+                    itemAcross = across ? size.block : size.inline
+                total += across ? size.inline : size.block
             }
-            itemBlock = blocks / sizes.size
+            itemAlong = total / sizes.size
         }
-        if (itemInline === 0) return
+        if (itemAcross === 0) return
+        const gap = across ? rowGap : columnGap
         const per = Math.max(
             1,
             Math.floor(
-                (hostWidth + columnGap + 0.5) / (itemInline + columnGap),
+                ((across ? hostHeight : hostWidth) + gap + 0.5) /
+                    (itemAcross + gap),
             ),
         )
-        const size = itemBlock + rowGap
+        const size = itemAlong + (across ? columnGap : rowGap)
         const wraps = per !== perRow.peek()
         const grows = Math.abs(size - (rowSize.peek() ?? 0)) > 0.5
         if (wraps) perRow.set(per)
@@ -208,32 +224,32 @@ export function virtualList<Item>(
     // layout rather than in the scroll event that moved it.
     const read = (): void => {
         frame = 0
+        if (turned) follow()
         derive()
-        if (host === undefined || scroller === undefined || itemInline === 0)
+        if (host === undefined || scroller === undefined || itemAcross === 0)
             return
-        const hostTop = host.getBoundingClientRect().top
-        const viewTop = viewTopOf(scroller)
-        const viewHeight = viewHeightOf(scroller)
+        const start = startIn(host, scroller, run)
+        const view = viewSizeOf(scroller, run)
         const size = rowSize.peek() ?? estimate
-        const above = viewTop - hostTop
+        const above = -start
         const row = Math.max(0, Math.floor(above / size))
-        const across = Math.max(
+        const fitting = Math.max(
             0,
-            Math.ceil((viewHeight + Math.min(0, above)) / size) + 1,
+            Math.ceil((view + Math.min(0, above)) / size) + 1,
         )
-        const landed = above + scrollPaddingOf(scroller) + LANDED_WITHIN
+        const landed = above + scrollPaddingOf(scroller, run) + LANDED_WITHIN
         const reading = Math.max(0, Math.floor(landed / size))
         if (row !== firstRow.peek()) firstRow.set(row)
         if (reading !== currentRow.peek()) currentRow.set(reading)
-        if (across !== fits.peek()) fits.set(across)
+        if (fitting !== fits.peek()) fits.set(fitting)
         if (!measured.peek()) measured.set(true)
-        if (jumped.peek() !== undefined) hold(scroller, hostTop, size)
+        if (jumped.peek() !== undefined) hold(scroller, start, size)
         remeasured = false
     }
 
     // 51.208 — lets the item jumped to go once the scroller is half a row further from where it lands than
     // it has been, or has stopped short of there.
-    const hold = (into: Scroller, hostTop: number, size: number): void => {
+    const hold = (into: Scroller, start: number, size: number): void => {
         // Sizes just derived move the landing now and the rows at this frame's layout, which can move the
         // scroll with them: neither is the reader's, so the distance is taken afresh a frame on.
         if (remeasured) {
@@ -244,10 +260,13 @@ export function virtualList<Item>(
         const row = Math.floor(
             (jumped.peek()?.index ?? 0) / (perRow.peek() ?? 1),
         )
-        const scrolled = scrolledIn(into)
+        const scrolled = scrolledIn(into, run)
         const lands = Math.max(
             0,
-            Math.min(hostTop + offsetIn(into) + row * size, scrollEndOf(into)),
+            Math.min(
+                start + scrolled - scrollPaddingOf(into, run) + row * size,
+                scrollEndOf(into, run),
+            ),
         )
         const distance = Math.abs(scrolled - lands)
         const slack = size / 2
@@ -264,7 +283,7 @@ export function virtualList<Item>(
     const scrollEnded = (): void => {
         if (scroller === undefined || jumped.peek() === undefined) return
         // Nothing has moved since the jump, so what ended is the scroll before it.
-        if (scrolledIn(scroller) === jumpedFrom) return
+        if (scrolledIn(scroller, run) === jumpedFrom) return
         ended = true
         schedule()
     }
@@ -278,60 +297,89 @@ export function virtualList<Item>(
         schedule()
     }
 
+    // 51.61 — found at each delivery and as `axis` turns, never as the host is bound: which ancestor
+    // scrolls is told by what it holds.
+    let stopScroller: (() => void) | undefined
+    const follow = (): void => {
+        if (host === undefined) return
+        const across = isAcross()
+        const found = scrollerOf(host, across)
+        run = runOf(found, across)
+        if (turned) letGo()
+        turned = false
+        if (scroller === found) return
+        stopScroller?.()
+        scroller = found
+        found.addEventListener('scroll', schedule, { passive: true })
+        found.addEventListener('scrollend', scrollEnded)
+        const stopSize =
+            found === window
+                ? (() => {
+                      window.addEventListener('resize', schedule)
+                      return () =>
+                          window.removeEventListener('resize', schedule)
+                  })()
+                : resized(found as Element, schedule)
+        stopScroller = () => {
+            found.removeEventListener('scroll', schedule)
+            found.removeEventListener('scrollend', scrollEnded)
+            stopSize()
+        }
+    }
+
     function scrollTo(index: number): void {
         if (host === undefined || scroller === undefined) return
         // A jump between a delivery and its frame lands by what was delivered.
+        if (turned) follow()
         derive()
         const row = Math.floor(index / (perRow.peek() ?? 1))
         const size = rowSize.peek() ?? estimate
-        const top =
-            host.getBoundingClientRect().top + offsetIn(scroller) + row * size
+        const scrolled = scrolledIn(scroller, run)
+        const to =
+            startIn(host, scroller, run) +
+            scrolled -
+            scrollPaddingOf(scroller, run) +
+            row * size
         // 51.63 — in `shown` before the scroll lands.
         firstRow.set(row)
         const item = items()[index]
         nearest = Number.POSITIVE_INFINITY
         ended = false
-        jumpedFrom = scrolledIn(scroller)
+        jumpedFrom = scrolled
         jumped.set(item === undefined ? undefined : { index, key: keyOf(item) })
-        scroller.scrollTo({ top, behavior: live(options.behavior) ?? 'auto' })
+        scrollAlong(scroller, run, to, live(options.behavior) ?? 'auto')
     }
 
     const bindHost = (element: Element): Disposer => {
         host = element
         const style = (element as HTMLElement).style
+        let padded: boolean | undefined
         const stopPadding = watch(() => {
             const { before, after } = padding.get()
-            style.paddingBlockStart = `${before}px`
-            style.paddingBlockEnd = `${after}px`
+            const across = isAcross()
+            // 51.209 — the padding of the axis left goes with it, and the list is measured along the other.
+            if (padded !== undefined && padded !== across) {
+                if (padded) style.paddingInline = ''
+                else style.paddingBlock = ''
+                turned = true
+                resizedSince()
+            }
+            padded = across
+            if (across) {
+                style.paddingInlineStart = `${before}px`
+                style.paddingInlineEnd = `${after}px`
+            } else {
+                style.paddingBlockStart = `${before}px`
+                style.paddingBlockEnd = `${after}px`
+            }
         })
-        let stopScroller: (() => void) | undefined
         const stopHost = resized(element, (entry) => {
             hostWidth = entry.contentRect.width
+            hostHeight = entry.contentRect.height
             const measured = getComputedStyle(element)
             columnGap = Number.parseFloat(measured.columnGap) || 0
             rowGap = Number.parseFloat(measured.rowGap) || 0
-            // 51.61 — found at each delivery, never as it is bound: which ancestor scrolls is told by
-            // what it holds.
-            const found = scrollerOf(element)
-            if (scroller !== found) {
-                stopScroller?.()
-                scroller = found
-                found.addEventListener('scroll', schedule, { passive: true })
-                found.addEventListener('scrollend', scrollEnded)
-                const stopSize =
-                    found === window
-                        ? (() => {
-                              window.addEventListener('resize', schedule)
-                              return () =>
-                                  window.removeEventListener('resize', schedule)
-                          })()
-                        : resized(found as Element, schedule)
-                stopScroller = () => {
-                    found.removeEventListener('scroll', schedule)
-                    found.removeEventListener('scrollend', scrollEnded)
-                    stopSize()
-                }
-            }
+            follow()
             resizedSince()
         })
         // 51.97 — unbound, it follows nothing.
@@ -339,6 +387,7 @@ export function virtualList<Item>(
             stopPadding()
             stopHost()
             stopScroller?.()
+            stopScroller = undefined
             if (frame !== 0) cancelAnimationFrame(frame)
             frame = 0
             if (host === element) {

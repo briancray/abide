@@ -315,6 +315,100 @@ test('a jump before the frame of a layout switched keeps its section — 51.208,
     stop()
 })
 
+// THE REVERT, right to left: scroll by `to` rather than `0 - to`, and the first jump goes to 16000; read
+// `scrollLeft` as it is, and the second goes elsewhere. Swap no gap in `derive`, and either way fails.
+test('a list run across pads its inline sides, and scrolls from the side it starts at — 51.209', () => {
+    for (const direction of ['ltr', 'rtl']) {
+        const list = virtualList({
+            items: NUMBERS,
+            initial: 10,
+            overscan: 0,
+            axis: 'x',
+        })
+        const scroller = document.createElement('div')
+        scroller.style.overflowX = 'auto'
+        scroller.style.direction = direction
+        const host = document.createElement('div')
+        host.style.columnGap = '10px'
+        scroller.append(host)
+        document.body.append(scroller)
+        let left = 0
+        Object.defineProperty(scroller, 'scrollLeft', { get: () => left })
+        Object.defineProperty(scroller, 'clientWidth', { get: () => 300 })
+        scroller.getBoundingClientRect = () =>
+            ({ left: 0, right: 300 }) as DOMRect
+        host.getBoundingClientRect = () =>
+            ({ left: -left, right: 300 - left }) as DOMRect
+        const went: ScrollToOptions[] = []
+        scroller.scrollTo = ((to: ScrollToOptions) => {
+            went.push(to)
+        }) as typeof scroller.scrollTo
+        const bind = (part: Record<string, unknown>, element: Element) =>
+            (part['bind:element'] as (element: Element) => () => void)(element)
+        const stopHost = bind(list.host, host)
+        const item = document.createElement('div')
+        const stopItem = bind(list.item({ item: 0, index: 0, key: '0' }), item)
+        // Two a column of 50 tall, 30 wide: 500 columns, 40 apart.
+        laidOut(host, 20_000, 100)
+        laidOut(item, 30, 50)
+        frame()
+        const sign = direction === 'rtl' ? -1 : 1
+        list.scrollTo(801)
+        expect(went).toEqual([{ left: sign * 400 * 40, behavior: 'auto' }])
+        left = sign * 4000
+        scroller.dispatchEvent(new Event('scroll'))
+        frame()
+        // Column 100 first: nine columns fit 300 pixels from anywhere in one.
+        expect([list.shown[0]?.index, list.shown.at(-1)?.index]).toEqual([
+            200, 217,
+        ])
+        expect([
+            host.style.paddingInlineStart,
+            host.style.paddingInlineEnd,
+            host.style.paddingBlockStart,
+        ]).toEqual(['4000px', `${(500 - 109) * 40}px`, ''])
+        // From where it stands now, to the same place.
+        list.scrollTo(801)
+        expect(went.at(-1)?.left).toBe(sign * 400 * 40)
+        stopItem()
+        stopHost()
+    }
+})
+
+// THE REVERT: leave `turned` unset, and the jump down goes to the scroller across.
+test('a list turned with nothing resized follows what scrolls it the other way — 51.209', () => {
+    const axis = reactive<'x' | 'y'>('x')
+    const list = virtualList({
+        items: NUMBERS,
+        initial: 10,
+        axis: () => axis.get(),
+    })
+    const went: string[] = []
+    const scroller = (name: string, overflow: string) => {
+        const element = document.createElement('div')
+        element.style.cssText = overflow
+        element.scrollTo = () => went.push(name)
+        return element
+    }
+    const down = scroller('down', 'overflow-y: auto')
+    const across = scroller('across', 'overflow-x: auto')
+    const host = document.createElement('div')
+    document.body.append(down)
+    down.append(across)
+    across.append(host)
+    const stop = (
+        list.host['bind:element'] as (element: Element) => () => void
+    )(host)
+    laidOut(host, 400, 100)
+    list.scrollTo(1)
+    axis.set('y')
+    flushSync()
+    frame()
+    list.scrollTo(1)
+    expect(went).toEqual(['across', 'down'])
+    stop()
+})
+
 // THE REVERT: keep the host and the scroll listener past the disposer, and a scroll after it moves the
 // list.
 test('an unbound host follows nothing — 51.97', () => {

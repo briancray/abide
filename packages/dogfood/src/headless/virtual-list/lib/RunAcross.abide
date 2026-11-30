@@ -1,0 +1,31 @@
+<script>
+import { virtualList } from '@abide/abide'
+
+const ITEMS = Array.from({ length: 5000 }, (_, index) => ({
+    id: index,
+    name: `Item ${index + 1}`,
+}))
+const list = virtualList({ items: ITEMS, axis: 'x' })
+</script>
+
+<p>Columns made: {list.shown.length} of {ITEMS.length}</p>
+<div class="overflow-x-auto">
+    <div
+        role="list"
+        aria-label="Items across"
+        class="flex w-max gap-2"
+        {...list.host}
+    >
+        {#for entry of list.shown key entry.key}
+            <div
+                role="listitem"
+                aria-setsize={ITEMS.length}
+                aria-posinset={entry.index + 1}
+                class="flex h-28 w-24 items-center justify-center bg-raised"
+                {...list.item(entry)}
+            >
+                {entry.item.name}
+            </div>
+        {/for}
+    </div>
+</div>

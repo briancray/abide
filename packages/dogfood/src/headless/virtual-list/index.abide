@@ -7,6 +7,8 @@ import GridWithJumps from './lib/GridWithJumps.abide'
 import gridWithJumps from './lib/GridWithJumps.abide' with { type: 'text' }
 import OnlyAScreenful from './lib/OnlyAScreenful.abide'
 import onlyAScreenful from './lib/OnlyAScreenful.abide' with { type: 'text' }
+import RunAcross from './lib/RunAcross.abide'
+import runAcross from './lib/RunAcross.abide' with { type: 'text' }
 import ScrollToItem from './lib/ScrollToItem.abide'
 import scrollToItem from './lib/ScrollToItem.abide' with { type: 'text' }
 import ScrubTheIndex from './lib/ScrubTheIndex.abide'
@@ -35,6 +37,12 @@ import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
             path: 'packages/abide/tests/virtualList.test.ts',
             from: [
                 "test('rows hold what fits across the host and are as tall as the items measured",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/virtualList.test.ts',
+            from: [
+                "test('a list run across pads its inline sides, and scrolls from the side it starts at",
             ],
         },
         {
@@ -72,5 +80,13 @@ import scrubTheIndex from './lib/ScrubTheIndex.abide' with { type: 'text' }
             and the list follows each one you reach. Give the index
             <code>touch-action: none</code> so a finger drags rather than scrolls the page.</p>
         <Example code={scrubTheIndex}><ScrubTheIndex /></Example>
+    </Section>
+    <Section level={3} title="Run a list across with `axis`">
+        <p>Scroll sideways, and Columns made stays a screenful of the 5000. With
+            <code>axis: 'x'</code> the list runs from the side its text starts at, so a
+            right-to-left one runs from the right. Put <code>w-max</code> on the host, so it is as
+            wide as what it holds and what it leaves out. Items are taken to be as wide as those
+            measured are on average, so give them one width.</p>
+        <Example code={runAcross}><RunAcross /></Example>
     </Section>
 </Doc>

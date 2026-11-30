@@ -6676,8 +6676,14 @@ another node's item. `jsonInspector`'s row's `expander` MUST be its node's (49.1
 
 51.208 `virtualList` MUST end what 51.207 holds once its scroller stands more than half a row further
 from where the `scrollTo` lands than the nearest it has been to there, or ends a scroll that moved it
-since the `scrollTo` more than half a row from there, or its `host` is unbound; a distance the scroller is moved by a change to
+since the `scrollTo` more than half a row from there, or its `axis` changes, or its `host` is unbound; a distance the scroller is moved by a change to
 the rows' measure MUST NOT end it.
+
+51.209 Where its `axis` is `x`, `virtualList` MUST run across from the side its scroller's direction
+starts at, and 51.58-51.63 and 51.206-51.208 MUST hold of it with a row read as a column, height as width and width
+as height, the row gap and the column gap as each other, block padding as inline, vertical overflow as
+horizontal, taller as wider, and the top of its scroller as that side of it; and a change of `axis`
+MUST take off its `host` the padding it wrote along the other.
 
 # 52. Formatting, markdown and charts
 
