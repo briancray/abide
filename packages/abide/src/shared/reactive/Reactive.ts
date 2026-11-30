@@ -2203,12 +2203,29 @@ function startStream(cell: Cell, stream: Stream): void {
     // UNTRACKED. Calling an async generator function runs none of its body — every read in
     // it happens after an `await`, where 14.13 has it register against nothing — so the
     // reader standing on this stack is not one this body could ever be attributed to.
-    const iterator = untracked(
-        openStream,
-        cell.body as (args: unknown) => AsyncIterable<unknown>,
-        cell.args,
-    )
+    // 7.23 — a stream's new run ends its last one, and the signal that one handed out. HERE rather than
+    // where the run is pumped: a body handing back a stream it made under `abortSignal` (9.6) is
+    // pumped in the run that made it, which is not its end.
+    stopStream(stream)
+    endRun(cell)
+    // 7.22 — and the call is the new run's, for a body that makes its stream as it is called.
+    const iterator = runAsRun(cell, openRun, cell)
     pumpRun(cell, stream, iterator)
+}
+
+/** The run's iterator, its body called as the run's own: `abortSignal` in it answers the run's (7.22). */
+function openRun(cell: Cell): AsyncIterator<unknown> {
+    const outerRun = BODY_RUN.cell
+    BODY_RUN.cell = cell
+    try {
+        return untracked(
+            openStream,
+            cell.body as (args: unknown) => AsyncIterable<unknown>,
+            cell.args,
+        )
+    } finally {
+        BODY_RUN.cell = outerRun
+    }
 }
 
 /**
@@ -2243,8 +2260,6 @@ function pumpRun(
     iterator: AsyncIterator<unknown>,
 ): void {
     stopStream(stream)
-    // 7.23 — a stream's new run ends its last one, and the signal that one handed out.
-    endRun(cell)
     const run = stream.run
     beginLoad(cell)
     stream.iterator = iterator
