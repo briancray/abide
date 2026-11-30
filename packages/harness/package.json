@@ -56,7 +56,7 @@
     },
     "peerDependencies": {
         "@playwright/test": "^1.64.0",
-        "@abide/abide": ">=0.155.0"
+        "@abide/abide": ">=0.156.0"
     },
     "peerDependenciesMeta": {
         "@playwright/test": {

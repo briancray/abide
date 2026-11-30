@@ -1,5 +1,16 @@
 # @abide/bridge
 
+## 0.10.0
+
+### Minor Changes
+
+- de16106: `provider.claudeCode.open(config)` keeps the visitor's Claude Code running between the turns of one conversation, so each message after the first starts no process. A transcript it does not hold, word for word, is answered by another, so one shared between conversations never mixes them (44.117-44.123)
+- f0f1e1a: `provider.claudeCode.connect(server)` keeps one of the visitor's MCP servers open for every call made on it, until it is disposed: a search of twenty pages starts the server once and runs its `headersHelper` once, again only on a 401 (44.108-44.116). `callTool` takes a `signal`, and both call as the native app's window outside a request (44.113)
+
+### Patch Changes
+
+- 6fe7f1c: `provider.claudeCode.callTool` no longer makes a call twice: one whose server exited or whose bridge went after it was sent refuses 502, where a turn made it again (44.107)
+
 ## 0.9.6
 
 ### Patch Changes
