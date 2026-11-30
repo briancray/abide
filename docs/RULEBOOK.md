@@ -879,6 +879,12 @@ of a handler's call.
 11.85 A read of an adopting `Reactive` MUST serve what a read of the adopted `Reactive` would serve
 at that moment, whether or not the adopted one has produced since its last read.
 
+11.86 An absent `Args` MUST reach an `Rpc`'s `args` gate, its rungs and its body as `{}` where its
+`Args` are a record and never `undefined`, however it is called.
+
+11.87 An absent `Args` MUST reach an `Rpc`'s `args` gate, its rungs and its body absent where its
+`Args` may be `undefined` and its parameter writes no default 11.29 applies.
+
 # 12. Effects
 
 12.1 A `Disposer` MUST run before each rerun of its `Effect`, and once more at teardown.

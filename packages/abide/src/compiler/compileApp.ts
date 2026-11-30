@@ -12,7 +12,6 @@ import type { Mount } from '#server/mountHandlers.ts'
 import { ROUTES_TABLE, SERVER_TABLE } from '#server/TABLES.ts'
 import { VIRTUAL_DIRECTORY } from '#server/VIRTUAL_DIRECTORY.ts'
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'
-import type { JsonValue } from '#shared/JsonValue.ts'
 import { ROUTING_SPECIFIER, WIRE_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import {
@@ -22,6 +21,7 @@ import {
     type PlacedSource,
     shapeOf,
 } from './appLayout.ts'
+import type { DerivedHandlers } from './DerivedHandlers.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import { emitSource } from './emitSource.ts'
 import { handlersUnder } from './handlersUnder.ts'
@@ -398,6 +398,7 @@ async function emitApp(
             face.exports[mount.export] = {
                 address: mount.address,
                 args: mount.args,
+                takesRecord: mount.takesRecord,
             }
     }
     if (routes.length > 0) {
@@ -660,20 +661,20 @@ function standInsOf(mounts: Mount[]): Map<string, string> {
 }
 
 /**
- * 19.9 — the schema each private handler's annotation derives, by its binding, by source: what its
+ * 19.9, 11.86 — what each private handler's annotation derives, by its binding, by source: what its
  * server module holds it to (15.8). A handler file's is its face's (`HandlerFace`).
  */
-function derivedOf(mounts: Mount[]): Map<string, Record<string, JsonValue>> {
-    const derived = new Map<string, Record<string, JsonValue>>()
+function derivedOf(mounts: Mount[]): Map<string, DerivedHandlers> {
+    const derived = new Map<string, Record<string, DerivedHandlers[string]>>()
     for (const mount of mounts) {
         if (
             !mount.private ||
-            mount.args === undefined ||
+            (mount.args === undefined && !mount.takesRecord) ||
             mount.method !== mount.methods[0]
         )
             continue
         const held = derived.get(mount.source) ?? {}
-        held[mount.name] = mount.args
+        held[mount.name] = mount
         derived.set(mount.source, held)
     }
     return derived

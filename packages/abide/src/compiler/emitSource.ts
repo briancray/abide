@@ -1,8 +1,8 @@
 import { STYLE_QUERY } from '#server/MODULE_QUERIES.ts'
 import type { Placement } from '#server/placement.ts'
-import type { JsonValue } from '#shared/JsonValue.ts'
 
 import type { CheckerAnswer } from './CheckerAnswer.ts'
+import type { DerivedHandlers } from './DerivedHandlers.ts'
 import { emitClient } from './emitClient.ts'
 import { emitComponent } from './emitComponent.ts'
 import type { LoweredChunk } from './Lowering.ts'
@@ -37,8 +37,8 @@ export function emitSource(
     standIns = '',
     /** 38.97 — the `.abide`'s text, where the build wants each module's source map. */
     text?: string,
-    /** 19.9 — the schema each private handler it declares derives off its annotation, by name. */
-    derived?: Readonly<Record<string, JsonValue>>,
+    /** 19.9, 11.86 — what each private handler it declares derives off its annotation, by name. */
+    derived?: DerivedHandlers,
 ): {
     server: string
     client: string

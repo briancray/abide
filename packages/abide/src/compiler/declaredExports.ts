@@ -43,6 +43,7 @@ import { aliasedSymbol, calleeNameOf, namesAbide } from './aliasedSymbol.ts'
 import { defaultedMembers, parameterPattern } from './argsDefaultsIn.ts'
 import {
     argsSchemaOf,
+    argsTakeRecord,
     DEEPEST,
     holdsUndefined,
     resultSchemaOf,
@@ -216,6 +217,9 @@ async function exportsIn(
                                           handlerType,
                                           declared?.defaulted ?? [],
                                       )),
+                            takesRecord:
+                                handlerType !== undefined &&
+                                (await argsTakeRecord(checker, handlerType)),
                             // 19.21 — a stream's chunks are framed one by one, never one JSON value.
                             result: declared?.copy?.stream
                                 ? undefined
@@ -249,6 +253,7 @@ type DeclaredExport = Pick<
     | 'copy'
     | 'defaults'
     | 'args'
+    | 'takesRecord'
     | 'result'
     | 'description'
     | 'middleware'

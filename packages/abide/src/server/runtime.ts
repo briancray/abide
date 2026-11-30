@@ -17,7 +17,8 @@ export { callsInRender } from './PageRender.ts'
 export { addressed } from './addressed.ts'
 // 19.9's run-time half: what the module a handler is loaded through calls to hold it to the schema
 // its annotation derives (15.8).
-export { derivedArgs } from './argsContract.ts'
+// 11.86's: what it calls where the handler's `Args` are a required record.
+export { derivedArgs, recordArgs } from './argsContract.ts'
 // 37.1's run-time half: what a compiled server module calls around its `<script server>`, so the
 // hooks it makes are filed at its route.
 export { fileRoute } from './hooks.ts'

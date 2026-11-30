@@ -43,13 +43,16 @@ export type Asked =
 
 /**
  * One server file answering at its route, as `Compilation.handlers` holds it: per `rpc` it exports,
- * the address it is stamped with on load (16.2) and 19.9's schema its annotation derives, which the
- * module at the file's path holds it to (`derivedArgs`).
+ * the address it is stamped with on load (16.2), 19.9's schema its annotation derives, which the
+ * module at the file's path holds it to (`derivedArgs`), and 11.86's `takesRecord` (`recordArgs`).
  */
 export type HandlerFace = {
     scope: string
     client: string
-    exports: Record<string, { address: string; args: JsonValue | undefined }>
+    exports: Record<
+        string,
+        { address: string; args: JsonValue | undefined; takesRecord: boolean }
+    >
 }
 
 /**

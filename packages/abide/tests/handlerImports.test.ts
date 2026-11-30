@@ -44,7 +44,11 @@ export { relative, withExtension, withoutExtension }
                 scope: '/media',
                 client: '',
                 exports: {
-                    default: { address: '/media/getGrid', args: undefined },
+                    default: {
+                        address: '/media/getGrid',
+                        args: undefined,
+                        takesRecord: false,
+                    },
                 },
             },
         },

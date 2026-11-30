@@ -35,6 +35,7 @@ function row(path: string, rest: Partial<Mount> = {}): Mount {
         middleware: [],
         copy: undefined,
         defaults: undefined,
+        takesRecord: false,
         args: undefined,
         result: undefined,
         ...rest,

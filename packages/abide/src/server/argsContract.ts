@@ -19,6 +19,7 @@ import {
     type Gated,
     gateOf,
     type HeldToAnnotation,
+    PARAMETER_DEFAULTS,
 } from '#shared/reactive/argsContract.ts'
 import { refuse } from '#shared/refuse.ts'
 import { validateJson } from '#shared/validateJson.ts'
@@ -54,9 +55,9 @@ function declaredDocument(handler: Gated<unknown>): Document | undefined {
  * What the module a handler is loaded through calls once its handler is built — a handler file's
  * face and a `<script server>`'s module — so the schema is there wherever the handler can be
  * called, whether or not an app mounted it. Not where its `args` gate publishes a document of its
- * own, which holds the args itself (19.7). Args that did not come are held as an empty record: a
- * schema is only derived where the handler's args are a required record, so a required member
- * missing is refused, not read off nothing.
+ * own, which holds the args itself (19.7). Args that did not come are held as an empty record, so a
+ * required member missing is refused, not read off nothing — held, not handed: a schema is derived
+ * where the record is optional as well, and what the body is handed is `recordArgs`' to say.
  */
 export function derivedArgs(
     handler: HeldToAnnotation & Gated<unknown>,
@@ -72,6 +73,17 @@ export function derivedArgs(
     DOCUMENTS.set(handler, declared ?? (schema as Document))
     if (declared === undefined)
         handler[DERIVED_ARGS] = (args) => validateJson(schema, args ?? {})
+}
+
+/**
+ * 11.86 — hands `handler` an empty record where its args are absent, for every call of it from now
+ * on: what the module a handler is loaded through calls where its `Args` are a record that is never
+ * `undefined`, which the build alone can tell — a schema and a body's own text read `(args)` and
+ * `(args?)` alike. Defaults naming no member, so the one step that fills them (`normalized`) is what
+ * makes the record, ahead of the schema, the rungs and the body, and no key moves (11.24).
+ */
+export function recordArgs(handler: Gated<unknown>): void {
+    handler[PARAMETER_DEFAULTS] ??= { names: [], values: [] }
 }
 
 /**

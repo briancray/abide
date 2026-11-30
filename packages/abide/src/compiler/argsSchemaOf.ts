@@ -52,12 +52,7 @@ export async function argsSchemaOf(
     handler: Type,
     defaulted: string[],
 ): Promise<Schema | undefined> {
-    const [call] = await checker.getSignaturesOfType(
-        handler,
-        SignatureKind.Call,
-    )
-    const args =
-        call === undefined ? undefined : await checker.getParameterType(call, 0)
+    const args = await argsTypeOf(checker, handler)
     if (args === undefined) return undefined
     const schema = await schemaOf(checker, args, {
         seen: new Map(),
@@ -72,6 +67,35 @@ export async function argsSchemaOf(
         else delete schema.required
     }
     return schema
+}
+
+/**
+ * 11.86 — whether a handler's `Args` are a record and never `undefined`: every member of the union
+ * an object. Read off the type rather than the schema, which leaves `undefined` out of a union, and
+ * which a declared document takes the place of (19.28).
+ */
+export async function argsTakeRecord(
+    checker: Checker,
+    handler: Type,
+): Promise<boolean> {
+    const args = await argsTypeOf(checker, handler)
+    if (args === undefined) return false
+    for (const member of await unionMembers(args))
+        if (!(member.flags & (TypeFlags.Object | TypeFlags.Intersection)))
+            return false
+    return true
+}
+
+/** What the first parameter of the `Rpc`'s call takes. */
+async function argsTypeOf(
+    checker: Checker,
+    handler: Type,
+): Promise<Type | undefined> {
+    const [call] = await checker.getSignaturesOfType(
+        handler,
+        SignatureKind.Call,
+    )
+    return call === undefined ? undefined : checker.getParameterType(call, 0)
 }
 
 /**

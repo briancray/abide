@@ -37,7 +37,11 @@ const HANDLERS = new Map([
             scope: '/media/getGrid',
             client: 'export default __wire()',
             exports: {
-                default: { address: '/media/getGrid', args: undefined },
+                default: {
+                    address: '/media/getGrid',
+                    args: undefined,
+                    takesRecord: false,
+                },
             },
         },
     ],
@@ -47,7 +51,11 @@ const HANDLERS = new Map([
             scope: '/staff/internal',
             client: '',
             exports: {
-                default: { address: '/staff/internal', args: undefined },
+                default: {
+                    address: '/staff/internal',
+                    args: undefined,
+                    takesRecord: false,
+                },
             },
         },
     ],
@@ -57,7 +65,11 @@ const HANDLERS = new Map([
             scope: '/tools/users/list',
             client: 'export default __wire()',
             exports: {
-                default: { address: '/tools/users/list', args: undefined },
+                default: {
+                    address: '/tools/users/list',
+                    args: undefined,
+                    takesRecord: false,
+                },
             },
         },
     ],

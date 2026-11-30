@@ -168,8 +168,8 @@ export async function handlersUnder(
 }
 
 /**
- * What only the verb `each` declares carries, `undefined` on every other verb it mounts: 16.117 — a
- * write's face takes what its member is given, which the read's args say nothing of.
+ * What only the verb `each` declares carries, `undefined` or `false` on every other verb it mounts:
+ * 16.117 — a write's face takes what its member is given, which the read's args say nothing of.
  */
 function ownVerb<
     Declared extends {
@@ -178,19 +178,21 @@ function ownVerb<
         result: unknown
         args: unknown
         defaults: unknown
+        takesRecord: boolean
     },
 >(
     each: Declared,
     method: unknown,
 ): {
     [Key in 'copy' | 'result' | 'args' | 'defaults']: Declared[Key] | undefined
-} {
+} & { takesRecord: boolean } {
     const own = method === each.method
     return {
         copy: own ? each.copy : undefined,
         result: own ? each.result : undefined,
         args: own ? each.args : undefined,
         defaults: own ? each.defaults : undefined,
+        takesRecord: own && each.takesRecord,
     }
 }
 

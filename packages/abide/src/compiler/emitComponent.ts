@@ -1,6 +1,5 @@
 import { SyntaxKind } from 'typescript/unstable/ast'
 
-import type { JsonValue } from '#shared/JsonValue.ts'
 import {
     SERVER_RUNTIME_SPECIFIER,
     SERVER_SPECIFIER,
@@ -8,6 +7,7 @@ import {
 
 import { type CheckerAnswer, UNCHECKED } from './CheckerAnswer.ts'
 import { placed } from './Cursor.ts'
+import type { DerivedHandlers } from './DerivedHandlers.ts'
 import { guardedSetup } from './guardedSetup.ts'
 import { type LoweredChunk, Lowering, PROPS } from './Lowering.ts'
 import { moduleImports } from './moduleImports.ts'
@@ -60,8 +60,8 @@ export function emitComponent(
     route = '/',
     /** 38.97 — where given, every chunk the module is written around (`sourceMapOf`). */
     chunks?: LoweredChunk[],
-    /** 19.9 — the schema each private handler's annotation derives, by its binding. */
-    derived: Readonly<Record<string, JsonValue>> = {},
+    /** 19.9, 11.86 — what each private handler's annotation derives, by its binding. */
+    derived: DerivedHandlers = {},
 ): string {
     // Only what the page actually uses. An emitted module carrying an import nothing calls is a
     // name the app's own tooling reports as unused, in a file nobody wrote.
@@ -210,16 +210,20 @@ function readsBareProbe(
 }
 
 /**
- * 15.8, 19.9 — each private handler held to the schema its annotation derives, once its server block
+ * 15.8, 19.9, 11.86 — each private handler held to what its annotation derives, once its server block
  * has built it: the module is what the server mounts and what a component under `mount` calls
  * (38.121), so a call is held to it whoever makes it.
  */
 function heldToAnnotations(
     lowering: Lowering,
-    derived: Readonly<Record<string, JsonValue>>,
+    derived: DerivedHandlers,
 ): string {
     let out = ''
-    for (const name in derived)
-        out += `${lowering.use('derivedArgs')}(${name}, ${JSON.stringify(derived[name])})\n`
+    for (const name in derived) {
+        const { args, takesRecord } = derived[name] as DerivedHandlers[string]
+        if (args !== undefined)
+            out += `${lowering.use('derivedArgs')}(${name}, ${JSON.stringify(args)})\n`
+        if (takesRecord) out += `${lowering.use('recordArgs')}(${name})\n`
+    }
     return out
 }

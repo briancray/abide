@@ -10,7 +10,7 @@ import type { Method, Rpc } from '#shared/rpc.ts'
 
 import { addressed } from './addressed.ts'
 import { answered } from './answerFailure.ts'
-import { derivedArgs } from './argsContract.ts'
+import { derivedArgs, recordArgs } from './argsContract.ts'
 import { type LaneRung, rungsOver } from './hooks.ts'
 
 /**
@@ -66,6 +66,8 @@ export type Mount = {
     defaults: Defaults | undefined
     /** The JSON Schema the handler's args annotation derives, where it takes a record. 19.9. */
     args: JsonValue | undefined
+    /** Whether its `Args` are a record and never `undefined`, so absent ones are `{}`. 11.86. */
+    takesRecord: boolean
     /** The JSON Schema of what it answers, where its type says one. 19.21. */
     result: JsonValue | undefined
 }
@@ -172,6 +174,7 @@ export function mountedOwn(
             copy: undefined,
             defaults: undefined,
             args: undefined,
+            takesRecord: false,
             result: undefined,
             handler: handler as Mounted['handler'],
         },
@@ -214,6 +217,7 @@ export async function mountHandlers(
         // 19.9 — the schema the build derived off its annotation, for a handler whose module did not
         // file it on load: a bundled executable's faces carry no `derivedArgs` call.
         if (mount.args !== undefined) derivedArgs(handler, mount.args)
+        if (mount.takesRecord) recordArgs(handler)
         handlers.set(handlerKey(mount.method, mount.address), {
             ...mount,
             // 37.1, 16.72 — the route its file's hooks are filed at, which the build read off

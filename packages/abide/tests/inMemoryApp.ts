@@ -46,6 +46,7 @@ export function inMemoryApp(
                         mcp: true,
                         copy: undefined,
                         defaults: undefined,
+                        takesRecord: false,
                         args: undefined,
                         result: undefined,
                     },

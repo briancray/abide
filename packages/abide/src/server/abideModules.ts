@@ -190,11 +190,11 @@ function handlerFilesPlugin(
                     const lines = [
                         `export * from ${face}`,
                         `import * as __module from ${face}`,
-                        `import { addressed as __addressed, derivedArgs as __derivedArgs } from '${SERVER_RUNTIME_SPECIFIER}'`,
+                        `import { addressed as __addressed, derivedArgs as __derivedArgs, recordArgs as __recordArgs } from '${SERVER_RUNTIME_SPECIFIER}'`,
                     ]
                     for (const [
                         name,
-                        { address, args: schema },
+                        { address, args: schema, takesRecord },
                     ] of Object.entries(exports)) {
                         const handler = `__module[${JSON.stringify(name)}]`
                         if (name === 'default')
@@ -206,6 +206,7 @@ function handlerFilesPlugin(
                             lines.push(
                                 `__derivedArgs(${handler}, ${JSON.stringify(schema)})`,
                             )
+                        if (takesRecord) lines.push(`__recordArgs(${handler})`)
                     }
                     return { contents: `${lines.join('\n')}\n`, loader: 'js' }
                 },

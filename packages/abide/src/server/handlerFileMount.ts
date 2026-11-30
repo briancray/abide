@@ -18,6 +18,7 @@ export function handlerFileMount(
         | 'copy'
         | 'defaults'
         | 'args'
+        | 'takesRecord'
         | 'result'
     > &
         Partial<Pick<Mount, 'methods'>>,
@@ -41,6 +42,7 @@ export function handlerFileMount(
         copy: declared.copy,
         defaults: declared.defaults,
         args: declared.args,
+        takesRecord: declared.takesRecord,
         result: declared.result,
     }
 }
