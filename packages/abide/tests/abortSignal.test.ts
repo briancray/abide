@@ -264,8 +264,8 @@ test('in a browser, abortSignal after an await in a memo body is the app’s —
 })
 
 // 7.22, 7.23, 9.6 — A STREAM A BODY HANDS BACK IS ITS RUN'S, not the end of it: the signal the body took
-// stands until the next run, a refresh's among them, which is a run of its own. THE REVERTS: end the run
-// in `pumpRun`, and the first reads `true`; call the body outside `openRun`, and `own: false`.
+// stands until the next run, a refresh's among them, which is a run of its own. THE REVERT: end the run
+// in `pumpRun`, and `first: true`.
 test('a body handing back a stream keeps its signal until its next run — 7.22, 7.23, 9.6', async () => {
     const signals: AbortSignal[] = []
     const outside = abortSignal()

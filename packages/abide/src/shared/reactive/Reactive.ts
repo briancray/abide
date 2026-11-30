@@ -1963,6 +1963,10 @@ function run(cell: Cell): void {
     if (!cell.alive) revive(cell as unknown as Subscriber)
     // 7.23 — a new run ends the last one, and the signal it handed out.
     endRun(cell)
+    // 9.6 — and the stream the last one was reading, whatever this one hands back: left running, its
+    // next chunk landed over the plain value that replaced it.
+    if (cell.stream !== null && cell.stream.source === null)
+        stopStream(cell.stream)
     cell.generation += 1
     cell.state = CLEAN
     cell.running = true
@@ -2157,22 +2161,6 @@ function landOpening(cell: Cell): void {
 }
 
 /**
- * Starts a value's producer: a stream's generator, or a body's run.
- *
- * WHAT STARTS A PRODUCER, for the three callers that start one: construction, `refresh`
- * and `invalidate`. A stream is dispatched HERE rather than inside `run`, which a recompute
- * walks per node per write — and a stream is never recomputed, having no tracked source to
- * be marked by (14.13). A RELEASED stream (12.16) is the exception: it is owed a run, and the
- * run is what revives it and settles the debt, where a start here would leave the debt for the
- * next read to start it a second time.
- */
-function startProducer(cell: Cell): void {
-    const stream = ownStream(cell)
-    if (stream === null || !cell.alive) run(cell)
-    else startStream(cell, stream)
-}
-
-/**
  * Supersedes the work in flight: a load's answer lands nowhere once `generation` has moved, and a
  * stream's own run is stopped outright. `busy` moves silently, and telling the guards is the
  * caller's — 7.3 has an invalidate tell nobody.
@@ -2197,35 +2185,6 @@ function stopStream(stream: Stream): void {
     stream.iterator = null
     if (superseded !== null && typeof superseded.return === 'function')
         superseded.return().then(undefined, () => undefined)
-}
-
-function startStream(cell: Cell, stream: Stream): void {
-    // UNTRACKED. Calling an async generator function runs none of its body — every read in
-    // it happens after an `await`, where 14.13 has it register against nothing — so the
-    // reader standing on this stack is not one this body could ever be attributed to.
-    // 7.23 — a stream's new run ends its last one, and the signal that one handed out. HERE rather than
-    // where the run is pumped: a body handing back a stream it made under `abortSignal` (9.6) is
-    // pumped in the run that made it, which is not its end.
-    stopStream(stream)
-    endRun(cell)
-    // 7.22 — and the call is the new run's, for a body that makes its stream as it is called.
-    const iterator = runAsRun(cell, openRun, cell)
-    pumpRun(cell, stream, iterator)
-}
-
-/** The run's iterator, its body called as the run's own: `abortSignal` in it answers the run's (7.22). */
-function openRun(cell: Cell): AsyncIterator<unknown> {
-    const outerRun = BODY_RUN.cell
-    BODY_RUN.cell = cell
-    try {
-        return untracked(
-            openStream,
-            cell.body as (args: unknown) => AsyncIterable<unknown>,
-            cell.args,
-        )
-    } finally {
-        BODY_RUN.cell = outerRun
-    }
 }
 
 /**
@@ -2284,13 +2243,6 @@ function pumpFailed(
     if (stream.run !== run) return
     stopStream(stream)
     refused(cell, thrown)
-}
-
-function openStream(
-    body: (args: unknown) => AsyncIterable<unknown>,
-    args: unknown,
-): AsyncIterator<unknown> {
-    return chunksOf(body(args))
 }
 
 /**
@@ -2677,11 +2629,11 @@ function reloads(cell: Cell): boolean {
 /**
  * Runs the producer again: the body, or a re-read of the store.
  *
- * RUN THE PRODUCER AGAIN, for a trigger (7.4) and a debt a read settles (7.13). `startProducer` rather than `run`: on a streaming producer the body is the
- * generator, and running it as a recompute would store the iterator it hands back (9.6).
+ * RUN THE PRODUCER AGAIN, for a trigger (7.4) and a debt a read settles (7.13): a stream's body by the run
+ * every body has, which takes in whatever it hands back this time (9.6).
  */
 function reload(cell: Cell): void {
-    if (cell.body !== null) startProducer(cell)
+    if (cell.body !== null) run(cell)
     else rereadStore(cell, cell.store as Persisted)
 }
 
@@ -3487,7 +3439,7 @@ export function startDeferred(value: unknown): void {
     // loads; one that adopts a call — settled, or refused at once — has nothing else to clear it,
     // and an await on the entry waited on a busy no load owned.
     cell.loading = false
-    startProducer(cell)
+    run(cell)
     if (!cell.loading) probesMoved(cell)
     // 5.25: an adopter left serving the key it stood on hears the start, and 11.16 clears it.
     if (!cell.servable) cascade(cell)
@@ -3573,7 +3525,7 @@ function settleRestore(
     // A MISS IS THE VALUE WITHOUT A STORE: the body runs, or the initial value lands (8.3). The
     // body's run is a production the store is filled from; the initial value is the declaration,
     // and writing it back on every miss is what a server render did to a browser's store (8.8).
-    if (cell.body !== null) startProducer(cell)
+    if (cell.body !== null) run(cell)
     else if (initial === undefined) landOpening(cell)
     else if (initial !== NO_INITIAL) {
         persisted.withheld = true
@@ -3820,8 +3772,7 @@ function invalidateIn(cell: Cell, tags: string[] | null): void {
  *
  * 13.7: RELOADED WHERE SOMETHING READS IT, MARKED WHERE NOTHING DOES. A mark is the recompute a
  * write would have owed it — `DIRTY` and not directly servable — so the next read pulls the reload
- * and until then nothing is requested. A stream is refreshed rather than marked: a pull runs a
- * BODY, and a stream's body is a generator that only `startStream` knows how to run.
+ * and until then nothing is requested. A stream is refreshed rather than marked.
  */
 export function refreshOver(tags: string[] | null): void {
     refreshAll(inReach(tags), tags)
@@ -4488,6 +4439,6 @@ export function createReactive<
         cell.held = true
         cell.loading = true
         if (LOADS !== null) keepLoad(cell)
-    } else startProducer(cell)
+    } else run(cell)
     return self as unknown as Reactive<Stored, Accepted, Failures, Produced>
 }
