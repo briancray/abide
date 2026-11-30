@@ -135,6 +135,39 @@ test('the scroller centers the resting item at once when bound, and smoothly whe
     expect(row.scrolls[1]).toEqual({ left: 300, top: 0, behavior: 'smooth' })
 })
 
+// THE REVERT: drop the `key === aligned` return from the rest's `watch`, and the remount scrolls once
+// more: 2 scrolls, the view pulled back to `won`.
+test('the resting item unbound and bound again aligns nothing, and one bound late aligns once — 53.62, 53.111', () => {
+    const selected = reactive<string | undefined>('won')
+    const view = carousel({ items: STAGES, selected })
+    const row = laidOut(view)
+    expect(row.scrolls.length).toBe(1)
+    const item = row.items.get('won') as HTMLElement
+    // `laidOut` binds the items in order, then the host: `won` is the last item bound.
+    const unbind = (name: string) =>
+        bound.splice(STAGES.indexOf(name), 1, () => {})[0]?.()
+    row.scrollTo(0)
+    unbind('won')
+    flushSync()
+    spread(item, view.item('won'))
+    flushSync()
+    expect(row.scrolls.length).toBe(1)
+
+    // Picked away and back while neither has an element: the pick changed, so it is owed its scroll.
+    bound.pop()?.()
+    unbind('proposal')
+    flushSync()
+    selected.set('proposal')
+    flushSync()
+    selected.set('won')
+    flushSync()
+    expect(row.scrolls.length).toBe(1)
+    spread(item, view.item('won'))
+    flushSync()
+    expect(row.scrolls.length).toBe(2)
+    expect(row.scrolls[1]).toEqual({ left: 300, top: 0, behavior: 'smooth' })
+})
+
 // THE REVERT: drop the resize listener from the host's bind, and a carousel bound inside a closed
 // dialog opens on its first item — scrolled nowhere — with `current` naming the one picked, so `next`
 // is disabled over an item that has one after it.

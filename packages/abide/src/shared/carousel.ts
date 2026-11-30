@@ -375,6 +375,8 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         // scrolls nowhere, so it rests again, at once, the moment it gets one.
         const box = element.getBoundingClientRect()
         let boxed = box.width > 0 || box.height > 0
+        // 53.111 — the resting key the scroller has been aligned to: none while one still owes it.
+        let aligned: ItemKey | undefined
         shown.set(boxed)
         const unresize = resized(element, (entry) => {
             const showing =
@@ -382,7 +384,10 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
             if (showing && !boxed) {
                 const key = resting.peek()
                 const target = restingElement.peek()
-                if (key !== undefined && target !== undefined) {
+                // With no element to align, its arrival aligns it.
+                if (target === undefined) aligned = undefined
+                else if (key !== undefined) {
+                    aligned = key
                     current.set(key)
                     alignTo(key, target, 'instant')
                 }
@@ -394,13 +399,15 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         // 53.62 — at once when bound, as `behavior` names after.
         let rested = false
         const stop = watch(() => {
+            const key = resting.get()
             const target = restingElement.get()
-            if (target === undefined) return
-            alignTo(
-                resting.peek() as ItemKey,
-                target,
-                rested ? behavior() : 'instant',
-            )
+            // By key: an element unbound and bound again, as a list rendering only what is in view
+            // does, is the same item, and aligning it would pull back a reader who scrolled away.
+            if (key === aligned) return
+            aligned = undefined
+            if (key === undefined || target === undefined) return
+            aligned = key
+            alignTo(key, target, rested ? behavior() : 'instant')
             rested = true
         })
         remeasure()

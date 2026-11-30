@@ -7478,6 +7478,10 @@ result is an error, and `streaming` while an answer streams and no `tool_result`
 53.110 `chat`'s `thinking` part for a thinking block MUST carry `data-status` `running` while the
 block has no signature and `done` once it has one, and for a redacted thinking block `done`.
 
+53.111 The element of the item `carousel` rests on being bound MUST NOT scroll the `host` where that
+item has been aligned since the carousel came to rest on it, and MUST align it as 53.62 does where it
+has not.
+
 # 54. Guards, fetches and jobs
 
 ## Rungs
