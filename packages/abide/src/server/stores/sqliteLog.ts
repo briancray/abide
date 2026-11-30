@@ -10,6 +10,7 @@
 import type { Database } from 'bun:sqlite'
 
 import type { Logged, LogStore } from '#shared/ledger.ts'
+import { namedLogger } from '#shared/log.ts'
 import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { unrefTimer } from '#shared/reactive/unrefTimer.ts'
 
@@ -21,6 +22,8 @@ const WATCHED = new Set<() => void>()
 let timer: ReturnType<typeof setInterval> | undefined
 /** 58.18 — reads waiting past a watched log's last entry: while one is, the poll outlasts a stop. */
 let held = 0
+
+const LOOK_LOG = namedLogger('abide:table')
 
 function resume(): void {
     if (
@@ -37,7 +40,13 @@ function resume(): void {
             timer = undefined
             return
         }
-        for (const look of WATCHED) look()
+        for (const look of WATCHED)
+            // 58.22 — one log's listener throwing keeps no other log from its look.
+            try {
+                look()
+            } catch (thrown) {
+                LOOK_LOG.warning('a change was told to what threw.', thrown)
+            }
     }, LOOK_EVERY)
     unrefTimer(timer)
 }
@@ -72,8 +81,9 @@ export function lastSql(table: string, log: string): string {
 }
 
 /** A log kept in SQLite: the append face, its last number read at once, and the watch's own look. */
-export type SqliteLog = Omit<LogStore, 'last'> & {
+export type SqliteLog = Omit<LogStore, 'last' | 'origin'> & {
     last: () => number
+    origin: () => string
     look: () => void
     resume: () => void
 }
@@ -98,6 +108,8 @@ export function sqliteLog(
     let seen: number | undefined
     let seenIn: Database | undefined
     const listeners = new Set<() => void>()
+    // 58.21 — each read waiting on this log.
+    const waits = new Set<() => void>()
     // Made in each `Database` the opener hands back; inside a transaction made again at the next use,
     // since its rollback unmakes them.
     let prepared: Database | undefined
@@ -119,24 +131,31 @@ export function sqliteLog(
     }
     const look = (): void => {
         let db: Database
+        let now: number
         try {
             db = acquire()
-        } catch {
-            return
-        }
-        let now: number
-        // A `Database` closed under the watch throws here, and is looked at again on the next tick.
-        try {
             // 47.41 — an open transaction's appends are not yet anyone's to hear.
             if (db.inTransaction) return
             now = lastOf(db)
         } catch {
+            // 58.21 — a log that cannot be read, its `Database` closed among them: each waiting read is
+            // woken to read it, and errors with what that throws. One that can be read again waits on.
+            for (const wake of [...waits]) wake()
             return
         }
         const moved = seen !== undefined && (now !== seen || db !== seenIn)
         seen = now
         seenIn = db
-        if (moved) for (const listener of [...listeners]) listener()
+        if (!moved) return
+        // 58.22 — every listener is told, and the first throw is the look's once they are.
+        const thrown: unknown[] = []
+        for (const listener of [...listeners])
+            try {
+                listener()
+            } catch (error) {
+                thrown.push(error)
+            }
+        if (thrown.length > 0) throw thrown[0]
     }
     return {
         append: (entry, entryKey, at) => {
@@ -241,11 +260,13 @@ export function sqliteLog(
             }
         },
         // 58.18 — a read waiting on the log keeps it looked for until it is woken.
-        hold: () => {
+        hold: (wake) => {
             held += 1
+            waits.add(wake)
             resume()
             return () => {
                 held -= 1
+                waits.delete(wake)
             }
         },
         look,

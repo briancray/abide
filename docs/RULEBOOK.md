@@ -5479,9 +5479,10 @@ columns `logged` names, with those every other `table` of that name in the proce
 refresh nothing at once, and its commit MUST refresh what 47.26 names on the watch's next look.
 
 47.42 A `table`'s `readable` MUST be a read of its change log as a `ledger` reads one (58.5), and so
-MUST error per 58.15 where another process removed a change it had still to read and per 58.17 where
-its opener opens a file holding another log, read on across a reopen of the same file, and MUST NOT
-count as still to read a change removed before it was reached.
+MUST error per 58.15 where another process removed a change it had still to read, per 58.17 where
+its opener opens a file holding another log than the one it was reached over, and per 58.21 where its
+database can no longer be read, MUST read on across a reopen of the same file, and MUST NOT count as
+still to read a change removed before it was reached.
 
 47.43 The migrations `database` runs per 47.6 MUST run with foreign keys unenforced, and MUST throw
 per 47.7 where a row references a row that is not there once the last of them has run.
@@ -7892,6 +7893,13 @@ was first read, and MUST NOT hand on an entry appended after.
 Where it was handed none, a read waiting past the last entry MUST error with the reason of the signal
 `abortSignal` answers where its call was made once that has aborted, save 7.20's signal itself, and
 no other read MUST be ended by it.
+
+58.21 A read waiting past the last entry of a `store.sqlite` log that can no longer be read, its
+`Database` closed or its opener throwing, MUST be woken by 58.18's look, and MUST error with what
+reading the log throws.
+
+58.22 A throw by what 58.18's `watch` calls MUST keep nothing else from being called for that commit,
+and MUST NOT end the look.
 
 # 59. Options
 

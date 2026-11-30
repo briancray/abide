@@ -17,7 +17,7 @@
 import type { Database } from 'bun:sqlite'
 
 import { isPlainData } from '#shared/isPlainData.ts'
-import { type Ledger, ledger } from '#shared/ledger.ts'
+import { anotherLog, type Ledger, ledger } from '#shared/ledger.ts'
 import { namedLogger } from '#shared/log.ts'
 import type { Match } from '#shared/Match.ts'
 import { SOURCE_KIND } from '#shared/SOURCE_KIND.ts'
@@ -789,6 +789,8 @@ function changesOf<Row>(
     name: string,
 ): { stream: ReadableStream<Change<Row>>; ended: () => boolean } {
     const reading = { position: watch.log.last() }
+    // 58.17 — the log that position counts in, which the ledger's read knows only once it is pulled.
+    let origin: string | undefined = watch.log.origin()
     watch.readers.add(reading)
     watch.changes ??= ledger<Logged>({ store: watch.log })
     // 47.24 — a signal of its own, never aborted: handed none, the read ends with the run, request or
@@ -814,6 +816,10 @@ function changesOf<Row>(
             pull: async (controller) => {
                 let next: Awaited<ReturnType<typeof source.read>>
                 try {
+                    if (origin !== undefined) {
+                        if (watch.log.origin() !== origin) throw anotherLog()
+                        origin = undefined
+                    }
                     next = await source.read()
                 } catch (thrown) {
                     done()

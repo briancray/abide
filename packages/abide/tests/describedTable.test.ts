@@ -7,6 +7,7 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
 import { type Change, database, job, rpc, table } from '#server'
+import { sqliteLog } from '#server/stores/sqliteLog.ts'
 import { flushSync, memo, reactive, watch } from '#shared'
 import {
     abortStopSignal,
@@ -533,4 +534,116 @@ test('a reader over another file at the same last number errors — 58.17', asyn
     deals.upsert({ id: 1, amount: 1 })
     const said = await within(waiting, 1_000, '')
     expect(said).toContain('RULEBOOK 58.17')
+})
+
+/** What `stream`'s next read answers: its row's `amount`, or what it errored with. */
+function said<Row extends { amount: number | null }>(
+    stream: ReadableStream<Change<Row>>,
+): Promise<unknown> {
+    return stream
+        .getReader()
+        .read()
+        .then(
+            ({ value }) => value?.row?.amount,
+            (thrown: Error) => `errored: ${thrown.message}`,
+        )
+}
+
+const DEALS = 'CREATE TABLE deals (id INTEGER PRIMARY KEY, amount INTEGER)'
+
+// 47.42, 58.21 — A DATABASE CLOSED ENDS ITS READERS: one held, which nothing opens again, and one whose
+// opener throws. THE REVERT: drop the wake of `waits` from `look` in `sqliteLog`; both wait out the
+// deadline (`nothing`).
+test('a reader over a database that can no longer be read errors — 47.42, 58.21', async () => {
+    const held = new Database(':memory:')
+    held.run(DEALS)
+    const overHeld = said(table<{ amount: number }>(held, 'deals').readable)
+    let running = true
+    opened += 1
+    const file = `described-${opened}`
+    const db = database(
+        () => {
+            if (!running) throw new Error('no app runs')
+            return file
+        },
+        { migrations: [DEALS] },
+    )
+    const overOpener = said(table(db, 'deals').readable)
+    // Each read waiting past the last change before its database goes.
+    await Bun.sleep(5)
+    held.close()
+    running = false
+    db.close()
+    expect([
+        String(await within(overHeld, 1_000, 'nothing')).slice(0, 8),
+        await within(overOpener, 1_000, 'nothing'),
+    ]).toEqual(['errored:', 'errored: no app runs'])
+})
+
+// 47.42, 58.17 — THE LOG IS THE ONE THE STREAM WAS REACHED OVER, though its first read is made over
+// another file. THE REVERT: drop the `origin` check from `changesOf`; the read stands past the other
+// file's last number and waits out its deadline.
+test('a reader first read over another file than it was reached over errors — 47.42, 58.17', async () => {
+    const db = opener(DEALS)
+    const deals = table<{ id: number; amount: number }>(db, 'deals')
+    deals.upsert([
+        { id: 1, amount: 1 },
+        { id: 2, amount: 2 },
+    ])
+    const stream = deals.readable
+    db.close({ remove: true })
+    deals.upsert({ id: 3, amount: 3 })
+    expect(await within(said(stream), 1_000, 'nothing')).toContain(
+        'RULEBOOK 58.17',
+    )
+})
+
+// 47.24, 58.15 — A CHANGE COMMITTED WHILE A READ LOOKS FOR ONE IS NOT ONE LET GO, whichever microtask it
+// lands in. THE REVERT: drop the second `since` from the ledger's read; one of the turns errors with
+// `RULEBOOK 58.15`.
+test('a change committed in any turn of a read is handed on — 47.24, 58.15', async () => {
+    const deals = table(opener(DEALS), 'deals')
+    deals.upsert({ id: 1, amount: -1 })
+    const heard: unknown[] = []
+    const due: number[] = []
+    for (let turns = 0; turns < 12; turns += 1) {
+        const reader = deals.readable.getReader()
+        const reading = reader.read().then(
+            ({ value }) => value?.row?.amount,
+            (thrown: Error) => thrown.message,
+        )
+        for (let turn = 0; turn < turns; turn += 1) await null
+        deals.upsert({ id: 2, amount: turns })
+        heard.push(await within(reading, 1_000, 'nothing'))
+        due.push(turns)
+        await reader.cancel().catch(() => {})
+    }
+    expect(heard).toEqual(due)
+})
+
+// 58.22 — A LISTENER THAT THROWS STOPS NO OTHER: the reader of the same log, called after it, hears the
+// commit, and so does another log's. THE REVERT: call the listeners in `look` with no `try`; the reader
+// of the same log hands on nothing.
+test('a listener that throws keeps no reader from its change — 58.22', async () => {
+    const db = opener(DEALS)
+    const log = sqliteLog(db, 'abide_table', () => 'deals')
+    const unwatchThrowing = log.watch?.(() => {
+        throw new Error('a listener threw')
+    })
+    let told = 0
+    const unwatch = log.watch?.(() => {
+        told += 1
+    })
+    log.last()
+    const other = opener(DEALS)
+    const deals = table<{ amount: number }>(other, 'deals')
+    const reading = said(deals.readable)
+    await Bun.sleep(5)
+    await log.append({}, undefined, Date.now())
+    other().run('INSERT INTO deals (id, amount) VALUES (1, 7)')
+    const heard = await within(reading, 1_000, 'nothing')
+    await until(() => told > 0)
+    unwatch?.()
+    unwatchThrowing?.()
+    expect({ heard, told }).toEqual({ heard: 7, told: 1 })
 })

@@ -101,8 +101,9 @@ export type LogStore = {
     position: (cursor: string, seq?: number) => number | Promise<number>
     trim: (through: number) => void | Promise<void>
     watch?: ((changed: () => void) => () => void) | undefined
-    // 58.18 — a read waiting past the last entry, held until the release it answers is called.
-    hold?: (() => () => void) | undefined
+    // 58.18 — a read waiting past the last entry, held until the release it answers is called; 58.21 —
+    // and woken by `wake` where the store can no longer be read.
+    hold?: ((wake: () => void) => () => void) | undefined
     // 58.17 — which log the store answers from, where it can be another's: a file reopened as another.
     origin?: (() => string | Promise<string>) | undefined
     // 18.46 — an append made only where `expected` is still the last number, answering the new one,
@@ -142,6 +143,14 @@ export type Ledger<Entry> = ((
         options?: { key?: string | undefined },
     ) => Promise<number>
     readonly writable: WritableStream<Entry>
+}
+
+/** 58.17 — what errors a read whose store answers from another log than the one it began on. */
+export function anotherLog(): unknown {
+    return refuse(
+        410,
+        `a ledger's store answers from another log than this read began on; read it again. RULEBOOK 58.17.`,
+    )
 }
 
 /** Entries appended and read in order, kept in `store`, or in memory where none is given (58). */
@@ -284,12 +293,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             if (log.origin !== undefined) {
                                 const now = await log.origin()
                                 if (origin !== undefined && now !== origin) {
-                                    controller.error(
-                                        refuse(
-                                            410,
-                                            `a ledger's store answers from another log than this read began on; read it again. RULEBOOK 58.17.`,
-                                        ),
-                                    )
+                                    controller.error(anotherLog())
                                     return
                                 }
                                 origin = now
@@ -298,7 +302,10 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             // 58.15 — nothing kept past the position, though the log numbers past it.
                             if (buffered.length === 0 && position > 0) {
                                 const last = await (known ??= log.last())
-                                if (last > position) {
+                                // An entry kept after `since` read is not one let go: read again.
+                                if (last > position)
+                                    buffered = await log.since(position)
+                                if (last > position && buffered.length === 0) {
                                     controller.error(
                                         refuse(
                                             410,
@@ -336,8 +343,10 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             controller.error(told.reason)
                             return
                         }
-                        const release = log.hold?.()
+                        // Cancelled while it read: nothing would release the hold.
+                        if (cancelled) return
                         await new Promise<void>((woke) => {
+                            let release: (() => void) | undefined
                             const woken = (): void => {
                                 if (!waiting.delete(woken)) return
                                 told?.removeEventListener('abort', woken)
@@ -346,6 +355,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             }
                             wake = woken
                             waiting.add(woken)
+                            release = log.hold?.(woken)
                             told?.addEventListener('abort', woken)
                         })
                     }
