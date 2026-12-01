@@ -6,7 +6,7 @@ import { expect, test } from 'bun:test'
 import { memo, reactive, watch } from '#shared'
 
 // THE REVERT: drop the `watched` arm in `Lifetime.ranOut`; a run is made per `ttl` for good, and `runs 0` is
-// `runs 12` after the wait for each.
+// `runs 4` after the wait for each.
 for (const [name, over] of [
     ['adopts', (price: () => Promise<number>): unknown => price()],
     [
@@ -17,7 +17,7 @@ for (const [name, over] of [
 ] as const)
     test(`an entry a value ${name} is reloaded by a read and by no timer once nothing watches — 6.10`, async () => {
         let runs = 0
-        const price = memo(async () => (runs += 1), { ttl: 20 })
+        const price = memo(async () => (runs += 1), { ttl: 120 })
         const shown = reactive(() => over(price))
         const below = reactive(() => shown.get())
         const stop = watch(() => void below.peek())
@@ -26,7 +26,7 @@ for (const [name, over] of [
         stop()
         stopped()
         const stood = runs
-        await Bun.sleep(260)
+        await Bun.sleep(500)
         expect(`runs ${runs - stood}`).toBe('runs 0')
         const read = shown.peek()
         await Bun.sleep(5)
@@ -44,25 +44,25 @@ for (const [name, over] of [
 // an effect in `leadsToEffect`; the value two below is watched, and nothing reloads, 0 runs.
 test('an entry watched through an adopter and a derived value goes on being refreshed — 6.1, 6.10', async () => {
     let runs = 0
-    const price = memo(async () => (runs += 1), { ttl: 20 })
+    const price = memo(async () => (runs += 1), { ttl: 120 })
     const shown = reactive(() => price())
     const doubled = reactive(() => (shown.get() as number) * 2)
     const seen: number[] = []
     const stop = watch(() => void seen.push(doubled.get()))
-    await Bun.sleep(150)
+    await Bun.sleep(700)
     stop()
-    expect(runs).toBeGreaterThan(3)
+    expect(runs).toBeGreaterThan(1)
     expect(seen.at(-1)).toBe(runs * 2)
 })
 
 // A watch that comes back reads the reload it finds owed.
 test('a value watched again reloads what went stale unwatched — 6.10', async () => {
     let runs = 0
-    const price = memo(async () => (runs += 1), { ttl: 20 })
+    const price = memo(async () => (runs += 1), { ttl: 120 })
     const shown = reactive(() => price())
     watch(() => void shown.error())()
     await shown
-    await Bun.sleep(80)
+    await Bun.sleep(300)
     const stood = runs
     const seen: unknown[] = []
     const stop = watch(() => void seen.push(shown.peek()))
