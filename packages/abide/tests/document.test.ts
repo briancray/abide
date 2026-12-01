@@ -10,6 +10,7 @@ import { compileApp } from '#compiler/compileApp.ts'
 import { emitSource } from '#compiler/emitSource.ts'
 import { render } from '#server'
 import { placement } from '#server/placement.ts'
+import { renderDocument } from '#server/render.ts'
 
 import { click } from './click.ts'
 import { servedModules } from './servedModules.ts'
@@ -40,7 +41,7 @@ let dark = reactive(false)
 
 // 35.15, 35.17 — A STATIC ATTRIBUTE IS WRITTEN AND A LIVE ONE BOUND. THE REVERTS: drop the
 // `file.document` binding from `emitClient`; the click leaves the body `light`. Return the document
-// unchanged from `withDocumentAttributes`; the server writes neither `lang` nor `class`.
+// unchanged from `withAttributes`; the server writes neither `lang` nor `class`.
 test("the root layout's <html> and <body> attributes are the document's, live — 35.15, 35.17", async () => {
     const { html, mount } = await renderPage(DOCUMENT)
     expect(html).toContain('<html lang="en">')
@@ -51,6 +52,51 @@ test("the root layout's <html> and <body> attributes are the document's, live �
     mount()
     click('button')
     expect(document.body.className).toBe('dark')
+})
+
+// 35.17 — AN ATTRIBUTE'S VALUE IS ITS TEXT, whatever it holds, and is the page's rather than the
+// shell's. THE REVERTS: `document.replace(OPENING_TAG[tag], \`<${tag}${attributes}\`)` in
+// `withAttributes`; the `$&` is written as `<body`. Merge the head over the document with its
+// attributes written; the four renders construct 4 more `HTMLRewriter`s than the 0 due.
+test('a document attribute holding a dollar sign is written as it is, and is no new shell — 35.17', async () => {
+    const { html } = await renderPage(
+        '<html lang="en"><head><title>T</title></head><body data-a={"pay $& and $$5 $\'"}></body></html>',
+    )
+    expect(html).toContain('data-a="pay $&amp; and $$5 $')
+    expect(html.match(/<body/g)?.length).toBe(1)
+
+    const shell = '<!doctype html><html><head></head><body></body></html>'
+    const pageWith = (theme: string) => () => ({
+        head: '',
+        body: 'b',
+        document: {
+            html: `<html class="${theme}"></html>`,
+            body: '<body></body>',
+        },
+    })
+    const drawn = async (theme: string) =>
+        new TextDecoder().decode(
+            (await renderDocument(pageWith(theme) as never, shell)) as never,
+        )
+    expect(await drawn('a')).toContain('<html class="a">')
+    const held = globalThis as unknown as {
+        HTMLRewriter: typeof HTMLRewriter
+    }
+    const Rewriter = held.HTMLRewriter
+    let built = 0
+    held.HTMLRewriter = class extends Rewriter {
+        constructor() {
+            super()
+            built += 1
+        }
+    }
+    try {
+        for (const theme of ['b', 'c', 'd', 'e'])
+            expect(await drawn(theme)).toContain(`<html class="${theme}">`)
+    } finally {
+        held.HTMLRewriter = Rewriter
+    }
+    expect(built).toBe(0)
 })
 
 // 35.16 — THE DOCUMENT IS WRITTEN ONCE, AROUND EVERYTHING ELSE. THE REVERTS: drop the `html` and

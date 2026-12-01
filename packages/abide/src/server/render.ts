@@ -364,13 +364,8 @@ async function documentOf(
     const rendered = isThenable(answered) ? await answered : answered
     const head = rendered.head
     const body = rendered.body
-    // 35.15 — the root layout's `<html>` and `<body>` attributes, on the document's own two.
-    const document =
-        rendered.document === undefined
-            ? given
-            : withDocumentAttributes(given, rendered.document)
-    const bodyAt = bodyAnchor(document)
-    const headAt = headAnchor(document)
+    const bodyAt = bodyAnchor(given)
+    const headAt = headAnchor(given)
     // 41.20 — THE PAGE'S CALLS LEAVE AHEAD OF ITS MARKUP. Setup has run, so every call the page
     // makes is known, and a script in the head starts each one as the request the browser's own
     // `Rpc` would make — while the rest of the document and the bundle are still on their way.
@@ -382,8 +377,17 @@ async function documentOf(
     // `renderComponent` writes a child between. A router swaps what stands between them, and with
     // the pair on the wire the client finds the page rather than guessing where it ends among
     // whatever else the shell put in the body.
+    let opening = mergeHead(given, headAt, early, head)
+    let between = given.slice(headAt, bodyAt)
+    // 35.15 — the root layout's `<html>` and `<body>` attributes, on the document's own two. PAST THE
+    // MERGE: `SHELLS` keeps one entry per shell, and a shell carrying a value the page rendered would
+    // be a new one each time the value is.
+    if (rendered.document !== undefined) {
+        opening = withAttributes(opening, 'html', rendered.document.html)
+        between = withAttributes(between, 'body', rendered.document.body)
+    }
     return ENCODER.encode(
-        `${mergeHead(document, headAt, early, head)}${document.slice(headAt, bodyAt)}${regionMarkup(body)}${document.slice(bodyAt)}`,
+        `${opening}${between}${regionMarkup(body)}${given.slice(bodyAt)}`,
     )
 }
 
@@ -430,19 +434,22 @@ function bodyOpen(document: string): number {
 }
 
 /**
- * `document` with the attributes `written` carries — an `<html …></html>` and a `<body …></body>`,
- * each rendered empty — written onto its own `<html>` and `<body>` tags.
+ * `document` with the attributes `written` carries — an `<html …></html>` or a `<body …></body>`,
+ * rendered empty — written onto its first `tag`.
  *
  * 35.15, 35.17 — RENDERED AS ANY ELEMENT IS, so an attribute is escaped, absent or live exactly as
  * one on a `<div>` is, and lifted off the rendered pair by its fixed frame rather than parsed.
  */
-function withDocumentAttributes(
+function withAttributes(
     document: string,
-    written: { html: string; body: string },
+    tag: 'html' | 'body',
+    written: string,
 ): string {
-    const html = written.html.slice('<html'.length, -'></html>'.length)
-    const body = written.body.slice('<body'.length, -'></body>'.length)
-    return document
-        .replace(/<html(?=[\s>])/i, `<html${html}`)
-        .replace(/<body(?=[\s>])/i, `<body${body}`)
+    const attributes = written.slice(`<${tag}`.length, -`></${tag}>`.length)
+    const at = document.search(OPENING_TAG[tag])
+    if (at === -1) return document
+    const end = at + 1 + tag.length
+    return `${document.slice(0, end)}${attributes}${document.slice(end)}`
 }
+
+const OPENING_TAG = { html: /<html(?=[\s>])/i, body: /<body(?=[\s>])/i }
