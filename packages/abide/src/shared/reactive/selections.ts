@@ -58,6 +58,42 @@ const SIGNALS_BY_TAG = new Map<string, Tracked[]>()
  */
 export const EVERY_PRODUCER = newTracked()
 
+/**
+ * How many tags and signals are filed before the dead among them are let go of, the bar doubling past what
+ * survives, for `filedProducers`' reason: no sweep may ever name a tag, so none may ever prune it.
+ */
+let taggedCount = 0
+let compactTaggedAt = 1024
+let compactSignalsAt = 1024
+
+function compactTagged(): void {
+    taggedCount = 0
+    for (const [tag, refs] of TAGGED) {
+        for (const ref of refs) if (ref.deref() === undefined) refs.delete(ref)
+        if (refs.size === 0) TAGGED.delete(tag)
+        taggedCount += refs.size
+    }
+    compactTaggedAt = Math.max(1024, taggedCount * 2)
+}
+
+/** Lets go of the signals no guard subscribes to: the next guard over such a selection makes its own. */
+function compactSignals(): void {
+    SIGNALS_BY_TAG.clear()
+    for (const [key, signal] of SIGNALS)
+        if (signal.probeReaders.length === 0) SIGNALS.delete(key)
+        else fileSignal(signal, JSON.parse(key) as string[])
+    compactSignalsAt = Math.max(1024, SIGNALS.size * 2)
+}
+
+/** Files `signal` under each of `tags`, each once. */
+function fileSignal(signal: Tracked, tags: string[]): void {
+    for (const tag of tags) {
+        const signals = SIGNALS_BY_TAG.get(tag)
+        if (signals === undefined) SIGNALS_BY_TAG.set(tag, [signal])
+        else signals.push(signal)
+    }
+}
+
 function refOf(cell: Cell): WeakRef<Cell> {
     let ref = cell.ref
     if (ref === null) {
@@ -76,7 +112,9 @@ export function tagCell(cell: Cell): void {
             TAGGED.set(tag, carrying)
         }
         carrying.add(ref)
+        taggedCount += 1
     }
+    if (taggedCount > compactTaggedAt) compactTagged()
 }
 
 export function fileProducer(cell: Cell): void {
@@ -184,14 +222,10 @@ export function trackSignal(tags: string[] | null): void {
     if (signal === undefined) {
         signal = newTracked()
         SIGNALS.set(key, signal)
-        // Each tag once, so a tag named twice does not file the signal under it twice.
-        for (const tag of named) {
-            const signals = SIGNALS_BY_TAG.get(tag)
-            if (signals === undefined) SIGNALS_BY_TAG.set(tag, [signal])
-            else signals.push(signal)
-        }
+        fileSignal(signal, named)
     }
     trackProbe(signal, reader)
+    if (SIGNALS.size > compactSignalsAt) compactSignals()
 }
 
 /**
