@@ -6373,7 +6373,8 @@ a gap standing for one page or none at an end, where the run MUST instead reach 
 `2 × around + 3` pages.
 
 51.126 A click on `pagination`'s `link` of a page MUST write that page to `page`, and where `href` is given
-the link MUST carry `href` naming that page's address.
+the link MUST carry `href` naming that page's address, and a click on a part carrying one that is
+modified, or not of the primary button, MUST write nothing.
 
 51.127 `pagination`'s `link` of the page `page` names MUST carry `aria-current="page"`.
 

@@ -92,3 +92,22 @@ test('previous and next step one page, and stop at the ends — 51.128, 51.129',
     ])
     expect(list.nav['aria-label']).toBe('Deal pages')
 })
+
+// 51.126 — A MODIFIED CLICK ON A LINK OPENS IT ELSEWHERE, and turns no page here. THE REVERT: write `page`
+// whatever the click; the page behind the new tab turns to 3, and then to 4.
+test('a modified click on a link turns no page — 51.126', () => {
+    const page = reactive(2)
+    const list = pagination({ count: 9, page, href: (n) => `?page=${n}` })
+    const press = (part: Record<string, unknown>, init: MouseEventInit) =>
+        (part.onclick as (event: MouseEvent) => void)(
+            new MouseEvent('click', init),
+        )
+    press(list.link(3), { metaKey: true })
+    press(list.next, { ctrlKey: true })
+    expect(page.peek()).toBe(2)
+    press(list.link(3), {})
+    expect(page.peek()).toBe(3)
+    const buttons = pagination({ count: 9, page })
+    press(buttons.next, { shiftKey: true })
+    expect(page.peek()).toBe(4)
+})

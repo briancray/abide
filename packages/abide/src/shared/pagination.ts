@@ -4,6 +4,7 @@
 // address, so it works before the page hydrates; without, a button that writes `page`.
 
 import { handFocus, nearest } from './handFocus.ts'
+import { isPlainClick } from './isPlainClick.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -72,6 +73,18 @@ export function pagination(options: PaginationOptions): Pagination {
     // 51.126 — a link to its address where `href` is given, else a button; either writes `page`.
     const go = (to: () => number, part: string): Record<string, unknown> => {
         const disabled = () => to() < 1 || to() > count() || to() === on()
+        const onclick = (event?: MouseEvent): void => {
+            // A modified click on a link is the reader asking the browser for it: this page stays on.
+            if (
+                href !== undefined &&
+                event !== undefined &&
+                !isPlainClick(event)
+            )
+                return
+            if (disabled()) return
+            page.set(to())
+            handOn(event, part)
+        }
         return href === undefined
             ? {
                   type: 'button',
@@ -79,11 +92,7 @@ export function pagination(options: PaginationOptions): Pagination {
                   get disabled() {
                       return part !== 'page' && disabled()
                   },
-                  onclick: (event?: MouseEvent) => {
-                      if (disabled()) return
-                      page.set(to())
-                      handOn(event, part)
-                  },
+                  onclick,
               }
             : {
                   [`data-pagination-${part}`]: '',
@@ -95,11 +104,7 @@ export function pagination(options: PaginationOptions): Pagination {
                   get 'aria-disabled'() {
                       return part !== 'page' && disabled() ? 'true' : undefined
                   },
-                  onclick: (event?: MouseEvent) => {
-                      if (disabled()) return
-                      page.set(to())
-                      handOn(event, part)
-                  },
+                  onclick,
               }
     }
 
