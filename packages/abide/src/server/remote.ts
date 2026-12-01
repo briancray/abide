@@ -3,7 +3,7 @@
 // Which app is `--url`, then `ABIDE_APP_URL`, then the local one; `ABIDE_APP_TOKEN` is the bearer
 // sent (36.6), and neither variable is read anywhere else.
 
-import { applyPatch } from '#shared/applyPatch.ts'
+import { patchedCopy } from '#shared/applyPatch.ts'
 import { isTransient } from '#shared/Failed.ts'
 import { thrownError } from '#shared/filledSegments.ts'
 import { eventsOf, framingOf } from '#shared/framing.ts'
@@ -238,7 +238,8 @@ export async function watch(
     for await (const event of eventsOf(answer.body)) {
         if (event.name === 'value') held = JSON.parse(event.data)
         else if (event.name === 'patch')
-            applyPatch(held, JSON.parse(event.data) as PatchOp[])
+            // 18.49 — as a browser's copy takes one: a patch may replace the value whole.
+            held = patchedCopy(held, JSON.parse(event.data) as PatchOp[])
         else {
             // A refresh the handler refused: what is held stays, and the refusal is said.
             if (event.name === 'error') console.error(`watch: ${event.data}`)

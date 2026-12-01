@@ -3,7 +3,7 @@
 
 import { expect, test } from 'bun:test'
 
-import { callHandler } from '#server/remote.ts'
+import { callHandler, watch } from '#server/remote.ts'
 
 // THE REVERT: hand the JSON args straight to `rpcRequest`; its default refusal is a ValidationError
 // whose message is "Unprocessable Content".
@@ -35,4 +35,26 @@ test('a call refused 429 exits 8 as a 503 does, and a 404 exits 7 — 15.19', as
     expect(await code()).toBe(8)
     status = 404
     expect(await code()).toBe(7)
+})
+
+// 18.49 — A PATCH MAY REPLACE THE VALUE WHOLE, as a kept value's snapshot does (18.47). THE REVERT: apply
+// it in place; the command dies on `replaced the whole value with one of another shape`.
+test('a watched value replaced whole is printed, and the watch goes on — 38.69, 18.49', async () => {
+    using server = Bun.serve({
+        port: 0,
+        fetch: () =>
+            new Response(
+                'event: value\ndata: 1\n\nevent: patch\ndata: [{"op":"replace","path":"","value":[2]}]\n\nevent: patch\ndata: [{"op":"add","path":"/-","value":3}]\n\n',
+                { headers: { 'content-type': 'text/event-stream' } },
+            ),
+    })
+    const printed: string[] = []
+    const log = console.log
+    console.log = (line: string) => void printed.push(line)
+    try {
+        expect(await watch(server.url.origin, 'ping', [])).toBe(0)
+    } finally {
+        console.log = log
+    }
+    expect(printed).toEqual(['1', '[2]', '[2,3]'])
 })
