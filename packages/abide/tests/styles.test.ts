@@ -231,3 +231,13 @@ test('a comment after a selector, and a colon or parenthesis in a string, leave 
         '.x[title=":global(a)"][a-t]{x:y}',
     )
 })
+
+// 34.4 — THE REVERTS: match the trailing comments with a pattern that knows no string, and the token stands in
+// one, `[href="[a-t]/*"]`; skip no escape in `skipOpaque`, and `.md\\:before` reads `.md\\[a-t]:before`.
+test('a comment opened in a string, and an escaped colon, are the selector’s own — 34.4', () => {
+    const scoped = (css: string) => scopeCss(css, 'a-t')
+    expect(scoped('.a[href="/*"] .b /* c */ {x:y}')).toBe(
+        '.a[href="/*"] .b[a-t] /* c */ {x:y}',
+    )
+    expect(scoped('.md\\:before{x:y}')).toBe('.md\\:before[a-t]{x:y}')
+})

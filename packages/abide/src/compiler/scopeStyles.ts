@@ -112,9 +112,6 @@ export function namesViewTransition(css: string): boolean {
 // Whitespace and comments ahead of a statement, which do not decide whether it is an at-rule.
 const LEADING_COMMENTS = /^(?:\s|\/\*[\s\S]*?\*\/)*/
 
-// The same after a selector.
-const TRAILING_COMMENTS = /(?:\s|\/\*(?:(?!\*\/)[\s\S])*\*\/)*$/
-
 // The block at-rules that hold rules, which `scopeRules` walks into.
 const NESTING =
     /^@(media|supports|container|layer|document|starting-style|scope)\b/i
@@ -177,7 +174,7 @@ function nextOf(css: string, from: number, stops: string): number {
     return -1
 }
 
-/** The offset past the comment or string starting at `at`, or `at` when neither does. */
+/** The offset past the comment, string or escaped character starting at `at`, or `at` when none does. */
 function skipOpaque(css: string, at: number): number {
     const char = css[at]
     if (char === '/' && css[at + 1] === '*') {
@@ -185,6 +182,7 @@ function skipOpaque(css: string, at: number): number {
         return end === -1 ? css.length : end + 2
     }
     if (char === '"' || char === "'") return skipQuoted(css, at)
+    if (char === '\\') return Math.min(at + 2, css.length)
     return at
 }
 
@@ -229,8 +227,9 @@ function scopeSelectorList(list: string, attribute: string): string {
 function scopeSelector(selector: string, attribute: string): string {
     const lead = selector.match(/^\s*/)?.[0] ?? ''
     // A comment after the compound is no part of it, and the space before one no combinator.
-    const trail = selector.match(TRAILING_COMMENTS)?.[0] ?? ''
-    const body = selector.slice(0, selector.length - trail.length).trim()
+    const end = compoundEnd(selector)
+    const trail = selector.slice(end)
+    const body = selector.slice(0, end).trim()
     if (body === '') return selector
     const split = lastCombinator(body)
     const before = body.slice(0, split)
@@ -239,6 +238,21 @@ function scopeSelector(selector: string, attribute: string): string {
         ? unwrapGlobal(compound)
         : withToken(unwrapGlobal(compound), attribute)
     return `${lead}${unwrapGlobal(before)}${scoped}${trail}`
+}
+
+/** Where the last of the selector ends: past it stand only space and comments. */
+function compoundEnd(selector: string): number {
+    let end = 0
+    for (let at = 0; at < selector.length; at += 1) {
+        const past = skipOpaque(selector, at)
+        if (past === at) {
+            if (!isSpace(selector[at] as string)) end = at + 1
+            continue
+        }
+        if (selector[at] !== '/') end = past
+        at = past - 1
+    }
+    return end
 }
 
 /**
