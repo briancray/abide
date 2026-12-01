@@ -19,7 +19,12 @@ import {
     type LauncherOptions,
 } from '#server/launcherOptions.ts'
 import { type Launch, launcherPage } from '#server/launcherPage.ts'
-import { menuBar, menuBarExtraMenu, opensInWindow } from '#server/menuBar.ts'
+import {
+    menuBar,
+    menuBarExtraMenu,
+    opensInWindow,
+    panelPages,
+} from '#server/menuBar.ts'
 import { NativeSession } from '#server/NativeSession.ts'
 import { pageBridge } from '#server/pageBridge.ts'
 import { LISTENING } from '#server/requestScope.ts'
@@ -508,6 +513,35 @@ test('a new window onto the app the window shows opens in the window — 38.176'
     expect(opensInWindow('http://127.0.0.1:4100/crm/deals/7', undefined)).toBe(
         false,
     )
+})
+
+// 38.168, 38.176 — AN APP CONNECTED TO AS IT WAS TYPED, with no `/` at its end. THE REVERT: read `shown` as it
+// stands; `/apple` is taken for a page of `/app`, and the panel is asked for at `/app__abide/menubar`.
+test('an app connected to without a trailing slash is read as the app it is — 38.168, 38.176', async () => {
+    const shown = 'https://x.test/app'
+    expect(opensInWindow('https://x.test/apple', shown)).toBe(false)
+    expect(opensInWindow('https://x.test/app', shown)).toBe(true)
+    expect(opensInWindow('https://x.test/app/deals', `${shown}?tab=1`)).toBe(
+        true,
+    )
+    const asked: string[] = []
+    const page = panelPages(async (address) => {
+        asked.push(address)
+        return true
+    })
+    expect(await page(shown)).toBe('https://x.test/app/__abide/menubar')
+    await page(shown)
+    expect(asked).toEqual(['https://x.test/app/__abide/menubar'])
+})
+
+// 38.168 — AN APP THAT DID NOT ANSWER IS ASKED AGAIN. THE REVERT: keep whatever was answered; the second press
+// is given the first one's no, `undefined` where the page is due.
+test('a panel whose app was away opens once it answers — 38.168', async () => {
+    let up = false
+    const page = panelPages(async () => up)
+    expect(await page('https://x.test/')).toBeUndefined()
+    up = true
+    expect(await page('https://x.test/')).toBe('https://x.test/__abide/menubar')
 })
 
 /** An app as `NativeSession` boots one: a real server on `listen`, counted on `stop`. */

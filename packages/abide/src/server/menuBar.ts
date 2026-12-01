@@ -2,7 +2,10 @@
 // page file with `onMenu` — apart from `installMenu.ts`, which builds it as an `NSMenu`, so what the
 // bar holds is read without AppKit.
 
+import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
+
+import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /**
  * The menu bar the window shows: the application, File, Edit, View and Window menus, and `added`.
@@ -82,7 +85,38 @@ export function opensInWindow(
     address: string,
     shown: string | undefined,
 ): boolean {
-    return shown !== undefined && address.startsWith(shown)
+    if (shown === undefined) return false
+    const base = appBase(shown)
+    return address.startsWith(base) || `${address}/` === base
+}
+
+/**
+ * The address the app shown at `shown` is under, ending in `/`: a connected app is shown at the address
+ * as it was typed, which may end without one or carry a query.
+ */
+function appBase(shown: string): string {
+    const { origin, pathname } = new URL(shown)
+    return `${origin}${withoutTrailingSlash(pathname)}/`
+}
+
+/**
+ * The address of the panel's page where the app shown at `shown` answers it. 38.168.
+ *
+ * A YES IS KEPT AND A NO IS ASKED AGAIN, per press: an app offline or between deploys answers no, and kept,
+ * its panel would not open until the launch after.
+ */
+export function panelPages(
+    hasPage: (address: string) => Promise<boolean>,
+): (shown: string) => Promise<string | undefined> {
+    const answering = new Set<string>()
+    return async (shown) => {
+        const address = `${appBase(shown)}${MENU_BAR_ADDRESS.slice(1)}`
+        if (!answering.has(address)) {
+            if (!(await hasPage(address))) return undefined
+            answering.add(address)
+        }
+        return address
+    }
 }
 
 function defaultMenu(

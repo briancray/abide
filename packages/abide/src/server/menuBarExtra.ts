@@ -4,8 +4,6 @@
 
 import { FFIType } from 'bun:ffi'
 
-import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
-
 import {
     created,
     definedClass,
@@ -24,6 +22,7 @@ import {
 } from './appKit.ts'
 import { EVENT_MODIFIER } from './EVENT_MODIFIER.ts'
 import type { Launcher } from './launcherOptions.ts'
+import { panelPages } from './menuBar.ts'
 import { nativeUserAgent } from './nativeUserAgent.ts'
 import { WINDOW_STYLE } from './WINDOW_STYLE.ts'
 
@@ -95,8 +94,7 @@ export function openMenuBarExtra(
     let menu: Id = null
     let panel: Panel | undefined
     let resignedAt = 0
-    // Whether the app at an address answers `MENU_BAR_ADDRESS`, asked once per address.
-    const answers = new Map<string, Promise<boolean>>()
+    const panelPage = panelPages(hasPage)
 
     // 38.169 — CLOSED rather than ordered out, as its close button closes it (38.172), so the window's
     // delegate hears every way it goes (38.183).
@@ -148,14 +146,9 @@ export function openMenuBarExtra(
     const primary = async (): Promise<void> => {
         const app = shown()
         if (app === undefined) return toggleWindow()
-        const address = `${app}${MENU_BAR_ADDRESS.slice(1)}`
-        let asked = answers.get(address)
-        if (asked === undefined) {
-            asked = hasPage(address)
-            answers.set(address, asked)
-        }
-        if (await asked) togglePanel(address)
-        else toggleWindow()
+        const address = await panelPage(app)
+        if (address === undefined) toggleWindow()
+        else togglePanel(address)
     }
 
     send(
