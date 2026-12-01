@@ -64,6 +64,8 @@ type Shelf = {
 let keptLine: Kept[] = []
 /** Whether this tab is sending. */
 let sending = false
+/** 46.12 — a call retried while this tab sends: the line it is walking may be past that call already. */
+let again = false
 /** 46.6 — a call refused 401 holds the line until `principal` changes or `retry` is called. */
 let held = false
 /** 46.8 — the next try, backing off from a second to a minute while nothing answers. */
@@ -107,6 +109,7 @@ export function resetOutbox(): void {
     backoff.cancel()
     backoff.reset()
     held = false
+    again = false
     waiting = false
     keptLine = []
     VALUES.clear()
@@ -172,18 +175,30 @@ export function deliver(): void {
     const locks = (navigator as { locks?: LockManager | null | undefined })
         .locks
     if (locks === undefined || locks === null) {
-        void sendLine()
+        void sendLines()
         return
     }
     void locks
         .request(DATABASE, { ifAvailable: true }, async (lock) => {
-            if (lock !== null) await sendLine()
+            if (lock !== null) await sendLines()
         })
         .catch(() => {})
 }
 
-async function sendLine(): Promise<void> {
+/** Walks the line, and again for a call retried while it was walked. */
+async function sendLines(): Promise<void> {
     sending = true
+    try {
+        do {
+            again = false
+            await sendLine()
+        } while (again && !held)
+    } finally {
+        sending = false
+    }
+}
+
+async function sendLine(): Promise<void> {
     try {
         // Another tab may have sent or queued since this one last read the line.
         keptLine = await shelf.load()
@@ -235,7 +250,6 @@ async function sendLine(): Promise<void> {
     } catch {
         backoff.later()
     } finally {
-        sending = false
         showSending(undefined)
         changed()
     }
@@ -347,6 +361,7 @@ async function retry(id: string): Promise<void> {
     publish()
     changed()
     backoff.reset()
+    again = sending
     deliver()
 }
 

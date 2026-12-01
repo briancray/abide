@@ -517,3 +517,29 @@ test('a GET copy another call patched offline reads again once the line is deliv
     })
     expect(notes.synced()).toBe(true)
 })
+
+// 46.12 — A CALL RETRIED WHILE ANOTHER IS SENT is sent in that pass, whose walk is past it. THE REVERT: let
+// `deliver` find `sending` and leave; the retried call waits for the next reason to send, 0 sends.
+test('a call retried while another is sent is sent at once — 46.12', async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    const addTag = wire('POST', '/rpc/addTag') as Caller
+    const offline = { offline: () => ({ from: 'device' }) }
+    network = false
+    await addNote({ text: 'one' }, offline)
+    await addTag({ text: 'two' }, offline)
+    await Bun.sleep(10)
+    network = true
+    answers.set('/rpc/addNote', () => new Response(null, { status: 422 }))
+    const tagged = Promise.withResolvers<Response>()
+    answers.set('/rpc/addTag', () => tagged.promise as never)
+    deliver()
+    await Bun.sleep(30)
+    answers.delete('/rpc/addNote')
+    sent.length = 0
+    for (const call of outbox(addNote as never)) call.retry()
+    await Bun.sleep(10)
+    tagged.resolve(Response.json({ ok: true }))
+    await Bun.sleep(30)
+    expect(sent.map((send) => send.path)).toEqual(['/rpc/addNote'])
+    expect(outbox()).toEqual([])
+})
