@@ -78,7 +78,9 @@ function frameReader(
         // The unfinished last line waits for the next read; at the end, a blank line ends it.
         rest = ended ? '' : (read.pop() as string)
         if (ended) read.push('')
-        for (const line of read) {
+        for (const each of read) {
+            // A line ends at LF or CRLF, so a CRLF's `\r` is no part of it and a blank one is blank.
+            const line = each.endsWith('\r') ? each.slice(0, -1) : each
             // A blank line ends an event; a jsonl line is one.
             if (lines || line === '') {
                 const complete = lines ? line || undefined : data
@@ -88,8 +90,7 @@ function frameReader(
                 id = data = undefined
                 continue
             }
-            // A field and its value, the one space after the colon dropped and a CRLF's `\r` with
-            // it; a line with no colon is a field with no value. A comment — an event stream's
+            // A field and its value, the one space after the colon dropped; a line with no colon is a field with no value. A comment — an event stream's
             // opener — names the field ``, which is none.
             const colon = line.indexOf(':')
             const field = colon === -1 ? line : line.slice(0, colon)
@@ -97,12 +98,7 @@ function frameReader(
                 continue
             let start = colon === -1 ? line.length : colon + 1
             if (line.charCodeAt(start) === 32) start += 1
-            const value = line.slice(
-                start,
-                line.charCodeAt(line.length - 1) === 13
-                    ? line.length - 1
-                    : line.length,
-            )
+            const value = line.slice(start)
             if (field === 'data')
                 data = data === undefined ? value : `${data}\n${value}`
             else if (field === 'event') name = value

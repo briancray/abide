@@ -68,6 +68,26 @@ test('a status outside 2xx, and JSON that does not parse, are a FetchFailed — 
     expect((broken as Error).cause).toBeInstanceOf(SyntaxError)
 })
 
+// THE REVERT: read `each` whole in `frameReader`; the event stream throws `JSON Parse error`, its two
+// events joined into one.
+test('a stream whose lines end CRLF is its chunks, as one ending LF is — 54.25, 18.27', async () => {
+    const chunksOf = async (type: string, body: string): Promise<unknown[]> => {
+        const chunks: unknown[] = []
+        const answer = await handle(
+            new Response(body, { headers: { 'content-type': type } }),
+        )
+        for await (const chunk of answer as AsyncIterable<unknown>)
+            chunks.push(chunk)
+        return chunks
+    }
+    expect(
+        await chunksOf('text/event-stream', 'data: 1\r\n\r\ndata: 2\r\n\r\n'),
+    ).toEqual([1, 2])
+    expect(await chunksOf('application/jsonl', '1\r\n\r\n2\r\n')).toEqual([
+        1, 2,
+    ])
+})
+
 // THE REVERT: read a stream to its end before handing it back, and the first chunk waits on the
 // last.
 test('a JSON Lines stream is its chunks, each as it arrives — 54.25', async () => {

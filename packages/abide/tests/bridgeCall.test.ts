@@ -375,7 +375,9 @@ test('a call reaches an http server with its own headers alone — 44.95', async
             // A media type is cased any way (29.2's reading): the bridge reads this one as a stream.
             // THE REVERT: test the raw header for `text/event-stream` in `callTool`; the call reads
             // the stream as JSON and fails.
-            return new Response(said, {
+            // Its lines end CRLF, as the format lets them. THE REVERT: read `each` whole in `httpWire`;
+            // no event ends, and the call fails as answered with none.
+            return new Response(said.replaceAll('\n', '\r\n'), {
                 headers: { 'content-type': 'Text/Event-Stream; charset=utf-8' },
             })
         },

@@ -461,7 +461,9 @@ async function httpWire(
         )
             return (await answer.json()) as RpcMessage
         let data = ''
-        for await (const line of readLines(answer.body)) {
+        for await (const each of readLines(answer.body)) {
+            // An event stream's line may end CRLF, and a blank one is still blank.
+            const line = each.endsWith('\r') ? each.slice(0, -1) : each
             if (line.startsWith('data:')) {
                 data += `${data === '' ? '' : '\n'}${line.slice(5).trimStart()}`
                 continue
