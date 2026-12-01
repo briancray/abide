@@ -4,6 +4,7 @@
 import { expect, test } from 'bun:test'
 
 import { memo, reactive, watch } from '#shared'
+import { keyedValue } from '#shared/reactive/index.ts'
 
 // THE REVERT: drop the `watched` arm in `Lifetime.ranOut`; a run is made per `ttl` for good, and `runs 0` is
 // `runs 4` after the wait for each.
@@ -75,23 +76,20 @@ test('a value watched again reloads what went stale unwatched — 6.10', async (
 // 6.2 — A MARKED ENTRY IS STILL SWEPT. THE REVERT: mark it and let it out of the order; once its subscriber
 // has gone nothing ends it, and 20 of 20 are held.
 test('an entry marked unwatched is released once what held it has gone — 6.2, 6.10', async () => {
-    const price = memo(async ({ id }: { id: number }) => ({ id }), { ttl: 30 })
+    const price = keyedValue(async ({ id }: { id: number }) => ({ id }), {
+        ttl: 30,
+    })
     const id = reactive(0)
     const shown = reactive(() => price({ id: id.get() }))
-    const held: WeakRef<object>[] = []
     for (let at = 0; at < 20; at += 1) {
         id.set(at)
-        held.push(new WeakRef((await shown) as object))
+        await shown
         await Bun.sleep(40)
     }
     id.set(-1)
     await shown
     await Bun.sleep(120)
-    Bun.gc(true)
-    await Bun.sleep(1)
-    Bun.gc(true)
-    const standing = held.filter((each) => each.deref() !== undefined).length
-    expect(standing).toBeLessThan(5)
+    expect(`${price.entries.size} held`).toBe('1 held')
 })
 
 // THE REVERT: ask each reader afresh in `watched`; two to the 24th of them are asked, and the test times out.

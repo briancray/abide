@@ -164,6 +164,11 @@ class Lifetime {
      * first one, so a `Keyed` declaring no `staleIfError` never holds one.
      */
     expired: Map<string, Follower> | null
+    /**
+     * 6.10 — the entries marked, which no timer is armed for: each is released by the next sweep anything
+     * else arms that finds what held it gone, and leaves as it produces.
+     */
+    marked: Map<string, Follower>
     timer: ReturnType<typeof setTimeout> | null
     /** When `timer` fires — what a touch compares against where `expired` can have armed it late. */
     due: number
@@ -173,6 +178,7 @@ class Lifetime {
         this.staleMs = staleMs
         this.followed = new Map()
         this.expired = null
+        this.marked = new Map()
         this.timer = null
         this.due = 0
     }
@@ -211,6 +217,7 @@ class Lifetime {
         this.followed.set(key, follower)
         const expired = this.expired
         if (expired !== null) expired.delete(key)
+        this.marked.delete(key)
         // THE STANDING TIMER IS LEFT WHERE IT IS. It is armed at an entry at least as old as
         // this one, so it fires no later than anything this touch could need — at worst
         // early, and an early fire evicts nothing and re-arms. Re-arming here would be a
@@ -243,6 +250,11 @@ class Lifetime {
 
     sweep(): void {
         this.timer = null
+        for (const [key, follower] of this.marked)
+            if (!subscribed(follower.cell)) {
+                this.marked.delete(key)
+                this.ranOut(follower, false)
+            }
         const deadline = Date.now() - this.ms
         for (const [key, follower] of this.followed) {
             if (follower.at > deadline) break
@@ -297,8 +309,7 @@ class Lifetime {
         // 6.10 — held by values nothing watches, so its next read reloads it and no timer does.
         if (!reached && cell.body !== null && !watched(cell)) {
             markUnwatched(cell)
-            // Swept again a life on, and released then where what held it has gone (6.2).
-            this.touch(follower.key, follower)
+            this.marked.set(follower.key, follower)
             return false
         }
         ;(cell.reactive as Reactive<unknown>).refresh()
