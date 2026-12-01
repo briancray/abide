@@ -13,7 +13,7 @@ export async function pageMarkdown(
             new URL(url(route as RouteLiteral), ownOrigin()),
             { as: 'text' },
         )
-        return markdownOf(page)
+        return markdownOf(page, url('/').replace(/\/$/, ''))
     } catch (refusal) {
         if (isFailed(refusal)) return refusal as FetchFailed
         throw refusal

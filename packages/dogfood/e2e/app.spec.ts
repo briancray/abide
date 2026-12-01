@@ -224,7 +224,9 @@ test('a public file and the markdown twins are answered at their own addresses â
         underMount('/abide-files/expressions.md'),
     )
     expect(markdown.status()).toBe(200)
-    expect(await markdown.text()).toContain('# Expressions and attributes')
+    const twin = await markdown.text()
+    expect(twin).toContain('# Expressions and attributes')
+    expect(twin).toMatch(new RegExp(`\\]\\(${underMount('/')}[\\w/-]+\\.md`))
 
     const bundle = await page.request.get(underMount('/abide.md'))
     expect(bundle.status()).toBe(200)

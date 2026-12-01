@@ -103,20 +103,25 @@ function textOf(node: Node): string {
     return text
 }
 
+/** Whether `href` is an address of this site, which every one the app writes carries the mount of (16.10). */
+function isUnder(href: string, mount: string): boolean {
+    return href.startsWith(`${mount}/`) && !href.startsWith('//')
+}
+
 /** A link to a page, as a link to its markdown twin — so the download reads without the site. */
-function twinOf(href: string): string {
-    if (!href.startsWith('/') || /\.\w+(#|$)/.test(href)) return href
-    const [path, hash] = href.split('#')
-    const twin = markdownAddressOf(path?.replace(/\/$/, '') || '/')
+function twinOf(href: string, mount: string): string {
+    if (!isUnder(href, mount) || /\.\w+(#|$)/.test(href)) return href
+    const [path, hash] = href.slice(mount.length).split('#')
+    const twin = mount + markdownAddressOf(path?.replace(/\/$/, '') || '/')
     return hash === undefined ? twin : `${twin}#${hash}`
 }
 
 /** Inline markup as markdown, its whitespace collapsed as the browser collapses it. */
-function inline(node: Node): string {
+function inline(node: Node, mount: string): string {
     if (typeof node === 'string') return node.replace(/\s+/g, ' ')
     const inner = (): string => {
         let text = ''
-        for (const child of node.children) text += inline(child)
+        for (const child of node.children) text += inline(child, mount)
         return text
     }
     switch (node.tag) {
@@ -133,13 +138,12 @@ function inline(node: Node): string {
             const href = node.attributes.href ?? ''
             const path = href.split(/[?#]/)[0] as string
             if (
-                href.startsWith('/') &&
-                !href.startsWith('//') &&
+                isUnder(href, mount) &&
                 !/\.\w+$/.test(path) &&
-                isFramed(path)
+                isFramed(path.slice(mount.length))
             )
                 return inner()
-            return `[${inner()}](${twinOf(href)})`
+            return `[${inner()}](${twinOf(href, mount)})`
         }
         case 'br':
             return '\n'
@@ -158,7 +162,7 @@ function fence(caption: string, pre: Element | undefined): string {
 }
 
 /** Block markup as markdown blocks. */
-function blocks(element: Element, out: string[]): void {
+function blocks(element: Element, out: string[], mount: string): void {
     for (const child of element.children) {
         if (typeof child === 'string') {
             if (child.trim() !== '') out.push(child.trim())
@@ -171,11 +175,11 @@ function blocks(element: Element, out: string[]): void {
             case 'h2':
             case 'h3':
                 out.push(
-                    `${'#'.repeat(Number(child.tag[1]))} ${inline(child).trim()}`,
+                    `${'#'.repeat(Number(child.tag[1]))} ${inline(child, mount).trim()}`,
                 )
                 break
             case 'p':
-                out.push(inline(child).trim())
+                out.push(inline(child, mount).trim())
                 break
             case 'ul':
             case 'ol': {
@@ -183,7 +187,7 @@ function blocks(element: Element, out: string[]): void {
                 let index = 1
                 for (const item of child.children) {
                     if (typeof item === 'string') continue
-                    list += `${child.tag === 'ul' ? '-' : `${index}.`} ${inline(item).trim()}\n`
+                    list += `${child.tag === 'ul' ? '-' : `${index}.`} ${inline(item, mount).trim()}\n`
                     index += 1
                 }
                 out.push(list.trimEnd())
@@ -199,7 +203,7 @@ function blocks(element: Element, out: string[]): void {
                             for (const cell of part.children)
                                 if (typeof cell !== 'string')
                                     cells.push(
-                                        inline(cell)
+                                        inline(cell, mount)
                                             .trim()
                                             .replaceAll('|', '\\|'),
                                     )
@@ -216,10 +220,10 @@ function blocks(element: Element, out: string[]): void {
                 break
             }
             case 'blockquote':
-                out.push(`> ${inline(child).trim()}`)
+                out.push(`> ${inline(child, mount).trim()}`)
                 break
             case 'aside':
-                out.push(`> [!TIP]\n> ${inline(child).trim()}`)
+                out.push(`> [!TIP]\n> ${inline(child, mount).trim()}`)
                 break
             case 'pre':
                 out.push(fence('', child))
@@ -237,13 +241,16 @@ function blocks(element: Element, out: string[]): void {
             case 'footer':
                 break
             default:
-                blocks(child, out)
+                blocks(child, out, mount)
         }
     }
 }
 
-/** The page at `html` as markdown: its title, intent, and everything its `main` holds. */
-export function markdownOf(html: string): string {
+/**
+ * The page at `html` as markdown: its title, intent, and everything its `main` holds. `mount` is the path
+ * the site is served below, which the page's own links carry and a twin's link keeps.
+ */
+export function markdownOf(html: string, mount = ''): string {
     const tree = parse(html)
     const main = find(tree, (node) => node.attributes.id === 'content')
     if (main === undefined) return ''
@@ -252,8 +259,8 @@ export function markdownOf(html: string): string {
     const title = header && find(header, (node) => node.tag === 'h1')
     const intent =
         header && find(header, (node) => classes(node).includes('intent'))
-    if (title !== undefined) out.push(`# ${inline(title).trim()}`)
-    if (intent !== undefined) out.push(`*${inline(intent).trim()}*`)
-    blocks(main, out)
+    if (title !== undefined) out.push(`# ${inline(title, mount).trim()}`)
+    if (intent !== undefined) out.push(`*${inline(intent, mount).trim()}*`)
+    blocks(main, out, mount)
     return `${out.join('\n\n')}\n`
 }

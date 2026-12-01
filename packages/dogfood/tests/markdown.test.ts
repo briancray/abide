@@ -52,6 +52,19 @@ test("every page's markdown twin is read off the page it renders — 40.22", asy
     expect(differs).toEqual([])
 })
 
+// 40.22, 16.10 — BELOW A SUB-PATH A PAGE'S LINKS CARRY THE MOUNT, and its twin's are links all the same.
+// THE REVERT: read the `href` with the mount on; `isFramed` takes every one for the CRM's, and 1 link of 3
+// is left, the one off the site.
+test("a twin read below a mount keeps the page's links — 40.22", () => {
+    const twin = markdownOf(
+        '<main id="content"><p><a href="/docs/reactive/watch#x">a</a> <a href="/docs/">b</a> <a href="https://bun.sh">c</a> <a href="/docs/deals">d</a></p></main>',
+        '/docs',
+    )
+    expect(twin.trim()).toBe(
+        '[a](/docs/reactive/watch.md#x) [b](/docs/index.md) [c](https://bun.sh) d',
+    )
+})
+
 // A region rendered twice shows on the one thing it cannot hide: a heading appearing twice.
 test('no page ships a section twice', async () => {
     const doubled: string[] = []
