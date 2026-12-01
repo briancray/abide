@@ -126,7 +126,8 @@ export function select<Item, Multiple extends boolean = false>(
     }
 
     function openOn(item: Item | undefined) {
-        moved.set(item === undefined ? undefined : key(item))
+        // 51.94 — `moved` may hold that key already, and a pointer that rested elsewhere since would stand.
+        list.activate((item === undefined ? undefined : key(item)) as ItemKey)
         open.set(true)
     }
 
@@ -191,7 +192,7 @@ export function select<Item, Multiple extends boolean = false>(
         if (to !== -1) {
             event.preventDefault()
             const each = key(listed()[to] as Item)
-            moved.set(each)
+            list.activate(each)
             globalThis.document
                 ?.getElementById(list.idOf(each))
                 ?.scrollIntoView?.({ block: 'nearest' })
