@@ -369,6 +369,26 @@ test('readable after a cancelled reader is a new stream that reads on — 47.24'
     expect((await reading).map((change) => change.row?.amount)).toEqual([7])
 })
 
+// 47.24 — A ROW THAT DOES NOT DECODE ENDS THE STREAM it was read on, and no later one. THE REVERT:
+// decode outside the `try` in `changesOf`; `readable` answers the errored stream again, for good.
+test('readable after a change that would not decode is a new stream — 47.24', async () => {
+    const db = opener('CREATE TABLE notes (id INTEGER PRIMARY KEY, body JSON)')
+    const notes = table(db, 'notes')
+    const first = notes.readable
+    const reader = first.getReader()
+    db().run("INSERT INTO notes (id, body) VALUES (1, 'not json')")
+    const read = await reader.read().then(
+        () => 'read',
+        () => 'errored',
+    )
+    expect(`${read}, new: ${notes.readable !== first}`).toBe(
+        'errored, new: true',
+    )
+    const reading = taken(notes.readable, 1)
+    notes.upsert({ id: 2, body: { ok: true } })
+    expect((await reading)[0]?.row?.body).toEqual({ ok: true })
+})
+
 // 47.24 — A STREAM EVERY READER SHARES IS NO ONE READER'S: reached first in a `memo` run, it outlives the
 // run, the next run aborting the signal its reach was made under. THE REVERT: hand the ledger's read no
 // `signal` in `changesOf`; the reader errors with that run's AbortError as the second run starts.

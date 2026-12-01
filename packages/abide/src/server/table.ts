@@ -810,31 +810,32 @@ function changesOf<Row>(
     const stream = new ReadableStream<Change<Row>>(
         {
             pull: async (controller) => {
-                let next: Awaited<ReturnType<typeof source.read>>
                 try {
                     if (origin !== undefined) {
                         if (watch.log.origin() !== origin) throw anotherLog()
                         origin = undefined
                     }
-                    next = await source.read()
+                    const next = await source.read()
+                    if (next.done) {
+                        done()
+                        controller.close()
+                        return
+                    }
+                    reading.position = next.value.seq
+                    const { coded } = describe(connection(), name)
+                    const { op, row, previous } = next.value.entry
+                    controller.enqueue({
+                        op,
+                        row: rowOf(row, coded),
+                        previous: rowOf(previous, coded),
+                    })
                 } catch (thrown) {
+                    // 47.24 — a row that does not decode ends this stream as a failed read does, and the
+                    // next `readable` is a new one. The source is let go of: it may have failed on nothing.
                     done()
                     controller.error(thrown)
-                    return
+                    void source.cancel().catch(() => {})
                 }
-                if (next.done) {
-                    done()
-                    controller.close()
-                    return
-                }
-                reading.position = next.value.seq
-                const { coded } = describe(connection(), name)
-                const { op, row, previous } = next.value.entry
-                controller.enqueue({
-                    op,
-                    row: rowOf(row, coded),
-                    previous: rowOf(previous, coded),
-                })
             },
             cancel: async () => {
                 done()
