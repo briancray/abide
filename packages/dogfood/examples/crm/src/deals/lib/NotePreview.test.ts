@@ -102,3 +102,11 @@ test('a reference link takes its address from a definition anywhere in the note,
     expect(links[1]?.getAttribute('href')).toBe('/deals/d1')
     expect(links[1]?.hasAttribute('target')).toBe(false)
 })
+
+// THE REVERT: take every address opening with `/` for one inside; `//x.co/q1` is another site's, and it
+// opens over the CRM, `null` where `_blank` is due.
+test('a link naming no scheme is still another site’s', async () => {
+    using _note = await mount(NotePreview({}))
+    write('[the quote](//x.co/q1)')
+    expect(preview()?.querySelector('a')?.getAttribute('target')).toBe('_blank')
+})

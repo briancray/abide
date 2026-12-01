@@ -12,7 +12,7 @@ let note = reactive(`**Ada** wants the annual plan. [Brief](https://x.co/b7)
 
 // A link off the CRM opens in a tab of its own; one inside it stays in this one.
 function linkTo(address: string) {
-    return address.startsWith('/')
+    return address.startsWith('/') && !address.startsWith('//')
         ? address
         : { href: address, target: '_blank', rel: 'noopener noreferrer' }
 }
