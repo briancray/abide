@@ -3,6 +3,8 @@
 
 import { expect, test } from 'bun:test'
 
+import { blockOf } from '#shared/markdown/sections.ts'
+
 import { markdown } from '../src/shared/markdown/markdown.ts'
 import { sectionEnd } from '../src/shared/markdown/sections.ts'
 import { reactive } from '../src/shared/reactive/index.ts'
@@ -533,4 +535,23 @@ test('a stray mark holds back no more than the last stretch of a line — 52.50'
 // tag; the bold takes in `<`, and what follows starts inside the tag.
 test('a tag after a letter that lowers to two closes where it is written — 52.46', () => {
     expect(markdown('İ <b>bold</B> after')).toBe('<p>İ <b>bold</b> after</p>')
+})
+
+// 52.42, 52.43 — A FENCE'S SOURCE IS AS IT IS WRITTEN, its line endings aside. THE REVERTS: expand every
+// line's indent in `renderSection`; the tab is four spaces. Keep each line's `\r` in `blockOf`; the block's
+// source ends in one.
+test('a fenced block keeps its tabs and takes no carriage return — 52.42, 52.43', () => {
+    let seen = ''
+    markdown('```make\r\nall:\r\n\tbuild\r\n```\r\n', {
+        blocks: {
+            make: (source) => {
+                seen = source
+                return ''
+            },
+        },
+    })
+    expect(seen).toBe('all:\n\tbuild')
+    expect(
+        blockOf('```make\r\nall:\r\n\tbuild\r\n```\r\n', ['make'])?.source,
+    ).toBe('all:\n\tbuild')
 })

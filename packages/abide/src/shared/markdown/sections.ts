@@ -225,12 +225,13 @@ export function blockOf(
     names: readonly string[],
 ): { name: string; source: string; info: string } | undefined {
     const lines = section.replace(/\s+$/, '').split('\n')
-    const fence = fenceOf((lines[0] ?? '').replace(/\r$/, ''))
+    for (let index = 0; index < lines.length; index += 1)
+        lines[index] = (lines[index] as string).replace(/\r$/, '')
+    const fence = fenceOf(lines[0] ?? '')
     if (fence === undefined || lines.length < 2) return undefined
     const name = fence.info.split(/\s/)[0] ?? ''
     if (!names.includes(name)) return undefined
-    if (!closes((lines.at(-1) as string).replace(/\r$/, ''), fence))
-        return undefined
+    if (!closes(lines.at(-1) as string, fence)) return undefined
     for (let index = 1; index < lines.length - 1; index += 1)
         if (closes(lines[index] as string, fence)) return undefined
     return {
@@ -243,8 +244,14 @@ export function blockOf(
 /** One section's HTML. */
 export function renderSection(section: string, settings: Settings): string {
     const lines = section.split('\n')
-    for (let index = 0; index < lines.length; index += 1)
-        lines[index] = expandIndent((lines[index] as string).replace(/\r$/, ''))
+    // A code fence opening unindented is the whole of its section (52.43), and its source's tabs are its own.
+    const code =
+        /^[`~]/.test(section) &&
+        fenceOf((lines[0] as string).replace(/\r$/, '')) !== undefined
+    for (let index = 0; index < lines.length; index += 1) {
+        const line = (lines[index] as string).replace(/\r$/, '')
+        lines[index] = code ? line : expandIndent(line)
+    }
     return blocks(lines, settings, false)
 }
 
