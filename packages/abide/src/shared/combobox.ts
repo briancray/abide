@@ -251,6 +251,7 @@ export function combobox<Item, Multiple extends boolean = false>(
     }
 
     function keydown(event: KeyboardEvent) {
+        if (event.isComposing) return
         // Home and End move the caret in the text, not the active option.
         if (event.key === 'Home' || event.key === 'End') return
         // 51.93 — Alt with an arrow opens or shuts the list and never steps its active option.

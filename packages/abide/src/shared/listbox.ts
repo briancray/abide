@@ -161,6 +161,8 @@ export function listbox<
     }
 
     function keydown(event: KeyboardEvent): void {
+        // An input method's own key: the Enter that accepts what it composed picks nothing.
+        if (event.isComposing) return
         selectAll?.(event)
         const next = roving(
             event.key,

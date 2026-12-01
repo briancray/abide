@@ -114,6 +114,7 @@ export function inlineEdit(options: InlineEditOptions = {}): InlineEdit {
                 return stop
             },
             onkeydown: (event: KeyboardEvent) => {
+                if (event.isComposing) return
                 if (event.key === 'Enter') {
                     event.preventDefault()
                     void commit((event.currentTarget as HTMLInputElement).value)

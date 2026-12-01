@@ -6014,7 +6014,8 @@ last on ArrowUp, save where `wrap` is `false`.
 
 51.7 `listbox` MUST cancel the default of each key it acts on.
 
-51.8 `listbox` MUST call `onpick` with the active option on Enter.
+51.8 `listbox` MUST call `onpick` with the active option on Enter, and MUST act on no key whose event's
+`isComposing` is true.
 
 51.9 `listbox` MUST call `onescape` on Escape.
 
@@ -6048,7 +6049,8 @@ on Home and End.
 
 51.21 `combobox` MUST leave Home and End to its input's caret.
 
-51.22 `combobox` MUST pick the active item on Enter.
+51.22 `combobox` MUST pick the active item on Enter, and MUST act on no key whose event's `isComposing`
+is true.
 
 51.23 `combobox` MUST pick an item whose option is clicked.
 
@@ -7723,7 +7725,8 @@ the edit leaves.
 
 56.25 Enter in `inlineEdit`'s `input`, and the input losing focus, MUST end the edit by calling `save`
 with its text, waiting on a promise it answers, and only then writing the text to `value`; a text
-that is `value` already MUST end it without calling `save`.
+that is `value` already MUST end it without calling `save`. A key
+whose event's `isComposing` is true MUST do neither that nor what 56.27 says.
 
 56.26 A `save` that rejects MUST leave `inlineEdit` editing and `value` as it was, with `error` naming
 the rejection's message; while a `save` is in flight, `busy` MUST hold and the `input` MUST be
