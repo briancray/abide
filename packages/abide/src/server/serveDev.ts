@@ -107,6 +107,8 @@ export async function serveDev(
     // older compile finished last it was the one that served.
     let compiling: Promise<void> | undefined
     let stale = false
+    // The command is ending: what a compile in flight or a save just heard would open is not.
+    let closing = false
 
     // THE CHECKER IS KEPT ACROSS SAVES, and what the watcher saw move since the last compile is
     // what it is told (`KeptChecker`). On the docs app a save reached the next answer in 182 ms
@@ -126,7 +128,7 @@ export async function serveDev(
             compiled = await compile()
         } while (stale)
         compiling = undefined
-        open(compiled)
+        if (!closing) open(compiled)
     }
 
     // A compile that threw is sent IN rather than thrown here: 38.4 keeps the app up, so what a
@@ -146,7 +148,7 @@ export async function serveDev(
             }
         } catch (thrown) {
             const failure = messageOf(thrown)
-            console.error(`abide dev: ${failure}`)
+            if (!closing) console.error(`abide dev: ${failure}`)
             return {
                 compilation: {
                     files: {},
@@ -163,6 +165,7 @@ export async function serveDev(
     // A move the checker's watchers heard, and the replacement it schedules.
     let settling: ReturnType<typeof setTimeout> | undefined
     function moved(): void {
+        if (closing) return
         if (settling !== undefined) clearTimeout(settling)
         settling = setTimeout(replace, SETTLE_MILLISECONDS)
     }
@@ -247,6 +250,7 @@ export async function serveDev(
     // network error for asking while somebody saved, and during a regeneration of a whole docs
     // tree that is every request; re-asked, they wait and get the app the source now says.
     function replace(): void {
+        if (closing) return
         ready = false
         worker?.terminate()
         worker = undefined
@@ -269,6 +273,8 @@ export async function serveDev(
     // checker is closed, so the command still ends the way that signal ends a process.
     for (const signal of ['SIGINT', 'SIGTERM'] as const)
         process.once(signal, () => {
+            closing = true
+            clearTimeout(settling)
             // Let go first, as `replace` does: a worker still named here that exits is taken for one that
             // crashed, and a new one opened with the checker this is closing.
             const ended = worker
