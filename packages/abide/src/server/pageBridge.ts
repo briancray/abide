@@ -114,6 +114,8 @@ export function pageBridge(permission: NotificationPermission): void {
             this.id = this.tag === '' ? `${Date.now()}-${made}` : this.tag
             shown.set(this.id, this)
             queueMicrotask(() => {
+                // Closed, or replaced under its tag, in the task that made it.
+                if (shown.get(this.id) !== this) return
                 if (permission !== 'granted') {
                     this.fire('error')
                     return

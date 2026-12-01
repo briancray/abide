@@ -825,3 +825,19 @@ test('building the bar twice leaves the menus it was told of alone — 38.88', (
     expect(labels()).toEqual([{ label: 'Reply' }, { label: 'Forward' }])
     expect(added).toEqual(told)
 })
+
+// 38.190 — A NOTIFICATION CLOSED IN THE TASK THAT MADE IT IS NEVER SHOWN. THE REVERT: drop the `shown` test from
+// its microtask; `notify` is posted after its `close`, and it stands with nothing to hear its click.
+test('a notification closed as it is made is not shown — 38.190', async () => {
+    using window = playWindow()
+    pageBridge('granted')
+    new Notification('Never', { tag: 'never' }).close()
+    new Notification('First', { tag: 'same' })
+    new Notification('Second', { tag: 'same' })
+    await Promise.resolve()
+    expect(
+        window.posted.filter((message) => message.startsWith('notify ')),
+    ).toEqual([
+        `notify ${JSON.stringify({ id: 'same', title: 'Second', body: '', silent: false })}`,
+    ])
+})
