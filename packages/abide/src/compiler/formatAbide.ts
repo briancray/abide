@@ -355,7 +355,13 @@ function tagPieces(
     const pieces: Piece[] = [{ kind: 'text', text: `<${name}` }]
     while (at < source.length) {
         const spaceFrom = at
-        while (at < source.length && isSpace(source[at] as string)) at += 1
+        // A solidus that closes nothing is a space, as the parser reads it: kept, `<p / >` is `<p />`.
+        while (
+            at < source.length &&
+            (isSpace(source[at] as string) ||
+                (source[at] === '/' && source[at + 1] !== '>'))
+        )
+            at += 1
         const space = source.slice(spaceFrom, at)
         const selfClosing = source[at] === '/' && source[at + 1] === '>'
         const closing = selfClosing || source[at] === '>'

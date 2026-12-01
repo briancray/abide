@@ -1453,6 +1453,11 @@ function readTag(
             return { name, attributes, selfClosing: false, end: at + 1 }
         if (source[at] === '/' && source[at + 1] === '>')
             return { name, attributes, selfClosing: true, end: at + 2 }
+        // HTML reads a solidus that closes nothing as a space, and a browser reads these bytes again.
+        if (source[at] === '/') {
+            at += 1
+            continue
+        }
 
         // 32.11 — `{...expr}` IN ATTRIBUTE POSITION IS A SPREAD, not an attribute named by its own
         // braces. Carried as `...` holding the expression, so the shadow projects it and the

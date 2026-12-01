@@ -11,6 +11,7 @@ import { spawned } from '@abide/harness/gate'
 import { formatAbide, type Formatted } from '#compiler/formatAbide.ts'
 import { parseAbide } from '#compiler/parseAbide.ts'
 import { sameTemplate } from '#compiler/sameTemplate.ts'
+import type { ElementNode } from '#compiler/TemplateNode.ts'
 
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
@@ -479,3 +480,20 @@ test('a .abide named on the command line is formatted, beside a directory named 
     )
     expect(await Bun.file(`${app}/other.abide`).text()).toBe(source)
 }, 30_000)
+
+// A SOLIDUS THAT CLOSES NOTHING IS A SPACE, as HTML reads it. THE REVERT: end the tag there, as an empty
+// attribute name did; the rest of each tag, ` >` or `b>`, is the page's text.
+test('a lone / in a tag ends no tag', async () => {
+    for (const source of ['<br / >', '<input disabled/ >', '<p a/b></p>']) {
+        const file = parseAbide(source)
+        expect(file.template.map((node) => node.kind)).toEqual(['element'])
+    }
+    expect(
+        (parseAbide('<p a/b></p>').template[0] as ElementNode).attributes.map(
+            (each) => each.name,
+        ),
+    ).toEqual(['a', 'b'])
+    const after = await formatted('<p a/b / >x</p>\n')
+    expect(after.findings).toEqual([])
+    expect(after.text).toBe('<p a b>x</p>\n')
+})
