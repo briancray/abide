@@ -215,6 +215,12 @@ function appendRows(list: List, source: AsyncIterable<unknown>): void {
     // under bun and a bare `unhandledrejection` in a browser, where every other failure in this
     // seam is one `abide:hydrate` line.
     pump(list, source).catch((thrown: unknown) => {
+        // A row that could not be made ends the pump with its source still open behind it. `pumping`
+        // stays: a rerun with the same source is no new one.
+        if (list.pumping === source && list.iterator !== null) {
+            stopPump(list)
+            list.pumping = source
+        }
         if (warnMismatch(thrown)) return
         HYDRATE_LOG.warning(thrown)
     })

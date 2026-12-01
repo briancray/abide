@@ -2128,3 +2128,45 @@ test('a row that throws while mounted is not left standing — 41.14', () => {
     expect(host.querySelectorAll('hr')).toHaveLength(1)
     host.remove()
 })
+
+// 12.13 — THE ITERATOR IS RETURNED WHEN THE PUMP IS, a row's throw among the ways it ends. THE REVERT: drop
+// the stop in `appendRows`'s catch; the source is never told, `returned: false`.
+test('a row that throws returns the source it came from — 12.13', async () => {
+    const host = document.createElement('ul')
+    const open = document.createComment(REGION_OPEN)
+    const close = document.createComment(REGION_CLOSE)
+    host.append(open, close)
+    document.body.append(host)
+    const builders = {
+        make: (): Node[] => {
+            throw new Error('boom')
+        },
+        mount: (): Scope => new Scope(),
+        update: noUpdate,
+        reindex: noUpdate,
+    }
+    const list = new List(
+        { open, close },
+        false,
+        (item: unknown) => item,
+        () => builders,
+    )
+    let returned = false
+    let asked = 0
+    const source: AsyncIterable<number> = {
+        [Symbol.asyncIterator]: () => ({
+            next: async () => ({ done: false, value: (asked += 1) }),
+            return: async () => {
+                returned = true
+                return { done: true, value: undefined }
+            },
+        }),
+    }
+    updateList(list, source)
+    await Bun.sleep(2)
+    expect(`returned: ${returned}`).toBe('returned: true')
+    updateList(list, source)
+    await Bun.sleep(2)
+    expect(asked).toBe(1)
+    host.remove()
+})
