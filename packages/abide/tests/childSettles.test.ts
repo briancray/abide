@@ -18,7 +18,7 @@ export const getTick = rpc(async ({ id }: { id: string }) => {
 })
 
 export const getSlow = rpc(async ({ id }: { id: string }) => {
-    await Bun.sleep(20)
+    await Bun.sleep(500)
     return { id, total: 3 }
 })
 `

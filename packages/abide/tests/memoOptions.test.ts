@@ -146,9 +146,10 @@ test("a memo's debounce starts the first key, then only the key its reaches stop
 // 11.16 clears it for the run as for any load. THE REVERT: drop the `held` arm in `mirror`; the
 // derived reads `cleared` through the window where `AB` is due.
 test("a derived keeps the answer it served while a memo's window holds the next key — 5.25", async () => {
+    const run = Promise.withResolvers<void>()
     const search = memo(
         async (query: string) => {
-            await new Promise((done) => setTimeout(done, 20))
+            if (query === 'abc') await run.promise
             return query.toUpperCase()
         },
         { debounce: 30 },
@@ -164,6 +165,7 @@ test("a derived keeps the answer it served while a memo's window holds the next 
     const inWindow = `${found.ready() ? found.get() : 'cleared'} ${found.busy()}`
     await new Promise((done) => setTimeout(done, 40))
     const inRun = found.ready() ? found.get() : 'cleared'
+    run.resolve()
     await new Promise((done) => setTimeout(done, 40))
     const settled = found.ready() ? found.get() : 'cleared'
     stop()
