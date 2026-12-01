@@ -398,7 +398,11 @@ function opsOfCall(
     const ops: PatchOp[] = []
     if (method === 'push')
         for (const value of args)
-            ops.push({ op: 'add', path: `${pointer}/-`, value })
+            ops.push({
+                op: 'add',
+                path: `${pointer}/-`,
+                value: value ?? null,
+            })
     else if (method === 'pop') {
         if (length > 0)
             ops.push({ op: 'remove', path: `${pointer}/${length - 1}` })
@@ -406,7 +410,11 @@ function opsOfCall(
         if (length > 0) ops.push({ op: 'remove', path: `${pointer}/0` })
     } else if (method === 'unshift')
         for (let at = 0; at < args.length; at += 1)
-            ops.push({ op: 'add', path: `${pointer}/${at}`, value: args[at] })
+            ops.push({
+                op: 'add',
+                path: `${pointer}/${at}`,
+                value: args[at] ?? null,
+            })
     else if (method === 'splice') {
         if (args.length === 0) return ops
         const asked = Math.trunc(Number(args[0])) || 0
@@ -425,7 +433,7 @@ function opsOfCall(
             ops.push({
                 op: 'add',
                 path: `${pointer}/${start + at - 2}`,
-                value: args[at],
+                value: args[at] ?? null,
             })
     } else ops.push({ op: 'replace', path: pointer, value: held })
     return ops

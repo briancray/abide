@@ -527,3 +527,22 @@ test('assigning undefined is sent as the value it leaves — 18.11', () => {
         { op: 'replace', path: '/rows/0', value: null },
     ])
 })
+
+// THE REVERT: hand a method's `undefined` on as it came; each of the three adds has no `value`.
+test('undefined pushed, unshifted or spliced in is sent as null — 18.11', () => {
+    const sink = new PatchLog()
+    recordWrites(
+        [1] as unknown[],
+        (rows) => {
+            rows.push(undefined)
+            rows.splice(0, 1, undefined)
+            rows.unshift(undefined)
+        },
+        sink,
+    )
+    expect(
+        sink.ops
+            .filter((op) => op.op === 'add')
+            .map((op) => (op as { value: unknown }).value),
+    ).toEqual([null, null, null])
+})
