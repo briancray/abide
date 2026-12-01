@@ -111,3 +111,27 @@ test('a value below a chain of diamonds is asked after once — 6.10', async () 
     await Bun.sleep(60)
     expect(performance.now() - from).toBeLessThan(300)
 })
+
+// 6.3 — A MARKED ENTRY THAT LANDS WHAT IT HELD LIVES AGAIN, though it made no production to say so. THE REVERT:
+// drop `ran`; the entry is marked once and never again, `2 runs`, and a watch over it refreshes nothing.
+test('a marked entry whose read lands the same value lives a ttl from it — 6.3, 6.10', async () => {
+    let runs = 0
+    const price = memo(
+        () => {
+            runs += 1
+            return 7
+        },
+        { ttl: 30 },
+    )
+    const shown = reactive(() => price())
+    shown.peek()
+    for (let read = 0; read < 4; read += 1) {
+        await Bun.sleep(60)
+        shown.peek()
+    }
+    expect(`${runs} runs`).toBe('5 runs')
+    const stop = watch(() => void shown.get())
+    await Bun.sleep(200)
+    stop()
+    expect(runs).toBeGreaterThan(6)
+})

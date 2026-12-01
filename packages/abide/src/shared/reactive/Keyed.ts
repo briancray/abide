@@ -211,6 +211,17 @@ class Lifetime {
         this.touch(key, follower)
     }
 
+    /**
+     * 6.3, 6.10 — a marked entry its read has run lives again: one that lands at once the value it already
+     * held makes no production, so nothing else would hear that it landed.
+     */
+    ran(cell: Cell): void {
+        if (this.marked.size === 0) return
+        const follower = ENTRY_LIVES.get(cell)
+        if (follower !== undefined && this.marked.has(follower.key))
+            this.touch(follower.key, follower)
+    }
+
     touch(key: string, follower: Follower): void {
         follower.at = Date.now()
         this.followed.delete(key)
@@ -433,6 +444,7 @@ function handed<Args>(
  */
 function heldOnce<Args>(
     body: (args: Args) => unknown,
+    lifetime: Lifetime | null,
 ): (args: Args) => unknown {
     // 16.109 — a handler's body answering a `Reactive` refuses, rather than the entry adopting it.
     const servesNoReactive = SERVED_BODIES.has(body)
@@ -447,7 +459,10 @@ function heldOnce<Args>(
             if (entry !== null && !(thrown instanceof NotLanded)) detach(entry)
             throw thrown
         }
-        if (entry !== null) detach(entry)
+        if (entry !== null) {
+            detach(entry)
+            lifetime?.ran(entry as unknown as Cell)
+        }
         if (servesNoReactive && isReactive(produced))
             throw new TypeError(SERVES_NO_REACTIVE)
         return produced
@@ -486,7 +501,7 @@ export function createKeyed<
               )
     const lifetime =
         ttl === undefined ? null : new Lifetime(ttl, staleIfError ?? 0)
-    const entryBody = heldOnce(body)
+    const entryBody = heldOnce(body, lifetime)
     // 11.27, 11.29 — the defaults are applied before the key is taken, so the entry is one for a
     // call that wrote them and one that left them to the parameter. Read once, here: a body with
     // none pays a `null` test per reach.
