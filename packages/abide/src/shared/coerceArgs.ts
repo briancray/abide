@@ -15,6 +15,7 @@ export type Document = {
     properties?: Record<string, Document> | undefined
     items?: Document | undefined
     format?: string | undefined
+    anyOf?: Document[] | undefined
 }
 
 /**
@@ -54,7 +55,7 @@ export function coerceArgs(
 function blankIsAbsent(member: Document): boolean {
     const types = typesOf(member)
     // 19.32 — no date is spelled blank.
-    if (member.format === 'date-time') return true
+    if (isDated(member)) return true
     return (
         types.length > 0 &&
         !types.includes('string') &&
@@ -65,7 +66,19 @@ function blankIsAbsent(member: Document): boolean {
 /** The JSON types a text reads as one value of. */
 const SCALARS = new Set(['string', 'number', 'integer', 'boolean', 'null'])
 
+/** 19.32 — whether a member is a `Date`, alone or beside `null`: the one union text is coerced for. */
+function isDated(member: Document): boolean {
+    if (member.format === 'date-time') return true
+    return (
+        member.anyOf?.length === 2 &&
+        member.anyOf.some((arm) => arm.format === 'date-time') &&
+        member.anyOf.some((arm) => arm.type === 'null')
+    )
+}
+
 function typesOf(member: Document): string[] {
+    // `null` first: every text is a `string`.
+    if (member.anyOf !== undefined && isDated(member)) return ['null', 'string']
     if (member.type === undefined) return []
     return Array.isArray(member.type) ? member.type : [member.type]
 }

@@ -5,6 +5,9 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { rpcRequest } from '#shared/rpcRequest.ts'
 
+import { filledSegments } from '../src/shared/filledSegments.ts'
+import { queryText } from '../src/shared/queryText.ts'
+import { parseRoutePattern } from '../src/shared/routePattern.ts'
 import { handlerFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -113,6 +116,8 @@ export const annotated = rpc(({ id, kind, tags, page = 1 }: { id: number; kind: 
             page,
         }))
 
+export const mixed = rpc.POST((args: { [key: string]: string | number; [at: number]: number }) => Object.keys(args))
+
 type Branded = string & { readonly __brand: 'Id' }
 
 export const widened = rpc.POST(
@@ -125,15 +130,20 @@ export const widened = rpc.POST(
 )
 
 export const dated = rpc.POST(
-    (args: { at: Date; until?: Date | null; days?: Date[]; text?: string | Date }) => ({
+    (args: { at: Date; until?: Date | null; days?: Date[]; text?: string | Date; range?: [Date, Date]; due?: Date & { readonly __brand: 'Due' }; when?: 'now' | Date; event?: { kind: 'call'; on: Date } | { kind: 'mail'; on: Date; to: string } }) => ({
         at: args.at instanceof Date ? args.at.getTime() : 'text',
         until: args.until instanceof Date ? args.until.getTime() : String(args.until),
         days: (args.days ?? []).every((day) => day instanceof Date),
         text: typeof args.text,
+        ...(args.due === undefined ? {} : { due: args.due instanceof Date, when: typeof args.when }),
+        range: args.range?.every((day) => day instanceof Date) ?? 'none',
+        event: args.event === undefined ? 'none' : args.event.on instanceof Date,
     }),
 )
 
 export const onDay = rpc(({ at }: { at?: Date }) => (at instanceof Date ? at.getTime() : String(at)))
+
+export const untilDay = rpc(({ until }: { until?: Date | null }) => (until instanceof Date ? until.getTime() : String(until)))
 
 export const brandedAlone = rpc.POST((id: Branded) => typeof id)
 
@@ -325,23 +335,61 @@ test('a Date arg is handed as a Date, from a body and from a query — 19.32', a
     }
     const at = new Date('2026-12-01T10:00:00Z')
     expect(await post({ at, until: null, days: [at], text: at })).toBe(
-        `200 {"at":${at.getTime()},"until":"null","days":true,"text":"string"}`,
+        `200 {"at":${at.getTime()},"until":"null","days":true,"text":"string","range":"none","event":"none"}`,
     )
     expect(await post({ at: '2026-12-01', until: at })).toBe(
-        `200 {"at":${Date.parse('2026-12-01')},"until":${at.getTime()},"days":true,"text":"undefined"}`,
+        `200 {"at":${Date.parse('2026-12-01')},"until":${at.getTime()},"days":true,"text":"undefined","range":"none","event":"none"}`,
     )
-    for (const refused of ['soon', '', '2026-13-40', 5])
+    // Each in a list of two and in a union of records, wherever the arms agree.
+    const deep = await post({
+        at,
+        range: [at, at],
+        event: { kind: 'mail', on: at, to: 'ada' },
+    })
+    expect(deep).toContain('"range":true,"event":true')
+    expect(await post({ at, range: ['soon', at] })).toBe('422 ')
+    expect(await post({ at, due: at, when: at })).toContain(
+        '"due":true,"when":"object"',
+    )
+    expect(await post({ at, due: at, when: 'now' })).toContain(
+        '"due":true,"when":"string"',
+    )
+    for (const refused of ['soon', '', '2026-13-40', '2026-02-30', 5])
         expect(`${refused} ${await post({ at: refused })}`).toBe(
             `${refused} 422 `,
         )
-    const asked = async (query: string): Promise<string> => {
-        const answer = await Bun.fetch(`${base}${RPC}/onDay${query}`)
+    const asked = async (query: string, of = 'onDay'): Promise<string> => {
+        const answer = await Bun.fetch(`${base}${RPC}/${of}${query}`)
         return `${answer.status} ${answer.ok ? await answer.text() : ''}`
     }
-    expect(await asked(`?at=${at.toISOString()}`)).toBe(`200 ${at.getTime()}`)
+    // As `rpcRequest` writes it: a browser's call is what has to be read back.
+    const written = (args: Record<string, unknown>): string =>
+        `?${queryText(args)}`
+    expect(await asked(written({ until: at }), 'untilDay')).toBe(
+        `200 ${at.getTime()}`,
+    )
+    expect(await asked(written({ until: null }), 'untilDay')).toBe('200 "null"')
+    expect(await asked('?until=', 'untilDay')).toBe('200 "null"')
+    expect(await asked('?until=soon', 'untilDay')).toBe('422 ')
+    // A path carries no period, and a whole second's ISO text needs none.
+    const days = parseRoutePattern('/day/[at]')
+    expect(filledSegments(days, { at }, 'day')).toBe(
+        `/day/${encodeURIComponent('2026-12-01T10:00:00Z')}`,
+    )
+    expect(await asked(written({ at }))).toBe(`200 ${at.getTime()}`)
     // A form posts a date left unset as blank.
     expect(await asked('?at=')).toBe('200 "undefined"')
     expect(await asked('?at=soon')).toBe('422 ')
+})
+
+// 19.11 — TEXT KEYS HOLD A NUMBER'S. THE REVERT: let the last index win; `a` is refused as no number, 422.
+test('a record indexed by text and by number takes what the text index does — 19.11', async () => {
+    const answer = await Bun.fetch(`${base}${RPC}/mixed`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ a: 'x', 1: 2 }),
+    })
+    expect(answer.status).toBe(200)
 })
 
 // 11.86 — A BRANDED PRIMITIVE IS NO RECORD, so a call sending nothing is handed no `{}`. THE REVERT: count

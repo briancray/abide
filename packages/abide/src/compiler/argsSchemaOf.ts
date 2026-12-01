@@ -20,6 +20,7 @@ import {
 } from 'typescript/unstable/async'
 
 import type { JsonValue } from '#shared/JsonValue.ts'
+import { deepEqual } from '#shared/reactive/deepEqual.ts'
 
 import { unionMembers } from './reactiveTypes.ts'
 
@@ -173,7 +174,7 @@ async function schemaOf(
             item === undefined
                 ? { type: 'array' }
                 : { type: 'array', items: await schemaOf(checker, item, inner) }
-    } else if (tuple) schema = { type: 'array' }
+    } else if (tuple) schema = await tupleOf(checker, type, inner)
     else if (calls.length > 0) schema = {}
     else schema = await objectOf(checker, type, inner)
     walk.seen.set(type.id, schema)
@@ -182,6 +183,10 @@ async function schemaOf(
 
 /** Whether `type` is the language's `Date`: named for it, and holding what it alone declares. */
 async function isDate(checker: Checker, type: Type): Promise<boolean> {
+    // A branded one is an intersection holding it.
+    if (type.flags & TypeFlags.Intersection)
+        for (const member of await (type as UnionOrIntersectionType).getTypes())
+            if (await isDate(checker, member)) return true
     if ((await type.getSymbol())?.name !== 'Date') return false
     for (const member of await checker.getPropertiesOfType(type))
         if (member.name === 'getUTCMilliseconds') return true
@@ -202,6 +207,26 @@ async function primitiveIn(type: Type): Promise<Type | undefined> {
         )
             return member
     return undefined
+}
+
+/** A tuple as a list: of what its elements are, where each of them is the same. */
+async function tupleOf(
+    checker: Checker,
+    type: Type,
+    walk: SchemaWalk,
+): Promise<Schema> {
+    let items: Schema | undefined
+    for (const element of await checker.getTypeArguments(
+        type as TypeReference,
+    )) {
+        const schema = await schemaOf(checker, element, walk)
+        if (items !== undefined && !deepEqual(schema, items))
+            return { type: 'array' }
+        items = schema
+    }
+    return items === undefined || Object.keys(items).length === 0
+        ? { type: 'array' }
+        : { type: 'array', items }
 }
 
 async function objectOf(
@@ -241,15 +266,19 @@ async function objectOf(
     // row would write that too. An author who wants the rest declares a schema of their own. 19.22 —
     // an answer is wider than its type wherever the value handed back was.
     if (!walk.result) schema.additionalProperties = false
+    let textual = false
     for (const index of await checker.getIndexInfosOfType(type))
-        // A key that is text or a number opens the record to its value, and a pattern to any.
-        if (index.keyType.flags & (TypeFlags.String | TypeFlags.Number))
+        // A key that is text or a number opens the record to its value, and a pattern to any. Text holds
+        // every key a number is, so its value is the wider.
+        if (index.keyType.flags & (TypeFlags.String | TypeFlags.Number)) {
+            if (textual) continue
+            textual = (index.keyType.flags & TypeFlags.String) !== 0
             schema.additionalProperties = await schemaOf(
                 checker,
                 index.valueType,
                 walk,
             )
-        else if (!(index.keyType.flags & TypeFlags.ESSymbol)) {
+        } else if (!(index.keyType.flags & TypeFlags.ESSymbol)) {
             schema.additionalProperties = true
             break
         }

@@ -5,6 +5,7 @@
 import { isRecord } from './isRecord.ts'
 import type { JsonValue } from './JsonValue.ts'
 import { putOwn } from './putOwn.ts'
+import { deepEqual } from './reactive/deepEqual.ts'
 
 /** Whether `document` types anything as a `Date`. */
 export function holdsDates(document: JsonValue): boolean {
@@ -22,9 +23,11 @@ export function holdsDates(document: JsonValue): boolean {
 export function datedArgs(document: JsonValue, args: unknown): unknown {
     if (!isRecord(document)) return args
     if (typeof args === 'string')
-        return isDated(document) ? new Date(args) : args
+        return isDated(document) && !named(document, args)
+            ? new Date(args)
+            : args
     if (Array.isArray(args)) {
-        const items = membersOf(document, 'items')
+        const items = agreed(armsOf(document).map((arm) => arm.items))
         if (items === undefined) return args
         let dated: unknown[] | null = null
         for (let at = 0; at < args.length; at += 1) {
@@ -36,14 +39,9 @@ export function datedArgs(document: JsonValue, args: unknown): unknown {
         return dated ?? args
     }
     if (!isRecord(args) || args instanceof Date) return args
-    const properties = membersOf(document, 'properties')
-    const rest = membersOf(document, 'additionalProperties')
     let dated: Record<string, unknown> | null = null
     for (const name of Object.keys(args)) {
-        const member =
-            isRecord(properties) && Object.hasOwn(properties, name)
-                ? (properties[name] as JsonValue)
-                : rest
+        const member = memberOf(document, name)
         if (member === undefined) continue
         const made = datedArgs(member, args[name])
         if (made === args[name]) continue
@@ -61,6 +59,7 @@ function isDated(node: Record<string, unknown>): boolean {
     let dated = false
     for (const arm of arms as Record<string, unknown>[])
         if (arm.format === 'date-time') dated = true
+        else if (arm.const !== undefined || arm.enum !== undefined) continue
         else if (
             arm.type === 'string' ||
             (Array.isArray(arm.type) && arm.type.includes('string'))
@@ -69,19 +68,44 @@ function isDated(node: Record<string, unknown>): boolean {
     return dated
 }
 
-/** `keyword` of the node, or of the one arm of its union that declares it. */
-function membersOf(
+/** Whether an arm of the union names `text` itself, as `'now' | Date` does. */
+function named(node: Record<string, unknown>, text: string): boolean {
+    if (!Array.isArray(node.anyOf)) return false
+    return (node.anyOf as Record<string, unknown>[]).some(
+        (arm) =>
+            arm.const === text ||
+            (Array.isArray(arm.enum) && arm.enum.includes(text)),
+    )
+}
+
+/** The node's arms where it is a union, or the node alone. */
+function armsOf(node: Record<string, unknown>): Record<string, unknown>[] {
+    return Array.isArray(node.anyOf)
+        ? (node.anyOf as Record<string, unknown>[])
+        : [node]
+}
+
+/** What the node declares the member `name` to be, in whichever of its arms declare one. */
+function memberOf(
     node: Record<string, unknown>,
-    keyword: string,
+    name: string,
 ): JsonValue | undefined {
-    if (node[keyword] !== undefined) return node[keyword] as JsonValue
-    if (!Array.isArray(node.anyOf)) return undefined
+    return agreed(
+        armsOf(node).map((arm) =>
+            isRecord(arm.properties) && Object.hasOwn(arm.properties, name)
+                ? arm.properties[name]
+                : arm.additionalProperties,
+        ),
+    )
+}
+
+/** The one thing `declared` says: the arms that say nothing aside, all of them alike, or none. */
+function agreed(declared: unknown[]): JsonValue | undefined {
     let found: JsonValue | undefined
-    for (const arm of node.anyOf as Record<string, unknown>[]) {
-        if (arm[keyword] === undefined) continue
-        // Two arms shaped alike cannot be told apart, so neither's text is made anything of.
-        if (found !== undefined) return undefined
-        found = arm[keyword] as JsonValue
+    for (const each of declared) {
+        if (!isRecord(each)) continue
+        if (found === undefined) found = each as JsonValue
+        else if (!deepEqual(each, found)) return undefined
     }
     return found
 }

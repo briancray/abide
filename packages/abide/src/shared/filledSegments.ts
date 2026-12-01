@@ -55,7 +55,11 @@ function encodedSegment(
     value: unknown,
     refused: (name: string, message: string) => unknown,
 ): string {
-    const text = String(value)
+    // A `Date` is its ISO text (19.32), its milliseconds left off where there are none: a period is refused.
+    const text =
+        value instanceof Date
+            ? value.toISOString().replace('.000Z', 'Z')
+            : String(value)
     const carried =
         segment.matcher === undefined
             ? !text.includes('.')

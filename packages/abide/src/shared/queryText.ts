@@ -34,14 +34,19 @@ export function queryText(
         if (defaults !== undefined && spelledAlike(value, defaults[name]))
             continue
         if (isStructured(value)) query.append(name, canonicalJson(value))
-        else if (!Array.isArray(value)) query.append(name, String(value))
+        else if (!Array.isArray(value)) query.append(name, textOf(value))
         else if (value.length === 0) bare += `&${bareName(name)}`
         else if (separator !== undefined)
             joined += `&${joinedMember(name, value, separator)}`
-        else for (const each of value) query.append(name, String(each))
+        else for (const each of value) query.append(name, textOf(each))
     }
     const text = query.toString() + joined + bare
     return text.startsWith('&') ? text.slice(1) : text
+}
+
+/** A member's text: a `Date`'s is the ISO text it has in a body and a key (11.24), which 19.32 reads back. */
+function textOf(value: unknown): string {
+    return value instanceof Date ? value.toISOString() : String(value)
 }
 
 /** 30.50 — a list as one member, each value encoded as `URLSearchParams` encodes it, joined raw. */
@@ -58,7 +63,7 @@ function joinedMember(
     let text = `${bareName(name)}=`
     for (let at = 0; at < values.length; at += 1) {
         if (at > 0) text += literal
-        text += new URLSearchParams([['', String(values[at])]])
+        text += new URLSearchParams([['', textOf(values[at])]])
             .toString()
             .slice(1)
     }
@@ -82,12 +87,12 @@ function spelledAlike(value: unknown, fallback: unknown): boolean {
             isStructured(value) === isStructured(fallback) &&
             canonicalJson(value) === canonicalJson(fallback)
         )
-    if (!listed) return String(value) === String(fallback)
+    if (!listed) return textOf(value) === textOf(fallback)
     const values = value as unknown[]
     const fallbacks = fallback as unknown[]
     if (values.length !== fallbacks.length) return false
     for (let at = 0; at < values.length; at += 1)
-        if (String(values[at]) !== String(fallbacks[at])) return false
+        if (textOf(values[at]) !== textOf(fallbacks[at])) return false
     return true
 }
 

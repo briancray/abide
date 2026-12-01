@@ -1828,7 +1828,8 @@ rather than as a list of it.
 
 19.32 A `Date` in `Args` MUST be derived per 19.9 as a `string` of format `date-time`, text for it that
 is not an ISO 8601 date, with or without a time, MUST be refused, and the handler MUST be handed a
-`Date` whichever way it was called.
+`Date` whichever way it was called, save where the type there also admits another text or the members
+of its union disagree on what stands there.
 
 # 20. Generated surfaces
 
@@ -2389,8 +2390,8 @@ to the document, save where 30.32 holds.
 
 30.28 A `Query` record and the args an `Rpc` carries in its URL MUST be written in one spelling: a
 member left `undefined` omitted, a list of primitives its member repeated, an empty list its name with
-no `=`, a record or a list holding a record or a list its canonical JSON per 11.24, and anything else
-its text.
+no `=`, a record or a list holding a record or a list its canonical JSON per 11.24, a `Date` its ISO text,
+and anything else its text.
 
 30.29 A back or forward history step `navigate` answers MUST restore the scroll the entry it arrives
 at was left at, once that entry's page is mounted.

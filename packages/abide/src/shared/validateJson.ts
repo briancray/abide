@@ -439,11 +439,16 @@ function checkNumber(
 
 /** An ISO 8601 date, or one with a time, that names a moment. */
 function isDateTime(text: string): boolean {
-    return (
-        /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(
+    if (
+        !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(
             text,
-        ) && !Number.isNaN(Date.parse(text))
+        ) ||
+        Number.isNaN(Date.parse(text))
     )
+        return false
+    // `Date.parse` rolls a day past its month into the next.
+    const day = text.slice(0, 10)
+    return new Date(day).toISOString().slice(0, 10) === day
 }
 
 function checkString(
