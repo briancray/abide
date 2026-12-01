@@ -44,7 +44,11 @@ afterEach(() => {
     for (const spy of spies.splice(0)) spy.mockRestore()
 })
 
-/** The waits a `pipe` sleeps between attempts — a timer, on either side — slept as nothing. */
+/**
+ * The waits a `pipe` sleeps between attempts — a timer, on either side — slept as nothing. Each in a TASK,
+ * never a microtask: every timer in the process comes through here, and one that re-arms itself would
+ * queue the next from each and leave the event loop no turn.
+ */
 function sleptBy(): number[] {
     const slept: number[] = []
     const spy = spyOn(globalThis, 'setTimeout').mockImplementation(((
@@ -52,7 +56,7 @@ function sleptBy(): number[] {
         wait: number,
     ) => {
         slept.push(wait)
-        queueMicrotask(run)
+        setImmediate(run)
         return 0
     }) as unknown as typeof setTimeout)
     spies.push(spy)

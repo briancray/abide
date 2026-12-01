@@ -3715,7 +3715,10 @@ test('an entry past its ttl is refreshed while followed, serving what it held â€
         },
         { ttl: 40 },
     )
-    const shown = reactive(() => price({ id: 'followed' }))
+    const over = reactive(false)
+    const shown = reactive(() =>
+        over.get() ? undefined : price({ id: 'followed' }),
+    )
     const stop = watch(() => {
         shown.peek()
         shown.busy()
@@ -3738,6 +3741,9 @@ test('an entry past its ttl is refreshed while followed, serving what it held â€
     )
     await price({ id: 'alone' })
     expect(`alone after: runs ${runs.alone}`).toBe('alone after: runs 2')
+    // `shown` follows the entry while it has adopted it, watched or not, and 6.1 refreshes it for good.
+    over.set(true)
+    flushSync()
     stop()
 })
 
