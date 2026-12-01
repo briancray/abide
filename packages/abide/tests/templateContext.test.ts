@@ -97,3 +97,12 @@ test('a bare # at the end of a file parses — 38.117', async () => {
     )
     expect(ran.stdout.trim()).toBe('parsed')
 })
+
+// 38.117 — A BACKSLASH IN AN ATTRIBUTE'S VALUE IS A BACKSLASH. THE REVERT: step over the value with
+// `skipQuoted`; the quote after it is taken for an escaped one, and nothing is offered.
+test('a quoted value ending in a backslash ends where it reads as ending — 38.117', () => {
+    expect(at(`${SCRIPT}<p title="C:\\">x</p><Card `)).toMatchObject({
+        kind: 'attribute',
+        tag: 'Card',
+    })
+})

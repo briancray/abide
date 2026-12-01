@@ -3,7 +3,7 @@ import { IDENTIFIER_PART } from './isNamedAlone.ts'
 import { closeTagAt } from './parseAbide.ts'
 import { importedNames } from './splitImports.ts'
 import { TEMPLATE_BLOCKS } from './TEMPLATE_BLOCKS.ts'
-import { skipQuoted, slotEnd } from './tokenize.ts'
+import { slotEnd } from './tokenize.ts'
 
 /**
  * What the markup at a cursor is waiting for: a block keyword after `{#`, `{:` or `{/`, a component
@@ -41,7 +41,11 @@ export function templateContext(
             at = end
         } else if (tagAt !== -1) {
             if (char === '>') tagAt = -1
-            else if (char === '"' || char === "'") at = skipQuoted(text, at) - 1
+            else if (char === '"' || char === "'") {
+                // An attribute's value has no escapes: it ends at the next quote.
+                const close = text.indexOf(char, at + 1)
+                at = close === -1 ? text.length : close
+            }
         } else if (char === '<' && /[A-Za-z/]/.test(text[at + 1] ?? '')) {
             tagAt = at
         } else if (char === '<' && at + 1 === offset) tagAt = at
