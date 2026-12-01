@@ -241,10 +241,14 @@ export function recordWrites<Value>(
             mark(held)
             if (sink !== undefined) {
                 // A deleted INDEX leaves a hole JSON has no spelling for; a member not there deletes
-                // nothing, and a `remove` of it would refuse on the far side.
+                // nothing, and a `remove` of it would refuse on the far side — where one holding
+                // `undefined` was never sent.
                 if (Array.isArray(held) || typeof property === 'symbol')
                     sink.lost = true
-                else if (Object.hasOwn(held, property))
+                else if (
+                    Object.hasOwn(held, property) &&
+                    Reflect.get(held, property) !== undefined
+                )
                     keep(held, property, (pointer) => [
                         { op: 'remove', path: pointer },
                     ])

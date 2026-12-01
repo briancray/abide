@@ -483,3 +483,20 @@ test('a release run again does not drop the log a later follower holds — 18.11
     live()
     expect(logOf(cell)).toBeUndefined()
 })
+
+// 18.11 — A MEMBER HOLDING `undefined` IS NOT IN THE COPY, JSON sending none. THE REVERT: keep a `remove`
+// for any own member; the copy refuses it, and one op stands where none is due.
+test('deleting a member that held undefined sends nothing — 18.11', () => {
+    const sink = new PatchLog()
+    const held: { a?: number | undefined; k: number } = { a: undefined, k: 1 }
+    recordWrites(
+        held,
+        (value) => {
+            delete value.a
+        },
+        sink,
+    )
+    expect(sink.ops).toEqual([])
+    expect(sink.lost).toBe(false)
+    expect('a' in held).toBe(false)
+})

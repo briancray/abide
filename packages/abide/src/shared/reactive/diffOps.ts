@@ -4,6 +4,7 @@
 // moved is a `move`, and the rest stay where they stood — where by position, a row taken from the
 // front of a list would replace every row after it.
 
+import { isPlainData } from '../isPlainData.ts'
 import { pointerToken } from '../pointerToken.ts'
 import { deepEqual } from './deepEqual.ts'
 import type { PatchOp } from './patchLog.ts'
@@ -23,12 +24,13 @@ export function diffOps(before: unknown, after: unknown, key: Key): PatchOp[] {
 
 // A plain record of data: one carrying its own `toJSON` is sent as that answers, so it is replaced whole.
 function isRecord(value: unknown): value is Record<string, unknown> {
-    if (value === null || typeof value !== 'object' || Array.isArray(value))
-        return false
-    if (typeof (value as { toJSON?: unknown }).toJSON === 'function')
-        return false
-    const prototype = Object.getPrototypeOf(value)
-    return prototype === Object.prototype || prototype === null
+    if (!isPlainData(value) || Array.isArray(value)) return false
+    return typeof (value as { toJSON?: unknown }).toJSON !== 'function'
+}
+
+// JSON sends no member holding `undefined`, so to the copy a patch is applied to it is not there.
+function sends(record: Record<string, unknown>, name: string): boolean {
+    return Object.hasOwn(record, name) && record[name] !== undefined
 }
 
 function diffInto(
@@ -46,14 +48,15 @@ function diffInto(
     }
     if (isRecord(before) && isRecord(after)) {
         for (const name of Object.keys(before))
-            if (!(name in after))
+            if (sends(before, name) && !sends(after, name))
                 ops.push({
                     op: 'remove',
                     path: `${path}/${pointerToken(name)}`,
                 })
         for (const name of Object.keys(after)) {
+            if (!sends(after, name)) continue
             const at = `${path}/${pointerToken(name)}`
-            if (!(name in before))
+            if (!sends(before, name))
                 ops.push({ op: 'add', path: at, value: after[name] })
             else diffInto(ops, at, before[name], after[name], null)
         }

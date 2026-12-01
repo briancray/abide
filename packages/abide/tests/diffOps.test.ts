@@ -3,7 +3,7 @@
 
 import { expect, test } from 'bun:test'
 
-import { applyPatch } from '#shared/applyPatch.ts'
+import { applyPatch, patchedCopy } from '#shared/applyPatch.ts'
 import { diffOps } from '#shared/reactive/diffOps.ts'
 
 const rebuilt = (before: unknown, after: unknown, key: string | null) => {
@@ -160,4 +160,31 @@ test('a keyed diff of a reversed list reads each key once — 18.41', () => {
         return (row as { id: number }).id
     })
     expect(reads).toBe(2000)
+})
+
+// 18.41 — OVER THE WIRE, as a follower has it: a member holding `undefined` is never sent, so it is not in
+// the copy, and a member is the record's own. THE REVERT: ask `in` in place of `sends`; the first is a
+// `replace` of a member the copy has not (`a patch replaced \`a\`, which is not there`), as is the third.
+test('a member that is undefined, or named for a prototype’s, is patched as the copy holds it — 18.41', () => {
+    const sent = (value: unknown) => JSON.parse(JSON.stringify(value))
+    for (const [before, after] of [
+        [
+            { a: undefined, k: 1 },
+            { a: 1, k: 1 },
+        ],
+        [
+            { a: 1, k: 1 },
+            { a: undefined, k: 1 },
+        ],
+        [{ k: 1 }, { toString: 1, k: 1 }],
+        [{ toString: 1, k: 1 }, { k: 1 }],
+        [{ k: 1 }, { k: 1, a: undefined }],
+        [
+            { x: { a: 1 }, k: 1 },
+            { x: undefined, k: 1 },
+        ],
+    ] as const)
+        expect(
+            patchedCopy(sent(before), sent(diffOps(before, after, null))),
+        ).toEqual(sent(after))
 })
