@@ -49,6 +49,8 @@ test('a matcher that can backtrack without bound is refused — 23.25', () => {
     expect(runawayIn('(a+)+')).toBe('a repetition of a group that repeats')
     expect(runawayIn('(?:a*b)*')).toBe('a repetition of a group that repeats')
     expect(runawayIn('((a+))+')).toBe('a repetition of a group that repeats')
+    // THE REVERT: skip from any `{` to the next `}`, and this one reads as a matcher.
+    expect(runawayIn('{(a+)+}')).toBe('a repetition of a group that repeats')
     expect(runawayIn('(a+){2,}')).toBe('a repetition of a group that repeats')
     expect(runawayIn('(\\w)\\1')).toBe('a backreference')
     expect(runawayIn('(?<x>a)\\k<x>')).toBe('a backreference')

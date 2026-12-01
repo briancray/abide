@@ -112,10 +112,10 @@ export function runawayIn(body: string): string | undefined {
             continue
         }
         // A bounded `{n}` or `{n,m}` repeats a group a fixed number of times, and keeps what it
-        // repeats as the atom a following quantifier would apply to.
-        if (char === '{') {
-            const end = body.indexOf('}', at)
-            if (end !== -1) at = end
+        // repeats as the atom a following quantifier would apply to. Any other `{` is a brace.
+        const bounded = /^\{\d+(?:,\d*)?\}/.exec(body.slice(at))
+        if (bounded !== null) {
+            at += bounded[0].length - 1
             continue
         }
         if (char === '?') continue
