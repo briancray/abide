@@ -125,6 +125,7 @@ beforeAll(() => {
         'others/index.abide': OTHERS,
         'lib/total.ts': 'export const total = 1\n',
         'refused/index.abide': '<p>x</p>',
+        'items/[id]/index.abide': '<p>saved</p>',
         'settings/index.abide': `<script server>
 import { onConfig } from '@abide/abide/server'
 
@@ -687,6 +688,36 @@ test('references reach a .ts and a page nobody opened — 38.116', async () => {
         { line: 1, character: 9 },
         { line: others.length - 1, character: last.indexOf('total') },
     ])
+}, 60_000)
+
+// 38.116 — A DOCUMENT IS ITS PATH, however the editor spells it as a uri: Zed leaves a bracket bare and
+// `Bun.pathToFileURL` encodes it. THE REVERT: look a document up by `pathToFileURL`'s spelling; the page is
+// lowered from disk, and its unsaved use of `total` is in no answer.
+test('an open page under a bracketed segment answers from the editor’s text — 38.116', async () => {
+    const uri = `file://${app}/items/[id]/index.abide`
+    const text = `<script>
+import { total } from '../../lib/total.ts'
+</script>
+
+<p>{total}</p>`
+    await opened(uri, text)
+    send({
+        id: 61,
+        method: 'textDocument/references',
+        params: {
+            textDocument: { uri },
+            position: { line: 4, character: 5 },
+            context: { includeDeclaration: true },
+        },
+    })
+    const found = (await next((message) => message.id === 61)) as {
+        result: { uri: string; range: Range }[] | null
+    }
+    const mine = (found.result ?? [])
+        .filter((each) => Bun.fileURLToPath(each.uri).includes('/items/[id]/'))
+        .map((each) => each.range.start.line)
+        .sort()
+    expect(mine).toEqual([1, 4])
 }, 60_000)
 
 // 38.118 — AN ABIDE FINDING CARRIES THE CLAUSE IT CITES as its code, linked to the rulebook's page.

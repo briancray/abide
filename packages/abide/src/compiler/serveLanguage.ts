@@ -69,6 +69,9 @@ export async function serveLanguage(
     write: (bytes: Uint8Array) => void,
 ): Promise<void> {
     const documents = new Map<string, Document>()
+    // Each open document's uri by its path: a client percent-encodes as it likes, so `[id].abide` has
+    // more than one spelling as a uri and one as a path.
+    const uris = new Map<string, string>()
     const timers = new Map<string, ReturnType<typeof setTimeout>>()
     const checkers = new Map<string, KeptChecker>()
     // Each app's real root, to the root the editor reached it by.
@@ -136,7 +139,7 @@ export async function serveLanguage(
 
     // The text the editor holds for a file, where it holds one.
     const held = (path: string): string | undefined =>
-        documents.get(Bun.pathToFileURL(spelled(path)).href)?.text
+        documents.get(uris.get(path) ?? '')?.text
 
     // An app's checker, kept for the session — and TOLD WHAT MOVED ON DISK, or it answers every
     // check from the text it read when it opened: an export added to a `lib` module the page
@@ -297,6 +300,8 @@ export async function serveLanguage(
                     text: opened.text,
                     version: opened.version,
                 })
+                const at = placed(opened.uri)
+                if (at !== undefined) uris.set(at.path, opened.uri)
                 check(opened.uri)
                 return true
             }
@@ -482,8 +487,10 @@ export async function serveLanguage(
                 timers.delete(closed.uri)
                 publish(closed.uri, [], '')
                 const at = placed(closed.uri)
-                if (at !== undefined)
+                if (at !== undefined) {
+                    uris.delete(at.path)
                     queue = queue.then(() => closeIfUnopened(at.app))
+                }
                 return true
             }
         }
