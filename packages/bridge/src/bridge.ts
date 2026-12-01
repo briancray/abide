@@ -14,6 +14,7 @@ import { messageOf } from './messageOf.ts'
 import { siteOf } from './pairingLink.ts'
 import { readLines } from './readLines.ts'
 import { RESUME_MILLISECONDS } from './RESUME_MILLISECONDS.ts'
+import { removeEveryScratchDirectory } from './scratchDirectory.ts'
 import { serveTurns, type TurnFrame, type TurnReport } from './serveTurns.ts'
 import { siteTls } from './siteTls.ts'
 
@@ -182,6 +183,8 @@ export async function bridge(options: {
     const signals = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 } as const
     const stopped = (signal: keyof typeof signals): void => {
         core.cancelAll()
+        // One made as the signal came is no run's or server's yet, and one being removed may not be gone.
+        removeEveryScratchDirectory()
         process.exit(signals[signal])
     }
     for (const signal of Object.keys(signals) as (keyof typeof signals)[])
