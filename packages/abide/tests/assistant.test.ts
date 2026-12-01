@@ -893,7 +893,8 @@ test('a caller hanging up kills the Claude Code run — 44.18', async () => {
 
 // 44.30 — A BRIDGE STOPPED BY A SIGNAL TAKES ITS RUN WITH IT: the bridge is sent SIGTERM mid-turn. THE
 // REVERT: drop the bridge's signal handlers; it exits without reaching `claudeTurn`'s `finally`, and the
-// fake, orphaned, still answers a signal 0. Drop the `endNow` listener from `claudeTurn`; its `mcp.json` stands.
+// fake, orphaned, still answers a signal 0. Drop the `endNow` listener from `claudeTurn` and
+// `removeEveryScratchDirectory` from the handler, which each remove it; its `mcp.json` stands.
 test('a bridge stopped by a signal kills its Claude Code run — 44.30', async () => {
     const { running } = await pairBridge('signaled')
     const answer = await ask('signaled', 'code', 'hang')
