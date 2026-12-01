@@ -693,7 +693,8 @@ value.
 
 11.13 Adoption MUST mirror the adopted productions into the adopting `Reactive`.
 
-11.14 An adopting `Reactive` MUST run its own `transform` on the way in.
+11.14 An adopting `Reactive` MUST run its own `transform` on the way in, and a throw out of it for a
+later production MUST refuse the adopting `Reactive` and reach nothing else that reads the adopted one.
 
 11.15 Adoption MUST forward members the adopted `Reactive` declares beyond the common face, by
 delegation to whatever is currently adopted.

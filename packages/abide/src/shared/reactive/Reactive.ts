@@ -1711,10 +1711,19 @@ function adopt(cell: Cell, inner: Cell): Error | undefined {
     // the wrong comparison.
     cell.identityFn = cell.declaredIdentityFn ?? inner.identityFn
     simpleShape(cell)
+    let adopted = false
     const stop = watchOver([inner], cell, (): undefined => {
-        mirror(cell, inner)
+        try {
+            mirror(cell, inner)
+        } catch (thrown) {
+            // 11.14 — it runs inside the mark walk over `inner.readers`, and a throw out of it left every
+            // reader after this one unmarked, holding the value before for good.
+            if (!adopted || thrown instanceof NotLanded) throw thrown
+            refused(cell, thrown)
+        }
         return undefined
     })
+    adopted = true
     cell.adoption = { source: inner, stop }
     // 11.58: an adopting value's writes are the adopted value's, reached through a prototype of its
     // own rather than a branch on every value's write path — see `acceptIntoStream` for what such a
