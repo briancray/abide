@@ -138,7 +138,11 @@ type Waiter = {
     shared: boolean
 }
 /** One group's slots: how many items run, and the items waiting for one in the order they came. */
-type Lane = { running: number; waiting: Waiter[] }
+type Lane = {
+    group: string
+    running: number
+    waiting: Waiter[]
+}
 
 /** What one item's walk answered: its answers in order, whether a step fanned out, or a refusal. */
 type Walked = {
@@ -206,7 +210,7 @@ class Runner {
     lanes: Map<string, Lane>
     // 57.11 — per step, the epoch ms before which no attempt of it starts.
     heldUntil: number[]
-    resumers: (() => void)[]
+    resumers: Set<() => void>
     stopping: AbortController
     inFlight: Set<Promise<unknown>>
     counts: PipeStatus
@@ -239,7 +243,7 @@ class Runner {
         this.heldUntil = []
         for (let index = 0; index < steps.length; index += 1)
             this.heldUntil.push(0)
-        this.resumers = []
+        this.resumers = new Set()
         this.stopping = new AbortController()
         this.inFlight = new Set()
         this.counts = {
@@ -286,7 +290,9 @@ class Runner {
     }
 
     resume(): void {
-        for (const resumer of this.resumers.splice(0)) resumer()
+        const resumers = this.resumers
+        this.resumers = new Set()
+        for (const resumer of resumers) resumer()
     }
 
     /** 57.5, 57.13 — one item, called: its answer, or every answer where a step fanned out; a refusal rejects. */
@@ -431,7 +437,7 @@ class Runner {
         const group = this.group === undefined ? '' : this.group(input)
         let lane = this.lanes.get(group)
         if (lane === undefined) {
-            lane = { running: 0, waiting: [] }
+            lane = { group, running: 0, waiting: [] }
             this.lanes.set(group, lane)
         }
         return lane
@@ -487,7 +493,12 @@ class Runner {
     release(lane: Lane): void {
         const next = lane.waiting.shift()
         if (next !== undefined) next.admit()
-        else lane.running -= 1
+        else {
+            lane.running -= 1
+            // A group is an input's, and a pipe meets as many as it is ever handed: an idle one is let go of.
+            if (this.group !== undefined && lane.running === 0)
+                this.lanes.delete(lane.group)
+        }
     }
 
     /** 57.1, 57.4 — the item through every step, a fanned step's chunks through the rest in order. */
@@ -656,12 +667,16 @@ class Runner {
             }
             if (this.pausedBy?.() === true) {
                 await new Promise<void>((resumed, refused) => {
-                    const leave = (): void => refused(ended.reason)
-                    ended.addEventListener('abort', leave, { once: true })
-                    this.resumers.push(() => {
+                    const leave = (): void => {
+                        this.resumers.delete(resumer)
+                        refused(ended.reason)
+                    }
+                    const resumer = (): void => {
                         ended.removeEventListener('abort', leave)
                         resumed()
-                    })
+                    }
+                    ended.addEventListener('abort', leave, { once: true })
+                    this.resumers.add(resumer)
                 })
                 continue
             }
@@ -678,7 +693,7 @@ class Runner {
         await Promise.allSettled([...this.inFlight])
     }
 
-    /** 57.16, 57.19, 57.20 — the stream pair, made on first reach and the same pair after. */
+    /** 57.16, 57.19, 57.20, 57.26 — the stream pair, made on first reach and the same pair after. */
     streams(): {
         readable: ReadableStream<unknown>
         writable: WritableStream<unknown>
@@ -689,15 +704,23 @@ class Runner {
             start(controller) {
                 out = controller
             },
+            // 57.26 — nothing reads what it would answer, so it stops, and what ends late is let go of.
+            cancel: () => {
+                open = false
+                return this.stop()
+            },
         })
+        let open = true
+        const leave = (answers: unknown[]): void => {
+            if (open) for (const answer of answers) out.enqueue(answer)
+        }
         let written = 0
         let next = 0
         const finished = new Map<number, unknown[]>()
         const pending = new Set<Promise<void>>()
         const flush = (): void => {
             while (finished.has(next)) {
-                for (const answer of finished.get(next) as unknown[])
-                    out.enqueue(answer)
+                leave(finished.get(next) as unknown[])
                 finished.delete(next)
                 next += 1
             }
@@ -732,7 +755,7 @@ class Runner {
                         if (this.ordered) {
                             finished.set(sequence, answers)
                             flush()
-                        } else for (const answer of answers) out.enqueue(answer)
+                        } else leave(answers)
                     })
                 pending.add(done)
                 void done.finally(() => pending.delete(done))
@@ -741,10 +764,11 @@ class Runner {
             close: async () => {
                 // 57.19 — the readable side ends once every item written has left.
                 await Promise.allSettled([...pending])
-                out.close()
+                if (open) out.close()
             },
             abort: async (reason) => {
                 await this.stop()
+                open = false
                 out.error(reason)
             },
         })

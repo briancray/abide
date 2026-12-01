@@ -3,6 +3,7 @@
 // the stop, and the stream face's order and drain. Every timing here is a count or an order, never a
 // clock read: a sleep only gives a turn for what is already decided to happen.
 
+import { heapStats } from 'bun:jsc'
 import { expect, test } from 'bun:test'
 
 import {
@@ -726,4 +727,52 @@ test('in a browser abortSignal in a step answers its signal until it awaits — 
     await streamed(1, { signal: new AbortController().signal })
     expect(same).toEqual([true, false, true, true])
     expect(abortSignal() === outside).toBe(true)
+})
+
+// 57.26 — NOBODY READS A CANCELLED STREAM, so the pipe stops, and an answer that ends after it is let go
+// of. THE REVERT: give the readable no `cancel`; the step is never told (`told false`), and its answer is
+// enqueued on the closed stream, which rejects with nothing to hear it.
+test('cancelling the readable stops the pipe — 57.26', async () => {
+    let told = false
+    const job = pipe([
+        (n: number, { signal }: { signal: AbortSignal }) =>
+            new Promise<number>((settle) => {
+                signal.addEventListener('abort', () => {
+                    told = true
+                    settle(n)
+                })
+            }),
+    ])
+    const writer = job.writable.getWriter()
+    await writer.write(1)
+    await Promise.race([job.readable.cancel(), Bun.sleep(200)])
+    expect(`told ${told}`).toBe('told true')
+    const later = await job(2).catch(() => 'refused')
+    expect(later).toBe('refused')
+})
+
+// 57.7 — WHAT A PIPE HOLDS IS WHAT IS RUNNING. THE REVERT: keep every lane; the groups it is
+// handed are its for good.
+test('a pipe keeps nothing of a group that has ended — 57.7', async () => {
+    const before = heapStats().objectCount
+    const grouped = pipe([(n: number) => n], { group: (n) => `group ${n}` })
+    for (let n = 0; n < 20_000; n += 1) await grouped(n)
+    Bun.gc(true)
+    expect(heapStats().objectCount - before).toBeLessThan(40_000)
+})
+
+// 57.17 — NOR OF AN ITEM THAT LEFT A PAUSE. THE REVERT: leave its resumer behind.
+test('a paused pipe keeps nothing of an item that has left — 57.17', async () => {
+    const paused = reactive(true)
+    const held = pipe([(n: number) => n], { paused, concurrency: 20_000 })
+    const standing = heapStats().objectCount
+    for (let n = 0; n < 20_000; n += 1) {
+        const leaving = new AbortController()
+        const asked = held(n, { signal: leaving.signal }).catch(() => 0)
+        await null
+        leaving.abort()
+        await asked
+    }
+    Bun.gc(true)
+    expect(heapStats().objectCount - standing).toBeLessThan(40_000)
 })

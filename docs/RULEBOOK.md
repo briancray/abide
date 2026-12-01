@@ -7831,6 +7831,8 @@ with that signal's reason.
 signal 57.13 hands that step: across every `await` on a server, and in a browser in the step's
 synchronous part and each pull of its stream.
 
+57.26 Cancelling a `Pipe`'s `readable` MUST stop the `Pipe` per 57.18.
+
 # 58. Ledgers
 
 58.1 Each call to `ledger` MUST answer a `Ledger` of its own, sharing entries with another only
