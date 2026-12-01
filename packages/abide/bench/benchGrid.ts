@@ -6,6 +6,10 @@
 // records measured at +0.053 ms and then -0.033 ms, under the noise floor. That was about MOVING
 // markers in a reorder. This is a different question — what they cost to ship and to walk at
 // hydration — and it has to answer in something other than a count or it goes the same way.
+//
+// What a marker earns its bytes by is an ANCHOR: a region whose shape depends on a value shifts its
+// siblings' child indices (32.12, 32.13), and a comment is the one node no selector can see. What the walk
+// costs either way is `grid.spec.ts`'s and `depth.spec.ts`'s to measure.
 
 import { grid, type Shape, type Variant } from './gridPage.ts'
 
@@ -69,71 +73,4 @@ console.log('\nBYTES AS TIME — the 15,000-slot page, markers against none\n')
         console.log(
             `    ${name.padEnd(24)} ${((extra / bytesPerSecond) * 1000).toFixed(0)} ms of transfer`,
         )
-    console.log('')
-    console.log(
-        '  Against that, the WALK: hoisting the shared prefix makes a structural walk flat in',
-    )
-    console.log(
-        '  depth and 0.87-1.35x a marker walk — call it a wash, and under 0.2 ms either way at',
-    )
-    console.log(
-        '  15,000 bindings. `depth.spec.ts` has the table. So the byte column decides, and it',
-    )
-    console.log('  decides by one to two orders of magnitude.\n')
 }
-
-console.log('WHAT THIS DECIDES, and it is not what it looks like.\n')
-console.log(
-    '  ONE MARKER INSTEAD OF TWO SAVES ALMOST NOTHING: ~2% gzip. The incompressible part is',
-)
-console.log(
-    '  the distinct numbers a0..aN, not the <!-- around them. "Fewer markers" is not the lever.\n',
-)
-console.log(
-    '  HYDRATION SPEED DOES NOT DECIDE IT EITHER. The walk is 15-39% of hydration once',
-)
-console.log(
-    '  bindings do ordinary work, so eliding every marker has a ceiling of ~19% of an',
-)
-console.log(
-    '  operation that would not cross a frame until ~150,000 slots. And a HOISTED structural',
-)
-console.log(
-    '  walk is level with a marker walk anyway, so there is no speed to trade at all.\n',
-)
-console.log(
-    '  A NAIVE STRUCTURAL WALK DOES LOSE, and by a lot: O(bindings x depth), measured at 13x',
-)
-console.log(
-    '  a marker walk on a tree 32 deep. That is an emitted-code problem, not a scheme problem',
-)
-console.log(
-    '  — the compiler holds every path, so the shared prefix is walked once and the cost goes',
-)
-console.log('  flat. It is the thing to check if the walk ever regresses.\n')
-console.log(
-    '  SO THE ANSWER IS BYTES AND OBSERVABILITY. Markers double a slot-dense page gzipped,',
-)
-console.log(
-    '  which is 78 ms of transfer on a median mobile link against a walk difference of under',
-)
-console.log(
-    '  0.1 ms. And a compiler may not invent structure an author CSS or queries can see —',
-)
-console.log(
-    '  which is not a budget at all. `invariance.spec.ts` holds that at zero differences,',
-)
-console.log(
-    '  including descendant, :has and universal matching, which a WRAPPER would break and a',
-)
-console.log('  comment would not.\n')
-console.log(
-    '  WHERE A MARKER STILL EARNS ITS BYTES: a region whose shape depends on a value shifts',
-)
-console.log(
-    "  its siblings' child indices, so 32.12 and 32.13 need an ANCHOR the document keeps",
-)
-console.log(
-    '  whether the region rendered or not. A comment is the right anchor — selector-safe,',
-)
-console.log('  and the only thing on this page that is.')

@@ -34,16 +34,14 @@ export async function servedFixture(
 ): Promise<{ app: string; base: string; server: Subprocess }> {
     const app = join(repo, `.test-modules/${directory}`)
     rmSync(app, { recursive: true, force: true })
-    mkdirSync(app, { recursive: true })
-    writeFileSync(
-        `${app}/package.json`,
-        JSON.stringify({
+    writeFixture(app, {
+        'package.json': JSON.stringify({
             name: `${directory}-fixture`,
             type: 'module',
             imports: { '#src/*': './*' },
         }),
-    )
-    writeFixture(app, files)
+        ...files,
+    })
     await buildFixture(app, repo)
     return { app, ...(await startedFixture(app, env, 0, repo)) }
 }

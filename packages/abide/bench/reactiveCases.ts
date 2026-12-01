@@ -725,14 +725,12 @@ function layeredDag(width: number, depth: number): Case {
     ): Node {
         let layer: Node[] = []
         for (let index = 0; index < width; index += 1) layer.push(source(index))
-        const base = layer
         for (let level = 1; level < depth; level += 1) {
             const next: Node[] = []
             for (let index = 0; index < width; index += 1)
                 next.push(derive(layer, index))
             layer = next
         }
-        void base
         return derive(layer, 0)
     }
 

@@ -3,12 +3,12 @@
 // entry's run. Each pair is one `batch()` (43.7, 43.11): interleaved, sized past the clock, the
 // first arm its own A/A control, and the ratio claimed only outside that floor.
 //
-// `bun packages/abide/bench/sqlShare.ts`
-
-import { batch, type Batched, claimOf, ratio } from '@abide/harness/report'
+// `bun run bench:sql`
 
 import { database } from '#server'
 import { keyedValue } from '#shared/reactive/index.ts'
+
+import { formatArms, runArms } from './armsRun.ts'
 
 process.env.NODE_ENV = 'bench'
 const db = database(':memory:', {
@@ -31,28 +31,12 @@ const arms = {
     },
 }
 
-function report(label: string, measured: Batched): void {
-    const vanilla = measured.samples.vanilla
-    const tagged = measured.samples.tagged
-    if (vanilla === undefined || tagged === undefined) return
-    console.log(
-        `── ${label}   [n=${measured.n} A/A floor=${(measured.floor * 100).toFixed(2)}% ${measured.substrate}]`,
-    )
-    console.log(`  vanilla  ${vanilla.nanoseconds.toFixed(0)} ns/call`)
-    console.log(
-        `  tagged   ${tagged.nanoseconds.toFixed(0)} ns/call   ${claimOf(ratio(tagged, vanilla, { floor: measured.floor }))}`,
-    )
-}
+const priced = (name: string): string => formatArms(runArms([{ name, arms }]))
 
-report(
-    'outside a run',
-    batch({ case: 'sql outside a run', arms, emulated: null }),
-)
+console.log(priced('sql outside a run'))
 
 // The same pair inside one memo entry's run, where a read is made in the run it would refresh.
-let inside: Batched | undefined
 keyedValue(() => {
-    inside = batch({ case: 'sql inside a run', arms, emulated: null })
+    console.log(priced('sql inside a run'))
     return 0
 })().get()
-if (inside !== undefined) report('inside a run', inside)

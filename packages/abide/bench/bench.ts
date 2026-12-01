@@ -91,7 +91,5 @@ async function reportSpecs(): Promise<number> {
     return child.exited
 }
 
-if (import.meta.main) {
-    await machinery()
-    process.exitCode = await reportSpecs()
-}
+await machinery()
+process.exitCode = await reportSpecs()

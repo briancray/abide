@@ -2,7 +2,7 @@
 // whether an observer delivers a size, an intersection or a media change is a question only a
 // browser can answer — in both engines, since each ships its own observers.
 
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
@@ -116,6 +116,29 @@ test.afterAll(() => {
     server?.kill()
 })
 
+/**
+ * The page opened, and read once it has settled: the rows' widths fill a line above `#placed` after the
+ * first frame, a move 32.85 sees.
+ */
+async function openSettled(page: Page): Promise<void> {
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await page.goto(`${base}/`)
+    await expect(page.locator('#rows')).toHaveText('40,40,40,40,40')
+}
+
+/** Where the browser reports `#placed`, rounded as the page writes it. */
+function placedTop(page: Page): Promise<string> {
+    return page.evaluate(() =>
+        String(
+            Math.round(
+                (
+                    document.getElementById('placed') as Element
+                ).getBoundingClientRect().top,
+            ),
+        ),
+    )
+}
+
 // 32.79, 32.82 — THE SERVER WRITES NOTHING AND THE BROWSER MEASURES: the content box, padding
 // out, and again when the layout moves. THE REVERT: measure `borderBoxSize` in `deliverSizes`; the
 // box reads 220x120.
@@ -201,29 +224,15 @@ test('elementRect follows a scroll and a window resize — 32.84', async ({
 }) => {
     const served = await (await fetch(`${base}/`)).text()
     expect(served).toMatch(/<p id="top"[^>]*>unmeasured<\/p>/)
-    await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/`)
-    // The rows' widths fill a line above `#placed` after the first frame — a move 32.85 sees — so
-    // the page is read once it has settled.
-    await expect(page.locator('#rows')).toHaveText('40,40,40,40,40')
-    const reported = () =>
-        page.evaluate(() =>
-            String(
-                Math.round(
-                    (
-                        document.getElementById('placed') as Element
-                    ).getBoundingClientRect().top,
-                ),
-            ),
-        )
-    const first = await reported()
+    await openSettled(page)
+    const first = await placedTop(page)
     await expect(page.locator('#top')).toHaveText(first)
     await page.evaluate(() => window.scrollTo(0, 100))
-    const scrolled = await reported()
+    const scrolled = await placedTop(page)
     expect(scrolled).toBe(String(Number(first) - 100))
     await expect(page.locator('#top')).toHaveText(scrolled)
     await page.setViewportSize({ width: 1024, height: 568 })
-    const resized = await reported()
+    const resized = await placedTop(page)
     expect(resized).toBe(String(Number(scrolled) - 100))
     await expect(page.locator('#top')).toHaveText(resized)
 })
@@ -234,23 +243,11 @@ test('elementRect follows a scroll and a window resize — 32.84', async ({
 test('elementRect follows a move nothing else reports — 32.85', async ({
     page,
 }) => {
-    await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/`)
-    await expect(page.locator('#rows')).toHaveText('40,40,40,40,40')
-    const reported = () =>
-        page.evaluate(() =>
-            String(
-                Math.round(
-                    (
-                        document.getElementById('placed') as Element
-                    ).getBoundingClientRect().top,
-                ),
-            ),
-        )
-    const before = await reported()
+    await openSettled(page)
+    const before = await placedTop(page)
     await expect(page.locator('#top')).toHaveText(before)
     await page.click('#grow')
-    const after = await reported()
+    const after = await placedTop(page)
     expect(after).toBe(String(Number(before) + 50))
     await expect(page.locator('#top')).toHaveText(after)
 })
@@ -262,25 +259,13 @@ test('elementRect follows a move nothing else reports — 32.85', async ({
 test('elementRect follows a move nothing else reports right after a scroll — 32.85, 32.88', async ({
     page,
 }) => {
-    await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/`)
-    await expect(page.locator('#rows')).toHaveText('40,40,40,40,40')
-    const reported = () =>
-        page.evaluate(() =>
-            String(
-                Math.round(
-                    (
-                        document.getElementById('placed') as Element
-                    ).getBoundingClientRect().top,
-                ),
-            ),
-        )
+    await openSettled(page)
     await page.evaluate(() => window.scrollTo(0, 100))
-    const scrolled = await reported()
+    const scrolled = await placedTop(page)
     await expect(page.locator('#top')).toHaveText(scrolled)
     // Clicked in the page: playwright's own click scrolls the button into view first.
     await page.evaluate(() => document.getElementById('grow')?.click())
-    const after = await reported()
+    const after = await placedTop(page)
     expect(after).toBe(String(Number(scrolled) + 50))
     await expect(page.locator('#top')).toHaveText(after)
 })

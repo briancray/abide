@@ -38,7 +38,7 @@ export function grid(
     rows: number,
     columns: number,
     variant: Variant,
-    shape: Shape = 'simple',
+    shape: Shape,
 ): Grid {
     const perCell = shape === 'dense' ? 3 : 1
     let markup = '<table id="g"><tbody>'

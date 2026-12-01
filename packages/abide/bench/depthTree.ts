@@ -17,12 +17,11 @@ import { markerWalk } from './markerWalk.ts'
 
 export type Scheme = 'structural' | 'cursor' | 'markers'
 
-/** A built tree: its markup, the slot script that binds it under `scope` (the root it is run with), its slots and its depth. */
+/** A built tree: its markup, the slot script that binds it under `scope` (the root it is run with), and its slots. */
 export type Tree = {
     markup: string
     script: string
     bindings: number
-    depth: number
 }
 
 /**
@@ -60,7 +59,6 @@ export function wide(
         markup: `<main id="r">${markup}</main>`,
         script: slotScript(scheme, paths),
         bindings: parents * perParent,
-        depth,
     }
 }
 
@@ -103,7 +101,6 @@ export function tree(depth: number, leaves: number, scheme: Scheme): Tree {
         markup,
         script: slotScript(scheme, paths),
         bindings: leaves,
-        depth,
     }
 }
 

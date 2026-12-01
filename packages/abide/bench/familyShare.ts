@@ -59,14 +59,15 @@ function queue<Args extends unknown[], Result>(
         })
 }
 
-async function timed(run: () => Promise<void>): Promise<number> {
+/** What `run` took, or what it answers it took, where it timed the part of itself that is the op. */
+async function timed(run: () => Promise<void | number>): Promise<number> {
     const started = Bun.nanoseconds()
-    await run()
-    return Bun.nanoseconds() - started
+    const own = await run()
+    return own ?? Bun.nanoseconds() - started
 }
 
 async function fastest(
-    arms: Record<string, () => Promise<void>>,
+    arms: Record<string, () => Promise<void | number>>,
 ): Promise<Record<string, number>> {
     const best: Record<string, number> = {}
     for (let round = 0; round < ROUNDS; round += 1)
@@ -126,27 +127,20 @@ console.log(
 
 // LEDGER ARMS
 const APPENDS = 20_000
-const appendsAt = (retain: number) => async (): Promise<void> => {
+const appendsAt = (retain: number) => async (): Promise<number> => {
     const log = ledger<number>({ retain })
     // Filled to its cap first: what is timed is an append into a log already at `retain`.
     for (let n = 0; n < retain; n += 1) await log.append(n)
     const started = Bun.nanoseconds()
     for (let n = 0; n < APPENDS; n += 1) await log.append(n)
-    appendTook.set(
-        retain,
-        Math.min(
-            appendTook.get(retain) ?? Number.POSITIVE_INFINITY,
-            Bun.nanoseconds() - started,
-        ),
-    )
+    return Bun.nanoseconds() - started
 }
-const appendTook = new Map<number, number>()
-await fastest({
+const appended = await fastest({
     'retain 1,000': appendsAt(1_000),
     'retain 100,000': appendsAt(100_000),
 })
-const small = appendTook.get(1_000) as number
-const large = appendTook.get(100_000) as number
+const small = appended['retain 1,000'] as number
+const large = appended['retain 100,000'] as number
 console.log(
     `ledger — ${APPENDS} appends into a log at its cap, fastest of ${ROUNDS}`,
 )
@@ -160,52 +154,42 @@ const STORED = 5_000
 /** A store key no earlier case's rows sit under. */
 let named = 0
 const sqliteFile = `${process.env.TMPDIR ?? '/tmp'}/abide-bench-ledger-${Date.now()}.sqlite`
-const kept: Record<string, () => Promise<void>> = {
-    memory: async () => {
-        const log = ledger<number>()
-        for (let n = 0; n < STORED; n += 1) await log.append(n)
-    },
-    sqlite: async () => {
-        const log = ledger<number>({
+const makers: Record<string, () => ReturnType<typeof ledger<number>>> = {
+    memory: () => ledger<number>(),
+    sqlite: () =>
+        ledger<number>({
             store: store.sqlite(sqliteFile, `bench-${(named += 1)}`),
-        })
-        for (let n = 0; n < STORED; n += 1) await log.append(n)
-    },
+        }),
 }
 if (process.env.ABIDE_REDIS_URL !== undefined) {
     const client = new RedisClient(process.env.ABIDE_REDIS_URL)
-    kept.redis = async () => {
-        const log = ledger<number>({
+    makers.redis = () =>
+        ledger<number>({
             store: store.redis(client, `bench-${Date.now()}-${(named += 1)}`),
         })
+}
+const kept: Record<string, () => Promise<void>> = {}
+for (const [name, make] of Object.entries(makers))
+    kept[name] = async () => {
+        const log = make()
         for (let n = 0; n < STORED; n += 1) await log.append(n)
     }
-}
-const atOnce =
-    (make: () => ReturnType<typeof ledger<number>>) =>
-    async (): Promise<void> => {
-        const log = make()
-        const pending: Promise<number>[] = []
-        for (let n = 0; n < STORED; n += 1) pending.push(log.append(n))
-        await Promise.all(pending)
-    }
-kept['sqlite, at once'] = atOnce(() =>
-    ledger<number>({
-        store: store.sqlite(sqliteFile, `bench-${(named += 1)}`),
-    }),
-)
-if (process.env.ABIDE_REDIS_URL !== undefined) {
-    const many = new RedisClient(process.env.ABIDE_REDIS_URL)
-    kept['redis, at once'] = atOnce(() =>
-        ledger<number>({
-            store: store.redis(many, `bench-${Date.now()}-${(named += 1)}`),
-        }),
-    )
-}
+for (const [name, make] of Object.entries(makers))
+    if (name !== 'memory')
+        kept[`${name}, at once`] = async () => {
+            const log = make()
+            const pending: Promise<number>[] = []
+            for (let n = 0; n < STORED; n += 1) pending.push(log.append(n))
+            await Promise.all(pending)
+        }
 const keptTook = await fastest(kept)
 console.log(
     `ledger stores — ${STORED} appends awaited in turn, fastest of ${ROUNDS}`,
 )
 for (const [name, took] of Object.entries(keptTook))
     console.log(`  ${name.padEnd(16)} ${perItem(took, STORED)} per append`)
+for (const suffix of ['', '-wal', '-shm'])
+    await Bun.file(`${sqliteFile}${suffix}`)
+        .delete()
+        .catch(() => {})
 process.exit(0)

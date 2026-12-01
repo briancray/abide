@@ -22,14 +22,22 @@ const CASES: [number, number][] = [
 ]
 
 const SCHEMES: Scheme[] = ['structural', 'cursor', 'markers']
-const trees: ({ scheme: Scheme; shape: 'deep' | 'wide' } & Tree)[] = []
-for (const [depth, leaves] of CASES)
-    for (const scheme of SCHEMES)
-        trees.push({ scheme, shape: 'deep', ...tree(depth, leaves, scheme) })
+type Built = { scheme: Scheme } & Tree
+const groups: { label: string; trees: Built[] }[] = CASES.map(
+    ([depth, leaves]) => ({
+        label: `deep  ${String(depth).padStart(2)} x ${String(leaves).padStart(4)}`,
+        trees: SCHEMES.map((scheme) => ({
+            scheme,
+            ...tree(depth, leaves, scheme),
+        })),
+    }),
+)
 // WIDE: 500 parents x 4 bindings, four levels down. A single shared prefix hoists almost
 // nothing here, which is the case that would justify hoisting per subtree.
-for (const scheme of SCHEMES)
-    trees.push({ scheme, shape: 'wide', ...wide(4, 500, 4, scheme) })
+groups.push({
+    label: 'wide   4 x 2000 (500 parents)',
+    trees: SCHEMES.map((scheme) => ({ scheme, ...wide(4, 500, 4, scheme) })),
+})
 
 skipWebkitClock()
 
@@ -38,34 +46,7 @@ test('the walk against tree depth, in this engine', async ({
 }, testInfo) => {
     test.setTimeout(5 * 60 * 1000)
     const lines = [`\n=== ${testInfo.project.name} — one hydration walk ===`]
-    const groups: {
-        label: string
-        shape: 'deep' | 'wide'
-        depth: number
-        bindings: number
-    }[] = []
-    for (const [depth, bindings] of CASES)
-        groups.push({
-            label: `deep  ${String(depth).padStart(2)} x ${String(bindings).padStart(4)}`,
-            shape: 'deep',
-            depth,
-            bindings,
-        })
-    groups.push({
-        label: 'wide   4 x 2000 (500 parents)',
-        shape: 'wide',
-        depth: -1,
-        bindings: -1,
-    })
-
-    for (const group of groups) {
-        const here = trees.filter(
-            (built) =>
-                built.shape === group.shape &&
-                (group.shape === 'wide' ||
-                    (built.depth === group.depth &&
-                        built.bindings === group.bindings)),
-        )
+    for (const { label, trees: here } of groups) {
         const bindings = here[0]?.bindings ?? 0
         await loadCompiledPage(page, {
             markup: here
@@ -140,14 +121,14 @@ test('the walk against tree depth, in this engine', async ({
         )
 
         lines.push(
-            `  ${group.label}   naive ${(measured.structural / 1e6).toFixed(3)}   cursor ${(measured.cursor / 1e6).toFixed(3)}   markers ${(measured.markers / 1e6).toFixed(3)} ms   cursor/markers ${measured.claim}   [n=${measured.n} floor=${(measured.floor * 100).toFixed(2)}%]`,
+            `  ${label}   naive ${(measured.structural / 1e6).toFixed(3)}   cursor ${(measured.cursor / 1e6).toFixed(3)}   markers ${(measured.markers / 1e6).toFixed(3)} ms   cursor/markers ${measured.claim}   [n=${measured.n} floor=${(measured.floor * 100).toFixed(2)}%]`,
         )
         if (measured.workDisagreement.length > 0)
             lines.push(
                 `    WORK DISAGREES — ${measured.workDisagreement.join('; ')}`,
             )
         for (const scheme in measured.found)
-            expect(measured.found[scheme], `${scheme} in ${group.label}`).toBe(
+            expect(measured.found[scheme], `${scheme} in ${label}`).toBe(
                 bindings,
             )
     }

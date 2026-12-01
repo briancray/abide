@@ -2,15 +2,8 @@
 // asked to compare, and counting them makes the ratio a function of how a file was
 // laid out.
 
-/**
- * Matches a line that is only a comment, or only a comment's delimiter.
- *
- * `#` IS A COMMENT MARKER ONLY WHEN IT STANDS ALONE. `#(?!!)` — "a hash that is not a shebang" —
- * swallows a TypeScript private field: `#count = 0` and `#compute() {` are code, and dropping them
- * charges the arm that uses them fewer lines than it wrote.
- */
-const COMMENT_ONLY =
-    /^\s*(?:\/\/|\/\*|\*\/|\*(?!\/)|<!--|-->|#(?=\s|$))|^\s*\*\s*$/
+/** Matches a line a comment opens. A block's other lines are `inBlock`'s, so `*[Symbol.iterator]()` is code. */
+const COMMENT_OPENS = /^\s*\/[/*]/
 
 /** Counts the code lines across `files`, each resolved against `directory`. */
 export async function countLines(
@@ -37,7 +30,7 @@ function codeLinesOf(text: string): number {
             if (trimmed.includes('*/')) inBlock = false
             continue
         }
-        if (COMMENT_ONLY.test(line)) {
+        if (COMMENT_OPENS.test(line)) {
             if (trimmed.startsWith('/*') && !trimmed.includes('*/'))
                 inBlock = true
             continue

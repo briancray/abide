@@ -7,9 +7,7 @@
 //
 // `bun run bench:first-chunk <repo> [runs] [first chunk delay ms] [latency ms]`
 
-import { chromium } from '@playwright/test'
-
-import { servedFixture } from '../e2e/servedFixture.ts'
+import { inChromium } from './mainThread.ts'
 import { median } from './median.ts'
 
 const REPO = process.argv[2] as string
@@ -39,70 +37,66 @@ const a = reactive(() => ticks({ n: 'a' }))
 
 <main><p id="a">{a.ready() ? a.length : 0}</p></main>`
 
-const { base, server } = await servedFixture(
-    'first-chunk',
-    {
-        'data/ticks.server.ts': TICKS,
-        'streams/index.abide': PAGE,
-    },
-    {},
-    REPO,
-)
-
-const browser = await chromium.launch()
 const times: number[] = []
 let landedBeforeLoad = 0
-for (let run = 0; run < RUNS; run++) {
-    const context = await browser.newContext()
-    const page = await context.newPage()
-    if (LATENCY > 0) {
-        const session = await context.newCDPSession(page)
-        await session.send('Network.enable')
-        await session.send('Network.emulateNetworkConditions', {
-            offline: false,
-            latency: LATENCY,
-            downloadThroughput: -1,
-            uploadThroughput: -1,
-        })
-    }
-    await page.addInitScript(() => {
-        const seen = (): void => {
-            const text = document.getElementById('a')?.textContent ?? '0'
-            if (text === '0') return
-            observer.disconnect()
-            const at = performance.now()
-            requestAnimationFrame(() => {
-                ;(window as unknown as { painted: number[] }).painted = [
-                    at,
-                    performance.now(),
-                ]
+await inChromium(async (browser, serve) => {
+    const base = await serve(
+        'first-chunk',
+        {
+            'data/ticks.server.ts': TICKS,
+            'streams/index.abide': PAGE,
+        },
+        REPO,
+    )
+    for (let run = 0; run < RUNS; run++) {
+        const context = await browser.newContext()
+        const page = await context.newPage()
+        if (LATENCY > 0) {
+            const session = await context.newCDPSession(page)
+            await session.send('Network.enable')
+            await session.send('Network.emulateNetworkConditions', {
+                offline: false,
+                latency: LATENCY,
+                downloadThroughput: -1,
+                uploadThroughput: -1,
             })
         }
-        const observer = new MutationObserver(seen)
-        observer.observe(document, {
-            subtree: true,
-            childList: true,
-            characterData: true,
+        await page.addInitScript(() => {
+            const seen = (): void => {
+                const text = document.getElementById('a')?.textContent ?? '0'
+                if (text === '0') return
+                observer.disconnect()
+                const at = performance.now()
+                requestAnimationFrame(() => {
+                    ;(window as unknown as { painted: number[] }).painted = [
+                        at,
+                        performance.now(),
+                    ]
+                })
+            }
+            const observer = new MutationObserver(seen)
+            observer.observe(document, {
+                subtree: true,
+                childList: true,
+                characterData: true,
+            })
         })
-    })
-    await page.goto(`${base}/streams`)
-    const initial = await page.textContent('#a')
-    if (initial !== '0') landedBeforeLoad += 1
-    const painted = (await page
-        .waitForFunction(
-            () => (window as unknown as { painted?: number[] }).painted,
-            undefined,
-            { timeout: 10_000 },
-        )
-        .then((handle) => handle.jsonValue())) as number[]
-    times.push(painted[1] as number)
-    await context.close()
-}
-await browser.close()
-server.kill()
+        await page.goto(`${base}/streams`)
+        const initial = await page.textContent('#a')
+        if (initial !== '0') landedBeforeLoad += 1
+        const painted = (await page
+            .waitForFunction(
+                () => (window as unknown as { painted?: number[] }).painted,
+                undefined,
+                { timeout: 10_000 },
+            )
+            .then((handle) => handle.jsonValue())) as number[]
+        times.push(painted[1] as number)
+        await context.close()
+    }
+})
 
-times.sort((a, b) => a - b)
 const middle = median(times)
 console.log(
-    `${REPO}: delay ${DELAY} ms, latency ${LATENCY} ms, ${RUNS} runs — navigation -> first chunk painted: median ${middle.toFixed(1)} ms, min ${times[0]?.toFixed(1)}, max ${times.at(-1)?.toFixed(1)}${landedBeforeLoad > 0 ? ` (${landedBeforeLoad} landed before load)` : ''}`,
+    `${REPO}: delay ${DELAY} ms, latency ${LATENCY} ms, ${RUNS} runs — navigation -> first chunk painted: median ${middle.toFixed(1)} ms, min ${Math.min(...times).toFixed(1)}, max ${Math.max(...times).toFixed(1)}${landedBeforeLoad > 0 ? ` (${landedBeforeLoad} landed before load)` : ''}`,
 )

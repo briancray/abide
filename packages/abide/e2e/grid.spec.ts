@@ -14,7 +14,7 @@ import { expect, test } from '@playwright/test'
 import type { ArmsRow } from '../bench/armsRun.ts'
 import { buildBench, type Report } from '../bench/buildBench.ts'
 import { loadCompiledPage } from '../bench/buildCompiledPage.ts'
-import { type Grid, grid } from '../bench/gridPage.ts'
+import { grid } from '../bench/gridPage.ts'
 import { BENCH_SIZING } from './BENCH_SIZING.ts'
 import { skipWebkitClock } from './skipWebkitClock.ts'
 
@@ -26,20 +26,6 @@ const SHAPES: [number, number][] = [
 ]
 const VARIANTS = ['two-markers', 'one-marker', 'no-markers'] as const
 
-const pages: ({
-    variant: (typeof VARIANTS)[number]
-    rows: number
-    columns: number
-} & Grid)[] = []
-for (const [rows, columns] of SHAPES)
-    for (const variant of VARIANTS)
-        pages.push({
-            variant,
-            rows,
-            columns,
-            ...grid(rows, columns, variant, 'dense'),
-        })
-
 skipWebkitClock()
 
 test('the hydration walk, per scheme, in this engine', async ({
@@ -49,9 +35,10 @@ test('the hydration walk, per scheme, in this engine', async ({
     const lines = [`\n=== ${testInfo.project.name} — one hydration walk ===`]
 
     for (const [rows, columns] of SHAPES) {
-        const here = pages.filter(
-            (built) => built.rows === rows && built.columns === columns,
-        )
+        const here = VARIANTS.map((variant) => ({
+            variant,
+            ...grid(rows, columns, variant, 'dense'),
+        }))
         await loadCompiledPage(page, {
             markup: here
                 .map(

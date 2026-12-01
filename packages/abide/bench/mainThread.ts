@@ -81,14 +81,19 @@ export function scrollFrames(
 export async function inChromium(
     body: (
         browser: Browser,
-        serve: (name: string, files: Record<string, string>) => Promise<string>,
+        /** Over the checkout `repo`, this one where none is given. */
+        serve: (
+            name: string,
+            files: Record<string, string>,
+            repo?: string,
+        ) => Promise<string>,
     ) => Promise<void>,
 ): Promise<void> {
     const browser = await chromium.launch()
     const servers: { kill: () => void }[] = []
     try {
-        await body(browser, async (name, files) => {
-            const { base, server } = await servedFixture(name, files)
+        await body(browser, async (name, files, repo) => {
+            const { base, server } = await servedFixture(name, files, {}, repo)
             servers.push(server)
             return base
         })

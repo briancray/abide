@@ -43,7 +43,7 @@ export type ArmsBench = (
 /** Batches every case and returns one row per case. */
 export function runArms(
     cases: readonly ArmsCase[],
-    budgetNanoseconds: number,
+    budgetNanoseconds?: number | undefined,
     sizing?: Pick<BatchSpec, 'reps' | 'warmup'>,
 ): ArmsRow[] {
     const rows: ArmsRow[] = []

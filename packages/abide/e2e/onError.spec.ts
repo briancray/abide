@@ -6,6 +6,7 @@
 import { expect, test } from '@playwright/test'
 import type { Subprocess } from 'bun'
 
+import { pressUntil } from './pressUntil.ts'
 import { servedFixture } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
@@ -101,18 +102,6 @@ test.beforeAll(async ({}, testInfo) => {
 test.afterAll(() => {
     server?.kill()
 })
-
-// Pressed until the press is heard: one before hydration lands on markup with no handler.
-async function pressUntil(
-    page: import('@playwright/test').Page,
-    selector: string,
-    heard: () => Promise<boolean>,
-): Promise<void> {
-    for (let tries = 0; tries < 100 && !(await heard()); tries += 1) {
-        await page.click(selector)
-        await page.waitForTimeout(50)
-    }
-}
 
 // THE REVERT: drop the `unhandledrejection` listener in `onError.ts`, and the list stays empty —
 // the refusal reaches the console and nothing else.

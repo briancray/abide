@@ -129,22 +129,17 @@ async function installed(page: Page): Promise<void> {
 test('a worker installed while ABIDE_OFFLINE was on removes itself once it is off — 45.9, 45.14', async ({
     page,
 }, testInfo) => {
-    const started = await servedFixture(
-        `e2e-offline-off-${testInfo.project.name}`,
-        FILES,
-        { ABIDE_OFFLINE: '1' },
-    )
-    server = started.server
-    await page.goto(started.base)
+    const { app, base } = await served(testInfo, 'off')
+    await page.goto(base)
     await installed(page)
-    server.kill()
-    await server.exited
-    ;({ server } = await startedFixture(started.app, {}, portOf(started.base)))
+    server?.kill()
+    await server?.exited
+    ;({ server } = await startedFixture(app, {}, portOf(base)))
     let loads = 0
     page.on('load', () => {
         loads++
     })
-    await page.goto(started.base)
+    await page.goto(base)
     await expect
         .poll(() =>
             page.evaluate(

@@ -8,6 +8,7 @@
 import { expect, test } from '@playwright/test'
 import type { Subprocess } from 'bun'
 
+import { pressUntil } from './pressUntil.ts'
 import { servedFixture } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
@@ -63,14 +64,10 @@ test("a page's call to a worker file runs in a thread of its own — 55.1, 55.5"
 }) => {
     await page.goto(`${base}/`)
     const said = page.locator('#said')
-    // Pressed until heard: a press before hydration lands on markup with no handler.
-    for (
-        let tries = 0;
-        tries < 100 && (await said.textContent()) === '';
-        tries += 1
-    ) {
-        await page.click('#ask')
-        await page.waitForTimeout(50)
-    }
+    await pressUntil(
+        page,
+        '#ask',
+        async () => (await said.textContent()) !== '',
+    )
     await expect(said).toHaveText(/^thread 1,2,3$/)
 })

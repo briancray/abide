@@ -70,7 +70,7 @@ import { canEdit } from '../lib/canEdit.ts'
 // refuse an arm bound to the other's nodes (41.10). What witnesses it is the handler a click runs,
 // and the static `class` — the one thing an arm bound to the other's button never writes.
 const pageOver = (handler: string) => `<script>
-import { memo, reactive } from '@abide/abide'
+import { reactive } from '@abide/abide'
 import ${handler} from '#src/data/${handler}.server.ts'
 
 const value = reactive(() => ${handler}({ id: 'one' }))
