@@ -528,3 +528,9 @@ test('a stray mark holds back no more than the last stretch of a line — 52.50'
     // Not streaming, nothing is held.
     expect(markdown('so **very')).toBe('<p>so **very</p>')
 })
+
+// 52.46 — A LETTER THAT LOWERS TO TWO SHIFTS NOTHING. THE REVERT: search the lowered text for the closing
+// tag; the bold takes in `<`, and what follows starts inside the tag.
+test('a tag after a letter that lowers to two closes where it is written — 52.46', () => {
+    expect(markdown('İ <b>bold</B> after')).toBe('<p>İ <b>bold</b> after</p>')
+})

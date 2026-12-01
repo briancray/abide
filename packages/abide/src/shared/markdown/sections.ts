@@ -1040,8 +1040,11 @@ function tagAt(
     const name = open?.[1]?.toLowerCase()
     if (open === null || name === undefined || !TAGS.has(name)) return undefined
     const closing = `</${name}>`
-    const close = text.toLowerCase().indexOf(closing, at + open[0].length)
-    if (close === -1) return undefined
+    // Found in the text itself: lowered, a letter can be two (`İ`), and every offset past it moves.
+    const closes = new RegExp(closing, 'gi')
+    closes.lastIndex = at + open[0].length
+    const close = closes.exec(text)?.index
+    if (close === undefined) return undefined
     const inner = inline(
         text.slice(at + open[0].length, close),
         settings,
