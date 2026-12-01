@@ -241,6 +241,9 @@ test('an address nothing answers is NotFound, and a method nothing answers there
     })
     expect(wrongMethod.status).toBe(405)
     expect(wrongMethod.headers.get('allow')).toBe('GET, HEAD')
+    // One abide mounts answers a `HEAD` as the app's does. THE REVERT: name its own method alone.
+    const own = await Bun.fetch(`${base}/__abide/health`, { method: 'POST' })
+    expect(`${own.status} ${own.headers.get('allow')}`).toBe('405 GET, HEAD')
 })
 
 // 22.1, 22.9, 21.10 — a handler answers inside its request's scope: it reads the request, and what

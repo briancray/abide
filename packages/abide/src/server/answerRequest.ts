@@ -173,7 +173,12 @@ export async function answerRequest(
         case 'own':
             return arm.own.method === method
                 ? answerRpc(arm.own, {}, url, request, app, false)
-                : methodRefused(app, asked, [arm.own.method], request)
+                : methodRefused(
+                      app,
+                      asked,
+                      arm.own.method === 'GET' ? READS : [arm.own.method],
+                      request,
+                  )
         // A 404 where the surface answers nothing.
         case 'surface': {
             const answer = await arm.surface.answer(app, request)
