@@ -102,14 +102,19 @@ export function sparkline(options: SparklineOptions): SparklineParts {
                 value === null || value === undefined ? undefined : y(value),
             )
         }
+        // 52.33 — a row of bars is no line, so it has none, no area under one and no dot at its end.
+        const lined = kind !== 'bar'
         return {
             bars,
-            line: path(xs, ys, { curve }),
-            area: path(xs, ys, { baseline: SIZE, curve }),
-            end: last === undefined ? '' : `M${x(lastIndex)},${y(last)}Z`,
+            line: lined ? path(xs, ys, { curve }) : '',
+            area: lined ? path(xs, ys, { baseline: SIZE, curve }) : '',
+            end:
+                !lined || last === undefined
+                    ? ''
+                    : `M${x(lastIndex)},${y(last)}Z`,
             // 52.116 — the drawing's units are already hundredths of the box.
             endAt:
-                last === undefined
+                !lined || last === undefined
                     ? undefined
                     : `--x: ${percentOf(x(lastIndex), SIZE)}%; --y: ${percentOf(y(last), SIZE)}%`,
             trend:

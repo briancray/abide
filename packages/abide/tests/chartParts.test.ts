@@ -327,3 +327,17 @@ test("a chart's root fills its container, carries no viewBox, and answers measur
         globalThis.ResizeObserver = real
     }
 })
+
+// 52.33 — BARS ALONE. THE REVERT: build the line whatever `kind` says; the three parts draw over the bars,
+// and `ended` holds for a dot that is not there.
+test('a sparkline of bars draws no line, area or dot — 52.33', () => {
+    const trend = sparkline({ values: [3, 7, 5], label: 'Won', kind: 'bar' })
+    expect([trend.line.d, trend.area.d, trend.dot.d, trend.ended]).toEqual([
+        '',
+        '',
+        '',
+        false,
+    ])
+    expect(trend.dot.style).toBeUndefined()
+    expect(trend.bars.d).not.toBe('')
+})
