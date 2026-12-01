@@ -7241,7 +7241,8 @@ transfer whose `files` hold none carries the files in its `items`, for what it t
 alike.
 
 53.46 A `chat` message's `retry` MUST drop every message after the last one the person wrote at or
-before it, and ask again for an answer to what is left.
+before it, and ask again for an answer to what is left, save where 53.34 or 53.47 keeps `chat`
+from sending.
 
 53.47 `chat` MUST show the messages `messages` holds, and MUST write every message it adds and
 every event it folds to `messages`; while `messages` is failed, `failed` MUST be its failure's

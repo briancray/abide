@@ -128,3 +128,30 @@ test('a conversation that failed to load says so in failed and sends nothing —
         'asked 0, failed No such conversation.',
     )
 })
+
+// 53.34, 53.47 — A RETRY ASKS, so a chat that may not send keeps what it holds. THE REVERT: ask whatever
+// `disabled` says in `retry`; the answer is dropped and asked for again, `asked 1, held 1`.
+test('a retry while disabled asks nothing and drops nothing — 53.34, 53.46', async () => {
+    let asked = 0
+    const disabled = reactive(true)
+    const messages = reactive<AssistantMessage[]>([
+        { role: 'user', content: 'who?' },
+        { role: 'assistant', content: 'Ada' },
+    ])
+    const talk = chat({
+        ask: async function* () {
+            asked += 1
+        },
+        messages: messages as never,
+        disabled: () => disabled.get(),
+    })
+    talk.message((messages.get() as AssistantMessage[])[1] as never, 1).retry()
+    await Bun.sleep(2)
+    expect(`asked ${asked}, held ${messages.get()?.length}`).toBe(
+        'asked 0, held 2',
+    )
+    disabled.set(false)
+    talk.message((messages.get() as AssistantMessage[])[1] as never, 1).retry()
+    await Bun.sleep(2)
+    expect(asked).toBe(1)
+})
