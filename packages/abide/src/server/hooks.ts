@@ -15,6 +15,7 @@ import { type Failed, isFailed } from '#shared/Failed.ts'
 import { isAbort } from '#shared/isAbort.ts'
 import { namedLogger } from '#shared/log.ts'
 import type { Rung } from '#shared/Middleware.ts'
+import { isThenable } from '#shared/reactive/isThenable.ts'
 import { refuse } from '#shared/refuse.ts'
 import type { Report } from '#shared/report.ts'
 import {
@@ -336,6 +337,10 @@ export function reportUnexpected(error: unknown): void {
     handOnError(error)
 }
 
+function hookThrew(thrown: unknown): void {
+    LIFECYCLE_LOG.error('an onError hook threw', thrown)
+}
+
 /**
  * Hands an error to every `onError` hook, writing nothing of its own.
  *
@@ -355,9 +360,11 @@ export function handOnError(error: unknown): void {
             (segments !== undefined && coversRoute(entry.segments, segments))
         if (!reaches) continue
         try {
-            entry.item(error)
+            const answered = entry.item(error)
+            // 37.31 — unhandled, it would be a failure of its own, handed to this hook again.
+            if (isThenable(answered)) answered.then(undefined, hookThrew)
         } catch (thrown) {
-            LIFECYCLE_LOG.error('an onError hook threw', thrown)
+            hookThrew(thrown)
         }
     }
 }

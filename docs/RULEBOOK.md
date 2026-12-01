@@ -3367,6 +3367,9 @@ no failure.
 37.30 An `error` event of the window's that carries no error and is not 37.29's MUST be handed
 `onError` under 37.17 as an `Error` of the event's message.
 
+37.31 An `onError`'s or an `onRefusal`'s promise that rejects MUST be written to `abide:lifecycle`,
+and MUST reach no `onError`, on a server as in a browser.
+
 # 38. Commands
 
 ## The commands

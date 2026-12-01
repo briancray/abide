@@ -3,6 +3,7 @@
 // so the two cannot come apart on where they file, whom they hand first, or what a throw does.
 
 import { namedLogger } from './log.ts'
+import { isThenable } from './reactive/isThenable.ts'
 import { serverStops } from './reactive/scoping.ts'
 import { owned, settingUp } from './reactive/watch.ts'
 
@@ -55,7 +56,8 @@ export class BrowserHooks<Handed extends unknown[]> {
 
     /**
      * 37.17, 37.18 — hands every hook filed what it hears, NEAREST FIRST, which is the last filed. A
-     * hook that throws is written rather than handed on, where it would surface as uncaught.
+     * hook that throws is written rather than handed on, where it would surface as uncaught — and one
+     * whose promise rejects too (37.31), which would be handed to the hook again, without end.
      */
     hand(...handed: Handed): void {
         const filed = this.filed
@@ -64,10 +66,16 @@ export class BrowserHooks<Handed extends unknown[]> {
             const entry = filed[at]
             if (entry === undefined) continue
             try {
-                entry.hook(...handed)
+                const answered = entry.hook(...handed)
+                if (isThenable(answered))
+                    answered.then(undefined, (thrown) => this.threw(thrown))
             } catch (thrown) {
-                LIFECYCLE_LOG.error(`an ${this.name} hook threw`, thrown)
+                this.threw(thrown)
             }
         }
+    }
+
+    private threw(thrown: unknown): void {
+        LIFECYCLE_LOG.error(`an ${this.name} hook threw`, thrown)
     }
 }

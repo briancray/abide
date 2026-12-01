@@ -51,6 +51,7 @@ const state = (globalThis as unknown as { errorState: { heard: string[] } }).err
 onError((error) => {
     state.heard.push(\`inner:\${(error as Error).message}\`)
     if ((error as Error).message === 'loud') throw new Error('the hook threw')
+    if ((error as Error).message === 'slow') return Promise.reject(new Error('the hook rejected'))
 })
 </script>
 
@@ -155,6 +156,27 @@ test('an abort reaches no server onError, as a failure does — 37.28, 37.5', ()
     handOnError(new Error('failed'))
     unfile()
     expect(heard()).toEqual(['server:failed'])
+})
+
+// 37.31 — A HOOK'S REJECTION IS WRITTEN AND HANDED TO NO HOOK. THE REVERT: drop the `then` in
+// `handOnError`, or in `hand`; the hook's own rejection goes unhandled, and the test fails on it.
+test('a hook whose promise rejects is written, and no hook hears of it — 37.31', async () => {
+    const unhandled: unknown[] = []
+    const record = (reason: unknown) => void unhandled.push(reason)
+    process.on('unhandledRejection', record)
+    const unfile = onServerError(async () => {
+        throw new Error('the tracker is down')
+    })
+    try {
+        handOnError(new Error('failed'))
+        dispatchEvent(new ErrorEvent('error', { error: new Error('slow') }))
+        await Bun.sleep(5)
+    } finally {
+        unfile()
+        process.off('unhandledRejection', record)
+    }
+    expect(unhandled).toEqual([])
+    expect(heard()).toEqual(['inner:slow', 'outer:slow'])
 })
 
 // THE REVERT: drop the `try` around each hook in `hand`, and the inner hook's throw ends the walk:
