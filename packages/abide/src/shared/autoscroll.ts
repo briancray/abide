@@ -37,6 +37,9 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
     let scroller: Element | undefined
     // Set while a smooth jump is under way: the scrolls it makes on the way down are not the reader's.
     let jumping = false
+    // Where the scroller stood as the jump was made, and the bottom it was made for.
+    let jumpedFrom = 0
+    let jumpedTo = 0
 
     // 49.11 — read where it is used.
     const atBottom = (element: Element): boolean =>
@@ -49,6 +52,8 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         if (scroller === undefined) return
         // At the bottom already nothing scrolls, so nothing would say the jump is over.
         jumping = !atBottom(scroller)
+        jumpedFrom = scroller.scrollTop
+        jumpedTo = scroller.scrollHeight - scroller.clientHeight
         scroller.scrollTo({
             top: scroller.scrollHeight,
             behavior: live(options.behavior) ?? 'smooth',
@@ -66,11 +71,18 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
             if (at !== following.peek()) following.set(at)
             if (at) unseen.set(false)
         }
-        // A jump the reader caught partway, or one content outran, ends short of the bottom.
         const ended = (): void => {
-            if (!jumping) return
+            // Nothing has moved since the jump, so what ended is the scroll before it.
+            if (!jumping || element.scrollTop === jumpedFrom) return
             jumping = false
-            scrolled()
+            // It came to the bottom it was made for, and content or a smaller host has moved that since:
+            // no reader scrolled. One caught partway ends short of it.
+            if (
+                following.peek() &&
+                jumpedTo - element.scrollTop <= (live(options.threshold) ?? 2)
+            )
+                element.scrollTop = element.scrollHeight
+            else scrolled()
         }
         // One delivery per batch of changes, however many chunks the batch held. AN OBSERVER OF ITS
         // OWN, not one shared as resizes are (32.81): a mutation record names the node that changed,

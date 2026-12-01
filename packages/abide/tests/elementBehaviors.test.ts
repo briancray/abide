@@ -832,3 +832,31 @@ test('a jump that scrolls nothing, or is caught partway, leaves the reader to sc
         stop()
     }
 })
+
+// 53.58 — ONLY THE READER STOPS FOLLOWING. THE REVERTS: end the jump on any `scrollend`, and the one owed by
+// the scroll before it stops following, `owed false`; ask the bottom as it now stands where the jump ended,
+// and content that outran it does, `outrun false`.
+test('a scroll the jump did not make, and content that outran it, stop no following — 53.58, 53.60', () => {
+    const log = element()
+    let height = 500
+    Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+    Object.defineProperty(log, 'scrollHeight', { get: () => height })
+    log.scrollTo = (() => {}) as typeof log.scrollTo
+    const follow = autoscroll()
+    const stop = bindPart(follow.host, log)
+    log.scrollTop = 50
+    follow.toBottom()
+    log.dispatchEvent(new Event('scrollend'))
+    log.scrollTop = 200
+    log.dispatchEvent(new Event('scroll'))
+    const owed = follow.following.get()
+    height = 900
+    log.scrollTop = 400
+    log.dispatchEvent(new Event('scroll'))
+    log.dispatchEvent(new Event('scrollend'))
+    expect(`owed ${owed}, outrun ${follow.following.get()}`).toBe(
+        'owed true, outrun true',
+    )
+    expect(log.scrollTop).toBe(900)
+    stop()
+})
