@@ -4,7 +4,7 @@
 
 import { REPORT_ADDRESS, REPORT_LINES_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isFailed } from '#shared/Failed.ts'
-import { log, type LogRecord, namedLogger } from '#shared/log.ts'
+import { log, type LogRecord, namedLogger, type Span } from '#shared/log.ts'
 import { refuse } from '#shared/refuse.ts'
 import {
     markdownOf,
@@ -57,11 +57,21 @@ function redactedLine(line: LogRecord, held: [string, string][]): LogRecord {
     return {
         time: line.time,
         level: line.level,
-        namespace: line.namespace,
+        namespace: redacted(line.namespace, held),
         message: redacted(line.message, held),
         trace: line.trace,
-        span: line.span,
+        span:
+            line.span === undefined ? undefined : redactedSpan(line.span, held),
     }
+}
+
+// A span says again what its line's message does: a statement's text, a request's path.
+function redactedSpan(span: Span, held: [string, string][]): Span {
+    const attributes: Span['attributes'] = {}
+    for (const [name, value] of Object.entries(span.attributes))
+        attributes[name] =
+            typeof value === 'string' ? redacted(value, held) : value
+    return { ...span, name: redacted(span.name, held), attributes }
 }
 
 /** 48.4 — the server's newest lines whose trace is among `traces`, their secrets taken out. */
@@ -98,7 +108,7 @@ async function deliver(given: Report): Promise<void> {
     const context = {
         version: given.version,
         platform: given.platform,
-        route: given.route,
+        route: redacted(given.route, held),
     }
     const report: Report = {
         id: given.id,

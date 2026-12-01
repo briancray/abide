@@ -6,6 +6,7 @@ import { afterEach, beforeAll, expect, test } from 'bun:test'
 import { log, onReport, type Report, report, rpc, trace } from '#server'
 import { serveLocally } from '#server/bridgeRelay.ts'
 import { refuse } from '#shared'
+import { writeSpan } from '#shared/log.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 
@@ -128,6 +129,54 @@ test('a sent report reaches every onReport with its secrets taken out, and the w
     ])
     expect(window.markdown).toContain('## Sync fails')
     expect(window.markdown).not.toContain(SECRET)
+})
+
+// 48.10 — A SPAN SAYS AGAIN WHAT ITS LINE DOES, its name and its attributes among them, and the
+// route is the page's to name. THE REVERTS: hand on `line.span`, and the report holds the secret 2
+// times in its lines, or its `attributes` alone, and 1; hand on `given.route`, and its route and its markdown hold it.
+test('a span and a route a report carries hold no secret — 48.10', async () => {
+    const reports = received()
+    await using app = await inMemoryApp({
+        'probe/sync.server.ts': {
+            default: rpc(async () => {
+                await trace.span(`billing ${SECRET}`, () => 1)
+                // As `abide:request` writes one, open under DEBUG.
+                writeSpan(new Date().toISOString(), 'GET /', {
+                    id: 'a',
+                    parent: '',
+                    name: 'GET',
+                    kind: 'server',
+                    duration: 1,
+                    status: 'ok',
+                    attributes: { 'url.path': `/${SECRET}` },
+                })
+                return trace()
+            }),
+        },
+    })
+    const traced = await failedSync(app)
+    await app.fetch(
+        new Request('http://app.test/__abide/report', {
+            method: 'POST',
+            headers: { cookie: WINDOW, 'content-type': 'application/json' },
+            body: JSON.stringify({
+                summary: 's',
+                description: '',
+                route: `/ops/${SECRET}`,
+                traces: [traced],
+                lines: [],
+            }),
+        }),
+    )
+    const [sent] = reports as [Report]
+    expect(
+        sent.lines.some(
+            (line) => typeof line.span?.attributes['url.path'] === 'string',
+        ),
+    ).toBe(true)
+    expect(JSON.stringify(sent.lines).split(SECRET).length - 1).toBe(0)
+    expect(sent.route).toBe('/ops/[redacted ABIDE_PRINCIPAL_SECRET]')
+    expect(sent.markdown).not.toContain(SECRET)
 })
 
 test('a report with no onReport filed is refused, and one an onReport threw on is refused after every other ran — 48.6, 48.8', async () => {
