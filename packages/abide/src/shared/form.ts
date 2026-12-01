@@ -108,6 +108,22 @@ export type FormOptions<Handler extends AnyRpc> = {
         | undefined
 }
 
+/**
+ * The message the field `name` shows of `found`: its own issue's, or the first beneath its name — 56.36,
+ * a field posting a structured member (19.27) owning every one of those.
+ */
+function messageIn(
+    found: Readonly<Record<string, string[] | undefined>>,
+    name: string,
+): string | undefined {
+    if (Object.hasOwn(found, name)) return found[name]?.[0]
+    if (name === '') return undefined
+    const beneath = `${name}.`
+    for (const path in found)
+        if (path.startsWith(beneath)) return found[path]?.[0]
+    return undefined
+}
+
 /** A form whose submit calls `handler` with its fields, checked first against its args' document. */
 export function form<Handler extends AnyRpc>(
     handler: Handler,
@@ -170,17 +186,9 @@ export function form<Handler extends AnyRpc>(
     // 56.13 — the whole form's message is also a failure that names no field: a 401, a 409.
     const message = (name: string): string | undefined => {
         const found = issues()
-        const own = found?.[name]?.[0]
-        if (own !== undefined) return own
-        if (name === '')
-            return found !== undefined ? undefined : call.error()?.message
-        // 56.36 — a field posting a structured member (19.27) owns every issue beneath its name.
-        if (found !== undefined) {
-            const beneath = `${name}.`
-            for (const path in found)
-                if (path.startsWith(beneath)) return found[path]?.[0]
-        }
-        return undefined
+        if (name !== '')
+            return found === undefined ? undefined : messageIn(found, name)
+        return found === undefined ? call.error()?.message : found['']?.[0]
     }
 
     // 56.1 — the fields as a post carries them, coerced to the types the document declares (19.7).
@@ -215,7 +223,7 @@ export function form<Handler extends AnyRpc>(
                 field instanceof HTMLElement &&
                 'name' in field &&
                 typeof field.name === 'string' &&
-                Object.hasOwn(found, field.name)
+                messageIn(found, field.name) !== undefined
             ) {
                 field.focus()
                 return

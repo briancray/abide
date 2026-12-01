@@ -243,6 +243,8 @@ test('a field takes the first issue beneath its name as its message — 56.36', 
     )
     expect(statement.field('positions').message).toBe('must be positive')
     expect(statement.field('positions').input['aria-invalid']).toBe('true')
+    // 56.6 — and is where focus lands. THE REVERT: look for the field's own name alone in `focusFirst`.
+    expect((document.activeElement as HTMLInputElement).name).toBe('positions')
     expect(statement.field('positionsNote').message).toBeUndefined()
     expect(statement.message).toBeUndefined()
 })
