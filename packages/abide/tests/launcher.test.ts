@@ -774,3 +774,20 @@ test('a start whose boot throws is refused on the start form — 38.72', async (
         await rm(directory, { recursive: true, force: true })
     }
 })
+
+// 38.88 — THE BAR IS BUILT AGAIN ON EVERY MENU FILED, from the same menus. THE REVERT: push `menu` itself;
+// the first grows by the second's item on each build, `Reply, Forward, Forward` the second time.
+test('building the bar twice leaves the menus it was told of alone — 38.88', () => {
+    const added = [
+        { label: 'Mail', items: [{ label: 'Reply' }] },
+        { label: 'Mail', items: [{ label: 'Forward' }] },
+    ]
+    const told = structuredClone(added)
+    const labels = (): unknown =>
+        menuBar('Faster', true, added, undefined, false)
+            .filter((menu) => menu !== 'separator' && menu.label === 'Mail')
+            .flatMap((menu) => (menu === 'separator' ? [] : (menu.items ?? [])))
+    expect(labels()).toEqual([{ label: 'Reply' }, { label: 'Forward' }])
+    expect(labels()).toEqual([{ label: 'Reply' }, { label: 'Forward' }])
+    expect(added).toEqual(told)
+})

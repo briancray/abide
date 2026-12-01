@@ -40,7 +40,8 @@ export function menuBar(
             named === 'separator' ||
             menu === 'separator'
         )
-            bar.push(menu)
+            // A copy: a later menu of its name grows what stands in the bar, and this one is the page's.
+            bar.push(menu === 'separator' ? menu : { ...menu })
         else if (named === bar[0]) {
             if (menu.items === undefined || menu.items.length === 0) continue
             application.splice(grown, 0, ...menu.items, 'separator')
