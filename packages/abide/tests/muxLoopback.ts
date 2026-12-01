@@ -62,7 +62,6 @@ class LoopbackSocket {
                             )
                         return 1
                     },
-                    close: () => {},
                 },
                 drained: () => Promise.resolve(),
             },

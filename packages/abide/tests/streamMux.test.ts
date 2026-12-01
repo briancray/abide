@@ -237,7 +237,6 @@ test('a stream reads no further while the socket holds a frame unsent — 18.30,
         {
             peer: {
                 send: (_id, frame) => (frame.op === 'lines' ? -1 : 1),
-                close() {},
             },
             drained: () => new Promise((resumed) => (resume = resumed)),
         },

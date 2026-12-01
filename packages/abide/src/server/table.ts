@@ -38,7 +38,7 @@ import {
     scalarsOf,
 } from './matchGate.ts'
 import type { Typed, Untyped } from './MigratedTables.ts'
-import { ranAsSpan } from './ranAsSpan.ts'
+import { ranAsSpan, rowCount } from './ranAsSpan.ts'
 import { SQL_IDENTIFIER } from './SQL_IDENTIFIER.ts'
 import {
     lastSql,
@@ -497,10 +497,6 @@ function selects<Row>(
             )
         },
     }
-}
-
-function rowCount(rows: readonly unknown[]): number {
-    return rows.length
 }
 
 function countOf(count: number): number {

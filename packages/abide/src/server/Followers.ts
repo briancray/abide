@@ -95,7 +95,6 @@ const TRIGGERS = {
 export type Peer = {
     /** What the socket said of the frame: `-1` where it was buffered rather than sent (18.30). */
     send(id: number, frame: Frame): unknown
-    close(code: number, reason: string): unknown
 }
 
 type Follower = {
@@ -239,12 +238,6 @@ export class Followers {
                         // serialized once for every follower: nothing is parsed back.
                         send(_id, frame) {
                             controller.enqueue(frame.asEvent())
-                        },
-                        close() {
-                            if (ended) return
-                            ended = true
-                            unhold()
-                            controller.close()
                         },
                     },
                     0,

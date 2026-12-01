@@ -24,7 +24,7 @@ export function codecOf(
  * parsed. A `JSON` column's affinity is NUMERIC, so a number written as JSON is stored as the number,
  * and a value that is not text is already what it says. NULL is `null` either way.
  */
-export function decoded(codec: ColumnCodec, value: unknown): unknown {
+function decoded(codec: ColumnCodec, value: unknown): unknown {
     if (value === null || value === undefined) return value
     if (codec === 'boolean')
         return typeof value === 'bigint' ? value !== 0n : value !== 0

@@ -225,21 +225,15 @@ function open(
         } finally {
             db.run('PRAGMA foreign_keys = ON')
         }
-        return optimized(db, readonly)
+        // 47.44 — the query planner's statistics brought up to date after a migration changed the schema:
+        // analysed where missing or stale, bounded so a large table is sampled rather than read. A file
+        // already current is not written as it opens (47.18), so its statistics wait for the `close`.
+        db.run('PRAGMA optimize = 0x10002')
+        return db
     } catch (error) {
         db.close()
         throw error
     }
-}
-
-/**
- * 47.44 — the query planner's statistics brought up to date after a migration changed the schema:
- * analysed where missing or stale, bounded so a large table is sampled rather than read. A file
- * already current is not written as it opens (47.18), so its statistics wait for the `close`.
- */
-function optimized(db: Database, readonly: boolean): Database {
-    if (!readonly) db.run('PRAGMA optimize = 0x10002')
-    return db
 }
 
 /**

@@ -39,7 +39,10 @@ import { streamOverMux } from './streamOverMux.ts'
 const MAX_SUBSCRIPTIONS = 1024
 
 /** A socket's peer: each frame as the `ServerFrame` JSON a browser parses. */
-class SocketPeer implements Peer {
+/** A connection's peer: closing it is the mux's, as the app stops. */
+type ConnectionPeer = Peer & { close(code: number, reason: string): unknown }
+
+class SocketPeer implements ConnectionPeer {
     readonly socket: Socket
     constructor(socket: Socket) {
         this.socket = socket
@@ -111,7 +114,7 @@ export class Mux {
 /** One browser's connection to the mux: its subscriptions, and the scope its frames are answered in. */
 export class MuxConnection {
     readonly mux: Mux
-    readonly peer: Peer
+    readonly peer: ConnectionPeer
     readonly subscriptions = new Map<number, () => void>()
     /**
      * The origin a connection from another origin came from, and `null` for the app's own.
@@ -124,7 +127,7 @@ export class MuxConnection {
     // 18.16 — every frame is answered in this one scope; 18.17 — torn down at the close.
     readonly scope: RequestScope
 
-    constructor(mux: Mux, upgrade: Request, peer: Peer) {
+    constructor(mux: Mux, upgrade: Request, peer: ConnectionPeer) {
         this.mux = mux
         this.peer = peer
         this.crossing = crossingOrigin(
@@ -201,9 +204,6 @@ export class MuxConnection {
         if (frame.address !== undefined && typeof frame.address !== 'string')
             return
         const id = frame.id ?? 0
-        // THE ADDRESS BELOW THE MOUNT, which is what the handlers are keyed by: a browser names it
-        // as its wrapper resolved it, which is a whole URL, or a path under the app's mount.
-        const address = addressIn(frame.address ?? '')
         const subscriptions = this.subscriptions
         if (frame.op === 'unsub') {
             subscriptions.get(id)?.()
@@ -236,6 +236,9 @@ export class MuxConnection {
         }
         if (frame.op === 'stream')
             return this.stream(id, frame.url ?? '', frame.token)
+        // THE ADDRESS BELOW THE MOUNT, which is what the handlers are keyed by: a browser names it
+        // as its wrapper resolved it, which is a whole URL, or a path under the app's mount.
+        const address = addressIn(frame.address ?? '')
         const followed =
             frame.op === 'sub' ? this.mux.followedAt(address) : undefined
         if (followed === undefined) {
@@ -257,6 +260,7 @@ export class MuxConnection {
         try {
             // 18.2, 18.3 — the origin gate and the args a `GET` over http is answered with.
             const args = followedArgs(followed, frame.args, this.crossing)
+            // 18.32 — in place of whatever `id` followed.
             subscriptions.get(id)?.()
             subscriptions.set(id, pending)
             // 18.8, 18.26 — run once, in this connection's request.
@@ -267,35 +271,22 @@ export class MuxConnection {
             )
             const admitted = isThenable(admits) ? await admits : admits
             if (subscriptions.get(id) !== pending) return
-            follow(this, id, followed, args, frame.version, admitted)
+            subscriptions.set(
+                id,
+                this.mux.followers.follow(
+                    this.peer,
+                    id,
+                    followed,
+                    args,
+                    frame.version,
+                    admitted,
+                ),
+            )
         } catch (thrown) {
             if (subscriptions.get(id) === pending) subscriptions.delete(id)
             this.peer.send(id, refusal(thrown))
         }
     }
-}
-
-/** Follows `followed` for `id` on the connection, in place of whatever `id` followed. 18.3, 18.32. */
-function follow(
-    connection: MuxConnection,
-    id: number,
-    followed: FollowedHandler,
-    args: unknown,
-    held: number | undefined,
-    admitted: boolean,
-): void {
-    connection.subscriptions.get(id)?.()
-    connection.subscriptions.set(
-        id,
-        connection.mux.followers.follow(
-            connection.peer,
-            id,
-            followed,
-            args,
-            held,
-            admitted,
-        ),
-    )
 }
 
 function addressIn(named: string): string {

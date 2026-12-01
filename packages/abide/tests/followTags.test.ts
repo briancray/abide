@@ -33,7 +33,6 @@ const PEER_OF = (sent: string[]): Peer => ({
     send(id: number, frame: Frame) {
         sent.push(`${frame.op} ${id}`)
     },
-    close() {},
 })
 
 const sweep = (tags: string[]): void =>

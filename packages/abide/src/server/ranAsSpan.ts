@@ -11,6 +11,11 @@ const SQL_LOG = namedLogger(SQL_NAMESPACE)
 
 const VERB = /^\s*(\w+)/
 
+/** The rows a read answers, for the `rowsOf` a span counts them by. */
+export function rowCount(rows: readonly unknown[]): number {
+    return rows.length
+}
+
 /**
  * What `run` answers, written as a span carrying the statement `text` — or each of a batch's — and the
  * rows `rowsOf` counts in the answer, never a value bound (47.56).
