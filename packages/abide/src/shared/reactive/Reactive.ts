@@ -1623,6 +1623,7 @@ function absorb(cell: Cell, result: unknown, answered: boolean): void {
     // so a guard written the other way round settles a live value to one snapshot — a write
     // of `other` would hand back `other`'s current value instead of `other`.
     if (!isThenable(result) || isReactive(result)) {
+        if (answered && cell.stream !== null) leaveStream(cell)
         accept(cell, result)
         return
     }
@@ -1650,7 +1651,10 @@ function absorb(cell: Cell, result: unknown, answered: boolean): void {
             else if (settled instanceof StandIn) {
                 acceptHere(cell, settled.value)
                 writtenHere(cell)
-            } else accept(cell, settled)
+            } else {
+                if (cell.stream !== null) leaveStream(cell)
+                accept(cell, settled)
+            }
         },
         (failed) => {
             if (cell.generation !== generation) return
@@ -1929,6 +1933,32 @@ function forwardStream(cell: Cell, inner: Cell, adopted: Stream): void {
     land(cell, moved)
 }
 
+/**
+ * Lets go of a value's own stream, for an answer that is none: what it accumulated is the value held
+ * until that answer lands over it.
+ *
+ * 9.6 — EACH RUN HANDS BACK WHAT IT LIKES, so a stream is a run's and not the value's. Kept past a plain
+ * answer, chunks no read had taken were materialized over it; kept past a `Reactive`, the adoption was
+ * written through as a stream's own and let go of at its first chunk. WHAT IT OWED IS TOLD FIRST: the
+ * probes a first chunk moved are the stream's to tell, and no production carries them.
+ */
+function leaveStream(cell: Cell): void {
+    const stream = ownStream(cell)
+    if (stream === null) return
+    stopStream(stream)
+    const cap = cell.cap
+    if (cap?.holding) {
+        if (cap.timer !== null) clearTimeout(cap.timer)
+        cap.timer = null
+        cap.holding = false
+    }
+    tellOwed(cell, stream)
+    heldValue(cell)
+    if (cell.adoption !== null) unfollow(cell)
+    stopForwarding(cell)
+    seat(cell)
+}
+
 function stopForwarding(cell: Cell): void {
     cell.stream = null
     simpleShape(cell)
@@ -2140,6 +2170,7 @@ function abortRun(cell: Cell): void {
  * 11.65 — a body's answer that 11.64 refuses is the body's failure.
  */
 function adoptAnswer(cell: Cell, produced: unknown): void {
+    if (cell.stream !== null) leaveStream(cell)
     const cycle = adopt(cell, cellOf(produced))
     if (cycle !== undefined) refused(cell, cycle)
 }
@@ -2405,9 +2436,9 @@ function wakeStreams(): void {
     // The length is re-read per turn: a mirror the cascade runs can land on another stream.
     for (let index = 0; index < WAKING.length; index += 1) {
         const cell = WAKING[index] as Cell
-        // Told already, by the close of its run (`tellOwed`).
-        if ((cell.stream as Stream).waking)
-            wakeStream(cell, cell.stream as Stream)
+        const stream = cell.stream
+        // Told already, by the close of its run (`tellOwed`) — or no stream any more (`leaveStream`).
+        if (stream !== null && stream.waking) wakeStream(cell, stream)
     }
     WAKING.length = 0
 }

@@ -112,3 +112,107 @@ for (const [name, later] of [
             '"plain", cancelled: true',
         )
     })
+
+/** A stream per run, the latest pushed to by hand: one a reload meets again would be locked. */
+function pushed(): {
+    stream: () => ReadableStream<number>
+    push: (chunk: number) => void
+} {
+    let push = (_chunk: number): void => {}
+    return {
+        stream: () =>
+            new ReadableStream<number>({
+                start: (controller) => {
+                    push = (chunk) => controller.enqueue(chunk)
+                },
+            }),
+        push: (chunk) => push(chunk),
+    }
+}
+
+// 9.6 — A STREAM IS A RUN'S, NOT THE VALUE'S. THE REVERT: keep the stream past a plain answer in `absorb`;
+// the dead run's chunk, read by nobody yet, is materialized over it: `[1]` where 99 is due.
+for (const [name, answer] of [
+    ['plain', (): unknown => 99],
+    ['a promise', (): unknown => Promise.resolve(99)],
+] as const)
+    test(`a value whose stream is replaced by ${name} before its chunk is read serves the answer — 9.6`, async () => {
+        const flag = reactive(false)
+        const feed = pushed()
+        const value = reactive((): unknown =>
+            flag.get() ? answer() : feed.stream(),
+        )
+        watch(() => void value.error())
+        await Bun.sleep(3)
+        feed.push(1)
+        await Bun.sleep(3)
+        flag.set(true)
+        await Bun.sleep(3)
+        expect(value.get()).toBe(99)
+    })
+
+// 9.6, 11.12 — THE REVERT: leave the stream in `adoptAnswer` to `forwardStream`; the adoption is let go of at
+// the adopted stream's first chunk, and the value stops at `[10,11]`.
+test('a value whose stream is replaced by a streaming value follows it — 9.6, 11.12', async () => {
+    const flag = reactive(false)
+    const own = pushed()
+    const other = pushed()
+    const inner = reactive((): unknown => other.stream())
+    watch(() => void inner.error())
+    const value = reactive((): unknown => (flag.get() ? inner : own.stream()))
+    watch(() => void value.error())
+    await Bun.sleep(3)
+    own.push(1)
+    other.push(10)
+    await Bun.sleep(3)
+    value.get()
+    flag.set(true)
+    await Bun.sleep(3)
+    const served: string[] = []
+    for (const chunk of [11, 12]) {
+        other.push(chunk)
+        await Bun.sleep(3)
+        served.push(JSON.stringify(value.get()))
+    }
+    expect(served).toEqual(['[10,11]', '[10,11,12]'])
+})
+
+// 9.10 — NO STREAM'S WAKE IS ANOTHER'S TO LOSE. Landed and turned away from in one task, over every microtask
+// the turn could fall in. THE REVERT: null the stream in `mirror` with its wake queued, and read it unguarded
+// in `wakeStreams`; `cell.stream.waking` of null throws there, and the test fails on it.
+test('a stream turned away from with its wake queued keeps no other stream from waking — 9.10', async () => {
+    for (let turns = 0; turns < 12; turns += 1) {
+        const flag = reactive(false)
+        const inner = reactive(7)
+        const own = pushed()
+        const value = reactive((): unknown =>
+            flag.get() ? inner : own.stream(),
+        )
+        watch(() => void value.get())
+        await Bun.sleep(2)
+        own.push(1)
+        await Bun.sleep(2)
+        own.push(2)
+        for (let turn = 0; turn < turns; turn += 1) await null
+        flag.set(true)
+        value.get()
+        await Bun.sleep(2)
+        const other = pushed()
+        const streaming = reactive((): unknown => other.stream())
+        let woken = 0
+        watch(() => {
+            try {
+                streaming.get()
+            } finally {
+                woken += 1
+            }
+        })
+        await Bun.sleep(2)
+        const before = woken
+        other.push(1)
+        await Bun.sleep(4)
+        expect(`${turns}: ${value.get()}, ${woken - before} woken`).toBe(
+            `${turns}: 7, 1 woken`,
+        )
+    }
+})
