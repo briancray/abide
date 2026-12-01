@@ -113,6 +113,19 @@ export const annotated = rpc(({ id, kind, tags, page = 1 }: { id: number; kind: 
             page,
         }))
 
+type Branded = string & { readonly __brand: 'Id' }
+
+export const widened = rpc.POST(
+    (args: {
+        id: Branded
+        prices?: Record<number, number>
+        data?: { [key: \`data-\${string}\`]: string }
+        nothing?: void
+    }) => Object.keys(args).sort(),
+)
+
+export const brandedAlone = rpc.POST((id: Branded) => typeof id)
+
 export const optionallyAnnotated = rpc(
     async (args?: { kind?: 'movie' | 'series'; page?: number }) => args ?? 'none',
 )
@@ -256,6 +269,44 @@ test('a GET typed only by its annotation is coerced and held to it — 19.9, 19.
             'ValidationError',
         )
     }
+})
+
+// 19.11, 19.18 — A TYPE THE WALK CANNOT SAY WIDENS, and what it can is still held. THE REVERTS, in
+// `argsSchemaOf`: drop `primitiveIn`, and `id` is refused as no object; read a number's index as a
+// pattern's, and a price of text is let through; drop the pattern's, and `data` is refused.
+test('a branded id, and an index of numbers or a pattern, are args a call can make — 19.11, 19.18', async () => {
+    const post = async (body: unknown): Promise<number> =>
+        (
+            await Bun.fetch(`${base}${RPC}/widened`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify(body),
+            })
+        ).status
+    const calls: [unknown, number][] = [
+        [{ id: 'a' }, 200],
+        [{ id: 'a', prices: { 1: 2 } }, 200],
+        [{ id: 'a', data: { 'data-x': 'y' } }, 200],
+        // `a?: void` holds nothing to check: an empty `type` list is what no value is.
+        [{ id: 'a', nothing: 1 }, 200],
+        // What the types do say is refused as it was.
+        [{ id: 5 }, 422],
+        [{ id: 'a', prices: { 1: 'two' } }, 422],
+        [{ id: 'a', extra: 1 }, 422],
+    ]
+    for (const [body, due] of calls)
+        expect(`${JSON.stringify(body)} ${await post(body)}`).toBe(
+            `${JSON.stringify(body)} ${due}`,
+        )
+})
+
+// 11.86 — A BRANDED PRIMITIVE IS NO RECORD, so a call sending nothing is handed no `{}`. THE REVERT: count
+// any intersection a record in `argsTakeRecord`; the handler reads `object`.
+test('an absent branded primitive is not handed as a record — 11.86', async () => {
+    const answer = await Bun.fetch(`${base}${RPC}/brandedAlone`, {
+        method: 'POST',
+    })
+    expect(await answer.text()).toBe('"undefined"')
 })
 
 // 19.9 OVER AN OPTIONAL RECORD — a handler whose parameter is optional is keyed (11.2), so its

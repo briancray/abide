@@ -81,7 +81,10 @@ export async function argsTakeRecord(
     const args = await argsTypeOf(checker, handler)
     if (args === undefined) return false
     for (const member of await unionMembers(args))
-        if (!(member.flags & (TypeFlags.Object | TypeFlags.Intersection)))
+        if (
+            !(member.flags & (TypeFlags.Object | TypeFlags.Intersection)) ||
+            (await primitiveIn(member)) !== undefined
+        )
             return false
     return true
 }
@@ -138,6 +141,9 @@ async function schemaOf(
     if (flags & TypeFlags.Union)
         return unionOf(checker, type as UnionOrIntersectionType, walk)
     if (!(flags & (TypeFlags.Object | TypeFlags.Intersection))) return {}
+    // A BRANDED PRIMITIVE IS ITS PRIMITIVE: the brand is a type's alone, and no value carries it.
+    const branded = await primitiveIn(type)
+    if (branded !== undefined) return schemaOf(checker, branded, walk)
     // A type reached again — inside itself, or from a second member — answers what it answered, and
     // one still being walked answers `{}`: a recursive type says nothing more the second time.
     const known = walk.seen.get(type.id)
@@ -168,6 +174,22 @@ async function schemaOf(
     else schema = await objectOf(checker, type, inner)
     walk.seen.set(type.id, schema)
     return schema
+}
+
+/** The primitive an intersection holds, as `string & { __brand }` does, or `undefined` for a record. */
+async function primitiveIn(type: Type): Promise<Type | undefined> {
+    if (!(type.flags & TypeFlags.Intersection)) return undefined
+    for (const member of await (type as UnionOrIntersectionType).getTypes())
+        if (
+            !(
+                member.flags &
+                (TypeFlags.Object |
+                    TypeFlags.Intersection |
+                    TypeFlags.TypeParameter)
+            )
+        )
+            return member
+    return undefined
 }
 
 async function objectOf(
@@ -208,12 +230,17 @@ async function objectOf(
     // an answer is wider than its type wherever the value handed back was.
     if (!walk.result) schema.additionalProperties = false
     for (const index of await checker.getIndexInfosOfType(type))
-        if (index.keyType.flags & TypeFlags.String)
+        // A key that is text or a number opens the record to its value, and a pattern to any.
+        if (index.keyType.flags & (TypeFlags.String | TypeFlags.Number))
             schema.additionalProperties = await schemaOf(
                 checker,
                 index.valueType,
                 walk,
             )
+        else if (!(index.keyType.flags & TypeFlags.ESSymbol)) {
+            schema.additionalProperties = true
+            break
+        }
     return schema
 }
 
@@ -257,6 +284,8 @@ async function unionOf(
         if (Object.keys(schema).length === 0) return schema
         schemas.push(schema)
     }
+    // `a?: void`: every member is an absent one.
+    if (schemas.length === 0) return {}
     if (schemas.length === 1) return schemas[0] as Schema
     const kinds: string[] = []
     for (const schema of schemas) {
