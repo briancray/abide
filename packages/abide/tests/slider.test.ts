@@ -23,3 +23,28 @@ test('a thumb steps to a value written in the step’s decimals — 51.86', () =
     expect(avoid.get()).toBe(0.7)
     expect(highways.thumb['aria-valuenow']).toBe(0.7)
 })
+
+// 51.88 — A PRESS IS THE MAIN BUTTON'S. THE REVERT: drop the `button` check from `press`; the right
+// button's reads 75 where 20 is due.
+test('a press of another button moves no thumb — 51.88', () => {
+    const value = reactive(20)
+    const volume = slider({ label: 'Volume', min: 0, max: 100, value })
+    const track = document.createElement('div')
+    track.getBoundingClientRect = () =>
+        DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 10 })
+    track.addEventListener(
+        'pointerdown',
+        volume.track.onpointerdown as (event: PointerEvent) => void,
+    )
+    document.body.append(track)
+    const press = (button: number): number | undefined => {
+        track.dispatchEvent(
+            new PointerEvent('pointerdown', { button, clientX: 75 }),
+        )
+        flushSync()
+        return value.get()
+    }
+    expect(press(2)).toBe(20)
+    expect(press(0)).toBe(75)
+    track.remove()
+})

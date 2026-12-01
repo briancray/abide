@@ -158,6 +158,7 @@ export function slider<Range extends boolean = false>(
     // 51.88 — the pointer takes the thumb nearer it, the high one where the two stand together and it
     // is above them, and holds it until it lets go.
     function press(event: PointerEvent) {
+        if (event.button !== 0) return
         const index = (scrubs[0] as ReturnType<typeof scrub>).indexAt(event)
         if (index === undefined) return
         // The press's own focusing would take focus back off the thumb it focuses, and select text as it drags.
