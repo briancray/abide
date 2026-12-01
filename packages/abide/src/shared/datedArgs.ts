@@ -5,12 +5,11 @@
 import { isRecord } from './isRecord.ts'
 import type { JsonValue } from './JsonValue.ts'
 import { putOwn } from './putOwn.ts'
-import { deepEqual } from './reactive/deepEqual.ts'
 
 /** Whether `document` types anything as a `Date`. */
 export function holdsDates(document: JsonValue): boolean {
     if (!isRecord(document)) return false
-    if (isDated(document)) return true
+    if (document.format === 'date-time') return true
     for (const key in document) {
         const held = document[key] as JsonValue
         if (Array.isArray(held) ? held.some(holdsDates) : holdsDates(held))
@@ -21,91 +20,93 @@ export function holdsDates(document: JsonValue): boolean {
 
 /** `args`, checked against `document` already, with a `Date` for each text it types as one; `args` itself where none is. */
 export function datedArgs(document: JsonValue, args: unknown): unknown {
-    if (!isRecord(document)) return args
-    if (typeof args === 'string')
-        return isDated(document) && !named(document, args)
-            ? new Date(args)
-            : args
-    if (Array.isArray(args)) {
-        const items = agreed(armsOf(document).map((arm) => arm.items))
-        if (items === undefined) return args
-        let dated: unknown[] | null = null
-        for (let at = 0; at < args.length; at += 1) {
-            const made = datedArgs(items, args[at])
-            if (made === args[at]) continue
-            dated ??= args.slice()
-            dated[at] = made
+    return dated([document], args)
+}
+
+/**
+ * `value` as `nodes` type it: every node a union leaves standing there, carried down together, so what
+ * they agree on is asked of the text itself and nothing beside it.
+ */
+function dated(nodes: readonly unknown[], value: unknown): unknown {
+    const arms: unknown[] = []
+    for (const node of nodes) addArms(arms, node)
+    if (typeof value === 'string')
+        return isDateTo(arms, value) ? new Date(value) : value
+    if (Array.isArray(value)) {
+        const items: unknown[] = []
+        for (const arm of arms)
+            if (admits(arm, 'array'))
+                items.push((arm as { items?: unknown }).items ?? true)
+        let made: unknown[] | null = null
+        for (let at = 0; at < value.length; at += 1) {
+            const each = dated(items, value[at])
+            if (each === value[at]) continue
+            made ??= value.slice()
+            made[at] = each
         }
-        return dated ?? args
+        return made ?? value
     }
-    if (!isRecord(args) || args instanceof Date) return args
-    let dated: Record<string, unknown> | null = null
-    for (const name of Object.keys(args)) {
-        const member = memberOf(document, name)
-        if (member === undefined) continue
-        const made = datedArgs(member, args[name])
-        if (made === args[name]) continue
-        dated ??= { ...args }
-        putOwn(dated, name, made)
+    if (!isRecord(value) || value instanceof Date) return value
+    let made: Record<string, unknown> | null = null
+    for (const name of Object.keys(value)) {
+        const each = dated(membersOf(arms, name), value[name])
+        if (each === value[name]) continue
+        made ??= { ...value }
+        putOwn(made, name, each)
     }
-    return dated ?? args
+    return made ?? value
 }
 
-/** A node whose text is a `Date`'s: `date-time`, or a union with an arm that is one and none any text is. */
-function isDated(node: Record<string, unknown>): boolean {
-    if (node.format === 'date-time') return true
-    const arms = node.anyOf
-    if (!Array.isArray(arms)) return false
-    let dated = false
-    for (const arm of arms as Record<string, unknown>[])
-        if (arm.format === 'date-time') dated = true
-        else if (arm.const !== undefined || arm.enum !== undefined) continue
-        else if (
-            arm.type === 'string' ||
-            (Array.isArray(arm.type) && arm.type.includes('string'))
+/** Adds to `arms` what `node` is: each arm of a union, at any depth of one, or the node. */
+function addArms(arms: unknown[], node: unknown): void {
+    if (isRecord(node) && Array.isArray(node.anyOf))
+        for (const arm of node.anyOf) addArms(arms, arm)
+    else if (node !== false) arms.push(node)
+}
+
+/** What each arm a record may be types the member `name` as; `true` where it takes anything there. */
+function membersOf(arms: readonly unknown[], name: string): unknown[] {
+    const members: unknown[] = []
+    for (const arm of arms) {
+        if (!admits(arm, 'object')) continue
+        const { properties, additionalProperties } = arm as {
+            properties?: unknown
+            additionalProperties?: unknown
+        }
+        members.push(
+            isRecord(properties) && Object.hasOwn(properties, name)
+                ? properties[name]
+                : (additionalProperties ?? true),
         )
-            return false
-    return dated
+    }
+    return members
 }
 
-/** Whether an arm of the union names `text` itself, as `'now' | Date` does. */
-function named(node: Record<string, unknown>, text: string): boolean {
-    if (!Array.isArray(node.anyOf)) return false
-    return (node.anyOf as Record<string, unknown>[]).some(
-        (arm) =>
-            arm.const === text ||
-            (Array.isArray(arm.enum) && arm.enum.includes(text)),
-    )
+/** Whether `arm` takes a value of `type`: one that declares no type takes any. */
+function admits(arm: unknown, type: string): boolean {
+    if (!isRecord(arm) || arm.type === undefined) return true
+    return Array.isArray(arm.type) ? arm.type.includes(type) : arm.type === type
 }
 
-/** The node's arms where it is a union, or the node alone. */
-function armsOf(node: Record<string, unknown>): Record<string, unknown>[] {
-    return Array.isArray(node.anyOf)
-        ? (node.anyOf as Record<string, unknown>[])
-        : [node]
-}
-
-/** What the node declares the member `name` to be, in whichever of its arms declare one. */
-function memberOf(
-    node: Record<string, unknown>,
-    name: string,
-): JsonValue | undefined {
-    return agreed(
-        armsOf(node).map((arm) =>
-            isRecord(arm.properties) && Object.hasOwn(arm.properties, name)
-                ? arm.properties[name]
-                : arm.additionalProperties,
-        ),
-    )
-}
-
-/** The one thing `declared` says: the arms that say nothing aside, all of them alike, or none. */
-function agreed(declared: unknown[]): JsonValue | undefined {
-    let found: JsonValue | undefined
-    for (const each of declared) {
-        if (!isRecord(each)) continue
-        if (found === undefined) found = each as JsonValue
-        else if (!deepEqual(each, found)) return undefined
+/** Whether `arms` type `text` a `Date`: one is, and no other takes that text. */
+function isDateTo(arms: readonly unknown[], text: string): boolean {
+    let found = false
+    for (const arm of arms) {
+        if (!admits(arm, 'string')) continue
+        if (!isRecord(arm)) return false
+        const {
+            format,
+            enum: texts,
+            const: only,
+        } = arm as {
+            format?: unknown
+            enum?: unknown
+            const?: unknown
+        }
+        if (format === 'date-time') found = true
+        else if (only !== undefined) {
+            if (only === text) return false
+        } else if (!Array.isArray(texts) || texts.includes(text)) return false
     }
     return found
 }

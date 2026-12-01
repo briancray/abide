@@ -1828,8 +1828,7 @@ rather than as a list of it.
 
 19.32 A `Date` in `Args` MUST be derived per 19.9 as a `string` of format `date-time`, text for it that
 is not an ISO 8601 date, with or without a time, MUST be refused, and the handler MUST be handed a
-`Date` whichever way it was called, save where the type there also admits another text or the members
-of its union disagree on what stands there.
+`Date` whichever way it was called, save where the type there also admits that text, or 19.11 widened it.
 
 # 20. Generated surfaces
 

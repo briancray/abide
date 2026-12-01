@@ -124,8 +124,12 @@ function coerceMember(text: string | string[], member: Document): unknown {
 
 /** Whether a declared list holds records or lists, and so came as one JSON text rather than repeated. */
 function holdsStructure(member: Document): boolean {
-    const types = typesOf(member.items as Document)
-    return types.includes('object') || types.includes('array')
+    const items = member.items as Document
+    for (const arm of items.anyOf ?? [items]) {
+        const types = typesOf(arm)
+        if (types.includes('object') || types.includes('array')) return true
+    }
+    return false
 }
 
 /** Whether a list's element made the list one JSON text: a record or a list. */

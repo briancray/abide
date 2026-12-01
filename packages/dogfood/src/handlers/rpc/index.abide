@@ -113,7 +113,7 @@ import Section from '#src/lib/Section.abide'
         <p>Write the read in a handler file. The parameter's annotation is its <code>Args</code>,
             checked on every call, and <code>description</code> is the sentence every surface
             shows. A <code>Date</code> there crosses as ISO text and the handler is handed a
-            <code>Date</code>.</p>
+            <code>Date</code>, save where the type there takes that text too.</p>
         <Code language="ts" caption="server" code={`
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'

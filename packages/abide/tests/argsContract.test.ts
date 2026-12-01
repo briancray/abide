@@ -8,9 +8,10 @@ import { rpc } from '#server'
 import { argsFor, derivedArgs } from '#server/argsContract.ts'
 import { handlerFileMount } from '#server/handlerFileMount.ts'
 import { type Mounted, mountHandlers } from '#server/mountHandlers.ts'
+import { datedArgs } from '#shared/datedArgs.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
-import { collapsed } from '#shared/queryText.ts'
+import { collapsed, queryText } from '#shared/queryText.ts'
 
 const SCHEMA = {
     type: 'object',
@@ -235,4 +236,100 @@ test('a Date given in process is accepted, and an invalid one refused — 19.32'
         .then(() => handler({ at: new Date(Number.NaN) }))
         .catch((thrown: unknown) => thrown)
     expect(isFailed(refused)).toBe(true)
+})
+
+// 19.32 — WHAT STANDS AT THE TEXT IS WHAT IS ASKED, through every union above it. THE REVERTS: compare the
+// arms' records whole; `nested` is text. Pass over an arm that says nothing of its items, or of a member; the
+// text of `widened` and of `open` is made a Date no type there says it is.
+test('a Date is made where every arm that takes the text is one — 19.32', () => {
+    const date = { type: 'string', format: 'date-time' }
+    const text = '2026-12-01'
+    const on = (more: object) => ({
+        type: 'object',
+        properties: {
+            m: { type: 'object', properties: { on: date, ...more } },
+        },
+    })
+    const of = (document: object, value: unknown): string =>
+        JSON.stringify(
+            datedArgs(document as never, value),
+            function (key, held) {
+                return (this as Record<string, unknown>)[key] instanceof Date
+                    ? 'DATE'
+                    : held
+            },
+        )
+    expect(
+        of(
+            { anyOf: [on({}), on({ x: { type: 'number' } })] },
+            { m: { on: text } },
+        ),
+    ).toBe('{"m":{"on":"DATE"}}')
+    expect(
+        of({ anyOf: [{ type: 'array', items: date }, { type: 'array' }] }, [
+            text,
+            5,
+        ]),
+    ).toBe('["2026-12-01",5]')
+    const open = { type: 'object', properties: {}, additionalProperties: true }
+    const closed = {
+        type: 'object',
+        properties: { at: date },
+        additionalProperties: false,
+    }
+    expect(of({ anyOf: [closed, open] }, { at: text })).toBe(
+        '{"at":"2026-12-01"}',
+    )
+    expect(
+        of(
+            { anyOf: [closed, { ...open, additionalProperties: false }] },
+            { at: text },
+        ),
+    ).toBe('{"at":"DATE"}')
+    expect(
+        of(
+            {
+                anyOf: [
+                    date,
+                    {
+                        anyOf: [
+                            { type: 'null' },
+                            { type: 'string', const: 'now' },
+                        ],
+                    },
+                ],
+            },
+            text,
+        ),
+    ).toBe('"DATE"')
+})
+
+// 19.27 — THE REVERT: ask a list's items alone in `holdsStructure`; the one JSON text is wrapped, not parsed.
+test('a list of a union holding a record is read from its JSON text — 19.27', () => {
+    const picks = rpc((_args: { p: ({ a: number } | string)[] }) => 1)
+    derivedArgs(picks as never, {
+        type: 'object',
+        properties: {
+            p: {
+                type: 'array',
+                items: {
+                    anyOf: [
+                        { type: 'string' },
+                        {
+                            type: 'object',
+                            properties: { a: { type: 'number' } },
+                        },
+                    ],
+                },
+            },
+        },
+    })
+    const query = queryText({ p: [{ a: 1 }, 'x'] })
+    expect(
+        argsFor(
+            picks as never,
+            collapsed(new URLSearchParams(query)),
+            `?${query}`,
+        ),
+    ).toEqual({ p: [{ a: 1 }, 'x'] })
 })
