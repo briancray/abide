@@ -117,7 +117,6 @@ const WRITTEN: readonly {
             {
                 route: '/abide-files',
                 title: 'Writing a component',
-                nav: 'Writing a component',
                 description:
                     'Build one component of the CRM a step at a time: markup, values read by name, a list, a prop, a server read and scoped styles.',
                 where: 'component',
@@ -341,7 +340,6 @@ const WRITTEN: readonly {
             {
                 route: '/headless',
                 title: 'Headless components',
-                nav: 'Headless components',
                 description:
                     "Every headless component at a glance, and how to style the parts each spreads by the `data-` attributes they carry, with Tailwind's variants or plain CSS.",
                 where: 'component',

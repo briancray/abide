@@ -33,8 +33,7 @@
     }
 }
 
-/* THE THREE FAMILIES BRAND NAMES, served at `/fonts` — written in `assets/fonts`, which the pages
-   script copies into `public`, beside their OFL licenses. The LATIN subset only: every character
+/* THE THREE FAMILIES BRAND NAMES, served at `/fonts` from `src/public`, beside their OFL licenses. The LATIN subset only: every character
    the site's pages carry is in it apart from `≡`, which no subset Google serves covers either.
    Sans and Grotesk are VARIABLE — one file each answers both weights — so the range is declared
    rather than a face per weight. */
@@ -68,7 +67,7 @@
 }
 
 /* WHAT IS GLOBAL BECAUSE NOTHING CAN CARRY A CLASS, beyond the CRM's element defaults: the docs
-   content the pages script renders from markdown. A `.flow` is prose, one block to the next, and
+   content `Doc` and its parts write. A `.flow` is prose, one block to the next, and
    a `Section` stands in its parent's flow, so it takes the region's gap (a top-level section) or
    the section's (a subsection) over the flow's. In `base`, so any utility on an element outranks
    them. */
@@ -131,8 +130,8 @@
     }
 }
 
-/* THE GENERATED DOCS MARKUP — what the pages script writes from markdown and example JSON, which
-   carries a class because nothing can carry a utility: `.flow`, `.toc`, `.snippet`,
+/* THE DOCS MARKUP — what `Doc` and its parts write, under a class because the words arrive as markup
+   nothing can carry a utility on: `.flow`, `.toc`, `.snippet`,
    `.rules` and the rest. Each name is also a hook (the e2e specs), so it stays
    a name. Pseudo-elements, a mix of two tokens and a transition on one property stay declarations:
    no utility says them more shortly. */
@@ -419,10 +418,6 @@
     /* A REACTIVE EXAMPLE'S WORK, under its frame: what the reader's last interaction woke. */
     .example-work {
         @apply rounded-b-lg border border-t-0 border-rule bg-raised px-4 py-2 font-mono text-chrome text-muted;
-    }
-
-    .example-work strong {
-        @apply text-ink;
     }
 
     .example:has(.example-work) .result {

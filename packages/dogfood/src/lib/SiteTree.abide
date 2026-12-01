@@ -39,15 +39,8 @@ export const filesUnder = ({ directory }: { directory: string }) => {
     const root = `${crmDirectory()}/src`
     const entries: Entry[] = []
     const fenced = new Map<string, number>()
-    const glob = new Bun.Glob(directory === '' ? '*/**' : `${directory}/**`)
-    const paths = [...glob.scanSync({ cwd: root, onlyFiles: true })].sort()
-    if (directory === '')
-        paths.unshift(
-            ...[
-                ...new Bun.Glob('*').scanSync({ cwd: root, onlyFiles: true }),
-            ].sort(),
-        )
-    for (const path of paths) {
+    const glob = new Bun.Glob(directory === '' ? '**' : `${directory}/**`)
+    for (const path of glob.scanSync({ cwd: root, onlyFiles: true })) {
         const fence = /^(.*?\b(?:lib|public))\//.exec(path)?.[1]
         if (fence !== undefined && fence.endsWith('lib')) {
             fenced.set(fence, (fenced.get(fence) ?? 0) + 1)
