@@ -3910,6 +3910,52 @@ function readByAny(readers: Subscriber[]): boolean {
     return false
 }
 
+/**
+ * Whether an effect stands anywhere below `cell` — 6.10: a derived value or an adopter nothing reads
+ * subscribes as one that is read does, and only an effect is there to want what a reload lands.
+ */
+export function watched(cell: Cell): boolean {
+    return leadsToEffect(cell.readers) || leadsToEffect(cell.probeReaders)
+}
+
+function leadsToEffect(readers: Subscriber[]): boolean {
+    for (let index = 0; index < readers.length; index += 1) {
+        const reader = readers[index] as Subscriber
+        if (!reader.alive) continue
+        if (!reader.isEffect) {
+            if (watched(reader as unknown as Cell)) return true
+        } else if (!reader.isMirror) return true
+        else if (
+            reader.adopter !== null &&
+            watched(reader.adopter as unknown as Cell)
+        )
+            return true
+    }
+    return false
+}
+
+/**
+ * Marks a value nothing watches for its next read to reload, with every value built on it.
+ *
+ * NOT `markReaders`, which queues an adopter's mirror for the drain, and the drain would pull the reload
+ * this leaves for a read.
+ */
+export function markUnwatched(cell: Cell): void {
+    cell.state = DIRTY
+    cell.direct = false
+    for (const reader of [...cell.readers, ...cell.probeReaders]) {
+        if (!reader.alive || reader.running) continue
+        if (reader.isEffect) {
+            if (reader.adopter !== null)
+                markAdopter(reader.adopter as unknown as Cell)
+        } else if (reader.state < CHECK) {
+            const was = reader.state
+            reader.state = CHECK
+            markDerived(reader, was)
+        }
+    }
+}
+
 const MEMBERS = {
     /**
      * Reads the value (2.1, 2.2).

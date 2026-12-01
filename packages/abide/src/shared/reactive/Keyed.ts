@@ -38,11 +38,13 @@ import {
     createReactive,
     failedTransiently,
     isStreamBody,
+    markUnwatched,
     type Reactive,
     signalMoved,
     startDeferred,
     subscribed,
     unwatchStore,
+    watched,
 } from './Reactive.ts'
 import { leaveSelections } from './selections.ts'
 import { SERVED_BODIES, SERVES_NO_REACTIVE } from './SERVED_BODIES.ts'
@@ -291,6 +293,11 @@ class Lifetime {
                 this.expired.set(follower.key, follower)
                 return false
             }
+        }
+        // 6.10 — held by values nothing watches, so its next read reloads it and no timer does.
+        if (!reached && cell.body !== null && !watched(cell)) {
+            markUnwatched(cell)
+            return false
         }
         ;(cell.reactive as Reactive<unknown>).refresh()
         // A refresh that started no load — a store answering at once — landed already.

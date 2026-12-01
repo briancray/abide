@@ -389,7 +389,7 @@ serves.
 # 6. Expiry
 
 6.1 An entry of a `memo` whose `ttl` runs out while something subscribes to it MUST be refreshed per
-7.4 and 7.5, and what lands MUST reach whatever subscribes to it.
+7.4 and 7.5, save as 6.10 marks it, and what lands MUST reach whatever subscribes to it.
 
 6.2 An entry of a `memo` whose `ttl` runs out while nothing subscribes to it MUST be released, save
 as 6.6 keeps it, and the next call with its `Args` MUST run the function afresh.
@@ -412,6 +412,9 @@ function in a new one.
 
 6.9 A call reaching an entry 6.8 refreshes MUST answer what the refresh lands, and, where the
 refresh fails, what the entry held.
+
+6.10 An entry of a `memo` whose `ttl` runs out while what subscribes to it reaches no `Effect` MUST be
+marked rather than refreshed, and the next read of it, through whatever subscribes to it, MUST reload it.
 
 # 7. Triggers
 
