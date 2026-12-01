@@ -2,7 +2,7 @@ import { rpc } from '@abide/abide/server'
 
 import { DEALS } from './lib/DEALS.server.ts'
 
-/** Every open deal, as a list. */
+/** Every deal, as a list. */
 export const listDeals = rpc(
     async () => {
         // A slow database, so the wait is on screen.

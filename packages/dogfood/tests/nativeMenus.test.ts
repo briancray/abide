@@ -70,4 +70,19 @@ test('the native menu bar files every page, grouped as the sidebar groups them â
     for (const route of [...routes, '/rulebook'])
         if (!filed.has(route)) unfiled.push(route)
     expect(unfiled).toEqual([])
+
+    // 40.30 â€” and a menu links to nothing else. THE REVERT: Help's `/configuration/native`, a page
+    // that has moved, is 1 dead address in the menus and 1 in the site bar.
+    const dead: string[] = []
+    const bar = document.slice(0, start)
+    const barLinks = [
+        ...bar.slice(bar.indexOf('<body')).matchAll(/href="([^"]*)"/g),
+    ]
+    for (const href of [
+        ...filed,
+        ...barLinks.map(([, href]) => href as string),
+    ])
+        if (href.startsWith('/') && href !== '/rulebook' && !routes.has(href))
+            dead.push(href)
+    expect(dead).toEqual([])
 })

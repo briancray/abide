@@ -111,7 +111,7 @@ test('as shares, every month fills the column and reads its share', async () => 
 
 // 52.62 — A TOGGLE MOVES THE COLUMNS IT HAS, so a CSS transition eases each from one place to the
 // next: what it creates is the two gridlines the taller range needs, and no column. THE REVERT: key
-// the marks `by mark`, a record made fresh each run — 36 nodes where 12 are due, and not one column
+// the marks `key mark`, a record made fresh each run — 36 nodes where 12 are due, and not one column
 // is the element it was.
 test('stacking moves the columns rather than redrawing them', async () => {
     using _flow = await mount(DealFlow({}))

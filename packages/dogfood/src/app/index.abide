@@ -51,13 +51,13 @@ import Section from '#src/lib/Section.abide'
             refuses keeps the app from starting. See
             <a href={url('/app/environment')}>Environment</a>.</p>
         <Code language="ts" caption="server" code={`
-            import { config, onConfig, reactive, rpc } from '@abide/abide/server'
+            import { config, onConfig, rpc } from '@abide/abide/server'
 
             onConfig(() => ({ RETRIES: 3 }))
 
-            export const getRetries = rpc(
-                reactive(() => ({ retries: config.get().RETRIES })),
-            )
+            export const getRetries = rpc(() => ({
+                retries: config.get().RETRIES,
+            }))
         `} />
         <p>The CRM's <code>.env</code> sets <code>RETRIES=5</code>. Its retry count, asked when
             this page loaded:</p>

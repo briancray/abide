@@ -91,7 +91,7 @@ test('only the changes in view, and three past, are rows', async () => {
 })
 
 // 51.58, 51.62 — A SCROLL BY ONE ROW MAKES ONE ROW AND KEEPS THE REST, and a scroll inside a row writes
-// nothing. THE REVERT: drop `by entry.key`, and every row is rewritten in place where one is made.
+// nothing. THE REVERT: drop `key entry.key`, and every row is rewritten in place where one is made.
 test('scrolling by a row makes the row coming into view and keeps the others', async () => {
     using _trail = await mount(AuditTrail({}))
     laidOut()

@@ -58,7 +58,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                 type AssistantMessage,
                 provider,
                 rpc,
-} from '@abide/abide/server'
+            } from '@abide/abide/server'
 
             const claude = provider.claudeApi({
                 apiKey: Bun.env.ANTHROPIC_API_KEY ?? '',
@@ -127,7 +127,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                 type AssistantMessage,
                 provider,
                 rpc,
-} from '@abide/abide/server'
+            } from '@abide/abide/server'
 
             type Asked = { messages: AssistantMessage[] }
 

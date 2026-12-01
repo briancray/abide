@@ -46,7 +46,7 @@ const linkClass = (active: boolean): string =>
         </nav>
         <div class="px-8 max-lg:px-3"><Ask /></div>
         {#if native() === undefined}
-            <a class="px-4 text-chrome text-muted no-underline hover:text-ink" href={url('/configuration/native' as RouteLiteral)} {...tooltip.tip(
+            <a class="px-4 text-chrome text-muted no-underline hover:text-ink" href={url('/native-app/native' as RouteLiteral)} {...tooltip.tip(
                 'These docs as a native app, with Claude Code paired already',
                 {
                     side: 'bottom',

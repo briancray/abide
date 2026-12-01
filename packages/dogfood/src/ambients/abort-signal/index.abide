@@ -52,7 +52,7 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Cancel a search the next keystroke replaces">
-        <p>Inside a <code>memo</code> body the signal is that run's own. The next run aborts it, so
+        <p>Inside a <code>reactive</code> or <code>memo</code> body the signal is that run's own. The next run aborts it, so
             the search a keystroke made obsolete stops rather than finishing for nobody.</p>
         <Code language="abide" caption="abide" code={`
             <script>

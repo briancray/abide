@@ -30,7 +30,7 @@ import Section from '#src/lib/Section.abide'
             $ curl localhost:3000/__abide/health
             {"version":"1.4.0","abide":"0.9.2","startedAt":"2026-11-19T08:00:00.000Z"}
         `} />
-        <p>The CRM's, asked when this page loaded. Its <code>database</code> field is the one its root layout
+        <p>The CRM's, asked when this page loaded. Its <code>database</code> field is the one its operations page
             adds with <code>onHealth</code>.</p>
         <Exchange path="/__abide/health" />
     </Section>

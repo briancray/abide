@@ -75,8 +75,8 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="List the calls in a page">
-        <p>Calling a ledger reads it: every entry kept, oldest first, then each one appended. Hand
-            that read to <code>memo</code>, and the page holds the entries as a value that each
+        <p>Calling a ledger reads it: every entry kept, oldest first, then each one appended. Read
+            it inside a <code>reactive</code>, and the page holds the entries as a value that each
             call appended adds one row to. The ledger holds no copy of its own, so one only
             appended to costs nothing for the entries it keeps.</p>
         <Example code={callLog}><CallLog /></Example>
