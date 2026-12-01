@@ -7,7 +7,7 @@ onRefusal((refusal, call) => {
     toasts.notify(refusal.message, {
         tone: 'error',
         action: {
-            label: 'Report this',
+            label: 'Report',
             run: () => report({ trace: call.trace ?? '' }).open(),
         },
     })

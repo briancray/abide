@@ -87,7 +87,7 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Offer a report of a failed call with `onRefusal`">
-        <p>Press the button, and the call is refused: Report this on its notice opens a report
+        <p>Press the button, and the call is refused: Report on its notice opens a report
             holding the server's lines for that call.</p>
         <Example code={reportRefused} server="headless/toasts/lib/ReportRefused.server.ts"><ReportRefused /></Example>
     </Section>

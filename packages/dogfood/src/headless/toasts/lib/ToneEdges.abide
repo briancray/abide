@@ -21,6 +21,11 @@ const error = () => toasts.notify('Tone: error', { tone: 'error' })
                 data-[tone=error]:border-bad data-[tone=success]:border-good"
         >
             <span {...shown.notice(toast).text}>{toast.text}</span>
+            {#if toast.action}
+                <button {...shown.notice(toast).action}>
+                    {toast.action.label}
+                </button>
+            {/if}
             <button {...shown.notice(toast).close}>Close</button>
         </li>
     {/for}
