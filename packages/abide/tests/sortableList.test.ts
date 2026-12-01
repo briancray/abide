@@ -162,6 +162,15 @@ test('Alt with an arrow whose order is refused moves nothing and says nothing �
     expect(said.peek()).toBe(before)
 })
 
+// THE REVERT: announce whatever the drag landed, and a grip pressed and let go reads out 'Dune moved'.
+test('a grip pressed and let go moves nothing and says nothing — 49.19, 51.149', () => {
+    const { ranks, drag } = standing()
+    const before = said.peek()
+    drag('Dune', 20)
+    expect(ranks.items).toEqual(BOOKS)
+    expect(said.peek()).toBe(before)
+})
+
 // THE REVERT: put the grip in the tab order, and a keyboard stops on a grip that does nothing for it.
 test('each grip is hidden from the keyboard and from a screen reader — 51.151', () => {
     const { ranks } = standing()

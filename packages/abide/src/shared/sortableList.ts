@@ -331,6 +331,7 @@ export function sortableList<
                     const start = standing.indexOf(self)
                     let at = start
                     let before = ahead(key, block)
+                    let landed = false
                     grabbed.set(held)
                     const moved = (move: PointerEvent): void => {
                         let into = at
@@ -360,11 +361,13 @@ export function sortableList<
                                 return
                             to.grab(held)
                             at = into
+                            landed = true
                         } else if (
                             count !== before &&
                             !(standing[at] as Member).place(block, count)
                         )
                             return
+                        if (count !== before) landed = true
                         before = count
                     }
                     const dropped = (): void => {
@@ -373,6 +376,8 @@ export function sortableList<
                         removeEventListener('pointercancel', dropped)
                         const list = standing[at] as Member
                         list.grab(NONE)
+                        // 49.19 — a grip pressed and let go, or a place refused, moved nothing.
+                        if (!landed) return
                         list.say(
                             block,
                             at === start
