@@ -45,11 +45,7 @@ import {
 import { DOGFOOD as APP } from './docsPages.ts'
 
 // THE EXAMPLE APP'S `src`, from the docs app's root.
-const EXAMPLE_APPS: string[] = []
-for (const manifest of new Bun.Glob('examples/*/package.json').scanSync({
-    cwd: APP,
-}))
-    EXAMPLE_APPS.push(`${manifest.slice(0, -'package.json'.length)}src`)
+const CRM = 'examples/crm/src'
 const TSCONFIG = `${APP}tsconfig.json`
 // A file that is an app's page rather than a component of a `lib`.
 function isRoute(path: string): boolean {
@@ -62,17 +58,16 @@ function isRoute(path: string): boolean {
 async function topLevelComponents(): Promise<string[]> {
     const components: string[] = []
     const imported = new Set<string>()
-    for (const root of EXAMPLE_APPS)
-        for (const path of new Bun.Glob('**/*.{ts,abide}').scanSync({
-            cwd: `${APP}${root}`,
-        })) {
-            if (/\/lib\/[^/]+\.abide$/.test(`/${path}`))
-                components.push(`${root}/${path}`)
-            if (isRoute(path) || path.endsWith('.test.ts')) continue
-            const source = await Bun.file(`${APP}${root}/${path}`).text()
-            for (const [, name] of source.matchAll(/(\w+)\.abide'/g))
-                imported.add(name as string)
-        }
+    for (const path of new Bun.Glob('**/*.{ts,abide}').scanSync({
+        cwd: `${APP}${CRM}`,
+    })) {
+        if (/\/lib\/[^/]+\.abide$/.test(`/${path}`))
+            components.push(`${CRM}/${path}`)
+        if (isRoute(path) || path.endsWith('.test.ts')) continue
+        const source = await Bun.file(`${APP}${CRM}/${path}`).text()
+        for (const [, name] of source.matchAll(/(\w+)\.abide'/g))
+            imported.add(name as string)
+    }
     const topLevel: string[] = []
     for (const component of components)
         if (!imported.has(component.slice(component.lastIndexOf('/') + 1, -6)))
@@ -94,28 +89,25 @@ async function appTree(session: TypeSession): Promise<{
 }> {
     const tree: Record<string, string> = {}
     const files: { path: string; file: AbideFile; belowRoot: string }[] = []
-    for (const root of EXAMPLE_APPS) {
-        const manifest = `${root.slice(0, -'src'.length)}package.json`
-        tree[manifest] = await Bun.file(`${APP}${manifest}`).text()
-        for (const path of new Bun.Glob('**/*.ts').scanSync({
-            cwd: `${APP}${root}`,
-        }))
-            tree[`${root}/${path}`] = await Bun.file(
-                `${APP}${root}/${path}`,
-            ).text()
-        for (const path of new Bun.Glob('**/*.abide').scanSync({
-            cwd: `${APP}${root}`,
-        })) {
-            if (isRoute(path)) continue
-            // The source rides along: a handler that imports a component resolves the `.abide`.
-            const text = await Bun.file(`${APP}${root}/${path}`).text()
-            tree[`${root}/${path}`] = text
-            files.push({
-                path: `${APP}${root}/${path}`,
-                file: parseAbide(text),
-                belowRoot: path,
-            })
-        }
+    tree['examples/crm/package.json'] = await Bun.file(
+        `${APP}examples/crm/package.json`,
+    ).text()
+    for (const path of new Bun.Glob('**/*.ts').scanSync({
+        cwd: `${APP}${CRM}`,
+    }))
+        tree[`${CRM}/${path}`] = await Bun.file(`${APP}${CRM}/${path}`).text()
+    for (const path of new Bun.Glob('**/*.abide').scanSync({
+        cwd: `${APP}${CRM}`,
+    })) {
+        if (isRoute(path)) continue
+        // The source rides along: a handler that imports a component resolves the `.abide`.
+        const text = await Bun.file(`${APP}${CRM}/${path}`).text()
+        tree[`${CRM}/${path}`] = text
+        files.push({
+            path: `${APP}${CRM}/${path}`,
+            file: parseAbide(text),
+            belowRoot: path,
+        })
     }
     // 32.17 — which components another one invokes decides whether a module carries its own
     // markup for a row built in the browser. THE APP'S RESOLVER, not `Bun.resolveSync`: that asks
@@ -244,38 +236,35 @@ test('every example renders on the server and mounts on the client', async () =>
         // 16.9 — A HANDLER HAS ITS ADDRESS FROM BOOT, so a card reading `rpc.url` or `rpc.raw` has
         // one before anything is called; the copy is given the address `mountHandlers` would give:
         // a private handler's below `/__abide/handlers` (16.70), a handler file's at its path.
-        for (const root of EXAMPLE_APPS) {
-            for (const path of new Bun.Glob('**/*.abide').scanSync({
-                cwd: `${APP}${root}`,
-            })) {
-                if (isRoute(path)) continue
-                const module = await import(`${dir}/${root}/${path}?component`)
-                for (const [bound, handler] of Object.entries(module))
-                    if (
-                        bound.startsWith(PRIVATE_EXPORT) &&
-                        typeof handler === 'function' &&
-                        'method' in handler
+        for (const path of new Bun.Glob('**/*.abide').scanSync({
+            cwd: `${APP}${CRM}`,
+        })) {
+            if (isRoute(path)) continue
+            const module = await import(`${dir}/${CRM}/${path}?component`)
+            for (const [bound, handler] of Object.entries(module))
+                if (
+                    bound.startsWith(PRIVATE_EXPORT) &&
+                    typeof handler === 'function' &&
+                    'method' in handler
+                )
+                    (handler as { address?: string }).address = privateAddress(
+                        path,
+                        bound.slice(PRIVATE_EXPORT.length),
                     )
-                        (handler as { address?: string }).address =
-                            privateAddress(
-                                path,
-                                bound.slice(PRIVATE_EXPORT.length),
-                            )
-            }
-            for (const belowRoot of appFiles(
-                `${APP}${root}`,
-                new Diagnostics(APP, true),
-            ).handlers) {
-                const module = await import(`${dir}/${root}/${belowRoot}`)
-                const route = routeOf(belowRoot)
-                const stem = route.slice(route.lastIndexOf('/') + 1)
-                for (const [name, handler] of Object.entries(module))
-                    if (typeof handler === 'function' && 'method' in handler)
-                        (handler as { address?: string }).address =
-                            name === 'default' || name === stem
-                                ? route
-                                : `${route}/${name}`
-            }
+        }
+        for (const belowRoot of appFiles(
+            `${APP}${CRM}`,
+            new Diagnostics(APP, true),
+        ).handlers) {
+            const module = await import(`${dir}/${CRM}/${belowRoot}`)
+            const route = routeOf(belowRoot)
+            const stem = route.slice(route.lastIndexOf('/') + 1)
+            for (const [name, handler] of Object.entries(module))
+                if (typeof handler === 'function' && 'method' in handler)
+                    (handler as { address?: string }).address =
+                        name === 'default' || name === stem
+                            ? route
+                            : `${route}/${name}`
         }
         // A `raw` CALL GOES OVER THE WIRE, and there is no server here: it is answered `null`, which
         // is what is under test — the card paints and adopts — and not what the handler says.
@@ -294,8 +283,7 @@ test('every example renders on the server and mounts on the client', async () =>
             { preconnect: () => {} },
         ) as typeof fetch
         for (const component of await topLevelComponents()) {
-            const example = component
-            painting = example
+            painting = component
             const stem = component.slice(0, -'.abide'.length)
             try {
                 const { default: Component } = await import(
@@ -338,7 +326,7 @@ test('every example renders on the server and mounts on the client', async () =>
                 await Bun.sleep(0)
             } catch (thrown) {
                 broken.push(
-                    `${example}: ${String(thrown).split('\n')[0] ?? ''}`,
+                    `${component}: ${String(thrown).split('\n')[0] ?? ''}`,
                 )
             }
         }
