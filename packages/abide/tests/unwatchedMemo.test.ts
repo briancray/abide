@@ -71,3 +71,45 @@ test('a value watched again reloads what went stale unwatched — 6.10', async (
     expect(runs - stood).toBe(1)
     expect(shown.peek()).toBe(runs)
 })
+
+// 6.2 — A MARKED ENTRY IS STILL SWEPT. THE REVERT: mark it and let it out of the order; once its subscriber
+// has gone nothing ends it, and 20 of 20 are held.
+test('an entry marked unwatched is released once what held it has gone — 6.2, 6.10', async () => {
+    const price = memo(async ({ id }: { id: number }) => ({ id }), { ttl: 30 })
+    const id = reactive(0)
+    const shown = reactive(() => price({ id: id.get() }))
+    const held: WeakRef<object>[] = []
+    for (let at = 0; at < 20; at += 1) {
+        id.set(at)
+        held.push(new WeakRef((await shown) as object))
+        await Bun.sleep(40)
+    }
+    id.set(-1)
+    await shown
+    await Bun.sleep(120)
+    Bun.gc(true)
+    await Bun.sleep(1)
+    Bun.gc(true)
+    const standing = held.filter((each) => each.deref() !== undefined).length
+    expect(standing).toBeLessThan(5)
+})
+
+// THE REVERT: ask each reader afresh in `watched`; two to the 24th of them are asked, and the test times out.
+test('a value below a chain of diamonds is asked after once — 6.10', async () => {
+    const price = memo(async () => 1, { ttl: 20 })
+    let top: () => unknown = () => price()
+    const first = reactive(() => top())
+    let below = first as { get(): unknown }
+    for (let level = 0; level < 24; level += 1) {
+        const above = below
+        const left = reactive(() => above.get())
+        const right = reactive(() => above.get())
+        below = reactive(() => [left.get(), right.get()])
+    }
+    top = () => price()
+    await first
+    ;(below as { get(): unknown }).get()
+    const from = performance.now()
+    await Bun.sleep(60)
+    expect(performance.now() - from).toBeLessThan(300)
+})

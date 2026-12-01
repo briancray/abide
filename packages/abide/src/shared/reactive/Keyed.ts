@@ -297,6 +297,8 @@ class Lifetime {
         // 6.10 — held by values nothing watches, so its next read reloads it and no timer does.
         if (!reached && cell.body !== null && !watched(cell)) {
             markUnwatched(cell)
+            // Swept again a life on, and released then where what held it has gone (6.2).
+            this.touch(follower.key, follower)
             return false
         }
         ;(cell.reactive as Reactive<unknown>).refresh()

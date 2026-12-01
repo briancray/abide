@@ -3914,20 +3914,26 @@ function readByAny(readers: Subscriber[]): boolean {
  * Whether an effect stands anywhere below `cell` — 6.10: a derived value or an adopter nothing reads
  * subscribes as one that is read does, and only an effect is there to want what a reload lands.
  */
-export function watched(cell: Cell): boolean {
-    return leadsToEffect(cell.readers) || leadsToEffect(cell.probeReaders)
+export function watched(cell: Cell, seen: Set<Cell> = new Set()): boolean {
+    // A value below a diamond is asked once, however many ways lead to it.
+    if (seen.has(cell)) return false
+    seen.add(cell)
+    return (
+        leadsToEffect(cell.readers, seen) ||
+        leadsToEffect(cell.probeReaders, seen)
+    )
 }
 
-function leadsToEffect(readers: Subscriber[]): boolean {
+function leadsToEffect(readers: Subscriber[], seen: Set<Cell>): boolean {
     for (let index = 0; index < readers.length; index += 1) {
         const reader = readers[index] as Subscriber
         if (!reader.alive) continue
         if (!reader.isEffect) {
-            if (watched(reader as unknown as Cell)) return true
+            if (watched(reader as unknown as Cell, seen)) return true
         } else if (!reader.isMirror) return true
         else if (
             reader.adopter !== null &&
-            watched(reader.adopter as unknown as Cell)
+            watched(reader.adopter as unknown as Cell, seen)
         )
             return true
     }
