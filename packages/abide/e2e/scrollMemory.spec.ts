@@ -23,6 +23,13 @@ test.beforeAll(async ({}, testInfo) => {
             'one/index.abide': page('one', 'two'),
             'two/index.abide': page('two', 'three'),
             'three/index.abide': page('three', 'one'),
+            'guarded/index.abide': `<script server>
+import { middleware } from '@abide/abide/server'
+
+middleware(async () => new Response(null, { status: 302, headers: { location: '/one' } }))
+</script>
+
+<main id="guarded">guarded</main>`,
         },
     ))
 })
@@ -65,4 +72,66 @@ test('a step overtaken before it mounts keeps its entry’s scroll — 30.29', a
     await page.evaluate(() => history.forward())
     await page.waitForSelector('#two')
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(900)
+})
+
+// 30.30 — THE REVERT: write `null` over the entry stepped to, or keep no copy of what it held; `two`,
+// left at 900 by the document before the reload, lands at 0.
+test('a reload inside a step keeps the scroll its entry held — 30.29, 30.30', async ({
+    page,
+}) => {
+    await page.goto(`${base}/one`)
+    await page.waitForLoadState('networkidle')
+    await page.locator('#next').click()
+    await page.waitForSelector('#two')
+    await page.evaluate(() => scrollTo(0, 900))
+    await page.locator('#next').click()
+    await page.waitForSelector('#three')
+    await page.reload()
+    await page.waitForLoadState('networkidle')
+    let wait = 2_000
+    await page.route(
+        (url) => /\/two$/.test(url.pathname),
+        async (asked) => {
+            await new Promise((done) => setTimeout(done, wait))
+            await asked.continue().catch(() => {})
+        },
+    )
+    await page.evaluate(async () => {
+        const stepped = new Promise((done) =>
+            addEventListener('popstate', done, { once: true }),
+        )
+        history.back()
+        await stepped
+    })
+    wait = 0
+    await page.reload()
+    await page.waitForSelector('#two')
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(900)
+})
+
+// 30.18, 30.27 — THE REVERT: assign `location.href` alone; the address standing, with a fragment, is a jump
+// and the document is the one that was there: `loaded again: false`.
+test('a document load of the address standing loads it, fragment or none — 30.27', async ({
+    page,
+}) => {
+    await page.goto(`${base}/one`)
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() => {
+        ;(window as { __KEPT__?: string }).__KEPT__ = 'yes'
+        const link = document.createElement('a')
+        link.href = '/guarded#notes'
+        link.id = 'guarded-link'
+        link.style.cssText = 'position: fixed; top: 40px'
+        link.textContent = 'guarded'
+        document.querySelector('main')?.append(link)
+    })
+    // The page it names cannot load its modules, so the answer is the document's to ask for.
+    await page.route('**/__abide/client/**', (asked) => asked.abort())
+    await page.locator('#guarded-link').click()
+    await page.waitForTimeout(400)
+    await page.unroute('**/__abide/client/**')
+    const kept = await page.evaluate(
+        () => (window as { __KEPT__?: string }).__KEPT__,
+    )
+    expect(`loaded again: ${kept === undefined}`).toBe('loaded again: true')
 })

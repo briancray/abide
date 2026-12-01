@@ -325,7 +325,16 @@ export class Router {
         step: Step,
     ): void {
         if (outcome.kind === 'document') {
-            location.href = outcome.href
+            const loaded = new URL(outcome.href, location.href)
+            const standing =
+                loaded.origin === location.origin &&
+                loaded.pathname === location.pathname &&
+                loaded.search === location.search
+            // THE ADDRESS STANDING IS RELOADED. Assigned, one with a fragment is a jump within the document
+            // and loads nothing, and one without takes the place of its entry and the scroll kept in it.
+            if (!standing || loaded.hash !== location.hash)
+                location.href = outcome.href
+            if (standing) location.reload()
             return
         }
         const target = outcome.at
@@ -337,6 +346,7 @@ export class Router {
             target,
             options.replace === true || target.href === location.href,
             [scrollX, scrollY],
+            step,
         )
         this.arriveAt(target, outcome.found)
         if (step.scroll !== undefined) scrollTo(step.scroll[0], step.scroll[1])
@@ -363,10 +373,10 @@ export class Router {
         }
         const direction = state.index < this.index ? 'back' : 'forward'
         this.index = state.index
-        return {
-            direction,
-            scroll: this.scrolls[state.index] ?? state.scroll ?? undefined,
-        }
+        // What an earlier document left in it is kept here too: `remember` may write this entry again before
+        // its page is arrived at.
+        this.scrolls[state.index] ??= state.scroll ?? undefined
+        return { direction, scroll: this.scrolls[state.index] }
     }
 
     /**
@@ -411,13 +421,24 @@ export class Router {
      * caller before it wrote anything: read after a region was emptied, it forces a layout and
      * reads the offset that layout clamped.
      */
-    private writeAddress(target: URL, replace: boolean, left: Scroll): void {
+    private writeAddress(
+        target: URL,
+        replace: boolean,
+        left: Scroll,
+        step: Step,
+    ): void {
         const full = `${target.pathname}${target.search}${target.hash}`
         // A step to a fragment, or to the address standing, reaches no page the worker lacks.
         const moved =
             target.pathname !== location.pathname ||
             target.search !== location.search
-        if (replace) history.replaceState(entryAt(this.index, null), '', full)
+        // A step's entry keeps the scroll it is put back at: a reload may come before anything else writes it.
+        if (replace)
+            history.replaceState(
+                entryAt(this.index, step.scroll ?? null),
+                '',
+                full,
+            )
         else {
             this.remember(left)
             this.index += 1
@@ -485,7 +506,7 @@ export class Router {
             // and reads the offset that layout clamped.
             const left: Scroll = [scrollX, scrollY]
             this.levels.replace(kept, arriving, () => {
-                this.writeAddress(target, options.replace === true, left)
+                this.writeAddress(target, options.replace === true, left, step)
                 this.arriveAt(target, found)
             })
             // 30.29 — where the entry was left, on a history step; else the top of the page, or —
