@@ -497,3 +497,19 @@ test('a refused measure leaves the standing case its published counts — 43.50,
         delete side.__HARNESS_WORK__.standing
     }
 })
+
+// 43.51 — THE REVERT: zero what is published outside the `try`; the case stays armed, and the second `measure`
+// reports one already armed where the record it cannot write is what failed.
+test('a published record that cannot be zeroed leaves no case armed — 43.51', () => {
+    const side = globalThis as {
+        __HARNESS_WORK__?: Record<string, Record<string, number>> | undefined
+    }
+    side.__HARNESS_WORK__ ??= {}
+    side.__HARNESS_WORK__.frozen = Object.freeze({ n: 1 })
+    try {
+        expect(() => measure(() => {})).toThrow(TypeError)
+    } finally {
+        delete side.__HARNESS_WORK__.frozen
+    }
+    expect(measure(() => {}).nodesCreated).toBe(0)
+})

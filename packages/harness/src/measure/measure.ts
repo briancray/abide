@@ -65,11 +65,11 @@ export function measure(body: () => unknown): Work | Promise<Work> {
     const record = blankWork()
     // Refused ahead of the zeroing, which is the standing case's to have back (43.51).
     arm(record)
-    zeroPublished()
     let answer: unknown
     // The case is closed before a throw leaves, or the next `measure()` reports that one is
     // already armed and the real failure is two frames down.
     try {
+        zeroPublished()
         answer = body()
     } catch (error) {
         disarm()
