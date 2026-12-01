@@ -164,6 +164,10 @@ export function notices(options: NoticesOptions = {}): Notices {
         started: number,
     ): void => {
         const { id } = notice
+        // What was left of the last notice of this id, where `list` was written rather than it closed.
+        clearTimeout(timers.get(id))
+        timers.delete(id)
+        closers.delete(id)
         if (given.onclose !== undefined) closers.set(id, given.onclose)
         // 50.13, 50.72 — whichever of its timeout and its expiry comes first takes it down, in a
         // browser alone: a server renders once, and drops what has expired by the filter in `host`.

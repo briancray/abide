@@ -278,3 +278,19 @@ test('a notice closed early leaves no timer for the next of its id — 50.13', a
     expect(`standing ${list.list.get().length}`).toBe('standing 1')
     list.dismiss('save')
 })
+
+// 50.13, 50.42 — AND WHERE `list` WAS WRITTEN RATHER THAN A NOTICE CLOSED. THE REVERTS: leave the timer in
+// `enter`, and the second notice is taken down 30ms into its 5000, `standing 0`; leave the closer, and the
+// first's is told of the second's close, `told 1`.
+test('a notice written out of the list leaves nothing for the next of its id — 50.13, 50.42', async () => {
+    const list = notices({ timeout: 60 })
+    let told = 0
+    list.notify('Saved', { id: 'save', onclose: () => (told += 1) })
+    await Bun.sleep(30)
+    list.list.set([])
+    list.notify('Saved again', { id: 'save', timeout: 5_000 })
+    await Bun.sleep(60)
+    expect(`standing ${list.list.get().length}`).toBe('standing 1')
+    list.dismiss('save')
+    expect(`told ${told}`).toBe('told 0')
+})
