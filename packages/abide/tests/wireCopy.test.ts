@@ -201,6 +201,20 @@ test('a copy goes stale when the max-age its answer carried runs out', async () 
     expect(loads - before).toBe(1)
 })
 
+// 18.14 — A LIFE PAST WHAT A TIMER HOLDS. THE REVERT: arm `lifeMs` itself in `expireAfter`; it fires at
+// once, the copy is stale as it lands, and 1 load is made where 0 are due.
+test('a copy answered a max-age of 40 days is served, not read again', async () => {
+    answer = { body: ['long'], life: 'private, max-age=3456000' }
+    const lasting = wire('GET', '/library/lasting') as (
+        args?: unknown,
+    ) => { get(): unknown } & PromiseLike<unknown>
+    await lasting()
+    const before = loads
+    await Bun.sleep(20)
+    await lasting()
+    expect(loads - before).toBe(0)
+})
+
 // A LIFE THE SERVER ROUNDED DOWN TO NOTHING. What is left under a second answers `max-age=0`, and the
 // copy is stale as soon as it lands. THE REVERT: start the timer only for `seconds > 0`; the copy is
 // served for good and 0 loads are made where 1 is due.

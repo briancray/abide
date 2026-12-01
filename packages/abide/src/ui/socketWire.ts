@@ -11,6 +11,7 @@ import {
 } from '#shared/answerOf.ts'
 import { applyPatch, patchedCopy } from '#shared/applyPatch.ts'
 import { HYDRATE_LOG } from '#shared/log.ts'
+import { LONGEST_DELAY } from '#shared/LONGEST_DELAY.ts'
 import { mounted } from '#shared/mount.ts'
 import { MUX_FOLLOWS } from '#shared/MUX_FOLLOWS.ts'
 import type { BrowserFrame, ServerFrame } from '#shared/muxFrames.ts'
@@ -110,7 +111,8 @@ class Following {
                 ? undefined
                 : setTimeout(
                       () => (this.entry() as Reactive<unknown>).invalidate(),
-                      lifeMs,
+                      // Past it `setTimeout` fires at once, and each answer that landed was read again.
+                      Math.min(lifeMs, LONGEST_DELAY),
                   )
     }
 

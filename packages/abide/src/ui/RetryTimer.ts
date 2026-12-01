@@ -1,3 +1,4 @@
+import { LONGEST_DELAY } from '#shared/LONGEST_DELAY.ts'
 import { retryWait } from '#shared/retryWait.ts'
 
 /**
@@ -31,7 +32,10 @@ export class RetryTimer {
         clearTimeout(this.timer)
         this.timer = setTimeout(
             this.fire,
-            retryWait(this.attempt, this.floor, this.ceiling, notBefore),
+            Math.min(
+                retryWait(this.attempt, this.floor, this.ceiling, notBefore),
+                LONGEST_DELAY,
+            ),
         )
         this.attempt += 1
     }
