@@ -1830,6 +1830,7 @@ test('the bridge opens the scheme the site writes its links in', () => {
 async function againstFakeSite(
     how:
         | 'drop'
+        | 'hang'
         | 'lose'
         | 'mute'
         | 'refuse'
@@ -1955,6 +1956,14 @@ test('a bridge redials a dropped stream with its token — 44.25', async () => {
     expect(exitCode).toBe(0)
     expect(saw).toContain('resumed Bearer token-1')
     expect(stderr).toContain('Reconnected')
+}, 30_000)
+
+// 44.25 — A REDIAL NOTHING ANSWERS IS GIVEN UP FOR THE NEXT. THE REVERT: drop the `hung` timer; the first
+// redial waits for good, and the bridge outlives the 15-second wait here.
+test('a bridge gives up a redial nothing answers — 44.25', async () => {
+    const { exitCode, saw } = await againstFakeSite('hang', 60_000, 300)
+    expect(exitCode).toBe(0)
+    expect(saw.filter((line) => line.startsWith('resumed'))).toHaveLength(2)
 }, 30_000)
 
 // 44.27 — A STREAM THAT GOES SILENT WITHOUT ENDING IS REDIALED once the silence passes the bound: the

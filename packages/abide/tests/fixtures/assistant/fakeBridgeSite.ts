@@ -6,6 +6,7 @@
 // `bun fakeBridgeSite.ts <how>`, where `how` is
 //   drop        the pairing stream ends right after `paired`; a redial is told `bye`.
 //   mute        the pairing stream says `paired` and then nothing, never ending; a redial is told `bye`.
+//   hang        as drop, and the first redial is never answered; the next is told `bye`.
 //   refuse      a turn is sent, and every report is refused 500.
 //   lose        as refuse, and the turn is one Claude Code never ends on its own.
 //   silent      a turn is sent, every report is taken, and no reply is ever sent.
@@ -17,6 +18,7 @@
 const how = process.argv[2]
 const ENCODER = new TextEncoder()
 const TOKEN = 'token-1'
+let redials = 0
 let pairing: ReadableStreamDefaultController<Uint8Array> | undefined
 
 const frame = (value: unknown): Uint8Array =>
@@ -40,7 +42,7 @@ const server = Bun.serve({
             return events((stream) => {
                 pairing = stream
                 stream.enqueue(frame({ type: 'paired', token: TOKEN }))
-                if (how === 'drop') stream.close()
+                if (how === 'drop' || how === 'hang') stream.close()
                 else if (how === 'mute') return
                 else
                     stream.enqueue(
@@ -66,6 +68,9 @@ const server = Bun.serve({
         if (request.method === 'GET') {
             console.log(`resumed ${request.headers.get('authorization')}`)
             if (how === 'vanish') return new Response(null, { status: 410 })
+            redials += 1
+            if (how === 'hang' && redials === 1)
+                return new Promise<Response>(() => {})
             return events((stream) => {
                 stream.enqueue(frame({ type: 'bye' }))
                 stream.close()

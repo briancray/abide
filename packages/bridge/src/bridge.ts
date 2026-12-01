@@ -198,10 +198,21 @@ export async function bridge(options: {
         while (Date.now() < until) {
             await Bun.sleep(delay)
             delay = Math.min(delay * 2, LAST_REDIAL_MILLISECONDS)
+            // A dial nothing answers is given up for the next: one connection hung would spend every
+            // second the site holds the pairing for.
+            const hung = setTimeout(
+                () => dialed.abort(),
+                Math.min(
+                    LAST_REDIAL_MILLISECONDS,
+                    silenceMilliseconds,
+                    Math.max(0, until - Date.now()),
+                ),
+            )
             try {
                 const resumed = await dial('', {
                     authorization: `Bearer ${token}`,
                 })
+                clearTimeout(hung)
                 if (resumed.ok && resumed.body !== null) {
                     say(`Reconnected to ${host}.`)
                     link = 'up'
@@ -211,6 +222,8 @@ export async function bridge(options: {
                 if (resumed.status < 500) return undefined
             } catch {
                 // Unreachable for now: the next dial is the retry.
+            } finally {
+                clearTimeout(hung)
             }
         }
         return undefined
