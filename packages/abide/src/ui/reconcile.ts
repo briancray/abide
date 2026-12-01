@@ -185,6 +185,9 @@ export function reconcile(list: List, data: unknown[]): void {
         }
         for (const row of held.values()) dropRow(row)
         list.rows = []
+        // One that threw past placing its nodes is recorded nowhere, and they stand.
+        const parent = region.close.parentNode
+        if (parent !== null) emptyRegion(region, parent)
         throw thrown
     } finally {
         endLayer(LAYER_RECONCILE)

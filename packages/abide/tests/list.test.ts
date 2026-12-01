@@ -2093,3 +2093,38 @@ let deals = reactive([{ id: 'a', name: 'Acme' }, { id: 'b', name: 'Bolt' }, { id
         cells: '0 of 2 rows hold an index cell',
     })
 })
+
+// 41.14 — AND ONE THAT THROWS AS IT IS MOUNTED, its nodes already placed. THE REVERT: drop the
+// `emptyRegion` in `reconcile`'s catch; the row stands for good, and the next list reads a, boom, c.
+test('a row that throws while mounted is not left standing — 41.14', () => {
+    const host = document.createElement('ul')
+    const open = document.createComment(REGION_OPEN)
+    const close = document.createComment(REGION_CLOSE)
+    host.append(document.createElement('hr'), open, close)
+    document.body.append(host)
+    const builders = {
+        make: (parent: Node, item: { data: unknown }): Node[] => {
+            const row = (parent.ownerDocument as Document).createElement('li')
+            row.textContent = String(item.data)
+            return [row]
+        },
+        mount: (item: { data: unknown }): Scope => {
+            if (item.data === 'boom') throw new Error('boom')
+            return new Scope()
+        },
+        update: noUpdate,
+        reindex: noUpdate,
+    }
+    const list = new List(
+        { open, close },
+        false,
+        (item: unknown) => item,
+        () => builders,
+    )
+    updateList(list, ['a'])
+    expect(() => updateList(list, ['a', 'boom'])).toThrow('boom')
+    updateList(list, ['a', 'c'])
+    expect(host.textContent).toBe('ac')
+    expect(host.querySelectorAll('hr')).toHaveLength(1)
+    host.remove()
+})
