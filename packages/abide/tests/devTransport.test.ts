@@ -404,6 +404,18 @@ reader.cancel().catch(() => {})
     expect(said).toBe('child gone: true')
 }, 20_000)
 
+// A CTRL-C REACHES THE WORKER TOO, being the whole process group's. THE REVERT: drop
+// `process.on('SIGINT', hangUpAndExit)` in `devWorker`. Run: `child gone: false`.
+test('a Ctrl-C aborts the requests the worker was answering — 38.96', async () => {
+    const said = await run(`${SPAWNED}
+const parent = Bun.spawn(['ps', '-o', 'ppid=', '-p', String(pid)])
+process.kill(Number(await new Response(parent.stdout).text()), 'SIGINT')
+say(\`child gone: \${await gone()}\`)
+reader.cancel().catch(() => {})
+`)
+    expect(said).toBe('child gone: true')
+}, 20_000)
+
 // 16.23 UNDER `abide dev` — THE CONNECTION IS THE LISTENER'S, and the worker answering the call has no
 // server to set its idle timeout on: it asks the listener to, naming the request by its ask — off as
 // the call is received, and back once it is answered. The listener's own `timeout` is recorded rather

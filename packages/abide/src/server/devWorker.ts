@@ -145,6 +145,8 @@ function hangUpAndExit(): void {
 }
 process.on('disconnect', hangUpAndExit)
 process.on('SIGTERM', hangUpAndExit)
+// A terminal's Ctrl-C reaches the whole process group, this process with it.
+process.on('SIGINT', hangUpAndExit)
 
 keepServing()
 

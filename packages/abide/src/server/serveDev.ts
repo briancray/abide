@@ -269,7 +269,11 @@ export async function serveDev(
     // checker is closed, so the command still ends the way that signal ends a process.
     for (const signal of ['SIGINT', 'SIGTERM'] as const)
         process.once(signal, () => {
-            worker?.terminate()
+            // Let go first, as `replace` does: a worker still named here that exits is taken for one that
+            // crashed, and a new one opened with the checker this is closing.
+            const ended = worker
+            worker = undefined
+            ended?.terminate()
             void checker
                 .close()
                 .finally(() => process.kill(process.pid, signal))
