@@ -198,3 +198,40 @@ describe('30.27 — a failed request or load is the document’s', () => {
         ).toEqual(['document', '/invoices/42'])
     })
 })
+
+// A RESPONSE'S URL CARRIES NO FRAGMENT. THE REVERTS: mount `new URL(answer.url)`, and the redirect loses
+// `#notes`; load `answer.url`, and the refusal and the chunks that would not load do. Keep it on a step,
+// and the last reads `#notes` where a load at the address standing would load nothing.
+describe('a fragment is kept however the navigation ends', () => {
+    const bearing = toward('/invoices/42#notes')
+    const refused = {
+        status: 403,
+        url: `${ORIGIN}/invoices/42`,
+        redirected: false,
+    }
+    const hashOf = (over: Partial<Heard<string>>): string => {
+        const outcome = outcomeOf(bearing, heard(bearing, over))
+        if (outcome.kind === 'mount') return outcome.at.hash
+        return outcome.kind === 'document' ? new URL(outcome.href).hash : '-'
+    }
+    test('through a redirect', () => {
+        const answer = {
+            status: 204,
+            url: `${ORIGIN}/invoices/7`,
+            redirected: true,
+        }
+        expect(hashOf({ answer })).toBe('#notes')
+    })
+    test('through a refusal, and chunks that would not load', () => {
+        expect(hashOf({ answer: refused })).toBe('#notes')
+        expect(
+            hashOf({
+                answer: { ...refused, status: 204 },
+                loaded: false,
+            }),
+        ).toBe('#notes')
+    })
+    test('and not on a history step, refused', () => {
+        expect(hashOf({ answer: refused, pushed: false })).toBe('')
+    })
+})
