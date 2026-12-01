@@ -521,6 +521,9 @@ test('an app connected to without a trailing slash is read as the app it is — 
     const shown = 'https://x.test/app'
     expect(opensInWindow('https://x.test/apple', shown)).toBe(false)
     expect(opensInWindow('https://x.test/app', shown)).toBe(true)
+    // THE REVERT: compare the address whole with the base; its index under a query or a hash is `false`.
+    expect(opensInWindow('https://x.test/app?tab=1', shown)).toBe(true)
+    expect(opensInWindow('https://x.test/app#won', shown)).toBe(true)
     expect(opensInWindow('https://x.test/app/deals', `${shown}?tab=1`)).toBe(
         true,
     )

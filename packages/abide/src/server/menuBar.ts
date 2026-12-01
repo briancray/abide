@@ -86,8 +86,9 @@ export function opensInWindow(
     shown: string | undefined,
 ): boolean {
     if (shown === undefined) return false
-    const base = appBase(shown)
-    return address.startsWith(base) || `${address}/` === base
+    // The app's own index may be written without its `/`, whatever it carries past it.
+    const { origin, pathname } = new URL(address)
+    return `${origin}${pathname}/`.startsWith(appBase(shown))
 }
 
 /**
