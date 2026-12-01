@@ -5,7 +5,9 @@
 import { afterEach, expect, jest, test } from 'bun:test'
 
 import type { MuxConnection } from '#server/answerSocket.ts'
+import { runTurn } from '#server/bridgeRelay.ts'
 import type { BootedApp } from '#server/createApp.ts'
+import { signedInBy } from '#server/principal.ts'
 import { BRIDGE_ADDRESS, PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { BridgeStatus } from '#shared/BridgeStatus.ts'
 
@@ -140,5 +142,63 @@ test('a bridge is sent away once no page has followed its pairing for the grace 
     jest.advanceTimersByTime(30_000)
     jest.useRealTimers()
     await bridge.until('bye')
+    bridge.hangUp()
+})
+
+/** A turn begun for the browser at `caller`, read with `next`. */
+function turnFor(caller: string, signal: AbortSignal): AsyncGenerator<unknown> {
+    return runTurn({
+        caller,
+        signedIn: signedInBy(new Request('http://site/')),
+        local: false,
+        prompt: [],
+        config: {},
+        maxTurns: 1,
+        answer: () => Promise.resolve({}),
+        signal,
+    })
+}
+
+// 44.22 — A TURN BEGUN INSIDE THE GRACE IS A TURN RUN, and the grace starts again as it ends. THE REVERT:
+// leave the timer armed in `opened`; the bridge is sent away under the turn, which fails.
+test('a turn begun inside the grace outlasts it — 44.22', async () => {
+    await using app = (await inMemoryApp({})) as BootedApp
+    const browser = await following(app, 'turning')
+    const bridge = await pairedBy(app, await statusOf(app, 'turning'))
+    await bridge.until('paired')
+    jest.useFakeTimers()
+    browser.connection.close()
+    jest.advanceTimersByTime(10_000)
+    let failed: unknown
+    const leaving = new AbortController()
+    const turn = turnFor('turning', leaving.signal)
+    void turn.next().catch((thrown) => {
+        failed = thrown
+    })
+    for (let tick = 0; tick < 10; tick += 1) await null
+    jest.advanceTimersByTime(25_000)
+    jest.useRealTimers()
+    await Bun.sleep(5)
+    expect(`failed: ${failed}`).toBe('failed: undefined')
+    bridge.hangUp()
+})
+
+// 44.18 — A CALLER THAT LEFT BEFORE ITS BRIDGE WAS FOUND, its signal's one `abort` already past. THE REVERT:
+// listen without reading `signal.aborted`; no `cancel` is sent, and the run goes on to its end.
+test('a turn asked for by a caller already gone is cancelled — 44.18', async () => {
+    await using app = (await inMemoryApp({})) as BootedApp
+    const browser = await following(app, 'gone')
+    const bridge = await pairedBy(app, await statusOf(app, 'gone'))
+    await bridge.until('paired')
+    void turnFor('gone', AbortSignal.abort())
+        .next()
+        .catch(() => undefined)
+    expect(
+        await Promise.race([
+            bridge.until('"cancel"').then(() => 'cancelled'),
+            Bun.sleep(1_000).then(() => 'still running'),
+        ]),
+    ).toBe('cancelled')
+    browser.connection.close()
     bridge.hangUp()
 })

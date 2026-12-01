@@ -536,10 +536,8 @@ async function calledByTurn(
     asking: Asker,
     tool: string,
     input: unknown,
-    ended: AbortSignal,
+    signal: AbortSignal,
 ): Promise<ToolAnswer> {
-    const ending = new AbortController()
-    const signal = AbortSignal.any([ended, ending.signal])
     let callId: string | undefined
     for await (const event of runTurn({
         ...asking,
@@ -567,15 +565,12 @@ async function calledByTurn(
                 id: event.id,
                 allow: event.name === tool,
             })
-        else if (event.type === 'tool_result' && event.tool_use_id === callId) {
-            // 44.18 — ended while the turn still listens, so the bridge stops the run before the
-            // model writes a word about the answer.
-            ending.abort()
+        else if (event.type === 'tool_result' && event.tool_use_id === callId)
+            // 44.18 — leaving the turn ends it on the bridge, before the model writes a word about the answer.
             return {
                 content: mcpContentOf(event.content),
                 isError: event.is_error,
             }
-        }
     }
     throw refuse(
         502,

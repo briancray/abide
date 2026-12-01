@@ -359,13 +359,19 @@ export async function* runTurn({
             ? {}
             : { chat: { id: chat.id, key: chat.key, ...chat.continuing } }),
     })
-    // 44.18 — a caller hanging up ends the run on the bridge.
+    // 44.18 — a caller hanging up ends the run on the bridge: its signal, aborted already where the bridge
+    // took a while to find, or its leaving the events half read.
+    let over = false
     const cancel = (): void => {
+        if (over) return
+        over = true
         bridge.frames.push({ type: 'cancel', turn })
     }
     signal.addEventListener('abort', cancel)
+    if (signal.aborted) cancel()
     try {
         for await (const item of inbox) {
+            if (item.kind === 'end' || item.kind === 'fail') over = true
             if (item.kind === 'event') yield item.event as ProviderEvent
             else if (item.kind === 'mcp')
                 void answer(item.method, item.params).then((reply) => {
@@ -391,6 +397,7 @@ export async function* runTurn({
         }
     } finally {
         signal.removeEventListener('abort', cancel)
+        cancel()
         closed(bridge, turn)
         // The bridge answers what is left as the run ends.
         for (const [id, prompt] of bridge.prompts)
@@ -426,6 +433,9 @@ function opened(bridge: Bridge): { turn: string; inbox: Inbox<TurnItem> } {
     const turn = randomToken(9, 'base64url')
     const inbox = new Inbox<TurnItem>()
     bridge.turns.set(turn, inbox)
+    // 44.22 — it is running a turn, so the grace starts again when that ends (`closed`).
+    if (bridge.idle !== undefined) clearTimeout(bridge.idle)
+    bridge.idle = undefined
     // 44.78 — what the asking request answers, held from when it was sent.
     if (bridge === LOCAL.bridge) LOCAL.args.set(turn, pairingArgs())
     return { turn, inbox }
