@@ -1284,6 +1284,40 @@ export const type = () => 3
         'type',
     ])
         expect(client).toContain(`const ${name} = __wire(`)
+    // Checked as the author typed it, whatever the annotation is written with.
+    const spelled = appFixture({
+        'index.abide': `<script server>
+type Deal = { id: string; amount: number }
+export const find: (id: string) => Deal | undefined = () => undefined
+export const listed: () => number[] = () => []
+export const generic = <Held, Other = string>(held: Held): Held | Other => held
+export const commented: (
+    // why it is asked for
+    args: { id: string },
+) => string = ({ id }) => id
+export const defaulted: <Held = string>(held: Held) => Held = (held) => held
+export let unset: string
+export const after = () => 1
+export function either(id: string): string
+export function either(id: number): number
+export function either(id: string | number): string | number {
+    return id
+}
+</script>
+
+<p onclick={async () => [(await find('a'))?.amount.toFixed(), (await listed()).map((each) => each + 1), await commented({ id: 'a' }), await after()]}>home</p>`,
+    })
+    const checked = await checkApp(spelled)
+    expect(
+        checked
+            .filter((one) => one.category === 'error')
+            .map((one) => `${one.line} ${one.message}`),
+    ).toEqual([])
+    const built = (await compileApp(spelled)).files['index.abide']
+    expect(() =>
+        new Bun.Transpiler({ loader: 'ts' }).transformSync(built?.server ?? ''),
+    ).not.toThrow()
+    expect(built?.server).toContain('=> Deal | undefined = () => undefined')
     const two = await refusal(
         compileApp(
             appFixture({

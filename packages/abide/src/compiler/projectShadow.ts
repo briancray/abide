@@ -939,8 +939,9 @@ const REEXPORT_REFUSAL =
 /**
  * 16.70 — A SERVER BLOCK'S EXPORT IS ITS COMPONENT'S `rpc`: what the browser binds is `rpc` over the
  * value, so the checker reads the name through one — `export const x = v` as `rpc(v)`, and
- * `export function x(…) {…}` as a `const` holding `rpc(function x(…) {…})`. Insertions alone, so
- * every position the block's text maps to is where the file wrote it. The names it wrapped are the names the
+ * `export function x(…) {…}` as a `const` holding `rpc(function x(…) {…})`. An annotated `const`
+ * and an overloaded function keep their declaration, renamed, and are wrapped below it. No text the author
+ * wrote but `export` and a name is rewritten, so every position maps to where the file wrote it. The names it wrapped are the names the
  * build mounts (`privateExports`), so the two cannot disagree on a spelling.
  */
 function servedExports(body: string): {
@@ -952,6 +953,7 @@ function servedExports(body: string): {
     if (!body.includes(EXPORT)) return { edits, names }
     const tokens = tokenize(body)
     let depth = 0
+    let overloaded = ''
     for (let index = 0; index < tokens.length; index += 1) {
         const token = tokens[index] as Token
         const moved = nesting(token.kind)
@@ -968,7 +970,7 @@ function servedExports(body: string): {
             head.text === 'var'
         ) {
             const name = tokens[index + 2]
-            const equals = annotationEnd(tokens, index + 3)
+            const equals = annotationEnd(body, tokens, index + 3)
             if (
                 !isBindingName(name) ||
                 tokens[equals]?.kind !== SyntaxKind.EqualsToken
@@ -980,25 +982,17 @@ function servedExports(body: string): {
             if (declaratorEnd(tokens, first, last) !== last)
                 throw new Error(ONE_NAME)
             names.push(name.text)
-            // An annotation is the value's, where the binding holds the `rpc` over it.
-            let opened = ''
-            let closed = ')'
+            const end = (tokens[last] as Token).end
+            // AN ANNOTATION IS THE VALUE'S, so it stays on a binding of the value's own, as it was written,
+            // and the name holds the `rpc` over that.
             if (equals > index + 3) {
-                const from = (tokens[index + 4] as Token).start
-                const to = (tokens[equals - 1] as Token).end
-                opened = '('
-                closed = `) satisfies ${body.slice(from, to).replaceAll('\n', ' ')})`
-                const end = (tokens[equals] as Token).start
-                edits.push({
-                    start: name.end,
-                    end,
-                    text: `${'\n'.repeat(newlinesIn(body, name.end, end))} `,
-                })
+                edits.push(...unexported(token, name))
+                edits.push({ start: end, end, text: wrapping(name.text) })
+                continue
             }
             const start = (tokens[first] as Token).start
-            edits.push({ start, end: start, text: `${PRIVATE_RPC}(${opened}` })
-            const end = (tokens[last] as Token).end
-            edits.push({ start: end, end, text: closed })
+            edits.push({ start, end: start, text: `${PRIVATE_RPC}(` })
+            edits.push({ start: end, end, text: ')' })
             continue
         }
         const keyword = head.text === 'async' ? tokens[index + 2] : head
@@ -1007,10 +1001,22 @@ function servedExports(body: string): {
         if (tokens[at]?.text === '*') at += 1
         const name = tokens[at]
         if (name === undefined || !isBindingName(name)) continue
-        const open = bodyOpener(tokens, at + 1)
-        const close = open === -1 ? -1 : closerOf(tokens, open)
+        const open = bodyOpener(body, tokens, at + 1)
+        // An overload's signature: the body is a later declaration's, which answers for each of them.
+        if (open === -1) {
+            edits.push(...unexported(token, name))
+            overloaded = name.text
+            continue
+        }
+        const close = closerOf(tokens, open)
         if (close === -1) continue
         names.push(name.text)
+        if (overloaded === name.text) {
+            const end = (tokens[close] as Token).end
+            edits.push(...unexported(token, name))
+            edits.push({ start: end, end, text: wrapping(name.text) })
+            continue
+        }
         edits.push({
             start: head.start,
             end: head.start,
@@ -1032,22 +1038,66 @@ function isBindingName(token: Token | undefined): token is Token {
     )
 }
 
-/** The index of the `=` after a declarator's annotation: `at` itself where it has none. */
-function annotationEnd(tokens: readonly Token[], at: number): number {
+/** A declaration taken off the exports and named for the value alone: what its `rpc` is made over. */
+function unexported(token: Token, name: Token): Splice[] {
+    return [
+        { start: token.start, end: token.end, text: '' },
+        { start: name.start, end: name.end, text: PRIVATE_VALUE + name.text },
+    ]
+}
+
+function wrapping(name: string): string {
+    return `;${EXPORT} const ${name} = ${PRIVATE_RPC}(${PRIVATE_VALUE}${name})`
+}
+
+/** Whether the token at `at` opens a line where a type ends above it. */
+function endsType(body: string, tokens: readonly Token[], at: number): boolean {
+    const previous = tokens[at - 1] as Token
+    const { kind, start } = tokens[at] as Token
+    return (
+        !typeFollows(previous.kind) &&
+        !typeFollows(kind) &&
+        kind !== SyntaxKind.EqualsToken &&
+        kind !== SyntaxKind.DotToken &&
+        kind !== SyntaxKind.OpenBraceToken &&
+        kind !== SyntaxKind.OpenBracketToken &&
+        kind !== SyntaxKind.GreaterThanToken &&
+        body.slice(previous.end, start).includes('\n')
+    )
+}
+
+/**
+ * The index of the `=` after a declarator's annotation: `at` itself where it has none, and -1 where the
+ * declaration gives it no value.
+ */
+function annotationEnd(
+    body: string,
+    tokens: readonly Token[],
+    at: number,
+): number {
     if (tokens[at]?.kind !== SyntaxKind.ColonToken) return at
     let depth = 0
     for (let index = at; index < tokens.length; index += 1) {
         const { kind } = tokens[index] as Token
-        depth += nesting(kind)
+        depth += nesting(kind) + angle(kind)
         if (depth < 0 || kind === SyntaxKind.SemicolonToken) return -1
-        if (depth === 0 && kind === SyntaxKind.EqualsToken) return index
+        if (depth !== 0) continue
+        if (kind === SyntaxKind.EqualsToken) return index
+        if (index > at && endsType(body, tokens, index)) return -1
     }
     return -1
 }
 
+/** What a token adds to the depth of the angle brackets a type is written in. */
+function angle(kind: SyntaxKind): number {
+    if (kind === SyntaxKind.LessThanToken) return 1
+    return kind === SyntaxKind.GreaterThanToken ? -1 : 0
+}
+
 /**
  * The last token of a declarator's value standing from `first` to `last`: up to a `,` at its depth a
- * declarator follows. A comma between type arguments has no `=` or `:` after its name.
+ * declarator follows. A comma between type arguments has no `=` or `:` after its name, and one between
+ * type PARAMETERS may — a list that opens where an operand is due.
  */
 function declaratorEnd(
     tokens: readonly Token[],
@@ -1055,8 +1105,23 @@ function declaratorEnd(
     last: number,
 ): number {
     let depth = 0
+    let angles = 0
     for (let at = first; at <= last; at += 1) {
         const { kind } = tokens[at] as Token
+        if (angles > 0) {
+            angles += angle(kind)
+            continue
+        }
+        const previous = tokens[at - 1] as Token
+        if (
+            kind === SyntaxKind.LessThanToken &&
+            (at === first ||
+                previous.text === 'async' ||
+                !endsExpression(previous.kind))
+        ) {
+            angles = 1
+            continue
+        }
         depth += nesting(kind)
         if (depth !== 0 || kind !== SyntaxKind.CommaToken) continue
         const after = tokens[at + 2]?.kind
@@ -1074,7 +1139,11 @@ function declaratorEnd(
  * The index of the `{` opening a function's body, or -1: past its type parameters, its parameters, and a
  * return type — where a `{` after a token a type still follows is an object type, and any other the body.
  */
-function bodyOpener(tokens: readonly Token[], from: number): number {
+function bodyOpener(
+    body: string,
+    tokens: readonly Token[],
+    from: number,
+): number {
     let at = from
     let angles = 0
     for (; at < tokens.length; at += 1) {
@@ -1091,6 +1160,9 @@ function bodyOpener(tokens: readonly Token[], from: number): number {
     if (at === -1) return -1
     for (at += 1; at < tokens.length; at += 1) {
         const { kind } = tokens[at] as Token
+        // A signature with no body: an overload's.
+        if (kind === SyntaxKind.SemicolonToken || endsType(body, tokens, at))
+            return -1
         if (
             kind === SyntaxKind.OpenBraceToken &&
             !typeFollows((tokens[at - 1] as Token).kind)
@@ -1229,6 +1301,8 @@ export function privateExports(servers: string, specifier: string): string {
 
 /** What a private value's `rpc` is imported as in a file's server module: a name no author writes. */
 const PRIVATE_RPC = '__abide_rpc'
+/** What a private value with a declaration of its own is bound as, ahead of its export's name. */
+const PRIVATE_VALUE = '__abide_value_'
 
 /**
  * 34.22 — throws where the binding both blocks import is a `.abide`'s default or namespace: the
