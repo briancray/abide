@@ -7,18 +7,21 @@
  * remove through `removeUntil` and `removeRow`, and what is leaving is a property of the element, not
  * of which of them reached it. A page with nothing leaving pays one `size` read per node removed.
  */
-const LEAVING = new Map<Element, ChildNode[]>()
+// One record per EXIT: an element may have two, and a node may hold several elements leaving.
+type Exit = { element: Element; held: ChildNode[] }
+const LEAVING = new Set<Exit>()
 
 /** Holds `element`'s removal until `settling` settles. */
 export function holdWhileLeaving(
     element: Element,
     settling: PromiseLike<unknown>,
 ): void {
-    LEAVING.set(element, [])
+    const exit: Exit = { element, held: [] }
+    LEAVING.add(exit)
     const done = (): void => {
-        const held = LEAVING.get(element)
-        LEAVING.delete(element)
-        if (held !== undefined) for (const node of held) node.remove()
+        LEAVING.delete(exit)
+        // Through `leave`: another exit still running holds the node in its turn.
+        for (const node of exit.held) leave(node)
     }
     settling.then(done, done)
 }
@@ -31,9 +34,9 @@ export function anyLeaving(): boolean {
 /** Removes `node`, or holds it where it is while an element it holds is leaving. */
 export function leave(node: ChildNode): void {
     if (LEAVING.size !== 0)
-        for (const [element, held] of LEAVING)
-            if (node === element || node.contains(element)) {
-                held.push(node)
+        for (const exit of LEAVING)
+            if (node === exit.element || node.contains(exit.element)) {
+                exit.held.push(node)
                 return
             }
     node.remove()

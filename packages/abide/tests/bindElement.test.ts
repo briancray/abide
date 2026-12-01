@@ -10,6 +10,7 @@ import { afterAll, expect, test } from 'bun:test'
 
 import { emitClient, parseAbide } from '#compiler'
 import { flushSync } from '#shared'
+import { holdWhileLeaving, leave } from '#ui/leave.ts'
 
 import { click } from './click.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -180,6 +181,51 @@ const { count } = props<{ count: number }>()
     await Promise.resolve()
     expect(document.querySelector('#first')).toBeNull()
     expect(document.querySelector('#second')?.textContent).toBe('1')
+})
+
+// 32.38 — UNTIL THE LAST EXIT SETTLES, where an arm holds two elements leaving, or one element two exits.
+// THE REVERT: key `LEAVING` by its element and remove what one exit held; the arm is gone as its first
+// settles.
+test('an arm holding two exits stays until both settle — 32.38', async () => {
+    const exits: (() => void)[] = []
+    ;(globalThis as { __EXIT__?: () => Promise<void> }).__EXIT__ = () =>
+        new Promise<void>((done) => exits.push(done))
+    await mountPage(`<script>
+import { reactive } from '@abide/abide'
+
+let open = reactive(true)
+const exit = () => () => (globalThis as { __EXIT__?: () => Promise<void> }).__EXIT__?.()
+</script>
+
+<button id="toggle" onclick={() => { open = !open }}>toggle</button>
+{#if open}<div id="arm"><p bind:element={exit}>a</p><p bind:element={exit}>b</p></div>{/if}`)
+    click('#toggle')
+    expect(exits.length).toBe(2)
+    exits[0]?.()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(document.querySelector('#arm')).not.toBeNull()
+    exits[1]?.()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(document.querySelector('#arm')).toBeNull()
+})
+
+// 32.38 — AND ONE ELEMENT WITH TWO. THE REVERT is the same: the second exit's record replaces the first's,
+// and the element goes as either settles.
+test('an element with two exits stays until both settle — 32.38', async () => {
+    const element = document.body.appendChild(document.createElement('p'))
+    const first = Promise.withResolvers<void>()
+    const second = Promise.withResolvers<void>()
+    holdWhileLeaving(element, first.promise)
+    holdWhileLeaving(element, second.promise)
+    leave(element)
+    second.resolve()
+    await Bun.sleep(1)
+    expect(element.isConnected).toBe(true)
+    first.resolve()
+    await Bun.sleep(1)
+    expect(element.isConnected).toBe(false)
 })
 
 // 32.38 THROUGH AN EMPTIED LIST, which clears its region in one write where nothing is leaving.
