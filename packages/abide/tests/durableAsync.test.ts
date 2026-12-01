@@ -279,20 +279,37 @@ test('a change made while a look that fails is in flight is written — 18.46', 
     expect(records.length).toBe(2)
 }, 10_000)
 
-// 47.10 — THE REVERT: look whatever the app's stop says; the log is asked 2 times where 0 are due.
-test('a log is not asked while the app is stopped — 47.10', async () => {
-    const { kept, asked } = failingLog()
-    const shelf = shelfOver(kept)
+// 47.10 — A STOP CLOSES THE DATABASE AND RENEWS THE SIGNAL, within a tick of the clock. Until the value is used
+// again nothing asks its log — neither the clock, nor the retry of an append that failed, nor the watch. THE
+// REVERT: look wherever the signal is not aborted; the log is asked 2 times and appended to once, where 0 are due.
+test('a log is not asked once the app has stopped, until it is used again — 47.10', async () => {
+    const { kept, records, asked, broken } = failingLog()
+    const watching = new Set<() => void>()
+    const shelf = shelfOver({
+        ...kept,
+        watch: (changed: () => void) => {
+            watching.add(changed)
+            return () => watching.delete(changed)
+        },
+    })
     await shelf()
     versionOf(entryOf(shelf))
+    broken.on = 'appendAt'
+    addTo(shelf, 'emma')
     abortStopSignal()
-    try {
-        const before = asked.since
-        await Bun.sleep(2_200)
-        expect(asked.since - before).toBe(0)
-    } finally {
-        renewStopSignal()
-    }
+    renewStopSignal()
+    broken.on = undefined
+    const before = { since: asked.since, records: records.length }
+    for (const changed of watching) changed()
+    await Bun.sleep(2_200)
+    expect(
+        `asked ${asked.since - before.since}, appended ${records.length - before.records}`,
+    ).toBe('asked 0, appended 0')
+    versionOf(entryOf(shelf))
+    const deadline = Date.now() + 4_000
+    while (records.length === before.records && Date.now() < deadline)
+        await Bun.sleep(20)
+    expect(records.length - before.records).toBe(1)
 }, 10_000)
 
 // 18.45 — THE REVERT: hand `log.watch` the chain itself, or arm the clock inside `chainOf`; 20 of the

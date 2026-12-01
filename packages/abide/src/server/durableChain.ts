@@ -132,6 +132,9 @@ export class DurableChain {
     abandoned: Set<number>
     // A record another process appended, being applied: its number is the version it lands at.
     incoming: number | undefined
+    // 47.10 — the app's stop signal as this was last used. A stop renews it once the database is closed, so
+    // one that is another's says nothing has used this since, and to ask its log would open that again.
+    used: AbortSignal
 
     constructor(
         log: LogStore,
@@ -152,10 +155,22 @@ export class DurableChain {
         this.missed = false
         this.abandoned = new Set()
         this.incoming = undefined
+        this.used = appStopSignal()
+    }
+
+    /** Used by the app standing now, whose log its clocks may ask until that app stops. */
+    use(): void {
+        this.used = appStopSignal()
+    }
+
+    /** Whether the app that last used this is still standing. */
+    standing(): boolean {
+        return !this.used.aborted && this.used === appStopSignal()
     }
 
     /** Names `record` by the number after the last, keeps it, and writes it behind (18.46). */
     append(record: ChainRecord, held: unknown): number {
+        this.use()
         this.name(record)
         if (this.sinceSnapshot >= WINDOW)
             this.name({ snapshot: structuredClone(held) })
@@ -231,7 +246,9 @@ export class DurableChain {
 
     retry(): void {
         this.busy = false
-        setTimeout(() => this.write(), HEAR_EVERY).unref()
+        setTimeout(() => {
+            if (this.standing()) this.write()
+        }, HEAR_EVERY).unref()
     }
 
     /**
@@ -307,6 +324,7 @@ export class DurableChain {
 
     /** The patches past `since`, or `undefined` where the log no longer holds them (18.43, 18.47). */
     since(since: number): WritesSince | undefined {
+        this.use()
         if (!this.opened || since > this.last || this.abandoned.has(since))
             return undefined
         if (since === this.last) return { ops: [], replaced: false }
@@ -344,7 +362,10 @@ export class DurableChain {
  * keeps the whole scope it was made in, and `chainOf`'s holds the chain.
  */
 function hearing(log: LogStore, held: WeakRef<DurableChain>): void {
-    const stop = log.watch?.(() => held.deref()?.hear())
+    const stop = log.watch?.(() => {
+        const chain = held.deref()
+        if (chain?.standing()) chain.hear()
+    })
     const clock = setInterval(() => {
         const chain = held.deref()
         if (chain === undefined) {
@@ -352,9 +373,10 @@ function hearing(log: LogStore, held: WeakRef<DurableChain>): void {
             stop?.()
             return
         }
-        // 47.10 — the stop closed the database, and to ask would open it again. Read on each look: an
-        // app started again has a signal of its own.
-        if (!appStopSignal().aborted) chain.hear()
+        if (!chain.standing()) return
+        // What a stop left unwritten is written once the value is used again.
+        if (chain.pending.length > 0) chain.write()
+        else chain.hear()
     }, HEAR_EVERY)
     clock.unref()
 }
@@ -373,7 +395,10 @@ export function chainOf(
     stamp: (chain: DurableChain, fresh: boolean) => void,
 ): DurableChain | null {
     const known = CHAINS.get(cell)
-    if (known !== undefined) return known
+    if (known !== undefined) {
+        known?.use()
+        return known
+    }
     const log = logOf(store)
     if (log === undefined) {
         CHAINS.set(cell, null)
