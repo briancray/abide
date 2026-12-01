@@ -811,3 +811,24 @@ test('a scroller follows a details opening and an image loading inside it — 53
     expect(follow.jump['data-unseen']).toBeUndefined()
     stop()
 })
+
+// 53.58 — A JUMP ENDS, so the scroll after it is the reader's: one made at the bottom already, which
+// scrolls nothing, and one the reader catches partway. THE REVERT: hold `jumping` until a scroll reaches
+// the bottom; the reader's own scroll up is taken for the jump's, `true` where `false` is due.
+test('a jump that scrolls nothing, or is caught partway, leaves the reader to scroll — 53.58, 53.60', () => {
+    for (const caught of [false, true]) {
+        const log = element()
+        Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+        Object.defineProperty(log, 'scrollHeight', { get: () => 500 })
+        log.scrollTo = (() => {}) as typeof log.scrollTo
+        const follow = autoscroll()
+        const stop = bindPart(follow.host, log)
+        log.scrollTop = caught ? 0 : 400
+        follow.toBottom()
+        log.scrollTop = 200
+        log.dispatchEvent(new Event('scroll'))
+        if (caught) log.dispatchEvent(new Event('scrollend'))
+        expect(follow.following.get()).toBe(false)
+        stop()
+    }
+})

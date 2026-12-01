@@ -47,7 +47,8 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         unseen.set(false)
         following.set(true)
         if (scroller === undefined) return
-        jumping = true
+        // At the bottom already nothing scrolls, so nothing would say the jump is over.
+        jumping = !atBottom(scroller)
         scroller.scrollTo({
             top: scroller.scrollHeight,
             behavior: live(options.behavior) ?? 'smooth',
@@ -64,6 +65,12 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
             }
             if (at !== following.peek()) following.set(at)
             if (at) unseen.set(false)
+        }
+        // A jump the reader caught partway, or one content outran, ends short of the bottom.
+        const ended = (): void => {
+            if (!jumping) return
+            jumping = false
+            scrolled()
         }
         // One delivery per batch of changes, however many chunks the batch held. AN OBSERVER OF ITS
         // OWN, not one shared as resizes are (32.81): a mutation record names the node that changed,
@@ -100,10 +107,12 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         })
         observer.observe(element, CONTENT_CHANGES)
         element.addEventListener('scroll', scrolled, { passive: true })
+        element.addEventListener('scrollend', ended, { passive: true })
         element.addEventListener('load', grew, CONTENT_LOADS)
         return () => {
             observer.disconnect()
             element.removeEventListener('scroll', scrolled)
+            element.removeEventListener('scrollend', ended)
             element.removeEventListener('load', grew, CONTENT_LOADS)
             if (scroller === element) scroller = undefined
         }
