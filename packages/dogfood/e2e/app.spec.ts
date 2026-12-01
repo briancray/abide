@@ -10,14 +10,10 @@
 import { expect, test } from '@playwright/test'
 
 import { SITE } from '../src/lib/SITE.ts'
+import { underMount } from './underMount.ts'
 
 // TWO PROJECTS, ONE BUILD: served at the root and again below `/docs` (16.10). Every address a
 // spec asks for goes through `underMount`, so the same spec runs at either mount.
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return new URL(base).pathname.replace(/\/$/, '') + address
-}
-
 // THE SUB-PATH ARM'S WHOLE POINT, made to fail: a request outside the mount is REFUSED rather than
 // answered. The server answers an address that is not under its mount as it came (a proxy that
 // took the prefix off), so a URL built by assuming `/` would load from the origin's root and every

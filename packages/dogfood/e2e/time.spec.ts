@@ -6,16 +6,13 @@
 // reads "now".
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { underMount } from './underMount.ts'
 
 test('a time added reads now, and a minute on reads 1 minute ago — 52.73', async ({
     page,
 }) => {
     await page.clock.install()
-    await page.goto(underMount('headless/time'), {
+    await page.goto(underMount('/headless/time'), {
         waitUntil: 'networkidle',
     })
     await page.getByRole('button', { name: 'Add the time now' }).click()
@@ -34,12 +31,12 @@ test('a page whose clock is a year on from the server writes its own label, with
             warnings.push(message.text())
     })
     const served = await (
-        await page.request.get(underMount('headless/time'))
+        await page.request.get(underMount('/headless/time'))
     ).text()
     const serverLabel = /Narrow: <time[^>]*>([^<]*)</.exec(served)?.[1]
     // A year on always turns the label: a year more is a unit or a count more.
     await page.clock.install({ time: Date.now() + 365 * 86_400_000 })
-    await page.goto(underMount('headless/time'), {
+    await page.goto(underMount('/headless/time'), {
         waitUntil: 'networkidle',
     })
     const label = page.locator('p', { hasText: 'Narrow:' }).locator('time')

@@ -5,23 +5,16 @@
 // THE REVERT: swallow Escape in the input (51.69) — the dialog stays open.
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { modOf } from './modOf.ts'
+import { underMount } from './underMount.ts'
 
 test('a key opens the palette, Enter runs a command, Escape shuts it, and focus comes back — 51.65, 51.68, 51.69', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/command-palette'), {
+    await page.goto(underMount('/headless/command-palette'), {
         waitUntil: 'networkidle',
     })
-    // `mod` as the page reads it (53.3): the project's device names its own platform.
-    const mod = (await page.evaluate(() =>
-        /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
-    ))
-        ? 'Meta'
-        : 'Control'
+    const mod = await modOf(page)
     const opener = page.getByRole('button', { name: 'Open this palette' })
     await opener.focus()
     await page.keyboard.press(`${mod}+j`)

@@ -4,13 +4,10 @@
 // THE REVERT: drop the `preventDefault` from `slider`'s press, and the arrows after a drag step nothing.
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { underMount } from './underMount.ts'
 
 test('a thumb dragged takes the keys after it — 51.88', async ({ page }) => {
-    await page.goto(underMount('headless/slider'), {
+    await page.goto(underMount('/headless/slider'), {
         waitUntil: 'networkidle',
     })
     // The first example of two thumbs: the page opens on one thumb.

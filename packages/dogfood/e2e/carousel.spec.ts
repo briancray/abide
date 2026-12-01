@@ -5,15 +5,12 @@
 // step; drop `overscroll-x-contain`, and the wheel past Desert's last photo moves the trips to Alps.
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { underMount } from './underMount.ts'
 
 test('a carousel nested in a slide and the one around it step apart — 53.63, 53.64', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/carousel'), {
+    await page.goto(underMount('/headless/carousel'), {
         waitUntil: 'networkidle',
     })
     const frame = page

@@ -3,25 +3,15 @@
 //
 // THE REVERT: drop the run from Shift with an arrow in `tree` — focus reaches Banana with Fruit
 // alone selected.
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-// The key `mod` is on the platform the page's agent names: ⌘ where it is Apple's, Ctrl elsewhere.
-async function modOf(page: Page): Promise<'Meta' | 'Control'> {
-    const apple = await page.evaluate(() =>
-        /Mac|iPhone|iPad|iPod/.test(navigator.userAgent),
-    )
-    return apple ? 'Meta' : 'Control'
-}
-
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { modOf } from './modOf.ts'
+import { underMount } from './underMount.ts'
 
 test('a listbox selecting many takes a click, mod, Shift, Space and mod+a — 51.99-51.103', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/listbox'), {
+    await page.goto(underMount('/headless/listbox'), {
         waitUntil: 'networkidle',
     })
     const mod = await modOf(page)
@@ -55,7 +45,7 @@ test('a listbox selecting many takes a click, mod, Shift, Space and mod+a — 51
 test('a tree selecting many keeps focus with the keys as Shift carries the run — 51.98, 51.103', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/tree'), { waitUntil: 'networkidle' })
+    await page.goto(underMount('/headless/tree'), { waitUntil: 'networkidle' })
     const mod = await modOf(page)
     const tree = page.locator('[aria-label="Foods, selecting many"]')
     await expect(tree).toHaveAttribute('aria-multiselectable', 'true')

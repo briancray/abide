@@ -5,15 +5,12 @@
 // blurs, the list shuts before the click lands, and nothing is picked.
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { underMount } from './underMount.ts'
 
 test('a press on an option picks it and focus stays on the trigger — 51.202', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/select'), {
+    await page.goto(underMount('/headless/select'), {
         waitUntil: 'networkidle',
     })
     const trigger = page.locator('#fruit')

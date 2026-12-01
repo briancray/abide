@@ -5,15 +5,12 @@
 // in the box's flow, cut off at its bottom edge, and the point lands on what is under the box.
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { underMount } from './underMount.ts'
 
 test('a combobox in a box that clips it opens its list past the box — 51.57', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/combobox'), {
+    await page.goto(underMount('/headless/combobox'), {
         waitUntil: 'networkidle',
     })
     const input = page.locator('#clipped-name')
@@ -52,7 +49,7 @@ test('a combobox in a box that clips it opens its list past the box — 51.57', 
 test('a press on the field opens its list once, and a second press shuts it — 51.92', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/combobox'), {
+    await page.goto(underMount('/headless/combobox'), {
         waitUntil: 'networkidle',
     })
     const input = page.locator('#fruit')

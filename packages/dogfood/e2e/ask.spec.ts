@@ -3,10 +3,7 @@
 
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return new URL(base).pathname.replace(/\/$/, '') + address
-}
+import { underMount } from './underMount.ts'
 
 // 53.3, 53.11 — the label is the platform's and the key is the one it names. THE REVERT: bind
 // `meta+k` in place of `mod+k`, and Ctrl+K on this Linux-agented page leaves the answers hidden.

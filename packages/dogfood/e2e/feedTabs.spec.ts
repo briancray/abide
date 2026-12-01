@@ -4,13 +4,10 @@
 // THE REVERT: skip sending a patch to a subscription; the other tab keeps the old feed.
 import { expect, test } from '@playwright/test'
 
-// The CRM's activity page, served at its own address (40.24).
-const PAGE = 'activity'
+import { underMount } from './underMount.ts'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+// The CRM's activity page, served at its own address (40.24).
+const PAGE = '/activity'
 
 test('an entry one tab logs reaches the other tab', async ({ browser }) => {
     const context = await browser.newContext()

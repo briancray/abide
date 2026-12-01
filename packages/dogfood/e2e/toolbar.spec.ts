@@ -5,15 +5,12 @@
 // THE REVERT: leave every item's `tabindex` alone in `toolbar`, and Tab from `Bold` reaches `Italic`.
 import { expect, test } from '@playwright/test'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+import { underMount } from './underMount.ts'
 
 test('Tab reaches the toolbar once, at the control focused last — 51.186', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/toolbar'), {
+    await page.goto(underMount('/headless/toolbar'), {
         waitUntil: 'networkidle',
     })
     const bar = page.getByRole('toolbar', { name: 'Note formatting' })
@@ -31,7 +28,7 @@ test('Tab reaches the toolbar once, at the control focused last — 51.186', asy
 test('a menubar opens a menu on ArrowDown and switches menus on ArrowRight — 50.57', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/toolbar'), {
+    await page.goto(underMount('/headless/toolbar'), {
         waitUntil: 'networkidle',
     })
     const bar = page.locator('[role=menubar][aria-orientation=horizontal]')
@@ -49,7 +46,7 @@ test('a menubar opens a menu on ArrowDown and switches menus on ArrowRight — 5
 test('a submenu opens on ArrowRight, and a pick in it closes every menu — 50.79', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/menu'), { waitUntil: 'networkidle' })
+    await page.goto(underMount('/headless/menu'), { waitUntil: 'networkidle' })
     const actions = page.getByRole('button', {
         name: 'Open a menu with a submenu',
     })
@@ -74,7 +71,7 @@ test('a submenu opens on ArrowRight, and a pick in it closes every menu — 50.7
 test('a vertical menubar walks on ArrowDown and opens to the right — 50.77', async ({
     page,
 }) => {
-    await page.goto(underMount('headless/toolbar'), {
+    await page.goto(underMount('/headless/toolbar'), {
         waitUntil: 'networkidle',
     })
     const bar = page.locator('[role=menubar][aria-orientation=vertical]')

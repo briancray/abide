@@ -7,13 +7,10 @@
 // and the contact card still reads `admins only` where Maya, an admin, signed in.
 import { expect, test } from '@playwright/test'
 
-// The CRM's account page, served at its own address (40.24).
-const PAGE = 'account'
+import { underMount } from './underMount.ts'
 
-function underMount(address: string): string {
-    const base = test.info().project.use.baseURL ?? ''
-    return `${base.endsWith('/') ? base : `${base}/`}${address}`
-}
+// The CRM's account page, served at its own address (40.24).
+const PAGE = '/account'
 
 test('a sign-in in one tab reaches the other tabs of the browser — 26.24', async ({
     browser,
