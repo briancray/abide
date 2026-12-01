@@ -22,6 +22,7 @@ export const policy = memo(() => csp, { global: true })
 export const local = reactive(() => request().url)
 export const viewer = rpc(() => principal.authenticated, { global: true })
 export const framed = rpc(() => response.json(request.ip()), { global: true })
+export const boxed = memo(() => ({ principal }), { global: true })
 `
 
 const PAGE = `<script>
@@ -85,6 +86,7 @@ test('a global body reading an ambient is found at the read — 11.37', () => {
         },
         { file: 'lib/session.ts', ...place(SESSION, 'response.json') },
         { file: 'lib/session.ts', ...place(SESSION, 'request.ip') },
+        { file: 'lib/session.ts', ...place(SESSION, 'principal }),') },
     ])
     expect(found[1]?.message).toContain('`cookies`')
     expect(found[4]?.message).toContain('`response`')

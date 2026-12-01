@@ -8,6 +8,7 @@ import {
     isIdentifier,
     isPropertyAccessExpression,
     isPropertyAssignment,
+    isShorthandPropertyAssignment,
 } from 'typescript/unstable/ast/is'
 import type { Checker, Project } from 'typescript/unstable/async'
 
@@ -104,7 +105,10 @@ export async function ambientReadsIn(
     const found: { at: number; ambient: string }[] = []
     await Promise.all(
         candidates.map(async (node, at) => {
-            const symbol = symbols[at]
+            // `{ principal }` names the property; the value read is another symbol's.
+            const symbol = isShorthandPropertyAssignment(node.parent)
+                ? await checker.getShorthandAssignmentValueSymbol(node.parent)
+                : symbols[at]
             if (symbol === undefined) return
             const target = await aliasedSymbol(checker, symbol)
             const declared = target.valueDeclaration?.path
