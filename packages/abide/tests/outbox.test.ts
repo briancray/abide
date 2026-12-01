@@ -309,6 +309,48 @@ test("a call's discard drops it alone — 46.13", async () => {
     expect(outbox().map((call) => call.args?.text)).toEqual(['two'])
 })
 
+// 46.13 — DISCARDED WHILE IT IS SENT IS DISCARDED. THE REVERT: `put` the call whatever the line holds;
+// it is loaded and sent again, 2 sends where 1 is due.
+test('a call discarded while its send is in flight is not kept again — 46.13', async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    network = false
+    await addNote({ text: 'one' }, { offline: () => ({ from: 'device' }) })
+    await Bun.sleep(10)
+    network = true
+    sent.length = 0
+    const unstubbed = globalThis.fetch
+    let release = (): void => {}
+    globalThis.fetch = (async (input: string, init?: RequestInit) => {
+        await new Promise<void>((done) => {
+            release = done
+        })
+        return unstubbed(input, init)
+    }) as unknown as typeof fetch
+    answers.set('/rpc/addNote', () => new Response('', { status: 503 }))
+    try {
+        deliver()
+        await Bun.sleep(10)
+        outbox()[0]?.discard()
+        await Bun.sleep(10)
+        release()
+        await Bun.sleep(10)
+    } finally {
+        globalThis.fetch = unstubbed
+    }
+    // The next call queued reads the line from where it is kept.
+    answers.clear()
+    network = false
+    await addNote({ text: 'two' }, { offline: () => ({ from: 'device' }) })
+    await Bun.sleep(10)
+    network = true
+    await delivered()
+    const keys = new Set(sent.map((each) => each.key))
+    const ones = sent.filter((each) => each.key === sent[0]?.key).length
+    expect(`${keys.size} calls, the first sent ${ones}`).toBe(
+        '2 calls, the first sent 1',
+    )
+})
+
 // 46.11 — A QUEUED CALL SENT IS WORK IN FLIGHT, as a call made now is: a bare `busy` says so until it
 // lands. THE REVERT: drop `OUTBOX_SENDING` from the bare `busy`; it reads false while the call is in
 // flight.

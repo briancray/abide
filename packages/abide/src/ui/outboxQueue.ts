@@ -201,14 +201,19 @@ async function sendLine(): Promise<void> {
                 unanswered(answer) ||
                 TRANSIENT_STATUSES.includes(answer.status)
             ) {
-                call.attempts += 1
-                await shelf.put(call)
-                publish()
+                // 46.13 — discarded while it was sent: a `put` would keep it again.
+                if (keptLine.some((each) => each.id === call.id)) {
+                    call.attempts += 1
+                    await shelf.put(call)
+                    publish()
+                }
                 backoff.later(answer.retryAt)
                 return
             }
             const value = answeredValue(answer, call)
             if (isFailed(value)) {
+                // 46.13 — discarded while it was sent, as above.
+                if (!keptLine.some((each) => each.id === call.id)) continue
                 call.error = problemOf(value)
                 await shelf.put(call)
                 publish()
@@ -347,14 +352,13 @@ async function retry(id: string): Promise<void> {
 
 /** 46.13 — drops the call `id` names, sent or not. */
 async function discard(id: string): Promise<void> {
-    const kept: Kept[] = []
     for (const call of keptLine) {
-        if (call.id === id) {
-            await shelf.remove(call.seq as number)
-            VALUES.delete(call.id)
-        } else kept.push(call)
+        if (call.id !== id) continue
+        await shelf.remove(call.seq as number)
+        VALUES.delete(call.id)
     }
-    keptLine = kept
+    // Read after the wait: a send may have let go of a call meanwhile.
+    keptLine = keptLine.filter((each) => each.id !== id)
     publish()
     changed()
 }
