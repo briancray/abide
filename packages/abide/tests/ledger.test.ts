@@ -255,6 +255,98 @@ test('ttl lets an entry go once its life from the append has passed — 58.14', 
     ).toBe('kept: c, value: 3')
 })
 
+// 58.19, 58.14 — THE REVERT: drop the close past the last entry in `read`; the read waits for an append
+// that never comes, `waiting` where `ended` is due.
+test('a read that is not live ends where every entry has been let go — 58.19, 58.14', async () => {
+    const recent = ledger<string>({ ttl: 20 })
+    await recent.append('a')
+    await recent.append('b')
+    await Bun.sleep(50)
+    const reader = recent({ live: false, from: 0 }).getReader()
+    const said = await Promise.race([
+        reader.read().then(({ done }) => (done ? 'ended' : 'handed one on')),
+        Bun.sleep(500).then(() => 'waiting'),
+    ])
+    await reader.cancel()
+    expect(said).toBe('ended')
+})
+
+/** A log two ledgers share, every answer a turn late, `last` failing where `down` says. */
+function sharedLate() {
+    const entries: Logged<unknown>[] = []
+    const state = { down: false, changed: () => {} }
+    const later = <Value>(value: () => Value): Promise<Value> =>
+        Promise.resolve().then(value)
+    const kept: LogStore = {
+        append: (entry, _key, at) =>
+            later(() => entries.push({ seq: entries.length + 1, at, entry })),
+        appendAt: () => undefined,
+        since: (seq) => later(() => entries.filter((each) => each.seq > seq)),
+        last: () =>
+            later(() => {
+                if (state.down) throw new Error('blip')
+                return entries.at(-1)?.seq ?? 0
+            }),
+        position: () => 0,
+        trim: (through) => {
+            while (
+                entries.length > 0 &&
+                (entries[0] as Logged<unknown>).seq <= through
+            )
+                entries.shift()
+        },
+        watch: (changed) => {
+            state.changed = changed
+            return () => {}
+        },
+    }
+    return { entries, state, kept }
+}
+
+// 58.14 — AN ENTRY ANOTHER LEDGER APPENDED EXPIRES HERE TOO. THE REVERT: mark an empty scan
+// `POSITIVE_INFINITY`; the read hands on `late`, past its life.
+test('an entry another process appends into an empty log is let go — 58.14', async () => {
+    const { kept } = sharedLate()
+    const here = ledger<string>({ store: kept as never, ttl: 20 })
+    // A live read waiting on an empty log has scanned it, and found nothing.
+    const waiting = here(0).getReader()
+    waiting.read().catch(() => {})
+    await Bun.sleep(5)
+    await ledger<string>({ store: kept as never }).append('late')
+    await Bun.sleep(60)
+    const after = here(0).getReader()
+    const said = await Promise.race([
+        after.read().then(({ value }) => value?.entry),
+        Bun.sleep(100).then(() => 'nothing'),
+    ])
+    await after.cancel()
+    await waiting.cancel()
+    expect(said).toBe('nothing')
+})
+
+// 58.2 — A LOOKUP THAT FAILED IS ONE APPEND'S FAILURE, and keeps nothing. THE REVERTS: keep the rejected
+// promise in `known`, and the append after rejects too; look it up after the append, and 2 entries are
+// kept where 1 is due. Leave the watch's rejection unhandled, and the test fails on it.
+test('an append after one whose store failed is kept, and the failed one is not — 58.2, 58.12', async () => {
+    const { entries, state, kept } = sharedLate()
+    const calls = ledger<string>({ store: kept as never })
+    state.down = true
+    const first = await calls.append('lost').then(
+        () => 'kept',
+        () => 'failed',
+    )
+    state.changed()
+    await Bun.sleep(1)
+    state.down = false
+    const second = await calls.append('kept').then(
+        (seq) => `kept at ${seq}`,
+        () => 'failed',
+    )
+    expect(`${first}, ${second}, holds ${entries.length}`).toBe(
+        'failed, kept at 1, holds 1',
+    )
+})
+
 // 58.15 — A READ PAST WHICH ENTRIES WERE LET GO SAYS SO rather than stepping over them, and a read
 // from 0 starts at the oldest kept. THE REVERT: drop the jump check in `read`, and the read from 1
 // hands on 4 as if nothing was missed.

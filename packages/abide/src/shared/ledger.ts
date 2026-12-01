@@ -20,6 +20,7 @@
 
 import { isRecord } from './isRecord.ts'
 import { abortSignal, appStopSignal } from './reactive/abortSignal.ts'
+import { isThenable } from './reactive/isThenable.ts'
 import { refuse } from './refuse.ts'
 import { runSchema, type Schema, type StandardSchemaV1 } from './Schema.ts'
 import { SOURCE_KIND } from './SOURCE_KIND.ts'
@@ -172,7 +173,9 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
         const cutoff = Date.now() - ttl
         if (oldestAt !== undefined && oldestAt >= cutoff) return
         let through = 0
-        oldestAt = Number.POSITIVE_INFINITY
+        // Nothing kept is nothing older than this scan: what another process appends after it is
+        // younger, so the next scan is due one `ttl` on, and finds it.
+        let oldest = Date.now()
         for (;;) {
             const page = await log.since(through)
             if (page.length === 0) break
@@ -185,11 +188,12 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                 through = entry.seq
             }
             if (kept !== undefined) {
-                oldestAt = kept.at
+                oldest = kept.at
                 break
             }
         }
         if (through > 0) await log.trim(through)
+        oldestAt = oldest
     }
     // Readers waiting on an entry past the last: woken by the next append in this process.
     const waiting = new Set<() => void>()
@@ -199,14 +203,34 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
     // 58.8 — the last number the store holds, asked for by the first append rather than at
     // construction.
     let known: number | Promise<number> | undefined
+    const lastNumber = (): number | Promise<number> => {
+        if (known !== undefined) return known
+        const asked = log.last()
+        known = asked
+        // A LANDED NUMBER IS WHAT IS KEPT: a promise that rejected, held here, would be every later
+        // append's failure, its entry already kept.
+        if (isThenable(asked))
+            asked.then(
+                (last) => {
+                    if (known === asked) known = last
+                },
+                () => {
+                    if (known === asked) known = undefined
+                },
+            )
+        return asked
+    }
     // 58.12 — an append another document or process made, heard where the store reports one.
     log.watch?.(() => {
         const asked = log.last()
-        known = asked
+        // A NUMBER AT ONCE, AND THE WAKE A TURN LATER: a commit can land between a read's `since` and its
+        // wait, and a wake made in the commit's own turn finds nobody waiting and is never made again.
+        if (!isThenable(asked)) known = asked
+        // 58.21 — where the store would not say, the waiting reads are woken to meet its error themselves.
         void Promise.resolve(asked).then((last) => {
             known = last
             wakeAll()
-        })
+        }, wakeAll)
     })
 
     const append = async (
@@ -223,15 +247,15 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                 )
             value = checked.value
         }
-        known ??= log.last()
+        // Ahead of the append, so a store that would not say keeps nothing.
+        const asked = lastNumber()
+        const before = isThenable(asked) ? await asked : asked
         const seq = await log.append(value, given?.key, Date.now())
-        const last = await known
-        if (seq > last) {
+        if (seq > (typeof known === 'number' ? known : before)) {
             known = seq
             // 58.10 — the oldest entries past `retain` go as the next is kept.
             if (retain !== undefined && seq > retain)
                 await log.trim(seq - retain)
-            if (oldestAt === Number.POSITIVE_INFINITY) oldestAt = Date.now()
             await expire()
             wakeAll()
         }
@@ -301,7 +325,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             buffered = await log.since(position)
                             // 58.15 — nothing kept past the position, though the log numbers past it.
                             if (buffered.length === 0 && position > 0) {
-                                const last = await (known ??= log.last())
+                                const last = await lastNumber()
                                 // An entry kept after `since` read is not one let go: read again.
                                 if (last > position)
                                     buffered = await log.since(position)
@@ -336,6 +360,11 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             position = next.seq
                             delivered = next.seq
                             controller.enqueue(next as Logged<Entry>)
+                            return
+                        }
+                        // 58.19 — every entry it would have handed on was let go.
+                        if (end !== undefined) {
+                            controller.close()
                             return
                         }
                         // 58.5 — past the last entry the read waits for the next rather than ending.
