@@ -8,6 +8,7 @@
 // directory at `/holdings/[symbol=TICKER]` share the segment, and a page that took `BRK.B` under a
 // layout whose segment refused it would be wrapped by a layout no address of its own reaches.
 
+import { belowRoot } from '#server/belowRoot.ts'
 import { parseRoutePattern, type Segment } from '#shared/routePattern.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
@@ -51,7 +52,7 @@ export async function matchersOf(
     for (const path of all) {
         if (sources.has(path)) continue
         const matcher = matcherOf(
-            labelOf(root, path),
+            belowRoot(root, path),
             await Bun.file(path).text(),
         )
         if (matcher instanceof Error) {
@@ -153,10 +154,6 @@ function treeOf(
     return deepest
 }
 
-function labelOf(root: string, path: string): string {
-    return path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path
-}
-
 function describe(root: string, found: string): string {
-    return found === '' ? 'no matcher' : labelOf(root, found)
+    return found === '' ? 'no matcher' : belowRoot(root, found)
 }

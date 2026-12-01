@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path' // Bun exposes no p
 import type { SourceFile } from 'typescript/unstable/ast'
 import { API, type Project, type Snapshot } from 'typescript/unstable/async'
 
+import { belowRoot } from '#server/belowRoot.ts'
 import { placeOf } from '#server/placement.ts'
 
 import { COMPONENT_MODULE, DIRECT_CALL } from './checkedShadow.ts'
@@ -116,9 +117,7 @@ export class ShadowHost {
      * machine's directories above the root are not.
      */
     belowRoot(path: string): string {
-        return path.startsWith(`${this.root}/`)
-            ? path.slice(this.root.length + 1)
-            : path
+        return belowRoot(this.root, path)
     }
 
     /**

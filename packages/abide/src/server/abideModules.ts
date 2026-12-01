@@ -26,6 +26,7 @@ import {
 import type { WorkerExport } from '#shared/worker/WorkerMessage.ts'
 
 import type { ServerTable } from './answerRequest.ts'
+import { belowRoot } from './belowRoot.ts'
 import {
     type Asked,
     BOUND_NAMESPACE,
@@ -267,7 +268,7 @@ export function workerFilesPlugin(
                     >
                     const lines = [
                         `import { declareDefaults as __declareDefaults, WorkerModule as __WorkerModule } from '${WORKER_SPECIFIER}'`,
-                        `const __worker = new __WorkerModule(${JSON.stringify(relativeOrAbsolute(root, args.path))}, ${spawn(args.path)})`,
+                        `const __worker = new __WorkerModule(${JSON.stringify(belowRoot(root, args.path))}, ${spawn(args.path)})`,
                     ]
                     // 55.14 — A PARAMETER WHERE THE EXPORT DECLARES ONE, AND ITS DEFAULTS, so a
                     // `reactive` reads the stand-in as the body it reads the export as (11.1, 11.2,
@@ -290,11 +291,6 @@ export function workerFilesPlugin(
             )
         },
     }
-}
-
-// A file below the root by its path there, as an error names it; one above it as it is.
-function relativeOrAbsolute(root: string, path: string): string {
-    return path.startsWith(`${root}/`) ? path.slice(root.length + 1) : path
 }
 
 /** What the server's table exports: its routes and error pages, server blocks and handlers. */

@@ -425,11 +425,6 @@ async function compileExecutable(
             execArgv: ['--use-system-ca'],
         },
     })
-    if (!compiled.success)
-        throw new AggregateError(
-            compiled.logs,
-            `abide: the executable for ${platform ?? 'this platform'} failed`,
-        )
     // ONE FILE: bun writes the embedded map out beside the executable as well, whatever the
     // `sourcemap` mode, and nothing reads that copy.
     for (const output of compiled.outputs)

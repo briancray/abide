@@ -15,6 +15,7 @@
 // BY NAME, NOT BY PLACE: the file's own name says it, so a dependency's or a mounted package's is
 // fenced as the app's own is, and a module it imports is not (36.10).
 
+import { belowRoot } from './belowRoot.ts'
 import {
     COMPONENT_NAMESPACE,
     realFileOf,
@@ -49,11 +50,13 @@ export function fenceServer(root: string): Bun.BunPlugin {
                     const path = realFileOf(args.path)
                     if (!isServerFile(path)) return undefined
                     const dependency = path.lastIndexOf('/node_modules/')
-                    const shown = path.startsWith(`${root}/`)
-                        ? path.slice(root.length + 1)
-                        : dependency === -1
-                          ? path
-                          : path.slice(dependency + 1)
+                    const below = belowRoot(root, path)
+                    const shown =
+                        below !== path
+                            ? below
+                            : dependency === -1
+                              ? path
+                              : path.slice(dependency + 1)
                     throw new Error(
                         `abide: ${shown} is a server file, and the browser's bundle imports it. RULEBOOK 16.29.`,
                     )
