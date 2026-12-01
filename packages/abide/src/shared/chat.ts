@@ -342,7 +342,7 @@ export function chat(options: ChatOptions): ChatParts {
     // 53.46 — the question an answer answered, asked again in its place: everything after the last
     // message the person wrote before it goes.
     function retry(index: number) {
-        // 53.34, 53.47 — asking again is sending, and what it would drop is kept.
+        // 53.46 — asking again is sending, and what it would drop is kept.
         if (streaming.get() || disabled()) return
         const all = messages.get()
         let asked = index
