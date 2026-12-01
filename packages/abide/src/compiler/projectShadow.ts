@@ -902,11 +902,9 @@ function refusedServerExport(
         keyword === 'var' ||
         keyword === 'function'
     const named =
-        tokens[at + 1]?.kind === SyntaxKind.Identifier ||
+        isBindingName(tokens[at + 1]) ||
         (keyword === 'function' && tokens[at + 1]?.text === '*')
-    return declared && named
-        ? undefined
-        : 'abide: a <script server> exports one declared name at a time — `export const name = …` or `export function name(…)` — which its component calls over the wire. RULEBOOK 34.17, 16.70.'
+    return declared && named ? undefined : ONE_NAME
 }
 
 /** Why the `<script module>` export whose tokens begin at `from` is refused, or `undefined`. */
@@ -931,6 +929,9 @@ function refusedModuleExport(
         ? REEXPORT_REFUSAL
         : undefined
 }
+
+const ONE_NAME =
+    'abide: a <script server> exports one declared name at a time — `export const name = …` or `export function name(…)` — which its component calls over the wire. RULEBOOK 34.17, 16.70.'
 
 const REEXPORT_REFUSAL =
     'abide: a <script module> cannot re-export — import the name, then export it. RULEBOOK 34.35.'
@@ -967,22 +968,37 @@ function servedExports(body: string): {
             head.text === 'var'
         ) {
             const name = tokens[index + 2]
+            const equals = annotationEnd(tokens, index + 3)
             if (
-                name?.kind !== SyntaxKind.Identifier ||
-                tokens[index + 3]?.kind !== SyntaxKind.EqualsToken
+                !isBindingName(name) ||
+                tokens[equals]?.kind !== SyntaxKind.EqualsToken
             )
                 continue
-            const first = index + 4
+            const first = equals + 1
             const last = statementEnd(body, tokens, first)
             if (last < first) continue
+            if (declaratorEnd(tokens, first, last) !== last)
+                throw new Error(ONE_NAME)
             names.push(name.text)
-            edits.push({
-                start: (tokens[first] as Token).start,
-                end: (tokens[first] as Token).start,
-                text: `${PRIVATE_RPC}(`,
-            })
+            // An annotation is the value's, where the binding holds the `rpc` over it.
+            let opened = ''
+            let closed = ')'
+            if (equals > index + 3) {
+                const from = (tokens[index + 4] as Token).start
+                const to = (tokens[equals - 1] as Token).end
+                opened = '('
+                closed = `) satisfies ${body.slice(from, to).replaceAll('\n', ' ')})`
+                const end = (tokens[equals] as Token).start
+                edits.push({
+                    start: name.end,
+                    end,
+                    text: `${'\n'.repeat(newlinesIn(body, name.end, end))} `,
+                })
+            }
+            const start = (tokens[first] as Token).start
+            edits.push({ start, end: start, text: `${PRIVATE_RPC}(${opened}` })
             const end = (tokens[last] as Token).end
-            edits.push({ start: end, end, text: ')' })
+            edits.push({ start: end, end, text: closed })
             continue
         }
         const keyword = head.text === 'async' ? tokens[index + 2] : head
@@ -990,14 +1006,8 @@ function servedExports(body: string): {
         let at = tokens.indexOf(keyword) + 1
         if (tokens[at]?.text === '*') at += 1
         const name = tokens[at]
-        if (name?.kind !== SyntaxKind.Identifier) continue
-        // The body's braces: the first `{` at this depth after the parameters close.
-        const open = tokens.findIndex(
-            (each, position) =>
-                position > at &&
-                each.kind === SyntaxKind.OpenBraceToken &&
-                closerOf(tokens, at + 1) < position,
-        )
+        if (name === undefined || !isBindingName(name)) continue
+        const open = bodyOpener(tokens, at + 1)
         const close = open === -1 ? -1 : closerOf(tokens, open)
         if (close === -1) continue
         names.push(name.text)
@@ -1010,6 +1020,108 @@ function servedExports(body: string): {
         edits.push({ start: end, end, text: ')' })
     }
     return { edits, names }
+}
+
+/** Whether a declaration can bind the name `token` is: a word, a contextual keyword (`type`, `of`) among them. */
+function isBindingName(token: Token | undefined): token is Token {
+    return (
+        token !== undefined &&
+        (token.kind === SyntaxKind.Identifier ||
+            (token.kind > SyntaxKind.LastReservedWord &&
+                token.kind <= SyntaxKind.LastKeyword))
+    )
+}
+
+/** The index of the `=` after a declarator's annotation: `at` itself where it has none. */
+function annotationEnd(tokens: readonly Token[], at: number): number {
+    if (tokens[at]?.kind !== SyntaxKind.ColonToken) return at
+    let depth = 0
+    for (let index = at; index < tokens.length; index += 1) {
+        const { kind } = tokens[index] as Token
+        depth += nesting(kind)
+        if (depth < 0 || kind === SyntaxKind.SemicolonToken) return -1
+        if (depth === 0 && kind === SyntaxKind.EqualsToken) return index
+    }
+    return -1
+}
+
+/**
+ * The last token of a declarator's value standing from `first` to `last`: up to a `,` at its depth a
+ * declarator follows. A comma between type arguments has no `=` or `:` after its name.
+ */
+function declaratorEnd(
+    tokens: readonly Token[],
+    first: number,
+    last: number,
+): number {
+    let depth = 0
+    for (let at = first; at <= last; at += 1) {
+        const { kind } = tokens[at] as Token
+        depth += nesting(kind)
+        if (depth !== 0 || kind !== SyntaxKind.CommaToken) continue
+        const after = tokens[at + 2]?.kind
+        if (
+            isBindingName(tokens[at + 1]) &&
+            (after === SyntaxKind.EqualsToken ||
+                after === SyntaxKind.ColonToken)
+        )
+            return at - 1
+    }
+    return last
+}
+
+/**
+ * The index of the `{` opening a function's body, or -1: past its type parameters, its parameters, and a
+ * return type — where a `{` after a token a type still follows is an object type, and any other the body.
+ */
+function bodyOpener(tokens: readonly Token[], from: number): number {
+    let at = from
+    let angles = 0
+    for (; at < tokens.length; at += 1) {
+        const { kind } = tokens[at] as Token
+        if (kind === SyntaxKind.LessThanToken) angles += 1
+        else if (kind === SyntaxKind.GreaterThanToken) angles -= 1
+        else if (kind === SyntaxKind.OpenParenToken && angles === 0) break
+        else if (nesting(kind) === 1) {
+            at = closerOf(tokens, at)
+            if (at === -1) return -1
+        }
+    }
+    at = closerOf(tokens, at)
+    if (at === -1) return -1
+    for (at += 1; at < tokens.length; at += 1) {
+        const { kind } = tokens[at] as Token
+        if (
+            kind === SyntaxKind.OpenBraceToken &&
+            !typeFollows((tokens[at - 1] as Token).kind)
+        )
+            return at
+        if (nesting(kind) === 1) {
+            at = closerOf(tokens, at)
+            if (at === -1) return -1
+        }
+    }
+    return -1
+}
+
+/** Whether a type is still to come after a token of `kind` inside a return type. */
+function typeFollows(kind: SyntaxKind): boolean {
+    switch (kind) {
+        case SyntaxKind.ColonToken:
+        case SyntaxKind.BarToken:
+        case SyntaxKind.AmpersandToken:
+        case SyntaxKind.EqualsGreaterThanToken:
+        case SyntaxKind.LessThanToken:
+        case SyntaxKind.CommaToken:
+        case SyntaxKind.QuestionToken:
+        case SyntaxKind.IsKeyword:
+        case SyntaxKind.ExtendsKeyword:
+        case SyntaxKind.KeyOfKeyword:
+        case SyntaxKind.ReadonlyKeyword:
+            return true
+        default:
+            return false
+    }
 }
 
 /**

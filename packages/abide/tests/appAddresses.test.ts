@@ -1248,3 +1248,50 @@ export const getGrid = rpc.POST(() => 1)
     expect(refused).toContain('16.2')
     expect(refused).toContain('/media/getGrid')
 })
+
+// 16.70 — EVERY SPELLING OF A DECLARATION IS ONE: a return type holding braces, type parameters, an
+// annotated const, a name TypeScript reserves in places. THE REVERT: take the first
+// `{` past the parameters for a function's body and one unannotated declarator for a const; the app does
+// not compile, or a name is left with no wrapper.
+test('a server block exports a value however its declaration is spelled — 16.70', async () => {
+    const { files } = await compileApp(
+        appFixture({
+            'media/index.abide': `<script server>
+export function shaped({ id }: { id: string }): { id: string } {
+    return { id }
+}
+export async function promised(): Promise<{ n: number } | null> {
+    return { n: 1 }
+}
+export function bounded<Held extends { n: number }>(held: Held): number {
+    return held.n
+}
+export const annotated: (args: { n: number }) => number = ({ n }) => n
+export const sized = () => new Map<string, number>([['a', 2]]).size
+export const type = () => 3
+</script>
+
+<button onclick={() => [shaped({ id: 'a' }), promised(), bounded({ n: 1 }), annotated({ n: 1 }), sized(), type()]}>ask</button>`,
+        }),
+    )
+    const client = files['media/index.abide']?.client ?? ''
+    for (const name of [
+        'shaped',
+        'promised',
+        'bounded',
+        'annotated',
+        'sized',
+        'type',
+    ])
+        expect(client).toContain(`const ${name} = __wire(`)
+    const two = await refusal(
+        compileApp(
+            appFixture({
+                'media/index.abide': SERVED(
+                    'export const one = () => 1, two = () => 2',
+                ),
+            }),
+        ),
+    )
+    expect(two).toContain('34.17')
+})
