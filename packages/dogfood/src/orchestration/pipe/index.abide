@@ -256,7 +256,9 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Stop a pipe for good">
         <p><code>stop()</code> aborts every attempt in flight through its signal and refuses
-            every call after. It settles once nothing runs.</p>
+            every call after. It settles once nothing runs. Cancelling <code>readable</code>
+            stops the pipe the same way, as a <code>pipeTo</code> whose destination fails
+            does.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
             import { syncContact } from './syncContact.server.ts'

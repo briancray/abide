@@ -29,7 +29,8 @@ import twoLines from './lib/TwoLines.abide' with { type: 'text' }
     <Section level={3} title="Cut long text to a few lines">
         <p>Press Show more to read the rest, and narrow the window to watch the cut follow the
             lines. The button shows only while <code>overflowing</code>, which is measured as
-            the text resizes.</p>
+            the text resizes or changes while it
+            is cut.</p>
         <Example code={cutLongText}><CutLongText /></Example>
     </Section>
 
