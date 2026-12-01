@@ -216,3 +216,33 @@ test('a stream turned away from with its wake queued keeps no other stream from 
         )
     }
 })
+
+// 2.2, 9.6 — A STREAM THAT CANNOT BE READ IS THE BODY'S FAILURE. THE REVERT: read it unguarded in
+// `promoteToStream`; `getReader` throws out of the run and stops the watch, and no error stands.
+test('a body answering a locked stream refuses — 2.2, 9.6', async () => {
+    for (const promised of [false, true]) {
+        const flag = reactive(false)
+        const locked = new ReadableStream()
+        locked.getReader()
+        const value = reactive((): unknown =>
+            !flag.get() ? 1 : promised ? Promise.resolve(locked) : locked,
+        )
+        let told = 0
+        const stop = watch(() => {
+            value.error()
+            told += 1
+        })
+        flag.set(true)
+        await Bun.sleep(2)
+        expect(`${value.error()}, served ${value.peek()}`).toContain(
+            'locked, served 1',
+        )
+        expect(value.busy()).toBe(false)
+        flag.set(false)
+        await Bun.sleep(2)
+        expect(`${value.error()}, told ${told > 1}`).toBe(
+            'undefined, told true',
+        )
+        stop()
+    }
+})

@@ -2223,9 +2223,17 @@ function stopStream(stream: Stream): void {
  * the iterable being the run's stream, and every start after it the body's next one.
  */
 function promoteToStream(cell: Cell, generator: AsyncIterable<unknown>): void {
+    let chunks: AsyncIterator<unknown>
+    try {
+        chunks = chunksOf(generator)
+    } catch (thrown) {
+        // A stream another reader holds locked: the body's failure, and no throw into whoever ran it.
+        refusedAnswer(cell, thrown)
+        return
+    }
     let stream = cell.stream
     if (stream === null) stream = becomeStream(cell, null)
-    pumpRun(cell, stream, chunksOf(generator))
+    pumpRun(cell, stream, chunks)
 }
 
 /**
