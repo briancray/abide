@@ -189,16 +189,19 @@ export function deliver(): void {
 async function sendLines(): Promise<void> {
     sending = true
     try {
+        let ended: boolean
         do {
             again = false
-            await sendLine()
-        } while (again && !held)
+            ended = await sendLine()
+            // 46.21 — a line stopped for now waits out what it was told, whatever was retried behind it.
+        } while (ended && again && !held)
     } finally {
         sending = false
     }
 }
 
-async function sendLine(): Promise<void> {
+/** Sends the line once: whether it was walked to its end. */
+async function sendLine(): Promise<boolean> {
     try {
         // Another tab may have sent or queued since this one last read the line.
         keptLine = await shelf.load()
@@ -223,7 +226,7 @@ async function sendLine(): Promise<void> {
                     publish()
                 }
                 backoff.later(answer.retryAt)
-                return
+                return false
             }
             const value = answeredValue(answer, call)
             if (isFailed(value)) {
@@ -236,7 +239,7 @@ async function sendLine(): Promise<void> {
                 // 46.6 — whoever is signed in has to change before the line can go on.
                 if (value.status === 401) {
                     held = true
-                    return
+                    return false
                 }
                 continue
             }
@@ -247,8 +250,10 @@ async function sendLine(): Promise<void> {
             VALUES.delete(call.id)
         }
         backoff.reset()
+        return true
     } catch {
         backoff.later()
+        return false
     } finally {
         showSending(undefined)
         changed()
@@ -367,8 +372,10 @@ async function retry(id: string): Promise<void> {
 
 /** 46.13 — drops the call `id` names, sent or not. */
 async function discard(id: string): Promise<void> {
-    for (const call of keptLine) {
-        if (call.id !== id) continue
+    const dropped = keptLine.filter((each) => each.id === id)
+    // Gone from the line ahead of the wait, so an answer landing inside it puts nothing back.
+    keptLine = keptLine.filter((each) => each.id !== id)
+    for (const call of dropped) {
         await shelf.remove(call.seq as number)
         VALUES.delete(call.id)
     }

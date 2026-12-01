@@ -543,3 +543,74 @@ test('a call retried while another is sent is sent at once — 46.12', async () 
     expect(sent.map((send) => send.path)).toEqual(['/rpc/addNote'])
     expect(outbox()).toEqual([])
 })
+
+// 46.21 — A RETRY BEHIND A LINE TOLD TO WAIT WAITS WITH IT. THE REVERT: walk again whatever the pass ended on;
+// the first call is sent again at once, over the minute it was answered with, 2 sends.
+test('a call retried behind one answered for now is not sent ahead of its wait — 46.12, 46.21', async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    const addTag = wire('POST', '/rpc/addTag') as Caller
+    const offline = { offline: () => ({ from: 'device' }) }
+    network = false
+    await addNote({ text: 'one' }, offline)
+    await addTag({ text: 'two' }, offline)
+    await Bun.sleep(10)
+    network = true
+    sent.length = 0
+    const noted = Promise.withResolvers<Response>()
+    answers.set('/rpc/addNote', () => noted.promise as never)
+    deliver()
+    await Bun.sleep(10)
+    for (const call of outbox(addTag as never)) call.retry()
+    await Bun.sleep(10)
+    answers.set(
+        '/rpc/addNote',
+        () =>
+            new Response(null, {
+                status: 503,
+                headers: { 'retry-after': '60' },
+            }),
+    )
+    noted.resolve(
+        new Response(null, { status: 503, headers: { 'retry-after': '60' } }),
+    )
+    await Bun.sleep(40)
+    expect(sent.map((send) => send.path)).toEqual(['/rpc/addNote'])
+})
+
+// 46.13 — A CALL DISCARDED AS ITS ANSWER LANDS stays discarded, whichever turn of the send it falls in. THE
+// REVERT: drop it from the line after the shelf's write alone; the answer finds it standing and keeps it again.
+test('a call discarded in any turn its answer lands in is not kept again — 46.13', async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    const kept: number[] = []
+    for (let turns = 0; turns < 60; turns += 1) {
+        network = false
+        await addNote(
+            { text: `note ${turns}` },
+            { offline: () => ({ from: 'device' }) },
+        )
+        await Bun.sleep(1)
+        network = true
+        const noted = Promise.withResolvers<Response>()
+        answers.set('/rpc/addNote', () => noted.promise as never)
+        deliver()
+        await Bun.sleep(1)
+        const queued = outbox()[0]
+        noted.resolve(new Response(null, { status: 503 }))
+        for (let turn = 0; turn < turns; turn += 1) await null
+        queued?.discard()
+        await Bun.sleep(1)
+        // What the shelf holds is what the next send reads, and a line holding nothing sends none.
+        network = false
+        await addNote(
+            { text: `next ${turns}` },
+            { offline: () => ({ from: 'device' }) },
+        )
+        network = true
+        answers.set('/rpc/addNote', () => new Response(null, { status: 503 }))
+        deliver()
+        await Bun.sleep(1)
+        if (outbox().length !== 1) kept.push(turns)
+        resetOutbox()
+    }
+    expect(kept).toEqual([])
+})
