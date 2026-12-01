@@ -6,12 +6,16 @@
  * does, and it is four fields. A click something already took is not the app's either.
  */
 export function isPlainClick(event: MouseEvent): boolean {
+    return isUnmodifiedClick(event) && !event.defaultPrevented
+}
+
+/** Whether a click is an unmodified primary click, whatever has taken it. */
+export function isUnmodifiedClick(event: MouseEvent): boolean {
     return (
         event.button === 0 &&
         !event.metaKey &&
         !event.ctrlKey &&
         !event.shiftKey &&
-        !event.altKey &&
-        !event.defaultPrevented
+        !event.altKey
     )
 }

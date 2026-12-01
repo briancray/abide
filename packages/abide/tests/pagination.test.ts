@@ -111,3 +111,14 @@ test('a modified click on a link turns no page — 51.126', () => {
     press(buttons.next, { shiftKey: true })
     expect(page.peek()).toBe(4)
 })
+
+// 51.126 — ONE ALREADY TAKEN STILL TURNS THE PAGE: an app paging in place keeps its router off the link. THE
+// REVERT: ask `isPlainClick`; nothing is written, and the page stays at 2.
+test('a plain click whose default is prevented turns the page — 51.126', () => {
+    const page = reactive(2)
+    const list = pagination({ count: 9, page, href: (n) => `?page=${n}` })
+    const taken = new MouseEvent('click', { cancelable: true })
+    taken.preventDefault()
+    ;(list.link(3).onclick as (event: MouseEvent) => void)(taken)
+    expect(page.peek()).toBe(3)
+})

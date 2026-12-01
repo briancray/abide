@@ -4,7 +4,7 @@
 // address, so it works before the page hydrates; without, a button that writes `page`.
 
 import { handFocus, nearest } from './handFocus.ts'
-import { isPlainClick } from './isPlainClick.ts'
+import { isUnmodifiedClick } from './isPlainClick.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -78,7 +78,7 @@ export function pagination(options: PaginationOptions): Pagination {
             if (
                 href !== undefined &&
                 event !== undefined &&
-                !isPlainClick(event)
+                !isUnmodifiedClick(event)
             )
                 return
             if (disabled()) return
