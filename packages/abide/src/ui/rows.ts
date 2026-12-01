@@ -222,7 +222,13 @@ export function makeRow(
     const nodes = builders.make(parent, row, at)
     for (const node of nodes) parent.insertBefore(node, before)
     row.node = nodes[0] as ChildNode
-    row.scope = builders.mount(row, at)
+    try {
+        row.scope = builders.mount(row, at)
+    } catch (thrown) {
+        // Recorded nowhere, so nothing else would: every node between, what its regions filled among them.
+        removeUntil(nodes[0] as ChildNode, before)
+        throw thrown
+    }
     return row
 }
 

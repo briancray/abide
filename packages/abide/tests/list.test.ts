@@ -2094,8 +2094,8 @@ let deals = reactive([{ id: 'a', name: 'Acme' }, { id: 'b', name: 'Bolt' }, { id
     })
 })
 
-// 41.14 — AND ONE THAT THROWS AS IT IS MOUNTED, its nodes already placed. THE REVERT: drop the
-// `emptyRegion` in `reconcile`'s catch; the row stands for good, and the next list reads a, boom, c.
+// 41.14 — AND ONE THAT THROWS AS IT IS MOUNTED, its nodes already placed. THE REVERT: leave
+// its nodes in `makeRow`'s catch; the row stands for good, and the next list reads a, boom, c.
 test('a row that throws while mounted is not left standing — 41.14', () => {
     const host = document.createElement('ul')
     const open = document.createComment(REGION_OPEN)
@@ -2168,5 +2168,46 @@ test('a row that throws returns the source it came from — 12.13', async () => 
     updateList(list, source)
     await Bun.sleep(2)
     expect(asked).toBe(1)
+    host.remove()
+})
+
+// THE REVERT: leave its nodes in `makeRow`'s catch; the row of an async source stands for good, `aboom`.
+test('a row of an async source that throws while mounting is not left standing — 32.15', async () => {
+    const host = document.createElement('ul')
+    const open = document.createComment(REGION_OPEN)
+    const close = document.createComment(REGION_CLOSE)
+    host.append(open, close)
+    document.body.append(host)
+    const list = new List(
+        { open, close },
+        false,
+        (item: unknown) => item,
+        () => ({
+            make: (parent: Node, item: { data: unknown }): Node[] => {
+                const row = (parent.ownerDocument as Document).createElement(
+                    'li',
+                )
+                row.textContent = String(item.data)
+                return [row]
+            },
+            mount: (item: { data: unknown }): Scope => {
+                if (item.data === 'boom') throw new Error('boom')
+                return new Scope()
+            },
+            update: noUpdate,
+            reindex: noUpdate,
+        }),
+    )
+    updateList(
+        list,
+        (async function* () {
+            yield 'a'
+            yield 'boom'
+        })(),
+    )
+    await Bun.sleep(5)
+    expect(host.textContent).toBe('a')
+    updateList(list, ['x'])
+    expect(host.textContent).toBe('x')
     host.remove()
 })
