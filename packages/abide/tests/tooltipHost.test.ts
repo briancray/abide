@@ -4,7 +4,7 @@
 
 import { afterEach, expect, test } from 'bun:test'
 
-import { flushSync } from '#shared'
+import { flushSync, reactive } from '#shared'
 import { pie } from '#shared/chart/pie.ts'
 import { collectWatches } from '#shared/reactive/watch.ts'
 import { host } from '#shared/tooltip/host.ts'
@@ -212,4 +212,25 @@ test("a pie slice is described by its hint's plain text — 50.87, 52.67", () =>
         label: 'Outcomes',
     })
     expect(ring.slices[0]?.circle['aria-description']).toBe('Won: 3 (75%)')
+})
+
+// 52.67, 52.80 — TWO SLICES THAT READ ALIKE ARE TWO HINTS. THE REVERT: key a hint by its words alone; after
+// a redraw both slices hand back the one binding, placed at the later slice's arc.
+test('two slices that read alike keep a hint each past a redraw — 52.67, 52.80', () => {
+    const slices = reactive([
+        { label: 'Open', value: 1 },
+        { label: 'Open', value: 1 },
+    ])
+    const ring = pie({ slices, label: 'Outcomes' })
+    const binds = () => ring.slices.map((slice) => slice.circle['bind:element'])
+    const first = binds()
+    slices.set([
+        { label: 'Open', value: 1 },
+        { label: 'Open', value: 1 },
+    ])
+    flushSync()
+    const second = binds()
+    expect(first[0] === first[1]).toBe(false)
+    expect(second[0] === second[1]).toBe(false)
+    expect(second[0] === first[0] && second[1] === first[1]).toBe(true)
 })

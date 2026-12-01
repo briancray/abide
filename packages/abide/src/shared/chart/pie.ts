@@ -62,7 +62,10 @@ export function pie(options: PieOptions): PieParts {
     let hints = new Map<string, Hinted>()
     let drawing = new Map<string, Hinted>()
     const hinted = (text: string, from: number, to: number, hole: number) => {
-        let kept = hints.get(text)
+        // Two slices of one wording are two hints, each at its own arc: told apart by which they are.
+        let key = text
+        while (drawing.has(key)) key += '\0'
+        let kept = hints.get(key)
         if (kept === undefined) {
             const arc = new Hinted(from, to, hole, hintText(hintHtml(text)))
             arc.bind = tipAgainst(text, {}, (element) =>
@@ -73,7 +76,7 @@ export function pie(options: PieOptions): PieParts {
         kept.from = from
         kept.to = to
         kept.hole = hole
-        drawing.set(text, kept)
+        drawing.set(key, kept)
         return kept
     }
 
