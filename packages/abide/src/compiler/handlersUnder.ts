@@ -16,7 +16,11 @@ import { PRIVATE_HANDLERS_ADDRESS } from '#shared/ADDRESSES.ts'
 import { parseRoutePattern } from '#shared/routePattern.ts'
 import { surfaceName } from '#shared/surfaceName.ts'
 
-import type { PlacedHandler, PlacedSource } from './appLayout.ts'
+import {
+    type PlacedHandler,
+    type PlacedSource,
+    strayHook,
+} from './appLayout.ts'
 import { declaredExports } from './declaredExports.ts'
 import type { Diagnostics } from './Diagnostics.ts'
 import type { TypeSession } from './TypeSession.ts'
@@ -46,7 +50,7 @@ export async function handlersUnder(
     sources: readonly Source[],
     files: readonly Pick<
         PlacedHandler,
-        'path' | 'relative' | 'route' | 'scope' | 'matchers'
+        'path' | 'relative' | 'route' | 'scope' | 'matchers' | 'hooks'
     >[],
     diagnostics: Diagnostics,
 ): Promise<Mount[]> {
@@ -67,9 +71,16 @@ export async function handlersUnder(
     const declared = await declaredExports(host, modules, diagnostics)
     const mounts: Mount[] = []
     const names = new Map<string, string>()
-    for (const { path, relative, route, scope, matchers } of files) {
+    for (const { path, relative, route, scope, matchers, hooks } of files) {
         const exported = declared.get(path)
         if (exported === undefined) continue
+        // 37.13 — a server file exporting no `rpc` is no handler file, and has no route to file a hook at.
+        const hook = hooks[0]
+        if (
+            hook !== undefined &&
+            !exported.some((each) => each.method !== undefined)
+        )
+            diagnostics.at(relative, strayHook(relative, hook))
         // 16.2 — the default and the export named for the file both answer at the file's route.
         const stem = relative.slice(relative.lastIndexOf('/') + 1).split('.')[0]
         try {

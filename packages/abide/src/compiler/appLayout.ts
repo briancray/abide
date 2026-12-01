@@ -2,9 +2,11 @@ import { relative as relativeTo } from 'node:path' // bun exposes no path helper
 
 import type { Compilation } from '#server/abideModules.ts'
 import {
+    isHandlerFile,
     isWorkerFile,
     type Placement,
     placement,
+    placeOf,
     routeOf,
 } from '#server/placement.ts'
 import { workerExports } from '#server/workerExports.ts'
@@ -455,6 +457,13 @@ function refuseFrameworkRoute(
         )
 }
 
+/** 37.13 — the refusal of a hook `module` calls, being neither a `.abide` nor a handler file. */
+export function strayHook(module: string, hook: string): Error {
+    return new Error(
+        `abide: ${module} calls ${hook}, and it is neither a .abide nor a handler file, so the call has no route. Export what it is handed and call ${hook} in the page, layout or handler file it serves. RULEBOOK 37.13.`,
+    )
+}
+
 /**
  * Every worker file among the modules under a `lib` directory, to its exports, refusing each module
  * that calls a hook and each worker file exporting what no thread can run, naming the module.
@@ -473,14 +482,10 @@ async function readModules(
     for (let at = 0; at < modules.length; at += 1) {
         const module = modules[at] as string
         const { text } = texts[at] as { text: string }
-        const hook = hookCalls(text)[0]?.hook
-        if (hook !== undefined)
-            refusals.at(
-                module,
-                new Error(
-                    `abide: ${module} calls ${hook}, and it is neither a .abide nor a handler file, so the call has no route. Export what it is handed and call ${hook} in the page, layout or handler file it serves. RULEBOOK 37.13.`,
-                ),
-            )
+        // A server file is a handler file where it exports an `rpc`, which the checker says (`handlersUnder`).
+        const asked = isHandlerFile(module) && placeOf(module) === 'lib'
+        const hook = asked ? undefined : hookCalls(text)[0]?.hook
+        if (hook !== undefined) refusals.at(module, strayHook(module, hook))
         if (!isWorkerFile(module)) continue
         const exported = workerExports(module, text)
         if (exported instanceof Error) refusals.at(module, exported)

@@ -248,14 +248,24 @@ test('a server file under lib builds, and is the server file by its name — 16.
 // and the hook, a server file and any other under `lib/` alike, through a namespace too; a hook's name is no hook
 // where abide did not hand it to the module.
 //
-// THE REVERTS: drop the `refuseModuleHooks` call in `compileApp`; both modules build, and their
-// middleware is filed at the root by whichever import evaluates it first. Or refuse every hook name
+// THE REVERTS: drop the `strayHook` refusal in `readModules`, or the one in `handlersUnder`; the module
+// builds, and its middleware is filed at the root by whichever import evaluates it first. Have `readModules`
+// refuse a server file's; the one under `lib` exporting an `rpc` does not build. Or refuse every hook name
 // called in a module importing abide; `lib/emitter.ts` is refused.
 test('a hook called in a module that is no .abide nor handler file is a build error — 37.13', async () => {
     const HOOKED = `import { middleware } from '@abide/abide/server'\n\nmiddleware((next) => next())\n`
     const served = await compiledTree({ 'lib/guard.server.ts': HOOKED })
     expect(served.refused).toContain('lib/guard.server.ts calls middleware')
     expect(served.refused).toContain('RULEBOOK 37.13')
+    // At an address as under `lib`: what makes a server file a handler file is the `rpc` it exports.
+    const addressed = await compiledTree({ 'media/guard.server.ts': HOOKED })
+    expect(addressed.refused).toContain(
+        'media/guard.server.ts calls middleware',
+    )
+    const handled = await compiledTree({
+        'media/lib/guard.server.ts': `import { rpc } from '@abide/abide/server'\n${HOOKED}\nexport const count = rpc(() => 1)\n`,
+    })
+    expect(handled.refused).toBe('')
     const library = await compiledTree({ 'media/lib/guard.ts': HOOKED })
     expect(library.refused).toContain('media/lib/guard.ts calls middleware')
     const namespaced = await compiledTree({
