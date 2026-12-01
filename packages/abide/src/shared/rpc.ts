@@ -15,6 +15,7 @@
 // handler's own.
 
 import { applyPatch } from './applyPatch.ts'
+import { DATED_ARGS } from './DATED_ARGS.ts'
 import { DERIVED_ARGS } from './DERIVED_ARGS.ts'
 import { FACES } from './FACES.ts'
 import { type Failed, isFailed, isFailedNamed } from './Failed.ts'
@@ -944,6 +945,7 @@ export function declare<Declared extends Method>(
             clients: options?.clients ?? {},
             guarded: rungs.length > 0,
             [DERIVED_ARGS]: undefined as HeldToAnnotation[typeof DERIVED_ARGS],
+            [DATED_ARGS]: undefined as HeldToAnnotation[typeof DATED_ARGS],
             isError: isFailedNamed,
             url(args?: Record<string, unknown>): string {
                 return rpcRequest(method, routeAt(addressOf(rpc)), args).url

@@ -1826,6 +1826,10 @@ absent where it is not.
 and a `string`, `number`, `integer`, `boolean` or `null` beside it, MUST be read as that one value
 rather than as a list of it.
 
+19.32 A `Date` in `Args` MUST be derived per 19.9 as a `string` of format `date-time`, text for it that
+is not an ISO 8601 date, with or without a time, MUST be refused, and the handler MUST be handed a
+`Date` whichever way it was called.
+
 # 20. Generated surfaces
 
 20.1 Every surface `Clients` names MUST be derived from the route table, and MUST NOT be authored

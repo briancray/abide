@@ -144,6 +144,10 @@ async function schemaOf(
     // A BRANDED PRIMITIVE IS ITS PRIMITIVE: the brand is a type's alone, and no value carries it.
     const branded = await primitiveIn(type)
     if (branded !== undefined) return schemaOf(checker, branded, walk)
+    // 19.32 — A `Date` CROSSES AS ITS ISO TEXT, and the handler is handed the `Date`. An answer's is text a
+    // caller reads, which `unknown` members already say.
+    if (!walk.result && (await isDate(checker, type)))
+        return { type: 'string', format: 'date-time' }
     // A type reached again — inside itself, or from a second member — answers what it answered, and
     // one still being walked answers `{}`: a recursive type says nothing more the second time.
     const known = walk.seen.get(type.id)
@@ -174,6 +178,14 @@ async function schemaOf(
     else schema = await objectOf(checker, type, inner)
     walk.seen.set(type.id, schema)
     return schema
+}
+
+/** Whether `type` is the language's `Date`: named for it, and holding what it alone declares. */
+async function isDate(checker: Checker, type: Type): Promise<boolean> {
+    if ((await type.getSymbol())?.name !== 'Date') return false
+    for (const member of await checker.getPropertiesOfType(type))
+        if (member.name === 'getUTCMilliseconds') return true
+    return false
 }
 
 /** The primitive an intersection holds, as `string & { __brand }` does, or `undefined` for a record. */

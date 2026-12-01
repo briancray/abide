@@ -124,6 +124,17 @@ export const widened = rpc.POST(
     }) => Object.keys(args).sort(),
 )
 
+export const dated = rpc.POST(
+    (args: { at: Date; until?: Date | null; days?: Date[]; text?: string | Date }) => ({
+        at: args.at instanceof Date ? args.at.getTime() : 'text',
+        until: args.until instanceof Date ? args.until.getTime() : String(args.until),
+        days: (args.days ?? []).every((day) => day instanceof Date),
+        text: typeof args.text,
+    }),
+)
+
+export const onDay = rpc(({ at }: { at?: Date }) => (at instanceof Date ? at.getTime() : String(at)))
+
 export const brandedAlone = rpc.POST((id: Branded) => typeof id)
 
 export const optionallyAnnotated = rpc(
@@ -298,6 +309,39 @@ test('a branded id, and an index of numbers or a pattern, are args a call can ma
         expect(`${JSON.stringify(body)} ${await post(body)}`).toBe(
             `${JSON.stringify(body)} ${due}`,
         )
+})
+
+// 19.32 — A `Date` CROSSES AS ITS ISO TEXT AND IS HANDED AS A `Date`. THE REVERTS: drop `isDate` in
+// `argsSchemaOf`, and the text is refused as no object, 422; drop `DATED_ARGS` in `acceptedArgs`, and the
+// handler reads `text`.
+test('a Date arg is handed as a Date, from a body and from a query — 19.32', async () => {
+    const post = async (body: unknown): Promise<string> => {
+        const answer = await Bun.fetch(`${base}${RPC}/dated`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+        })
+        return `${answer.status} ${answer.ok ? await answer.text() : ''}`
+    }
+    const at = new Date('2026-12-01T10:00:00Z')
+    expect(await post({ at, until: null, days: [at], text: at })).toBe(
+        `200 {"at":${at.getTime()},"until":"null","days":true,"text":"string"}`,
+    )
+    expect(await post({ at: '2026-12-01', until: at })).toBe(
+        `200 {"at":${Date.parse('2026-12-01')},"until":${at.getTime()},"days":true,"text":"undefined"}`,
+    )
+    for (const refused of ['soon', '', '2026-13-40', 5])
+        expect(`${refused} ${await post({ at: refused })}`).toBe(
+            `${refused} 422 `,
+        )
+    const asked = async (query: string): Promise<string> => {
+        const answer = await Bun.fetch(`${base}${RPC}/onDay${query}`)
+        return `${answer.status} ${answer.ok ? await answer.text() : ''}`
+    }
+    expect(await asked(`?at=${at.toISOString()}`)).toBe(`200 ${at.getTime()}`)
+    // A form posts a date left unset as blank.
+    expect(await asked('?at=')).toBe('200 "undefined"')
+    expect(await asked('?at=soon')).toBe('422 ')
 })
 
 // 11.86 — A BRANDED PRIMITIVE IS NO RECORD, so a call sending nothing is handed no `{}`. THE REVERT: count

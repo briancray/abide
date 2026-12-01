@@ -145,6 +145,7 @@ type Shape =
     | 'an array of schemas'
     | 'an object of schemas'
     | 'a string or an array of them'
+    | 'a format'
     | 'any value'
 
 const CONSTRAINTS = new Map<string, Shape>([
@@ -164,6 +165,7 @@ const CONSTRAINTS = new Map<string, Shape>([
     ['minLength', 'a number'],
     ['maxLength', 'a number'],
     ['pattern', 'a string'],
+    ['format', 'a format'],
     ['anyOf', 'an array of schemas'],
     ['allOf', 'an array of schemas'],
     ['oneOf', 'an array of schemas'],
@@ -201,6 +203,9 @@ function hasShape(shape: Shape, held: unknown): boolean {
                 (Array.isArray(held) &&
                     held.every((one) => typeof one === 'string'))
             )
+        // The one format applied (19.32); any other would be declared and not.
+        case 'a format':
+            return held === 'date-time'
         case 'any value':
             return true
     }
@@ -340,6 +345,9 @@ function check(
     // skipped `const`, `enum`, `not` and every combinator, so `{nullable: true, enum: ['a']}`
     // accepted `null` against its own enumeration and `{nullable: true, not: {type: 'null'}}`
     // accepted the one value it forbids.
+    // 19.32 — A `Date` IS ITS TEXT, in process as the wire carries it; one that names no moment has none.
+    if (value instanceof Date && node.format === 'date-time')
+        value = Number.isNaN(value.getTime()) ? '' : value.toISOString()
     const nullWidened = node.nullable === true && value === null
     const wanted = node.type
     if (!nullWidened) {
@@ -429,12 +437,24 @@ function checkNumber(
         noteOr(found, path, `must be less than ${below}`)
 }
 
+/** An ISO 8601 date, or one with a time, that names a moment. */
+function isDateTime(text: string): boolean {
+    return (
+        /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/.test(
+            text,
+        ) && !Number.isNaN(Date.parse(text))
+    )
+}
+
 function checkString(
     node: Node,
     value: string,
     path: string,
     found: Report,
 ): void {
+    if (node.format === 'date-time' && !isDateTime(value))
+        noteOr(found, path, 'must be a date and time')
+
     const shortest = node.minLength as number | undefined
     if (shortest !== undefined && value.length < shortest)
         noteOr(found, path, `must be at least ${shortest} characters`)

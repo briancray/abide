@@ -12,6 +12,7 @@
 //
 // Imports no part of the core, so `scoped.ts` can carry the contract without reaching `Keyed.ts`.
 
+import { DATED_ARGS } from '../DATED_ARGS.ts'
 import { DERIVED_ARGS } from '../DERIVED_ARGS.ts'
 import { isPlainData } from '../isPlainData.ts'
 import type { Issues } from '../Issues.ts'
@@ -89,6 +90,8 @@ export function normalized<Args>(
  */
 export type HeldToAnnotation = {
     [DERIVED_ARGS]: ((args: unknown) => Issues<unknown> | null) | undefined
+    /** 19.32 — a `Date` for each text the annotation types as one, once the args hold. */
+    [DATED_ARGS]: ((args: unknown) => unknown) | undefined
 }
 
 /**
@@ -107,7 +110,8 @@ export function acceptedArgs(
     const args = normalized(face, given)
     const issues = face[DERIVED_ARGS]?.(args) ?? null
     if (issues !== null) throw refuse.validation(issues)
-    return args
+    const dated = face[DATED_ARGS]
+    return dated === undefined ? args : dated(args)
 }
 
 /** The entry key a call with `args` is filed under: `normalized`, then 11.24's canonical form. */

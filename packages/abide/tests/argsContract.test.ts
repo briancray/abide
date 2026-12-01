@@ -218,3 +218,21 @@ test('a query or form member named __proto__ is an own member of the args — 19
         'x',
     )
 })
+
+// 19.32 — IN PROCESS AS OVER THE WIRE: a `Date` is its own text to the schema, and one naming no moment is
+// refused. THE REVERT: drop the `Date` arm in `validateJson`'s `check`; the in-process call is refused.
+test('a Date given in process is accepted, and an invalid one refused — 19.32', async () => {
+    const handler = rpc((args: { at: Date }) => args.at.getTime())
+    derivedArgs(handler as never, {
+        type: 'object',
+        properties: { at: { type: 'string', format: 'date-time' } },
+        required: ['at'],
+        additionalProperties: false,
+    })
+    expect(await handler({ at: new Date(5) })).toBe(5)
+    expect(await handler({ at: '1970-01-01T00:00:00.005Z' } as never)).toBe(5)
+    const refused = await Promise.resolve()
+        .then(() => handler({ at: new Date(Number.NaN) }))
+        .catch((thrown: unknown) => thrown)
+    expect(isFailed(refused)).toBe(true)
+})

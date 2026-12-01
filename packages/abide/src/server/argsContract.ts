@@ -11,6 +11,8 @@
 
 import { ARGS_DOCUMENT } from '#shared/ARGS_DOCUMENT.ts'
 import { coerceArgs, type Document } from '#shared/coerceArgs.ts'
+import { DATED_ARGS } from '#shared/DATED_ARGS.ts'
+import { datedArgs, holdsDates } from '#shared/datedArgs.ts'
 import { DERIVED_ARGS } from '#shared/DERIVED_ARGS.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
@@ -71,8 +73,10 @@ export function derivedArgs(
     if (handler[DERIVED_ARGS] !== undefined) return
     const declared = declaredDocument(handler)
     DOCUMENTS.set(handler, declared ?? (schema as Document))
-    if (declared === undefined)
-        handler[DERIVED_ARGS] = (args) => validateJson(schema, args ?? {})
+    if (declared !== undefined) return
+    handler[DERIVED_ARGS] = (args) => validateJson(schema, args ?? {})
+    if (holdsDates(schema))
+        handler[DATED_ARGS] = (args) => datedArgs(schema, args)
 }
 
 /**

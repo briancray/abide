@@ -14,6 +14,7 @@ export type Document = {
     type?: string | string[] | undefined
     properties?: Record<string, Document> | undefined
     items?: Document | undefined
+    format?: string | undefined
 }
 
 /**
@@ -52,6 +53,8 @@ export function coerceArgs(
  */
 function blankIsAbsent(member: Document): boolean {
     const types = typesOf(member)
+    // 19.32 — no date is spelled blank.
+    if (member.format === 'date-time') return true
     return (
         types.length > 0 &&
         !types.includes('string') &&
