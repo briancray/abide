@@ -187,6 +187,29 @@ test('with no endpoint named nothing is exported, and OTEL_SDK_DISABLED turns on
     }
 })
 
+// A SIGNAL'S ENDPOINT SET EMPTY IS NOT SET, as a compose file leaves one, and a header that does not
+// decode is sent as written. THE REVERTS: read either endpoint through `??`, and nothing is posted to
+// it; decode the header unguarded, and the app does not start.
+test('an empty signal endpoint falls to the base, and a header that does not decode is sent — 36.20', async () => {
+    process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'
+    process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT = ''
+    process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = ''
+    process.env.OTEL_EXPORTER_OTLP_HEADERS = 'authorization=Basic a%b'
+    try {
+        await using app = await inMemoryApp(probe)
+        await app.fetch(new Request('http://app.test/probe/traced'))
+        await flushExports()
+        expect(posted.map((post) => post.url).sort()).toEqual([
+            'http://collector.test/v1/logs',
+            'http://collector.test/v1/traces',
+        ])
+        expect(posted[0]?.headers.get('authorization')).toBe('Basic a%b')
+    } finally {
+        delete process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
+        delete process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+    }
+})
+
 // THE REVERT: drop the `failing` check in `post` — the error is said once per batch, three times.
 test('a collector that refuses is said once per outage, on stderr — 36.23', async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'

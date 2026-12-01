@@ -51,6 +51,16 @@ export function exporting(): boolean {
     return destination !== undefined
 }
 
+// A value that does not decode is sent as it is written: a credential may hold a `%` of its own, and
+// telemetry must not keep an app from starting.
+function decoded(text: string): string {
+    try {
+        return decodeURIComponent(text.trim())
+    } catch {
+        return text.trim()
+    }
+}
+
 /** 36.19, 36.20 — where the standard variables say to send, or `undefined` where they say nowhere. */
 function destinationOf(
     env: Record<string, string | undefined>,
@@ -58,10 +68,10 @@ function destinationOf(
     if (env.OTEL_SDK_DISABLED?.toLowerCase() === 'true') return undefined
     const base = withoutTrailingSlash(env.OTEL_EXPORTER_OTLP_ENDPOINT ?? '')
     const logs =
-        env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT ??
+        env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT ||
         (base === '' ? undefined : `${base}/v1/logs`)
     const traces =
-        env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ??
+        env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT ||
         (base === '' ? undefined : `${base}/v1/traces`)
     if (logs === undefined && traces === undefined) return undefined
     const headers: Record<string, string> = {
@@ -70,8 +80,7 @@ function destinationOf(
     for (const pair of (env.OTEL_EXPORTER_OTLP_HEADERS ?? '').split(',')) {
         const at = pair.indexOf('=')
         if (at > 0)
-            headers[decodeURIComponent(pair.slice(0, at).trim())] =
-                decodeURIComponent(pair.slice(at + 1).trim())
+            headers[decoded(pair.slice(0, at))] = decoded(pair.slice(at + 1))
     }
     return { logs: logs ?? '', traces: traces ?? '', headers }
 }
