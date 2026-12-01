@@ -31,8 +31,8 @@ function fed() {
     return {
         asked,
         push,
-        /** A run opening with a text block, as the Messages API starts one. */
-        start: () => {
+        /** A run opening with `block`, as the Messages API starts one. */
+        start: (block: AssistantContent = { type: 'text', text: '' }) => {
             push({
                 type: 'message_start',
                 message: {
@@ -49,7 +49,7 @@ function fed() {
             push({
                 type: 'content_block_start',
                 index: 0,
-                content_block: { type: 'text', text: '' },
+                content_block: block,
             })
         },
         /** Words the open text block grows by. */
@@ -592,7 +592,7 @@ test('a file turned away, or one that cannot be read, is named and never sent', 
     )
     await dropped([
         new File(['PK'], 'deals.zip', { type: 'application/zip' }),
-        card('blank.vcf', ['BEGIN:VCARD', 'END:VCARD']),
+        card('blank.vcf', ['BEGIN:VCARD', 'FN:', 'END:VCARD']),
     ])
     expect(document.querySelector('[role=status]')?.textContent).toBe(
         'Not attached: deals.zip, blank.vcf',
@@ -825,24 +825,7 @@ test('a thinking block reads as thinking until it is signed — 53.110', async (
     using _chat = await mount(Chat({ ask: stream.ask }))
     type('Who should I call first?')
     press({})
-    stream.push({
-        type: 'message_start',
-        message: {
-            id: 'msg_1',
-            type: 'message',
-            role: 'assistant',
-            model: 'claude-opus-5-5',
-            content: [],
-            stop_reason: null,
-            stop_sequence: null,
-            usage: { input_tokens: 0, output_tokens: 0 },
-        },
-    })
-    stream.push({
-        type: 'content_block_start',
-        index: 0,
-        content_block: { type: 'thinking', thinking: '', signature: '' },
-    })
+    stream.start({ type: 'thinking', thinking: '', signature: '' })
     stream.push({
         type: 'content_block_delta',
         index: 0,
