@@ -491,11 +491,15 @@ export async function claudeTurn(
     report: (event: ProviderEvent) => void,
 ): Promise<void> {
     const claude = await startClaude(launch, mcpUrl, options)
+    // 44.30 — a signal exits past the `finally` below, and the directory holds the visitor's configuration.
+    signal.addEventListener('abort', claude.endNow, { once: true })
+    if (signal.aborted) claude.endNow()
     try {
         const running = claude.turn(turn.prompt, signal, report)
         claude.endInput()
         await running
     } finally {
+        signal.removeEventListener('abort', claude.endNow)
         await claude.end()
     }
 }

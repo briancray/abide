@@ -4815,7 +4815,7 @@ where 44.82 runs the bridge full; it MUST NOT be approved without asking unless 
 available.
 
 44.30 A bridge stopped by `SIGTERM`, `SIGINT` or `SIGHUP` MUST end every Claude Code run and every MCP
-server's process it started, and remove each such server's directory, before it exits.
+server's process it started, and remove each such run's and server's directory, before it exits.
 
 44.31 A conversation MUST write one `debug` line on `abide:assistant` when its events end, naming
 its last run's stop reason, the transcript's length, the tool calls it made, the input and output

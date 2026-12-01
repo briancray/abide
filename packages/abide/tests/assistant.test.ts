@@ -893,15 +893,20 @@ test('a caller hanging up kills the Claude Code run — 44.18', async () => {
 
 // 44.30 — A BRIDGE STOPPED BY A SIGNAL TAKES ITS RUN WITH IT: the bridge is sent SIGTERM mid-turn. THE
 // REVERT: drop the bridge's signal handlers; it exits without reaching `claudeTurn`'s `finally`, and the
-// fake, orphaned, still answers a signal 0.
+// fake, orphaned, still answers a signal 0. Drop the `endNow` listener from `claudeTurn`; its `mcp.json` stands.
 test('a bridge stopped by a signal kills its Claude Code run — 44.30', async () => {
     const { running } = await pairBridge('signaled')
     const answer = await ask('signaled', 'code', 'hang')
     const reader = (answer.body as ReadableStream<Uint8Array>).getReader()
     await reader.read()
-    const { pid } = (await Bun.file(RECORD).json()) as { pid: number }
+    const { pid, configPath } = (await Bun.file(RECORD).json()) as {
+        pid: number
+        configPath: string
+    }
+    expect(await Bun.file(configPath).exists()).toBe(true)
     running.kill('SIGTERM')
     expect(await running.exited).toBe(143)
+    expect(await Bun.file(configPath).exists()).toBe(false)
     let alive = true
     for (let tries = 0; alive && tries < 50; tries++) {
         await Bun.sleep(50)
