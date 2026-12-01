@@ -1,11 +1,14 @@
 <script>
 import { elementSize } from '@abide/abide'
 
-import PipelineChart from './PipelineChart.abide'
-
 const box = elementSize()
 </script>
 
 <section class="h-24 resize overflow-hidden" {...box.host}>
-    <PipelineChart width={box.width ?? 0} height={box.height ?? 0} />
+    <svg width={box.width ?? 0} height={box.height ?? 0} class="block">
+        <rect width="60%" height="100%" fill="currentColor" />
+        <text x="8" y="20" fill="var(--color-paper)">
+            {box.width} × {box.height}
+        </text>
+    </svg>
 </section>

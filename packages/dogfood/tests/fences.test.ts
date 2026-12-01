@@ -224,12 +224,13 @@ test("every example's relative import names a file of the example app and a name
 const DOCS = new URL('../src/', import.meta.url).pathname
 
 // 40.35 — AND AN EXAMPLE KEPT AS A FILE UNDER ITS PAGE'S `lib` (40.14) is held to it too: each relative
-// import names a file of the example app and a name it exports, or a server file beside it that its
-// page shows as the example's `server` — the one stand-in an example may carry. THE REVERTS: read
+// import names a file of the example app and a name it exports, or a file beside it that its page
+// shows — a server file as the example's `server`, a `.abide` by its text. THE REVERTS: read
 // only `<Code>` fences, as this file did before; a lib example importing a file the CRM never had
 // passes, `[]` where its line is due. Check only that the file exists, as this test once did; an
-// import of `INVENTED_NAME` from `./WEBHOOK.ts` passes.
-test("every lib example's relative import names a file of the example app and a name it exports, or a server file its page shows", async () => {
+// import of `INVENTED_NAME` from `./WEBHOOK.ts` passes. Take any `.abide` beside it; an example importing
+// a chart its page never shows passes, `[]` where its line is due.
+test("every lib example's relative import names a file of the example app and a name it exports, or a file its page shows", async () => {
     const byName = await appFilesByName()
     const sources = new Map<string, string>()
     const invented: string[] = []
@@ -250,9 +251,10 @@ test("every lib example's relative import names a file of the example app and a 
                 sources,
                 (path) =>
                     path.startsWith('./') &&
-                    // A sibling `.abide` is another example of the same page, and a server file beside
-                    // the example one its page shows as the example's `server`.
-                    (path.endsWith('.abide') ||
+                    ((path.endsWith('.abide') &&
+                        pageSource.includes(
+                            `'./lib/${path.slice(2)}' with { type: 'text' }`,
+                        )) ||
                         (path.endsWith('.server.ts') &&
                             pageSource.includes(
                                 `server="${directory}/${path.slice(2)}"`,
