@@ -245,6 +245,22 @@ test('a mutation a form posted is answered as a navigation — 16.38', async () 
     expect(await scripted.json()).toEqual({ saved: '7' })
 })
 
+// 16.20 — A FORM NOBODY COULD READ IS THE CALLER'S MISTAKE. THE REVERT: read `formData` uncaught in
+// `argsOf`; both are the app's unexpected failure, 500, written and handed to every `onError`.
+test('a form body that will not parse is refused 400 — 16.20', async () => {
+    for (const type of [
+        'multipart/form-data',
+        'multipart/form-data; boundary=x',
+    ]) {
+        const answer = await Bun.fetch(`${base}/forms/save`, {
+            method: 'POST',
+            headers: { ...formHeaders(), 'content-type': type },
+            body: 'not a form',
+        })
+        expect(`${type}: ${answer.status}`).toBe(`${type}: 400`)
+    }
+})
+
 // 16.53 — A `Referer` FROM ANOTHER ORIGIN IS NOT WHERE A FORM GOES BACK TO, and nor is one that is
 // missing. THE REVERT: put `request.headers.get('referer') ?? '/'` back in `navigated`; the first
 // reads `https://elsewhere.example/phish`.

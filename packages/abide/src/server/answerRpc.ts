@@ -256,7 +256,11 @@ async function argsOf(
     if (isFailed(body)) return body
     // 16.38 — a form's fields, a field given more than once a list, as a query's are.
     if (form) {
-        return collapsed(await body.formData())
+        // Caught where it would not parse, as JSON is below: a body nobody could read is the caller's.
+        const fields = await body.formData().catch(() => undefined)
+        return fields === undefined
+            ? refuse(400, 'The request body is not a form.')
+            : collapsed(fields)
     }
     const text = await body.text()
     if (text === '') return undefined
