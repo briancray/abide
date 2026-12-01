@@ -53,6 +53,7 @@ import {
     chosenArm,
     CLIENT_LANE,
     concat,
+    groupOwn,
     headSink,
     mergedValue,
     renderMarkup,
@@ -786,13 +787,10 @@ function elementUnits(
         // 32.8 — a group compares against the input's own value, read where the value is.
         else if (one.kind === 'bound' && one.bind === 'group')
             binds.push(
-                `${lowering.use('bindGroup')}(${element}, ${lowering.reference(one.attribute)}, () => (${
-                    one.own === undefined
-                        ? "'on'"
-                        : one.own.expression
-                          ? lowering.binding(one.own)
-                          : JSON.stringify(one.own.value)
-                }), ${SCOPE})`,
+                `${lowering.use('bindGroup')}(${element}, ${lowering.reference(one.attribute)}, () => (${groupOwn(
+                    one.own,
+                    (own) => lowering.binding(own),
+                )}), ${SCOPE})`,
             )
         else if (one.kind === 'bound' && one.bind === 'files')
             binds.push(

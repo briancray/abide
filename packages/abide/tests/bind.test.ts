@@ -671,3 +671,23 @@ let seenAgreed = reactive('')
     flushSync()
     expect(out()).toBe('1 a.png | grace | true')
 })
+
+// 32.8, 32.27 — AN INPUT'S OWN VALUE IS THE ONE THE BROWSER READS. THE REVERT: compare the bytes as written;
+// the input is served unchecked, and choosing the other writes `A&amp;B` into the group.
+test('bind:group compares against a static value decoded — 32.8, 32.27', async () => {
+    const { html } = await mountPage(`<script>
+import { reactive } from '@abide/abide'
+
+let team = reactive('R&D')
+</script>
+
+<input id="rd" type="radio" value="R&amp;D" bind:group={team}>
+<input id="ab" type="radio" value="A&amp;B" bind:group={team}>
+<p id="out">{team}</p>`)
+    expect(html).toContain('value="R&amp;D" checked>')
+    expect(input('rd').checked).toBe(true)
+    input('ab').checked = true
+    input('ab').dispatchEvent(new Event('change'))
+    flushSync()
+    expect(out()).toBe('A&B')
+})

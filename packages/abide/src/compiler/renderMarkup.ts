@@ -17,6 +17,7 @@ import {
     type MergeGroup,
 } from './classifyTemplate.ts'
 import { type Cursor, placed, type PlacedNode } from './Cursor.ts'
+import { decodeCharacterReferences } from './decodeCharacterReferences.ts'
 import { guardedSetup } from './guardedSetup.ts'
 import {
     componentPrelude,
@@ -645,15 +646,26 @@ function boundMarkup(
         return `' value="' + ${lowering.use('escapeAttribute')}(${read}) + '"'`
     const on =
         written.bind === 'group'
-            ? `${lowering.use('groupHolds')}(${read}, ${
-                  written.own === undefined
-                      ? "'on'"
-                      : written.own.expression
-                        ? unlandable(lowering, written.own)
-                        : JSON.stringify(written.own.value)
-              })`
+            ? `${lowering.use('groupHolds')}(${read}, ${groupOwn(
+                  written.own,
+                  (own) => unlandable(lowering, own),
+              )})`
             : read
     return `(${on} ? ' ${written.reflects}' : '')`
+}
+
+/**
+ * An input's own value, which a group holds or does not (32.8): an expression read with `read`, a
+ * written one decoded as the browser decodes the attribute (32.27), and `on` where it writes none.
+ */
+export function groupOwn(
+    own: Attribute | undefined,
+    read: (own: Attribute) => string,
+): string {
+    if (own === undefined) return "'on'"
+    return own.expression
+        ? read(own)
+        : JSON.stringify(decodeCharacterReferences(own.value, 'attribute'))
 }
 
 /** A bind's value at render, under 41.4's guard: `undefined` while it is in flight. */
