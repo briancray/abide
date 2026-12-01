@@ -111,3 +111,23 @@ test('a clamp cuts its text to its lines, says when there is more, and its butto
     deliver?.([{ target: text }])
     expect(summary.overflowing).toBe(true)
 })
+
+// 51.123 — MORE TEXT IN A BOX THAT STANDS AS IT WAS. THE REVERT: measure on a resize alone; the box never
+// resizes, and `overflowing` is false over text the lines cut.
+test('a clamp measures again as its text changes — 51.123', async () => {
+    const summary = clamp({ lines: 2 })
+    const text = document.createElement('p')
+    let height = 48
+    Object.defineProperty(text, 'scrollHeight', { get: () => height })
+    Object.defineProperty(text, 'clientHeight', { value: 48 })
+    text.textContent = 'short'
+    document.body.append(text)
+    bound.push(bindPart(summary.text, text))
+    deliver?.([{ target: text }])
+    expect(summary.overflowing).toBe(false)
+    height = 96
+    ;(text.firstChild as Text).data = 'long enough to be cut'
+    await Bun.sleep(0)
+    flushSync()
+    expect(summary.overflowing).toBe(true)
+})

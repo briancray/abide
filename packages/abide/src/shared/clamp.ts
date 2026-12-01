@@ -32,6 +32,12 @@ export type Clamp = {
     get overflowing(): boolean
 }
 
+const CONTENT: MutationObserverInit = {
+    childList: true,
+    subtree: true,
+    characterData: true,
+}
+
 /** Text clamped to `lines` lines, and a disclosure's button showing the rest. */
 export function clamp(options: ClampOptions = {}): Clamp {
     const shown = disclosure(options)
@@ -58,8 +64,16 @@ export function clamp(options: ClampOptions = {}): Clamp {
             get 'data-clamped'() {
                 return open.get() ? undefined : ''
             },
-            'bind:element': (element: Element): Disposer =>
-                resized(element, () => measure(element)),
+            'bind:element': (element: Element): Disposer => {
+                const stop = resized(element, () => measure(element))
+                // Cut to its lines, the box stands as it was whatever text it comes to hold.
+                const observer = new MutationObserver(() => measure(element))
+                observer.observe(element, CONTENT)
+                return () => {
+                    observer.disconnect()
+                    stop()
+                }
+            },
         }),
         // 51.124
         button: withPart({}, shown.button, {

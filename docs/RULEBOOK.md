@@ -6363,7 +6363,7 @@ one open, and closing it leaving `open` `undefined`.
 its text while it does.
 
 51.123 `clamp`'s `overflowing` MUST hold where its text, cut to `lines` lines, has more than they
-show, measured as the text resizes while `open` does not hold.
+show, measured as the text resizes and as what it holds changes while `open` does not hold.
 
 51.124 `clamp`'s `button` part MUST be a `disclosure`'s `button` over its `text`, flipping `open`.
 
