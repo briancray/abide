@@ -1,5 +1,7 @@
 <script>
-import { announce, chart, format, props } from '@abide/abide'
+import { chart, format, props } from '@abide/abide'
+
+import Announcer from '#src/lib/Announcer.abide'
 
 const MONTHS = [5, 6, 7, 8, 9, 10].map((month) => Date.UTC(2026, month, 1))
 // August's books are not closed yet.
@@ -10,9 +12,6 @@ const { won = WON, target = TARGET } = props<{
     won?: readonly (number | null)[]
     target?: readonly number[]
 }>()
-
-// Where a move the keys make is read out (50.49).
-const regions = announce.host()
 
 // Drawn over `chart`'s parts rather than by `ChartPlot`, for a dot of its own at every month won.
 const plot = chart({
@@ -70,15 +69,4 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<div class="sr-only">
-    <div {...regions.polite}>
-        {#for message of regions.said('polite') key message.count}
-            <span>{message.text}</span>
-        {/for}
-    </div>
-    <div {...regions.assertive}>
-        {#for message of regions.said('assertive') key message.count}
-            <span>{message.text}</span>
-        {/for}
-    </div>
-</div>
+<Announcer />

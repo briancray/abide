@@ -51,10 +51,7 @@ const table = sortableTable({
 <p class="status">{picked ?? 'no deal picked'}</p>
 <table
     {...table.table}
-    class="[&_[data-align=end]]:text-right [&_[data-sort]_button]:text-signal
-    [&_th_button]:after:invisible [&_th_button]:after:content-['↑']
-    [&_[data-sort]_button]:after:visible
-    [&_[data-sort=descending]_button]:after:content-['↓']"
+    class="[&_[data-align=end]]:text-right [&_[data-sort]_button]:text-signal"
 >
     <thead>
         <tr>

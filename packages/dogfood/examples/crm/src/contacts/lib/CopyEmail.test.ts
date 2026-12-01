@@ -1,13 +1,8 @@
-import { afterEach, expect, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 
 import { mount } from '@abide/harness/abide'
 
 import CopyEmail from './CopyEmail.abide'
-
-const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
-afterEach(() => {
-    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
-})
 
 test('a click copies the email and marks the button copied', async () => {
     const copied: string[] = []
