@@ -116,6 +116,12 @@ export function serveOver(
         } catch (thrown) {
             response = answering.failed(describe(thrown))
         }
+        // 38.96 — nobody is waiting on this one, so its body is let go of rather than held for pulls.
+        if (hangUp.signal.aborted) {
+            ended(ask.id)
+            await response.body?.cancel()
+            return
+        }
         const body = BODILESS.has(response.status) ? null : response.body
         // A DECLARED LENGTH IS A BODY ALREADY WHOLE, and it crosses with its head: re-streamed through
         // the listener, bun meets a first read that has to wait on the worker and answers it chunked,
@@ -261,6 +267,20 @@ export function askOver(
         })
     }
 
+    // 38.96 — A CLIENT THAT LEFT BEFORE THE HEAD has no body to cancel, so its request is what says so.
+    // Past the head the body's own `cancel` does.
+    function leave(waiting: InFlight): void {
+        if (waiting.stream !== null) return
+        const at = queued.indexOf(waiting)
+        if (at !== -1) queued.splice(at, 1)
+        for (const [id, held] of inFlight)
+            if (held === waiting) {
+                inFlight.delete(id)
+                waiting.asked?.postMessage({ kind: 'cancel', id })
+            }
+        waiting.settle(leftAnswer())
+    }
+
     // 38.35, 38.36 — THE HEAD SETTLES THE RESPONSE, and its body pulls one chunk from the worker per
     // read the connection makes: a high-water mark of 0 asks for nothing ahead of the reader.
     function settleHead(
@@ -317,10 +337,18 @@ export function askOver(
          * it be asked again of a replacement (38.24): a body can only be read off a `Request` once.
          */
         async ask(request: Request, from: ReceivedFrom): Promise<Response> {
-            const body =
-                request.body === null ? null : await request.arrayBuffer()
+            let body: ArrayBuffer | null
+            try {
+                body =
+                    request.body === null ? null : await request.arrayBuffer()
+            } catch (thrown) {
+                // Its client left mid-upload: nothing was asked, and nobody reads this.
+                if (request.signal.aborted) return leftAnswer()
+                throw thrown
+            }
+            if (request.signal.aborted) return leftAnswer()
             return await new Promise<Response>((settle) => {
-                forward({
+                const waiting: InFlight = {
                     request,
                     headers: identityOnly(request.headers),
                     body,
@@ -330,6 +358,10 @@ export function askOver(
                     stream: null,
                     pulled: null,
                     failed: null,
+                }
+                forward(waiting)
+                request.signal.addEventListener('abort', () => leave(waiting), {
+                    once: true,
                 })
             })
         },
@@ -383,6 +415,11 @@ export function askOver(
             inFlight.clear()
         },
     }
+}
+
+// What a request nobody waits on settles with, for the listener's `fetch` to end.
+function leftAnswer(): Response {
+    return plainAnswer('aborted', 499)
 }
 
 // 38.38 — ASKED WITHOUT `accept-encoding`, so the app answers uncompressed. A failure after the head

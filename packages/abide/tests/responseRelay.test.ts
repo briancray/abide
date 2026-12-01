@@ -217,3 +217,67 @@ test('cancelling the body aborts the request and its source — 38.96', async ()
     await Bun.sleep(5)
     expect(`${signal?.aborted} ${cancelled}`).toBe('true true')
 })
+
+// 38.96 — A CLIENT GONE BEFORE THE HEAD ABORTS THE WORKER'S REQUEST, and the answer that comes late is let
+// go of. THE REVERT: drop the `abort` listener in `ask`; the worker is told nothing, `aborted false`, and
+// the late body is held for a pull nobody makes, `cancelled false`.
+test('a client that leaves before the head aborts the request in the worker — 38.96', async () => {
+    let aborted = false
+    let cancelled = false
+    const answer = Promise.withResolvers<void>()
+    const crossed: string[] = []
+    const relay = relayOver(async (request) => {
+        request.signal.addEventListener('abort', () => {
+            aborted = true
+        })
+        await answer.promise
+        return new Response(
+            new ReadableStream({
+                cancel() {
+                    cancelled = true
+                },
+            }),
+        )
+    }, crossed)
+    const client = new AbortController()
+    const asked = relay.ask(
+        new Request('http://dev.test/slow', { signal: client.signal }),
+        null,
+    )
+    await Bun.sleep(5)
+    client.abort()
+    await Bun.sleep(5)
+    answer.resolve()
+    await Bun.sleep(5)
+    expect(`aborted ${aborted}, cancelled ${cancelled}`).toBe(
+        'aborted true, cancelled true',
+    )
+    expect((await asked).status).toBe(499)
+    expect(crossed).toEqual(['request', 'cancel'])
+})
+
+// 38.24 — one still waiting for a worker is not asked of it. THE REVERT: leave it in `queued`; the worker
+// that arrives answers a request nobody waits on, `asked 1`.
+test('a client that leaves while the app compiles is never asked for — 38.96', async () => {
+    let asked = 0
+    const listener = askOver(() => {})
+    const client = new AbortController()
+    const answered = listener.ask(
+        new Request('http://dev.test/slow', { signal: client.signal }),
+        null,
+    )
+    await Bun.sleep(1)
+    client.abort()
+    expect((await answered).status).toBe(499)
+    listener.replace(
+        worker(
+            async () => {
+                asked += 1
+                return new Response('late')
+            },
+            () => listener,
+        ),
+    )
+    await Bun.sleep(5)
+    expect(`asked ${asked}`).toBe('asked 0')
+})
