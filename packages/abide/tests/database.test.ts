@@ -577,6 +577,21 @@ test('stopping the app closes the database, and the next call opens it again —
     after.close()
 })
 
+// 8.25 — THE REVERT: remember the table whatever it was made in; the `get` after the rollback throws
+// `no such table: abide_store`.
+test('store.sqlite makes its table again where the transaction that made it rolled back — 8.25', () => {
+    const db = new Database(':memory:')
+    const kept = sqlite<string>(db, 'shelf')
+    try {
+        db.transaction(() => {
+            kept.set('dune', undefined as never)
+            throw new Error('rolled back')
+        })()
+    } catch {}
+    expect(kept.get()).toBeUndefined()
+    db.close()
+})
+
 // 8.41, 47.10 — THE STORE OUTLIVES THE `Database` A STOP CLOSES, which is every store an app files
 // beside `database`'s opener and boots twice in one process. THE REVERT: call the function once in
 // `store.sqlite` and keep what it handed back; the `get` after the stop throws `Cannot use a closed

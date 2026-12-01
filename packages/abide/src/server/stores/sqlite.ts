@@ -55,7 +55,8 @@ export function sqlite<Stored>(
             db.run(
                 `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER)`,
             )
-            prepared = db
+            // 8.25 — one made in a transaction goes with it where that rolls back.
+            if (!db.inTransaction) prepared = db
         }
         return db
     }
