@@ -542,6 +542,15 @@ export function parseAbide(source: string): AbideFile {
                         at,
                     )
                 // `{:else}` carries no condition, which is what makes it always take.
+                // 32.64 — and what makes an arm after it one nothing reaches.
+                if (
+                    block.branches.length > 1 &&
+                    block.branches[block.branches.length - 1]?.subject === ''
+                )
+                    throw new PositionedRefusal(
+                        `abide: {${inner}} follows an {:else}, which always takes, so it would never render. RULEBOOK 32.64.`,
+                        at,
+                    )
                 const subject = trimmed(
                     source,
                     slot.at + elseSubjectAt(inner),
@@ -592,18 +601,27 @@ export function parseAbide(source: string): AbideFile {
                         `abide: {${inner}} stands outside a {#try}, and only a {#try} has a pending, a catch or a finally arm. RULEBOOK 32.56.`,
                         at,
                     )
+                // 32.56 — A SECOND ONE WAS DROPPED, or took the first one's place, without a word.
+                const arm = inner.startsWith(':catch')
+                    ? ''
+                    : inner === ':finally'
+                      ? FINALLY
+                      : PENDING
+                if (
+                    block.branches
+                        .slice(1)
+                        .some((branch) => branch.subject === arm)
+                )
+                    throw new PositionedRefusal(
+                        `abide: {${inner}} is this {#try}'s second, and a {#try} has one of each arm. RULEBOOK 32.56.`,
+                        at,
+                    )
                 unwindToArm(open, stack)
                 // The finally and pending arms are branches of their own until `{/try}` folds them
                 // into place.
                 if (inner.startsWith(':catch'))
                     block.error = inner.slice(6).trim()
-                const branch = newBranch(
-                    inner === ':finally'
-                        ? FINALLY
-                        : inner === ':pending'
-                          ? PENDING
-                          : '',
-                )
+                const branch = newBranch(arm)
                 block.branches.push(branch)
                 openArm(branch.children)
                 at = end + 1
@@ -1052,10 +1070,10 @@ function closeTry(
         else if (branch.subject === PENDING) {
             // 32.16 — read as an arm with no subject, which is what every arm of a `{#try}` is.
             branch.subject = ''
-            pending ??= branch
+            pending = branch
         } else kept.push(branch)
     if (kept.length === 1) kept.push(newBranch(''))
-    block.branches = kept.slice(0, 2)
+    block.branches = kept
     if (pending !== undefined) block.branches.push(pending)
     return after
 }

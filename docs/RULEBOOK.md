@@ -2695,8 +2695,8 @@ component's `props` call declares for that prop, and MUST report a mismatch on t
 32.55 A `{#component Name(pattern)}` at the template's top level whose name an import, a `<script>`
 declaration or a `<script module>` declaration of its file also binds MUST be a build error.
 
-32.56 A `{:pending}`, a `{:catch}` or a `{:finally}` anywhere but directly inside a `{#try}` MUST be
-a build error.
+32.56 A `{:pending}`, a `{:catch}` or a `{:finally}` anywhere but directly inside a `{#try}`, and a
+second of any of them in one, MUST be a build error.
 
 32.57 An `await` in a template expression — a slot, an attribute value, a listener, a `bind:`
 operand, a `{#if}` condition, a `{#for}` subject or key, or a value handed to a component — outside
@@ -2724,8 +2724,8 @@ On any `<select>`, an option added after the value was written MUST be selected 
 before the end of the file, or before the close tag of the element it was opened in, MUST be a build
 error at the tag that opened it.
 
-32.64 An `{:else}` anywhere but directly inside a `{#if}`, and a close tag that does not name the
-innermost open block, MUST be a build error at that tag.
+32.64 An `{:else}` anywhere but directly inside a `{#if}`, an arm after its `{:else}`, and
+a close tag that does not name the innermost open block, MUST be a build error at that tag.
 
 32.65 A template tag spelled as a block — `{#name}`, `{:name}`, `{/name}` or `{@name}` — whose name is
 none of the blocks 32.12, 32.13, 32.16 and 32.39 govern MUST be a build error naming those blocks.

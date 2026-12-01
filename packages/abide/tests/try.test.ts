@@ -473,3 +473,21 @@ const shown = reactive(() => status)
         'the pairing read failed',
     )
 })
+
+// 32.56, 32.64 — AN ARM NOTHING RENDERS IS REFUSED. THE REVERT: drop the two throws in `parseAbide`; each
+// parses, its markup dropped or bound to the other arm's name.
+test('a second arm of one kind is refused — 32.56, 32.64', () => {
+    for (const source of [
+        '{#try}a{:catch one}{one}{:catch two}{two}{/try}',
+        '{#try}a{:catch}b{:finally}c{:finally}d{/try}',
+        '{#try}a{:pending}b{:pending}c{/try}',
+    ])
+        expect(() => parseAbide(source), source).toThrow('32.56')
+    for (const source of [
+        '{#if a}1{:else}2{:else}3{/if}',
+        '{#if a}1{:else}2{:else if b}3{/if}',
+    ])
+        expect(() => parseAbide(source), source).toThrow('32.64')
+    parseAbide('{#try}a{:pending}b{:catch one}{one}{:finally}d{/try}')
+    parseAbide('{#if a}1{:else if b}2{:else if c}3{:else}4{/if}')
+})
