@@ -65,7 +65,7 @@ import Section from '#src/lib/Section.abide'
             import { time } from '@abide/harness/measure'
 
             time({ case: 'render', arms: { one: () => {} } })
-            // throws: happy-dom can produce a count, not a millisecond
+            // throws: happy-dom can produce a count; it cannot produce a millisecond
         `} />
     </Section>
 </Doc>

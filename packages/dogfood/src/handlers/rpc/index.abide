@@ -188,15 +188,19 @@ import Section from '#src/lib/Section.abide'
         <p>Give an arg a record, or a list of records, and it rides the URL as JSON with its keys
             sorted, so one filter is one address. A list of plain values repeats its name. The
             handler reads both back as its <code>Args</code> declares them.</p>
-        <Code language="ts" caption="browser" code={`
-            import { searchDeals } from './searchDeals.server.ts'
+        <Code language="ts" caption="server" code={`
+            import { rpc } from '@abide/abide/server'
 
-            const address = searchDeals.url({
+            type Asked = { filter: Record<string, string>; ids: number[] }
+
+            export const findDeals = rpc(({ filter, ids }: Asked) => ({ filter, ids }))
+
+            const address = findDeals.url({
                 filter: { stage: 'won', owner: 'ada' },
                 ids: [1, 2],
             })
             decodeURIComponent(address)
-            // /deals/searchDeals?filter={"owner":"ada","stage":"won"}&ids=1&ids=2
+            // /deals/findDeals?filter={"owner":"ada","stage":"won"}&ids=1&ids=2
         `} />
     </Section>
 

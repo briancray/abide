@@ -134,7 +134,7 @@ test('a press on an empty search field opens nothing, and with text lists what i
     ])
 })
 
-// THE REVERT: drop `if (!open()) return NOTHING` from `combobox`'s `found`, and the picker searches
+// THE REVERT: drop `if (!open.get()) return NOTHING` from `combobox`'s `found`, and the picker searches
 // for '' as it mounts, shut — `searches while shut: 1` where `0` is due.
 test('nothing is searched while the list is shut — 51.17', async () => {
     // `searchCompanies` sleeps 150 ms once per search it answers, so its sleeps count its calls —

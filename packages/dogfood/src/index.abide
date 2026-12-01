@@ -22,8 +22,8 @@ headings = filed
         handler you would have written anyway is the whole of the API, its type is the same on both
         sides, and loading, reloading, streaming and failing are all one type.</p>
 
-    <p>Every primitive has a page of its own: what it is for, an example running from the CRM the
-        docs draw on, and every row REGISTRY gives it. Ask the bar at the top how to do something,
+    <p>Every primitive has a page of its own: what it is for, examples of what it does, the
+        tests that prove them, and every row REGISTRY gives it. Ask the bar at the top how to do something,
         and the answer is written from these pages, with their examples running inside it.</p>
 
     {#for group of SITE}

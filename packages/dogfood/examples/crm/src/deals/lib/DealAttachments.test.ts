@@ -23,7 +23,7 @@ function dropped(...names: string[]) {
 }
 
 // 53.56 — A DROP REPLACES `files`, so the deal keeps every batch by appending it in `onfiles`.
-// THE REVERT: list `drop.files()` instead, and the second drop hides the first.
+// THE REVERT: list `drop.files` instead, and the second drop hides the first.
 test('each drop is appended to the papers the deal already holds', async () => {
     using _papers = await mount(DealAttachments({}))
     dropped('contract.pdf', 'order-form.pdf')

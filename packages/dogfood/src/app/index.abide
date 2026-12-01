@@ -136,7 +136,8 @@ import Section from '#src/lib/Section.abide'
             import { rpc } from '@abide/abide/server'
 
             export const sendStatement = rpc.POST(({ id }: { id: string }) =>
-                refuse(502, 'the mailer refused the statement'),)
+                refuse(502, 'the mailer refused the statement'),
+            )
         `} />
         <Exchange
             method="POST"

@@ -112,8 +112,8 @@ import SiteTree from '#src/lib/SiteTree.abide'
 
     <Section title="Keep the records under lib, out of every browser's reach">
         <p>Anything under a <code>lib</code> directory is imported and never visited. A
-            <code>.server.ts</code> file there runs on the server alone, and a page importing one
-            fails the build. The CRM's companies live in
+            <code>.server.ts</code> file there that exports no <code>rpc</code> runs on the server
+            alone, and a page importing one fails the build. The CRM's companies live in
             <code>companies/lib/COMPANIES.server.ts</code>, and a handler reads them.</p>
         <Code language="ts" caption="server" code={`
             import { refuse } from '@abide/abide'

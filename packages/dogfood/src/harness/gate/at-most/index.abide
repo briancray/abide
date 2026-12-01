@@ -29,7 +29,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Hold opening a deal's menu to the work it may do">
+    <Section level={3} title="Hold moving through a deal's menu to the work it may do">
         <p>Name a ceiling for each counter you can be blamed for. The failure names every field
             over its ceiling, with what it reported.</p>
         <Code language="ts" caption="shared" code={`

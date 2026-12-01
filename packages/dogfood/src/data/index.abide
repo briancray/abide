@@ -65,9 +65,8 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Name what a write changed, and every page reading it loads again">
-        <p>Write the row in an <code>rpc</code> whose <code>methods</code> name
-            <code>POST</code>, and name the tag it changed in <code>refreshes</code>. The list is
-            read again on the server before the write answers, and every browser showing it is
+        <p>Write the row in an <code>rpc.POST</code>, and name the tag it changed in
+            <code>refreshes</code>. The list is read again on the server before the write answers, and every browser showing it is
             sent the new rows.</p>
         <Code language="ts" caption="server" code={`
             import { rpc } from '@abide/abide/server'

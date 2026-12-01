@@ -57,8 +57,8 @@ import SiteTree from '#src/lib/SiteTree.abide'
     </Section>
 
     <Section level={3} title="Keep the database out of every browser bundle">
-        <p>A <code>&lt;name&gt;.server.ts</code> under <code>lib</code> runs on the server alone.
-            A page that imports it fails the build.</p>
+        <p>A <code>&lt;name&gt;.server.ts</code> under <code>lib</code> that exports no
+            <code>rpc</code> runs on the server alone. A page that imports it fails the build.</p>
         <Code language="ts" caption="server" code={`
             import { Database } from 'bun:sqlite'
 

@@ -3,8 +3,8 @@ import { CLAUSE } from './CLAUSE.ts'
 /**
  * Splits RULEBOOK.md into its numbered clauses, each an id and its text on one line.
  *
- * THE ONE READING OF RULEBOOK.md, for the two gates that hold citations to it and the report of the
- * clauses nothing cites: two readers splitting paragraphs differently are reading two rulebooks.
+ * The reading the citation gates, the report of the clauses nothing cites and the site's clause texts
+ * share. `rulebookOf` splits differently, and `tests/rulebookPage.test.ts` holds the two to the same ids.
  * A clause opens its own paragraph, its number first.
  */
 export function rulebookClauses(

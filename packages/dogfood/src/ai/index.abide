@@ -141,7 +141,8 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                         { tools: true },
                     )
                 },
-                { description: "Asks the visitor's Claude Code.",
+                {
+                    description: "Asks the visitor's Claude Code.",
                     clients: { mcp: false },
                 },
             )

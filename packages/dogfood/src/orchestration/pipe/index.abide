@@ -101,22 +101,22 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Look a deal up three ways at once">
+    <Section level={3} title="Look a deal's stage and its amount up at once">
         <p>A list is one step: each member is handed the same input, they run at once, and the next
             step is handed their answers in the list's order.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
-            import { getContact } from './getContact.server.ts'
-            import { getCompany } from './getCompany.server.ts'
-            import { getDeal } from './getDeal.server.ts'
+            import { getDeal } from '../deals/getDeal.server.ts'
+            import { getDealAmount } from '../deals/getDealAmount.server.ts'
+            import { getStage } from './getStage.server.ts'
 
             const brief = pipe([
                 (id: string) => getDeal({ id }),
                 [
-                    (deal) => getContact({ id: deal.contactId }),
-                    (deal) => getCompany({ id: deal.companyId }),
+                    (deal) => getStage({ stage: deal.stage }),
+                    (deal) => getDealAmount({ id: deal.id }),
                 ],
-                ([contact, company]) => \`\${contact.name} at \${company.name}\`,
+                ([stage, amount]) => \`\${amount}, one of \${stage.count} deals\`,
             ])
         `} />
     </Section>

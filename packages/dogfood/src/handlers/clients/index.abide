@@ -55,7 +55,8 @@ import Section from '#src/lib/Section.abide'
                     const deal = DEALS.find((each) => each.id === id)
                     if (deal) deal.stage = 'won'
                 },
-                { description: 'Wins a deal, from the e-signature service.',
+                {
+                    description: 'Wins a deal, from the e-signature service.',
                     clients: { ui: false },
                 },
             )
