@@ -112,6 +112,9 @@ export function namesViewTransition(css: string): boolean {
 // Whitespace and comments ahead of a statement, which do not decide whether it is an at-rule.
 const LEADING_COMMENTS = /^(?:\s|\/\*[\s\S]*?\*\/)*/
 
+// The same after a selector.
+const TRAILING_COMMENTS = /(?:\s|\/\*(?:(?!\*\/)[\s\S])*\*\/)*$/
+
 // The block at-rules that hold rules, which `scopeRules` walks into.
 const NESTING =
     /^@(media|supports|container|layer|document|starting-style|scope)\b/i
@@ -225,8 +228,9 @@ function scopeSelectorList(list: string, attribute: string): string {
  */
 function scopeSelector(selector: string, attribute: string): string {
     const lead = selector.match(/^\s*/)?.[0] ?? ''
-    const trail = selector.match(/\s*$/)?.[0] ?? ''
-    const body = selector.trim()
+    // A comment after the compound is no part of it, and the space before one no combinator.
+    const trail = selector.match(TRAILING_COMMENTS)?.[0] ?? ''
+    const body = selector.slice(0, selector.length - trail.length).trim()
     if (body === '') return selector
     const split = lastCombinator(body)
     const before = body.slice(0, split)
@@ -264,35 +268,56 @@ function lastCombinator(selector: string): number {
     return start
 }
 
-const PSEUDO_ELEMENT = /::|:(before|after|first-line|first-letter)\b/i
+const PSEUDO_ELEMENT = /::|:(before|after|first-line|first-letter)\b/iy
 
 // 34.31 — the `::view-transition…` tree hangs off the document root, which never carries a token.
 const VIEW_TRANSITION_PSEUDO = /^::view-transition/i
 
 function withToken(compound: string, attribute: string): string {
     if (VIEW_TRANSITION_PSEUDO.test(compound)) return compound
-    const pseudo = compound.search(PSEUDO_ELEMENT)
-    if (pseudo === -1) return compound + attribute
-    return compound.slice(0, pseudo) + attribute + compound.slice(pseudo)
+    for (let at = nextOf(compound, 0, ':'); at !== -1;) {
+        PSEUDO_ELEMENT.lastIndex = at
+        if (PSEUDO_ELEMENT.test(compound))
+            return compound.slice(0, at) + attribute + compound.slice(at)
+        at = nextOf(compound, at + 1, ':')
+    }
+    return compound + attribute
+}
+
+/** Where the next `:global(` outside a comment and a string starts, or -1. */
+function globalAt(text: string, from: number): number {
+    for (let at = from; at < text.length; at += 1) {
+        const past = skipOpaque(text, at)
+        if (past !== at) at = past - 1
+        else if (text.startsWith(':global(', at)) return at
+    }
+    return -1
 }
 
 function unwrapGlobal(text: string): string {
     let out = ''
     let at = 0
     for (;;) {
-        const found = text.indexOf(':global(', at)
+        const found = globalAt(text, at)
         if (found === -1) return out + text.slice(at)
         out += text.slice(at, found)
+        const from = found + ':global('.length
         let depth = 0
-        let end = found + ':global('.length
-        for (; end < text.length; end += 1) {
+        let end = from
+        while (end < text.length) {
+            const past = skipOpaque(text, end)
+            if (past !== end) {
+                end = past
+                continue
+            }
             if (text[end] === '(') depth += 1
             else if (text[end] === ')') {
                 if (depth === 0) break
                 depth -= 1
             }
+            end += 1
         }
-        out += text.slice(found + ':global('.length, end)
+        out += text.slice(from, end)
         at = end + 1
     }
 }

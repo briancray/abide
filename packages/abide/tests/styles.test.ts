@@ -205,3 +205,29 @@ test('the build turns view transitions on from the compiled styles — 39.8', as
         'startRouter(routes, host, false)',
     )
 })
+
+// 34.4, 34.5 — WHAT STANDS IN A STRING, A COMMENT OR PARENTHESES IS NO PART OF THE SELECTOR'S OWN SHAPE. THE
+// REVERTS: trim a selector's spaces alone, and the first reads `.card /* the card */[a-t]`, a descendant;
+// search the text for a pseudo-element, and the token lands inside the string, `[href^="[a-t]::"]`, and
+// inside the `:is(`; count every parenthesis in `unwrapGlobal`, and the last reads `a[title=""]).x`.
+test('a comment after a selector, and a colon or parenthesis in a string, leave it as it is — 34.4, 34.5', () => {
+    const scoped = (css: string) => scopeCss(css, 'a-t')
+    expect(scoped('.card /* the card */ {x:y}')).toBe(
+        '.card[a-t] /* the card */ {x:y}',
+    )
+    expect(scoped('.x /* a */ /* b */, .y{x:y}')).toBe(
+        '.x[a-t] /* a */ /* b */, .y[a-t]{x:y}',
+    )
+    expect(scoped('/* ahead */ .x{x:y}')).toBe('/* ahead */ .x[a-t]{x:y}')
+    expect(scoped('.x[href^="::"]{x:y}')).toBe('.x[href^="::"][a-t]{x:y}')
+    expect(scoped('.x:is(.a::before, .b){x:y}')).toBe(
+        '.x:is(.a::before, .b)[a-t]{x:y}',
+    )
+    expect(scoped('.x:hover::before{x:y}')).toBe('.x:hover[a-t]::before{x:y}')
+    expect(scoped(':global(a[title=")"]) .x{x:y}')).toBe(
+        'a[title=")"] .x[a-t]{x:y}',
+    )
+    expect(scoped('.x[title=":global(a)"]{x:y}')).toBe(
+        '.x[title=":global(a)"][a-t]{x:y}',
+    )
+})
