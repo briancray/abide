@@ -277,6 +277,9 @@ test('a table called matches a list, comparisons and null as JSON reads them —
         { amount: { between: 4 } },
         { amount: { gt: null } },
         { amount: [[40]] },
+        // THE REVERT: `COMPARISONS` a plain object; both read `other`, SQLite's own syntax error.
+        { amount: { constructor: 4 } },
+        { amount: JSON.parse('{"__proto__":4}') },
     ])
         try {
             deals(match as never)
@@ -287,7 +290,7 @@ test('a table called matches a list, comparisons and null as JSON reads them —
                     : 'other',
             )
         }
-    expect(refusals).toEqual(['refused', 'refused', 'refused'])
+    expect(refusals).toEqual(Array(5).fill('refused'))
 })
 
 // 47.34 — A LIST INTERPOLATED IS A LIST BOUND: two lists of two share a statement, and a list of three
