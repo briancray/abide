@@ -17,7 +17,6 @@ for (const name of [
     'busy',
     'ready',
     'error',
-    'set',
     'patch',
     'refresh',
     'invalidate',
@@ -29,6 +28,9 @@ for (const name of [
     MEMBERS[name] = function member(this: Any): unknown {
         return this.value
     }
+MEMBERS.set = function set(this: Any, value: unknown): void {
+    this.value = value
+}
 
 function fill(target: Record<string, unknown>): Record<string, unknown> {
     target.readers = []
@@ -128,6 +130,9 @@ function rows(
         writeArms[name] = (): void => {
             ;(value as unknown as { set(v: unknown): void }).set(1)
         }
+        // An arm that stores nothing is the fastest on the table.
+        writeArms[name]?.()
+        if (value() !== 1) throw new Error(`${name} wrote nothing`)
     }
     const read = batch({
         case: 'read',
