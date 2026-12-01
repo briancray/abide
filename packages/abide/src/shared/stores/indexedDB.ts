@@ -242,20 +242,44 @@ function channelOf(): BroadcastChannel {
  */
 function databaseWith(table: string | string[]): Promise<IDBDatabase> {
     const tables = typeof table === 'string' ? [table] : table
-    const pending = (database ?? opened(undefined, tables)).then((db) => {
+    const pending = (database ?? opened(undefined, tables)).then((db) =>
+        upgraded(db, tables),
+    )
+    database = pending
+    pending.catch(() => {
+        if (database === pending) database = undefined
+    })
+    return pending
+}
+
+/**
+ * `db` where it holds `tables`, or the database opened a version on with them in it.
+ *
+ * ANOTHER DOCUMENT MAY TAKE THAT VERSION FIRST, for a table of its own: the open then upgrades nothing and
+ * answers a database still missing these, or is refused as behind. Either is read again and upgraded past.
+ */
+async function upgraded(
+    db: IDBDatabase,
+    tables: string[],
+): Promise<IDBDatabase> {
+    for (;;) {
         let missing = false
         for (const name of tables)
             if (!db.objectStoreNames.contains(name)) missing = true
         if (!missing) return db
         const version = db.version + 1
         db.close()
-        return opened(version, tables)
-    })
-    database = pending
-    pending.catch(() => {
-        if (database === pending) database = undefined
-    })
-    return pending
+        try {
+            db = await opened(version, tables)
+        } catch (refused) {
+            if (
+                (refused as { name?: string | undefined }).name !==
+                'VersionError'
+            )
+                throw refused
+            db = await opened(undefined, tables)
+        }
+    }
 }
 
 function opened(
