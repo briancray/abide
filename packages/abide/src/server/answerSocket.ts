@@ -38,10 +38,10 @@ import { streamOverMux } from './streamOverMux.ts'
 // 18.31 — a page follows each value it reads once, so a thousand is a page no one could read.
 const MAX_SUBSCRIPTIONS = 1024
 
-/** A socket's peer: each frame as the `ServerFrame` JSON a browser parses. */
 /** A connection's peer: closing it is the mux's, as the app stops. */
 type ConnectionPeer = Peer & { close(code: number, reason: string): unknown }
 
+/** A socket's peer: each frame as the `ServerFrame` JSON a browser parses. */
 class SocketPeer implements ConnectionPeer {
     readonly socket: Socket
     constructor(socket: Socket) {
