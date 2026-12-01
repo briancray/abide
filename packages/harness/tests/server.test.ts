@@ -119,3 +119,17 @@ test('bytes() measures a payload by its payload and an object by its retention',
     expect(await bytes(new Uint8Array(12))).toBe(12)
     expect(await bytes({ a: 1 })).toBeGreaterThan(0)
 })
+
+// AND IT ENDS WITH A BODY THAT REJECTS. THE REVERT: settle on the fulfilment alone; the probe queues itself for
+// good, the child never exits, and the run throws at its deadline.
+test('ticks() ends with a body that rejects', async () => {
+    const run = await inAFreshProcess(
+        `
+import { ticks } from '${SERVER}'
+const said = await ticks(() => Promise.reject(new Error('refused'))).catch((thrown) => thrown.message)
+console.log('said=' + said)`,
+        undefined,
+        5000,
+    )
+    expect(run.output).toContain('said=refused')
+})

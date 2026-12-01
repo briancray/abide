@@ -83,6 +83,14 @@ export const CASES: Record<string, () => void> = {
         move(rows[2] as Node, rows[0] as Node)
         move(rows[0] as Node, null)
     },
+    // A FRAGMENT'S OWN MEMBERS, inherited from nothing `Element` declares. Reverted — the three
+    // `DocumentFragment` declarations out of `install.ts` — a browser's native ones count no move.
+    'a fragment filled and refilled': () => {
+        const fragment = document.createDocumentFragment()
+        fragment.append(document.createElement('li'))
+        fragment.prepend(document.createElement('li'))
+        fragment.replaceChildren(document.createElement('li'))
+    },
     // A TEMPLATE, because the compiled arm makes every row from one and this is the
     // shadowing case: happy-dom gives `HTMLTemplateElement` its own `innerHTML` where
     // Chromium leaves it on `Element`, so a declaration naming only `Element` counts

@@ -25,8 +25,13 @@ export async function ticks(body: () => unknown): Promise<number> {
         if (turns % TURNS_PER_YIELD === 0) setTimeout(probe, 0)
         else queueMicrotask(probe)
     }
-    const finished = Promise.resolve(body()).then(() => {
+    const settle = (): void => {
         settled = true
+    }
+    const answered = Promise.resolve(body())
+    const finished = answered.then(settle, (thrown: unknown) => {
+        settle()
+        throw thrown
     })
     queueMicrotask(probe)
     await finished

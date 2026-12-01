@@ -429,6 +429,9 @@ test('the patch set is the declared list, by interface and member', () => {
         'DOMTokenList.add',
         'CSSStyleDeclaration.setProperty',
         'Element.moveBefore',
+        'DocumentFragment.append',
+        'DocumentFragment.prepend',
+        'DocumentFragment.replaceChildren',
     ])
         expect(installed).toContain(required)
 })
@@ -473,4 +476,24 @@ test('a template innerHTML counts into the content fragment', () => {
         template.innerHTML = '<li><span></span></li>'
     })
     expect(work.nodesCreated).toBe(2)
+})
+
+// 43.50, 43.51 — A REFUSED CASE TOUCHES NOTHING OF THE STANDING ONE. THE REVERT: zero what is published ahead of
+// `arm`; the standing case reads `n: 0` where 5 is due.
+test('a refused measure leaves the standing case its published counts — 43.50, 43.51', () => {
+    const side = globalThis as {
+        __HARNESS_WORK__?: Record<string, Record<string, number>> | undefined
+    }
+    side.__HARNESS_WORK__ ??= {}
+    const counts = { n: 0 }
+    side.__HARNESS_WORK__.standing = counts
+    try {
+        const work = measure(() => {
+            counts.n += 5
+            expect(() => measure(() => {})).toThrow(/already armed/)
+        })
+        expect(work.published.standing).toEqual({ n: 5 })
+    } finally {
+        delete side.__HARNESS_WORK__.standing
+    }
 })
