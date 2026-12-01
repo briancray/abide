@@ -312,9 +312,7 @@ ${moduleRuns ? `${moduleSetup.body}\n` : ''}${mount}`
     //
     // A UNIT IS WHAT EACH EMITTER PUSHES — an anchor, an address and its binding, a listener, a
     // bound attribute, a whole block or list — and it is independent by construction: every name a
-    // unit declares is read inside it, the anchors excepted, and those are declared above. The
-    // wrapper is the SAME BYTES every time, which is what makes the repetition nearly free once
-    // gzipped, where a `guard(() => …)` helper would be a closure allocated per binding at mount.
+    // unit declares is read inside it, the anchors excepted, and those are declared above.
 
     // THE WALK STANDS OUTSIDE EVERY GUARD, which is why it cannot throw (see `emitRegion`): it runs
     // once, top to bottom, after `fills` has put the page in place, and each unit then checks the
@@ -519,11 +517,6 @@ function readsLive(sink: Cursor, lowering: Lowering): boolean {
  * (`elementHere`, `textHere`, `regionFound`). On a page, where every unit is guarded apart, a node
  * that disagrees then loses the unit that needed it and nothing after it — the locality a path
  * re-walked from the root used to buy, without re-walking.
- *
- * THE WALK IS PRUNED. A position is walked when something at or after it in its parent needs it —
- * a binding, or a later position found through it — so a static subtree and a static tail are
- * never visited. A blank run standing before something walked is put back as the walk passes
- * (`runHere`), because what follows it is found from it.
  */
 function emitRegion(sink: Cursor, region: RegionEmission): RegionEmission {
     const lowering = region.lowering

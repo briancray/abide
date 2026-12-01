@@ -1,4 +1,9 @@
-import type { CallExpression, Node, SourceFile } from 'typescript/unstable/ast'
+import type {
+    CallExpression,
+    Node,
+    ObjectLiteralExpression,
+    SourceFile,
+} from 'typescript/unstable/ast'
 import { SyntaxKind } from 'typescript/unstable/ast'
 import {
     isArrayLiteralExpression,
@@ -447,9 +452,8 @@ async function declaredDocument(
     abide: Abide,
 ): Promise<JsonValue | undefined> {
     if (abide.jsonSchema === undefined) return undefined
-    const options = await declarationOf(checker, call.arguments[1])
-    if (options === undefined || !isObjectLiteralExpression(options))
-        return undefined
+    const options = await optionsOf(checker, call)
+    if (options === undefined) return undefined
     const gate = await declarationOf(checker, optionNamed(options, 'args'))
     if (gate === undefined || !isCallExpression(gate)) return undefined
     const callee = calleeNameOf(gate)
@@ -526,9 +530,8 @@ async function declaredCopy(
         isReactiveCall(handed)
             ? handed
             : declaring
-    const options = await declarationOf(checker, built.arguments[1])
-    if (options === undefined || !isObjectLiteralExpression(options))
-        return { copy: undefined, unread }
+    const options = await optionsOf(checker, built)
+    if (options === undefined) return { copy: undefined, unread }
     const copy: CopyOptions = {}
     for (const property of options.properties) {
         if (!isPropertyAssignment(property) || !isIdentifier(property.name))
@@ -659,6 +662,17 @@ async function declarationOf(
     if (declared !== undefined && isFunctionDeclaration(declared))
         return declared
     return boundInitializer(checker, named)
+}
+
+/** The options `call` is handed, followed through a name — where `inlineOptions` reads them in place alone. */
+async function optionsOf(
+    checker: Checker,
+    call: CallExpression,
+): Promise<ObjectLiteralExpression | undefined> {
+    const options = await declarationOf(checker, call.arguments[1])
+    return options !== undefined && isObjectLiteralExpression(options)
+        ? options
+        : undefined
 }
 
 /**
@@ -823,9 +837,8 @@ async function declaresGlobal(
 ): Promise<boolean> {
     const built = await declarationOf(checker, value)
     if (built === undefined || !isCallExpression(built)) return false
-    const options = await declarationOf(checker, built.arguments[1])
-    if (options === undefined || !isObjectLiteralExpression(options))
-        return false
+    const options = await optionsOf(checker, built)
+    if (options === undefined) return false
     const global = optionNamed(options, 'global')
     return global?.kind === SyntaxKind.TrueKeyword
 }

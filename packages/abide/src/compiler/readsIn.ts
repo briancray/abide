@@ -42,7 +42,7 @@ import {
 
 import { RESHAPING } from '#shared/reactive/RESHAPING.ts'
 
-import { aliasedSymbol, namesAbide } from './aliasedSymbol.ts'
+import { aliasedSymbol, calleeNameOf, namesAbide } from './aliasedSymbol.ts'
 import { CheckerAnswer } from './CheckerAnswer.ts'
 import {
     classifyPropRead,
@@ -363,8 +363,13 @@ export async function readsIn(
             if (!starts.has(callee.getStart()))
                 reads.push(newRead(callee.getStart(), callee.end, 'raw'))
     }
-    await proveSlots(checker, expressions, reads, statics)
     reads.sort(byPosition)
+    const answer = new CheckerAnswer(
+        reads,
+        statics,
+        await sharesIn(checker, abide, sourceFile),
+    )
+    await proveSlots(checker, expressions, answer, statics)
     const warnings = await warningsFor(checker, located, positions)
     // 34.18.
     for (const warning of await sharedModuleWrites(
@@ -377,11 +382,6 @@ export async function readsIn(
         projection.scripts,
     ))
         warnings.push(warning)
-    const answer = new CheckerAnswer(
-        reads,
-        statics,
-        await sharesIn(checker, abide, sourceFile),
-    )
     const [bindings, accesses] = await Promise.all([
         bindingsOfReads(
             checker,
@@ -495,12 +495,11 @@ async function bindingsOfReads(
             ask()
             continue
         }
-        const callee = call.expression
         asked.push(
             (async () => {
-                const [symbol] = await checker.getSymbolAtLocation([
-                    isPropertyAccessExpression(callee) ? callee.name : callee,
-                ])
+                const symbol = await checker.getSymbolAtLocation(
+                    calleeNameOf(call),
+                )
                 const declared =
                     symbol === undefined
                         ? undefined
@@ -516,7 +515,7 @@ async function bindingsOfReads(
                     (!reads ||
                         (declaration.name === name &&
                             isCallExpression(call) &&
-                            (await returnsReactive(callee, true))))
+                            (await returnsReactive(call.expression, true))))
                 )
                     return
                 ask()
@@ -884,26 +883,16 @@ function annotated(
 async function proveSlots(
     checker: Checker,
     expressions: readonly { position: Position; node: Node }[],
-    reads: readonly Read[],
+    answer: CheckerAnswer,
     /** Where each position it proves static starts, added to. */
     statics: Set<number>,
 ): Promise<void> {
-    // Reads are unsorted here; a position holding one is not asked about. A `raw` callee is the
+    // A position holding a read is not asked about. A `raw` callee is the
     // framework's name rather than a read of the page's, and `provePosition` exempts its call. A
     // row's item (32.67) and its index (32.111) are values on the server, and the client's
     // `Lowering.isLive` binds them.
-    const read = (span: Span): boolean => {
-        for (const one of reads)
-            if (
-                one.shape !== 'raw' &&
-                one.item === -1 &&
-                one.index === -1 &&
-                one.start >= span.start &&
-                one.start < span.end
-            )
-                return true
-        return false
-    }
+    const live = (one: Read): boolean =>
+        one.shape !== 'raw' && one.item === -1 && one.index === -1
     const candidates: {
         span: Span
         primitives: Node[]
@@ -912,7 +901,7 @@ async function proveSlots(
     const primitives: Node[] = []
     const members: Node[] = []
     for (const { position: span, node } of expressions) {
-        if (!PROVABLE.has(span.kind) || read(span)) continue
+        if (!PROVABLE.has(span.kind) || answer.holdsRead(span, live)) continue
         const own = { span, primitives: [] as Node[], members: [] as Node[] }
         if (!provePosition(node, own.primitives, own.members)) continue
         candidates.push(own)
@@ -1570,31 +1559,19 @@ async function configReads(
 ): Promise<Read[]> {
     const reads: Read[] = []
     if (abide.onConfig === undefined) return reads
-    const callees: Node[] = []
     for (const statement of sourceFile.statements) {
         const start = statement.getStart()
         if (start < servers.start) continue
         if (start >= servers.end) break
         if (
-            isExpressionStatement(statement) &&
-            isCallExpression(statement.expression) &&
-            isIdentifier(statement.expression.expression)
-        )
-            callees.push(statement.expression.expression)
-    }
-    if (callees.length === 0) return reads
-    const named = await checker.getSymbolAtLocation(callees)
-    for (let at = 0; at < callees.length; at += 1) {
-        const symbol = named[at]
-        if (symbol === undefined) continue
-        const callee = await aliasedSymbol(checker, symbol)
-        if (
-            callee.name !== 'onConfig' ||
-            callee.valueDeclaration?.path !== abide.onConfig
+            !isExpressionStatement(statement) ||
+            !isCallExpression(statement.expression) ||
+            !isIdentifier(statement.expression.expression)
         )
             continue
-        const node = callees[at] as Node
-        reads.push(newRead(node.getStart(), node.end, 'config'))
+        const callee = statement.expression.expression
+        if (await namesAbide(checker, callee, 'onConfig', abide.onConfig))
+            reads.push(newRead(callee.getStart(), callee.end, 'config'))
     }
     return reads
 }

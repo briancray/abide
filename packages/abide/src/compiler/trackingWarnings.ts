@@ -24,7 +24,7 @@ import type { PositionKind, PositionTable } from './PositionTable.ts'
 // position here is a projection offset. Each is a warning rather than a refusal: the program is
 // valid, and a read that is not tracked is sometimes what was meant.
 //
-// A TRACKED BODY is an unkeyed `memo` body (14.3), a `watch` effect (14.6), or a template
+// A TRACKED BODY is a `reactive` body (14.3), a `watch` effect (14.6), or a template
 // position (14.2) of a kind in `TRACKED`.
 
 // A callback these hand a function to runs it before they return, so a read inside it is the

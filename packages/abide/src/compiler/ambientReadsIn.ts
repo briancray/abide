@@ -133,7 +133,7 @@ export async function ambientReadsIn(
 
 /**
  * Whether a call builds a `global` value over a body written in place: `memo(() => …, { global:
- * true })` or `GET(() => …, { global: true })`, the option a literal `true`.
+ * true })` or `rpc(() => …, { global: true })`, the option a literal `true`.
  */
 function isGlobalReactive(call: CallExpression): boolean {
     if (!isWrittenInPlace(call.arguments[0])) return false

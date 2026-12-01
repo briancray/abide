@@ -13,7 +13,7 @@ import {
     type ValueSource,
 } from './Lowering.ts'
 import type { AbideFile } from './parseAbide.ts'
-import { holdsReactive } from './PositionTable.ts'
+import { holdsReactive, type Position } from './PositionTable.ts'
 import { NO_PROPS, type Origin, type Span } from './projectShadow.ts'
 import { CHECKED_SUFFIX } from './ShadowMap.ts'
 import { abideImports } from './splitImports.ts'
@@ -107,20 +107,13 @@ export function checkedShadow(
 ): CheckedShadow {
     const lowering = new Lowering(file, answer, true, undefined, routed)
     const projection = lowering.projection
-    // Every span the emitters lower, with whether it holds the `Reactive` rather than reading it.
-    const units: { span: Span; holds: boolean }[] = [
-        { span: projection.modules, holds: false },
-        { span: projection.servers, holds: false },
-        { span: projection.scripts, holds: false },
+    // Every span the emitters lower, ascending: the blocks, then the positions as they were written.
+    const units: readonly (Span | Position)[] = [
+        projection.modules,
+        projection.servers,
+        projection.scripts,
+        ...projection.positions.all,
     ]
-    for (const span of projection.slots.values())
-        units.push({ span, holds: holdsReactive(span) })
-    for (const span of projection.keys.values())
-        units.push({ span, holds: false })
-    // 32.34 — a tag choosing by a value is checked as the call on what it reads.
-    for (const span of projection.tags.values())
-        units.push({ span, holds: false })
-    units.sort((one, two) => one.span.start - two.span.start)
 
     const source = projection.text
     const origins: Origin[] = []
@@ -131,11 +124,14 @@ export function checkedShadow(
     let scriptsEnd = 0
     // Where each unit starts in THIS text, for the record of a setup that starts there.
     const unitsAt: { at: number; start: number }[] = []
-    for (const { span, holds } of units) {
+    for (const span of units) {
         if (span.start < at) continue
         origins.push({ at: text.length, source: at, length: span.start - at })
         text += source.slice(at, span.start)
         unitsAt.push({ at: text.length, start: span.start })
+        // Whether it holds the `Reactive` rather than reading it. 32.34 — a tag choosing by a value is
+        // checked as the call on what it reads.
+        const holds = 'kind' in span && holdsReactive(span)
         text += lowering.lower(span, holds, origins, text.length)
         at = span.end
         if (span === projection.scripts) scriptsEnd = text.length

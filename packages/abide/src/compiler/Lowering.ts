@@ -963,7 +963,7 @@ export class Lowering {
         const record = this.recordOf(spelled, read)
         if (record !== undefined) return `${record}.${spelled}`
         // 33.4 — a prop's accessor is called; a `Reactive`'s value is its `get`.
-        if (read.accessor) return read.optional ? `${name}?.()` : `${name}()`
+        if (read.accessor) return `${name}()`
         return read.optional ? `${name}?.get()` : `${name}.get()`
     }
 
