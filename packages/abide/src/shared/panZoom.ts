@@ -65,15 +65,15 @@ export function panZoom(options: PanZoomOptions = {}): PanZoom {
         }
     }
 
+    const bounded = (k: number): number =>
+        Math.min(live(options.max) ?? 8, Math.max(live(options.min) ?? 0.25, k))
+
     // 53.95 — kept from `min` to `max`, the point `at` held still as it magnifies.
     const zoomBy = (factor: number, at?: { x: number; y: number }): void => {
         const { x, y, k } = now()
         const bounds = size()
         const point = at ?? { x: bounds.width / 2, y: bounds.height / 2 }
-        const next = Math.min(
-            live(options.max) ?? 8,
-            Math.max(live(options.min) ?? 0.25, k * factor),
-        )
+        const next = bounded(k * factor)
         const kept = next / k
         view.set({
             x: point.x - (point.x - x) * kept,
@@ -191,14 +191,10 @@ export function panZoom(options: PanZoomOptions = {}): PanZoom {
         // 53.97
         fit: (box, margin = 0) => {
             const { width, height } = size()
-            const k = Math.min(
-                live(options.max) ?? 8,
-                Math.max(
-                    live(options.min) ?? 0.25,
-                    Math.min(
-                        (width - 2 * margin) / box.width,
-                        (height - 2 * margin) / box.height,
-                    ),
+            const k = bounded(
+                Math.min(
+                    (width - 2 * margin) / box.width,
+                    (height - 2 * margin) / box.height,
                 ),
             )
             view.set({

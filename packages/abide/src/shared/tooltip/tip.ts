@@ -31,9 +31,9 @@ export function tip(
     const description = hintText(hintHtml(text))
     if (description === '') return {}
     return {
-        'aria-description': description === '' ? undefined : description,
+        'aria-description': description,
         'data-tooltip-anchor': '',
-        'bind:element': tipAgainst(text, options, undefined),
+        'bind:element': opening(text, options, undefined),
     }
 }
 
@@ -50,6 +50,15 @@ export function tipAgainst(
 ): (anchor: Element) => Disposer {
     // 50.24 — a hint with no plain text to say opens nothing, and listens for nothing.
     if (hintText(hintHtml(text)) === '') return () => () => {}
+    return opening(text, options, box)
+}
+
+/** The binding opening `text`, which says something, against the element it is bound to or against `box`. */
+function opening(
+    text: string,
+    options: TooltipOptions,
+    box: ((anchor: Element) => DOMRect) | undefined,
+): (anchor: Element) => Disposer {
     return (anchor) => {
         let open: OpenTip | undefined
         // How the hint showing was opened: a leave closes what a rest opened, a blur what focus did.

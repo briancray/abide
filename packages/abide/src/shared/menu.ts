@@ -196,12 +196,12 @@ export function menu(options: MenuOptions = {}): Menu {
         for (let up = at.parent(); up !== undefined; up = up.parent()) at = up
         return at
     }
-    /** Opens `to` from the open groupmate `from`, each marked with the side the other stands on. */
-    const switchIn = (to: Member, from: Member, focused: Focus): void => {
+    /** Opens this menu from the open groupmate `from`, each marked with the side the other stands on. */
+    const switchIn = (from: Member, focused: Focus): void => {
         // A pointer on a trigger is the one switch that comes here; the keys switch in the menu's own.
         const mates = inGroup(members, self.group() as string)
-        const ahead = mates.indexOf(to) > mates.indexOf(from)
-        to.switchTo(ahead ? 'start' : 'end', focused, true, () =>
+        const ahead = mates.indexOf(self) > mates.indexOf(from)
+        self.switchTo(ahead ? 'start' : 'end', focused, true, () =>
             from.leaving(ahead ? 'end' : 'start'),
         )
     }
@@ -260,11 +260,7 @@ export function menu(options: MenuOptions = {}): Menu {
                 )
                 if (openMate !== undefined) {
                     // Focus in the menu leaving goes to the one arriving, or it would fall to the page.
-                    switchIn(
-                        self,
-                        openMate,
-                        openMate.holdsFocus() ? 'first' : 'none',
-                    )
+                    switchIn(openMate, openMate.holdsFocus() ? 'first' : 'none')
                     return
                 }
             }

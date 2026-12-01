@@ -2,7 +2,7 @@
 // one pair of axes, handed back as the geometry each mark is drawn at and as parts an app spreads onto
 // elements, SVG or HTML — `{#for point of plot.points}<circle {...point.circle} r="3" />` — with the
 // root's part measuring it, scrubbing a crosshair by pointer and keyboard, and its readout opened
-// against the crosshair in an element of the app's own. HoldsCell, with the
+// against the crosshair in an element of the app's own. A function with the
 // arithmetic it draws with as its members, as `reactive` carries `reactive.shared`: `chart.ticks` and the
 // rest are what a chart of one's own draws with where even these parts are too much.
 

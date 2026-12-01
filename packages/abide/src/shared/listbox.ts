@@ -132,9 +132,6 @@ export function listbox<
         )
     })
 
-    const isSelected = (each: ItemKey): boolean =>
-        many ? selection.has(each) : chosen.get() === each
-
     function activeOption(): Option | undefined {
         const wanted = active.get()
         for (const option of options())
@@ -231,7 +228,7 @@ export function listbox<
             option,
             id: idOf(each),
             active: reactive(() => active.get() === each),
-            selected: reactive(() => isSelected(each)),
+            selected: reactive(() => selection.has(each)),
             onpointermove: () => {
                 const over = chosen.peek()
                 const pointer = pointed.peek()

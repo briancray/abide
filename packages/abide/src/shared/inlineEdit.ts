@@ -110,8 +110,7 @@ export function inlineEdit(options: InlineEditOptions = {}): InlineEdit {
                     element.focus()
                     element.select()
                 }
-                const stop = editing.watch(() => queueMicrotask(started))
-                return stop
+                return editing.watch(() => queueMicrotask(started))
             },
             onkeydown: (event: KeyboardEvent) => {
                 if (event.isComposing) return

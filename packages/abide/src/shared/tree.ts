@@ -85,6 +85,14 @@ type Placed = {
     branch: boolean
 }
 
+/** The item an event landed in, of whichever branch holds it. */
+function itemOf(event: Event): Element | undefined {
+    return (
+        (event.target as Element | null)?.closest?.('[role=treeitem]') ??
+        undefined
+    )
+}
+
 /** WAI-ARIA's tree: nested nodes the keys rove and expand, as parts to spread. */
 export function tree<
     Node,
@@ -186,11 +194,9 @@ export function tree<
             selectAll?.(event)
             const { placed, shown, labels, open } = walked.get()
             // The item the key was pressed in, read off the event, so focus put there by any means counts.
-            const within = (event.target as Element | null)?.closest?.(
-                '[role=treeitem]',
-            )
+            const within = itemOf(event)
             const at =
-                within === null || within === undefined
+                within === undefined
                     ? shown.indexOf(current.get() as ItemKey)
                     : shown.findIndex((one) => itemId(one) === within.id)
             const each = shown[at]
@@ -283,15 +289,8 @@ export function tree<
             onfocus: () => focused.set(each),
             // 51.83, 51.99 — a click picks the item it lands in, and not the branches holding it.
             onclick: (event: MouseEvent) => {
-                const hit = (event.target as Element | null)?.closest?.(
-                    '[role=treeitem]',
-                )
-                if (
-                    hit !== null &&
-                    hit !== undefined &&
-                    hit.id !== itemId(each)
-                )
-                    return
+                const hit = itemOf(event)
+                if (hit !== undefined && hit.id !== itemId(each)) return
                 if (selection.press(each, event, current.peek(), shownKeys))
                     focus(each)
             },
@@ -321,15 +320,8 @@ export function tree<
         return {
             'data-tree-expander': '',
             onclick: (event: MouseEvent) => {
-                const hit = (event.target as Element | null)?.closest?.(
-                    '[role=treeitem]',
-                )
-                if (
-                    hit !== null &&
-                    hit !== undefined &&
-                    hit.id !== itemId(each)
-                )
-                    return
+                const hit = itemOf(event)
+                if (hit !== undefined && hit.id !== itemId(each)) return
                 event.stopPropagation()
                 if (walked.peek()?.placed.get(each)?.branch === true)
                     toggle(each)

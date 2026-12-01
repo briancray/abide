@@ -5769,7 +5769,7 @@ through an `aria-description` among its part's attributes, and MUST carry no `ar
 that plain text is empty.
 
 50.24 `tooltip.tip` MUST open its hint as a `popover` given an `openOnHover` of `delay` milliseconds
-and `openOnFocus` opens (50.55, 50.75), and MUST open none, write no `data-tooltip` and listen for
+and `openOnFocus` opens (50.55, 50.75), and MUST open none, write no `data-tooltip-anchor` and listen for
 nothing on the element where it is given no text or the plain text of its text (50.87) is empty.
 
 50.25 `tooltip.tip` MUST close its hint on an Escape no one prevented, as the top layer of `dismissible`'s

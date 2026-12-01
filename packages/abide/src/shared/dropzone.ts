@@ -47,10 +47,6 @@ export type DropzoneParts = {
 export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
     // 49.11 — read where they are used.
     const multiple = () => live(options.multiple) ?? true
-    const taken = (data: DataTransfer | null): File[] => {
-        const files = accepted(acceptOf(live(options.accept) ?? ''), data)
-        return multiple() || files.length < 2 ? files : files.slice(0, 1)
-    }
     const files = bindable(options.files) ?? reactive<readonly File[]>([])
     const turnedAway = reactive<readonly File[]>([])
     // A drag crossing into a child enters it before it leaves the parent: entries count, so the
@@ -59,15 +55,14 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
 
     // 53.56 — what a drop, a paste or a pick took replaces the files, as a file input's own pick does.
     const took = (data: DataTransfer | null, event: Event): File[] => {
-        const kept = taken(data)
-        // Matched one for one, so the second of two identical files is turned away where one was taken.
-        const unmatched = [...kept]
+        const accepting = acceptOf(live(options.accept) ?? '')
+        const many = multiple()
+        const kept: File[] = []
         const away: File[] = []
-        for (const file of filesOf(data)) {
-            const at = unmatched.indexOf(file)
-            if (at === -1) away.push(file)
-            else unmatched.splice(at, 1)
-        }
+        for (const file of filesOf(data))
+            if (accepts(accepting, file) && (many || kept.length === 0))
+                kept.push(file)
+            else away.push(file)
         // 49.19 — a refused write is a drop that took nothing and turned nothing away.
         if (kept.length > 0 && files.set(kept) !== undefined) return kept
         turnedAway.set(away)
@@ -156,17 +151,6 @@ function acceptOf(accept: string): string[] {
     for (const entry of accept.split(','))
         if (entry.trim() !== '') entries.push(entry.trim().toLowerCase())
     return entries
-}
-
-/** The files a transfer carries that an `accept` list takes. */
-function accepted(
-    accepting: readonly string[],
-    data: DataTransfer | null,
-): File[] {
-    const files: File[] = []
-    for (const file of filesOf(data))
-        if (accepts(accepting, file)) files.push(file)
-    return files
 }
 
 function accepts(accepted: readonly string[], file: File): boolean {

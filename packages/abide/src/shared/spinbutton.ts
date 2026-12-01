@@ -61,6 +61,8 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
         const limit = which === 'min' ? min() : max()
         return Number.isFinite(limit) ? limit : undefined
     }
+    const atBound = (at: number, steps: number): boolean =>
+        steps < 0 ? at <= min() : at >= max()
     const button = (part: string, steps: number, name: string) => ({
         type: 'button',
         [`data-spinbutton-${part}`]: '',
@@ -69,17 +71,13 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
         'aria-label': name,
         // 56.31
         get disabled() {
-            const at = value.get()
-            return steps < 0 ? at <= min() : at >= max()
+            return atBound(value.get(), steps)
         },
         // 49.15 — at its bound, focus goes to the field, which holds the keys.
         onclick: (event?: MouseEvent) => {
             by(steps)()
-            const at = now()
-            handFocus(
-                event?.currentTarget,
-                steps < 0 ? at <= min() : at >= max(),
-                () => globalThis.document?.getElementById(id),
+            handFocus(event?.currentTarget, atBound(now(), steps), () =>
+                globalThis.document?.getElementById(id),
             )
         },
     })

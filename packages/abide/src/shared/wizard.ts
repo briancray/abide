@@ -54,6 +54,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
     // 51.141 — a key no step has is the first.
     const at = (): number =>
         Math.max(0, steps.get().indexOf(picked.get() as Key))
+    const onLast = (): boolean => at() >= steps.get().length - 1
     const key = (index: number) => steps.get()[index]
     const go = (index: number): void => {
         const to = key(index)
@@ -96,17 +97,14 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
             type: 'button',
             'data-wizard-next': '',
             get disabled() {
-                return at() >= steps.get().length - 1 || !valid(at())
+                return onLast() || !valid(at())
             },
             // 49.15 — on the last step, focus goes to `previous`.
             onclick: (event?: MouseEvent) => {
-                if (at() >= steps.get().length - 1 || !valid(at())) return
+                if (onLast() || !valid(at())) return
                 go(at() + 1)
-                handFocus(
-                    event?.currentTarget,
-                    at() >= steps.get().length - 1,
-                    () =>
-                        nearest(event?.currentTarget, '[data-wizard-previous]'),
+                handFocus(event?.currentTarget, onLast(), () =>
+                    nearest(event?.currentTarget, '[data-wizard-previous]'),
                 )
             },
         },
@@ -136,7 +134,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
             (to: Key | undefined) => picked.set(to),
         ),
         get last() {
-            return at() >= steps.get().length - 1
+            return onLast()
         },
     }
 }
