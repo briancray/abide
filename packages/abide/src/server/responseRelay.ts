@@ -119,7 +119,7 @@ export function serveOver(
         // 38.96 — nobody is waiting on this one, so its body is let go of rather than held for pulls.
         if (hangUp.signal.aborted) {
             ended(ask.id)
-            await response.body?.cancel()
+            await response.body?.cancel().catch(() => {})
             return
         }
         const body = BODILESS.has(response.status) ? null : response.body
@@ -195,7 +195,8 @@ export function serveOver(
             const reading = bodies.get(message.id)
             hangUps.get(message.id)?.abort()
             ended(message.id)
-            return reading?.reader.cancel()
+            // One errored by the abort itself rejects as it is let go of, and nobody is waiting on it.
+            return reading?.reader.cancel().catch(() => {})
         },
         timeout(request: Request, seconds: number): void {
             const id = asks.get(request)

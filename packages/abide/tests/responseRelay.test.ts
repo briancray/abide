@@ -281,3 +281,51 @@ test('a client that leaves while the app compiles is never asked for — 38.96',
     await Bun.sleep(5)
     expect(`asked ${asked}`).toBe('asked 0')
 })
+
+// 38.96 — AND A BODY THAT ERRORS ON THE ABORT IS LET GO OF QUIETLY. THE REVERT: cancel it with nothing to hear
+// the rejection, before its head or past it; `take` rejects with `gone`, an unhandled rejection in the worker.
+for (const past of [false, true])
+    test(`a body that errors as its client leaves ${past ? 'past' : 'before'} the head rejects nothing — 38.96`, async () => {
+        const answer = Promise.withResolvers<void>()
+        const taken: (Promise<void> | undefined)[] = []
+        const served = serveOver(
+            { postMessage() {} },
+            {
+                fetch: async (request) => {
+                    const body = new ReadableStream({
+                        start(controller) {
+                            request.signal.addEventListener('abort', () =>
+                                controller.error(new Error('gone')),
+                            )
+                        },
+                    })
+                    await answer.promise
+                    return new Response(body)
+                },
+                admits: () => false,
+                failed: (why) => new Response(why, { status: 500 }),
+                failureMarkup: (why) => why,
+            },
+        )
+        const take = (message: ToRelay): void => {
+            taken.push(served.take(message))
+        }
+        take({
+            kind: 'request',
+            id: 1,
+            method: 'GET',
+            url: 'http://dev.test/slow',
+            headers: [],
+            body: null,
+            from: null,
+        })
+        if (past) answer.resolve()
+        await Bun.sleep(2)
+        take({ kind: 'cancel', id: 1 })
+        answer.resolve()
+        const ended = await Promise.allSettled(taken)
+        expect(ended.map((each) => each.status)).toEqual([
+            'fulfilled',
+            'fulfilled',
+        ])
+    })
