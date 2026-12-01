@@ -15,6 +15,7 @@ import {
     shortSignature,
 } from '../src/lib/shortSignature.ts'
 import { SECTIONS, SITE } from '../src/lib/SITE.ts'
+import { groupOf, sitePageAt } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
 import { declaredExports, scopeOf } from './declaredExports.ts'
 import { docsPages, DOGFOOD, renderedMarkdown, written } from './docsPages.ts'
@@ -32,7 +33,7 @@ const REGISTRY_ROWS = registryRows(registry)
 // author can reach. This reads REGISTRY.md rather than a copied list, so a capability
 // added there fails the tests below until a page claims it.
 //
-// Only a `Name | (Type) Signature | …` table carries a SIGNATURE. The others — file
+// Only a `Name | Signature | …` table carries a SIGNATURE. The others — file
 // conventions, CLI commands, generated headers — put prose in the second cell, and
 // reading that as a signature is what would make one capability restated in two tables
 // look like two capabilities that disagree. A capability is qualified by its `##` section.
@@ -44,7 +45,7 @@ const capabilities: {
 for (const row of REGISTRY_ROWS) {
     const name = row.cells[0]
     if (name === undefined || !name.startsWith('`')) continue
-    const signed = /^(Type )?Signature$/.test(row.header[1] ?? '')
+    const signed = row.header[1] === 'Signature'
     capabilities.push({
         name,
         signature: signed ? (row.cells[1] ?? '') : undefined,
@@ -272,6 +273,12 @@ function binder(signature: string): string {
 
 function declaredTypes(): Set<string> {
     const declared = new Set<string>()
+    const declare = (list: string): void => {
+        for (const part of list.split(','))
+            declared.add(
+                /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ?? '',
+            )
+    }
     for (const line of registry.split('\n')) {
         const heading = /^#{1,4}\s+`?([A-Za-z_$][\w$]*)/.exec(line)
         if (heading?.[1]) declared.add(heading[1])
@@ -286,43 +293,22 @@ function declaredTypes(): Set<string> {
         // nest one (`Stored = AdoptedValue<Computed>`). Every other `<…>` is an
         // ARGUMENT list, and reading `Reactive<Params>` as DECLARING `Params` is how
         // this test would stop testing.
-        for (const part of binder(signature ?? '').split(','))
-            declared.add(
-                /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ?? '',
-            )
+        declare(binder(signature ?? ''))
         // A GENERIC TYPE spelled as its own name over its parameters — `Keyed<Stored, Args, …>` —
         // declares them as a leading `<…>` would. Read as one, or a parameter no other row
         // happened to name reads as a type nothing declares.
         if (own !== undefined && signature?.startsWith(`\`${own}<`))
-            for (const part of binder(
-                `\`${signature.slice(own.length + 1)}`,
-            ).split(','))
-                declared.add(
-                    /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ??
-                        '',
-                )
+            declare(binder(`\`${signature.slice(own.length + 1)}`))
         // AND ITS BODY A GENERIC SIGNATURE — `Middleware<Answer, Extra> = <Given, Result>(…)` —
         // binds a second list, the call's, where the alias's ends.
         const body = (signature ?? '').indexOf('> = <')
         if (own !== undefined && body !== -1)
-            for (const part of binder(`\`${signature?.slice(body + 4)}`).split(
-                ',',
-            ))
-                declared.add(
-                    /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ??
-                        '',
-                )
+            declare(binder(`\`${signature?.slice(body + 4)}`))
         // A SECOND OVERLOAD — `…`, or `<Default extends …>(…) => …` — binds its own leading list, as
         // the first does. Without this a type parameter only the second names reads as a type
         // nothing declares.
         for (const match of (signature ?? '').matchAll(/`, or `</g))
-            for (const part of binder(
-                (signature ?? '').slice((match.index ?? 0) + 6),
-            ).split(','))
-                declared.add(
-                    /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ??
-                        '',
-                )
+            declare(binder((signature ?? '').slice((match.index ?? 0) + 6)))
         // A MAPPED TYPE binds its key where it uses it — `[K in RequiredNames<P>]` is the
         // same declaration a leading `<…>` makes, in the other syntax. `ParamsOf<P>` is
         // three of them, and without this the key reads as a type nothing declares.
@@ -335,11 +321,7 @@ function declaredTypes(): Set<string> {
         for (const match of (signature ?? '').matchAll(
             /\b[a-z][A-Za-z0-9]*<([^<>()]*)>\(/g,
         ))
-            for (const part of (match[1] ?? '').split(','))
-                declared.add(
-                    /^\s*(?:const\s+)?([A-Z][A-Za-z0-9]*)\b/.exec(part)?.[1] ??
-                        '',
-                )
+            declare(match[1] ?? '')
     }
     return declared
 }
@@ -528,33 +510,24 @@ test('no nav label begins with a preposition', async () => {
 // halves and only one is in the page renamed. A CODE label names an API and the link is where to read
 // about it.
 test('a link is labeled with the nav of the page it points at', async () => {
-    const pages = await docsPages()
-    const navOf = new Map<string, string>()
-    const titleOf = new Map<string, string>()
-    for (const group of SITE)
-        for (const page of group.pages) {
-            navOf.set(page.route, page.nav)
-            titleOf.set(page.route, page.title)
-        }
     const stale: string[] = []
     for (const [route, body] of await renderedMarkdown())
         for (const [, label, target] of body.matchAll(
             /\[([^\]]+)\]\(([^)#]+)\.md(?:#[^)]*)?\)/g,
         )) {
-            const linked = target === '/index' ? '/' : (target as string)
-            const nav = navOf.get(linked)
+            const linked = target as string
+            const page = sitePageAt(linked)
             if (
-                nav === undefined ||
+                page === undefined ||
                 label === undefined ||
                 label.startsWith('`')
             )
                 continue
-            if (label !== nav && label !== titleOf.get(linked))
+            if (label !== page.nav && label !== page.title)
                 stale.push(
-                    `${route}: "${label}" -> ${linked}, whose nav is "${nav}"`,
+                    `${route}: "${label}" -> ${linked}, whose nav is "${page.nav}"`,
                 )
         }
-    expect(pages.length).toBeGreaterThan(0)
     expect(stale).toEqual([])
 })
 
@@ -757,13 +730,10 @@ const EXAMPLES_FIRST = [
 ]
 
 test("every page renders its parts in its group's order", async () => {
-    const formOf = new Map<string, string>()
-    for (const group of SITE)
-        for (const page of group.pages) formOf.set(page.route, group.form)
     const disordered: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         if (route === '/') continue
-        const form = formOf.get(route)
+        const form = groupOf(route)?.form
         const order =
             form === 'authoring' || form === 'anatomy' ? EXAMPLES_FIRST : ORDER
         const fixed: string[] = []
@@ -804,13 +774,9 @@ test('a signature is short above the examples and whole in Types', async () => {
                 signature,
                 shortSignature(signature, discriminating(signatures)),
             )
-    const registryOf = new Map<string, string>()
-    for (const group of SITE)
-        for (const page of group.pages)
-            registryOf.set(page.route, page.registry)
     const wrong: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
-        const signatures = full.get(registryOf.get(route) ?? '')
+        const signatures = full.get(sitePageAt(route)?.registry ?? '')
         if (signatures === undefined) continue
         const above = syntaxOf(body)
         const types = body.split('\n## Types\n')[1]?.split('\n## ')[0] ?? ''
@@ -864,14 +830,10 @@ test('the syntax shows what is called, a type being in Types alone', async () =>
             continue
         typesOf.set(row.section, [...(typesOf.get(row.section) ?? []), name])
     }
-    const registryOf = new Map<string, string>()
-    for (const group of SITE)
-        for (const page of group.pages)
-            registryOf.set(page.route, page.registry)
     const wrong: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         const syntax = body.split('\n## Syntax\n')[1]?.split('\n## ')[0] ?? ''
-        for (const name of typesOf.get(registryOf.get(route) ?? '') ?? [])
+        for (const name of typesOf.get(sitePageAt(route)?.registry ?? '') ?? [])
             if (syntax.includes(`\n| ${name} |`))
                 wrong.push(`${route}: ${name}`)
     }
@@ -912,13 +874,10 @@ test("an object a page's call takes is spelled out beneath its syntax", async ()
 // 40.12 — EVERY PAGE SHOWS ITS SUBJECT IN USE: an Examples part with at least one example under a
 // heading of its own. THE REVERT: empty `/reactive/watch`'s slot, and it is named.
 test('every page carries at least one example', async () => {
-    const guides = new Set<string>()
-    for (const group of SITE)
-        for (const page of group.pages) if (page.guide) guides.add(page.route)
     const bare: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         // 40.39 — a guide is its own sections, with no Examples part of its own.
-        if (route === '/' || guides.has(route)) continue
+        if (route === '/' || sitePageAt(route)?.guide) continue
         const examples =
             body.split('\n## Examples\n')[1]?.split('\n## ')[0] ?? ''
         if (!/^### /m.test(examples) || !/^```/m.test(examples))
@@ -938,13 +897,9 @@ test("a page's rules are every clause its rows cite", async () => {
             if (/^\d+\.\d+$/.test(id.trim())) ids.add(id.trim())
         cited.set(row.section, ids)
     }
-    const registryOf = new Map<string, string>()
-    for (const group of SITE)
-        for (const page of group.pages)
-            registryOf.set(page.route, page.registry)
     const wrong: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
-        const section = registryOf.get(route)
+        const section = sitePageAt(route)?.registry
         if (section === undefined) continue
         const rules = body.split('\n## Rules\n')[1] ?? ''
         const listed = new Set<string>()

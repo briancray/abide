@@ -4,14 +4,12 @@
 
 import { addressOf, BIN } from '../../abide/tests/builtApp.ts'
 import type { SitePage } from '../src/lib/SITE.ts'
-import { groupOf, markdownAddressOf, PAGES } from '../src/lib/sitePages.ts'
+import { markdownAddressOf, PAGES } from '../src/lib/sitePages.ts'
 
 /** The docs app's root, with a trailing slash. */
 export const DOGFOOD = new URL('../', import.meta.url).pathname
 
 export type DocsPage = SitePage & {
-    /** The group it is listed under, `''` for the home page. */
-    group: string
     /** The `index.abide`, from the docs app's root. */
     file: string
     /** Its text. */
@@ -33,7 +31,6 @@ export function docsPages(): Promise<DocsPage[]> {
             const file = pageFileOf(page.route)
             read.push({
                 ...page,
-                group: groupOf(page.route)?.group ?? '',
                 file,
                 source: await Bun.file(`${DOGFOOD}${file}`).text(),
             })

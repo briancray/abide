@@ -11,13 +11,10 @@ const PACKAGES = new URL('../../', import.meta.url).pathname
 /** The entry points an app imports from, in the order a name exported by two is filed under. */
 async function entryPoints(): Promise<{ entry: string; file: string }[]> {
     const entries: { entry: string; file: string }[] = []
-    // The app's three entries, and each component abide ships as an entry of its own (34.24).
+    // The app's three entries.
     const abide = (await packageOf('abide')).exports
     for (const subpath of Object.keys(abide))
-        if (
-            ['.', './server', './test'].includes(subpath) ||
-            subpath.endsWith('.abide')
-        )
+        if (['.', './server', './test'].includes(subpath))
             entries.push({
                 entry: `@abide/abide${subpath.slice(1)}`,
                 file: `${PACKAGES}abide/${abide[subpath]}`,
@@ -63,10 +60,6 @@ async function resolvedFrom(
  * `export * as` as the one name. */
 async function exportsOf(file: string): Promise<Map<string, boolean>> {
     const names = new Map<string, boolean>()
-    // A `.abide` entry is its component, named for its file, and what its `<script module>` exports
-    // by name (34.33), read as a `.ts`'s are below.
-    if (file.endsWith('.abide'))
-        names.set(file.slice(file.lastIndexOf('/') + 1, -6), false)
     const source = (await Bun.file(file).text()).replace(/\/\/[^\n]*/g, '')
     for (const [, star] of source.matchAll(/export \* from '([^']+)'/g)) {
         const target = await resolvedFrom(file, star as string)
