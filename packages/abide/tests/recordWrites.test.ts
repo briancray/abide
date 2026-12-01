@@ -500,3 +500,30 @@ test('deleting a member that held undefined sends nothing — 18.11', () => {
     expect(sink.lost).toBe(false)
     expect('a' in held).toBe(false)
 })
+
+// 18.11 — AS JSON HAS IT: a member assigned `undefined` is gone, and an index holds `null`. THE REVERT: keep
+// the assignment as it is written; an op with no `value` leaves the copy a member holding `undefined`.
+test('assigning undefined is sent as the value it leaves — 18.11', () => {
+    const sink = new PatchLog()
+    const held: {
+        a?: number | undefined
+        b?: number | undefined
+        rows: unknown[]
+    } = {
+        a: 1,
+        rows: [1, 2],
+    }
+    recordWrites(
+        held,
+        (value) => {
+            value.a = undefined
+            value.b = undefined
+            value.rows[0] = undefined
+        },
+        sink,
+    )
+    expect(sink.ops).toEqual([
+        { op: 'remove', path: '/a' },
+        { op: 'replace', path: '/rows/0', value: null },
+    ])
+})

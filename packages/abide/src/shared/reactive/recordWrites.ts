@@ -270,20 +270,29 @@ export function recordWrites<Value>(
             return
         }
         if (!Array.isArray(held)) {
-            keep(held, property, (pointer) => [
-                { op: 'add', path: pointer, value: raw },
-            ])
+            // JSON sends no `undefined`: the copy has the member gone, or never had it.
+            if (raw !== undefined)
+                keep(held, property, (pointer) => [
+                    { op: 'add', path: pointer, value: raw },
+                ])
+            else if (
+                Object.hasOwn(held, property) &&
+                Reflect.get(held, property) !== undefined
+            )
+                keep(held, property, (pointer) => [
+                    { op: 'remove', path: pointer },
+                ])
             return
         }
         const step = stepOf(held, property)
         if (typeof step === 'number') {
             if (step < held.length)
                 keep(held, step, (pointer) => [
-                    { op: 'replace', path: pointer, value: raw },
+                    { op: 'replace', path: pointer, value: raw ?? null },
                 ])
             else if (step === held.length)
                 keep(held, step, (pointer) => [
-                    { op: 'add', path: pointer, value: raw },
+                    { op: 'add', path: pointer, value: raw ?? null },
                 ])
             else (sink as { lost: boolean }).lost = true
             return
