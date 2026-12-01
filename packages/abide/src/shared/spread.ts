@@ -108,8 +108,15 @@ export function spreadText(
 ): string | undefined {
     if (value === null || typeof value !== 'object') return undefined
     if (explicit.includes('value')) return undefined
-    const text = attributeText('value', (value as { value?: unknown }).value)
-    return text ?? undefined
+    // 32.117 — a member is a slot, as `spreadEntries` has it: one that has not landed carries none.
+    let member: unknown
+    try {
+        member = (value as { value?: unknown }).value
+    } catch (thrown) {
+        if (!abortedBy(thrown)) throw thrown
+        return undefined
+    }
+    return attributeText('value', member) ?? undefined
 }
 
 /**
