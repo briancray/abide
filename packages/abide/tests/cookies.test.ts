@@ -122,3 +122,21 @@ test('cookies throws outside a request on a server — 22.8', async () => {
     COOKIES.current = (await import('#server/requestScope.ts')).requestCookies
     expect(() => cookies()).toThrow('outside a request')
 })
+
+// 22.2 — SHAPED AS BUN'S JAR, whose numeric `expires` is seconds. THE REVERT: hand the number to `Date`;
+// the line expires in January 1970, and the jar drops what it was just given.
+test('a numeric expires is seconds, and Max-Age is read ahead of Expires — 22.2', () => {
+    const soon = Math.floor(Date.now() / 1000) + 60
+    const jar = new Cookies('', () => {}, false)
+    jar.set('seconds', 'kept', { expires: soon })
+    expect(jar.get('seconds')).toBe('kept')
+    expect(jar.toSetCookieHeaders()[0]).toContain(
+        new Bun.Cookie('seconds', 'kept', { expires: soon })
+            .serialize()
+            .match(/Expires=[^;]+/)?.[0] as string,
+    )
+    jar.set('both', 'kept', { expires: new Date(0), maxAge: 60 })
+    expect(jar.get('both')).toBe('kept')
+    jar.set('both', 'gone', { expires: new Date(soon * 1000), maxAge: 0 })
+    expect(jar.get('both')).toBeNull()
+})

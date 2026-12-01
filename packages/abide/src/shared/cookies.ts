@@ -64,10 +64,11 @@ export class Cookies implements Iterable<[string, string]> {
         if (name === '')
             throw new Error('abide: cookies().set was given no name.')
         const expired =
-            init.maxAge !== undefined && init.maxAge <= 0
-                ? true
+            // RFC 6265 — `Max-Age` is read ahead of `Expires`.
+            init.maxAge !== undefined
+                ? init.maxAge <= 0
                 : init.expires !== undefined &&
-                  new Date(init.expires).getTime() <= Date.now()
+                  expiryOf(init.expires).getTime() <= Date.now()
         this.write(name, init, expired ? undefined : (init.value ?? ''))
     }
 
@@ -173,13 +174,18 @@ function secureByDefault(inBrowser: boolean): boolean {
     )
 }
 
+/** When `expires` is: a number counts SECONDS, as bun's `CookieMap` reads it, where `Date` counts milliseconds. */
+function expiryOf(expires: NonNullable<CookieInit['expires']>): Date {
+    return new Date(typeof expires === 'number' ? expires * 1000 : expires)
+}
+
 /** One `set-cookie` line for a write, with 22.3's defaults filled in. */
 export function serializeCookie(init: CookieInit, inBrowser: boolean): string {
     let line = `${init.name}=${encodeURIComponent(init.value ?? '')}`
     line += `; Path=${init.path ?? '/'}`
     if (init.domain !== undefined) line += `; Domain=${init.domain}`
     if (init.expires !== undefined)
-        line += `; Expires=${new Date(init.expires).toUTCString()}`
+        line += `; Expires=${expiryOf(init.expires).toUTCString()}`
     if (init.maxAge !== undefined) line += `; Max-Age=${init.maxAge}`
     if (init.secure ?? secureByDefault(inBrowser)) line += '; Secure'
     // A page's own script cannot set an `HttpOnly` cookie, and a browser drops the whole line that
