@@ -142,6 +142,31 @@ test('a run in a request writes the status every caller reads — 54.15', async 
     expect(ran.lastRun).not.toBe(null)
 })
 
+// 54.11 — A JOB STARTS ONCE ITS APP IS OPEN. THE REVERT: open the mux ahead of `Bun.serve` in
+// `listen`; the port is taken, `listen` throws, and 1 run has begun in an app that never opened.
+test('an app whose port is taken starts no job — 54.11', async () => {
+    let runs = 0
+    const digest = job(
+        () => {
+            runs += 1
+        },
+        { name: 'taken-port', every: 60_000 },
+    )
+    const held = Bun.serve({ port: 0, fetch: () => new Response() })
+    const app = await inMemoryApp({})
+    let refused = false
+    try {
+        await app.listen({ port: held.port as number })
+    } catch {
+        refused = true
+    } finally {
+        await app.stop()
+        await held.stop(true)
+        digest.stop()
+    }
+    expect(`refused: ${refused}, runs: ${runs}`).toBe('refused: true, runs: 0')
+})
+
 test('a failed run rejects, is logged under job:<name> and kept, and the next run clears it — 54.16, 54.36', async () => {
     let fail = true
     const digest = job(

@@ -492,7 +492,6 @@ export async function bootEntered(
         run,
         // 42.9 — the socket, and what `server` hands back from then on.
         async listen(options) {
-            const opened = openMux()
             // The upgrade carries its request to `open`, where the connection is made over the socket.
             type Upgraded = {
                 request: Request
@@ -534,6 +533,10 @@ export async function bootEntered(
             })
             bound = server as unknown as Bun.Server<unknown>
             LISTENING.server = bound
+            // 54.11 — ONCE THE PORT IS THIS APP'S: a port taken throws above, and a job started ahead of it
+            // would have begun a run in an app that never opened. Read by `open`, which no connection
+            // reaches before this returns.
+            const opened = openMux()
         },
         openMux,
         stop,
