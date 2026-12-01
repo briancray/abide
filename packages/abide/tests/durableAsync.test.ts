@@ -9,9 +9,14 @@ import { expect, test } from 'bun:test'
 import { RedisClient } from 'bun'
 
 import { store } from '#server'
+import { inOpenScope, releaseScope, scopeFor } from '#server/requestScope.ts'
 import { patchesSince, versionOf } from '#server/versionOf.ts'
 import { flushSync, memo } from '#shared'
 import type { Logged, LogStore } from '#shared/ledger.ts'
+import {
+    abortStopSignal,
+    renewStopSignal,
+} from '#shared/reactive/abortSignal.ts'
 import { keyedOf } from '#shared/reactive/createMemo.ts'
 import type { Reactive } from '#shared/reactive/Reactive.ts'
 
@@ -178,3 +183,146 @@ test.skipIf(URL === undefined)(
         for (const client of clients) client.close()
     },
 )
+
+/** A log answering at once, whose `appendAt`, `since` and `trim` can each be made to throw or reject. */
+function failingLog() {
+    const records: Logged<unknown>[] = []
+    const asked = { since: 0 }
+    const broken: { on: string | undefined; late: boolean } = {
+        on: undefined,
+        late: false,
+    }
+    const answer = <Value>(name: string, value: () => Value) => {
+        if (broken.on !== name) return value()
+        if (broken.late)
+            return Bun.sleep(20).then(() => {
+                throw new Error('the log is down')
+            }) as never
+        throw new Error('the log is busy')
+    }
+    const kept = {
+        get: () => undefined,
+        set: () => {},
+        append: () => 0,
+        appendAt: (entry: unknown, expected: number, at: number) =>
+            answer('appendAt', () => {
+                if (records.length !== expected) return undefined
+                records.push({ seq: records.length + 1, at, entry })
+                return records.length
+            }),
+        since: (seq: number) => {
+            asked.since += 1
+            return answer('since', () => records.slice(seq, seq + 256))
+        },
+        last: () => records.length,
+        position: () => 0,
+        trim: () => {},
+        watch: () => () => {},
+    }
+    return { records, kept, asked, broken }
+}
+
+const addTo = (shelf: ReturnType<typeof shelfOver>, title: string): void => {
+    shelf.patch((titles: string[]) => {
+        titles.push(title)
+    })
+    flushSync()
+}
+
+// THE REVERT: open the watch owned in `chainOf`; the request it was first asked in ends it, and the log
+// holds 1 record where 2 are due.
+test('a change after the request a value was first versioned in is recorded — 18.42', async () => {
+    const { records, kept } = failingLog()
+    const shelf = shelfOver(kept)
+    await shelf()
+    const scope = scopeFor(
+        new Request('http://app.test/'),
+        undefined,
+        undefined as never,
+    )
+    inOpenScope(scope, () => versionOf(entryOf(shelf)))
+    releaseScope(scope)
+    addTo(shelf, 'emma')
+    await until(() => records.length === 2)
+    expect(records.length).toBe(2)
+}, 10_000)
+
+// THE REVERT: call the store outside `settle`'s `try`; the throw is the patch's, and nothing is written
+// again: 1 record where 3 are due.
+test('a log that throws as it is appended to is written to again — 18.46', async () => {
+    const { records, kept, broken } = failingLog()
+    const shelf = shelfOver(kept)
+    await shelf()
+    versionOf(entryOf(shelf))
+    broken.on = 'appendAt'
+    addTo(shelf, 'emma')
+    broken.on = undefined
+    addTo(shelf, 'clay')
+    await until(() => records.length === 3)
+    expect(records.length).toBe(3)
+}, 10_000)
+
+// THE REVERT: only clear `busy` where a look fails; what was named while it read is never written, and
+// the log holds 1 record where 2 are due.
+test('a change made while a look that fails is in flight is written — 18.46', async () => {
+    const { records, kept, asked, broken } = failingLog()
+    const shelf = shelfOver(kept)
+    await shelf()
+    versionOf(entryOf(shelf))
+    broken.on = 'since'
+    broken.late = true
+    const looked = asked.since
+    await until(() => asked.since > looked)
+    addTo(shelf, 'emma')
+    const deadline = Date.now() + 4_000
+    while (records.length < 2 && Date.now() < deadline) await Bun.sleep(20)
+    expect(records.length).toBe(2)
+}, 10_000)
+
+// 47.10 — THE REVERT: look whatever the app's stop says; the log is asked 2 times where 0 are due.
+test('a log is not asked while the app is stopped — 47.10', async () => {
+    const { kept, asked } = failingLog()
+    const shelf = shelfOver(kept)
+    await shelf()
+    versionOf(entryOf(shelf))
+    abortStopSignal()
+    try {
+        const before = asked.since
+        await Bun.sleep(2_200)
+        expect(asked.since - before).toBe(0)
+    } finally {
+        renewStopSignal()
+    }
+}, 10_000)
+
+// 18.45 — THE REVERT: hand `log.watch` the chain itself, or arm the clock inside `chainOf`; 20 of the
+// 20 entries dropped are still held, where a few a stack scan finds are the most that may be.
+test('an entry let go is asked nothing more, and is held by neither its clock nor its watch — 18.45', async () => {
+    // Held as `sqliteLog`'s module map and redis's subscriber hold what they are handed.
+    const watching = new Set<() => void>()
+    const held: WeakRef<object>[] = []
+    const opened = async (): Promise<void> => {
+        for (let at = 0; at < 20; at += 1) {
+            const { kept } = failingLog()
+            const shelf = shelfOver({
+                ...kept,
+                watch: (changed: () => void) => {
+                    watching.add(changed)
+                    return () => watching.delete(changed)
+                },
+            })
+            await shelf()
+            versionOf(entryOf(shelf))
+            held.push(new WeakRef(entryOf(shelf)))
+        }
+    }
+    await opened()
+    const deadline = Date.now() + 6_000
+    const alive = () => held.filter((each) => each.deref() !== undefined).length
+    while ((alive() > 3 || watching.size > 3) && Date.now() < deadline) {
+        await Bun.sleep(100)
+        Bun.gc(true)
+    }
+    expect(alive()).toBeLessThanOrEqual(3)
+    expect(watching.size).toBeLessThanOrEqual(3)
+}, 15_000)

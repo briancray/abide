@@ -15,11 +15,13 @@
 
 import { applyPatch, rooted } from '#shared/applyPatch.ts'
 import type { Logged, LogStore } from '#shared/ledger.ts'
+import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { deepEqual } from '#shared/reactive/deepEqual.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
 import { holdLog } from '#shared/reactive/patchLog.ts'
 import { produceInto } from '#shared/reactive/producer.ts'
 import { type Reactive, unwatchStore } from '#shared/reactive/Reactive.ts'
+import { unowned } from '#shared/reactive/watch.ts'
 
 import {
     type ChainRecord,
@@ -35,12 +37,23 @@ import {
 // 18.45 — how often a log is asked whether another process appended to it, and how long a log that failed is left before it is written to again.
 const HEAR_EVERY = 1_000
 
-/** `then` over a value that may be a promise, run at once where it is not. */
+/**
+ * `then` over what `asked` answers, which may be a promise, run at once where it is not. A store that
+ * throws as it is asked — `SQLITE_BUSY`, a closed database — failed as one that rejects did; `then` is
+ * outside the `try`, so a throw of its own is not taken for the store's.
+ */
 function settle<Value>(
-    value: Value | Promise<Value>,
+    asked: () => Value | Promise<Value>,
     then: (settled: Value) => void,
     failed: () => void,
 ): void {
+    let value: Value | Promise<Value>
+    try {
+        value = asked()
+    } catch {
+        failed()
+        return
+    }
     if (!isThenable(value)) {
         then(value as Value)
         return
@@ -57,7 +70,7 @@ function readFrom(
     failed: () => void,
 ): void {
     settle(
-        log.since(from),
+        () => log.since(from),
         (page: Logged<unknown>[]) => {
             if (page.length === 0) {
                 then(into)
@@ -183,7 +196,7 @@ export class DurableChain {
         if (next === undefined) return
         this.busy = true
         settle(
-            this.log.appendAt(next.record, this.confirmed, Date.now()),
+            () => this.log.appendAt(next.record, this.confirmed, Date.now()),
             (landed) => {
                 if (landed === undefined) {
                     this.reconcile()
@@ -192,7 +205,12 @@ export class DurableChain {
                 this.pending.shift()
                 this.confirm(next)
                 if (next.record.snapshot !== undefined && next.seq > WINDOW * 2)
-                    void this.log.trim(next.seq - WINDOW * 2)
+                    // What a trim that failed left is let go by the next one.
+                    settle(
+                        () => this.log.trim(next.seq - WINDOW * 2),
+                        () => {},
+                        () => {},
+                    )
                 this.idle()
             },
             () => this.retry(),
@@ -282,9 +300,8 @@ export class DurableChain {
                     }
                 this.idle()
             },
-            () => {
-                this.busy = false
-            },
+            // What was named while it read is written then; the next look hears again.
+            () => this.retry(),
         )
     }
 
@@ -319,6 +336,27 @@ export class DurableChain {
             this.write()
         }
     }
+}
+
+/**
+ * Hears `held`'s log from here on. HELD WEAKLY: an entry let go (its `ttl`, an eviction) stops being
+ * asked, its clock and its place in the store's watch with it. A function of its own, because a closure
+ * keeps the whole scope it was made in, and `chainOf`'s holds the chain.
+ */
+function hearing(log: LogStore, held: WeakRef<DurableChain>): void {
+    const stop = log.watch?.(() => held.deref()?.hear())
+    const clock = setInterval(() => {
+        const chain = held.deref()
+        if (chain === undefined) {
+            clearInterval(clock)
+            stop?.()
+            return
+        }
+        // 47.10 — the stop closed the database, and to ask would open it again. Read on each look: an
+        // app started again has a signal of its own.
+        if (!appStopSignal().aborted) chain.hear()
+    }, HEAR_EVERY)
+    clock.unref()
 }
 
 const CHAINS = new WeakMap<object, DurableChain | null>()
@@ -360,19 +398,14 @@ export function chainOf(
             // Heard through the store's watch where it pushes one, and by asking the log what follows
             // once a `HEAR_EVERY` whether or not it does: a keyspace notification is sent once, to
             // whoever is subscribed, so one lost while subscribing or reconnecting is never resent.
-            log.watch?.(() => chain.hear())
-            // HELD WEAKLY: an entry let go (its `ttl`, an eviction) stops being asked, and the clock with it.
-            const held = new WeakRef(chain)
-            const clock = setInterval(() => {
-                const alive = held.deref()
-                if (alive === undefined) clearInterval(clock)
-                else alive.hear()
-            }, HEAR_EVERY)
-            clock.unref()
+            hearing(log, new WeakRef(chain))
             // 18.42 — EVERY CHANGE IS A RECORD from here on, followed or not, so a restart opens on all of it.
-            value.watch(() => {
-                stamp(chain, false)
-            })
+            // UNOWNED: a request is often what first asks, and the watch outlives it.
+            unowned(() =>
+                value.watch(() => {
+                    stamp(chain, false)
+                }),
+            )
         },
         // A log that cannot be read is asked again on the next look.
         () => CHAINS.delete(cell),
