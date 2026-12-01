@@ -7,7 +7,9 @@ export const exportDeals = rpc(
     () => {
         const lines = ['name,amount,stage']
         for (const deal of DEALS)
-            lines.push(`${deal.name},${deal.amount},${deal.stage}`)
+            lines.push(
+                `"${deal.name.replaceAll('"', '""')}",${deal.amount},${deal.stage}`,
+            )
         return new Blob([`${lines.join('\n')}\n`], { type: 'text/csv' })
     },
     { description: 'Every deal, as a CSV file.' },

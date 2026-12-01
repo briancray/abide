@@ -6,7 +6,9 @@ import { DEALS } from '../pipeline/lib/DEALS.server.ts'
 export const getDealAmount = rpc(
     ({ id }: { id: string }) => {
         const deal = DEALS.find((each) => each.id === id)
-        const locale = request().headers.get('accept-language')?.split(',')[0]
+        // The first language asked for: a range may carry a weight, or be `*`.
+        const asked = request().headers.get('accept-language') ?? ''
+        const locale = asked.match(/^[a-z]{2,3}(-[a-z]{2})?\b/i)?.[0]
         return new Intl.NumberFormat(locale).format(deal?.amount ?? 0)
     },
     { description: "A deal's amount, in the caller's number format." },
