@@ -265,3 +265,16 @@ test('toasts is a list built with no options — 50.74', () => {
     expect(Object.keys(toasts).sort()).toEqual(Object.keys(notices()).sort())
     expect(toasts.list.get()).toEqual([])
 })
+
+// 50.13 — A NOTICE'S TIMEOUT IS ITS OWN. THE REVERT: leave the timer running as `close` takes its notice
+// down; it takes the next notice of that id down 30ms into its 60, and `standing` is 0.
+test('a notice closed early leaves no timer for the next of its id — 50.13', async () => {
+    const list = notices({ timeout: 60 })
+    list.notify('Saved', { id: 'save' })
+    await Bun.sleep(30)
+    list.dismiss('save')
+    list.notify('Saved again', { id: 'save', timeout: 5_000 })
+    await Bun.sleep(60)
+    expect(`standing ${list.list.get().length}`).toBe('standing 1')
+    list.dismiss('save')
+})

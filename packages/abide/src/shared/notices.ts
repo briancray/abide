@@ -137,6 +137,9 @@ export function notices(options: NoticesOptions = {}): Notices {
     const keyOf = (notice: Notice): string =>
         hashText((options.key ?? byId)(notice))
 
+    // A notice's timer, by its id: one closed early leaves none to take down the next of that id.
+    const timers = new Map<string, ReturnType<typeof setTimeout>>()
+
     const build = (text: string, given: NotifyOptions): Notice => {
         const content = {
             text,
@@ -172,7 +175,10 @@ export function notices(options: NoticesOptions = {}): Notices {
         const due = Math.min(timeout, notice.expires - started)
         // A notice due past the longest delay is left to the `expires` filter of the next render.
         if (due <= LONGEST_DELAY)
-            setTimeout(() => close(id, 'timeout'), Math.max(due, 0))
+            timers.set(
+                id,
+                setTimeout(() => close(id, 'timeout'), Math.max(due, 0)),
+            )
     }
 
     const seeded: Notice[] = []
@@ -196,6 +202,8 @@ export function notices(options: NoticesOptions = {}): Notices {
         const at = held.findIndex((notice) => notice.id === id)
         if (at === -1) return
         const leaving = held[at] as Notice
+        clearTimeout(timers.get(id))
+        timers.delete(id)
         list.patch((notices) => {
             notices.splice(at, 1)
         })
