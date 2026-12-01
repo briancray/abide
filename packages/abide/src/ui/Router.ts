@@ -115,6 +115,8 @@ export class Router {
      * bar when `popstate` arrives, so the entry it left can no longer be written to.
      */
     private readonly scrolls: (Scroll | undefined)[]
+    /** The entry whose page stands: `index` is the bar's, which a step moves before its page mounts. */
+    private arrived: number
     /**
      * The routes whose chunks `prefetch` has already asked for.
      *
@@ -151,6 +153,7 @@ export class Router {
             this.index = 0
             history.replaceState(entryAt(this.index, null), '')
         }
+        this.arrived = this.index
         this.scrolls = []
         this.prefetched = new Set()
         this.transitions = transitions
@@ -350,7 +353,7 @@ export class Router {
      * arrived at as a push.
      */
     private stepped(): Step {
-        this.scrolls[this.index] = [scrollX, scrollY]
+        this.left([scrollX, scrollY])
         const state = history.state as Partial<Entry> | null
         if (typeof state?.index !== 'number') {
             this.index += 1
@@ -371,8 +374,21 @@ export class Router {
      * (30.30) — the one way out of an entry the router cannot write to after it leaves.
      */
     remember(scroll: Scroll = [scrollX, scrollY]): void {
-        this.scrolls[this.index] = scroll
-        history.replaceState(entryAt(this.index, scroll), '')
+        this.left(scroll)
+        history.replaceState(
+            entryAt(this.index, this.scrolls[this.index] ?? null),
+            '',
+        )
+    }
+
+    /**
+     * Records the scroll the standing entry is left at.
+     *
+     * ONLY WHERE ITS PAGE STANDS. A step moves the bar before its page is mounted, and one overtaken
+     * there leaves an entry whose own page was never shown: the window is at another's scroll.
+     */
+    private left(scroll: Scroll): void {
+        if (this.arrived === this.index) this.scrolls[this.index] = scroll
     }
 
     /**
@@ -533,6 +549,7 @@ export class Router {
         arrive(target.href, found.route.pattern, found.params, this.index)
         this.standing = found.route
         this.mounted = target.pathname
+        this.arrived = this.index
     }
 }
 
