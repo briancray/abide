@@ -130,7 +130,7 @@ export function scrollPaddingOf(scroller: Scroller, run: Run = 'down'): number {
 }
 
 /** Where the scroller's view starts in the viewport: the top of the window, or of the element. */
-export function viewTopOf(scroller: Scroller): number {
+function viewTopOf(scroller: Scroller): number {
     return scroller === window
         ? 0
         : (scroller as Element).getBoundingClientRect().top

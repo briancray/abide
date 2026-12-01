@@ -703,7 +703,7 @@ type LedgerFace<Entry> = ((
 }
 
 /** 16.117 — a pipe as `rpc` reads it: a call for an item's answer, and its status. */
-type PipeFace<In, Out> = ((input: In, signal?: AbortSignal) => Promise<Out>) & {
+type PipeFace<In, Out> = ((input: In) => Promise<Out>) & {
     readonly status: Memo<PipeStatus>
     readonly readable: ReadableStream<unknown>
     stop(): Promise<void>
@@ -1172,7 +1172,7 @@ function declared(
     const writer = (member: string): ((...given: unknown[]) => unknown) => {
         if (kind === 'memo' || kind === 'value')
             return main[member] as (...given: unknown[]) => unknown
-        if (kind === 'pipe' && member === 'push')
+        if (kind === 'pipe')
             return (item) => (value as (item: unknown) => unknown)(item)
         const own = (value as Record<string, (...given: unknown[]) => unknown>)[
             member

@@ -128,6 +128,13 @@ export function entryDeadline(cell: Cell): number {
     return entry === undefined ? Number.POSITIVE_INFINITY : entry.at + entry.ms
 }
 
+function end(follower: Follower): void {
+    follower.reader.alive = false
+    dropReader(follower.cell, follower.reader)
+    detachProbes(follower.reader)
+    follower.evict()
+}
+
 /**
  * The life of every entry of one `Keyed`, evicting each once `ttl` passes without a production.
  *
@@ -146,13 +153,6 @@ export function entryDeadline(cell: Cell): number {
  * those apart: every one of them leaves nothing to serve, where a production always leaves
  * something.
  */
-function end(follower: Follower): void {
-    follower.reader.alive = false
-    dropReader(follower.cell, follower.reader)
-    detachProbes(follower.reader)
-    follower.evict()
-}
-
 class Lifetime {
     ms: number
     /** 6.6 — how long past `ms` an entry nothing subscribes to is kept to revalidate; 0 keeps none. */
