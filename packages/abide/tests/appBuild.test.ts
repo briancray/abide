@@ -56,6 +56,17 @@ test("an edit to the app's source is a new build, and no edit is the same one �
     expect(await sourceHash(app)).not.toBe(first)
 })
 
+// THE REVERT: leave `bunfig.toml` out of `sourceHash` — a plugin added there keeps the old key.
+test("a plugin added to the package's bunfig is a new build — 42.16", async () => {
+    const app = temporaryModule({
+        'package.json': '{"name":"hashed"}',
+        'src/index.abide': '<main>page</main>',
+    })
+    const first = await sourceHash(`${app}/src`)
+    await Bun.write(`${app}/bunfig.toml`, '[serve.static]\nplugins = ["p"]\n')
+    expect(await sourceHash(`${app}/src`)).not.toBe(first)
+})
+
 // THE REVERT: sweep only after a build, as it once did — a reused build leaves all seven standing.
 test('reusing a build keeps only the four most recently asked for — 42.22', async () => {
     const builds = temporaryModule({})

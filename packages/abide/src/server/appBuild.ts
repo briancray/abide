@@ -266,6 +266,8 @@ export async function sourceHash(root: string): Promise<string> {
         ...filesUnder(`${ABIDE_DIRECTORY}bin`),
         `${app}/package.json`,
         `${app}/tsconfig.json`,
+        // Its `[serve.static] plugins` are in the client build (`appPlugins`).
+        `${app}/bunfig.toml`,
     ]
     const lockfile = await lockfileAbove(app)
     if (lockfile !== undefined) paths.push(lockfile)
