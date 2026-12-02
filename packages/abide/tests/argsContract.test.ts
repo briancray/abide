@@ -8,6 +8,7 @@ import { rpc } from '#server'
 import { argsFor, derivedArgs } from '#server/argsContract.ts'
 import { handlerFileMount } from '#server/handlerFileMount.ts'
 import { type Mounted, mountHandlers } from '#server/mountHandlers.ts'
+import { coerceArgs } from '#shared/coerceArgs.ts'
 import { datedArgs } from '#shared/datedArgs.ts'
 import { isFailed } from '#shared/Failed.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
@@ -332,4 +333,54 @@ test('a list of a union holding a record is read from its JSON text — 19.27', 
             `?${query}`,
         ),
     ).toEqual({ p: [{ a: 1 }, 'x'] })
+})
+
+// 19.7, 19.30 — A UNION IS COERCED AS EACH OF ITS ARMS. THE REVERT: read a union as declaring no type; a record or
+// `null` beside it stays text, and the schema refuses it.
+test('a member that is a union is coerced as the kinds its arms declare — 19.7, 19.30', () => {
+    const record = { type: 'object', properties: { id: { type: 'string' } } }
+    const document = {
+        properties: {
+            deal: { anyOf: [record, { type: 'null' }] },
+            at: {
+                anyOf: [
+                    { type: 'string', format: 'date-time' },
+                    { type: 'number' },
+                ],
+            },
+        },
+    }
+    expect(
+        coerceArgs({ deal: '{"id":"a"}', at: '5' }, document as never, '?'),
+    ).toEqual({ deal: { id: 'a' }, at: 5 })
+    expect(coerceArgs({ deal: 'null' }, document as never, '?')).toEqual({
+        deal: null,
+    })
+})
+
+// 19.32 — THE ARM A VALUE IS, BY ITS CONST MEMBERS. THE REVERT: let every arm speak; the other's text stops `at`.
+test('a Date is made by the arm the record is, told by its const members — 19.32', () => {
+    const document = {
+        anyOf: [
+            {
+                type: 'object',
+                properties: {
+                    kind: { type: 'string', const: 'a' },
+                    at: { type: 'string', format: 'date-time' },
+                },
+            },
+            {
+                type: 'object',
+                properties: {
+                    kind: { type: 'string', const: 'b' },
+                    at: { type: 'string' },
+                },
+            },
+        ],
+    }
+    const made = datedArgs(document as never, {
+        kind: 'a',
+        at: '2020-01-01T00:00:00Z',
+    }) as { at: unknown }
+    expect(made.at instanceof Date).toBe(true)
 })

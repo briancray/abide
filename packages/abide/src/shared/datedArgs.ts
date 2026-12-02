@@ -1,6 +1,7 @@
 // 19.32 — A `Date` CROSSES AS TEXT, so the args a wire carried hold its ISO text where an in-process call's
-// hold the `Date`. Read off the document the annotation derives: a node declaring `date-time`, or a union of
-// one with arms no text is.
+// hold the `Date`. Read off the document the annotation derives: a text is made a `Date` where an arm of what
+// stands there declares `date-time` and no other arm takes that text — an arm that declares no type takes
+// any, and one naming its texts takes those alone.
 
 import { isRecord } from './isRecord.ts'
 import type { JsonValue } from './JsonValue.ts'
@@ -49,7 +50,7 @@ function dated(nodes: readonly unknown[], value: unknown): unknown {
     if (!isRecord(value) || value instanceof Date) return value
     let made: Record<string, unknown> | null = null
     for (const name of Object.keys(value)) {
-        const each = dated(membersOf(arms, name), value[name])
+        const each = dated(membersOf(arms, name, value), value[name])
         if (each === value[name]) continue
         made ??= { ...value }
         putOwn(made, name, each)
@@ -65,10 +66,14 @@ function addArms(arms: unknown[], node: unknown): void {
 }
 
 /** What each arm a record may be types the member `name` as; `true` where it takes anything there. */
-function membersOf(arms: readonly unknown[], name: string): unknown[] {
+function membersOf(
+    arms: readonly unknown[],
+    name: string,
+    value: Record<string, unknown>,
+): unknown[] {
     const members: unknown[] = []
     for (const arm of arms) {
-        if (!admits(arm, 'object')) continue
+        if (!admits(arm, 'object') || !fits(arm, value)) continue
         const { properties, additionalProperties } = arm as {
             properties?: unknown
             additionalProperties?: unknown
@@ -80,6 +85,20 @@ function membersOf(arms: readonly unknown[], name: string): unknown[] {
         )
     }
     return members
+}
+
+/** Whether the record could be `arm`, its `const` members aside: a union is told apart by them. */
+function fits(arm: unknown, value: Record<string, unknown>): boolean {
+    if (!isRecord(arm) || !isRecord(arm.properties)) return true
+    for (const [name, member] of Object.entries(arm.properties))
+        if (
+            isRecord(member) &&
+            member.const !== undefined &&
+            Object.hasOwn(value, name) &&
+            member.const !== value[name]
+        )
+            return false
+    return true
 }
 
 /** Whether `arm` takes a value of `type`: one that declares no type takes any. */

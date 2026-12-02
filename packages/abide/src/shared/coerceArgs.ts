@@ -77,8 +77,7 @@ function isDated(member: Document): boolean {
 }
 
 function typesOf(member: Document): string[] {
-    // `null` first: every text is a `string`.
-    if (member.anyOf !== undefined && isDated(member)) return ['null', 'string']
+    if (member.anyOf !== undefined) return unionTypes(member.anyOf)
     if (member.type === undefined) return []
     return Array.isArray(member.type) ? member.type : [member.type]
 }
@@ -120,6 +119,20 @@ function coerceMember(text: string | string[], member: Document): unknown {
     }
     if (Array.isArray(text)) return text
     return coerceScalar(text, member)
+}
+
+/**
+ * The JSON types a union's arms declare, each once, `string` last: every text is one, so a text is read as
+ * any other kind first that it spells.
+ */
+function unionTypes(arms: Document[]): string[] {
+    const types: string[] = []
+    for (const arm of arms)
+        for (const type of typesOf(arm))
+            if (!types.includes(type)) types.push(type)
+    const text = types.indexOf('string')
+    if (text !== -1) types.push(...types.splice(text, 1))
+    return types
 }
 
 /** Whether a declared list holds records or lists, and so came as one JSON text rather than repeated. */
