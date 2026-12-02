@@ -104,11 +104,7 @@ export function outcomeOf<RouteRow>(
     // to another origin that CORS will not let it follow — goes to the address it was sent to.
     // 30.27 — AND CHUNKS THAT WOULD NOT LOAD, with the server down or a deploy that removed them.
     if (answer?.status !== 204 || !heard.loaded)
-        // Only a push: at the address standing, a step to one with a fragment loads nothing.
-        return {
-            kind: 'document',
-            href: heard.pushed ? answered.href : (answer?.url ?? target.href),
-        }
+        return { kind: 'document', href: answered.href }
     // 30.17 — REDIRECTED, and the server already said yes to where it landed: the answer is the
     // 204 at the end of the chain. That address is mounted in place of the one asked for, and a
     // route the client has no row for is the document's (30.10).

@@ -200,8 +200,8 @@ describe('30.27 — a failed request or load is the document’s', () => {
 })
 
 // A RESPONSE'S URL CARRIES NO FRAGMENT. THE REVERTS: mount `new URL(answer.url)`, and the redirect loses
-// `#notes`; load `answer.url`, and the refusal and the chunks that would not load do. Keep it on a step,
-// and the last reads `#notes` where a load at the address standing would load nothing.
+// `#notes`; load `answer.url`, and the refusal and the chunks that would not load do. A step keeps it too: the bar
+// stands at it already, and `loadDocument` reloads the address standing whatever fragment it carries.
 describe('a fragment is kept however the navigation ends', () => {
     const bearing = toward('/invoices/42#notes')
     const refused = {
@@ -231,7 +231,7 @@ describe('a fragment is kept however the navigation ends', () => {
             }),
         ).toBe('#notes')
     })
-    test('and not on a history step, refused', () => {
-        expect(hashOf({ answer: refused, pushed: false })).toBe('')
+    test('and on a history step, refused', () => {
+        expect(hashOf({ answer: refused, pushed: false })).toBe('#notes')
     })
 })

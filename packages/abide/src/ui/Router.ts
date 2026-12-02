@@ -287,7 +287,7 @@ export class Router {
                     (await savedOffline(bearing.target)) &&
                     !ticket.signal.aborted
                 )
-                    location.href = after.href
+                    loadDocument(after.href)
                 return
             }
             if (after.kind !== 'mount') return this.settle(after, options, step)
@@ -297,7 +297,7 @@ export class Router {
                     : await loadOrMiss(after.found.route)
             if (ticket.signal.aborted) return
             if (arriving === undefined) {
-                location.href = after.at.href
+                loadDocument(after.at.href)
                 return
             }
             await this.write(ticket, step.direction, () =>
@@ -325,16 +325,7 @@ export class Router {
         step: Step,
     ): void {
         if (outcome.kind === 'document') {
-            const loaded = new URL(outcome.href, location.href)
-            const standing =
-                loaded.origin === location.origin &&
-                loaded.pathname === location.pathname &&
-                loaded.search === location.search
-            // THE ADDRESS STANDING IS RELOADED. Assigned, one with a fragment is a jump within the document
-            // and loads nothing, and one without takes the place of its entry and the scroll kept in it.
-            if (!standing || loaded.hash !== location.hash)
-                location.href = outcome.href
-            if (standing) location.reload()
+            loadDocument(outcome.href)
             return
         }
         const target = outcome.at
@@ -572,6 +563,24 @@ export class Router {
         this.mounted = target.pathname
         this.arrived = this.index
     }
+}
+
+/**
+ * Loads the document at `href`.
+ *
+ * THE ADDRESS STANDING IS RELOADED. Assigned, one with a fragment is a jump within the document and loads
+ * nothing, and the same one takes the place of its entry and the scroll kept in it. One dropping the standing
+ * fragment is a load of its own, which a reload after it would call off.
+ */
+function loadDocument(href: string): void {
+    const to = new URL(href, location.href)
+    const moved = to.hash !== location.hash
+    const standing =
+        to.origin === location.origin &&
+        to.pathname === location.pathname &&
+        to.search === location.search
+    if (!standing || moved) location.href = href
+    if (standing && (!moved || to.hash !== '')) location.reload()
 }
 
 /**
