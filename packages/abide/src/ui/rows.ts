@@ -225,8 +225,9 @@ export function makeRow(
     try {
         row.scope = builders.mount(row, at)
     } catch (thrown) {
-        // Recorded nowhere, so nothing else would: every node between, what its regions filled among them.
-        removeUntil(nodes[0] as ChildNode, before)
+        // Recorded nowhere, so nothing else would: every node between, what its regions filled among
+        // them. From the node STANDING: one rebuilt over a mismatch has another than it was made with.
+        removeUntil(row.node, before)
         throw thrown
     }
     return row

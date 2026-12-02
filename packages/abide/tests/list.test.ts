@@ -14,7 +14,7 @@ import type { FollowedHandler } from '#server/mountHandlers.ts'
 import { flushSync, reactive } from '#shared'
 import { REGION_CLOSE, REGION_OPEN } from '#shared/ANCHORS.ts'
 import { List, updateList } from '#ui/List.ts'
-import { noUpdate } from '#ui/rows.ts'
+import { noUpdate, replaceRow, type Row } from '#ui/rows.ts'
 import { EMPTY_SCOPE, Scope } from '#ui/Scope.ts'
 
 import { click } from './click.ts'
@@ -2207,6 +2207,40 @@ test('a row of an async source that throws while mounting is not left standing �
     )
     await Bun.sleep(5)
     expect(host.textContent).toBe('a')
+    updateList(list, ['x'])
+    expect(host.textContent).toBe('x')
+    host.remove()
+})
+
+// 41.10, 41.14 — A ROW REBUILT OVER A MISMATCH IS THE ONE STANDING. THE REVERT: remove from the node it was made
+// with; that is out of the document, and the rebuilt row stays, `boomx`.
+test('a row that throws again once rebuilt is not left standing — 41.10, 41.14', () => {
+    const host = document.createElement('ul')
+    const open = document.createComment(REGION_OPEN)
+    const close = document.createComment(REGION_CLOSE)
+    host.append(open, close)
+    document.body.append(host)
+    const make = (parent: Node, item: { data: unknown }): Node[] => {
+        const row = (parent.ownerDocument as Document).createElement('li')
+        row.textContent = String(item.data)
+        return [row]
+    }
+    const list = new List(
+        { open, close },
+        false,
+        (item: unknown) => item,
+        () => ({
+            make,
+            mount: (row: Row): Scope => {
+                if (row.data !== 'boom') return new Scope()
+                replaceRow(row, make as never, row.at)
+                throw new Error('boom')
+            },
+            update: noUpdate,
+            reindex: noUpdate,
+        }),
+    )
+    expect(() => updateList(list, ['boom'])).toThrow('boom')
     updateList(list, ['x'])
     expect(host.textContent).toBe('x')
     host.remove()
