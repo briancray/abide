@@ -1288,6 +1288,7 @@ export const type = () => 3
     const spelled = appFixture({
         'index.abide': `<script server>
 type Deal = { id: string; amount: number }
+const base = { id: 'a' }
 export const find: (id: string) => Deal | undefined = () => undefined
 export const listed: () => number[] = () => []
 export const generic = <Held, Other = string>(held: Held): Held | Other => held
@@ -1296,6 +1297,26 @@ export const commented: (
     args: { id: string },
 ) => string = ({ id }) => id
 export const defaulted: <Held = string>(held: Held) => Held = (held) => held
+export const closed: {
+    id: string
+} = { id: 'a' }
+export const asked: (
+    id: string
+) => number = (id) => id.length
+export const listedIn: [
+    string
+] = ['a']
+export const pair: { x: number; y: string } = { x: 1, y: 'a' }
+export const queried: typeof
+    base = base
+export const helped = function helper<A, B = string>(v: A): A | B { return v }
+export function asserted(v: string): typeof
+    base { return { id: v } }
+export function summed(v: string): number
+export function summed(v: string[]): number
+export function summed(v: string | string[]): number {
+    return typeof v === 'string' ? v.length : v.map((one) => summed(one)).reduce((left, right) => left + right, 0)
+}
 export let unset: string
 export const after = () => 1
 export function either(id: string): string
@@ -1318,6 +1339,19 @@ export function either(id: string | number): string | number {
         new Bun.Transpiler({ loader: 'ts' }).transformSync(built?.server ?? ''),
     ).not.toThrow()
     expect(built?.server).toContain('=> Deal | undefined = () => undefined')
+    for (const name of [
+        'closed',
+        'asked',
+        'listedIn',
+        'pair',
+        'queried',
+        'helped',
+        'asserted',
+        'summed',
+        'either',
+        'after',
+    ])
+        expect(built?.server).toContain(`as __handler_${name}`)
     const two = await refusal(
         compileApp(
             appFixture({

@@ -1004,7 +1004,11 @@ function servedExports(body: string): {
         const open = bodyOpener(body, tokens, at + 1)
         // An overload's signature: the body is a later declaration's, which answers for each of them.
         if (open === -1) {
-            edits.push(...unexported(token, name))
+            const text =
+                overloaded === name.text
+                    ? ''
+                    : `${EXPORT} const ${name.text} = ${PRIVATE_RPC}((() => {`
+            edits.push({ start: token.start, end: token.end, text })
             overloaded = name.text
             continue
         }
@@ -1012,9 +1016,11 @@ function servedExports(body: string): {
         if (close === -1) continue
         names.push(name.text)
         if (overloaded === name.text) {
+            // IN A SCOPE OF THEIR OWN, under their own name: its body calling itself calls the function, as
+            // one with no overload does.
             const end = (tokens[close] as Token).end
-            edits.push(...unexported(token, name))
-            edits.push({ start: end, end, text: wrapping(name.text) })
+            edits.push({ start: token.start, end: token.end, text: '' })
+            edits.push({ start: end, end, text: `; return ${name.text} })())` })
             continue
         }
         edits.push({
@@ -1057,6 +1063,8 @@ function endsType(body: string, tokens: readonly Token[], at: number): boolean {
     return (
         !typeFollows(previous.kind) &&
         !typeFollows(kind) &&
+        // A closer is the end of what it closes, not of what that stands in.
+        nesting(kind) !== -1 &&
         kind !== SyntaxKind.EqualsToken &&
         kind !== SyntaxKind.DotToken &&
         kind !== SyntaxKind.OpenBraceToken &&
@@ -1080,8 +1088,9 @@ function annotationEnd(
     for (let index = at; index < tokens.length; index += 1) {
         const { kind } = tokens[index] as Token
         depth += nesting(kind) + angle(kind)
-        if (depth < 0 || kind === SyntaxKind.SemicolonToken) return -1
+        if (depth < 0) return -1
         if (depth !== 0) continue
+        if (kind === SyntaxKind.SemicolonToken) return -1
         if (kind === SyntaxKind.EqualsToken) return index
         if (index > at && endsType(body, tokens, index)) return -1
     }
@@ -1092,6 +1101,13 @@ function annotationEnd(
 function angle(kind: SyntaxKind): number {
     if (kind === SyntaxKind.LessThanToken) return 1
     return kind === SyntaxKind.GreaterThanToken ? -1 : 0
+}
+
+/** Whether the token at `at` names a function or a class, whose type parameters follow. */
+function names(tokens: readonly Token[], at: number): boolean {
+    let before = tokens[at - 1]?.text
+    if (before === '*') before = tokens[at - 2]?.text
+    return before === 'function' || before === 'class'
 }
 
 /**
@@ -1117,6 +1133,7 @@ function declaratorEnd(
             kind === SyntaxKind.LessThanToken &&
             (at === first ||
                 previous.text === 'async' ||
+                names(tokens, at - 1) ||
                 !endsExpression(previous.kind))
         ) {
             angles = 1
@@ -1190,6 +1207,12 @@ function typeFollows(kind: SyntaxKind): boolean {
         case SyntaxKind.ExtendsKeyword:
         case SyntaxKind.KeyOfKeyword:
         case SyntaxKind.ReadonlyKeyword:
+        case SyntaxKind.TypeOfKeyword:
+        case SyntaxKind.NewKeyword:
+        case SyntaxKind.AbstractKeyword:
+        case SyntaxKind.AssertsKeyword:
+        case SyntaxKind.UniqueKeyword:
+        case SyntaxKind.InferKeyword:
             return true
         default:
             return false
