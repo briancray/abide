@@ -12,8 +12,12 @@ const time = reactive(() => load())
 let read = reactive('none')
 </script>
 
-<button onclick={() => time.invalidate()}><code>time.invalidate()</code></button>
-<button onclick={async () => (read = await time)}><code>await time</code></button>
+<button onclick={() => time.invalidate()}>
+    <code>time.invalidate()</code>
+</button>
+<button onclick={async () => (read = await time)}>
+    <code>await time</code>
+</button>
 <p aria-busy={time.busy()}>
     Read: {read}{time.stale() ? ' (stale)' : ''}
 </p>

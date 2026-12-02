@@ -50,7 +50,7 @@ import largestFirst from './lib/LargestFirst.abide' with { type: 'text' }
         <Example code={byCloseDate}><ByCloseDate /></Example>
     </Section>
 
-    <Section level={3} title="Sort text by the numbers in it">
+    <Section level={3} title="Sort text by the numbers inside the text">
         <p>9 comes before 10.</p>
         <Example code={byNumeral}><ByNumeral /></Example>
     </Section>

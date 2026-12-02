@@ -12,8 +12,12 @@ let readSecond = reactive('none')
 <button onclick={() => invalidate({ tags: ['stamp'] })}>
     <code>{"invalidate({ tags: ['stamp'] })"}</code>
 </button>
-<button onclick={async () => (readFirst = await first)}><code>await first</code></button>
-<button onclick={async () => (readSecond = await second)}><code>await second</code></button>
+<button onclick={async () => (readFirst = await first)}>
+    <code>await first</code>
+</button>
+<button onclick={async () => (readSecond = await second)}>
+    <code>await second</code>
+</button>
 <p aria-busy={first.busy()}>
     First: {readFirst}{first.stale() ? ' (stale)' : ''}
 </p>

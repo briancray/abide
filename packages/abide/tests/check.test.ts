@@ -395,14 +395,14 @@ import { reactive } from '@abide/abide'
 import { question } from '#src/lib/question.ts'
 
 let draft = reactive<{ text: string } | undefined>(undefined)
-question = { text: 'a', stale: 1 }
+question = { text: 'a', unknown: 1 }
 question = { text: 'kept' }
-draft = { text: 'b', stale: 2 }
-draft ??= { text: 'c', stale: 3 }
-question.set({ text: 'd', stale: 4 })
+draft = { text: 'b', unknown: 2 }
+draft ??= { text: 'c', unknown: 3 }
+question.set({ text: 'd', unknown: 4 })
 </script>
 
-<button onclick={() => { question = { text: 'e', stale: 5 } }}>ask</button>`
+<button onclick={() => { question = { text: 'e', unknown: 5 } }}>ask</button>`
 
 // 27.13 — what `onConfig`'s defaults return is what `config` holds, in the file that files
 // them and in one that only reads. `middleware` is declared beside `onConfig` and declares nothing.
@@ -719,14 +719,14 @@ test('a write by name is refused a property its set does not take — 31.18', ()
             code,
         })),
     ).toEqual([
-        { ...place(EXCESS, 'stale: 1'), code: 2353 },
-        { ...place(EXCESS, 'stale: 2'), code: 2353 },
-        { ...place(EXCESS, 'stale: 3'), code: 2353 },
+        { ...place(EXCESS, 'unknown: 1'), code: 2353 },
+        { ...place(EXCESS, 'unknown: 2'), code: 2353 },
+        { ...place(EXCESS, 'unknown: 3'), code: 2353 },
         // The explicit `set` call, held by its overloads: `set` declares two (the second for
         // `Bindable`, 49.8), so the checker reports no overload matching, the excess property named
         // in the last one's error.
-        { ...place(EXCESS, 'stale: 4'), code: 2769 },
-        { ...place(EXCESS, 'stale: 5'), code: 2353 },
+        { ...place(EXCESS, 'unknown: 4'), code: 2769 },
+        { ...place(EXCESS, 'unknown: 5'), code: 2353 },
     ])
 })
 

@@ -51,7 +51,6 @@ import refuseAWriteSource from './lib/RefuseAWrite.abide' with { type: 'text' }
 import Share from './lib/Share.abide'
 import shareSource from './lib/Share.abide' with { type: 'text' }
 import shareChild from './lib/ShareChild.abide' with { type: 'text' }
-import sharedCountSource from './lib/sharedCount.ts' with { type: 'text' }
 import ShowError from './lib/ShowError.abide'
 import showErrorSource from './lib/ShowError.abide' with { type: 'text' }
 import StartEmpty from './lib/StartEmpty.abide'
@@ -169,7 +168,7 @@ import writeThroughSource from './lib/WriteThrough.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Hold a function">
-        <p>Press <code>pick = () =&gt; 'two'</code>: Answer is two.</p>
+        <p>Press <code>scale = (count) =&gt; count * 3</code>: Scaled goes from 4 to 6.</p>
         <Example code={holdAFunctionSource}><HoldAFunction /></Example>
     </Section>
 
@@ -294,7 +293,6 @@ import writeThroughSource from './lib/WriteThrough.abide' with { type: 'text' }
 
     <Section level={3} title="Share a value with the components inside with `reactive.shared`">
         <p>Press Add one: Count is the parent’s, and the button is a child’s.</p>
-        <Code language="ts" caption="shared" code={sharedCountSource} />
         <Code language="abide" caption="abide" code={shareChild} />
         <Example code={shareSource}><Share /></Example>
     </Section>

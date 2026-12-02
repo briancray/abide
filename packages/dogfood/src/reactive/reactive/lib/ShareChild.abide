@@ -1,6 +1,10 @@
-<script>
-import { sharedCount } from './sharedCount.ts'
+<script module>
+import { reactive } from '@abide/abide'
 
+export const sharedCount = reactive.shared(() => 1)
+</script>
+
+<script>
 let count = sharedCount()
 </script>
 

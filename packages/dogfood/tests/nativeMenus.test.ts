@@ -41,7 +41,8 @@ test('the native menu bar files every page, grouped as the sidebar groups them â
     const document = await (await Bun.fetch(`${base}/`)).text()
     // The home page is in no section, so its sidebar lists every group (40.54). The rulebook, which
     // is no page of `SITE`, is linked from the site bar, and the menu bar files it under Help.
-    const start = document.indexOf('<nav class="sidebar')
+    // Found by its class, whatever attributes stand before it â€” the sidebar is rendered `hidden`.
+    const start = document.search(/<nav [^>]*class="sidebar/)
     const nav = document.slice(start, document.indexOf('</nav>', start))
     const routes = new Set<string>()
     for (const page of PAGES) routes.add(page.route)

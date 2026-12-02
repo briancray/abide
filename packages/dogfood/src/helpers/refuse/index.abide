@@ -35,12 +35,12 @@ import refuseStatusSource from './lib/RefuseStatus.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Refuse with a status">
-        <p>Press Next twice: Error is HttpError 404.</p>
+        <p>Press Next twice: Error is HttpError, and Status is 404.</p>
         <Example code={refuseStatusSource}><RefuseStatus /></Example>
     </Section>
 
     <Section level={3} title="Name a refusal with `refuse.named`">
-        <p>Press Add one twice: Error is TooMany, at 400.</p>
+        <p>Press Add one twice: Error is TooMany, and Status is 400.</p>
         <Example code={refuseNamedSource}><RefuseNamed /></Example>
     </Section>
 

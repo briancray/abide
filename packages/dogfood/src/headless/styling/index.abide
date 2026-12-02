@@ -50,7 +50,7 @@ import turnChevronSource from './lib/TurnChevron.abide' with { type: 'text' }
         <Example code={disabledSource}><Disabled /></Example>
     </Section>
 
-    <Section title="Style every piece from the element around them">
+    <Section title="Style every piece from the element around the pieces">
         <p>Press an item: it is lit by a class on the list.</p>
         <Example code={fromTheListSource}><FromTheList /></Example>
     </Section>

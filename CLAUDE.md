@@ -68,7 +68,7 @@ answered in 50 ms. time the press, don't read its end state
 * `stale()` gets its own element: in the same text as the value, the mark wakes that binding, it reads
 the value, and the lazy reload runs at once
 * a reactive value shared between files is exported from a `<script module>` or a `.ts`, and read by
-name either way (34.33)
+name either way (RULEBOOK 34.33)
 * a demonstrated mistake the compiler warns about carries `// abide-ignore <clause>` on the line above
 * PRESS IT IN A BROWSER: `bun run dev --port <free port>` in `packages/dogfood`, and drive it with a
 script that clicks and samples the frame over time. the work counter hears only real press events

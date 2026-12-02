@@ -10,5 +10,7 @@ const deals: Deal[] = [
 </script>
 
 <ol>
-    {#for deal of sortBy(deals, (deal) => deal.closes)}<li>{deal.name}</li>{/for}
+    {#for deal of sortBy(deals, (deal) => deal.closes)}
+        <li>{deal.name}</li>
+    {/for}
 </ol>

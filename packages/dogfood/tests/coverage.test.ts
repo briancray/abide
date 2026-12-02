@@ -204,7 +204,8 @@ async function abideSources(): Promise<{ where: string; code: string }[]> {
 function stateNames(code: string): Set<string> {
     const names = new Set<string>()
     for (const match of code.matchAll(
-        /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*reactive\b/g,
+        // `reactive(…)` or `reactive<…>(…)`, and not `reactive.shared`, whose handle is called.
+        /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*reactive\s*[(<]/g,
     ))
         names.add(match[1] ?? '')
     for (const match of code.matchAll(/([A-Za-z_$][\w$]*)\s*:\s*Reactive</g))
@@ -639,10 +640,14 @@ test('every registry row is on exactly one page', async () => {
     for (const [route, body] of await renderedMarkdown()) {
         let typed = false
         let shortened = false
-        for (const line of body.split('\n')) {
+        const lines = body.split('\n')
+        for (let at = 0; at < lines.length; at += 1) {
+            const line = lines[at] as string
             if (line === '## Types') typed = true
             if (!line.startsWith('| ') || line.startsWith('| ---')) continue
-            if (cellsOf(line)[0] === 'Name') {
+            // A header is the row the separator follows, whatever its first cell — a `Spelling`
+            // table after a `Signature` one is not shortened.
+            if (lines[at + 1]?.startsWith('| ---')) {
                 shortened = !typed && cellsOf(line).includes('Signature')
                 continue
             }

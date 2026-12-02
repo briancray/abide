@@ -11,7 +11,9 @@ import { reactive } from '@abide/abide'
 const time = reactive(() => load())
 </script>
 
-<button onclick={() => time.invalidate()}><code>time.invalidate()</code></button>
+<button onclick={() => time.invalidate()}>
+    <code>time.invalidate()</code>
+</button>
 <p aria-busy={time.busy()}>
     Loaded at: {time}{time.stale() ? ' (out of date)' : ''}
 </p>

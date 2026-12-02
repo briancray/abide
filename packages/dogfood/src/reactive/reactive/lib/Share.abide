@@ -1,6 +1,5 @@
 <script>
-import ShareChild from './ShareChild.abide'
-import { sharedCount } from './sharedCount.ts'
+import ShareChild, { sharedCount } from './ShareChild.abide'
 
 const count = sharedCount()
 </script>

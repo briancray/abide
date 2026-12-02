@@ -1,10 +1,14 @@
 <script>
 import { reactive } from '@abide/abide'
 
-let pick = reactive(() => (): string => 'one')
+let scale = reactive(
+    () =>
+        (count: number): number =>
+            count * 2,
+)
 </script>
 
-<button onclick={() => (pick = () => 'two')}>
-    <code>{"pick = () => 'two'"}</code>
+<button onclick={() => (scale = (count) => count * 3)}>
+    <code>{'scale = (count) => count * 3'}</code>
 </button>
-<p>Answer: {pick()}</p>
+<p>Scaled: {scale(2)}</p>

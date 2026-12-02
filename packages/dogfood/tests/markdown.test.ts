@@ -198,8 +198,9 @@ test('a table row has as many cells as its header declares', async () => {
 test('every code caption names a syntax or a file', async () => {
     const vague: string[] = []
     for (const [route, document] of await renderedHtml())
+        // A code fence's caption alone: an example may draw a `<figure>` of its own as content.
         for (const [, text] of document.matchAll(
-            /<figcaption>([^<]*)<\/figcaption>/g,
+            /<figure class="snippet"[^>]*>\s*<figcaption>([^<]*)/g,
         )) {
             const caption = withoutExcerpt(text as string)
             if (caption.startsWith('.') || /\.\w+$/.test(caption)) continue
