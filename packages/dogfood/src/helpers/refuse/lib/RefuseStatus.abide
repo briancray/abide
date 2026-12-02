@@ -1,0 +1,9 @@
+<script>
+import { reactive, refuse } from '@abide/abide'
+
+let id = reactive(1)
+const item = reactive(() => (id > 2 ? refuse(404) : id))
+</script>
+
+<button onclick={() => (id += 1)}>Next</button>
+<p>Error: {item.error() ? `${item.error()?.name} ${item.error()?.status}` : 'none'}</p>

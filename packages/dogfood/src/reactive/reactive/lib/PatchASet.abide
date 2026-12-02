@@ -1,0 +1,13 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let set = reactive(new Set([1]))
+</script>
+
+<button onclick={() => set.add(set.size + 1)}>
+    <code>set.add(set.size + 1)</code>
+</button>
+<button onclick={() => set.patch((held) => held.add(held.size + 1))}>
+    <code>{'set.patch((held) => held.add(held.size + 1))'}</code>
+</button>
+<p>Size: {set.size}</p>

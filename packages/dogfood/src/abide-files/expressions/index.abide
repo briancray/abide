@@ -17,7 +17,7 @@ import spreadField from './lib/SpreadField.abide' with { type: 'text' }
 
 <Doc
     seeAlso={[
-        '/abide-files/by-name',
+        '/reactive/reactive',
         '/abide-files/raw',
         '/abide-files/control-flow',
         '/abide-files/props',
@@ -42,33 +42,28 @@ import spreadField from './lib/SpreadField.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Put a contact's name in text and in an attribute">
-        <p>An expression in braces fills text, a whole attribute, or part of a quoted one, and
-            follows what it reads. Text is escaped.</p>
+    <Section level={3} title="Show a value in text and in an attribute">
+        <p>Press Rename: the heading and the link’s <code>title</code> both follow.</p>
         <Example code={contactName}><ContactName /></Example>
     </Section>
 
-    <Section level={3} title="Keep a form field and its value in step">
-        <p><code>bind:</code> sets the field from the value and writes the value back as the
-            reader types, ticks or picks.</p>
+    <Section level={3} title="Keep a field and a value in step with `bind:`">
+        <p>Type, tick and pick: each field writes its value, and the line under them reads all three.</p>
         <Example code={bindFields}><BindFields /></Example>
     </Section>
 
-    <Section level={3} title="Flag an overdue invoice with one class and one style">
-        <p><code>class:name</code> adds the class while its condition holds and leaves the others
-            alone. <code>style:prop</code> sets one property.</p>
+    <Section level={3} title="Switch one class with `class:` and one style with `style:`">
+        <p>Press Toggle paid: the red goes, and every other class stays.</p>
         <Example code={overdueInvoice}><OverdueInvoice /></Example>
     </Section>
 
-    <Section level={3} title="Focus the search box from a button">
-        <p><code>bind:element</code> hands you the node, in a <code>Reactive</code> or to a
-            callback whose returned disposer runs when the node leaves.</p>
+    <Section level={3} title="Reach an element with `bind:element`">
+        <p>Press Find a contact: the field takes the focus.</p>
         <Example code={focusSearch}><FocusSearch /></Example>
     </Section>
 
-    <Section level={3} title="Pass a set of attributes through at once">
-        <p>A spread writes every key as an attribute, or as a prop on a component, and keeps them
-            in step with the value.</p>
+    <Section level={3} title="Spread attributes with a spread">
+        <p>The field takes its name, type and placeholder from one object.</p>
         <Example code={spreadField}><SpreadField /></Example>
     </Section>
 </Doc>

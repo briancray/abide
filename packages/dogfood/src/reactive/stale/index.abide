@@ -1,0 +1,63 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import Stale from './lib/Stale.abide'
+import staleSource from './lib/Stale.abide' with { type: 'text' }
+import StaleAny from './lib/StaleAny.abide'
+import staleAnySource from './lib/StaleAny.abide' with { type: 'text' }
+import StaleTag from './lib/StaleTag.abide'
+import staleTagSource from './lib/StaleTag.abide' with { type: 'text' }
+import StaleTogether from './lib/StaleTogether.abide'
+import staleTogetherSource from './lib/StaleTogether.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/reactive/invalidate',
+        '/reactive/refresh',
+        '/reactive/synced',
+        '/reactive/busy',
+    ]}
+    tests={[
+        {
+            path: 'packages/abide/tests/stale.test.ts',
+            from: [
+                "test('a value is stale from its invalidate until a read runs its producer — 3.16'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/stale.test.ts',
+            from: [
+                "test('an invalidate wakes a reader of stale, and not a reader of busy — 3.18, 7.14'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/stale.test.ts',
+            from: [
+                "test('stale over tags answers whether any value carrying them is marked — 13.21'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Say what is on screen is out of date">
+        <p>Press <code>time.invalidate()</code>: Out of date turns to yes, and nothing loads. Press <code>time.refresh()</code>: it loads, and is no again.</p>
+        <Example code={staleSource}><Stale /></Example>
+    </Section>
+
+    <Section level={3} title="Ask `stale` apart from the value it asks about">
+        <p>Press <code>time.invalidate()</code>: the value is read in the same text as <code>stale</code>, so the mark reads it and it loads at once.</p>
+        <Example code={staleTogetherSource}><StaleTogether /></Example>
+    </Section>
+
+    <Section level={3} title="Say any value with a tag is out of date">
+        <p>Press <code>load.invalidate(&#123; id: 1 &#125;)</code>: Any out of date turns to yes. Press <code>refresh(&#123; tags: ['stamp'] &#125;)</code>: both load, and it is no again.</p>
+        <Example code={staleTagSource} server="reactive/stale/lib/StaleTag.server.ts"><StaleTag /></Example>
+    </Section>
+
+    <Section level={3} title="Say anything is out of date">
+        <p>Press <code>time.invalidate()</code>: Anything out of date turns to yes. Press <code>time.refresh()</code>: it is no again.</p>
+        <Example code={staleAnySource}><StaleAny /></Example>
+    </Section>
+</Doc>

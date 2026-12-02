@@ -1,0 +1,17 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return id
+}
+</script>
+
+<script>
+import { reactive, ready } from '@abide/abide'
+
+let id = reactive(1)
+const item = reactive(() => load({ id }))
+</script>
+
+<button onclick={() => (id += 1)}>Next</button>
+<p>Item: {item.ready() ? item : 'none'}</p>
+<p>Everything ready: {ready() ? 'yes' : 'no'}</p>

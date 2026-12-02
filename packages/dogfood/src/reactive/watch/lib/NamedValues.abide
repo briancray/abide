@@ -1,0 +1,14 @@
+<script>
+import { reactive, watch } from '@abide/abide'
+
+let box = reactive<HTMLElement>()
+let slides = reactive(0)
+let distance = reactive(50)
+watch(slides, () => {
+    box?.animate({ translate: ['0', `${distance}px`, '0'] }, 1000)
+})
+</script>
+
+<button onclick={() => (distance = 200)}>Set farther</button>
+<button onclick={() => (slides += 1)}>Slide</button>
+<p bind:element={box}>Distance: {distance}</p>

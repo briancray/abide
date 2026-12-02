@@ -1,0 +1,9 @@
+<script>
+import { toggle } from '@abide/abide'
+
+const part = toggle()
+</script>
+
+<button class="data-checked:bg-signal data-checked:text-paper" {...part.button}>
+    Toggle
+</button>

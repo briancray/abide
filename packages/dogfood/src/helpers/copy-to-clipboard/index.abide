@@ -36,18 +36,13 @@ import copyOrShow from './lib/CopyOrShow.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Copy from a menu pick, and only for the copy option">
-        <p>Call <code>copyToClipboard</code> from a handler when a click on one element is
-            not what copies. Here a <code>change</code> on an actions menu copies for one
-            option and does nothing for the others. Call it inside the event: Safari writes
-            the clipboard from a gesture alone.</p>
+    <Section level={3} title="Copy from a menu">
+        <p>Pick Copy email: the address is on your clipboard, and Call copies nothing.</p>
         <Example code={copyOnPick}><CopyOnPick /></Example>
     </Section>
 
-    <Section level={3} title="Show the link when the copy did not land">
-        <p>It settles <code>true</code> once the value is on the clipboard and
-            <code>false</code> where the browser refused it. Show the text to copy by hand
-            when it did not land.</p>
+    <Section level={3} title="Show what could not be copied">
+        <p>Press Share deal: the link shows where the browser refused the copy.</p>
         <Example code={copyOrShow}><CopyOrShow /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,18 @@
+<script>
+import { pagination } from '@abide/abide'
+
+const part = pagination({ count: 5 })
+</script>
+
+<nav {...part.nav}>
+    {#for item of part.items}
+        {#if item !== 'gap'}<button {...part.link(item)}>{item}</button>{/if}
+    {/for}
+</nav>
+
+<style>
+[data-pagination-page][aria-current=page] {
+    color: var(--color-paper);
+    background: var(--color-signal);
+}
+</style>

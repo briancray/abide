@@ -1,0 +1,7 @@
+<script>
+import { sharedCount } from './sharedCount.ts'
+
+let count = sharedCount()
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>

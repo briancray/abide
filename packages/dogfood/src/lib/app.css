@@ -72,6 +72,13 @@
    the section's (a subsection) over the flow's. In `base`, so any utility on an element outranks
    them. */
 @layer base {
+    /* the site bar's second row, the sections' where one row is too narrow for them */
+    @variant max-xl {
+        :root {
+            --spacing-bar: 6.5rem;
+        }
+    }
+
     @media (prefers-color-scheme: dark) {
         :root {
             --color-syn-comment: #86978F;
@@ -246,7 +253,7 @@
         @apply rounded-b-none;
     }
 
-    /* AN ANATOMY EXAMPLE IS A PLAYGROUND (40.41), the body of its section's card: the stage across the
+    /* A PLAYGROUND (40.41) is the body of its section's card: the stage across the
        top, then the source beside the inspector, parted by hairlines — the gap is the rule showing
        through. The bottom row is as tall as its taller file up to a cap, past which the file scrolls,
        so a short example spends no space and a long file never stretches the card. Where the page is narrow the three stack. */
@@ -396,6 +403,11 @@
         @apply mt-3 rounded-none border-0 border-t shadow-none;
     }
 
+    /* A fence beside a playground in one card stands at the card's inset, its border and all. */
+    .flow:has(> .playground) > .snippet {
+        @apply mx-6 px-0;
+    }
+
     /* A WIDE PAGE'S PROSE keeps the measure a narrow page's has; its examples take the width. */
     main.wide :is(header, .flow) > p {
         @apply max-w-176;
@@ -415,13 +427,10 @@
         @apply py-1 pr-flow align-baseline text-chrome;
     }
 
-    /* A REACTIVE EXAMPLE'S WORK, under its frame: what the reader's last interaction woke. */
+    /* A REACTIVE EXAMPLE'S WORK, along the bottom of its stage: what the reader's last interaction
+       woke. */
     .example-work {
-        @apply rounded-b-lg border border-t-0 border-rule bg-raised px-4 py-2 font-mono text-chrome text-muted;
-    }
-
-    .example:has(.example-work) .result {
-        @apply rounded-b-none;
+        @apply border-t border-rule bg-raised px-4 py-2 font-mono text-chrome text-muted;
     }
 
     /* THE FRAME IS A CANVAS, not a caption: the example's own type at the body's size and in ink,
@@ -461,6 +470,18 @@
     .result::after {
         content: 'Live';
         @apply absolute top-3 left-8 font-mono text-micro/6 font-medium tracking-caps text-muted uppercase;
+    }
+
+    /* A line an example marks `aria-busy` while its value loads is followed by a spinner, which takes
+       no line of its own, so nothing moves as it comes and goes. */
+    :where(.result) p[aria-busy='true']::after {
+        content: '';
+        @apply ml-2 inline-block size-3.5 animate-spin rounded-full border-2 border-signal border-t-transparent align-[-0.125em];
+    }
+
+    /* A button labeled with the call it makes: the code font alone, since the button is its box. */
+    .result button > code {
+        @apply bg-transparent p-0;
     }
 
     /* THE FRAME'S DEFAULTS ARE ZERO-SPECIFICITY, so a class the example writes wins over them: each

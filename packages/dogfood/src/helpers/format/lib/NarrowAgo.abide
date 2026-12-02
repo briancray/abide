@@ -1,0 +1,11 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+const now = Date.UTC(2026, 11, 15, 14, 30)
+const contact = { name: 'Ada Lovelace', touchedAt: now - 12 * 60_000 }
+let style = reactive<'short' | 'narrow'>('short')
+</script>
+
+<p>{contact.name}, {format.relative(contact.touchedAt, { now, style })}</p>
+<button onclick={() => (style = 'narrow')}>Narrow</button>
+<button onclick={() => (style = 'short')}>Short</button>

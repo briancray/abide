@@ -1,0 +1,14 @@
+<script>
+import { reactive, ready } from '@abide/abide'
+
+import { fast, slow } from './ReadyTags.server.ts'
+
+let id = reactive(1)
+const first = reactive(() => fast({ id }))
+const second = reactive(() => slow({ id }))
+</script>
+
+<button onclick={() => (id += 1)}>Next</button>
+<p aria-busy={first.busy()}>First: {first.ready() ? first : 'none'}</p>
+<p aria-busy={second.busy()}>Second: {second.ready() ? second : 'none'}</p>
+<p>Ready: {ready({ tags: ['part'] }) ? 'yes' : 'no'}</p>

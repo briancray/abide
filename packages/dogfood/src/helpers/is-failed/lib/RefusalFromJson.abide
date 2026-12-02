@@ -1,0 +1,11 @@
+<script>
+import { isFailed, reactive } from '@abide/abide'
+
+const text =
+    '{"name":"NotFound","status":404,"message":"Not Found","data":null}'
+let parsed = reactive<unknown>(undefined)
+</script>
+
+<button onclick={() => (parsed = JSON.parse(text))}>Parse</button>
+<p>A refusal: {isFailed(parsed) ? 'yes' : 'no'}</p>
+<p>An Error: {parsed instanceof Error ? 'yes' : 'no'}</p>

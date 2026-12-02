@@ -1,0 +1,19 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { load } from './NamedError.server.ts'
+
+const value = reactive(() => load({ open: false }))
+let failed = reactive('nothing')
+
+async function read() {
+    try {
+        await value
+    } catch (error) {
+        if (value.isError(error, 'Closed')) failed = error.name
+    }
+}
+</script>
+
+<button onclick={read}>Load</button>
+<p>Failed with: {failed}</p>

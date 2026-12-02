@@ -1,0 +1,15 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+
+const report = '```bars Share by stage\n20,50,80\n```'
+
+function bars(source: string, info: string): string {
+    let drawn = ''
+    for (const share of source.split(','))
+        drawn += `<meter max="100" value="${Number(share)}"></meter>`
+    const caption = markdown(info, { inline: true })
+    return `<figure>${drawn}<figcaption>${caption}</figcaption></figure>`
+}
+</script>
+
+<div>{raw(markdown(report, { blocks: { bars } }))}</div>

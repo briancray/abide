@@ -1,0 +1,25 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return `${id} at ${new Date().toLocaleTimeString('en-GB')}`
+}
+</script>
+
+<script>
+import { invalidate, reactive } from '@abide/abide'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+let readFirst = reactive('none')
+let readSecond = reactive('none')
+</script>
+
+<button onclick={() => invalidate()}><code>invalidate()</code></button>
+<button onclick={async () => (readFirst = await first)}><code>await first</code></button>
+<button onclick={async () => (readSecond = await second)}><code>await second</code></button>
+<p aria-busy={first.busy()}>
+    First: {readFirst}{first.stale() ? ' (stale)' : ''}
+</p>
+<p aria-busy={second.busy()}>
+    Second: {readSecond}{second.stale() ? ' (stale)' : ''}
+</p>

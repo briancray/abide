@@ -4,6 +4,7 @@ import { format } from '@abide/abide'
 const deals = [
     { name: 'Acme renewal', amount: 42_000, probability: 0.6 },
     { name: 'Engines upgrade', amount: 18_500, probability: 0.25 },
+    { name: 'Babbage lead', amount: undefined, probability: 0.1 },
 ]
 const whole = { maximumFractionDigits: 0 }
 </script>

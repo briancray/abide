@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let item = reactive({ id: 1, text: 'first' }, { identity: (held) => held.id })
+</script>
+
+<button onclick={() => (item = { id: 1, text: 'second' })}>
+    <code>{"item = { id: 1, text: 'second' }"}</code>
+</button>
+<p>Text: {item.text}</p>

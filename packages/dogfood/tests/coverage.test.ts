@@ -15,7 +15,7 @@ import {
     shortSignature,
 } from '../src/lib/shortSignature.ts'
 import { SECTIONS, SITE } from '../src/lib/SITE.ts'
-import { groupOf, sitePageAt } from '../src/lib/sitePages.ts'
+import { groupOf, isPlayground, sitePageAt } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
 import { declaredExports, scopeOf } from './declaredExports.ts'
 import { docsPages, DOGFOOD, renderedMarkdown, written } from './docsPages.ts'
@@ -465,20 +465,32 @@ test('headless components are filed in the runs 40.47 names, in its order', () =
     expect(wrong).toEqual([])
 })
 
-// 40.55 — EVERY HEADLESS COMPONENT IS A CARD ON ITS GROUP'S GUIDE, with a drawing and a tagline, and
-// the guide links each. THE REVERT: drop `/headless/pie` from `illustrationOf`'s drawings, or its
-// `tagline` from `SITE`, and it is named; render `runsOf(shown)` with no cards, and every page is.
-test('every headless component is a card on its guide, drawn and taglined', async () => {
-    const headless = SITE.find((group) => group.group === 'Headless components')
-    const guide = (await renderedMarkdown()).get('/headless') ?? ''
+// 40.55 — EVERY PAGE A GALLERY LISTS IS A CARD ON IT, with a drawing and a tagline, and the gallery's
+// page links each. THE REVERT: drop `/headless/pie` from `illustrationOf`'s drawings, or its
+// `tagline` from `SITE`, and it is named; render the gallery with no cards, and every page is.
+test('every page of a gallery is a card on it, drawn and taglined', async () => {
+    const bodies = await renderedMarkdown()
+    const galleries: Record<string, (group: (typeof SITE)[number]) => boolean> =
+        {
+            '/reactivity': (group) => group.group === 'Reactivity',
+            '/abide-files': (group) => group.group === '`.abide` files',
+            '/headless': (group) => group.group === 'Headless components',
+            '/helpers': (group) => group.group === 'Helpers',
+        }
     const bare: string[] = []
-    for (const page of headless?.pages ?? []) {
-        if (page.guide) continue
-        if (illustrationOf(page.route) === undefined)
-            bare.push(`${page.route}: no drawing`)
-        if (!page.tagline) bare.push(`${page.route}: no tagline`)
-        if (!guide.includes(`${page.route}.md)`))
-            bare.push(`${page.route}: no card`)
+    for (const [route, lists] of Object.entries(galleries)) {
+        const body = bodies.get(route) ?? ''
+        for (const group of SITE) {
+            if (!lists(group)) continue
+            for (const page of group.pages) {
+                if (page.route === route) continue
+                if (illustrationOf(page.route) === undefined)
+                    bare.push(`${page.route}: no drawing`)
+                if (!page.tagline) bare.push(`${page.route}: no tagline`)
+                if (!body.includes(`${page.route}.md)`))
+                    bare.push(`${page.route}: no card on ${route}`)
+            }
+        }
     }
     expect(bare).toEqual([])
 })
@@ -733,9 +745,11 @@ test("every page renders its parts in its group's order", async () => {
     const disordered: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         if (route === '/') continue
-        const form = groupOf(route)?.form
+        const group = groupOf(route)
         const order =
-            form === 'authoring' || form === 'anatomy' ? EXAMPLES_FIRST : ORDER
+            group?.form === 'authoring' || isPlayground(group)
+                ? EXAMPLES_FIRST
+                : ORDER
         const fixed: string[] = []
         for (const part of partsOf(body))
             if (order.includes(part)) fixed.push(part)

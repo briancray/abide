@@ -15,29 +15,40 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Accept a figure or a reactive figure">
-        <p>A helper that takes either reads the reactive one and uses the plain one as it is.</p>
+    <Section level={3} title="Tell a reactive value from a plain one">
+        <p>The first is reactive, and the second is a number.</p>
         <Code language="ts" caption="shared" code={`
-            import { isReactive, type Reactive } from '@abide/abide'
+            import { isReactive, reactive } from '@abide/abide'
 
-            export function dollars(amount: number | Reactive<number>): string {
-                const value = isReactive(amount) ? amount() : amount
-                return \`$\${value.toLocaleString()}\`
-            }
+            const count = reactive(1)
+            isReactive(count) // true
+            isReactive(1) // false
         `} />
     </Section>
 
     <Section level={3} title="Tell a reactive value from a promise">
-        <p>A <code>Reactive</code> is thenable, so a check for <code>then</code> passes for both.
-            Ask <code>isReactive</code> first, or a live value gets settled to one snapshot.</p>
+        <p>Both have a <code>then</code>, and only the first is reactive.</p>
         <Code language="ts" caption="shared" code={`
             import { isReactive, reactive } from '@abide/abide'
-            import { getForecast } from './getForecast.server.ts'
 
-            const forecast = reactive(() => getForecast())
-            typeof forecast.then // 'function'
-            isReactive(forecast) // true
-            isReactive(Promise.resolve(1)) // false
+            const count = reactive(1)
+            const promise = Promise.resolve(1)
+            isReactive(count) // true
+            isReactive(promise) // false
+        `} />
+    </Section>
+
+    <Section level={3} title="Take a value or a reactive value">
+        <p><code>isReactive</code> says which of the two was given.</p>
+        <Code language="ts" caption="shared" code={`
+            import { isReactive, type Reactive, reactive } from '@abide/abide'
+
+            function double(value: number | Reactive<number>): number {
+                return (isReactive(value) ? value.get() : value) * 2
+            }
+
+            double(reactive(1)) // 2
+            double(1) // 2
         `} />
     </Section>
 </Doc>

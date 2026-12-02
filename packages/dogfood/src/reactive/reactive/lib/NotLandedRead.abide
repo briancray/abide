@@ -1,0 +1,26 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return id
+}
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let id = reactive(1)
+const item = reactive(() => load({ id }))
+let answer = reactive('none')
+
+function read() {
+    try {
+        answer = String(item)
+    } catch (error) {
+        answer = (error as Error).name
+    }
+}
+</script>
+
+<button onclick={() => (id += 1)}>Next</button>
+<button onclick={read}>Read</button>
+<p>Answer: {answer}</p>

@@ -1,0 +1,9 @@
+<script>
+import ShareChild from './ShareChild.abide'
+import { sharedCount } from './sharedCount.ts'
+
+const count = sharedCount()
+</script>
+
+<ShareChild />
+<p>Count: {count}</p>

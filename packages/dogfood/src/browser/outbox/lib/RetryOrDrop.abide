@@ -1,0 +1,16 @@
+<script>
+import { outbox } from '@abide/abide'
+
+import { logCall } from './RetryOrDrop.server.ts'
+
+const log = () => logCall({ note: 'Ada called' }, { offline: (call) => call })
+</script>
+
+<button onclick={log}>Log a call, offline</button>
+{#for call of outbox(logCall) key call.id}
+    {#if call.value.error()}
+        <p>{call.args?.note}: {call.value.error()?.message}</p>
+        <button onclick={call.retry}>Retry</button>
+        <button onclick={call.discard}>Discard</button>
+    {/if}
+{/for}

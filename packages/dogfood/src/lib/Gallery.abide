@@ -1,24 +1,33 @@
 <script>
-// A GROUP'S PAGES AS CARDS (40.55), in its runs: each a drawing of the component, its name and what
-// it is in a few words. The link is the name, stretched over the card, so the whole card is pressed
-// and the twin reads it as the name linked and the tagline after it.
-import { props, raw, type RouteLiteral, url } from '@abide/abide'
+// PAGES AS CARDS (40.55), a group's in its runs: each a drawing of what
+// the page documents, its name and what it is in a few words. The page the cards are on is not one.
+// The link is the name, stretched over the card, so the whole card is pressed and the twin reads it
+// as the name linked and the tagline after it.
+import { props, raw, route, type RouteLiteral, url } from '@abide/abide'
 
 import { illustrationOf } from './illustrationOf.ts'
 import { inline, slugify } from './inline.ts'
-import { SITE } from './SITE.ts'
+import { SITE, type SitePage } from './SITE.ts'
 import { runsOf } from './sitePages.ts'
 
 const { group } = props<{ group: string }>()
-const shown = SITE.find((written) => written.group === group)
-if (shown === undefined) throw new Error(`docs: no group ${group} in SITE`)
-const runs = runsOf(shown, false)
+const runs: { label: string | undefined; pages: SitePage[] }[] = []
+for (const written of SITE) {
+    if (written.group !== group) continue
+    for (const run of runsOf(written)) {
+        const pages: SitePage[] = []
+        for (const page of run.pages)
+            if (page.route !== route.name) pages.push(page)
+        if (pages.length > 0) runs.push({ label: run.label, pages })
+    }
+}
+if (runs.length === 0) throw new Error(`docs: no pages in ${group}`)
 </script>
 
 {#for run of runs}
     <section>
         {#if run.label}
-            <h2 id={slugify(run.label)}>{run.label}</h2>
+            <h2 id={slugify(run.label)}>{raw(inline(run.label))}</h2>
         {/if}
         <ul class="grid list-none grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-snug p-0">
             {#for page of run.pages key page.route}

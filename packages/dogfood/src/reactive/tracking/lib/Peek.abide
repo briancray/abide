@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let count = reactive(1)
+const peeked = reactive(() => count.peek())
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>
+<p>Count: {count}</p>
+<p>Peeked: {peeked}</p>

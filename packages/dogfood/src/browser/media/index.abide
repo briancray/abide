@@ -1,7 +1,12 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import NarrowBoard from './lib/NarrowBoard.abide'
+import narrowBoard from './lib/NarrowBoard.abide' with { type: 'text' }
+import StillFade from './lib/StillFade.abide'
+import stillFade from './lib/StillFade.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -17,34 +22,13 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Swap the stage board for the deal feed on a narrow screen">
-        <p>Bind the query once and read it by name. The page follows the window as it resizes.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { media } from '@abide/abide'
-            import DealFeed from './lib/DealFeed.abide'
-            import StageBoard from './lib/StageBoard.abide'
-
-            const narrow = media('(max-width: 760px)')
-            </script>
-
-            {#if narrow}<DealFeed />{:else}<StageBoard />{/if}
-        `} />
+    <Section level={3} title="Show something else on a narrow screen">
+        <p>Narrow the window under 760px: the board becomes a line.</p>
+        <Example code={narrowBoard}><NarrowBoard /></Example>
     </Section>
 
-    <Section level={3} title="Skip an animation the reader asked not to see">
-        <p>On the server every query is <code>false</code>, and the page hydrates with that answer
-            before taking the browser's. Where only styling changes, a CSS media query applies
-            before the first paint.</p>
-        <Code language="ts" caption="shared" code={`
-            import { media } from '@abide/abide'
-
-            const still = media('(prefers-reduced-motion: reduce)')
-
-            function fadeOut(element: Element) {
-                const duration = still() ? 0 : 200
-                return element.animate([{ opacity: 1 }, { opacity: 0 }], { duration })
-            }
-        `} />
+    <Section level={3} title="Skip an animation for reduced motion">
+        <p>Press Fade: with reduced motion set, nothing moves.</p>
+        <Example code={stillFade}><StillFade /></Example>
     </Section>
 </Doc>

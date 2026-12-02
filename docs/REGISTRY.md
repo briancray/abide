@@ -50,9 +50,99 @@ did not already carry it. Then `Failures`, then `Produced`.
 A property written `name?: T` in a signature takes `undefined` as it takes the property's absence
 (RULEBOOK 59.1, 59.2), and the source spells it `name?: T | undefined`.
 
-# `.abide` files
+# Reactivity
 
-## Reading and writing by name
+## `reactive`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `Reactive` | `Reactive<Stored = undefined, Accepted = Stored, Failures = never, Produced = Stored>` | The value type every producer in this design hands back. | 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 9.1, 9.14 |
+| `Accepted` | `unknown` | What a factory and a write take, before the gates run. | 4.1, 4.2 |
+| `Stored` | `unknown` | What is held, and what a read returns. | 4.7, 5.2 |
+| `Failures` | union of `Failed` | What a read hands back in place of a value. | 1.3 |
+| `Shaped` | `unknown` | What a `transform` hands back: the value to store, or a refusal. | 4.6, 4.9 |
+| `Produced` | `unknown` | What a production carries, where that differs from what is stored. | 1.2, 9.3 |
+| `Args` | `Record<string, JsonValue \| Date> \| undefined` | The key of a keyed value. | 9.4, 11.24, 11.25, 11.26, 11.27, 11.29, 11.31, 11.63, 19.15, 19.32 |
+| `reactive` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>>(initial: Held<Accepted> \| undefined, options?: Shaping<Accepted, Shaped, Gate>) => Reactive<Kept<Shaped>, Accepted, Refusals<Shaped, Gate, Accepted>>` | The value form, for what the scope owns outright, opening at `initial`, at what a promise of it settles to, or at `undefined`. | 4.1, 4.2, 4.14, 4.15, 4.16, 4.20, 11.81 |
+| `reactive` | `<Value = never, Result = Value, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>>(body: () => Result, options?: Shaping<BodyValue<Result>, Shaped, Gate>) => Reactive<Kept<Shaped>, BodyValue<Result>, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>>, BodyProduced<Result, Kept<Shaped>>>` | The derived form, for a value `body` produces, run again when a value it read changes, and a stream where it hands back an async iterable. | 4.20, 3.9, 11.1, 11.3, 11.5, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 11.13, 11.14, 11.15, 11.16, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.32, 11.33, 11.41, 11.49, 11.50, 11.51, 11.53, 11.56, 11.57, 11.59, 41.6, 11.61, 11.62, 11.64, 11.65, 12.14, 12.17, 19.24, 41.34, 41.35, 11.72, 3.7, 3.8, 4.8, 9.1, 9.2, 9.6, 9.7, 9.8, 9.9, 12.16, 14.3, 7.22, 7.23, 11.73, 11.81, 11.82, 11.85 |
+| `reactive` | `<Accepted>() => [Accepted extends Rpc<infer Value, infer Args, infer Failures, infer Produced> ? true : false] extends [true] ? Reactive<StoredOf<CallOf<Accepted>>, StoredOf<CallOf<Accepted>>, AdoptedFailures<CallOf<Accepted>>, AdoptedProduced<CallOf<Accepted>, StoredOf<CallOf<Accepted>>>> : Reactive<Kept<Accepted>, Accepted, Refused<Accepted>>` | The empty form, for a value nothing has written yet. | 4.14, 4.19 |
+| `Transformer` | `<Accepted, Stored, Failures = never>(value: Accepted) => Stored \| Failures` | The shape of a `transform`. | 4.6, 4.7, 4.8 |
+| `reactive.shared` | `<Value>(create: () => Value \| Reactive<Value>) => Shared<Value>` | A handle on one value per component subtree, made where a component first calls it. | 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7 |
+| `Shared` | `<Value>{ (): Reactive<Value> }` | What `reactive.shared` hands back: called, the value the nearest component holding one holds. | 10.1, 10.3, 10.4 |
+
+The aliases `reactive` and `memo` read what a body is through — its value, what it streams, and the
+value or keyed value it builds — the one the value form turns a `Reactive` and a function away with, those a transform's and
+a body's return are split through, the one that adds a declared `schema`'s refusal, and the two the
+empty form reads each `Rpc`'s call through, are declared rather than listed, none of them being a
+name an app writes:
+```ts
+type Held<Accepted> = [Accepted] extends [{ invalidate: unknown }] ? never : [Accepted] extends [(...args: never) => unknown] ? never : Accepted | (PromiseLike<Accepted> & { invalidate?: never })
+type BodyValue<Result> = Awaited<Result> extends AsyncGenerator<infer Chunk> ? Chunk[] : Awaited<Result>
+type BodyProduced<Result, Otherwise> = Awaited<Result> extends AsyncGenerator<infer Chunk> ? Chunk : AdoptedProduced<Result, Otherwise>
+type Kept<Shaped> = Exclude<Shaped, Failed<string, unknown>>
+type Refused<Shaped> = Extract<Shaped, Failed<string, unknown>>
+type AdoptedFailures<T> = T extends Reactive<unknown, never, infer Failures, unknown> ? Failures : never
+type AdoptedProduced<T, Otherwise> = T extends Reactive<unknown, never, unknown, infer Produced> ? Produced : Otherwise
+type Gated<Gate, Accepted> = [Schema<Accepted>] extends [Gate] ? never : Failed<'ValidationError', Issues<Accepted>>
+type CallOf<Calls> = Calls extends Rpc<infer Value, infer Args, infer Failures, infer Produced> ? ReturnType<Rpc<Value, Args, Failures, Produced>> : never
+type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unknown> ? Stored : never
+```
+
+### `ReactiveOptions`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `schema` | `Schema<Accepted>` | The gate on the way in. | 1.3, 4.3, 4.4, 4.5, 11.46, 11.47 |
+| `transform` | `(value: Accepted) => Shaped` | The shaping on the way to storage. | 4.6, 4.7, 4.8, 4.9, 11.14 |
+| `identity` | `(next: Stored, previous: Stored) => unknown` | What makes it the same value. | 5.1, 5.2, 5.3, 5.4, 5.5, 9.3, 11.17, 18.4 |
+| `key` | `(keyof Element & string) \| ((element: Element) => unknown)`, over the `Element` a `Stored` array holds | What tells one element of the value from another. | 5.21, 18.4, 18.15, 32.32 |
+
+### Reads
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `s.get` | `() => Stored` | Read the current value. | 2.1, 2.2, 2.3, 2.4, 2.9, 1.9 |
+| `s.peek` | `() => Stored \| undefined` | Read what is held without joining the flow. | 2.10, 2.11 |
+| `NotLanded` | `Error & { name: 'NotLanded'; source: object }` | What a read throws where nothing has landed yet. | 2.9, 2.12, 2.13, 2.14, 7.8, 34.32 |
+| `s.then` | `<Settled = Stored, Refused = never, Next = never>(onSettled?: (value: Stored) => Settled \| Reactive<Settled, any, Next, any> \| PromiseLike<Settled>, onFailed?: (error: unknown) => Refused \| PromiseLike<Refused>) => Reactive<Settled \| Refused, Settled \| Refused, Failures \| Next>` | The next step after the settling, as a value. | 1.4, 2.7, 2.8, 2.15, 2.16, 2.17, 2.18, 2.19, 2.20, 2.21, 2.22 |
+| `s.catch` | `<Result>(onFailed: (error: unknown) => Result \| PromiseLike<Result>) => Reactive<Stored \| Result, Stored \| Result, Failures>` | The settling's refusal path. | 1.4, 1.5 |
+| `s.finally` | `(onSettled: () => void) => Reactive<Stored, Stored, Failures>` | The settling's end, whichever way it went. | 1.4, 1.5 |
+| `for await (… of s)` | `AsyncIterable<Produced>` | What one run produced: the settled value once, or a stream's chunks. | 2.5, 2.6, 5.10, 9.12, 9.15, 9.16, 9.17, 9.18 |
+| `s[Symbol.asyncIterator]` | `() => AsyncIterator<Produced>` | The run being served, from its start to its end. | 2.5, 2.6 |
+
+### Writes
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `s.set` | `(value: Accepted \| Promise<Accepted> \| CallAnswer<Accepted, unknown, unknown> \| Reactive<Accepted, unknown, Failures, unknown>) => void \| Failures` | Write the current value here, gated by `identity`. | 3.6, 4.1, 4.2, 4.9, 4.13, 4.17, 4.18, 5.6, 9.4, 9.11, 9.12, 11.58, 11.60, 11.64, 11.65, 11.69, 16.107 |
+| `s.patch` | `(mutate: (value: Stored) => void) => void` | Mutate the value in place. | 5.7, 5.22, 5.26, 5.27, 9.13, 11.58, 18.11, 18.13, 32.33 |
+
+### Probes
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `s.busy` | `() => boolean` | Work is in flight for this value. | 3.1, 3.2, 3.3, 3.4, 3.7, 3.9, 3.14, 5.15, 7.5, 7.8, 11.19, 11.20, 11.21, 11.22, 11.49 |
+| `s.ready` | `() => boolean` | There is a value to serve. | 3.1, 3.2, 3.3, 3.5, 3.6, 3.8, 3.14, 7.8, 11.20, 11.53, 11.57 |
+| `s.error` | `() => Failures \| undefined` | The standing refusal. | 3.1, 3.2, 3.3, 3.5, 3.14, 4.10, 4.11, 4.12 |
+| `s.issues` | `() => Extract<Failures, { name: 'ValidationError'; data: unknown }>['data'] \| undefined` | The issues of the standing validation refusal. | 3.1, 3.2, 3.3, 3.15, 11.49 |
+| `s.synced` | `() => boolean` | What is held is what the producer made. | 3.1, 3.2, 3.3, 3.10, 3.11, 3.12, 3.13, 3.14 |
+| `s.stale` | `() => boolean` | An invalidate has marked the value, and its next read loads again. | 3.1, 3.16, 3.17, 3.18, 7.14 |
+| `s.isError` | `<Name extends Failures['name']>(error: unknown, name: Name) => error is Extract<Failures, { name: Name }>` | Whether a caught failure is the one named. | 3.1 |
+
+### Triggers
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `s.invalidate` | `() => void` | Drop the cache behind the value. | 7.1, 7.2, 7.3, 7.6, 7.7, 7.9, 7.10, 7.12, 7.13, 7.14, 7.15, 7.16, 7.17, 7.19, 11.50 |
+| `s.refresh` | `() => void` | Reload while continuing to serve what is held. | 4.12, 7.1, 7.4, 7.5, 7.6, 7.11, 7.18, 11.50, 5.23 |
+
+### Effects
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `s.watch` | `(effect: (value: Stored) => void \| Disposer) => () => void` | `watch` narrowed to this value. | 5.1, 12.9 |
+
+### Reading and writing by name
 
 | Spelling | Means | Rules |
 | --- | --- | --- |
@@ -70,6 +160,95 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `foo.bar(…)` | a call of the value's `bar`, or of the `Reactive`'s own `bar` where it declares one the value does not | 31.6 |
 | `foo.get()` / `foo.set(v)` | the explicit forms | 31.7 |
 | `foo(…)` | a call of the value `foo` holds | 31.11 |
+
+## `watch`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `Disposer` | `() => void` | What tears down the previous run. | 12.1 |
+| `Effect` | `() => void \| Disposer` | What runs on change. | 12.2, 12.8, 14.6 |
+| `watch` | `(effect: Effect) => () => void` | Begins a watch over whatever the effect reads. | 12.2, 12.4, 12.5, 12.6, 12.7, 12.10, 12.13, 12.15, 12.18, 12.19, 12.20 |
+| `watch` | `(sources: Reactive<unknown, never, unknown, unknown> \| Reactive<unknown, never, unknown, unknown>[], effect: Effect) => () => void` | The narrowed form, over named sources. | 12.3 |
+
+## Tracking
+
+| Context | Meaning | Rules |
+| --- | --- | --- |
+| template expression | The flow itself. | 14.1, 14.2, 14.11, 14.17, 14.19, 32.25, 32.57 |
+| branch-local `<script>` | An item's own setup scope. | 14.8, 34.7, 34.8, 34.9, 34.10, 34.32 |
+| `memo` body, unkeyed | The unkeyed body's own scope. | 14.3, 14.11, 14.15, 14.16, 14.17, 14.19 |
+| `memo` body, keyed | The keyed body's own scope. | 14.4 |
+| block body binding | A live read, like a prop. | 14.5 |
+| `watch` effect, bare | The effect's own scope. | 14.6, 14.14, 14.16, 14.19 |
+| `watch` effect, over sources | The scope its sources narrow. | 12.3, 14.6 |
+| component `<script>` setup | The component's own setup scope. | 14.7, 14.12, 14.13, 34.32 |
+| event handler | Not the flow. | 14.9 |
+| `Transformer`, `Disposer`, middleware, lifecycle hooks | Not the flow. | 14.10 |
+
+## `isReactive`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `isReactive` | `(value: unknown) => value is Reactive<unknown>` | Whether a value is a `Reactive`. | 1.6 |
+
+## `busy`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `busy` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether any entry in the selection has work in flight. | 13.2, 13.3, 13.5, 41.28, 41.31, 46.11 |
+
+## `ready`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `ready` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether every entry in the selection has a value to serve. | 13.3, 13.5, 13.11, 41.28, 41.31 |
+
+## `synced`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `synced` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether every entry in the selection holds what its producer made. | 13.18 |
+
+## `stale`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `stale` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether any entry in the selection would load again on its next read. | 13.1, 13.6, 13.21 |
+
+## `refresh`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `Selection` | `Reactive<any, any, any, any> \| { tags: string[] }` | What `busy`, `ready`, `synced`, `stale`, `refresh` and `invalidate` take: a value, or a set of tags. | 13.1, 13.8, 13.9, 13.13, 31.13 |
+| `refresh` | `<Chosen extends Selection>(selection?: Chosen) => void` | Stale-while-revalidate over the selection. | 13.4, 13.7, 13.10, 13.14, 13.15, 13.16, 13.17, 13.20, 26.24 |
+
+## `invalidate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `invalidate` | `<Chosen extends Selection>(selection?: Chosen) => void` | Marks the selection stale. | 13.4, 13.6, 13.10, 13.15, 13.17 |
+
+## `refuse`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `refuse.named` | `<Name extends string>(name: Name, options?: { status?: number; message?: string }) => ((data?: undefined) => Failed<Name, undefined>) & { is: (error: unknown) => error is Failed<Name, undefined> }` | A reusable factory for a named, narrowable failure. | 15.3, 15.13, 15.18 |
+| `refuse.named` | `<Name extends string, Data extends JsonValue>(name: Name, options: { status?: number; message?: string \| ((data: Data) => string); schema: Schema<Data> }) => ((data?: Data) => Failed<Name, Data>) & { is: (error: unknown) => error is Failed<Name, Data> }` | A reusable factory for a named failure whose data its schema declares and checks. | 15.3, 15.11, 15.12, 15.13, 15.14, 15.15, 15.18 |
+| `return myError(data)` | `Failed<Name, Data>` | The one spelling for every refusal. | 15.4, 15.5 |
+| `refuse.notFound` | `(data?: { path: string; method: string }) => Failed<'NotFound', { path: string; method: string }>` | abide's own refusal for an address nothing answers. | 15.7, 15.9, 15.22 |
+| `refuse.validation` | `<T>(data?: Issues<T>) => Failed<'ValidationError', Issues<T>>` | abide's own refusal for a schema or an `args` gate that refused, or a call's route parameter no segment can spell. | 15.8, 15.9 |
+| `refuse.aborted` | `(data?: undefined) => Failed<'Aborted', undefined>` | abide's own refusal for a load every caller aborted, and for a client that left. | 15.9, 16.49, 16.63 |
+| `myError(data)` DISCARDED | compile error | A `Failed` built and thrown away. | 15.10 |
+| `refuse` | `(status: number, message?: string) => Failed<'HttpError', undefined>` | An undeclared refusal at a status. | 15.5, 15.9, 15.10, 15.16, 15.19, 15.20, 15.23, 16.40, 17.4, 17.5, 17.8 |
+
+## `isFailed`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `Failed<Name, Data>` | `Error & { name: Name; status: number; message: string; data: Data }` | The one refusal type, in-process and over a wire alike. | 15.1, 15.2, 15.6, 16.40, 16.41, 15.21, 15.24 |
+| `isFailed` | `(value: unknown) => value is Failed<string, unknown>` | Whether a value is a refusal. | 15.6 |
+
+# `.abide` files
 
 ## Expressions
 
@@ -94,13 +273,6 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `{...expr}` | Spreads props or attributes. | 32.11, 32.37, 33.12, 33.13, 32.99, 32.109, 32.113, 32.114, 32.117 |
 | static template text | What an author writes outside a slot, in body text and in an attribute value. | 32.27, 32.28 |
 
-## `raw`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `raw` | `(value: unknown) => Raw` | The branding a value takes to render as markup rather than as text. | 32.2, 32.24, 32.26, 32.30, 32.31, 32.70, 32.77, 32.93 |
-| `Raw` | `class Raw { html: string }` | What `raw` hands back. | 32.24 |
-
 ## Control flow
 
 | Spelling | Branches | Meaning | Rules |
@@ -108,6 +280,13 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `{#if cond}` | `{:else if cond}`, `{:else}` | Conditional markup. | 12.18, 32.12, 32.21, 32.63, 32.64, 32.65, 32.70, 41.24 |
 | `{#for item, index of list key expression}` | — | Repeats markup over a list, or over a cursor as it produces, its item a name or a destructuring pattern. | 12.18, 32.116, 32.13, 32.14, 32.15, 32.22, 32.97, 32.29, 32.32, 32.33, 32.63, 32.64, 32.67, 32.70, 32.111, 41.8, 41.14, 41.15 |
 | `{#try}` | `{:pending}`, `{:catch e}`, `{:finally}` | A render-time boundary and a region. | 32.16, 32.56, 32.63, 32.64, 32.96 |
+
+## `raw`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `raw` | `(value: unknown) => Raw` | The branding a value takes to render as markup rather than as text. | 32.2, 32.24, 32.26, 32.30, 32.31, 32.70, 32.77, 32.93 |
+| `Raw` | `class Raw { html: string }` | What `raw` hands back. | 32.24 |
 
 ## Components and slots
 
@@ -137,8 +316,6 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `<style>` | Component-scoped styles. | 34.4, 34.5, 34.10, 34.11, 34.31 |
 | `import './app.css'` | A stylesheet the component depends on. | 34.6 |
 | `:global(…)` | The per-selector escape from scoping. | 34.5 |
-
-# Pages and routing
 
 ## Pages
 
@@ -240,158 +417,6 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- | --- |
 | `navigate` | `(url?: URL \| string, options?: { replace?: boolean, keepScroll?: boolean }) => Promise<void>` | Navigates to an address. | 30.7, 30.9, 30.10, 30.11, 30.12, 30.13, 30.14, 30.15, 30.16, 30.17, 30.18, 30.20, 30.21, 30.22, 30.23, 30.24, 30.25, 30.27, 30.29, 30.30, 30.31, 30.32, 45.12, 45.24 |
 | `navigate` | `(by: number) => Promise<void>` | The stepping form, through the history by a number of entries. | 30.38, 30.39 |
-
-# Reactive primitives
-
-## `reactive`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Reactive` | `Reactive<Stored = undefined, Accepted = Stored, Failures = never, Produced = Stored>` | The value type every producer in this design hands back. | 1.1, 1.2, 1.3, 1.4, 1.6, 1.7, 1.8, 9.1, 9.14 |
-| `Accepted` | `unknown` | What a factory and a write take, before the gates run. | 4.1, 4.2 |
-| `Stored` | `unknown` | What is held, and what a read returns. | 4.7, 5.2 |
-| `Failures` | union of `Failed` | What a read hands back in place of a value. | 1.3 |
-| `Shaped` | `unknown` | What a `transform` hands back: the value to store, or a refusal. | 4.6, 4.9 |
-| `Produced` | `unknown` | What a production carries, where that differs from what is stored. | 1.2, 9.3 |
-| `Args` | `Record<string, JsonValue \| Date> \| undefined` | The key of a keyed value. | 9.4, 11.24, 11.25, 11.26, 11.27, 11.29, 11.31, 11.63, 19.15, 19.32 |
-| `reactive` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>>(initial: Held<Accepted> \| undefined, options?: Shaping<Accepted, Shaped, Gate>) => Reactive<Kept<Shaped>, Accepted, Refusals<Shaped, Gate, Accepted>>` | The value form, for what the scope owns outright, opening at `initial`, at what a promise of it settles to, or at `undefined`. | 4.1, 4.2, 4.14, 4.15, 4.16, 4.20, 11.81 |
-| `reactive` | `<Value = never, Result = Value, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>>(body: () => Result, options?: Shaping<BodyValue<Result>, Shaped, Gate>) => Reactive<Kept<Shaped>, BodyValue<Result>, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>>, BodyProduced<Result, Kept<Shaped>>>` | The derived form, for a value `body` produces, run again when a value it read changes, and a stream where it hands back an async iterable. | 4.20, 3.9, 11.1, 11.3, 11.5, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 11.13, 11.14, 11.15, 11.16, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.32, 11.33, 11.41, 11.49, 11.50, 11.51, 11.53, 11.56, 11.57, 11.59, 41.6, 11.61, 11.62, 11.64, 11.65, 12.14, 12.17, 19.24, 41.34, 41.35, 11.72, 3.7, 3.8, 4.8, 9.1, 9.2, 9.6, 9.7, 9.8, 9.9, 12.16, 14.3, 7.22, 7.23, 11.73, 11.81, 11.82, 11.85 |
-| `reactive` | `<Accepted>() => [Accepted extends Rpc<infer Value, infer Args, infer Failures, infer Produced> ? true : false] extends [true] ? Reactive<StoredOf<CallOf<Accepted>>, StoredOf<CallOf<Accepted>>, AdoptedFailures<CallOf<Accepted>>, AdoptedProduced<CallOf<Accepted>, StoredOf<CallOf<Accepted>>>> : Reactive<Kept<Accepted>, Accepted, Refused<Accepted>>` | The empty form, for a value nothing has written yet. | 4.14, 4.19 |
-| `Transformer` | `<Accepted, Stored, Failures = never>(value: Accepted) => Stored \| Failures` | The shape of a `transform`. | 4.6, 4.7, 4.8 |
-| `reactive.shared` | `<Value>(create: () => Value \| Reactive<Value>) => Shared<Value>` | A handle on one value per component subtree, made where a component first calls it. | 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7 |
-| `Shared` | `<Value>{ (): Reactive<Value> }` | What `reactive.shared` hands back: called, the value the nearest component holding one holds. | 10.1, 10.3, 10.4 |
-
-The aliases `reactive` and `memo` read what a body is through — its value, what it streams, and the
-value or keyed value it builds — the one the value form turns a `Reactive` and a function away with, those a transform's and
-a body's return are split through, the one that adds a declared `schema`'s refusal, and the two the
-empty form reads each `Rpc`'s call through, are declared rather than listed, none of them being a
-name an app writes:
-```ts
-type Held<Accepted> = [Accepted] extends [{ invalidate: unknown }] ? never : [Accepted] extends [(...args: never) => unknown] ? never : Accepted | (PromiseLike<Accepted> & { invalidate?: never })
-type BodyValue<Result> = Awaited<Result> extends AsyncGenerator<infer Chunk> ? Chunk[] : Awaited<Result>
-type BodyProduced<Result, Otherwise> = Awaited<Result> extends AsyncGenerator<infer Chunk> ? Chunk : AdoptedProduced<Result, Otherwise>
-type Kept<Shaped> = Exclude<Shaped, Failed<string, unknown>>
-type Refused<Shaped> = Extract<Shaped, Failed<string, unknown>>
-type AdoptedFailures<T> = T extends Reactive<unknown, never, infer Failures, unknown> ? Failures : never
-type AdoptedProduced<T, Otherwise> = T extends Reactive<unknown, never, unknown, infer Produced> ? Produced : Otherwise
-type Gated<Gate, Accepted> = [Schema<Accepted>] extends [Gate] ? never : Failed<'ValidationError', Issues<Accepted>>
-type CallOf<Calls> = Calls extends Rpc<infer Value, infer Args, infer Failures, infer Produced> ? ReturnType<Rpc<Value, Args, Failures, Produced>> : never
-type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unknown> ? Stored : never
-```
-
-### `ReactiveOptions`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `schema` | `Schema<Accepted>` | The gate on the way in. | 1.3, 4.3, 4.4, 4.5, 11.46, 11.47 |
-| `transform` | `(value: Accepted) => Shaped` | The shaping on the way to storage. | 4.6, 4.7, 4.8, 4.9, 11.14 |
-| `identity` | `(next: Stored, previous: Stored) => unknown` | What makes it the same value. | 5.1, 5.2, 5.3, 5.4, 5.5, 9.3, 11.17, 18.4 |
-| `key` | `(keyof Element & string) \| ((element: Element) => unknown)`, over the `Element` a `Stored` array holds | What tells one element of the value from another. | 5.21, 18.4, 18.15, 32.32 |
-
-### Reads
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `s.get` | `() => Stored` | Read the current value. | 2.1, 2.2, 2.3, 2.4, 2.9, 1.9 |
-| `s.peek` | `() => Stored \| undefined` | Read what is held without joining the flow. | 2.10, 2.11 |
-| `NotLanded` | `Error & { name: 'NotLanded'; source: object }` | What a read throws where nothing has landed yet. | 2.9, 2.12, 2.13, 2.14, 7.8, 34.32 |
-| `s.then` | `<Settled = Stored, Refused = never, Next = never>(onSettled?: (value: Stored) => Settled \| Reactive<Settled, any, Next, any> \| PromiseLike<Settled>, onFailed?: (error: unknown) => Refused \| PromiseLike<Refused>) => Reactive<Settled \| Refused, Settled \| Refused, Failures \| Next>` | The next step after the settling, as a value. | 1.4, 2.7, 2.8, 2.15, 2.16, 2.17, 2.18, 2.19, 2.20, 2.21, 2.22 |
-| `s.catch` | `<Result>(onFailed: (error: unknown) => Result \| PromiseLike<Result>) => Reactive<Stored \| Result, Stored \| Result, Failures>` | The settling's refusal path. | 1.4, 1.5 |
-| `s.finally` | `(onSettled: () => void) => Reactive<Stored, Stored, Failures>` | The settling's end, whichever way it went. | 1.4, 1.5 |
-| `for await (… of s)` | `AsyncIterable<Produced>` | What one run produced: the settled value once, or a stream's chunks. | 2.5, 2.6, 5.10, 9.12, 9.15, 9.16, 9.17, 9.18 |
-| `s[Symbol.asyncIterator]` | `() => AsyncIterator<Produced>` | The run being served, from its start to its end. | 2.5, 2.6 |
-
-### Writes
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `s.set` | `(value: Accepted \| Promise<Accepted> \| CallAnswer<Accepted, unknown, unknown> \| Reactive<Accepted, unknown, Failures, unknown>) => void \| Failures` | Write the current value here, gated by `identity`. | 3.6, 4.1, 4.2, 4.9, 4.13, 4.17, 4.18, 5.6, 9.4, 9.11, 9.12, 11.58, 11.60, 11.64, 11.65, 11.69, 16.107 |
-| `s.patch` | `(mutate: (value: Stored) => void) => void` | Mutate the value in place. | 5.7, 5.22, 5.26, 5.27, 9.13, 11.58, 18.11, 18.13, 32.33 |
-
-### Probes
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `s.busy` | `() => boolean` | Work is in flight for this value. | 3.1, 3.2, 3.3, 3.4, 3.7, 3.9, 3.14, 5.15, 7.5, 7.8, 11.19, 11.20, 11.21, 11.22, 11.49 |
-| `s.ready` | `() => boolean` | There is a value to serve. | 3.1, 3.2, 3.3, 3.5, 3.6, 3.8, 3.14, 7.8, 11.20, 11.53, 11.57 |
-| `s.error` | `() => Failures \| undefined` | The standing refusal. | 3.1, 3.2, 3.3, 3.5, 3.14, 4.10, 4.11, 4.12 |
-| `s.issues` | `() => Extract<Failures, { name: 'ValidationError'; data: unknown }>['data'] \| undefined` | The issues of the standing validation refusal. | 3.1, 3.2, 3.3, 3.15, 11.49 |
-| `s.synced` | `() => boolean` | What is held is what the producer made. | 3.1, 3.2, 3.3, 3.10, 3.11, 3.12, 3.13, 3.14 |
-| `s.isError` | `<Name extends Failures['name']>(error: unknown, name: Name) => error is Extract<Failures, { name: Name }>` | Whether a caught failure is the one named. | 3.1 |
-
-### Triggers
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `s.invalidate` | `() => void` | Drop the cache behind the value. | 7.1, 7.2, 7.3, 7.6, 7.7, 7.9, 7.10, 7.12, 7.13, 7.14, 7.15, 7.16, 7.17, 7.19, 11.50 |
-| `s.refresh` | `() => void` | Reload while continuing to serve what is held. | 4.12, 7.1, 7.4, 7.5, 7.6, 7.11, 7.18, 11.50, 5.23 |
-
-### Effects
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `s.watch` | `(effect: (value: Stored) => void \| Disposer) => () => void` | `watch` narrowed to this value. | 5.1, 12.9 |
-
-## `watch`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Disposer` | `() => void` | What tears down the previous run. | 12.1 |
-| `Effect` | `() => void \| Disposer` | What runs on change. | 12.2, 12.8, 14.6 |
-| `watch` | `(effect: Effect) => () => void` | Begins a watch over whatever the effect reads. | 12.2, 12.4, 12.5, 12.6, 12.7, 12.10, 12.13, 12.15, 12.18, 12.19, 12.20 |
-| `watch` | `(sources: Reactive<unknown, never, unknown, unknown> \| Reactive<unknown, never, unknown, unknown>[], effect: Effect) => () => void` | The narrowed form, over named sources. | 12.3 |
-
-## `busy`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `busy` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether any entry in the selection has work in flight. | 13.2, 13.3, 13.5, 41.28, 41.31, 46.11 |
-
-## `ready`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `ready` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether every entry in the selection has a value to serve. | 13.3, 13.5, 13.11, 41.28, 41.31 |
-
-## `synced`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `synced` | `<Chosen extends Selection>(selection?: Chosen) => boolean` | Whether every entry in the selection holds what its producer made. | 13.18 |
-
-## `refresh`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Selection` | `Reactive<any, any, any, any> \| { tags: string[] }` | What `busy`, `ready`, `synced`, `refresh` and `invalidate` take: a value, or a set of tags. | 13.1, 13.8, 13.9, 13.13, 31.13 |
-| `refresh` | `<Chosen extends Selection>(selection?: Chosen) => void` | Stale-while-revalidate over the selection. | 13.4, 13.7, 13.10, 13.14, 13.15, 13.16, 13.17, 13.20, 26.24 |
-
-## `invalidate`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `invalidate` | `<Chosen extends Selection>(selection?: Chosen) => void` | Marks the selection stale. | 13.4, 13.6, 13.10, 13.15, 13.17 |
-
-## `isReactive`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `isReactive` | `(value: unknown) => value is Reactive<unknown>` | Whether a value is a `Reactive`. | 1.6 |
-
-## Tracking
-
-| Context | Meaning | Rules |
-| --- | --- | --- |
-| template expression | The flow itself. | 14.1, 14.2, 14.11, 14.17, 14.19, 32.25, 32.57 |
-| branch-local `<script>` | An item's own setup scope. | 14.8, 34.7, 34.8, 34.9, 34.10, 34.32 |
-| `memo` body, unkeyed | The unkeyed body's own scope. | 14.3, 14.11, 14.15, 14.16, 14.17, 14.19 |
-| `memo` body, keyed | The keyed body's own scope. | 14.4 |
-| block body binding | A live read, like a prop. | 14.5 |
-| `watch` effect, bare | The effect's own scope. | 14.6, 14.14, 14.16, 14.19 |
-| `watch` effect, over sources | The scope its sources narrow. | 12.3, 14.6 |
-| component `<script>` setup | The component's own setup scope. | 14.7, 14.12, 14.13, 34.32 |
-| event handler | Not the flow. | 14.9 |
-| `Transformer`, `Disposer`, middleware, lifecycle hooks | Not the flow. | 14.10 |
 
 # Headless components
 
@@ -897,123 +922,6 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `elementRect` | `(target: (rect: { x: number; y: number; top: number; left: number; right: number; bottom: number; width: number; height: number }) => void) => Record<string, unknown>` | The callback form, handing each rectangle to a function. | 32.81, 32.83, 32.84, 32.85, 32.86, 32.87, 32.88, 32.91, 32.92, 32.98, 32.99, 49.3, 49.12 |
 | `elementRect` | `() => { readonly host: Record<string, unknown>; readonly x: number \| undefined; readonly y: number \| undefined; readonly top: number \| undefined; readonly left: number \| undefined; readonly right: number \| undefined; readonly bottom: number \| undefined; readonly width: number \| undefined; readonly height: number \| undefined }` | The held form, the part as `host` beside each of the eight read by name. | 32.81, 32.83, 32.84, 32.85, 32.86, 32.87, 32.88, 32.91, 32.92, 32.98, 32.99, 49.3, 49.12, 32.110 |
 
-# Helpers
-
-## `refuse`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `refuse.named` | `<Name extends string>(name: Name, options?: { status?: number; message?: string }) => ((data?: undefined) => Failed<Name, undefined>) & { is: (error: unknown) => error is Failed<Name, undefined> }` | A reusable factory for a named, narrowable failure. | 15.3, 15.13, 15.18 |
-| `refuse.named` | `<Name extends string, Data extends JsonValue>(name: Name, options: { status?: number; message?: string \| ((data: Data) => string); schema: Schema<Data> }) => ((data?: Data) => Failed<Name, Data>) & { is: (error: unknown) => error is Failed<Name, Data> }` | A reusable factory for a named failure whose data its schema declares and checks. | 15.3, 15.11, 15.12, 15.13, 15.14, 15.15, 15.18 |
-| `return myError(data)` | `Failed<Name, Data>` | The one spelling for every refusal. | 15.4, 15.5 |
-| `refuse.notFound` | `(data?: { path: string; method: string }) => Failed<'NotFound', { path: string; method: string }>` | abide's own refusal for an address nothing answers. | 15.7, 15.9, 15.22 |
-| `refuse.validation` | `<T>(data?: Issues<T>) => Failed<'ValidationError', Issues<T>>` | abide's own refusal for a schema or an `args` gate that refused, or a call's route parameter no segment can spell. | 15.8, 15.9 |
-| `refuse.aborted` | `(data?: undefined) => Failed<'Aborted', undefined>` | abide's own refusal for a load every caller aborted, and for a client that left. | 15.9, 16.49, 16.63 |
-| `myError(data)` DISCARDED | compile error | A `Failed` built and thrown away. | 15.10 |
-| `refuse` | `(status: number, message?: string) => Failed<'HttpError', undefined>` | An undeclared refusal at a status. | 15.5, 15.9, 15.10, 15.16, 15.19, 15.20, 15.23, 16.40, 17.4, 17.5, 17.8 |
-
-## `isFailed`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Failed<Name, Data>` | `Error & { name: Name; status: number; message: string; data: Data }` | The one refusal type, in-process and over a wire alike. | 15.1, 15.2, 15.6, 16.40, 16.41, 15.21, 15.24 |
-| `isFailed` | `(value: unknown) => value is Failed<string, unknown>` | Whether a value is a refusal. | 15.6 |
-
-## `format`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `format` | `{ money; percent; number; plural; list; date; duration; relative; bytes }` | The formatters abide ships, as one namespace. | 52.1, 52.2, 52.6 |
-| `format.money` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | An amount of money as it is written. | 52.1, 52.2, 52.6, 52.35, 52.112 |
-| `format.percent` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | A fraction written as a percent. | 52.1, 52.2, 52.6, 52.35, 52.112 |
-| `format.number` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | A number with its thousands grouped. | 52.1, 52.2, 52.6, 52.112, 52.114 |
-| `format.plural` | `(value: unknown, one: string, many?: string, options?: { locale?: string }) => string` | A count and the word for what it counts. | 52.1, 52.2, 52.6 |
-| `format.list` | `(value: unknown, options?: Intl.ListFormatOptions & { locale?: string }) => string` | A list of items as a sentence says it. | 52.1, 52.2, 52.6, 52.112 |
-| `format.date` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => string` | A date, a time or both, from a `Date`, epoch milliseconds or an ISO string. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
-| `format.dateParts` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => Intl.DateTimeFormatPart[]` | What `format.date` writes, as the pieces `Intl` names each part of it. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
-| `format.timeZone` | `Reactive<string \| undefined>` | The zone the app pins every date to where its caller names none, or `undefined` for the visitor's own. | 52.3, 52.44, 52.45 |
-| `format.duration` | `(value: unknown, options?: { locale?: string }) => string` | A length of time in milliseconds, in its two largest units. | 52.1, 52.2, 52.4, 52.6 |
-| `format.relative` | `(value: unknown, options?: { now?: number; locale?: string; style?: 'long' \| 'short' \| 'narrow'; numeric?: 'auto' \| 'always' }) => string` | How long before or after now a time is. | 52.1, 52.2, 52.5, 52.6, 52.32, 52.113, 52.127 |
-| `format.bytes` | `(value: unknown, options?: { minimumFractionDigits?: number; maximumFractionDigits?: number; locale?: string }) => string` | A size in bytes, in the largest unit it fills. | 52.1, 52.2, 52.6, 52.7, 52.112 |
-
-## `highlight`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `highlight` | `(text: string, query: string, options?: { words?: boolean }) => readonly LabelRun[]` | A text cut into runs, each holding what was searched for carrying the `match` part to spread on the element marking it. | 52.110, 52.111, 49.3 |
-
-## `shrinkImage`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `shrinkImage` | `(file: Blob & { name?: string }, options?: ShrinkImageOptions) => Promise<File>` | A picture made no larger than an edge and a byte budget, the same call where Bun runs and in a browser. | 53.87, 53.88, 53.89, 53.102 |
-| `ShrinkImageOptions` | `{ maxEdge?: number; maxBytes?: number; type?: 'image/jpeg' \| 'image/webp' \| 'image/png'; quality?: number }` | The most pixels its longer edge keeps, the most bytes it takes, what it is written as, and the quality it is written at first. | 53.87, 53.88 |
-
-## `download`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `download` | `(data: Blob \| string, name: string, type?: string) => void` | Text or bytes made in the page, saved as a file under a name. | 53.90, 53.91 |
-
-## `copyToClipboard`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `copyToClipboard` | `(value: string \| Record<string, string \| Blob>) => Promise<boolean>` | Text, or a record of MIME type to what it holds, written to the clipboard, settling whether it landed. | 53.22, 53.54, 53.55, 53.103, 53.104 |
-
-## `sortBy`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `sortBy` | `<Item>(items: readonly Item[], value: (item: Item) => unknown, direction?: 'ascending' \| 'descending') => Item[]` | A new array of `items` ordered by a value of each, blanks last and text in abide's locale, so a server and the page hydrating it agree. | 51.43, 51.44, 51.45, 51.46, 51.48 |
-
-## `markdown`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `markdown` | `(text: string, options?: { schemes?: readonly string[]; headingLevel?: number; href?: (address: string) => string \| LinkTarget \| undefined; blocks?: Readonly<Record<string, (source: string, info: string) => string>>; inline?: boolean; streaming?: boolean }) => string` | Markdown as HTML safe to hand `raw`. | 52.8, 52.9, 52.10, 52.11, 52.12, 52.13, 52.14, 52.15, 52.16, 52.40, 52.41, 52.42, 52.46, 52.47, 52.48, 52.49, 52.50, 52.125 |
-| `markdown.incremental` | `(options: { source: string \| (() => string); schemes?: readonly string[] \| (() => readonly string[] \| undefined); headingLevel?: number \| (() => number \| undefined); href?: (address: string) => string \| LinkTarget \| undefined; blocks?: readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| (() => readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| undefined); streaming?: boolean \| (() => boolean \| undefined) }) => { readonly sections: readonly MarkdownSection[] }` | Markdown as sections an app renders itself, each kept while text only grows past it. | 52.17, 52.18, 52.40, 52.41, 52.42, 52.43, 52.50, 49.10, 49.11 |
-| `markdown.split` | `(text: string) => string[]` | The source of each section markdown cuts `text` into. | 52.43, 52.124 |
-| `markdown.escape` | `(text: string) => string` | Plain text as markdown that shows it exactly as written. | 52.128 |
-| `MarkdownSection` | `{ readonly html: string; readonly block: { name: string; source: string; info: string } \| undefined }` | One section of a document: its markup, or the fenced block an app renders in its place. | 52.17, 52.43 |
-| `LinkTarget` | `{ href: string; target?: string; rel?: string }` | Where a link `markdown` writes goes: its address, and the `target` and `rel` it opens with. | 52.40 |
-
-## `instantAt`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `instantAt` | `(wallClock: string, options?: { timeZone?: string }) => number \| undefined` | The epoch milliseconds at which a zone's clocks read a day and a time. | 52.102, 52.103 |
-
-## `keyLabel`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `keyLabel` | `(binding: string, options?: { apple?: boolean }) => string` | A `hotkeys` binding written the way the visitor's platform writes its keys. | 53.3, 53.6, 53.9, 53.11, 53.51, 53.53 |
-| `keyLabel.parts` | `(binding: string, options?: { apple?: boolean }) => string[]` | Each key `keyLabel` writes for a binding, apart, for one key cap apiece. | 53.52, 53.53 |
-
-## `deepEqual`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `deepEqual` | `(next: unknown, previous: unknown) => boolean` | The by-value comparator over arrays and plain objects that an app declares on `identity`. | 5.4, 5.5, 18.4 |
-
-## `validateJson`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Schema<T>` | `((value: unknown) => T) \| StandardSchemaV1<T>` | The two forms a shape may be declared in. | 19.2, 19.3, 19.4, 19.6, 19.8, 19.9, 19.10, 19.18, 19.11, 19.12 |
-| `Issues<T>` | `T extends Rpc<infer _Value, infer Args, infer _Failures, infer _Produced> ? Issues<Args> : T extends object ? Partial<Record<Paths<T> \| '', string[]>> : string[]` | What was wrong, keyed by where. | 19.4, 19.19, 19.26 |
-| `Paths<T>` | `string` | The dot-joined leaf paths of a type. | 19.5 |
-| `validateJson` | `<T>(schema: JsonSchema, value: unknown) => Issues<T> \| null` | The native validator. | 19.13, 19.25 |
-
-## `jsonSchema`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `JsonValue` | `null \| boolean \| number \| string \| JsonValue[] \| { [k: string]: JsonValue }` | A value JSON writes. | — |
-| `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.31, 19.32, 19.14 |
-| `jsonSchema` | `<T>(document: JsonSchema) => StandardSchemaV1<T>` | A JSON Schema document as a `Schema`, carrying its validator. | 19.13, 19.14, 19.23, 20.11, 19.28 |
-
 # Handlers
 
 ## `rpc`
@@ -1269,30 +1177,111 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- | --- |
 | `abortSignal` | `() => AbortSignal` | The signal that says stop to the work it is called in, from the innermost owner that work runs under. | 7.20, 7.21, 7.22, 7.23, 7.24, 7.25, 7.26, 54.32, 57.25 |
 
-# Browser context
+# Data and I/O
 
-## `online`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `online` | `Reactive<boolean>` | Whether the caller can reach the app. | 23.7, 23.8, 18.33, 18.34, 41.32 |
-
-## `media`
+## `store`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 38.213, 41.32 |
+| `Store` | `{ get: () => Stored \| undefined \| Promise<Stored \| undefined>; set: (value: Stored, retention: { ttl: number }) => void \| Promise<void>; watch?: (changed: () => void) => () => void }` | Where a value lives when this process does not. | 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17, 8.18, 8.19, 8.20, 8.21 |
+| `store` | `{ web; indexedDB; cookies }`, and `sqlite` and `redis` beside them from `@abide/abide/server` | The `Store`s abide ships, as one namespace. | 8.22, 8.25, 8.31, 8.34, 8.37, 8.43 |
+| `store.web` | `<Stored>(key: string, options?: { area?: 'local' \| 'session'; schema?: Schema<Stored> }) => Store<Stored>` | A `Store` kept in the browser's Web Storage. | 8.22, 8.23, 8.24, 8.26, 8.27, 8.28, 8.29, 8.30 |
+| `store.sqlite` | `<Stored>(database: Database \| (() => Database) \| string, key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a `bun:sqlite` table, a member of `@abide/abide/server`'s `store` alone. | 8.25, 8.26, 8.27, 8.28, 8.29, 8.41, 8.42, 58.9, 58.18 |
+| `store.redis` | `<Stored>(client: RedisClient \| string, key: string, options?: { schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a Redis key through `bun`'s `RedisClient`, a member of `@abide/abide/server`'s `store` alone. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.31, 8.32, 8.33, 58.9, 58.12, 58.13 |
+| `store.indexedDB` | `<Stored>(key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in the browser's IndexedDB. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.34, 8.35, 8.36, 58.9, 58.12 |
+| `store.cookies` | `<Stored>(name: string, options?: { path?: string; domain?: string; sameSite?: 'strict' \| 'lax' \| 'none'; secure?: boolean; schema?: Schema<Stored> }) => Store<Stored>` | A `Store` kept in a cookie. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.37, 8.38, 8.39, 8.40 |
+| `store` | `Store<Stored> \| ((args: Args) => Store<Stored>)` | The option that keeps a value in a `Store`, or a keyed value's entries one `Store` each. | 8.1, 8.2, 8.3, 8.14, 9.5, 11.42, 11.70 |
 
-## `outbox`
+## `database`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `outbox` | `(handler?: Rpc<any, any, any, any>, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
-| `rpc.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
-| `QueuedCall` | `{ id: string; method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; args: Record<string, JsonValue> \| undefined; queuedAt: number; attempts: number; value: Reactive<Value, Value, Failed<string, unknown>>; retry: () => void; discard: () => void }` | One call `outbox` holds. | 46.1, 46.10 |
-| `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
-| `call.retry` | `() => void` | Sends a queued call again. | 46.6, 46.12 |
-| `call.discard` | `() => void` | Drops a queued call. | 46.13 |
+| `database` | `<const Migrations extends readonly (string \| ((database: Database) => void))[]>(file: string \| (() => string), options?: { migrations?: Migrations; openNewer?: boolean; open?: (database: Database) => void; strict?: boolean; readonly?: boolean; safeIntegers?: boolean }) => (() => Database) & { close: (options?: { remove?: boolean }) => void; sql: Sql }` | The opener of the app's `bun:sqlite` database `file`, from `@abide/abide/server`, typed with the tables its migrations declare. | 36.4, 47.1, 47.2, 47.3, 47.4, 47.5, 47.6, 47.7, 47.8, 47.9, 47.10, 47.11, 47.12, 47.13, 47.14, 47.15, 47.16, 47.18, 47.19, 47.20, 47.21, 47.43, 47.44, 47.45, 47.46 |
+| `Tables` | `<Opener>{ [table: string]: Row }` | The row of each table an opener's migrations declare, by table name. | 47.45, 47.46, 47.47 |
+| `opener.close` | `(options?: { remove?: boolean }) => void` | Closes the `Database` an opener holds, and with `remove` deletes the file it last opened. | 47.11, 47.16, 47.17 |
+| `opener.sql` | `Sql` | The opener's database as a tag: a statement, its values bound, answering its rows. | 47.29, 47.34, 47.35, 47.38, 47.50, 47.54 |
+| `Sql` | `<Row = Record<string, unknown>>(strings: TemplateStringsArray, ...values: (SQLQueryBindings \| readonly SQLQueryBindings[])[]) => Row[]` | The tag an opener's `sql` is. | 47.29, 47.34 |
+
+## `table`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[] }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57 |
+| `Table` | `<Row, Written = Row, Inserted = Written>((match?: Match<Row>) => Row[]) & { insert(rows: Inserted \| readonly Inserted[]): Row[]; upsert(rows: Written \| readonly Written[]): void; update(rows: Partial<Row> \| readonly Partial<Row>[]): void; delete(match: Match<Row>): number; readonly readable: ReadableStream<Change<Row>>; readonly writable: WritableStream<Written>; as<Narrow>(): Table<Row & Narrow, Written & Narrow, Inserted & Narrow> }` | What `table` hands back: its rows read by calling it, inserted, upserted, updated and deleted by key, its changes, and the rows streamed in. | 47.22, 47.30, 47.31, 47.32, 47.33, 47.41, 47.46, 47.49, 47.51 |
+| `Match` | `<Row>{ [Column in keyof Row]?: ColumnMatch<Row[Column]> }` | The columns a `table` call matches, each by a `ColumnMatch`. | 47.32, 47.33 |
+| `ColumnMatch` | `<Value>Value \| null \| readonly (Value \| null)[] \| { gt?: Value; gte?: Value; lt?: Value; lte?: Value; ne?: Value \| null; like?: string }` | What a `table` call matches one column against, all of it JSON. | 47.33 |
+| `Change` | `<Row>{ op: 'insert' \| 'update' \| 'delete'; row: Row \| undefined; previous: Row \| undefined }` | One change to a row: what it is now and what it was. | 47.24 |
+
+## `fetchAndHandle`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `fetchAndHandle` | `<T = unknown>(url: string \| URL, options?: FetchOptions<T>) => Promise<T>` | A URL's body, read as its type says or as `as` names, asked once, on either side. | 54.7, 54.8, 54.9, 54.10, 54.24, 54.27, 54.23, 54.25, 54.26 |
+| `fetchAndHandle.isError` | `(error: unknown, name: 'FetchFailed') => error is FetchFailed` | Whether a caught failure is the refusal a fetch was refused with. | 54.37 |
+| `FetchOptions<T>` | `RequestInit & { as?: 'json' \| 'text' \| 'blob' \| 'response'; schema?: Schema<T> }` | `fetch`'s own options, with the reading and the gate beside them. | 54.8, 54.10 |
+| `FetchFailed` | `Failed<'FetchFailed', { status: number \| null; reason: 'network' \| 'status' \| 'shape' }>` | The refusal a refused fetch rejects with. | 15.9, 15.19, 54.9, 54.10, 54.24, 54.27 |
+
+# Orchestration
+
+## `memo`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `memo` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>>(fn: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate>) => Memo<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args>, BodyProduced<Result, Kept<Shaped>>>` | `fn`'s value kept per set of args: a call answers its promise, or its stream, and its owner writes and follows it per key. | 11.2, 11.3, 11.4, 11.6, 11.73, 11.74, 11.75, 14.4, 15.19 |
+| `Memo` | `<Value, Args = undefined, Failures = never, Produced = Value>((...args: undefined extends Args ? [args?: Args, options?: { signal?: AbortSignal }] : [args: Args, options?: { signal?: AbortSignal }]) => CallAnswer<Value, Failures, Produced>) & { invalidate(pattern?: Partial<Args>): void; refresh(pattern?: Partial<Args>): void; set(args: Args, value): void; set(value): void where Args is undefined; patch(args: Args, mutate: (value) => void): void; patch(mutate: (value) => void): void where Args is undefined; readable(args: Args): ReadableStream }` | What `memo` hands back: the call, the triggers over the keys it holds, and the owner's writes and stream per key. | 11.2, 11.24, 11.27, 11.76, 11.77, 11.80, 11.83, 11.84, 13.12 |
+| `MemoOptions` | `<Args, Accepted = unknown, Shaped = Accepted, Gate = Schema<Accepted>, ArgsGate = Schema<Args>>Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & Sourced<Args> & { args?: ArgsGate & Schema<Args>; store?: KeptIn<Args, Kept<Shaped>> }` | How long an entry lives and how long past that it is kept to revalidate, what selects it, where it is kept, what its args must be, what tells one element of its value from another, where its value is stored, and the pace it produces at. | 11.32, 5.21, 11.78, 11.79, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 8.13, 11.6, 11.33, 11.35, 11.45, 11.48, 11.68, 5.8, 5.9, 5.11, 5.12, 5.14, 5.15, 5.16, 5.17, 5.18, 5.19, 5.20, 5.22, 5.23, 5.24, 5.25, 5.13, 11.43, 11.44, 13.15, 18.4, 18.15, 11.34, 11.36, 11.37, 11.38, 11.39, 11.52, 11.66, 26.24, 9.4, 11.28, 11.30, 11.40, 11.41, 11.55, 11.59, 11.67, 11.71 |
+
+## `pipe`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `pipe` | `<const Steps extends readonly [Step, ...Step[]]>(steps: Steps, options?: PipeOptions<FirstIn<Steps>>) => Pipe<FirstIn<Steps>, LastOut<Steps>, AnyFans<Steps>>` | Steps an item runs through in order, at most `concurrency` items at once, as a function to call and a stream pair to pipe through. | 57.1, 57.2, 57.3, 57.4, 57.6, 57.7, 57.8, 57.9, 57.10, 57.11, 57.12, 57.13, 57.14 |
+| `Pipe` | `Pipe<In, Out, Fanned extends boolean = false> = ((input: In, options?: { signal?: AbortSignal }) => Promise<(Fanned extends true ? Out[] : Out) \| Failed<string, unknown>>) & { readonly readable: ReadableStream<Out \| Failed<string, unknown>>; readonly writable: WritableStream<In>; readonly status: Memo<PipeStatus>; stop(): Promise<void> }` | What `pipe` hands back: an async function answering its item or its refusal, and the stream pair. | 57.5, 57.13, 57.15, 57.16, 57.19, 57.20, 57.23, 57.24, 57.25, 57.26 |
+| `Pipe.status` | `Memo<PipeStatus>` | Where the pipe's items stand, one value for every caller. | 57.21 |
+| `Pipe.stop` | `() => Promise<void>` | The end of the pipe, and of every attempt in flight. | 57.18 |
+| `PipeOptions` | `<In = unknown>{ concurrency?: number; group?: (input: In) => string; key?: (input: In) => string; ordered?: boolean; retries?: number \| ((retry: number, failure: unknown) => boolean); backoff?: number \| ((retry: number, failure: unknown) => number); timeout?: number; paused?: Reactive<boolean> \| (() => boolean) }` | How many items run at once and in what groups, what makes two calls one item, the order they leave in, each step's retries, their spacing and its deadline, and what holds the pipe. | 57.6, 57.7, 57.9, 57.10, 57.12, 57.16, 57.17, 57.22 |
+| `PipeStatus` | `{ waiting: number; running: number; done: number; failed: number; paused: boolean }` | How many items wait, run, are done and failed, and whether the pipe is paused. | 57.21 |
+
+The aliases `pipe` reads its steps through — what one place in the steps holds, what a step hands on,
+whether one fans out, and the item a pipe takes and the answer it gives — are declared rather than
+listed, none of them being a name an app writes:
+```ts
+type Step = ((input: never, options: { signal: AbortSignal }) => unknown) | readonly ((input: never, options: { signal: AbortSignal }) => unknown)[]
+type StepOut<S> = S extends readonly unknown[] ? { -readonly [K in keyof S]: StepOut<S[K]> } : S extends (...given: never[]) => infer Result ? Awaited<Result> extends AsyncIterable<infer Chunk> ? Chunk : Exclude<Awaited<Result>, Failed<string, unknown>> : never
+type StepFans<S> = S extends readonly unknown[] ? false : S extends (...given: never[]) => infer Result ? Awaited<Result> extends AsyncIterable<unknown> ? true : false : false
+type AnyFans<Steps> = Steps extends readonly [infer First, ...infer Rest] ? StepFans<First> extends true ? true : AnyFans<Rest> : false
+type StepIn<S> = S extends readonly (infer Member)[] ? StepIn<Member> : S extends (input: infer In, options: { signal: AbortSignal }) => unknown ? In : never
+type LastOut<Steps> = Steps extends readonly [...unknown[], infer Last] ? StepOut<Last> : never
+type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepIn<First> : never
+```
+
+## `ledger`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `ledger` | `<Entry>(options?: LedgerOptions<Entry>) => Ledger<Entry>` | Entries appended and never coalesced, read in order from a position or a named cursor. | 58.1, 58.8, 58.9, 58.10, 58.11, 58.12 |
+| `Ledger` | `<Entry>((from?: number \| { from?: number; live?: boolean; signal?: AbortSignal } \| { cursor: string; live?: boolean; signal?: AbortSignal }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order, live or as they stand; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16, 58.19, 58.20, 58.21 |
+| `LedgerOptions` | `<Entry>{ store?: LogStore; retain?: number; ttl?: number; schema?: Schema<Entry> }` | Where the entries are kept, how many are and for how long, and what an entry must be. | 58.3, 58.9, 58.10, 58.14 |
+| `Logged` | `<Entry>{ seq: number; at: number; entry: Entry }` | One entry as a ledger keeps it: its number, when it was appended, and what it holds. | 58.2 |
+| `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; hold?: (wake: () => void) => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17, 58.18, 58.21, 58.22 |
+
+## `job`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `job` | `<Input = undefined>(work: (input: Input \| undefined, options: { signal: AbortSignal; progress: (value: unknown) => void }) => unknown, options: JobOptions) => Job<Input>` | Work the server runs on a schedule, one run at a time, from `@abide/abide/server`. | 54.11, 54.40, 54.12, 54.14, 54.16, 54.18, 54.19, 54.22, 54.31, 54.32, 54.33, 54.34, 54.35, 54.42 |
+| `Job` | `<Input = undefined>{ status: Memo<JobStatus>; run: (input?: Input) => Promise<JobStatus>; stop: () => Promise<JobStatus> }` | What `job` hands back. | 54.11 |
+| `Job.status` | `Memo<JobStatus>` | Where the job stands, one value for every caller. | 54.15, 54.17 |
+| `Job.run` | `(input?: Input) => Promise<JobStatus>` | A run ahead of the schedule, handed the input it is called with. | 54.13, 54.19, 54.36 |
+| `Job.stop` | `() => Promise<JobStatus>` | The end of the job's schedule, and of its run in flight. | 54.19, 54.20 |
+| `JobOptions` | `{ name?: string; store?: Store<JobStatus>; throttle?: number; delay?: number; paused?: Reactive<boolean> \| (() => boolean) } & ({ every: number \| (() => number); from?: 'end' \| 'start' } \| { cron: string; timeZone?: string })` | What a job takes beside its work: its name, where its status is kept and the pace it is written at, what holds it and how long after the app opens it first looks, beside its schedule — an interval measured from a run's end or start, or the times a cron expression names in a zone. | 54.11, 54.12, 54.14, 54.16, 54.18, 54.22, 54.31, 54.33, 54.34, 54.35, 54.39, 54.41, 54.43 |
+| `JobStatus` | `{ running: boolean; lastRun: string \| null; nextRun: string \| null; lastTook: number \| null; lastResult: unknown; lastError: string \| null; progress: unknown }` | Whether a run is going, when the last ended and the next is due, the last run's failure, and how far the run going has got. | 54.15, 54.16, 54.17, 54.18, 54.20, 54.38, 54.42 |
+
+## Worker files
+
+| Path | Meaning | Rules |
+| --- | --- | --- |
+| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
 
 # App and lifecycle
 
@@ -1407,112 +1396,6 @@ type Reached = { readonly [REACHED]: true }
 | `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
 | `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
 | `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101 |
-
-# Data and I/O
-
-## `store`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Store` | `{ get: () => Stored \| undefined \| Promise<Stored \| undefined>; set: (value: Stored, retention: { ttl: number }) => void \| Promise<void>; watch?: (changed: () => void) => () => void }` | Where a value lives when this process does not. | 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 8.14, 8.15, 8.16, 8.17, 8.18, 8.19, 8.20, 8.21 |
-| `store` | `{ web; indexedDB; cookies }`, and `sqlite` and `redis` beside them from `@abide/abide/server` | The `Store`s abide ships, as one namespace. | 8.22, 8.25, 8.31, 8.34, 8.37, 8.43 |
-| `store.web` | `<Stored>(key: string, options?: { area?: 'local' \| 'session'; schema?: Schema<Stored> }) => Store<Stored>` | A `Store` kept in the browser's Web Storage. | 8.22, 8.23, 8.24, 8.26, 8.27, 8.28, 8.29, 8.30 |
-| `store.sqlite` | `<Stored>(database: Database \| (() => Database) \| string, key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a `bun:sqlite` table, a member of `@abide/abide/server`'s `store` alone. | 8.25, 8.26, 8.27, 8.28, 8.29, 8.41, 8.42, 58.9, 58.18 |
-| `store.redis` | `<Stored>(client: RedisClient \| string, key: string, options?: { schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in a Redis key through `bun`'s `RedisClient`, a member of `@abide/abide/server`'s `store` alone. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.31, 8.32, 8.33, 58.9, 58.12, 58.13 |
-| `store.indexedDB` | `<Stored>(key: string, options?: { table?: string; schema?: Schema<Stored> }) => Store<Stored> & LogStore` | A `Store` kept in the browser's IndexedDB. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.34, 8.35, 8.36, 58.9, 58.12 |
-| `store.cookies` | `<Stored>(name: string, options?: { path?: string; domain?: string; sameSite?: 'strict' \| 'lax' \| 'none'; secure?: boolean; schema?: Schema<Stored> }) => Store<Stored>` | A `Store` kept in a cookie. | 8.26, 8.27, 8.28, 8.29, 8.30, 8.37, 8.38, 8.39, 8.40 |
-| `store` | `Store<Stored> \| ((args: Args) => Store<Stored>)` | The option that keeps a value in a `Store`, or a keyed value's entries one `Store` each. | 8.1, 8.2, 8.3, 8.14, 9.5, 11.42, 11.70 |
-
-## `database`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `database` | `<const Migrations extends readonly (string \| ((database: Database) => void))[]>(file: string \| (() => string), options?: { migrations?: Migrations; openNewer?: boolean; open?: (database: Database) => void; strict?: boolean; readonly?: boolean; safeIntegers?: boolean }) => (() => Database) & { close: (options?: { remove?: boolean }) => void; sql: Sql }` | The opener of the app's `bun:sqlite` database `file`, from `@abide/abide/server`, typed with the tables its migrations declare. | 36.4, 47.1, 47.2, 47.3, 47.4, 47.5, 47.6, 47.7, 47.8, 47.9, 47.10, 47.11, 47.12, 47.13, 47.14, 47.15, 47.16, 47.18, 47.19, 47.20, 47.21, 47.43, 47.44, 47.45, 47.46 |
-| `Tables` | `<Opener>{ [table: string]: Row }` | The row of each table an opener's migrations declare, by table name. | 47.45, 47.46, 47.47 |
-| `opener.close` | `(options?: { remove?: boolean }) => void` | Closes the `Database` an opener holds, and with `remove` deletes the file it last opened. | 47.11, 47.16, 47.17 |
-| `opener.sql` | `Sql` | The opener's database as a tag: a statement, its values bound, answering its rows. | 47.29, 47.34, 47.35, 47.38, 47.50, 47.54 |
-| `Sql` | `<Row = Record<string, unknown>>(strings: TemplateStringsArray, ...values: (SQLQueryBindings \| readonly SQLQueryBindings[])[]) => Row[]` | The tag an opener's `sql` is. | 47.29, 47.34 |
-
-## `table`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[] }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57 |
-| `Table` | `<Row, Written = Row, Inserted = Written>((match?: Match<Row>) => Row[]) & { insert(rows: Inserted \| readonly Inserted[]): Row[]; upsert(rows: Written \| readonly Written[]): void; update(rows: Partial<Row> \| readonly Partial<Row>[]): void; delete(match: Match<Row>): number; readonly readable: ReadableStream<Change<Row>>; readonly writable: WritableStream<Written>; as<Narrow>(): Table<Row & Narrow, Written & Narrow, Inserted & Narrow> }` | What `table` hands back: its rows read by calling it, inserted, upserted, updated and deleted by key, its changes, and the rows streamed in. | 47.22, 47.30, 47.31, 47.32, 47.33, 47.41, 47.46, 47.49, 47.51 |
-| `Match` | `<Row>{ [Column in keyof Row]?: ColumnMatch<Row[Column]> }` | The columns a `table` call matches, each by a `ColumnMatch`. | 47.32, 47.33 |
-| `ColumnMatch` | `<Value>Value \| null \| readonly (Value \| null)[] \| { gt?: Value; gte?: Value; lt?: Value; lte?: Value; ne?: Value \| null; like?: string }` | What a `table` call matches one column against, all of it JSON. | 47.33 |
-| `Change` | `<Row>{ op: 'insert' \| 'update' \| 'delete'; row: Row \| undefined; previous: Row \| undefined }` | One change to a row: what it is now and what it was. | 47.24 |
-
-## `fetchAndHandle`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `fetchAndHandle` | `<T = unknown>(url: string \| URL, options?: FetchOptions<T>) => Promise<T>` | A URL's body, read as its type says or as `as` names, asked once, on either side. | 54.7, 54.8, 54.9, 54.10, 54.24, 54.27, 54.23, 54.25, 54.26 |
-| `fetchAndHandle.isError` | `(error: unknown, name: 'FetchFailed') => error is FetchFailed` | Whether a caught failure is the refusal a fetch was refused with. | 54.37 |
-| `FetchOptions<T>` | `RequestInit & { as?: 'json' \| 'text' \| 'blob' \| 'response'; schema?: Schema<T> }` | `fetch`'s own options, with the reading and the gate beside them. | 54.8, 54.10 |
-| `FetchFailed` | `Failed<'FetchFailed', { status: number \| null; reason: 'network' \| 'status' \| 'shape' }>` | The refusal a refused fetch rejects with. | 15.9, 15.19, 54.9, 54.10, 54.24, 54.27 |
-
-# Orchestration
-
-## `memo`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `memo` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>>(fn: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate>) => Memo<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args>, BodyProduced<Result, Kept<Shaped>>>` | `fn`'s value kept per set of args: a call answers its promise, or its stream, and its owner writes and follows it per key. | 11.2, 11.3, 11.4, 11.6, 11.73, 11.74, 11.75, 14.4, 15.19 |
-| `Memo` | `<Value, Args = undefined, Failures = never, Produced = Value>((...args: undefined extends Args ? [args?: Args, options?: { signal?: AbortSignal }] : [args: Args, options?: { signal?: AbortSignal }]) => CallAnswer<Value, Failures, Produced>) & { invalidate(pattern?: Partial<Args>): void; refresh(pattern?: Partial<Args>): void; set(args: Args, value): void; set(value): void where Args is undefined; patch(args: Args, mutate: (value) => void): void; patch(mutate: (value) => void): void where Args is undefined; readable(args: Args): ReadableStream }` | What `memo` hands back: the call, the triggers over the keys it holds, and the owner's writes and stream per key. | 11.2, 11.24, 11.27, 11.76, 11.77, 11.80, 11.83, 11.84, 13.12 |
-| `MemoOptions` | `<Args, Accepted = unknown, Shaped = Accepted, Gate = Schema<Accepted>, ArgsGate = Schema<Args>>Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & Sourced<Args> & { args?: ArgsGate & Schema<Args>; store?: KeptIn<Args, Kept<Shaped>> }` | How long an entry lives and how long past that it is kept to revalidate, what selects it, where it is kept, what its args must be, what tells one element of its value from another, where its value is stored, and the pace it produces at. | 11.32, 5.21, 11.78, 11.79, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 8.13, 11.6, 11.33, 11.35, 11.45, 11.48, 11.68, 5.8, 5.9, 5.11, 5.12, 5.14, 5.15, 5.16, 5.17, 5.18, 5.19, 5.20, 5.22, 5.23, 5.24, 5.25, 5.13, 11.43, 11.44, 13.15, 18.4, 18.15, 11.34, 11.36, 11.37, 11.38, 11.39, 11.52, 11.66, 26.24, 9.4, 11.28, 11.30, 11.40, 11.41, 11.55, 11.59, 11.67, 11.71 |
-
-## `pipe`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `pipe` | `<const Steps extends readonly [Step, ...Step[]]>(steps: Steps, options?: PipeOptions<FirstIn<Steps>>) => Pipe<FirstIn<Steps>, LastOut<Steps>, AnyFans<Steps>>` | Steps an item runs through in order, at most `concurrency` items at once, as a function to call and a stream pair to pipe through. | 57.1, 57.2, 57.3, 57.4, 57.6, 57.7, 57.8, 57.9, 57.10, 57.11, 57.12, 57.13, 57.14 |
-| `Pipe` | `Pipe<In, Out, Fanned extends boolean = false> = ((input: In, options?: { signal?: AbortSignal }) => Promise<(Fanned extends true ? Out[] : Out) \| Failed<string, unknown>>) & { readonly readable: ReadableStream<Out \| Failed<string, unknown>>; readonly writable: WritableStream<In>; readonly status: Memo<PipeStatus>; stop(): Promise<void> }` | What `pipe` hands back: an async function answering its item or its refusal, and the stream pair. | 57.5, 57.13, 57.15, 57.16, 57.19, 57.20, 57.23, 57.24, 57.25, 57.26 |
-| `Pipe.status` | `Memo<PipeStatus>` | Where the pipe's items stand, one value for every caller. | 57.21 |
-| `Pipe.stop` | `() => Promise<void>` | The end of the pipe, and of every attempt in flight. | 57.18 |
-| `PipeOptions` | `<In = unknown>{ concurrency?: number; group?: (input: In) => string; key?: (input: In) => string; ordered?: boolean; retries?: number \| ((retry: number, failure: unknown) => boolean); backoff?: number \| ((retry: number, failure: unknown) => number); timeout?: number; paused?: Reactive<boolean> \| (() => boolean) }` | How many items run at once and in what groups, what makes two calls one item, the order they leave in, each step's retries, their spacing and its deadline, and what holds the pipe. | 57.6, 57.7, 57.9, 57.10, 57.12, 57.16, 57.17, 57.22 |
-| `PipeStatus` | `{ waiting: number; running: number; done: number; failed: number; paused: boolean }` | How many items wait, run, are done and failed, and whether the pipe is paused. | 57.21 |
-
-The aliases `pipe` reads its steps through — what one place in the steps holds, what a step hands on,
-whether one fans out, and the item a pipe takes and the answer it gives — are declared rather than
-listed, none of them being a name an app writes:
-```ts
-type Step = ((input: never, options: { signal: AbortSignal }) => unknown) | readonly ((input: never, options: { signal: AbortSignal }) => unknown)[]
-type StepOut<S> = S extends readonly unknown[] ? { -readonly [K in keyof S]: StepOut<S[K]> } : S extends (...given: never[]) => infer Result ? Awaited<Result> extends AsyncIterable<infer Chunk> ? Chunk : Exclude<Awaited<Result>, Failed<string, unknown>> : never
-type StepFans<S> = S extends readonly unknown[] ? false : S extends (...given: never[]) => infer Result ? Awaited<Result> extends AsyncIterable<unknown> ? true : false : false
-type AnyFans<Steps> = Steps extends readonly [infer First, ...infer Rest] ? StepFans<First> extends true ? true : AnyFans<Rest> : false
-type StepIn<S> = S extends readonly (infer Member)[] ? StepIn<Member> : S extends (input: infer In, options: { signal: AbortSignal }) => unknown ? In : never
-type LastOut<Steps> = Steps extends readonly [...unknown[], infer Last] ? StepOut<Last> : never
-type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepIn<First> : never
-```
-
-## `ledger`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `ledger` | `<Entry>(options?: LedgerOptions<Entry>) => Ledger<Entry>` | Entries appended and never coalesced, read in order from a position or a named cursor. | 58.1, 58.8, 58.9, 58.10, 58.11, 58.12 |
-| `Ledger` | `<Entry>((from?: number \| { from?: number; live?: boolean; signal?: AbortSignal } \| { cursor: string; live?: boolean; signal?: AbortSignal }) => ReadableStream<Logged<Entry>>) & { append: (entry: Entry, options?: { key?: string }) => Promise<number>; readonly writable: WritableStream<Entry> }` | What `ledger` hands back: called, a read of its entries in order, live or as they stand; the append; and the stream an entry is written to. | 58.2, 58.4, 58.5, 58.6, 58.7, 58.15, 58.16, 58.19, 58.20, 58.21 |
-| `LedgerOptions` | `<Entry>{ store?: LogStore; retain?: number; ttl?: number; schema?: Schema<Entry> }` | Where the entries are kept, how many are and for how long, and what an entry must be. | 58.3, 58.9, 58.10, 58.14 |
-| `Logged` | `<Entry>{ seq: number; at: number; entry: Entry }` | One entry as a ledger keeps it: its number, when it was appended, and what it holds. | 58.2 |
-| `LogStore` | `{ append: (entry: unknown, key: string \| undefined, at: number) => number \| Promise<number>; since: (seq: number) => Logged<unknown>[] \| Promise<Logged<unknown>[]>; last: () => number \| Promise<number>; position: (cursor: string, seq?: number) => number \| Promise<number>; trim: (through: number) => void \| Promise<void>; watch?: (changed: () => void) => () => void; hold?: (wake: () => void) => () => void; origin?: () => string \| Promise<string>; appendAt: (entry: unknown, expected: number, at: number) => number \| undefined \| Promise<number \| undefined> }` | The append face of a `store` a ledger keeps its entries and cursors in. | 58.9, 58.12, 58.17, 58.18, 58.21, 58.22 |
-
-## `job`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `job` | `<Input = undefined>(work: (input: Input \| undefined, options: { signal: AbortSignal; progress: (value: unknown) => void }) => unknown, options: JobOptions) => Job<Input>` | Work the server runs on a schedule, one run at a time, from `@abide/abide/server`. | 54.11, 54.40, 54.12, 54.14, 54.16, 54.18, 54.19, 54.22, 54.31, 54.32, 54.33, 54.34, 54.35, 54.42 |
-| `Job` | `<Input = undefined>{ status: Memo<JobStatus>; run: (input?: Input) => Promise<JobStatus>; stop: () => Promise<JobStatus> }` | What `job` hands back. | 54.11 |
-| `Job.status` | `Memo<JobStatus>` | Where the job stands, one value for every caller. | 54.15, 54.17 |
-| `Job.run` | `(input?: Input) => Promise<JobStatus>` | A run ahead of the schedule, handed the input it is called with. | 54.13, 54.19, 54.36 |
-| `Job.stop` | `() => Promise<JobStatus>` | The end of the job's schedule, and of its run in flight. | 54.19, 54.20 |
-| `JobOptions` | `{ name?: string; store?: Store<JobStatus>; throttle?: number; delay?: number; paused?: Reactive<boolean> \| (() => boolean) } & ({ every: number \| (() => number); from?: 'end' \| 'start' } \| { cron: string; timeZone?: string })` | What a job takes beside its work: its name, where its status is kept and the pace it is written at, what holds it and how long after the app opens it first looks, beside its schedule — an interval measured from a run's end or start, or the times a cron expression names in a zone. | 54.11, 54.12, 54.14, 54.16, 54.18, 54.22, 54.31, 54.33, 54.34, 54.35, 54.39, 54.41, 54.43 |
-| `JobStatus` | `{ running: boolean; lastRun: string \| null; nextRun: string \| null; lastTook: number \| null; lastResult: unknown; lastError: string \| null; progress: unknown }` | Whether a run is going, when the last ended and the next is due, the last run's failure, and how far the run going has got. | 54.15, 54.16, 54.17, 54.18, 54.20, 54.38, 54.42 |
-
-## Worker files
-
-| Path | Meaning | Rules |
-| --- | --- | --- |
-| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
 
 # Assistant
 
@@ -1668,6 +1551,126 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |
+
+# Helpers
+
+## `format`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `format` | `{ money; percent; number; plural; list; date; duration; relative; bytes }` | The formatters abide ships, as one namespace. | 52.1, 52.2, 52.6 |
+| `format.money` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | An amount of money as it is written. | 52.1, 52.2, 52.6, 52.35, 52.112 |
+| `format.percent` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | A fraction written as a percent. | 52.1, 52.2, 52.6, 52.35, 52.112 |
+| `format.number` | `(value: unknown, options?: Omit<Intl.NumberFormatOptions, 'style'> & { locale?: string }) => string` | A number with its thousands grouped. | 52.1, 52.2, 52.6, 52.112, 52.114 |
+| `format.plural` | `(value: unknown, one: string, many?: string, options?: { locale?: string }) => string` | A count and the word for what it counts. | 52.1, 52.2, 52.6 |
+| `format.list` | `(value: unknown, options?: Intl.ListFormatOptions & { locale?: string }) => string` | A list of items as a sentence says it. | 52.1, 52.2, 52.6, 52.112 |
+| `format.date` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => string` | A date, a time or both, from a `Date`, epoch milliseconds or an ISO string. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
+| `format.dateParts` | `(value: unknown, options?: Omit<Intl.DateTimeFormatOptions, 'dateStyle' \| 'timeStyle' \| 'timeZone' \| 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName'> & { [P in 'weekday' \| 'era' \| 'year' \| 'month' \| 'day' \| 'dayPeriod' \| 'hour' \| 'minute' \| 'second' \| 'fractionalSecondDigits' \| 'timeZoneName']?: Intl.DateTimeFormatOptions[P] \| false } & { style?: 'day' \| 'monthDay' \| 'month' \| 'weekday' \| 'time' \| 'hour' \| 'dateTime' \| 'input'; timeZone?: string; locale?: string }) => Intl.DateTimeFormatPart[]` | What `format.date` writes, as the pieces `Intl` names each part of it. | 52.1, 52.2, 52.3, 52.6, 52.36, 52.101, 52.112, 52.113, 52.115, 52.126 |
+| `format.timeZone` | `Reactive<string \| undefined>` | The zone the app pins every date to where its caller names none, or `undefined` for the visitor's own. | 52.3, 52.44, 52.45 |
+| `format.duration` | `(value: unknown, options?: { locale?: string }) => string` | A length of time in milliseconds, in its two largest units. | 52.1, 52.2, 52.4, 52.6 |
+| `format.relative` | `(value: unknown, options?: { now?: number; locale?: string; style?: 'long' \| 'short' \| 'narrow'; numeric?: 'auto' \| 'always' }) => string` | How long before or after now a time is. | 52.1, 52.2, 52.5, 52.6, 52.32, 52.113, 52.127 |
+| `format.bytes` | `(value: unknown, options?: { minimumFractionDigits?: number; maximumFractionDigits?: number; locale?: string }) => string` | A size in bytes, in the largest unit it fills. | 52.1, 52.2, 52.6, 52.7, 52.112 |
+
+## `markdown`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `markdown` | `(text: string, options?: { schemes?: readonly string[]; headingLevel?: number; href?: (address: string) => string \| LinkTarget \| undefined; blocks?: Readonly<Record<string, (source: string, info: string) => string>>; inline?: boolean; streaming?: boolean }) => string` | Markdown as HTML safe to hand `raw`. | 52.8, 52.9, 52.10, 52.11, 52.12, 52.13, 52.14, 52.15, 52.16, 52.40, 52.41, 52.42, 52.46, 52.47, 52.48, 52.49, 52.50, 52.125 |
+| `markdown.incremental` | `(options: { source: string \| (() => string); schemes?: readonly string[] \| (() => readonly string[] \| undefined); headingLevel?: number \| (() => number \| undefined); href?: (address: string) => string \| LinkTarget \| undefined; blocks?: readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| (() => readonly string[] \| Readonly<Record<string, ((source: string, info: string) => string) \| undefined>> \| undefined); streaming?: boolean \| (() => boolean \| undefined) }) => { readonly sections: readonly MarkdownSection[] }` | Markdown as sections an app renders itself, each kept while text only grows past it. | 52.17, 52.18, 52.40, 52.41, 52.42, 52.43, 52.50, 49.10, 49.11 |
+| `markdown.split` | `(text: string) => string[]` | The source of each section markdown cuts `text` into. | 52.43, 52.124 |
+| `markdown.escape` | `(text: string) => string` | Plain text as markdown that shows it exactly as written. | 52.128 |
+| `MarkdownSection` | `{ readonly html: string; readonly block: { name: string; source: string; info: string } \| undefined }` | One section of a document: its markup, or the fenced block an app renders in its place. | 52.17, 52.43 |
+| `LinkTarget` | `{ href: string; target?: string; rel?: string }` | Where a link `markdown` writes goes: its address, and the `target` and `rel` it opens with. | 52.40 |
+
+## `highlight`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `highlight` | `(text: string, query: string, options?: { words?: boolean }) => readonly LabelRun[]` | A text cut into runs, each holding what was searched for carrying the `match` part to spread on the element marking it. | 52.110, 52.111, 49.3 |
+
+## `keyLabel`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `keyLabel` | `(binding: string, options?: { apple?: boolean }) => string` | A `hotkeys` binding written the way the visitor's platform writes its keys. | 53.3, 53.6, 53.9, 53.11, 53.51, 53.53 |
+| `keyLabel.parts` | `(binding: string, options?: { apple?: boolean }) => string[]` | Each key `keyLabel` writes for a binding, apart, for one key cap apiece. | 53.52, 53.53 |
+
+## `sortBy`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `sortBy` | `<Item>(items: readonly Item[], value: (item: Item) => unknown, direction?: 'ascending' \| 'descending') => Item[]` | A new array of `items` ordered by a value of each, blanks last and text in abide's locale, so a server and the page hydrating it agree. | 51.43, 51.44, 51.45, 51.46, 51.48 |
+
+## `deepEqual`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `deepEqual` | `(next: unknown, previous: unknown) => boolean` | The by-value comparator over arrays and plain objects that an app declares on `identity`. | 5.4, 5.5, 18.4 |
+
+## `instantAt`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `instantAt` | `(wallClock: string, options?: { timeZone?: string }) => number \| undefined` | The epoch milliseconds at which a zone's clocks read a day and a time. | 52.102, 52.103 |
+
+## `validateJson`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `Schema<T>` | `((value: unknown) => T) \| StandardSchemaV1<T>` | The two forms a shape may be declared in. | 19.2, 19.3, 19.4, 19.6, 19.8, 19.9, 19.10, 19.18, 19.11, 19.12 |
+| `Issues<T>` | `T extends Rpc<infer _Value, infer Args, infer _Failures, infer _Produced> ? Issues<Args> : T extends object ? Partial<Record<Paths<T> \| '', string[]>> : string[]` | What was wrong, keyed by where. | 19.4, 19.19, 19.26 |
+| `Paths<T>` | `string` | The dot-joined leaf paths of a type. | 19.5 |
+| `validateJson` | `<T>(schema: JsonSchema, value: unknown) => Issues<T> \| null` | The native validator. | 19.13, 19.25 |
+
+## `jsonSchema`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `JsonValue` | `null \| boolean \| number \| string \| JsonValue[] \| { [k: string]: JsonValue }` | A value JSON writes. | — |
+| `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.31, 19.32, 19.14 |
+| `jsonSchema` | `<T>(document: JsonSchema) => StandardSchemaV1<T>` | A JSON Schema document as a `Schema`, carrying its validator. | 19.13, 19.14, 19.23, 20.11, 19.28 |
+
+## `shrinkImage`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `shrinkImage` | `(file: Blob & { name?: string }, options?: ShrinkImageOptions) => Promise<File>` | A picture made no larger than an edge and a byte budget, the same call where Bun runs and in a browser. | 53.87, 53.88, 53.89, 53.102 |
+| `ShrinkImageOptions` | `{ maxEdge?: number; maxBytes?: number; type?: 'image/jpeg' \| 'image/webp' \| 'image/png'; quality?: number }` | The most pixels its longer edge keeps, the most bytes it takes, what it is written as, and the quality it is written at first. | 53.87, 53.88 |
+
+## `download`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `download` | `(data: Blob \| string, name: string, type?: string) => void` | Text or bytes made in the page, saved as a file under a name. | 53.90, 53.91 |
+
+## `copyToClipboard`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `copyToClipboard` | `(value: string \| Record<string, string \| Blob>) => Promise<boolean>` | Text, or a record of MIME type to what it holds, written to the clipboard, settling whether it landed. | 53.22, 53.54, 53.55, 53.103, 53.104 |
+
+## `online`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `online` | `Reactive<boolean>` | Whether the caller can reach the app. | 23.7, 23.8, 18.33, 18.34, 41.32 |
+
+## `media`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 38.213, 41.32 |
+
+## `outbox`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `outbox` | `(handler?: Rpc<any, any, any, any>, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
+| `rpc.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
+| `QueuedCall` | `{ id: string; method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; args: Record<string, JsonValue> \| undefined; queuedAt: number; attempts: number; value: Reactive<Value, Value, Failed<string, unknown>>; retry: () => void; discard: () => void }` | One call `outbox` holds. | 46.1, 46.10 |
+| `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
+| `call.retry` | `() => void` | Sends a queued call again. | 46.6, 46.12 |
+| `call.discard` | `() => void` | Drops a queued call. | 46.13 |
 
 # Testing and measurement
 

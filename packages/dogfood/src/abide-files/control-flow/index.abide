@@ -42,34 +42,28 @@ import removeDeal from './lib/RemoveDeal.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Ask for a follow-up date only when the box is ticked">
-        <p><code>&#123;#if&#125;</code> builds the arm it takes and nothing of the others.</p>
+    <Section level={3} title="Show markup on a condition with `if`">
+        <p>Tick the box: the date field is built. Untick it and the field is gone.</p>
         <Example code={followUpDate}><FollowUpDate /></Example>
     </Section>
 
-    <Section level={3} title="Remove one deal from a list and leave the other rows alone">
-        <p><code>key</code> says which row is which, so removing a deal removes its row. Without a
-            key, rows match by position.</p>
+    <Section level={3} title="Repeat markup over a list with `for`">
+        <p>Remove a deal: <code>key</code> says which row is which, so only its row goes.</p>
         <Example code={removeDeal}><RemoveDeal /></Example>
     </Section>
 
-    <Section level={3} title="Number the deals, and keep the numbers right after a removal">
-        <p>Name a second variable after the item for its position. A row that moves reads its new
-            position, so removing the first deal renumbers the rest without rebuilding them.</p>
+    <Section level={3} title="Number the rows">
+        <p>Remove the first deal: the second name after the item is its position, so the rest renumber.</p>
         <Example code={numberedDeals}><NumberedDeals /></Example>
     </Section>
 
-    <Section level={3} title="Hold a placeholder until the forecast first lands">
-        <p><code>&#123;:pending&#125;</code> stands in for the body until its first load, and
-            <code>&#123;:catch&#125;</code> replaces the body when rendering it throws.
-            <code>&#123;:finally&#125;</code> stands after whichever arm shows, the placeholder
-            included.</p>
+    <Section level={3} title="Hold a placeholder with `try` and `pending`">
+        <p>Press Show the forecast: the placeholder stands until the figure first lands. <code>&#123;:catch&#125;</code> stands in where it fails, and <code>&#123;:finally&#125;</code> shows either way.</p>
         <Example code={forecastPending}><ForecastPending /></Example>
     </Section>
 
-    <Section level={3} title="Build a contact panel fresh for each contact">
-        <p>A one-item list keyed by the contact makes a new row when the key changes, so a fade-in
-            or an uncontrolled field starts over.</p>
+    <Section level={3} title="Start a panel over with `key`">
+        <p>Press Grace: a new key is a new row, so the panel starts fresh.</p>
         <Example code={freshPanel}><FreshPanel /></Example>
     </Section>
 </Doc>

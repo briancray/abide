@@ -1,0 +1,14 @@
+<script>
+import { media, reactive } from '@abide/abide'
+
+const still = media('(prefers-reduced-motion: reduce)')
+const note = reactive<HTMLElement | undefined>(undefined)
+
+function fade() {
+    const duration = still ? 0 : 600
+    note?.animate([{ opacity: 1 }, { opacity: 0 }], { duration })
+}
+</script>
+
+<p bind:element={note}>Saved as a draft.</p>
+<button onclick={fade}>Fade</button>

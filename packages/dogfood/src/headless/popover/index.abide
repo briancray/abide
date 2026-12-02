@@ -7,8 +7,6 @@ import AnchorWidth from './lib/AnchorWidth.abide'
 import anchorWidth from './lib/AnchorWidth.abide' with { type: 'text' }
 import ArrowInset from './lib/ArrowInset.abide'
 import arrowInset from './lib/ArrowInset.abide' with { type: 'text' }
-import LitTrigger from './lib/LitTrigger.abide'
-import litTrigger from './lib/LitTrigger.abide' with { type: 'text' }
 import OpenOnFocus from './lib/OpenOnFocus.abide'
 import openOnFocus from './lib/OpenOnFocus.abide' with { type: 'text' }
 import OpenOnHover from './lib/OpenOnHover.abide'
@@ -104,11 +102,5 @@ import panelUnderItsButton from './lib/PanelUnderItsButton.abide' with { type: '
         <p>Open the popover: its arrow stands at <code>--arrow-offset</code>, under the
             button's middle and at least 12 pixels from each corner.</p>
         <Example code={arrowInset}><ArrowInset /></Example>
-    </Section>
-
-    <Section level={3} title="Keep the button lit while its panel is open">
-        <p>Open the popover: the button carries <code>aria-expanded="true"</code> while it
-            shows, and turns dark.</p>
-        <Example code={litTrigger}><LitTrigger /></Example>
     </Section>
 </Doc>

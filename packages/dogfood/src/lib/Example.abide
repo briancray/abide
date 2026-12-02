@@ -78,12 +78,12 @@ export const utilitiesFor = ({ code }: { code: string }) => {
 // once as its text (34.21), once as the component — and the frame holds the component. Everything
 // under the fence is `data-result`, drawn from the running file, so the page's twin is the fence alone.
 //
-// WHAT ELSE IT SHOWS IS ITS GROUP'S FORM'S (40.41, 40.42). In an `anatomy` group it is a playground:
-// the frame on a stage across the top, under a bar naming the states its parts hold right now; then
+// WHAT ELSE IT SHOWS IS ITS SECTION'S (40.41, 40.42). In a playground section (`isPlayground`)
+// it is a playground: the frame on a stage across the top, under a bar naming the states its parts hold right now; then
 // the fence beside an inspector of the markup the example made, read off the live DOM, and the CSS
 // that reaches it — the selectors its parts and states carry, and the CRM's own rules for the classes
 // the file writes. A reader working the frame watches the states, the markup and the selectors move. In
-// a `work` group a readout under the frame counts what the reader's last interaction woke, read off
+// an example given `counts` a readout along the stage's bottom counts what the reader's last interaction woke, read off
 // the counters the runtime publishes for the harness (43.21), so a value that does less work shows it.
 import {
     copy,
@@ -98,16 +98,22 @@ import {
 import Code from './Code.abide'
 import { highlight } from './highlight.ts'
 import { hooksOf, markupOf, statesOf } from './markupOf.ts'
-import { groupOf } from './sitePages.ts'
+import { groupOf, isPlayground } from './sitePages.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
 // `server` is the path below the docs app's `src` of the server file beside the example, where what
 // it calls takes options a <script server> export cannot (16.70): shown under the file importing it.
-const { code, server } = props<{ code: string; server?: string }>()
+// `counts` shows what the reader's last interaction woke, where the work is what the example proves.
+const {
+    code,
+    server,
+    counts = false,
+} = props<{ code: string; server?: string; counts?: boolean }>()
 const serverCode = reactive(() =>
     server === undefined ? '' : serverSource({ path: server }),
 )
-const form = groupOf(route.name)?.form
+const group = groupOf(route.name)
+const playground = isPlayground(group)
 
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
@@ -118,7 +124,7 @@ const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
 
 // THE SOURCE PANE'S FILES as tabs: the example's own, and the server file it calls where it has one.
 const fileName = reactive(() =>
-    form === 'anatomy' ? exampleFile({ route: route.name, code }) : '',
+    playground ? exampleFile({ route: route.name, code }) : '',
 )
 const serverName = server === undefined ? '' : (server.split('/').at(-1) ?? '')
 let reading = reactive('abide')
@@ -130,6 +136,8 @@ const files = tabs({
 // The frame's markup, the selectors it carries and the states it holds, kept current as the reader
 // works it. THE BAR SHOWING THE STATES STANDS OUTSIDE THE FRAME, or writing them would be a mutation
 // of the frame, and the observer would wake on its own readout.
+let updateMarkup: (() => void) | undefined
+let stale = false
 function watchMarkup(frame: Element): () => void {
     const update = () => {
         markup = markupOf(frame)
@@ -139,7 +147,13 @@ function watchMarkup(frame: Element): () => void {
         if (held.join() !== states.join()) states = held
     }
     update()
-    const observer = new MutationObserver(update)
+    // Writing the inspector runs bindings, which the open interaction's counters would take for the
+    // example's own, so it waits for that to close (`watchWork`).
+    updateMarkup = update
+    const observer = new MutationObserver(() => {
+        if (opened === undefined) update()
+        else stale = true
+    })
     observer.observe(frame, {
         subtree: true,
         childList: true,
@@ -150,6 +164,7 @@ function watchMarkup(frame: Element): () => void {
 }
 
 let work = reactive<Work | undefined>(undefined)
+let opened: Work | undefined
 
 // An interaction opens on its first event and stays open while the counters keep moving — a load
 // that lands, a debounced write that fires — closing once they have been still for `QUIET`
@@ -157,7 +172,6 @@ let work = reactive<Work | undefined>(undefined)
 // typing reads as one. THE READOUT IS WRITTEN ONCE, AS IT CLOSES: written as it accrued, its own
 // text binding moved the counters it was waiting on, and the window never closed.
 function watchWork(frame: Element): () => void {
-    let opened: Work | undefined
     let moved = 0
     let total = -1
     const settle = () => {
@@ -174,6 +188,9 @@ function watchWork(frame: Element): () => void {
         }
         opened = undefined
         work = since
+        if (!stale) return
+        stale = false
+        updateMarkup?.()
     }
     const open = () => {
         moved = performance.now()
@@ -192,6 +209,15 @@ function watchWork(frame: Element): () => void {
 const QUIET = 1000
 const EVENTS = ['pointerdown', 'keydown', 'input', 'change'] as const
 
+function watchFrame(frame: Element): () => void {
+    const stopMarkup = watchMarkup(frame)
+    const stopWork = counts ? watchWork(frame) : undefined
+    return () => {
+        stopMarkup()
+        stopWork?.()
+    }
+}
+
 // RESTART MOUNTS THE EXAMPLE AFRESH: each restart flips the frame to the other arm of an `{#if}`,
 // which tears the old mount down and builds the file again, its state its first. A `{#for}` keyed
 // by the count did the same, and hydrated two rows where the server painted one. The selectors it had
@@ -201,6 +227,7 @@ function restart(): void {
     seen.clear()
     hooks = []
     states = []
+    work = undefined
     restarts = restarts + 1
 }
 
@@ -210,13 +237,11 @@ const shownMarkup = reactive(() => highlight(markup))
 // so a state the reader causes joins them, then the CRM's rules for the classes the file writes.
 // Tailwind's utilities on an element are in its fence already. One block rather than two captioned
 // ones, so the inspector has one header and nothing stacks under it as it scrolls.
-const utilities = reactive(() =>
-    form === 'anatomy' ? utilitiesFor({ code }) : [],
-)
+const utilities = reactive(() => (playground ? utilitiesFor({ code }) : []))
 const css = reactive(() => {
     const selectors =
         hooks.length === 0
-            ? '/* the selectors appear once the example runs */'
+            ? '/* none: no part, and no state held */'
             : hooks.map((hook) => `${hook} { }`).join('\n')
     const rules = utilities
     return rules.length === 0
@@ -233,7 +258,7 @@ function counted(count: number, one: string, many: string): string {
 }
 </script>
 
-{#if form === 'anatomy'}
+{#if playground}
     <div class="example playground">
         <div class="stage" data-result>
             <div class="stage-bar">
@@ -245,13 +270,22 @@ function counted(count: number, one: string, many: string): string {
                 </ul>
                 <button type="button" onclick={restart}>Restart</button>
             </div>
-            <div class="result" bind:element={watchMarkup}>
+            <div class="result" bind:element={watchFrame}>
                 {#if restarts % 2 === 0}
                     <slot />
                 {:else}
                     <slot />
                 {/if}
             </div>
+            {#if counts}
+                <p class="example-work" aria-live="polite">
+                    {#if work}
+                        Your last interaction: {counted(work.bindingRuns, 'binding', 'bindings')} ran, {counted(work.wakes, 'effect', 'effects')} woke, {counted(work.descents, 'value', 'values')} visited.
+                    {:else}
+                        Use the example to count the work it does.
+                    {/if}
+                </p>
+            {/if}
         </div>
         <div class="pane files">
             <header class="file-bar">
@@ -300,21 +334,8 @@ function counted(count: number, one: string, many: string): string {
     <div class="example">
         <Code language="abide" caption="abide" code={code} />
         {#if server}<Code language="ts" caption="server" code={serverCode} />{/if}
-        {#if form === 'work'}
-            <div class="result" data-result bind:element={watchWork}>
-                <slot />
-            </div>
-            <p class="example-work" data-result aria-live="polite">
-                {#if work}
-                    Your last interaction: {counted(work.bindingRuns, 'binding', 'bindings')} ran, {counted(work.wakes, 'effect', 'effects')} woke, {counted(work.descents, 'value', 'values')} visited.
-                {:else}
-                    Use the example to count the work it does.
-                {/if}
-            </p>
-        {:else}
-            <div class="result" data-result>
-                <slot />
-            </div>
-        {/if}
+        <div class="result" data-result>
+            <slot />
+        </div>
     </div>
 {/if}

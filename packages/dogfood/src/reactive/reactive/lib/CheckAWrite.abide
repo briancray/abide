@@ -1,0 +1,10 @@
+<script>
+import { jsonSchema, reactive } from '@abide/abide'
+
+let count = reactive(1, {
+    schema: jsonSchema<number>({ type: 'number', maximum: 3 }),
+})
+</script>
+
+<button onclick={() => (count += 1)}><code>count += 1</code></button>
+<p>Count: {count}</p>

@@ -1,0 +1,16 @@
+<script server>
+export const getDeal = () => ({ name: 'Acme renewal', stage: 'lead' })
+</script>
+
+<script>
+import { deepEqual, reactive, watch } from '@abide/abide'
+
+const deal = reactive(() => getDeal(), { identity: deepEqual })
+let wakes = reactive(0)
+watch(deal, () => {
+    wakes = wakes + 1
+})
+</script>
+
+<p>{deal.name}: {deal.stage}. Woken {wakes} times.</p>
+<button onclick={() => deal.refresh()}>Reload</button>

@@ -36,10 +36,8 @@ import leadBadge from './lib/LeadBadge.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Count calls per row and number the rows once">
-        <p>A <code>&lt;script&gt;</code> runs for each instance, so each row has its own
-            <code>calls</code>. A <code>&lt;script module&gt;</code> runs once for the file, and
-            what it exports is a named export of the <code>.abide</code>.</p>
+    <Section level={3} title="Run once per file with `script module`">
+        <p>Press each row: each counts its own calls, and the numbering is the file’s.</p>
         <Example code={callRow}>
             <ul>
                 <CallRow />
@@ -49,15 +47,13 @@ import leadBadge from './lib/LeadBadge.abide' with { type: 'text' }
         </Example>
     </Section>
 
-    <Section level={3} title="Keep a deal's notes on the server beside the markup">
-        <p>A <code>&lt;script server&gt;</code> never reaches the browser. A handler it declares
-            is private to the file, and the browser gets a call in its place.</p>
+    <Section level={3} title="Run on the server alone with `script server`">
+        <p>The notes are read on the server; the browser gets a function of the same name that calls it.</p>
         <Example code={dealNotes}><DealNotes /></Example>
     </Section>
 
-    <Section level={3} title="Style a badge without the class leaking to other components">
-        <p>A <code>&lt;style&gt;</code> block reaches only its own component's markup, so
-            another component's <code>.badge</code> keeps its own look.</p>
+    <Section level={3} title="Style one component with `style`">
+        <p>The badge’s rule reaches this file’s markup and no other.</p>
         <Example code={leadBadge}><LeadBadge /></Example>
     </Section>
 

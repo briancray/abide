@@ -1,0 +1,67 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import Checked from './lib/Checked.abide'
+import checkedSource from './lib/Checked.abide' with { type: 'text' }
+import Disabled from './lib/Disabled.abide'
+import disabledSource from './lib/Disabled.abide' with { type: 'text' }
+import FromTheList from './lib/FromTheList.abide'
+import fromTheListSource from './lib/FromTheList.abide' with { type: 'text' }
+import LitTrigger from './lib/LitTrigger.abide'
+import litTriggerSource from './lib/LitTrigger.abide' with { type: 'text' }
+import OneClass from './lib/OneClass.abide'
+import oneClassSource from './lib/OneClass.abide' with { type: 'text' }
+import PlainCss from './lib/PlainCss.abide'
+import plainCssSource from './lib/PlainCss.abide' with { type: 'text' }
+import TurnChevron from './lib/TurnChevron.abide'
+import turnChevronSource from './lib/TurnChevron.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/headless/toggle',
+        '/headless/disclosure',
+        '/headless/popover',
+        '/headless/spinbutton',
+        '/headless/listbox',
+        '/headless/tabs',
+        '/headless/pagination',
+    ]}
+>
+    <Section title="Style a state by its `data-` attribute">
+        <p>Press Toggle: it lights while it carries <code>data-checked</code>.</p>
+        <Example code={checkedSource}><Checked /></Example>
+    </Section>
+
+    <Section title="Style what is inside a part by the part’s state">
+        <p>Press Details: the chevron turns while the button carries <code>data-open</code>.</p>
+        <Example code={turnChevronSource}><TurnChevron /></Example>
+    </Section>
+
+    <Section title="Style a state by the ARIA attribute it carries">
+        <p>Press Open the popover: the button is dark while it is <code>aria-expanded</code>.</p>
+        <Example code={litTriggerSource}><LitTrigger /></Example>
+    </Section>
+
+    <Section title="Style a part that cannot act">
+        <p>Press Add one until Count is 3: the button dims.</p>
+        <Example code={disabledSource}><Disabled /></Example>
+    </Section>
+
+    <Section title="Style every piece from the element around them">
+        <p>Press an item: it is lit by a class on the list.</p>
+        <Example code={fromTheListSource}><FromTheList /></Example>
+    </Section>
+
+    <Section title="Style a component with one class from a stylesheet">
+        <p>Press Second: <code>tabs</code> lights it.</p>
+        <Example code={oneClassSource}><OneClass /></Example>
+    </Section>
+
+    <Section title="Style a part in plain CSS">
+        <p>Press 2: a rule of the <code>&lt;style&gt;</code> block lights it.</p>
+        <Example code={plainCssSource}><PlainCss /></Example>
+    </Section>
+</Doc>

@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+const later = () =>
+    new Promise<string>((settle) => setTimeout(() => settle('second'), 1000))
+let value = reactive('first')
+</script>
+
+<button onclick={() => (value = later())}><code>value = later()</code></button>
+<p aria-busy={value.busy()}>Value: {value}</p>

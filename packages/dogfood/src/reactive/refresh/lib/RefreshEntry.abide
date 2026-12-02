@@ -1,0 +1,14 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { load } from './RefreshEntry.server.ts'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+</script>
+
+<button onclick={() => load.refresh({ id: 1 })}>
+    <code>{'load.refresh({ id: 1 })'}</code>
+</button>
+<p aria-busy={first.busy()}>First: {first}</p>
+<p aria-busy={second.busy()}>Second: {second}</p>

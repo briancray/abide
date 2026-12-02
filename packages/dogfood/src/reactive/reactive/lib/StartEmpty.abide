@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let value = reactive<string>()
+</script>
+
+<button onclick={() => (value = 'written')}>
+    <code>value = 'written'</code>
+</button>
+<p>Ready: {value.ready() ? 'yes' : 'no'}</p>

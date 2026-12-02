@@ -16,7 +16,9 @@ BEFORE WRITING A DOCUMENTATION PAGE, read RULEBOOK 40 and BRAND. 40 is the docs 
 per export or construct, in its group's order (RULEBOOK 40.2, 40.9), proved in its group's form
 (RULEBOOK 40.40), a guide where a group's names work together (RULEBOOK 40.39), one example per BEHAVIOR TAUGHT
 (RULEBOOK 40.12), and what a page's sliced Tests guarantee (RULEBOOK 40.15-40.18) —
-and BRAND is the voice, the vocabulary, and the register of a title against a nav label.
+and BRAND is the voice, the vocabulary, the register of a title against a nav label, and the rules an
+example is written to and reviewed against ("What an example has to prove"). those rules win over any
+older example: a page that breaks one is out of date, never a precedent.
 
 BEFORE DECIDING BEHAVIOR, grep RULEBOOK for a clause rather than inventing one. deciding new
 behavior means writing two things: the clause, and the registry row it hangs off. AMENDING a clause
@@ -43,6 +45,37 @@ an example app failing its own tests is a world nobody can run (RULEBOOK 40.25).
 is descriptive, whether a comment is load-bearing, whether the share was named before the layer was
 changed. a check produces CANDIDATES and the rule decides; where no check can produce one, the rule
 is all there is.
+
+# writing a docs example
+
+BRAND's "What an example has to prove" is WHAT an example must be. this is HOW one is built and checked
+in the docs app, and the traps that made earlier examples lie.
+
+* an example is `lib/Name.abide` beside its page, imported twice — `import Name from './lib/Name.abide'`
+and `import nameSource from './lib/Name.abide' with { type: 'text' }` — and shown as
+`<Example code={nameSource}><Name /></Example>`, with `server="page/lib/Name.server.ts"` where it calls
+a server file and `counts={true}` only where the work is the point. a `.ts` file it needs is a
+`<Code language="ts" caption="shared" code={…} />` above it
+* in a page's prose a brace is `&#123;` / `&#125;`; a `title=` takes none. a button labeled with code
+whose text has a brace or `>` writes it as a string: `<code>{"refresh({ tags: ['clock'] })"}</code>`
+* SHOW THE STEPS IN THE FRAME. a reader goes to the frame before the line above it, so the press and
+what it changes are readable there: the call on the button, the state it moves as its own readout
+(`Read: 08:43 (stale)`, `Out of date: yes`), never a step only the line explains
+* a line whose value loads carries `aria-busy={value.busy()}`, and the load happens ON THE PRESS: a
+loading `reactive` starts at mount and a load with no args answers from cache, so gate it
+(`open ? load() : 'none'`) or key it (`load({ id })`) — three examples claimed "a second later" and
+answered in 50 ms. time the press, don't read its end state
+* `stale()` gets its own element: in the same text as the value, the mark wakes that binding, it reads
+the value, and the lazy reload runs at once
+* a reactive value shared between files is exported from a `<script module>` or a `.ts`, and read by
+name either way (34.33)
+* a demonstrated mistake the compiler warns about carries `// abide-ignore <clause>` on the line above
+* PRESS IT IN A BROWSER: `bun run dev --port <free port>` in `packages/dogfood`, and drive it with a
+script that clicks and samples the frame over time. the work counter hears only real press events
+(`pointerdown`), the page's CSP refuses `eval`, so move between pages by clicking a link the script
+makes, and a page-wide probe (bare `ready()`, `busy()`, `stale()`) answers for the whole page, so let
+the page's own loads land before believing it. editing `crm.css` needs a touch of
+`packages/dogfood/src/lib/app.css` for the dev server to rebuild it
 
 # project goals
 

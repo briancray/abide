@@ -14,4 +14,5 @@ const summary = reactive(() => summarizeDeal())
 const doc = markdown.incremental({ source: () => summary.join('') })
 </script>
 
+<button onclick={() => summary.refresh()}>Write it again</button>
 <div>{#for section of doc.sections key section}{raw(section.html)}{/for}</div>

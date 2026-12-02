@@ -1,13 +1,18 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import NewDealKey from './lib/NewDealKey.abide'
-import newDealKey from './lib/NewDealKey.abide' with { type: 'text' }
-import SaveNote from './lib/SaveNote.abide'
-import saveNote from './lib/SaveNote.abide' with { type: 'text' }
+import NamedValues from './lib/NamedValues.abide'
+import namedValuesSource from './lib/NamedValues.abide' with { type: 'text' }
+import OneValue from './lib/OneValue.abide'
+import oneValueSource from './lib/OneValue.abide' with { type: 'text' }
+import OnTheWindow from './lib/OnTheWindow.abide'
+import onTheWindowSource from './lib/OnTheWindow.abide' with { type: 'text' }
+import RunAgain from './lib/RunAgain.abide'
+import runAgainSource from './lib/RunAgain.abide' with { type: 'text' }
+import Stop from './lib/Stop.abide'
+import stopSource from './lib/Stop.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -44,56 +49,28 @@ import saveNote from './lib/SaveNote.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Save a note a beat after the typing stops">
-        <p>The effect reads <code>note</code>, so each keystroke reruns it. The disposer clears the
-            timer the run before started, so a burst of typing is one save.</p>
-        <Example code={saveNote} server="reactive/watch/lib/SaveNote.server.ts"><SaveNote /></Example>
+    <Section level={3} title="Listen while a component is on the page">
+        <p>Press any key: Keys goes up.</p>
+        <Example code={onTheWindowSource}><OnTheWindow /></Example>
     </Section>
 
-    <Section level={3} title="Listen on the window without a guard">
-        <p>A server rendering a component runs none of its watches, so the effect reaches
-            <code>window</code> without checking <code>isServer()</code>. It runs once the page
-            is in a browser.</p>
-        <Example code={newDealKey}><NewDealKey /></Example>
-    </Section>
-
-    <Section level={3} title="Wake only on the sources named">
-        <p>Given its sources, a watch reruns when one of them changes and on nothing else it
-            reads.</p>
-        <Code language="ts" caption="shared" code={`
-            import { log, reactive, watch } from '@abide/abide'
-
-            const stage = reactive('lead')
-            const owner = reactive('ada')
-            watch(stage, () =>
-                log.info('stage', { stage: stage.get(), owner: owner.get() }),
-            )
-            owner.set('grace') // no run
-            stage.set('won') // runs
-        `} />
-    </Section>
-
-    <Section level={3} title="Start work once a value lands">
-        <p>A watch reruns on every change. For work that starts once, when the value first lands,
-            use <code>then</code>: its handler runs once, and a later write does not run it
-            again.</p>
-        <Code language="ts" caption="shared" code={`
-            import { log, reactive } from '@abide/abide'
-
-            const owner = reactive(fetch('/owner').then((r) => r.text()))
-            owner.then((name) => log.info('owner landed', { name }))
-            owner.set('grace') // no second run
-        `} />
+    <Section level={3} title="Run again when what is read changes">
+        <p>Press Faster: Ticks speeds up. Press Slower: Ticks slows down.</p>
+        <Example code={runAgainSource}><RunAgain /></Example>
     </Section>
 
     <Section level={3} title="Stop a watch">
-        <p><code>watch</code> returns its stop. A watch in a component stops with the component.</p>
-        <Code language="ts" caption="shared" code={`
-            import { reactive, watch } from '@abide/abide'
+        <p>Press <code>stop()</code>: Ticks stays.</p>
+        <Example code={stopSource}><Stop /></Example>
+    </Section>
 
-            const count = reactive(0)
-            const stop = watch(() => console.log(count.get()))
-            stop()
-        `} />
+    <Section level={3} title="Be handed one value with its own `watch`">
+        <p>Press Edit: the field takes the focus.</p>
+        <Example code={oneValueSource}><OneValue /></Example>
+    </Section>
+
+    <Section level={3} title="Run on named values alone">
+        <p>Press Set farther: nothing slides. Press Slide: it slides that far.</p>
+        <Example code={namedValuesSource}><NamedValues /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,19 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { reopenDeal } from './RefusalData.server.ts'
+
+let notice = reactive('')
+
+async function reopen() {
+    try {
+        await reopenDeal()
+    } catch (error) {
+        if (!reopenDeal.isError(error, 'DealClosed')) throw error
+        notice = `Already ${error.data.stage}`
+    }
+}
+</script>
+
+<button onclick={reopen}>Reopen</button>
+<p>{notice}</p>

@@ -1,0 +1,20 @@
+<script>
+import { isFailed, reactive } from '@abide/abide'
+
+import { setTarget } from './GatedTarget.server.ts'
+
+let said = reactive('')
+
+async function set(target: number) {
+    try {
+        said = `Target ${await setTarget({ target })}`
+    } catch (error) {
+        if (!isFailed(error)) throw error
+        said = error.message
+    }
+}
+</script>
+
+<button onclick={() => set(50)}>Set 50</button>
+<button onclick={() => set(-1)}>Set -1</button>
+<p>{said}</p>

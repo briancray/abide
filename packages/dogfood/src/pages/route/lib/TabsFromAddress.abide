@@ -1,0 +1,12 @@
+<script>
+import { route, tabs } from '@abide/abide'
+
+const VIEWS = ['board', 'list']
+const view = tabs({ items: VIEWS, selected: route.query('view', 'board') })
+</script>
+
+<div class="tabs" {...view.list}>
+    {#for name of VIEWS}
+        <button {...view.tab(name).button}>{name}</button>
+    {/for}
+</div>

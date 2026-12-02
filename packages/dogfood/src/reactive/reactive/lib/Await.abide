@@ -1,0 +1,22 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return id
+}
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let id = reactive(1)
+const item = reactive(() => load({ id }))
+let answer = reactive(1)
+
+async function next() {
+    id += 1
+    answer = await item
+}
+</script>
+
+<button onclick={next}>Next</button>
+<p aria-busy={item.busy()}>Answer: {answer}</p>

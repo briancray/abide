@@ -6,10 +6,20 @@ import Section from '#src/lib/Section.abide'
 
 import CopyCommands from './lib/CopyCommands.abide'
 import copyCommands from './lib/CopyCommands.abide' with { type: 'text' }
+import EscapedName from './lib/EscapedName.abide'
+import escapedName from './lib/EscapedName.abide' with { type: 'text' }
+import InertPaste from './lib/InertPaste.abide'
+import inertPaste from './lib/InertPaste.abide' with { type: 'text' }
+import InlineTitle from './lib/InlineTitle.abide'
+import inlineTitle from './lib/InlineTitle.abide' with { type: 'text' }
+import MountedLinks from './lib/MountedLinks.abide'
+import mountedLinks from './lib/MountedLinks.abide' with { type: 'text' }
 import OutsideTab from './lib/OutsideTab.abide'
 import outsideTab from './lib/OutsideTab.abide' with { type: 'text' }
 import PastedNote from './lib/PastedNote.abide'
 import pastedNote from './lib/PastedNote.abide' with { type: 'text' }
+import ReportBars from './lib/ReportBars.abide'
+import reportBars from './lib/ReportBars.abide' with { type: 'text' }
 import StreamSummary from './lib/StreamSummary.abide'
 import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
 </script>
@@ -95,45 +105,24 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show a pasted deal note as formatted text">
-        <p>The HTML <code>markdown</code> answers is safe to hand <code>raw</code>.
-            <code>headingLevel</code> sets the level a <code>#</code> heading renders at, so a
-            note's headings sit under the page's own.</p>
+    <Section level={3} title="Render markdown">
+        <p>The heading is an h3, by <code>headingLevel: 3</code>.</p>
         <Example code={pastedNote}><PastedNote /></Example>
     </Section>
 
-    <Section level={3} title="Keep a pasted script tag and a javascript link inert">
-        <p>A tag in the note is escaped to text, and the link keeps only its text. An image
-            renders as a link to it, so a note never makes the page load anything.</p>
-        <Code language="ts" caption="shared" code={`
-            import { markdown } from '@abide/abide'
-
-            markdown('**Ada** [quote](javascript:alert(1)) <b>')
-            // '<p><strong>Ada</strong> quote &lt;b&gt;</p>'
-        `} />
+    <Section level={3} title="Keep pasted HTML and links inert">
+        <p>The link keeps its text and loses its address, and the tag shows as text.</p>
+        <Example code={inertPaste}><InertPaste /></Example>
     </Section>
 
-    <Section level={3} title="Format a deal title inside one line">
-        <p><code>inline</code> renders the marks of one line with no paragraph around them, for
-            a title or a table cell.</p>
-        <Code language="ts" caption="shared" code={`
-            import { markdown } from '@abide/abide'
-
-            markdown('Q3 *renewal*', { inline: true }) // 'Q3 <em>renewal</em>'
-        `} />
+    <Section level={3} title="Render one line with `inline`">
+        <p>The title is formatted with no paragraph around it.</p>
+        <Example code={inlineTitle}><InlineTitle /></Example>
     </Section>
 
-    <Section level={3} title="Show a contact's typed text as typed, no marks read">
-        <p><code>markdown.escape</code> writes a name or a title as markdown that shows it as
-            typed, in a heading, a list item, a table cell or a link's text. It stays on one line,
-            with a newline in it a line break. Don't put what it answers inside code, where
-            nothing is read.</p>
-        <Code language="ts" caption="shared" code={`
-            import { markdown } from '@abide/abide'
-
-            const name = '*Ada* (PM)'
-            markdown(\`# \${markdown.escape(name)}\`) // '<h1>*Ada* (PM)</h1>'
-        `} />
+    <Section level={3} title="Show text as typed with `escape`">
+        <p>Type marks into the name: they show as typed.</p>
+        <Example code={escapedName}><EscapedName /></Example>
         <p>In markdown you write yourself, a backslash before a mark writes the mark as itself,
             save <code>\(</code> and <code>\[</code>, which open math. Write those two as numeric
             references instead, <code>&amp;#40;</code> and <code>&amp;#91;</code>.</p>
@@ -145,63 +134,28 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Point a note's site links under the app's mount path">
-        <p><code>href</code> rewrites each address a link keeps. Answer
-            <code>undefined</code> to drop the link and keep its text.</p>
-        <Code language="ts" caption="shared" code={`
-            import { markdown, type RouteLiteral, url } from '@abide/abide'
-
-            markdown(note, {
-                href: (address) =>
-                    address.startsWith('/') ? url(address as RouteLiteral) : address,
-            })
-        `} />
+    <Section level={3} title="Rewrite links with `href`">
+        <p>The link carries the path the app is mounted under.</p>
+        <Example code={mountedLinks}><MountedLinks /></Example>
     </Section>
 
-    <Section level={3} title="Open a note's outside links in a tab of their own">
-        <p><code>href</code> may answer the address with the <code>target</code> and
-            <code>rel</code> the link opens with.</p>
+    <Section level={3} title="Open outside links in a tab">
+        <p>Follow each link: only the outside one opens a tab.</p>
         <Example code={outsideTab}><OutsideTab /></Example>
     </Section>
 
-    <Section level={3} title="Draw bars from a fenced block in a report">
-        <p><code>blocks</code> names a function per fence language, handed the block's source and
-            the rest of its info. What it answers is written as it is, so escape what it
-            writes.</p>
-        <Code language="ts" caption="shared" code={`
-            import { markdown } from '@abide/abide'
-
-            markdown(report, {
-                blocks: {
-                    bars: (source, info) => {
-                        let bars = ''
-                        for (const share of source.split(','))
-                            bars += \`<meter max="100" value="\${Number(share)}"></meter>\`
-                        const caption = markdown(info, { inline: true })
-                        return \`<figure>\${bars}<figcaption>\${caption}</figcaption></figure>\`
-                    },
-                },
-            })
-        `} />
+    <Section level={3} title="Draw a fenced block with `blocks`">
+        <p>The report’s <code>bars</code> fence is drawn as meters. Escape what you write.</p>
+        <Example code={reportBars}><ReportBars /></Example>
     </Section>
 
-    <Section level={3} title="Render a summary as it streams in">
-        <p><code>markdown.incremental</code> takes the same options and hands back
-            <code>sections</code> to render one at a time. Hand <code>source</code> a function
-            reading the text received until now: a section the stream has moved past is the same
-            object on every later read, so a <code>for</code> keyed by the section keeps its nodes
-            and a chunk renders only the section still growing.</p>
+    <Section level={3} title="Render markdown as it streams">
+        <p>Press Write it again: only the section still growing renders again.</p>
         <Example code={streamSummary}><StreamSummary /></Example>
     </Section>
 
-    <Section level={3} title="Put a Copy button beside each shell command">
-        <p>Given to <code>markdown.incremental</code>, <code>blocks</code> takes the functions
-            <code>markdown</code> does. A fence language with no function, one of a list or one
-            the record holds <code>undefined</code> for, is a section with a <code>block</code>
-            once its fence closes. The block carries its <code>name</code>, its
-            <code>source</code> and the rest of its <code>info</code>, for you to render with a
-            component. <code>markdown.split</code> cuts a text into the same sections'
-            sources.</p>
+    <Section level={3} title="Render a fenced block as a component">
+        <p>Press Copy: the command is a section of its own, rendered by a component.</p>
         <Example code={copyCommands}><CopyCommands /></Example>
     </Section>
 </Doc>

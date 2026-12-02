@@ -1,0 +1,16 @@
+<script>
+import { reactive } from '@abide/abide'
+
+const search = reactive<HTMLInputElement | undefined>(undefined)
+
+function shortcut(event: KeyboardEvent) {
+    if (event.key !== '/' || event.target === search) return
+    event.preventDefault()
+    search?.focus()
+}
+</script>
+
+<window onkeydown={shortcut} />
+
+<input type="search" aria-label="Search" bind:element={search}>
+<p>Press / to search.</p>

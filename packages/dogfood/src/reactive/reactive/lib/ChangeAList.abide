@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let list = reactive([1])
+</script>
+
+<button onclick={() => list.push(list.length + 1)}>
+    <code>list.push(list.length + 1)</code>
+</button>
+<p>List: {list.join(', ')}</p>

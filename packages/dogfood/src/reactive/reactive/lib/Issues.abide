@@ -1,0 +1,18 @@
+<script>
+import { jsonSchema, reactive } from '@abide/abide'
+
+let item = reactive(
+    { name: 'ab' },
+    {
+        schema: jsonSchema<{ name: string }>({
+            type: 'object',
+            properties: { name: { type: 'string', minLength: 2 } },
+        }),
+    },
+)
+</script>
+
+<button onclick={() => (item = { name: 'a' })}>
+    <code>{"item = { name: 'a' }"}</code>
+</button>
+<p>Issue: {item.issues()?.name?.[0] ?? 'none'}</p>

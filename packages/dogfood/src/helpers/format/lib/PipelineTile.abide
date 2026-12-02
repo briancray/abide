@@ -1,0 +1,12 @@
+<script>
+import { format } from '@abide/abide'
+</script>
+
+<ul class="tiles">
+    <li>{format.money(1_250_000, { notation: 'compact' })}</li>
+    <li>{format.plural(2, 'open deal')}</li>
+    <li>{format.plural(3, 'company', 'companies')}</li>
+    <li>{format.list(['Ada', 'Grace', 'Alan'])}</li>
+    <li>{format.percent(0.04, { signDisplay: 'exceptZero' })}</li>
+    <li>{format.bytes(1_500_000)}</li>
+</ul>

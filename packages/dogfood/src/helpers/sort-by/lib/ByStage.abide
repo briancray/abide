@@ -1,0 +1,13 @@
+<script>
+import { sortBy } from '@abide/abide'
+
+const STAGES = ['lead', 'qualified', 'proposal', 'won']
+const deals = [
+    { name: 'Hopper & Co', stage: 'won' },
+    { name: 'Acme renewal', stage: 'proposal' },
+    { name: 'Babbage audit', stage: 'lead' },
+]
+const shown = sortBy(deals, (deal) => STAGES.indexOf(deal.stage))
+</script>
+
+<ol>{#for deal of shown}<li>{deal.name}: {deal.stage}</li>{/for}</ol>

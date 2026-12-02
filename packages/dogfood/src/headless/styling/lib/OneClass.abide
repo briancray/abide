@@ -1,0 +1,11 @@
+<script>
+import { tabs } from '@abide/abide'
+
+const part = tabs({ items: ['first', 'second'] })
+</script>
+
+<div class="tabs" {...part.list}>
+    <button {...part.tab('first').button}>First</button>
+    <button {...part.tab('second').button}>Second</button>
+</div>
+<p {...part.panel}>Shown: {part.selected}</p>

@@ -1,0 +1,18 @@
+<script server>
+import { refuse } from '@abide/abide'
+
+const tooMany = refuse.named('TooMany')
+
+export const check = ({ count }: { count: number }) =>
+    count > 2 ? tooMany() : count
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let count = reactive(1)
+const checked = reactive(() => check({ count }))
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>
+<p aria-busy={checked.busy()}>Error: {checked.error()?.name ?? 'none'}</p>

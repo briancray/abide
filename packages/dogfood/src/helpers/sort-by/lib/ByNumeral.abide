@@ -1,0 +1,9 @@
+<script>
+import { sortBy } from '@abide/abide'
+
+const names = [{ name: 'deal 10' }, { name: 'Deal 9' }]
+</script>
+
+<ol>
+    {#for deal of sortBy(names, (deal) => deal.name)}<li>{deal.name}</li>{/for}
+</ol>

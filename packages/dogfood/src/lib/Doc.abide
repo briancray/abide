@@ -3,8 +3,8 @@
 // for a page documenting a REGISTRY section, its parts in the order its group's form gives them
 // (40.9): its Syntax and the headings under it, the examples the page writes, its Types, its See
 // also, its Tests and its Rules — the examples first in an `authoring` group, where what a reader
-// came for is how the construct is written, and in an `anatomy` group, where it is the playground of
-// each example (40.9, 40.41). A guide documents no section, so it is its own
+// came for is how the construct is written, and in a section of playgrounds, where it is the
+// playground of each example (40.9, 40.41). A guide documents no section, so it is its own
 // prose and its See also (40.39). Then the thread to the pages either side, and the rail: the page's own headings, and its two
 // markdown downloads.
 //
@@ -12,7 +12,7 @@
 // keyed by where it is served. A document — a page read off a file in `docs/` — is not in `SITE`,
 // so it hands over its own words as `documentPage`, and has no neighbors to thread to and no markdown twin.
 //
-// AN `anatomy` PAGE IS WIDE: an example is a stage over two panes side by side (40.41), so it takes the
+// A PAGE OF PLAYGROUNDS IS WIDE: an example is a stage over two panes side by side (40.41), so it takes the
 // rail's column too and shows no rail; its two downloads go in a footer, which its twin skips.
 //
 // THE RAIL IS A `scrollSpy` over the headings the page files, each found by its id: the link of the
@@ -36,7 +36,13 @@ import Rules from './Rules.abide'
 import Section from './Section.abide'
 import SeeAlso from './SeeAlso.abide'
 import { type SitePage, WHERE } from './SITE.ts'
-import { groupOf, markdownAddressOf, neighborsOf, pageAt } from './sitePages.ts'
+import {
+    groupOf,
+    isPlayground,
+    markdownAddressOf,
+    neighborsOf,
+    pageAt,
+} from './sitePages.ts'
 import Tests from './Tests.abide'
 
 const {
@@ -65,7 +71,7 @@ const { previous, next } =
     sitePage === undefined
         ? { previous: undefined, next: undefined }
         : neighborsOf(sitePage.route)
-const wide = group?.form === 'anatomy'
+const wide = isPlayground(group)
 const examplesFirst = group?.form === 'authoring' || wide
 const plain = page.title.replaceAll('`', '')
 const markdown =
@@ -97,7 +103,9 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
     {/if}
 </head>
 
-<main id="content" class={wide ? 'wide max-w-none lg:col-[2/-1]' : undefined}>
+<main id="content" class={wide
+    ? 'wide col-span-full w-full max-w-384 justify-self-center'
+    : 'w-full justify-self-center rail:col-2'}>
     <header>
         {#if group}
             <p class="eyebrow">{raw(inline(group.group))}</p>

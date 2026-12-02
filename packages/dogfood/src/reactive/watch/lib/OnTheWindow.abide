@@ -1,0 +1,14 @@
+<script>
+import { reactive, watch } from '@abide/abide'
+
+let keys = reactive(0)
+watch(() => {
+    const press = () => {
+        keys += 1
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+})
+</script>
+
+<p>Keys: {keys}</p>

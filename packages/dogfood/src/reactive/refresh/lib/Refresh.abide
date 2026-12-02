@@ -1,0 +1,17 @@
+<script server>
+export const load = async () => {
+    await Bun.sleep(1000)
+    return new Date().toLocaleTimeString('en-GB')
+}
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const time = reactive(() => load())
+</script>
+
+<button onclick={() => time.refresh()}>
+    <code>time.refresh()</code>
+</button>
+<p aria-busy={time.busy()}>Loaded at: {time}</p>

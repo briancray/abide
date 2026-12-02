@@ -1,5 +1,5 @@
-// A HEADLESS COMPONENT DRAWN SMALL, for its card on the group's guide (40.55): a wireframe of the
-// markup an app spreads it on, in the site's own tokens, so it follows the color scheme. Each is a
+// A PAGE DRAWN SMALL, for its card in a gallery (40.55): a headless component as a wireframe of the
+// markup an app spreads it on, a name of the language as what it does, in the site's own tokens, so it follows the color scheme. Each is a
 // few of the shapes below on one 160 × 96 canvas; every class is written out whole so Tailwind finds it.
 
 const rect = (
@@ -63,7 +63,62 @@ function rows(x: number, y: number, count: number, gap: number, width: number) {
     return drawn
 }
 
+// A curly brace, opening or closing, around what the drawing is about.
+const brace = (
+    x: number,
+    y: number,
+    height: number,
+    closing = false,
+): string => {
+    const out = closing ? -1 : 1
+    const half = height / 2 - 8
+    return stroke(
+        `M${x} ${y}q${-4 * out} 0 ${-4 * out} 4v${half}q0 4 ${-4 * out} 4q${4 * out} 0 ${4 * out} 4v${half}q0 4 ${4 * out} 4`,
+    )
+}
+// A tag's angle brackets, around what stands between them.
+const angles = (
+    x: number,
+    y: number,
+    width: number,
+    tone = 'stroke-signal',
+): string =>
+    stroke(`M${x + 6} ${y}l-6 8l6 8M${x + width - 6} ${y}l6 8l-6 8`, tone)
+const arrow = (
+    x: number,
+    y: number,
+    to: number,
+    tone = 'stroke-signal',
+): string => stroke(`M${x} ${y}H${to}m-5 -4l5 4l-5 4`, tone)
+const arrowDown = (x: number, y: number, to: number): string =>
+    stroke(`M${x} ${y}V${to}m-4 -5l4 5l4 -5`)
+const check = (x: number, y: number, tone = 'stroke-good'): string =>
+    stroke(`M${x} ${y}l4 4l8 -9`, tone)
+const cross = (x: number, y: number, tone = 'stroke-bad'): string =>
+    stroke(`M${x} ${y}l8 8m0 -8l-8 8`, tone)
+// A reload's turning arrow, centered on (x, y).
+const turn = (
+    x: number,
+    y: number,
+    radius: number,
+    tone = 'stroke-signal',
+): string =>
+    stroke(
+        `M${x + radius} ${y}a${radius} ${radius} 0 1 1 ${-radius} ${-radius}m-4 -5l5 5l-5 5`,
+        tone,
+    )
+// A key on a keyboard.
+const keyCap = (x: number, y: number, width: number): string =>
+    box(x, y, width, 26) +
+    rect(x + 4, y + 3, width - 8, 17, 'fill-paper stroke-rule', 3)
+
 const DRAWN: Readonly<Record<string, string>> = {
+    '/headless/styling':
+        box(16, 34, 56, 28) +
+        text(30, 46, 28) +
+        arrow(76, 48, 90) +
+        on(96, 34, 48, 28, 4) +
+        rect(108, 46, 24, 4, 'fill-paper', 2),
     '/headless/dialog':
         page() +
         rect(0, 0, 160, 96, 'fill-ink/10', 0) +
@@ -505,9 +560,359 @@ const DRAWN: Readonly<Record<string, string>> = {
         rect(16, 42, 92, 14, 'fill-good', 7) +
         text(16, 66, 24) +
         text(120, 66, 24),
+    '/reactivity':
+        box(18, 30, 52, 36) +
+        text(28, 46, 32) +
+        stroke('M76 48H92', 'stroke-signal') +
+        box(98, 30, 52, 36) +
+        text(108, 46, 32),
+    '/helpers':
+        box(20, 20, 120, 56) +
+        text(32, 34, 60) +
+        text(32, 48, 84) +
+        text(32, 62, 44),
+    '/abide-files':
+        box(30, 8, 100, 80) +
+        angles(40, 16, 24) +
+        text(70, 22, 34) +
+        tint(40, 42, 80, 14) +
+        text(46, 47, 40) +
+        angles(40, 64, 24, 'stroke-cool') +
+        text(70, 70, 46),
+    '/abide-files/expressions':
+        angles(14, 40, 132, 'stroke-ink/30') +
+        text(28, 46, 20) +
+        brace(62, 30, 36) +
+        on(68, 45, 24, 6, 3) +
+        brace(98, 30, 36, true) +
+        text(108, 46, 18),
+    '/abide-files/raw':
+        box(12, 22, 52, 52) +
+        angles(20, 30, 20, 'stroke-ink/40') +
+        text(20, 52, 34) +
+        text(20, 62, 24) +
+        arrow(70, 48, 90) +
+        box(96, 22, 52, 52) +
+        rect(104, 32, 30, 7, 'fill-ink/60') +
+        text(104, 48, 36) +
+        on(104, 58, 22, 6),
+    '/abide-files/control-flow':
+        stroke('M20 48H44M44 48L64 24H76M44 48L64 72H76') +
+        dot(20, 48, 4, 'fill-signal') +
+        stroke('M44 36l12 12l-12 12l-12 -12z') +
+        box(80, 12, 66, 24) +
+        on(90, 22, 40, 4, 2) +
+        rect(80, 60, 66, 24, 'fill-none stroke-rule', 4) +
+        text(90, 70, 32),
+    '/abide-files/components':
+        box(16, 10, 128, 76) +
+        rect(26, 20, 50, 6, 'fill-ink/50') +
+        rect(28, 36, 104, 38, 'fill-signal/15 stroke-signal', 4) +
+        text(38, 46, 60) +
+        text(38, 58, 44),
+    '/abide-files/props':
+        box(90, 16, 56, 64) +
+        rect(98, 26, 32, 5, 'fill-ink/50') +
+        text(98, 40, 40) +
+        text(98, 52, 28) +
+        on(14, 24, 36, 10) +
+        arrow(56, 29, 84) +
+        tint(14, 43, 36, 10) +
+        arrow(56, 48, 84) +
+        tint(14, 62, 36, 10) +
+        stroke('M84 67H56m5 -4l-5 4l5 4', 'stroke-cool'),
+    '/abide-files/blocks':
+        box(22, 8, 116, 80) +
+        rect(22, 8, 5, 26, 'fill-signal', 2) +
+        text(36, 16, 52) +
+        text(36, 25, 70) +
+        rect(22, 35, 5, 26, 'fill-warm', 2) +
+        text(36, 43, 62) +
+        text(36, 52, 40) +
+        rect(22, 62, 5, 26, 'fill-cool', 2) +
+        text(36, 70, 48) +
+        text(36, 79, 64),
+    '/pages':
+        rect(16, 14, 34, 12, 'fill-signal/20') +
+        stroke('M24 26V80M24 42H40M24 60H40M24 80H40', 'stroke-rule') +
+        text(46, 40, 30) +
+        text(46, 58, 38) +
+        text(46, 78, 24) +
+        arrow(92, 42, 108) +
+        tint(114, 36, 34, 12, 6) +
+        arrow(92, 60, 108) +
+        tint(114, 54, 34, 12, 6),
+    '/pages/pages':
+        box(12, 12, 136, 72) +
+        rect(12, 12, 136, 16, 'fill-ink/10', 4) +
+        dot(20, 20, 2.5, 'fill-ink/30') +
+        dot(28, 20, 2.5, 'fill-ink/30') +
+        rect(38, 16, 48, 8, 'fill-paper stroke-rule', 4) +
+        on(88, 16, 32, 8, 4) +
+        rect(22, 38, 44, 7, 'fill-ink/50') +
+        text(22, 54, 100) +
+        text(22, 66, 80),
+    '/pages/files':
+        fill('M14 24h22l6 7h30v44h-58z', 'fill-signal/20 stroke-signal') +
+        rect(90, 12, 36, 30, 'fill-raised stroke-rule', 3) +
+        text(96, 20, 20) +
+        text(96, 30, 14) +
+        rect(90, 54, 36, 30, 'fill-raised stroke-rule', 3) +
+        text(96, 62, 20) +
+        text(96, 72, 14) +
+        stroke('M72 50H80V27H88M80 50V69H88', 'stroke-ink/40'),
+    '/pages/render':
+        box(10, 24, 50, 48) +
+        angles(18, 32, 20) +
+        text(18, 56, 32) +
+        arrow(66, 48, 86) +
+        fill('M94 12h34l16 16v56h-50z', 'fill-raised stroke-rule') +
+        stroke('M128 12v16h16', 'stroke-rule') +
+        text(102, 40, 30) +
+        text(102, 52, 34) +
+        text(102, 64, 22),
+    '/pages/sinks':
+        box(14, 10, 132, 76) +
+        rect(24, 20, 56, 7, 'fill-ink/50') +
+        rect(24, 38, 108, 12, 'fill-none stroke-signal', 3) +
+        on(24, 38, 50, 12) +
+        rect(24, 58, 108, 12, 'fill-none stroke-rule', 3) +
+        arrow(96, 44, 122),
+    '/pages/route':
+        rect(12, 34, 136, 28, 'fill-raised stroke-rule', 14) +
+        text(26, 46, 22) +
+        stroke('M56 42l-6 12', 'stroke-ink/40') +
+        on(62, 45, 34, 6, 3) +
+        rect(104, 45, 30, 6, 'fill-cool', 3),
+    '/pages/url':
+        box(10, 14, 42, 18) +
+        text(18, 21, 24) +
+        box(10, 64, 42, 18) +
+        on(18, 71, 24, 4, 2) +
+        stroke('M58 23H72V44H84M58 73H72V52H84', 'stroke-ink/40') +
+        rect(88, 34, 60, 28, 'fill-raised stroke-signal', 14) +
+        text(98, 46, 18) +
+        on(122, 46, 16, 4, 2),
+    '/pages/navigate':
+        box(10, 18, 56, 60) +
+        rect(18, 26, 28, 6, 'fill-ink/50') +
+        text(18, 42, 38) +
+        text(18, 54, 30) +
+        stroke('M72 48C80 34 86 34 92 44m1 -7l-1 8l-7 -2') +
+        rect(96, 18, 54, 60, 'fill-signal/15 stroke-signal', 4) +
+        rect(104, 26, 28, 6, 'fill-signal') +
+        text(104, 42, 38) +
+        text(104, 54, 30),
+    '/reactive':
+        dot(24, 48, 9, 'fill-signal') +
+        stroke(
+            'M34 44L62 26M34 52L62 70M78 26L114 44M78 70L114 52',
+            'stroke-ink/40',
+        ) +
+        dot(70, 24, 8, 'fill-signal/30 stroke-signal') +
+        dot(70, 72, 8, 'fill-signal/30 stroke-signal') +
+        rect(116, 36, 30, 24, 'fill-raised stroke-rule', 4) +
+        text(122, 46, 18),
+    '/reactive/reactive':
+        box(44, 30, 72, 36) +
+        on(58, 44, 44, 8, 4) +
+        stroke(
+            'M36 34a22 22 0 0 0 0 28M28 28a32 32 0 0 0 0 40M124 34a22 22 0 0 1 0 28M132 28a32 32 0 0 1 0 40',
+        ),
+    '/reactive/watch':
+        dot(26, 48, 8, 'fill-signal') +
+        arrow(38, 48, 58) +
+        stroke('M64 48Q92 20 120 48Q92 76 64 48Z') +
+        dot(92, 48, 9, 'fill-signal/30 stroke-signal') +
+        arrow(124, 48, 146, 'stroke-ink/40'),
+    '/reactive/busy':
+        stroke('M80 22a26 26 0 1 1 -26 26', 'stroke-signal') +
+        stroke('M54 48a26 26 0 0 1 26 -26', 'stroke-ink/15') +
+        tint(64, 44, 32, 8, 4),
+    '/reactive/ready':
+        box(22, 12, 116, 20) +
+        text(34, 20, 56) +
+        check(116, 22) +
+        box(22, 38, 116, 20) +
+        text(34, 46, 44) +
+        check(116, 48) +
+        box(22, 64, 116, 20) +
+        text(34, 72, 62) +
+        check(116, 74),
+    '/reactive/synced':
+        box(12, 26, 50, 44) +
+        rect(22, 44, 30, 8, 'fill-warm', 4) +
+        box(98, 26, 50, 44) +
+        on(108, 44, 30, 8, 4) +
+        stroke('M72 40H88M72 56H88') +
+        stroke('M74 64L86 32', 'stroke-bad'),
+    '/reactive/refresh': turn(80, 48, 28) + tint(64, 42, 32, 12),
+    '/reactive/invalidate':
+        box(30, 26, 100, 44) +
+        rect(44, 42, 72, 12, 'fill-ink/15', 6) +
+        stroke('M36 76L124 20', 'stroke-bad'),
+    '/reactive/stale':
+        box(30, 26, 100, 44) +
+        rect(44, 42, 72, 12, 'fill-ink/15', 6) +
+        rect(108, 18, 16, 16, 'fill-warm', 8),
+    '/reactive/is-reactive':
+        box(14, 14, 60, 28) +
+        on(26, 25, 36, 6, 3) +
+        check(88, 28) +
+        box(14, 54, 60, 28) +
+        text(26, 66, 36) +
+        cross(88, 64) +
+        tint(112, 20, 34, 16, 8) +
+        rect(112, 60, 34, 16, 'fill-ink/10', 8),
+    '/reactive/tracking':
+        dot(28, 28, 8, 'fill-signal') +
+        stroke('M38 28H112') +
+        box(114, 16, 34, 24) +
+        dot(28, 68, 8, 'fill-ink/30') +
+        stroke('M38 68H56M64 68H82M90 68H108', 'stroke-ink/30') +
+        box(114, 56, 34, 24),
+    '/helpers/refuse':
+        box(10, 30, 52, 36) +
+        text(20, 46, 32) +
+        arrow(66, 48, 86) +
+        stroke('M116 20l22 22v14l-22 20h-8l-20 -20v-14l20 -22z', 'stroke-bad') +
+        rect(98, 44, 30, 8, 'fill-bad', 2),
+    '/helpers/is-failed':
+        rect(14, 14, 60, 26, 'fill-bad/15 stroke-bad', 4) +
+        text(24, 25, 36) +
+        check(96, 27) +
+        box(14, 56, 60, 26) +
+        text(24, 67, 36) +
+        cross(98, 65, 'stroke-ink/40'),
+    '/helpers/format':
+        text(14, 26, 44) +
+        text(14, 46, 30) +
+        text(14, 66, 38) +
+        arrow(66, 48, 86) +
+        rect(96, 18, 50, 14, 'fill-signal/20', 7) +
+        rect(96, 40, 50, 14, 'fill-signal/20', 7) +
+        rect(96, 62, 50, 14, 'fill-signal/20', 7) +
+        on(104, 23, 22, 4, 2) +
+        on(104, 45, 30, 4, 2) +
+        on(104, 67, 16, 4, 2),
+    '/helpers/highlight':
+        text(16, 26, 128) +
+        text(16, 46, 40) +
+        rect(60, 40, 48, 16, 'fill-warm/30') +
+        rect(64, 46, 40, 4, 'fill-ink/60', 2) +
+        text(112, 46, 30) +
+        text(16, 66, 104),
+    '/helpers/shrink-image':
+        rect(10, 12, 72, 72, 'fill-raised stroke-rule', 4) +
+        dot(30, 32, 7, 'fill-warm') +
+        fill('M14 78L40 46L56 64L66 54L78 78Z', 'fill-signal/40') +
+        arrow(88, 48, 106) +
+        rect(112, 34, 36, 28, 'fill-raised stroke-signal', 3) +
+        fill('M115 59L126 45L134 53L138 49L145 59Z', 'fill-signal/40'),
+    '/helpers/download':
+        arrowDown(80, 14, 56) + stroke('M44 54V78H116V54', 'stroke-ink/50'),
+    '/helpers/copy-to-clipboard':
+        rect(44, 16, 48, 58, 'fill-paper stroke-rule', 4) +
+        rect(60, 26, 52, 60, 'fill-raised stroke-signal', 4) +
+        rect(76, 21, 20, 10, 'fill-signal', 3) +
+        text(70, 44, 32) +
+        text(70, 56, 24) +
+        text(70, 68, 30),
+    '/helpers/sort-by':
+        rect(22, 14, 30, 12, 'fill-signal/30') +
+        rect(22, 32, 56, 12, 'fill-signal/50') +
+        rect(22, 50, 82, 12, 'fill-signal/75') +
+        rect(22, 68, 108, 12, 'fill-signal') +
+        arrowDown(144, 16, 80),
+    '/helpers/markdown':
+        box(10, 16, 56, 64) +
+        stroke('M20 26l-2 10M26 26l-2 10M16 29h12M15 33h12', 'stroke-ink/50') +
+        text(34, 29, 24) +
+        dot(19, 50, 2, 'fill-ink/50') +
+        text(26, 48, 30) +
+        dot(19, 64, 2, 'fill-ink/50') +
+        text(26, 62, 24) +
+        arrow(70, 48, 88) +
+        box(94, 16, 56, 64) +
+        rect(102, 26, 38, 8, 'fill-ink/60') +
+        dot(105, 50, 2.5, 'fill-signal') +
+        text(112, 48, 28) +
+        dot(105, 64, 2.5, 'fill-signal') +
+        text(112, 62, 22),
+    '/helpers/instant-at':
+        box(12, 20, 50, 56) +
+        rect(12, 20, 50, 12, 'fill-signal', 4) +
+        dot(24, 44, 3, 'fill-ink/30') +
+        dot(37, 44, 3, 'fill-ink/30') +
+        dot(50, 44, 3, 'fill-signal') +
+        dot(24, 60, 3, 'fill-ink/30') +
+        dot(37, 60, 3, 'fill-ink/30') +
+        stroke('M70 48h10M75 43v10', 'stroke-ink/40') +
+        dot(118, 48, 28, 'fill-raised stroke-rule') +
+        stroke('M118 30V48L130 56'),
+    '/helpers/key-label':
+        keyCap(20, 34, 30) +
+        keyCap(58, 34, 30) +
+        keyCap(96, 34, 44) +
+        on(30, 44, 10, 4, 2) +
+        on(68, 44, 10, 4, 2) +
+        on(106, 44, 24, 4, 2),
+    '/helpers/deep-equal':
+        box(14, 20, 48, 56) +
+        on(24, 30, 26, 6) +
+        text(24, 46, 28) +
+        text(24, 60, 18) +
+        stroke('M72 42H88M72 54H88') +
+        box(98, 20, 48, 56) +
+        on(108, 30, 26, 6) +
+        text(108, 46, 28) +
+        text(108, 60, 18),
+    '/helpers/validate-json':
+        brace(28, 14, 68) +
+        text(40, 22, 50) +
+        check(112, 24) +
+        text(40, 46, 36) +
+        cross(114, 43) +
+        text(40, 70, 46) +
+        check(112, 72) +
+        brace(140, 14, 68, true),
+    '/helpers/json-schema':
+        box(10, 22, 46, 52) +
+        text(18, 32, 28) +
+        text(18, 46, 22) +
+        text(18, 60, 28) +
+        arrow(60, 48, 80) +
+        rect(86, 14, 64, 68, 'fill-signal/10 stroke-signal', 4) +
+        rect(96, 24, 18, 6, 'fill-cool') +
+        text(120, 25, 20) +
+        rect(96, 44, 18, 6, 'fill-cool') +
+        text(120, 45, 16) +
+        rect(96, 64, 18, 6, 'fill-cool') +
+        text(120, 65, 22),
+    '/browser/online':
+        dot(80, 72, 5, 'fill-signal') +
+        stroke(
+            'M66 58a20 20 0 0 1 28 0M54 46a36 36 0 0 1 52 0M42 34a54 54 0 0 1 76 0',
+        ),
+    '/browser/media':
+        box(10, 16, 86, 58) +
+        text(20, 28, 50) +
+        text(20, 40, 64) +
+        text(20, 52, 40) +
+        rect(114, 24, 34, 58, 'fill-raised stroke-signal', 6) +
+        on(122, 36, 18, 4, 2) +
+        text(122, 48, 18) +
+        text(122, 60, 12),
+    '/browser/outbox':
+        box(30, 10, 100, 16) +
+        text(40, 16, 44) +
+        box(30, 30, 100, 16) +
+        text(40, 36, 58) +
+        stroke('M14 58H52L60 70H100L108 58H146V84H14Z') +
+        arrowDown(80, 48, 64),
 }
 
-/** The drawing of the headless component documented at `route`, or `undefined` where none is drawn. */
+/** The drawing of what is documented at `route`, or `undefined` where none is drawn. */
 export function illustrationOf(route: string): string | undefined {
     const drawn = DRAWN[route]
     return drawn === undefined

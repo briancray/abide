@@ -1,0 +1,18 @@
+<script>
+import { reactive, refresh, stale } from '@abide/abide'
+
+import { load } from './StaleTag.server.ts'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+</script>
+
+<button onclick={() => load.invalidate({ id: 1 })}>
+    <code>{'load.invalidate({ id: 1 })'}</code>
+</button>
+<button onclick={() => refresh({ tags: ['stamp'] })}>
+    <code>{"refresh({ tags: ['stamp'] })"}</code>
+</button>
+<p aria-busy={first.busy()}>First: {first}</p>
+<p aria-busy={second.busy()}>Second: {second}</p>
+<p>Any out of date: {stale({ tags: ['stamp'] }) ? 'yes' : 'no'}</p>

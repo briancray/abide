@@ -1,0 +1,22 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return id
+}
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let before = reactive(1)
+let after = reactive(1)
+const shown = reactive(async () => {
+    const held = await load({ id: before })
+    // abide-ignore 14.14
+    return `${held} and ${after}`
+})
+</script>
+
+<button onclick={() => (after += 1)}>Change after</button>
+<button onclick={() => (before += 1)}>Change before</button>
+<p aria-busy={shown.busy()}>Shown: {shown}</p>

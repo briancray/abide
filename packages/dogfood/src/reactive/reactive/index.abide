@@ -4,29 +4,98 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import Forecast from './lib/Forecast.abide'
-import forecast from './lib/Forecast.abide' with { type: 'text' }
-import PhoneDigits from './lib/PhoneDigits.abide'
-import phoneDigits from './lib/PhoneDigits.abide' with { type: 'text' }
-import PriceFormat from './lib/PriceFormat.abide'
-import priceFormat from './lib/PriceFormat.abide' with { type: 'text' }
-import Seats from './lib/Seats.abide'
-import seats from './lib/Seats.abide' with { type: 'text' }
-import SeatTotal from './lib/SeatTotal.abide'
-import seatTotal from './lib/SeatTotal.abide' with { type: 'text' }
+import Await from './lib/Await.abide'
+import awaitSource from './lib/Await.abide' with { type: 'text' }
+import Catch from './lib/Catch.abide'
+import catchSource from './lib/Catch.abide' with { type: 'text' }
+import ChangeAField from './lib/ChangeAField.abide'
+import changeAFieldSource from './lib/ChangeAField.abide' with { type: 'text' }
+import ChangeAList from './lib/ChangeAList.abide'
+import changeAListSource from './lib/ChangeAList.abide' with { type: 'text' }
+import CheckAWrite from './lib/CheckAWrite.abide'
+import checkAWriteSource from './lib/CheckAWrite.abide' with { type: 'text' }
+import Derive from './lib/Derive.abide'
+import deriveSource from './lib/Derive.abide' with { type: 'text' }
+import DeriveFromReads from './lib/DeriveFromReads.abide'
+import deriveFromReadsSource from './lib/DeriveFromReads.abide' with { type: 'text' }
+import Finally from './lib/Finally.abide'
+import finallySource from './lib/Finally.abide' with { type: 'text' }
+import FollowAnother from './lib/FollowAnother.abide'
+import followAnotherSource from './lib/FollowAnother.abide' with { type: 'text' }
+import HoldACall from './lib/HoldACall.abide'
+import holdACallSource from './lib/HoldACall.abide' with { type: 'text' }
+import HoldAFunction from './lib/HoldAFunction.abide'
+import holdAFunctionSource from './lib/HoldAFunction.abide' with { type: 'text' }
+import HoldAValue from './lib/HoldAValue.abide'
+import holdAValueSource from './lib/HoldAValue.abide' with { type: 'text' }
+import Identity from './lib/Identity.abide'
+import identitySource from './lib/Identity.abide' with { type: 'text' }
+import Issues from './lib/Issues.abide'
+import issuesSource from './lib/Issues.abide' with { type: 'text' }
+import Key from './lib/Key.abide'
+import keySource from './lib/Key.abide' with { type: 'text' }
+import Load from './lib/Load.abide'
+import loadSource from './lib/Load.abide' with { type: 'text' }
+import LoadOnChange from './lib/LoadOnChange.abide'
+import loadOnChangeSource from './lib/LoadOnChange.abide' with { type: 'text' }
+import NamedError from './lib/NamedError.abide'
+import namedErrorSource from './lib/NamedError.abide' with { type: 'text' }
+import NotLandedRead from './lib/NotLandedRead.abide'
+import notLandedReadSource from './lib/NotLandedRead.abide' with { type: 'text' }
+import OpenOnAPromise from './lib/OpenOnAPromise.abide'
+import openOnAPromiseSource from './lib/OpenOnAPromise.abide' with { type: 'text' }
+import PatchASet from './lib/PatchASet.abide'
+import patchASetSource from './lib/PatchASet.abide' with { type: 'text' }
+import RefuseAWrite from './lib/RefuseAWrite.abide'
+import refuseAWriteSource from './lib/RefuseAWrite.abide' with { type: 'text' }
+import Share from './lib/Share.abide'
+import shareSource from './lib/Share.abide' with { type: 'text' }
+import shareChild from './lib/ShareChild.abide' with { type: 'text' }
+import sharedCountSource from './lib/sharedCount.ts' with { type: 'text' }
+import ShowError from './lib/ShowError.abide'
+import showErrorSource from './lib/ShowError.abide' with { type: 'text' }
+import StartEmpty from './lib/StartEmpty.abide'
+import startEmptySource from './lib/StartEmpty.abide' with { type: 'text' }
+import Stream from './lib/Stream.abide'
+import streamSource from './lib/Stream.abide' with { type: 'text' }
+import Then from './lib/Then.abide'
+import thenSource from './lib/Then.abide' with { type: 'text' }
+import Transform from './lib/Transform.abide'
+import transformSource from './lib/Transform.abide' with { type: 'text' }
+import WriteAPromise from './lib/WriteAPromise.abide'
+import writeAPromiseSource from './lib/WriteAPromise.abide' with { type: 'text' }
+import WriteOverDerived from './lib/WriteOverDerived.abide'
+import writeOverDerivedSource from './lib/WriteOverDerived.abide' with { type: 'text' }
+import WriteThrough from './lib/WriteThrough.abide'
+import writeThroughSource from './lib/WriteThrough.abide' with { type: 'text' }
 </script>
 
 <Doc
     seeAlso={[
-        '/orchestration/memo',
         '/reactive/watch',
         '/reactive/tracking',
+        '/reactive/busy',
+        '/reactive/ready',
+        '/reactive/synced',
         '/reactive/refresh',
-        '/ambients/abort-signal',
+        '/reactive/invalidate',
+        '/orchestration/memo',
         '/data/store',
         '/helpers/deep-equal',
     ]}
     tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/StarButton.test.ts',
+            from: ["test('the click writes starred and the button follows'"],
+        },
+        {
+            path: 'packages/abide/tests/lowering.test.ts',
+            from: ["test('every assignment operator is a write"],
+        },
+        {
+            path: 'packages/abide/tests/mutatePath.test.ts',
+            from: ["test('a lifted mutator wakes its readers once"],
+        },
         {
             path: 'packages/abide/tests/reactive.test.ts',
             from: [
@@ -59,47 +128,198 @@ import seatTotal from './lib/SeatTotal.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Hold a value the page owns">
-        <p>Pass a value, then read and write it by name. Every place that reads it updates.</p>
-        <Example code={seats}><Seats /></Example>
+    <Section level={3} title="Hold a value">
+        <p>Press <code>count += 1</code>: Count goes up.</p>
+        <Example code={holdAValueSource}><HoldAValue /></Example>
     </Section>
 
-    <Section level={3} title="Store a phone number as digits">
-        <p><code>transform</code> runs on every write, so the field shows back what was stored.</p>
-        <Example code={phoneDigits}><PhoneDigits /></Example>
+    <Section level={3} title="Change one field of an object">
+        <p>Press <code>box.width += 1</code>: Width goes up, and Height stays.</p>
+        <Example code={changeAFieldSource}><ChangeAField /></Example>
     </Section>
 
-    <Section level={3} title="Derive a total from the values a body reads">
-        <p>Pass a function and it is a body. The total reruns when <code>seats</code> or
-            <code>price</code> changes, and on nothing else: type a note, and the total stays where
-            it was.</p>
-        <Example code={seatTotal}><SeatTotal /></Example>
+    <Section level={3} title="Change a list">
+        <p>Press <code>list.push(list.length + 1)</code>: the list grows.</p>
+        <Example code={changeAListSource}><ChangeAList /></Example>
     </Section>
 
-    <Section level={3} title="Load a forecast from a handler">
-        <p>A body that calls a handler loads. Ask <code>ready()</code> before showing the figure,
-            and <code>refresh()</code> reloads it while the old figure stays.</p>
-        <Example code={forecast}><Forecast /></Example>
+    <Section level={3} title="Change a `Set` or a `Map` with `patch`">
+        <p>Press <code>set.add</code>: Size stays. Press <code>set.patch</code>: Size counts both.</p>
+        <Example code={patchASetSource}><PatchASet /></Example>
     </Section>
 
-    <Section level={3} title="Stream the leads still waiting on a follow-up">
-        <p>A body that hands back an async iterable streams: a generator, or a
-            <code>ReadableStream</code>. The value is every item handed on until now: ready from the
-            first, busy until the stream ends.</p>
+    <Section level={3} title="Start with no value">
+        <p>Press <code>value = 'written'</code>: Ready turns to yes.</p>
+        <Example code={startEmptySource}><StartEmpty /></Example>
+    </Section>
+
+    <Section level={3} title="Open on a promise">
+        <p>Press Open: Value is there a second later.</p>
+        <Example code={openOnAPromiseSource}><OpenOnAPromise /></Example>
+    </Section>
+
+    <Section level={3} title="Write a promise">
+        <p>Press <code>value = later()</code>: Value changes a second later.</p>
+        <Example code={writeAPromiseSource}><WriteAPromise /></Example>
+    </Section>
+
+    <Section level={3} title="Hold a call">
+        <p>Press <code>call = save()</code>: Busy is yes until the call answers.</p>
+        <Example code={holdACallSource} server="reactive/reactive/lib/HoldACall.server.ts"><HoldACall /></Example>
+    </Section>
+
+    <Section level={3} title="Hold a function">
+        <p>Press <code>pick = () =&gt; 'two'</code>: Answer is two.</p>
+        <Example code={holdAFunctionSource}><HoldAFunction /></Example>
+    </Section>
+
+    <Section level={3} title="Derive a value from another">
+        <p>Press Add one: Double follows Count.</p>
+        <Example code={deriveSource}><Derive /></Example>
+    </Section>
+
+    <Section level={3} title="Derive from what is read alone">
+        <p>Press Change other: Runs stays where it is.</p>
+        <Example code={deriveFromReadsSource}><DeriveFromReads /></Example>
+    </Section>
+
+    <Section level={3} title="Write over a derived value">
+        <p>Press <code>double = 100</code>: Double is 100. Press <code>count += 1</code>: it is derived again.</p>
+        <Example code={writeOverDerivedSource}><WriteOverDerived /></Example>
+    </Section>
+
+    <Section level={3} title="Follow another value">
+        <p>Press Switch: Shown is the other value.</p>
+        <Example code={followAnotherSource}><FollowAnother /></Example>
+    </Section>
+
+    <Section level={3} title="Write through to the value followed">
+        <p>Press <code>shown += 1</code>: Count goes up.</p>
+        <Example code={writeThroughSource}><WriteThrough /></Example>
+    </Section>
+
+    <Section level={3} title="Load from the server">
+        <p>Press Load: Value is loaded a second later.</p>
+        <Example code={loadSource}><Load /></Example>
+    </Section>
+
+    <Section level={3} title="Load again when what is read changes">
+        <p>Press Next: Item changes a second later.</p>
+        <Example code={loadOnChangeSource}><LoadOnChange /></Example>
+    </Section>
+
+    <Section level={3} title="Read before it lands, and catch `NotLanded`">
+        <p>Press Next, then Read at once: Answer is NotLanded. Press Read a second later: Answer is the item.</p>
+        <Example code={notLandedReadSource}><NotLandedRead /></Example>
+    </Section>
+
+    <Section level={3} title="Stream a value">
+        <p>Press Stream: the numbers arrive one at a time.</p>
+        <Example code={streamSource}><Stream /></Example>
+    </Section>
+
+    <Section level={3} title="Walk a stream with `for await`">
+        <p>Each number is logged as it arrives.</p>
         <Code language="ts" caption="shared" code={`
             import { reactive } from '@abide/abide'
-            import { listDeals } from './listDeals.server.ts'
 
-            const waiting = reactive(async function* () {
-                for (const deal of await listDeals())
-                    if (deal.stage === 'lead') yield deal.name
+            const numbers = reactive(async function* () {
+                yield 1
+                yield 2
             })
+
+            for await (const number of numbers) console.log(number)
         `} />
     </Section>
 
-    <Section level={3} title="Hold a formatter the page swaps">
-        <p>A function handed to <code>reactive</code> runs, so a function to hold is what a body
-            hands back. Read it by name to get the function, then call that.</p>
-        <Example code={priceFormat}><PriceFormat /></Example>
+    <Section level={3} title="Say why a load failed with `error`">
+        <p>Press Close: Error is the refusal’s message.</p>
+        <Example code={showErrorSource} server="reactive/reactive/lib/ShowError.server.ts"><ShowError /></Example>
+    </Section>
+
+    <Section level={3} title="Tell one failure from another with `isError`">
+        <p>Press Load: Failed with is Closed.</p>
+        <Example code={namedErrorSource} server="reactive/reactive/lib/NamedError.server.ts"><NamedError /></Example>
+    </Section>
+
+    <Section level={3} title="Shape a write with `transform`">
+        <p>Type a letter: Text holds it in upper case.</p>
+        <Example code={transformSource}><Transform /></Example>
+    </Section>
+
+    <Section level={3} title="Refuse a write from `transform`">
+        <p>Press <code>count += 1</code> three times: Count stops at 3, and Error is TooMany.</p>
+        <Example code={refuseAWriteSource}><RefuseAWrite /></Example>
+    </Section>
+
+    <Section level={3} title="Check a write with `schema`">
+        <p>Press <code>count += 1</code> three times: Count stops at 3.</p>
+        <Example code={checkAWriteSource}><CheckAWrite /></Example>
+    </Section>
+
+    <Section level={3} title="Say what was wrong with `issues`">
+        <p>Press <code>item = &#123; name: 'a' &#125;</code>: Issue says the name is too short.</p>
+        <Example code={issuesSource}><Issues /></Example>
+    </Section>
+
+    <Section level={3} title="Say what is the same value with `identity`">
+        <p>Press <code>item = &#123; id: 1, text: 'second' &#125;</code>: the id is the same, so Text stays.</p>
+        <Example code={identitySource}><Identity /></Example>
+    </Section>
+
+    <Section level={3} title="Say which row is which with `key`">
+        <p>Type in a field and press Reverse: what you typed moves with its row.</p>
+        <Example code={keySource}><Key /></Example>
+    </Section>
+
+    <Section level={3} title="Wait for a value with `await`">
+        <p>Press Next: Answer goes up a second later.</p>
+        <Example code={awaitSource}><Await /></Example>
+    </Section>
+
+    <Section level={3} title="Run once when a value lands with `then`">
+        <p>Press Write twice: Ran stays at 1.</p>
+        <Example code={thenSource}><Then /></Example>
+    </Section>
+
+    <Section level={3} title="Answer for a failed load with `catch`">
+        <p>The load is refused, so Value is what catch answers.</p>
+        <Example code={catchSource} server="reactive/reactive/lib/Catch.server.ts"><Catch /></Example>
+    </Section>
+
+    <Section level={3} title="Run when a value has settled with `finally`">
+        <p>Press Write: Settled turns to yes.</p>
+        <Example code={finallySource}><Finally /></Example>
+    </Section>
+
+    <Section level={3} title="Share a value with the components inside with `reactive.shared`">
+        <p>Press Add one: Count is the parent’s, and the button is a child’s.</p>
+        <Code language="ts" caption="shared" code={sharedCountSource} />
+        <Code language="abide" caption="abide" code={shareChild} />
+        <Example code={shareSource}><Share /></Example>
+    </Section>
+
+    <Section level={3} title="Read and write in a `.ts` file">
+        <p><code>get</code> reads and <code>set</code> writes.</p>
+        <Code language="ts" caption="shared" code={`
+            import { reactive } from '@abide/abide'
+
+            const count = reactive(1)
+            count.set(2)
+            count.get() // 2
+        `} />
+    </Section>
+
+    <Section level={3} title="Know a write was refused in a `.ts` file">
+        <p><code>set</code> answers the refusal.</p>
+        <Code language="ts" caption="shared" code={`
+            import { reactive, refuse } from '@abide/abide'
+
+            const tooMany = refuse.named('TooMany')
+            const count = reactive(1, {
+                transform: (next: number) => (next > 3 ? tooMany() : next),
+            })
+            count.set(4) // TooMany
+        `} />
     </Section>
 </Doc>

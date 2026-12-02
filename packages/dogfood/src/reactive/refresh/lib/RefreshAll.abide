@@ -1,0 +1,17 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return `${id} at ${new Date().toLocaleTimeString('en-GB')}`
+}
+</script>
+
+<script>
+import { reactive, refresh } from '@abide/abide'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+</script>
+
+<button onclick={() => refresh()}><code>refresh()</code></button>
+<p aria-busy={first.busy()}>First: {first}</p>
+<p aria-busy={second.busy()}>Second: {second}</p>

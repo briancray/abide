@@ -1,0 +1,12 @@
+<script>
+import { reactive, watch } from '@abide/abide'
+
+let ticks = reactive(0)
+const stop = watch(() => {
+    const timer = setInterval(() => (ticks += 1), 500)
+    return () => clearInterval(timer)
+})
+</script>
+
+<button onclick={stop}><code>stop()</code></button>
+<p>Ticks: {ticks}</p>

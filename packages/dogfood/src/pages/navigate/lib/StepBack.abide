@@ -1,0 +1,5 @@
+<script>
+import { navigate } from '@abide/abide'
+</script>
+
+<button onclick={() => navigate(-1)}>Back</button>

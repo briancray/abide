@@ -1,9 +1,14 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import ByCloseDate from './lib/ByCloseDate.abide'
+import byCloseDate from './lib/ByCloseDate.abide' with { type: 'text' }
+import ByNumeral from './lib/ByNumeral.abide'
+import byNumeral from './lib/ByNumeral.abide' with { type: 'text' }
+import ByStage from './lib/ByStage.abide'
+import byStage from './lib/ByStage.abide' with { type: 'text' }
 import LargestFirst from './lib/LargestFirst.abide'
 import largestFirst from './lib/LargestFirst.abide' with { type: 'text' }
 </script>
@@ -35,43 +40,23 @@ import largestFirst from './lib/LargestFirst.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show the largest deals first">
-        <p>Hand <code>sortBy</code> the list and the value each item sorts by. It answers a new
-            array, so the list you hand it keeps its order.</p>
+    <Section level={3} title="Sort by a value">
+        <p>Press Largest first, then As entered: the list itself keeps its order.</p>
         <Example code={largestFirst}><LargestFirst /></Example>
     </Section>
 
-    <Section level={3} title="Order the open deals by when each is expected to close">
-        <p>Numbers sort as numbers and dates by time. A deal with no close date sorts last in
-            either direction, and deals that close the same day keep the order they came in.</p>
-        <Code language="ts" caption="shared" code={`
-            import { sortBy } from '@abide/abide'
-
-            type Deal = { name: string; amount: number; closes?: Date }
-
-            sortBy(deals, (deal) => deal.closes)
-        `} />
+    <Section level={3} title="Sort dates, with blanks last">
+        <p>Hopper & Co has no date, so it is last.</p>
+        <Example code={byCloseDate}><ByCloseDate /></Example>
     </Section>
 
-    <Section level={3} title="Sort deal names with numbers in the order people read">
-        <p>Text sorts by its words in abide's locale, with the numerals in it read as numbers, so
-            the server and the page it hydrates agree on the order.</p>
-        <Code language="ts" caption="shared" code={`
-            import { sortBy } from '@abide/abide'
-
-            const names = [{ name: 'deal 10' }, { name: 'Deal 9' }]
-            sortBy(names, (deal) => deal.name) // Deal 9, deal 10
-        `} />
+    <Section level={3} title="Sort text by the numbers in it">
+        <p>9 comes before 10.</p>
+        <Example code={byNumeral}><ByNumeral /></Example>
     </Section>
 
-    <Section level={3} title="Sort stages by their place in the pipeline">
-        <p>What an item sorts by is any value you derive from it.</p>
-        <Code language="ts" caption="shared" code={`
-            import { sortBy } from '@abide/abide'
-
-            const STAGES = ['lead', 'qualified', 'proposal', 'won']
-
-            sortBy(deals, (deal) => STAGES.indexOf(deal.stage))
-        `} />
+    <Section level={3} title="Sort by a place in a list">
+        <p>Deals are in the order of the pipeline, by each stage’s index.</p>
+        <Example code={byStage}><ByStage /></Example>
     </Section>
 </Doc>

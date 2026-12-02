@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let count = reactive<number>()
+let ran = reactive(0)
+count.then(() => {
+    ran += 1
+})
+</script>
+
+<button onclick={() => (count = Math.random())}>Write</button>
+<p>Ran: {ran}</p>

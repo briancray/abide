@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let pick = reactive(() => (): string => 'one')
+</script>
+
+<button onclick={() => (pick = () => 'two')}>
+    <code>{"pick = () => 'two'"}</code>
+</button>
+<p>Answer: {pick()}</p>

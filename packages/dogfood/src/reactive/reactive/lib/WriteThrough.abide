@@ -1,0 +1,9 @@
+<script>
+import { type Reactive, reactive } from '@abide/abide'
+
+let count = reactive(1)
+let shown = reactive((): Reactive<number> => count)
+</script>
+
+<button onclick={() => (shown += 1)}><code>shown += 1</code></button>
+<p>Count: {count}</p>

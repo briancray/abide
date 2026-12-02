@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let text = reactive('', {
+    transform: (typed) => typed.toUpperCase(),
+})
+</script>
+
+<input aria-label="Text" bind:value={text}>
+<p>Text: {text}</p>

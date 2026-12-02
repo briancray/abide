@@ -118,11 +118,11 @@ package anyone can install, and the tests the docs show rerun it. What is not th
 production — so the rows above that wait on one still wait. Say so; being early in public is only
 a liability if the copy pretends otherwise.
 
-# The world an example is set in
+# The world a page's Tests are set in
 
-An example on a page is the smallest file that proves its point, and it RUNS: the file shown is the
-file mounted beside it (40.31), so it carries its own data and nothing else, and it is not set in any
-world but its own few lines.
+An EXAMPLE is set in no world but its own few lines. It is the smallest file that proves its point,
+and it runs: the file shown is the file mounted beside it (40.31), so it carries its own data and
+nothing else.
 
 A page's TESTS are a tiny product, and a product needs a world. The docs have ONE: a CRM, the example
 app at `packages/dogfood/examples/crm`, which a reader can download and run whole. A test case on a
@@ -135,7 +135,7 @@ for — an activity feed is its live channel, a pipeline is its cached and patch
 is its surface for machines.
 
 **A pattern is a problem the app has, not a name the framework has.** "The record you are editing
-gets reloaded under you" is a pattern, and it is an example's heading. "A write to a derived value
+gets reloaded under you" is a pattern, and it is what a test is named for. "A write to a derived value
 stands until the next recompute" is the clause it lands on, and the clause is in the page's Rules.
 
 | CRM feature | Patterns it has | Where they land |
@@ -145,35 +145,76 @@ stands until the next recompute" is the clause it lands on, and the clause is in
 | The activity feed | A feed that grows without being rebuilt · one update every open tab sees · a summary streamed as it is written | a channel, `patch`, an async generator handler |
 | Companies, accounts and operations | A page per company · a field only some users see · a server an operator has to watch | routes and layouts, `principal`, `log`, `health` |
 
-**Why one world.** Examples drawn from several worlds make the reader enter a new world per example
-while the thing being taught is the same one throughout, and examples from one app read as one app
-however the reader moves between pages.
+**Why one world.** Tests drawn from several worlds make the reader enter a new world per test while
+the thing being held is the same one throughout, and tests from one app read as one app however the
+reader moves between pages.
 
 # What an example has to prove
 
-40.12 and 40.13 are one rule rather than two, because each is a distinct way for an example to go
-wrong: an example that proves nothing is decoration, one that proves two things teaches neither,
-and one that proves it in forty lines has buried the proof under the setup. The third way is the
-world: an example that proves it somewhere nobody works is proving it to nobody.
+**An example exists to prove its point, and everything in it is there for that: the code, what is on
+screen, and the words a reader reads.** These are the rules an example is written to and reviewed
+against, whichever section it is in. An older example that breaks one is out of date, and is not a
+precedent.
+
+Which examples a page has:
+
+1. **It shows what the name is for.** A reader would reach for this name to do this, and a plainer
+   one would not do it. A `watch` that copies one value into another shows a derived value written
+   the long way; a `watch` that sets a timer shows `watch`.
+2. **No two make one point.** Where two have the same press and the same result, one of them goes.
+3. **It never makes a name look required where it is not.** Where a plain way works, the page shows
+   the plain way, and the name is shown on what only it can do: `list.push` on an array, then
+   `patch` on a `Set`.
+4. **A page covers everything its name does that a reader would reach for, and nothing that has a
+   page of its own.** What is neither is in the page's Syntax and Rules.
+5. **One idea is one page.** Two pages a reader cannot tell apart are merged.
+
+The order they come in:
+
+6. **Nothing leans on a thing not yet introduced**, among a group's pages or a page's examples. This
+   orders them; it does not let a page say "above".
+7. **The plain case is first**, and each example after it adds one thing.
+
+What is in the frame:
+
+8. **As few controls and readouts as the proof takes.** One of each is the usual number. A second
+   control is there where the contrast is the proof: `set.add(…)` beside `set.patch(…)`.
+9. **Names are bare, and a readout is one line.** Count, Value, List, Item, First and Second; a
+   control says what it does; `Count: 1`. A control whose press runs what the example teaches is
+   labeled with that code, in a `<code>`: `refresh({ tags: ['clock'] })`, `count += 1`. One that only
+   sets the scene keeps a word: Next, Hide, Show. The line over the frame names a long call by its
+   name alone: `set.patch`. No story, no card, and no markup or style that is not part of the proof.
+   Content is there where the proof is made of it — a lightbox has photos, and a counter has a number.
+10. **The reader works it from inside.** What sets it going is a control of its own, never the
+    frame's Restart and never loading the page again.
+11. **What it does is seen inside it.** An effect lands within the frame, where the reader is looking.
+    A line whose value loads is marked `aria-busy={value.busy()}`, which draws the frame's spinner: a
+    press that loads shows something at once. The load happens on the press, never at mount or from the
+    cache.
+12. **The work counter (40.42) is there only where the work is the point.**
+
+What is written over it:
+
+13. **The heading names the one thing it shows**, and the option where the example adds one ("Move
+    several items together with `multiple`").
+14. **One line says what to press and what happens**, in the frame's own words, and claims nothing
+    the frame does not show: "Press Faster: Ticks speeds up", with nothing of the timer behind it. It
+    is the only text between the heading and the frame, and the frame does not repeat it.
+
+Before it is done:
+
+15. **It has been pressed, in a browser, and did what its line says.** Compiling is not proof: an
+    example can compile, run, and show something false.
+16. **Its claim could have failed.** Take the name out of the code; if the frame looks the same, the
+    example proves nothing.
+
+An example with no frame — a `.ts` fence, a request, a command — is held to every rule here that
+does not need one, and its code is run before its result is written beside it.
 
 **AN EXAMPLE THAT DOES NOT LAND IS A DIAGNOSIS, not a writing problem**, and reaching for a rewrite
-is how one gets polished through several drafts while staying wrong.
-
-**Both halves answer to the situation.** A capability is worth an example where the app would reach
-for it, so "the reshaped record can still be refreshed" earns one and "the reshape runs once per
-production" does not — the second is true, no CRM has ever wanted it stated, and it is in the page's
-Rules already.
-
-**A running example explains itself.** The reader tries the frame before reading the fence, so
-every label in it says what the part DOES, or uses a sign so common it needs no saying: a button
-that opens a dialog reads "Open the dialog", the dialog closes on OK and Cancel, and the line under
-it reads "Closed with: ok". A label borrowed from a story ("Archive the deal", "Keep it") makes the
-reader decode the story before they can see the part. A page's first example is the bare part
-working. Each example after it adds one thing: its heading names the option it adds, and the one
-line over the frame says what that does, in the frame's own terms — "This dialog has
-`dismissible: false` and does not dismiss on Escape". That line is the only text between the
-heading and the frame, and the frame does not repeat it. The CRM is where the page's Tests are set,
-and it is not where its examples are set.
+is how one gets polished through several drafts while staying wrong. One that proves nothing is
+decoration, one that proves two things teaches neither (40.12), and one that proves it in forty
+lines has buried the proof under the setup (40.13).
 
 # Documentation structure
 
@@ -182,8 +223,8 @@ it writes, grouped as REGISTRY groups them, and a prompt above every page that a
 
 | | |
 | --- | --- |
-| A page | the name, what you use it for, where it is written and the side it runs on (40.36), then its Syntax, its examples, its Types, its See also, its Tests and its Rules, always in that order save that a construct's and a headless component's examples come first (40.9, 40.32); an example proves its point in its group's form — the markup and the CSS of a headless component, the work of a reactive value, the answer of a handler, the output of a command (40.40-40.43, 40.45) |
-| A guide | the first page of a group whose names are reached for together — writing a component, organizing a site, reactive values, every headless component and styling them, a handler's surfaces, guarding the app, records and I/O, the assistant, an app's lifecycle — reached by its group's heading in the sidebar, saying how they fit, each claim shown running and every name linked to its own page (40.39). It is the one page that surveys, so it teaches nothing a name's page does not also hold |
+| A page | the name, what you use it for, where it is written and the side it runs on (40.36), then its Syntax, its examples, its Types, its See also, its Tests and its Rules, always in that order save that a construct's and a component's, a reactive value's or a helper's examples come first (40.9, 40.32); an example proves its point in its group's form — the markup and the CSS of a headless component, the work of a page about values, the answer of a handler, the output of a command (40.40-40.43, 40.45) |
+| A guide | a page documenting no name: how the names of a group fit together — organizing a site, styling every headless component, a handler's surfaces, guarding the app, records and I/O, the assistant, an app's lifecycle — each claim shown running and every name linked to its own page (40.39). It is reached by its section's link in the site bar or a card in a gallery (40.54, 40.55). A gallery is the guide Reactivity, `.abide` files, Headless components and Helpers each open with, and it is pictures alone |
 | A group | the pages of one KIND of name — a headless component, an element behavior, a helper, a middleware rung — listed on the home page with each page's description, in labeled runs where the group is long (40.37) |
 | The prompt | the visitor's own Claude Code, answering from the pages, rendering the files, rows and clauses it names in the answer |
 
@@ -195,9 +236,9 @@ out to be checkable belongs in a test rather than in prose; what stays is what o
 decide.
 
 * **A page is one name; it does not survey a topic.** Its examples are the behaviors that name
-  takes, each where the CRM would reach for it. A behavior that matters gets an example; the rest
-  are the Syntax rows and the Rules, which the page renders from REGISTRY and RULEBOOK without a
-  word written for them.
+  takes, each one a reader would reach for. A behavior that matters gets an example; the rest are the
+  Syntax rows and the Rules, which the page renders from REGISTRY and RULEBOOK without a word written
+  for them.
 * **The page is the reference; the example is the one thing written for it.** A reader who wants
   the signature has the Syntax, one who wants the guarantee has the Rules, and one who wants to see
   the guarantee kept has the Tests. Prose that restates any of the three is a second copy.
@@ -215,7 +256,7 @@ decide.
   an export is titled with it (40.8) and its nav label is the same name. A construct page is titled
   for the construct — "`{#if}`, `{#for}` and `{#try}`" — and its nav label is the one or two words
   a reader scans a sidebar for, words they ALREADY OWN rather than ours or another framework's:
-  "Control flow". The problem the reader is solving is the description, and each example's heading.
+  "Control flow". The problem the reader is solving is the description.
 * **A label stands alone.** A nav label, a panel name and a heading are read with no sentence
   around them, so each carries its own subject. "By name" and "On change" are fragments waiting
   for a noun the reader does not have; "Values by name" and "On value change" are not. This is
@@ -258,22 +299,19 @@ three pages later.
 # Voice
 
 * **Show, do not argue. The example is the evidence.** Make the claim in as few words as it
-  takes, then go straight into code that solves a real problem with as few concepts as it can.
+  takes, then go straight into code that proves it with as few concepts as it can.
   A reader who can check a claim in two seconds holds it; one who is asked to follow an
   argument is still deciding. This is the strongest form of "claim, then evidence" and the
   default — reach for prose evidence only where no example fits. The page's Tests are the
   workspace's own test cases for the same behavior, which is what keeps an example evidence
   rather than illustration.
-* **Three layers reach an example, and each says a thing the others cannot.** The HEADING is the
-  claim, in the reader's words — the problem, not the API. The one or two sentences under it are
-  the situation and the reason: what the reader would otherwise get wrong. The CODE is the proof.
-  A fourth voice restating any of them is the layer that keeps getting written: a heading saying a
-  derived value reruns when what it read changes, then a sentence saying reading is what
-  subscribes, then code whose comment says the total follows the seats — three ways to say it
-  before anything had been shown. AN EXAMPLE WITH A RUNNING FRAME HAS TWO: the heading — short, as
-  it anchors the page's contents, naming the option where the example adds one ("Move several
-  items together with `multiple`") — and one line saying what to do in the frame and what it
-  shows. The frame is the situation and the reason, so a paragraph over it says them a second time.
+* **Three layers reach an example, and each says a thing the others cannot.** The HEADING names the
+  one thing shown. The LINE under it says what to do and what happens. The FRAME, or where there is
+  none the code, is the proof. "What an example has to prove" holds each to its rules. A fourth
+  voice restating any of them is the layer that keeps getting written: a heading saying a derived
+  value reruns when what it read changes, then a sentence saying reading is what subscribes, then
+  code whose comment says the total follows the seats — three ways to say it before anything had
+  been shown.
 * **Second person, imperative.** What *you* write, what *it* does. "You write one instead", not
   "an author writes one instead".
 * **Say it plainly. The instruction is the shortest a claim comes in.** "Set `ttl` to keep it

@@ -67,7 +67,7 @@ test('a direct hit is painted by the server, with no script at all', async ({
 test('a link to another page navigates without reloading — 30.7', async ({
     page,
 }) => {
-    await page.goto(underMount('/abide-files/expressions'))
+    await page.goto(underMount('/abide-files'))
     // A marker a document reload erases, which is the only way to tell the two apart.
     await page.evaluate(() => {
         ;(window as { __KEPT__?: string }).__KEPT__ = 'yes'
@@ -76,7 +76,7 @@ test('a link to another page navigates without reloading — 30.7', async ({
         ).__KEPT__ = 'yes'
     })
 
-    await page.click(`nav.sidebar a[href="${underMount('/reactive/watch')}"]`)
+    await page.click(`main a[href="${underMount('/reactive/watch')}"]`)
 
     await expect(page.locator('main h1')).toHaveText('watch')
     // 39.6 — the incoming page's head replaced the outgoing page's, by key.
@@ -105,22 +105,23 @@ test('a link to another page navigates without reloading — 30.7', async ({
 
 // 40.54 — THE SIDEBAR IS THE SECTION'S, and the bar marks it: a section's link lands on its first page,
 // and the nav then lists that section's groups and no other's. THE REVERT: list `SITE` in `DocsNav`
-// rather than the section's groups, and a link to `/handlers/rpc` stands in the Components nav.
+// rather than the section's groups, and a link to `/handlers/rpc` stands in the Headless nav.
 test('a section link lands on its section, and the nav lists only its groups', async ({
     page,
 }) => {
     await page.goto(underMount('/abide-files/expressions'))
-    await page.click('header.site nav a:text-is("Components")')
+    await page.click('header.site nav a:text-is("Headless")')
     await expect(page.locator('main h1')).toHaveText('Headless components')
     await expect(
         page.locator('header.site nav a[aria-current="true"]'),
-    ).toHaveText('Components')
+    ).toHaveText('Headless')
     await expect(
         page.locator(`nav.sidebar a[href="${underMount('/headless/tabs')}"]`),
     ).toHaveCount(1)
     await expect(
         page.locator(`nav.sidebar a[href="${underMount('/handlers/rpc')}"]`),
     ).toHaveCount(0)
+    await expect(page.locator('nav.sidebar')).toBeHidden()
 })
 
 // THE RAIL IS THE ARRIVING PAGE'S `scrollSpy` (51.169-51.177): its host is the rail, and the page a
@@ -128,9 +129,10 @@ test('a section link lands on its section, and the nav lists only its groups', a
 // measured against its own headings, not the ones they arrived on. THE REVERT: measure once as the host
 // is bound rather than a frame on, and the rail of a navigated page marks nothing it scrolls to.
 test('the rail follows the page a reader navigated to', async ({ page }) => {
-    await page.goto(underMount('/abide-files/expressions'))
-    await page.click(`nav a[href="${underMount('/reactive/reactive')}"]`)
-    await expect(page.locator('main h1')).toHaveText('reactive')
+    // The home page's index links every page; one whose examples are playgrounds has no rail.
+    await page.goto(underMount('/'))
+    await page.click(`main a[href="${underMount('/handlers/rpc')}"]`)
+    await expect(page.locator('main h1')).toHaveText('rpc')
 
     const links = page.locator('.toc a[href^="#"]')
     const first = links.first()
@@ -153,8 +155,8 @@ test('the rail follows the page a reader navigated to', async ({ page }) => {
 test('a page a reader navigated to reads its tests and rules', async ({
     page,
 }) => {
-    await page.goto(underMount('/abide-files/expressions'))
-    await page.click(`nav a[href="${underMount('/reactive/watch')}"]`)
+    await page.goto(underMount('/abide-files'))
+    await page.click(`main a[href="${underMount('/reactive/watch')}"]`)
     await expect(page.locator('main h1')).toHaveText('watch')
     await expect(page.locator('#tests ~ figure').first()).toContainText(
         "test('",

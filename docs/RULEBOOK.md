@@ -141,7 +141,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | matcher | What a param file declares, and what a segment naming it matches by. |
 | private handler | A value a `<script server>` exports. |
 | menu bar extra | The item `menuBarExtra` puts in the platform's menu bar. |
-| example app | The app every `<Example>` is drawn from, kept whole so a reader can download it and run it. |
+| example app | The app every page's Tests, requests and commands are set in, kept whole so a reader can download it and run it. |
 | headless component | A function `@abide/abide` exports handing back parts an app spreads onto elements it writes. |
 | option | A property an object handed to a name a public entry point exports may leave out. |
 
@@ -233,10 +233,10 @@ where something has reached that `Reactive`.
 
 3.1 A probe MUST NOT throw.
 
-3.2 A probe MUST answer about the value a read would serve, running what that read would run, and
+3.2 A probe other than `s.stale` MUST answer about the value a read would serve, running what that read would run, and
 MUST NOT otherwise start work.
 
-3.3 Reading a probe MUST subscribe the reader to that value's probes together, and MUST NOT
+3.3 Reading a probe other than `s.stale` MUST subscribe the reader to that value's probes together, and MUST NOT
 subscribe it to the value.
 
 3.4 A sink MUST be opened where `s.busy` is true and `s.ready` is false.
@@ -263,6 +263,14 @@ subscribe it to the value.
 
 3.15 `s.issues` MUST answer the `data` of the refusal `s.error` answers where that refusal is a
 `ValidationError`, and `undefined` otherwise.
+
+3.16 `s.stale` MUST be true from an `s.invalidate` that marks the value, or a value it reads or
+adopts, until a read or a probe runs the producer that mark owes.
+
+3.17 `s.stale` MUST NOT run a producer, nor start work.
+
+3.18 Reading `s.stale` MUST subscribe the reader to every move of the mark 3.16 reads, and to no
+other probe.
 
 # 4. Writes and gates
 
@@ -446,7 +454,7 @@ marked rather than refreshed, and the next read of it, through whatever subscrib
 
 7.13 A read of a value built from one `s.invalidate` marked MUST run that producer first.
 
-7.14 `s.invalidate` MUST NOT wake a reader, a probe's reader included.
+7.14 `s.invalidate` MUST NOT wake a reader, a probe's reader included, save a reader of `s.stale`.
 
 7.15 `s.invalidate` MUST discard the load or the stream it finds in flight.
 
@@ -950,7 +958,7 @@ a stream 11.77 makes opens.
 
 # 13. Selections
 
-13.1 A `Selection` MUST be one `Reactive` or a set of `tags`, and `busy`, `ready` and `synced` MUST NOT
+13.1 A `Selection` MUST be one `Reactive` or a set of `tags`, and `busy`, `ready`, `synced` and `stale` MUST NOT
 take a `memo` or an `Rpc`.
 
 13.2 `busy` over a `Selection` MUST answer whether ANY entry in it is busy.
@@ -963,7 +971,7 @@ of them MUST be a second mechanism.
 
 13.5 An implementation MUST NOT provide a free `done`, `success`, `error` or `issues` over a `Selection`.
 
-13.6 A bare `invalidate`, `refresh`, `busy` or `ready` MUST match only entries whose producer is a
+13.6 A bare `invalidate`, `refresh`, `busy`, `ready` or `stale` MUST match only entries whose producer is a
 load: a `store`, or a body that has handed back a pending answer or a stream, or has taken a call
 41.20's script started that the server painted settled (41.27).
 
@@ -1012,6 +1020,9 @@ nothing, and MUST NOT build its value.
 
 13.20 `refresh` over a set of `tags` MUST NOT rerun a synchronous derivation that carries none of
 them, which MUST recompute from the load it reads.
+
+13.21 `stale` over a selection MUST answer whether ANY entry in it is stale, and a bare `stale`
+whether any value it sweeps is.
 
 # 14. Tracking
 
@@ -4226,8 +4237,8 @@ label, description and `registry` MUST be its `SITE` entry's alone.
 
 40.9 A page documenting a section MUST render its Syntax, being the rows directly under its
 section; a heading per `###` of its section, holding that heading's rows; its Examples; its Types;
-its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` or an
-`anatomy` group MUST render its Examples first.
+its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` group,
+or of a group in the sections `Reactivity`, `.abide files`, `Headless` or `Helpers`, MUST render its Examples first.
 
 40.10 A page's rows MUST be read from REGISTRY as the page renders.
 
@@ -4328,22 +4339,24 @@ their `subgroup`, and the pages of one run MUST be adjacent in the group.
 `Headless components`, and `Element behaviors` is one behavior added to an element the app already
 has.
 
-40.39 A group MAY open with a guide: a page of `SITE` documenting no REGISTRY section, which MUST say how its
-group's names work together, MUST render its own sections and its See also alone, and MUST be
-linked from its group's heading in the nav rather than listed beneath it.
+40.39 A guide is a page of `SITE` documenting no REGISTRY section. Save a gallery's (40.55), it MUST
+say how its group's names work together, and every guide MUST render its own sections and its See
+also alone. A group MAY open with one, which MUST be linked from its group's heading in the nav
+rather than listed beneath it.
 
-40.40 Every group MUST name a form in its `SITE` entry — `reference`, `authoring`, `anatomy`, `work`,
+40.40 Every group MUST name a form in its `SITE` entry — `reference`, `authoring`, `anatomy`,
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example of an `anatomy` group MUST show its running frame across the top, under the states
+40.41 An example shown from a `.abide` file in a group of the sections `Reactivity`, `.abide files`, `Headless` or `Helpers` MUST show its running frame across the top, under the states
 its parts hold as the reader works it, and beneath the frame its fence beside the markup the mounted
 file made, read from the live document, and the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
-file writes. A page of an `anatomy` group MUST take the width a rail beside it would.
+file writes. A page of those sections MUST take the width a rail beside it would.
 
-40.42 An example of a `work` group MUST show, under its running frame, the bindings, the effects and
-the values the reader's last interaction with it ran, read from the counters 43.21 publishes.
+40.42 An example whose page asks for its work to be counted MUST show, under its running frame, the bindings, the effects and
+the values the reader's last interaction with it ran, read from the counters 43.21 publishes, none
+of them run by what 40.41 shows beside the frame.
 
 40.43 An exchange MUST show a request a page names and the answer the example app gives it when the
 page is loaded, sent to the site's own origin, with no header that changes between two answers.
@@ -4360,7 +4373,7 @@ own app, with no path or origin that changes between two sites.
 40.46 The documentation site MUST run only the commands it lists, each as its argv with no shell, and
 MUST list none that writes a file or calls a handler that changes what the example app holds.
 
-40.47 `Headless components` MUST list every page but its guide in runs per 40.37, and only in
+40.47 `Headless components` MUST list every page but its guides in runs per 40.37, and only in
 `Overlays`, `Inputs`, `Data`, `Navigation`, `Layout` and `Charts`, in that order.
 
 40.48 A headless component MUST be filed under `Overlays` where what it shows opens over the page, or
@@ -4381,11 +4394,12 @@ shown.
 
 40.54 Every group MUST name in its `SITE` entry one of the site's sections, the site bar MUST link
 each section to the first page of its first group, marking the section of the page shown, and the
-nav MUST list only the groups of that section, or every group on a page in none.
+nav MUST list only the groups of that section, or every group on a page in none, and MUST be hidden.
 
-40.55 The guide of `Headless components` MUST open with a card per page of its group but itself, in
-the runs of 40.47, each linked to its page and showing a drawing of the component, its nav label and
-its `SITE` entry's `tagline`.
+40.55 A gallery MUST show a card per page of what it lists but the page it is on, in the runs of
+40.37, each linked to its page and showing a drawing of what the page documents, its nav label and
+its `SITE` entry's `tagline`. The guides the groups `Reactivity`, `` `.abide` files ``, `Headless components`
+and `Helpers` open with MUST each be a gallery of their group, and MUST show nothing else.
 
 # 41. Rendering and hydration
 

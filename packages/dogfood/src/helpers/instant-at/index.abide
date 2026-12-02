@@ -32,16 +32,12 @@ import scheduleCall from './lib/ScheduleCall.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Keep the moment a day and a time name">
-        <p>A day and a time are what a clock on a wall reads, and the same reading is a
-            different moment in every zone. Name the zone, and <code>instantAt</code> answers
-            the moment in epoch milliseconds, the one to keep.</p>
+    <Section level={3} title="Turn a day and a time into a moment">
+        <p>Pick a day and a time: the moment is the one New York’s clocks name.</p>
         <Example code={scheduleCall}><ScheduleCall /></Example>
     </Section>
-    <Section level={3} title="Fill a day and a time back from a moment kept">
-        <p><code>format.date</code>'s <code>'input'</code> style writes a moment as the zone's
-            clocks read it, <code>YYYY-MM-DDTHH:MM</code>: the day before the <code>T</code> for
-            a date field or <code>calendar</code>, the time after it for a time field.</p>
+    <Section level={3} title="Fill a day and a time from a moment">
+        <p>Both fields are read off one moment by the <code>'input'</code> style.</p>
         <Example code={rescheduleCall}><RescheduleCall /></Example>
     </Section>
 </Doc>

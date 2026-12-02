@@ -10,6 +10,14 @@ import LastTouched from './lib/LastTouched.abide'
 import lastTouched from './lib/LastTouched.abide' with { type: 'text' }
 import MeetingHour from './lib/MeetingHour.abide'
 import meetingHour from './lib/MeetingHour.abide' with { type: 'text' }
+import MeetingWeekday from './lib/MeetingWeekday.abide'
+import meetingWeekday from './lib/MeetingWeekday.abide' with { type: 'text' }
+import NarrowAgo from './lib/NarrowAgo.abide'
+import narrowAgo from './lib/NarrowAgo.abide' with { type: 'text' }
+import PipelineTile from './lib/PipelineTile.abide'
+import pipelineTile from './lib/PipelineTile.abide' with { type: 'text' }
+import RepMileage from './lib/RepMileage.abide'
+import repMileage from './lib/RepMileage.abide' with { type: 'text' }
 import VisitorTime from './lib/VisitorTime.abide'
 import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
 </script>
@@ -69,60 +77,32 @@ import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Write deal amounts and chances in a table column">
-        <p>Each formatter takes <code>unknown</code>, so a lead with no amount yet reads as
-            <code>—</code> rather than <code>$NaN</code>.</p>
+    <Section level={3} title="Write money and percents">
+        <p>The lead has no amount yet, so it is written —.</p>
         <Example code={dealColumn}><DealColumn /></Example>
     </Section>
 
-    <Section level={3} title="Summarize a pipeline in a tile">
-        <p>Every formatter writes <code>en-US</code> unless you pass a <code>locale</code>, so
-            the server and the browser write the same text.</p>
-        <Code language="ts" caption="shared" code={`
-            import { format } from '@abide/abide'
-
-            format.money(1_250_000, { notation: 'compact' }) // '$1.3M'
-            format.plural(2, 'open deal') // '2 open deals'
-            format.plural(3, 'company', 'companies') // '3 companies'
-            format.list(['Ada', 'Grace', 'Alan']) // 'Ada, Grace, and Alan'
-            format.percent(0.04, { signDisplay: 'exceptZero' }) // '+4%'
-            format.bytes(1_500_000) // '1.5 MB'
-        `} />
+    <Section level={3} title="Write counts, lists and sizes">
+        <p>One function each, written the same on the server and in the browser.</p>
+        <Example code={pipelineTile}><PipelineTile /></Example>
     </Section>
 
-    <Section level={3} title="Say how long ago a contact was last touched">
-        <p>Pass <code>now</code> from a reactive value so the words follow it.
-            <code>format.date</code> writes UTC unless you pass a <code>timeZone</code>.</p>
+    <Section level={3} title="Say how long ago with `relative`">
+        <p>Leave the page open: the words follow <code>now</code> each minute.</p>
         <Example code={lastTouched}><LastTouched /></Example>
     </Section>
 
-    <Section level={3} title="Set a meeting's hour apart from its date">
-        <p><code>format.dateParts</code> answers what <code>format.date</code> writes as named
-            pieces, so the hour can carry a style of its own.</p>
+    <Section level={3} title="Style one part of a date with `dateParts`">
+        <p>The hour is bold, from the date’s parts.</p>
         <Example code={meetingHour}><MeetingHour /></Example>
     </Section>
-    <Section level={3} title="Put the weekday on a meeting time">
-        <p>Pass any of <code>Intl.DateTimeFormat</code>'s options beside <code>style</code>, and
-            the style keeps every part you leave alone. A part given <code>false</code> is left
-            out, and the <code>'weekday'</code> style writes the weekday alone.</p>
-        <Code language="ts" caption="shared" code={`
-            import { format } from '@abide/abide'
-
-            const meeting = { at: Date.UTC(2026, 11, 15, 14, 30) }
-
-            // 'Tue, Dec 15, 2026, 2:30 PM'
-            format.date(meeting.at, { style: 'dateTime', weekday: 'short' })
-            // 'Dec 15, 2:30 PM'
-            format.date(meeting.at, { style: 'dateTime', year: false })
-            // 'Tue'
-            format.date(meeting.at, { style: 'weekday' })
-        `} />
+    <Section level={3} title="Choose the parts of a date">
+        <p>Each line adds or drops one part of the same style.</p>
+        <Example code={meetingWeekday}><MeetingWeekday /></Example>
     </Section>
 
-    <Section level={3} title="Show a meeting in the visitor's own time">
-        <p>A date with no <code>timeZone</code> is written in the visitor's zone: UTC on the
-            server and while the page hydrates, so the two agree, and the browser's own once it
-            has, every date written again.</p>
+    <Section level={3} title="Write a date in the visitor’s time">
+        <p>The server writes UTC, and the browser writes yours once the page is live.</p>
         <Example code={visitorTime}><VisitorTime /></Example>
     </Section>
 
@@ -137,22 +117,12 @@ import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
             </script>
         `} />
     </Section>
-    <Section level={3} title="Write a rep's mileage in miles">
-        <p>Pass a <code>unit</code> to <code>format.number</code>. A rep with no mileage logged
-            still reads as <code>—</code>.</p>
-        <Code language="ts" caption="shared" code={`
-            import { format } from '@abide/abide'
-
-            format.number(rep.miles, { unit: 'mile' }) // '1,200 mi'
-        `} />
+    <Section level={3} title="Write a unit">
+        <p>Grace has no mileage, so hers is written —.</p>
+        <Example code={repMileage}><RepMileage /></Example>
     </Section>
-    <Section level={3} title="Fit how long ago into a narrow column">
-        <p><code>style</code> is <code>'short'</code> for <code>12 min. ago</code> or
-            <code>'narrow'</code> for <code>12m ago</code>.</p>
-        <Code language="ts" caption="shared" code={`
-            import { format } from '@abide/abide'
-
-            format.relative(contact.touchedAt, { style: 'narrow' })
-        `} />
+    <Section level={3} title="Shorten how long ago with `style`">
+        <p>Press Narrow, then Short.</p>
+        <Example code={narrowAgo}><NarrowAgo /></Example>
     </Section>
 </Doc>

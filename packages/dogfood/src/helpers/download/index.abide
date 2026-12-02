@@ -20,11 +20,8 @@ import exportStages from './lib/ExportStages.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Save what the page made as a file">
-        <p>Hand <code>download</code> text or a <code>Blob</code> and a name, and the browser
-            saves it as a click on a link to it would. For a file the server makes, link to its
-            handler with <code>download</code> instead; a server has no one to hand a file to, so
-            <code>download</code> throws there.</p>
+    <Section level={3} title="Save a file made in the page">
+        <p>Press Download: the browser saves the rows as stages.csv.</p>
         <Example code={exportStages}><ExportStages /></Example>
     </Section>
 </Doc>

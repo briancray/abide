@@ -1,7 +1,13 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import LogInTunnel from './lib/LogInTunnel.abide'
+import logInTunnel from './lib/LogInTunnel.abide' with { type: 'text' }
+import RetryOrDrop from './lib/RetryOrDrop.abide'
+import retryOrDrop from './lib/RetryOrDrop.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -30,45 +36,14 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Log a call in a tunnel and send it when the network is back">
-        <p>Give the call <code>offline</code>. With no answer it settles to what
-            <code>offline</code> returns and waits in the outbox, kept through a reload.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { outbox, reactive } from '@abide/abide'
-            import { logCall } from './logCall.server.ts'
-            import { listCalls } from './listCalls.server.ts'
-
-            const calls = reactive(() => listCalls())
-            function log(note) {
-                const call = { id: crypto.randomUUID(), note }
-                logCall(call, {
-                    offline: () => calls.patch((held) => held.push(call)),
-                })
-            }
-            </script>
-
-            <p>{outbox(logCall).length} waiting to send</p>
-        `} />
+    <Section level={3} title="Queue a call made offline">
+        <p>Turn your network off and press Log a call: it waits, and is sent when you are back.</p>
+        <Example code={logInTunnel} server="browser/outbox/lib/LogInTunnel.server.ts"><LogInTunnel /></Example>
     </Section>
 
-    <Section level={3} title="Retry or drop a call the server refused">
-        <p>A refused call stays, its refusal on <code>value</code>, and the calls behind it go on.
-            Each queued call carries its own <code>retry</code> and <code>discard</code>.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { outbox } from '@abide/abide'
-            import { logCall } from './logCall.server.ts'
-            </script>
-
-            {#for call of outbox(logCall) key call.id}
-                {#if call.value.error()}
-                    <p>{call.args?.note}: {call.value.error()?.message}</p>
-                    <button onclick={call.retry}>Retry</button>
-                    <button onclick={call.discard}>Discard</button>
-                {/if}
-            {/for}
-        `} />
+    <Section level={3} title="Retry or drop a refused call">
+        <p>Turn your network off, press the button, and turn it on: the server refuses the call, which stays to retry or discard.</p>
+        <Example code={retryOrDrop} server="browser/outbox/lib/RetryOrDrop.server.ts"><RetryOrDrop /></Example>
     </Section>
 
     <Section level={3} title="Log a call once however often it is sent">

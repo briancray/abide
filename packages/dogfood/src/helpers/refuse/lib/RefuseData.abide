@@ -1,0 +1,14 @@
+<script>
+import { reactive, refuse } from '@abide/abide'
+
+const tooMany = refuse.named('TooMany', {
+    schema: (data) => data as { max: number },
+    message: (data) => `At most ${data.max}`,
+})
+
+let count = reactive(1)
+const checked = reactive(() => (count > 2 ? tooMany({ max: 2 }) : count))
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>
+<p>Error: {checked.error()?.message ?? 'none'}</p>

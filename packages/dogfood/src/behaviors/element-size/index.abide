@@ -13,7 +13,7 @@ import sizeToPanel from './lib/SizeToPanel.abide' with { type: 'text' }
         '/behaviors/element-visible',
         '/behaviors/element-rect',
         '/headless/chart',
-        '/abide-files/by-name',
+        '/reactive/reactive',
     ]}
     tests={[
         {

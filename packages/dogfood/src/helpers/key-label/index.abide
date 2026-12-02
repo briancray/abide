@@ -1,11 +1,12 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
 import KeyCaps from './lib/KeyCaps.abide'
 import keyCaps from './lib/KeyCaps.abide' with { type: 'text' }
+import PlatformLabels from './lib/PlatformLabels.abide'
+import platformLabels from './lib/PlatformLabels.abide' with { type: 'text' }
 import SaveLabel from './lib/SaveLabel.abide'
 import saveLabel from './lib/SaveLabel.abide' with { type: 'text' }
 </script>
@@ -31,28 +32,18 @@ import saveLabel from './lib/SaveLabel.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show the save shortcut a visitor's keyboard takes">
-        <p>Write the hint from the same binding <code>hotkeys</code> matches, so it never names a
-            key the binding does not take. The label reads ⌘↩ on a Mac and Ctrl+Enter on
-            Windows.</p>
+    <Section level={3} title="Show a shortcut as the platform writes it">
+        <p>⌘↩ on a Mac, Ctrl+Enter elsewhere, from the binding <code>hotkeys</code> matches.</p>
         <Example code={saveLabel}><SaveLabel /></Example>
     </Section>
 
-    <Section level={3} title="Render the same label on the server and in the browser">
-        <p>The server reads the platform off the request's user agent and the browser off its
-            own, so the label the server renders is the one the page hydrates.</p>
-        <Code language="ts" caption="shared" code={`
-            import { keyLabel } from '@abide/abide'
-
-            keyLabel('mod+k') // '⌘K' on a Mac, 'Ctrl+K' elsewhere
-            keyLabel('shift+n') // '⇧N' on a Mac, 'Shift+N' elsewhere
-        `} />
+    <Section level={3} title="Write the same label on both sides">
+        <p>The server reads the platform from the request, so the label does not change as the page goes live.</p>
+        <Example code={platformLabels}><PlatformLabels /></Example>
     </Section>
 
-    <Section level={3} title="Draw each key of a shortcut as a key cap">
-        <p><code>keyLabel.parts</code> answers the keys apart, so each gets a
-            <code>&lt;kbd&gt;</code> of its own. Pass <code>apple</code> to write a Mac's keys
-            whatever the visitor's platform is.</p>
+    <Section level={3} title="Draw each key with `parts`">
+        <p>Each key is a <code>&lt;kbd&gt;</code> of its own. <code>apple</code> writes a Mac’s keys anywhere.</p>
         <Example code={keyCaps}><KeyCaps /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,14 @@
+<script>
+import { reactive, refresh } from '@abide/abide'
+
+import { load } from './RefreshTag.server.ts'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+</script>
+
+<button onclick={() => refresh({ tags: ['clock'] })}>
+    <code>{"refresh({ tags: ['clock'] })"}</code>
+</button>
+<p aria-busy={first.busy()}>First: {first}</p>
+<p aria-busy={second.busy()}>Second: {second}</p>

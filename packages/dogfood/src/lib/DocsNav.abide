@@ -21,12 +21,11 @@ import {
 } from '@abide/abide'
 
 import { inline } from './inline.ts'
-import { SECTIONS, SITE, type SiteGroup, type SitePage, WHERE } from './SITE.ts'
-import { isFramed, landingOf, runsOf, sectionOf } from './sitePages.ts'
+import { SITE, type SiteGroup, type SitePage, WHERE } from './SITE.ts'
+import { isFramed, runsOf, sectionOf } from './sitePages.ts'
 
 // ONE SECTION'S GROUPS (40.54), the section of the page shown; the home page and the rulebook are in
-// none, so they list every group. The site bar links the sections, and where it is too narrow to,
-// the nav opens on them.
+// none, so they list every group. The site bar links the sections.
 const groups = reactive(() => {
     const section = sectionOf(route.name)
     return section === undefined
@@ -67,16 +66,11 @@ const MARK_CLASS: Readonly<Record<string, string>> = {
 }
 </script>
 
+<!-- Hidden for now: the galleries and the site bar are how a reader gets about (40.54). -->
 {#if !isFramed(route.name)}
-    <nav class="sidebar sticky top-bar flex h-[calc(100vh_-_var(--spacing-bar))] flex-col gap-section self-start overflow-y-auto border-r border-rule px-4 pt-7 pb-16 max-lg:static max-lg:h-auto max-lg:border-r-0 max-lg:border-b">
+    <nav hidden class="sidebar sticky top-bar flex h-[calc(100vh_-_var(--spacing-bar))] flex-col gap-section self-start overflow-y-auto border-r border-rule px-4 pt-7 pb-16 max-lg:static max-lg:h-auto max-lg:border-r-0 max-lg:border-b">
         <button class="group flex items-center justify-between rounded-sm border border-rule bg-raised px-3 py-2 font-mono text-chrome font-medium text-ink lg:hidden" {...pages.button}>Pages<span class="transition-transform duration-120 group-data-open:rotate-180" aria-hidden="true">▾</span></button>
         <div class="flex flex-col gap-section" {...pages.region}>
-            <ul class="flex list-none flex-wrap gap-hair p-0 lg:hidden" aria-label="Sections">
-                {#for section of SECTIONS}
-                    <li><a class={linkClass(sectionOf(route.name) === section)} href={url(landingOf(section) as RouteLiteral)}>{section}</a></li>
-                {/for}
-                <li><a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)}>Rulebook</a></li>
-            </ul>
             {#for group of groups}
                 <section class="flex flex-col gap-snug">
                     {#if guideOf(group)}

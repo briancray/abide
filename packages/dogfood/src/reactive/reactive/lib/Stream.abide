@@ -1,0 +1,17 @@
+<script server>
+export const count = async function* () {
+    for (let number = 1; number <= 5; number += 1) {
+        await Bun.sleep(500)
+        yield number
+    }
+}
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const numbers = reactive(() => count())
+</script>
+
+<button onclick={() => numbers.refresh()}>Stream</button>
+<p aria-busy={numbers.busy()}>Numbers: {numbers.join(', ')}</p>

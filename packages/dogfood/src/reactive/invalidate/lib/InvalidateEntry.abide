@@ -1,0 +1,22 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { load } from './InvalidateEntry.server.ts'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+let readFirst = reactive('none')
+let readSecond = reactive('none')
+</script>
+
+<button onclick={() => load.invalidate({ id: 1 })}>
+    <code>{'load.invalidate({ id: 1 })'}</code>
+</button>
+<button onclick={async () => (readFirst = await first)}><code>await first</code></button>
+<button onclick={async () => (readSecond = await second)}><code>await second</code></button>
+<p aria-busy={first.busy()}>
+    First: {readFirst}{first.stale() ? ' (stale)' : ''}
+</p>
+<p aria-busy={second.busy()}>
+    Second: {readSecond}{second.stale() ? ' (stale)' : ''}
+</p>

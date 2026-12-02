@@ -1,0 +1,21 @@
+<script>
+import { isFailed, reactive, refuse } from '@abide/abide'
+
+const refused = reactive(() => refuse(404))
+const threw = reactive((): number => {
+    throw new Error('broken')
+})
+let answer = reactive('none')
+
+async function check(refusal: boolean) {
+    try {
+        await (refusal ? refused : threw)
+    } catch (error) {
+        answer = isFailed(error) ? 'yes' : 'no'
+    }
+}
+</script>
+
+<button onclick={() => check(true)}>Await refused</button>
+<button onclick={() => check(false)}>Await threw</button>
+<p>A refusal: {answer}</p>

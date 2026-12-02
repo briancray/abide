@@ -1,7 +1,14 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import Ready from './lib/Ready.abide'
+import readySource from './lib/Ready.abide' with { type: 'text' }
+import ReadyAny from './lib/ReadyAny.abide'
+import readyAnySource from './lib/ReadyAny.abide' with { type: 'text' }
+import ReadyTags from './lib/ReadyTags.abide'
+import readyTagsSource from './lib/ReadyTags.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -21,38 +28,18 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Enable an export once both lists have loaded">
-        <p>Tag the handlers the export needs, where they are declared. <code>ready</code> over the
-            tag is true once every value read from them has one to serve.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { reactive, ready } from '@abide/abide'
-            // each declared rpc(…, { tags: ['export'] })
-            import { listContacts } from './listContacts.server.ts'
-            import { listDeals } from './listDeals.server.ts'
-
-            const contacts = reactive(() => listContacts())
-            const deals = reactive(() => listDeals())
-            </script>
-
-            <p>{contacts.length} contacts, {deals.length} deals</p>
-            <button disabled={!ready({ tags: ['export'] })}>Export both</button>
-        `} />
+    <Section level={3} title="Say there is a value">
+        <p>Press Next: Ready is no until the next value lands.</p>
+        <Example code={readySource}><Ready /></Example>
     </Section>
 
-    <Section level={3} title="Ask the derived value that reads a handler, not the handler">
-        <p>A handler's call answers a promise, which has no status to ask. Read the stage inside
-            a <code>reactive</code>, and <code>ready</code> over it is true once that stage has a
-            figure to show.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { reactive, ready } from '@abide/abide'
-            import { getStage } from './getStage.server.ts'
+    <Section level={3} title="Say every value with a tag is there">
+        <p>Press Next: Ready is no until both have landed.</p>
+        <Example code={readyTagsSource} server="reactive/ready/lib/ReadyTags.server.ts"><ReadyTags /></Example>
+    </Section>
 
-            const won = reactive(() => getStage({ stage: 'won' }))
-            </script>
-
-            <p>{ready(won) ? \`\${won.count} won\` : 'loading…'}</p>
-        `} />
+    <Section level={3} title="Say everything is there">
+        <p>Press Next: Everything ready is no until the next item lands, here or in another example.</p>
+        <Example code={readyAnySource}><ReadyAny /></Example>
     </Section>
 </Doc>

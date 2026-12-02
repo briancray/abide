@@ -58,21 +58,23 @@ export type SitePage = {
 /**
  * What a group's examples prove, which decides what a page shows beside each example and the order
  * of its parts (40.9, 40.40-40.45): a pure function by its call, a construct by being written, a
- * headless component by the markup it makes and the rules that style it, a reactive value by the
- * work it wakes, a server name by a real request and its answer, and a command by what it printed.
+ * headless component by the markup it makes and the rules that style it, a server name by a real request and its answer, and a command by what it printed.
  */
 export type Form =
-    'reference' | 'authoring' | 'anatomy' | 'work' | 'exchange' | 'transcript'
+    'reference' | 'authoring' | 'anatomy' | 'exchange' | 'transcript'
 
 /**
  * THE SITE'S SECTIONS, each a link of the site bar, in its order (40.54): a section is the groups a
  * reader works in together, and the nav lists only the groups of the section the page shown is in.
  */
 export const SECTIONS = [
-    'Language',
-    'Components',
+    'Reactivity',
+    '.abide files',
+    'Headless',
     'Server',
+    'Data',
     'App',
+    'Helpers',
     'Tooling',
 ] as const
 
@@ -108,27 +110,154 @@ const WRITTEN: readonly {
     pages: readonly WrittenPage[]
 }[] = [
     {
-        group: '`.abide` files',
-        section: 'Language',
+        group: 'Reactivity',
+        section: 'Reactivity',
         description:
-            'A component is a `.abide` file: script blocks, markup, and the reactive values it reads by name.',
+            'Values that update whatever reads them, the probes that ask about them, the triggers that load them again, and the refusals they fail with.',
+        form: 'authoring',
+        pages: [
+            {
+                route: '/reactivity',
+                title: 'Reactivity',
+                description:
+                    'Every name for values that update what reads them, at a glance.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/reactive/reactive',
+                title: '`reactive`',
+                description:
+                    'Hold a value the page owns, or derive, load or stream one from a body that runs again when what it read changes, and in a `.abide` file read and write it by its name.',
+                tagline: 'A value held, derived, loaded or streamed.',
+                where: 'anywhere',
+                subgroup: 'Values',
+            },
+            {
+                route: '/reactive/watch',
+                title: '`watch`',
+                description:
+                    'Run a side effect each time the values it reads change, and stop it with the disposer it returns.',
+                tagline: 'A side effect run as its values change.',
+                where: 'anywhere',
+                subgroup: 'Values',
+            },
+            {
+                route: '/reactive/tracking',
+                title: 'Tracking',
+                description:
+                    'Which reads subscribe, which do not, and how to read a value without following it.',
+                tagline: 'Which reads follow a value, and which do not.',
+                where: 'anywhere',
+                subgroup: 'Values',
+            },
+            {
+                route: '/reactive/is-reactive',
+                title: '`isReactive`',
+                description:
+                    'Check whether a value is a `Reactive`, ahead of any thenable check, since a `Reactive` is thenable.',
+                tagline: 'Tell a reactive value from a plain one.',
+                where: 'anywhere',
+                subgroup: 'Values',
+            },
+            {
+                route: '/reactive',
+                title: 'What a change runs',
+                description:
+                    'Count the bindings a change to a reactive value runs: those reading it, and none where a derived value comes out the same.',
+                tagline: 'The work one change does, counted.',
+                where: 'anywhere',
+                guide: true,
+                subgroup: 'Values',
+            },
+            {
+                route: '/reactive/busy',
+                title: '`busy`',
+                description:
+                    'Ask whether a value, or any value carrying a tag, has work in flight, or a call is being sent.',
+                tagline: 'Is anything in flight?',
+                where: 'anywhere',
+                subgroup: 'Probes',
+            },
+            {
+                route: '/reactive/ready',
+                title: '`ready`',
+                description:
+                    'Ask whether every entry in a selection has a value to serve, to show a view only once it is whole.',
+                tagline: 'Has every value something to serve?',
+                where: 'anywhere',
+                subgroup: 'Probes',
+            },
+            {
+                route: '/reactive/synced',
+                title: '`synced`',
+                description:
+                    'Ask whether every entry in a selection still holds what its producer made, rather than a write made here.',
+                tagline: 'Does it still hold what its producer made?',
+                where: 'anywhere',
+                subgroup: 'Probes',
+            },
+            {
+                route: '/reactive/stale',
+                title: '`stale`',
+                description:
+                    'Ask whether an invalidate has marked a value, or any value carrying a tag, so its next read loads again.',
+                tagline: 'Is what is on screen out of date?',
+                where: 'anywhere',
+                subgroup: 'Probes',
+            },
+            {
+                route: '/reactive/refresh',
+                title: '`refresh`',
+                description:
+                    "Reload a value, a handler's entries or everything carrying a tag, keeping what is held on screen meanwhile.",
+                tagline: 'Reload now, keeping what is shown.',
+                where: 'anywhere',
+                subgroup: 'Triggers',
+            },
+            {
+                route: '/reactive/invalidate',
+                title: '`invalidate`',
+                description:
+                    'Mark a selection stale so its next read loads again, without starting a load now.',
+                tagline: 'Stale now, reloaded on the next read.',
+                where: 'anywhere',
+                subgroup: 'Triggers',
+            },
+            {
+                route: '/helpers/refuse',
+                title: '`refuse`',
+                description:
+                    'Declare a named refusal with typed data, return it from any body, a memo, a pipe step or a handler, and match it by name where it lands.',
+                tagline: 'A named refusal with typed data.',
+                where: 'anywhere',
+                subgroup: 'Refusals',
+            },
+            {
+                route: '/helpers/is-failed',
+                title: '`isFailed`',
+                description:
+                    'Tell a refusal from any other value or thrown error, including one read back from JSON.',
+                tagline: 'Tell a refusal from anything else.',
+                where: 'anywhere',
+                subgroup: 'Refusals',
+            },
+        ],
+    },
+    {
+        group: '`.abide` files',
+        section: '.abide files',
+        description:
+            'What a `.abide` file is written with: markup that reads values, components, and pages at addresses.',
         form: 'authoring',
         pages: [
             {
                 route: '/abide-files',
-                title: 'Writing a component',
+                title: '`.abide` files',
                 description:
-                    'Build one component of the CRM a step at a time: markup, values read by name, a list, a prop, a server read and scoped styles.',
+                    'Every construct a `.abide` file is written with, at a glance.',
                 where: 'component',
                 guide: true,
-            },
-            {
-                route: '/abide-files/by-name',
-                title: 'Reading and writing by name',
-                nav: 'Values by name',
-                description:
-                    'Read a reactive value by naming it and write it by assigning, with the explicit calls still compiling.',
-                where: 'component',
             },
             {
                 route: '/abide-files/expressions',
@@ -137,14 +266,9 @@ const WRITTEN: readonly {
                 description:
                     'Put live values into text, attributes, listeners, classes and styles, and bind form fields both ways.',
                 registry: 'Expressions',
+                tagline: 'Live values in text, attributes and fields.',
                 where: 'component',
-            },
-            {
-                route: '/abide-files/raw',
-                title: '`raw`',
-                description:
-                    'Render a string you trust as markup rather than escaped text, such as the HTML `markdown` hands back.',
-                where: 'component',
+                subgroup: 'Markup',
             },
             {
                 route: '/abide-files/control-flow',
@@ -153,21 +277,36 @@ const WRITTEN: readonly {
                 description:
                     'Show markup on a condition, repeat it over a keyed list, and hold a placeholder or fallback while a region loads or fails.',
                 registry: 'Control flow',
+                tagline: 'Branch, repeat, wait and recover in markup.',
                 where: 'component',
+                subgroup: 'Markup',
+            },
+            {
+                route: '/abide-files/raw',
+                title: '`raw`',
+                description:
+                    'Render a string you trust as markup rather than escaped text, such as the HTML `markdown` hands back.',
+                tagline: 'A string you trust, rendered as markup.',
+                where: 'component',
+                subgroup: 'Markup',
             },
             {
                 route: '/abide-files/components',
                 title: 'Components and slots',
                 description:
                     'Use a component as a tag, pass markup into its slot, and declare small components inline in a file.',
+                tagline: 'A component as a tag, markup in its slot.',
                 where: 'component',
+                subgroup: 'Components',
             },
             {
                 route: '/abide-files/props',
                 title: '`props`',
                 description:
                     'Take typed, live props from the markup using a component, with defaults, bound writes and element attributes passed through.',
+                tagline: 'Typed, live values from the markup outside.',
                 where: 'component',
+                subgroup: 'Components',
             },
             {
                 route: '/abide-files/blocks',
@@ -176,32 +315,18 @@ const WRITTEN: readonly {
                 description:
                     'Split a component into per-instance setup, module scope, server-only code and scoped styles.',
                 registry: 'Script and style blocks',
+                tagline: 'Setup, module, server and scoped style.',
                 where: 'component',
-            },
-        ],
-    },
-    {
-        group: 'Pages and routing',
-        section: 'Language',
-        description:
-            'A file under `src` is a page at the address its path spells, inside the layouts above it, and a page reads where it is and goes elsewhere.',
-        form: 'authoring',
-        pages: [
-            {
-                route: '/pages',
-                title: 'Organizing a site by its files',
-                nav: 'Organizing a site',
-                description:
-                    "Lay out an app's directories so its pages, layouts, handlers and private code each land where a reader of the tree expects them.",
-                where: 'component',
-                guide: true,
+                subgroup: 'Components',
             },
             {
                 route: '/pages/pages',
                 title: 'Pages',
                 description:
                     'Route pages by file path and dynamic segments, add to the document head, listen on the window, and animate between pages.',
+                tagline: 'A file at the address its path spells.',
                 where: 'component',
+                subgroup: 'Pages',
             },
             {
                 route: '/pages/files',
@@ -210,129 +335,71 @@ const WRITTEN: readonly {
                 description:
                     "Lay out the app so each file's path decides its address, its side and its role, and configure the build in `bunfig.toml`.",
                 registry: 'Files',
+                tagline: 'Every file name abide reads.',
                 where: 'component',
+                subgroup: 'Pages',
             },
             {
                 route: '/pages/render',
                 title: '`render`',
                 description:
                     "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
+                tagline: "A component as a document's bytes.",
                 where: 'server',
+                subgroup: 'Pages',
             },
             {
                 route: '/pages/sinks',
                 title: 'Sinks',
                 description:
                     'Send a page before its data lands, leaving holes in text, attributes, titles and textareas that fill as each value arrives.',
+                tagline: 'Send the page now, fill it as data lands.',
                 where: 'component',
+                subgroup: 'Pages',
+            },
+            {
+                route: '/pages',
+                title: 'Organizing a site by its files',
+                nav: 'Organizing a site',
+                description:
+                    "Lay out an app's directories so its pages, layouts, handlers and private code each land where a reader of the tree expects them.",
+                tagline: 'Where each file of an app goes.',
+                where: 'component',
+                guide: true,
+                subgroup: 'Pages',
             },
             {
                 route: '/pages/route',
                 title: '`route`',
                 description:
                     "Read the page's address, its params and its query as reactive values, and keep page state in the address.",
+                tagline: 'The address, its params and its query.',
                 where: 'anywhere',
+                subgroup: 'Navigation',
             },
             {
                 route: '/pages/url',
                 title: '`url`',
                 description:
                     'Build a typed address from the route a page is filed under, with its query, right under any mount path.',
+                tagline: 'A typed address under any mount path.',
                 where: 'anywhere',
+                subgroup: 'Navigation',
             },
             {
                 route: '/pages/navigate',
                 title: '`navigate`',
                 description:
                     'Go to another page from script without reloading, or step back and forward through the history.',
+                tagline: 'Go to a page from script, or step back.',
                 where: 'browser',
-            },
-        ],
-    },
-    {
-        group: 'Reactive primitives',
-        section: 'Language',
-        description:
-            'One value that loads, reloads, streams and fails, and the effects and selections over it.',
-        form: 'work',
-        pages: [
-            {
-                route: '/reactive',
-                title: 'How reactive values work together',
-                nav: 'Reactive values together',
-                description:
-                    'Follow one figure from a value you hold through a derived total, a load from the server and an effect, and count the work each change does.',
-                where: 'anywhere',
-                guide: true,
-            },
-            {
-                route: '/reactive/reactive',
-                title: '`reactive`',
-                description:
-                    'Hold a value the page owns, or derive, load or stream one from a body that runs again when what it read changes.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/watch',
-                title: '`watch`',
-                description:
-                    'Run a side effect each time the values it reads change, and stop it with the disposer it returns.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/busy',
-                title: '`busy`',
-                description:
-                    'Ask whether a value, or any value carrying a tag, has work in flight, or a call is being sent.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/ready',
-                title: '`ready`',
-                description:
-                    'Ask whether every entry in a selection has a value to serve, to show a view only once it is whole.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/synced',
-                title: '`synced`',
-                description:
-                    'Ask whether every entry in a selection still holds what its producer made, rather than a write made here.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/refresh',
-                title: '`refresh`',
-                description:
-                    "Reload a value, a handler's entries or everything carrying a tag, keeping what is held on screen meanwhile.",
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/invalidate',
-                title: '`invalidate`',
-                description:
-                    'Mark a selection stale so its next read loads again, without starting a load now.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/is-reactive',
-                title: '`isReactive`',
-                description:
-                    'Check whether a value is a `Reactive`, ahead of any thenable check, since a `Reactive` is thenable.',
-                where: 'anywhere',
-            },
-            {
-                route: '/reactive/tracking',
-                title: 'Tracking',
-                description:
-                    'Which reads subscribe, which do not, and how to read a value without following it.',
-                where: 'anywhere',
+                subgroup: 'Navigation',
             },
         ],
     },
     {
         group: 'Headless components',
-        section: 'Components',
+        section: 'Headless',
         description:
             'Dialogs, pickers, tables and charts as parts a component spreads onto markup of its own, with the keyboard, the ARIA and the state handled and the look left to the app.',
         form: 'anatomy',
@@ -340,8 +407,7 @@ const WRITTEN: readonly {
             {
                 route: '/headless',
                 title: 'Headless components',
-                description:
-                    "Every headless component at a glance, and how to style the parts each spreads by the `data-` attributes they carry, with Tailwind's variants or plain CSS.",
+                description: 'Every headless component, at a glance.',
                 where: 'component',
                 guide: true,
             },
@@ -786,11 +852,22 @@ const WRITTEN: readonly {
                 where: 'component',
                 subgroup: 'Charts',
             },
+            {
+                route: '/headless/styling',
+                title: 'Styling a headless component',
+                nav: 'Styling',
+                description:
+                    "Style the parts a headless component spreads by the `data-` and ARIA attributes they carry, with Tailwind's variants or plain CSS.",
+                tagline: 'A part styled by the attributes it carries.',
+                where: 'component',
+                subgroup: 'Styling',
+                guide: true,
+            },
         ],
     },
     {
         group: 'Element behaviors',
-        section: 'Components',
+        section: 'Headless',
         description:
             'One behavior added to an element the app already has: dismissing, copying, keys, scroll edges and observing.',
         form: 'anatomy',
@@ -850,113 +927,6 @@ const WRITTEN: readonly {
                 description:
                     "Bind an element's rectangle in the viewport to values a template reads, read at most once a frame.",
                 where: 'component',
-            },
-        ],
-    },
-    {
-        group: 'Helpers',
-        section: 'Language',
-        description:
-            'Plain functions over data: refusals and telling them apart, formatting, sorting, markdown, wall-clock times, key labels and JSON Schema validation.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/helpers/refuse',
-                title: '`refuse`',
-                description:
-                    'Declare a named refusal with typed data, return it from any body, a memo, a pipe step or a handler, and match it by name where it lands.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/is-failed',
-                title: '`isFailed`',
-                description:
-                    'Tell a refusal from any other value or thrown error, including one read back from JSON.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/format',
-                title: '`format`',
-                description:
-                    'Write money, percents, counts, lists, dates and durations the same on server and browser, with a dash for missing values.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/highlight',
-                title: '`highlight`',
-                description:
-                    'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/shrink-image',
-                title: '`shrinkImage`',
-                description:
-                    'Make a picture small enough to send, in pixels and in bytes, with the same call on the server and in the browser.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/download',
-                title: '`download`',
-                description:
-                    'Save text or bytes made in the page as a file under a name you choose.',
-                where: 'browser',
-            },
-            {
-                route: '/helpers/copy-to-clipboard',
-                title: '`copyToClipboard`',
-                description:
-                    'Copy text or rich text to the clipboard from a handler, and learn whether it landed.',
-                where: 'browser',
-            },
-            {
-                route: '/helpers/sort-by',
-                title: '`sortBy`',
-                description:
-                    'Sort a list by a value of each item: numbers as numbers, dates by time, text in one locale on both sides, and blanks last.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/markdown',
-                title: '`markdown`',
-                description:
-                    'Turn markdown into HTML safe to hand `raw`, with its HTML escaped and unsafe links reduced to text.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/instant-at',
-                title: '`instantAt`',
-                description:
-                    'Turn a day and a time picked into the moment they name in a zone, the one to keep.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/key-label',
-                title: '`keyLabel`',
-                description:
-                    "Write a shortcut binding as the visitor's platform shows it, ⌘ on a Mac and Ctrl elsewhere.",
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/deep-equal',
-                title: '`deepEqual`',
-                description:
-                    'Compare arrays and plain objects by contents rather than reference, so an equal reload or write wakes nobody.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/validate-json',
-                title: '`validateJson`',
-                description:
-                    'Check a value against a JSON Schema document, and read what was wrong keyed by the path to it.',
-                where: 'anywhere',
-            },
-            {
-                route: '/helpers/json-schema',
-                title: '`jsonSchema`',
-                description:
-                    "Turn a JSON Schema document into a `Schema` that gates a handler's args and is published as written.",
-                where: 'anywhere',
             },
         ],
     },
@@ -1154,36 +1124,6 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Browser context',
-        section: 'Language',
-        description:
-            'What is true of the browser a page stands in: whether it is online, what the screen matches, and the calls it has not delivered yet.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/browser/online',
-                title: '`online`',
-                description:
-                    'Tell the reader the browser has lost its network, and catch up when it returns.',
-                where: 'browser',
-            },
-            {
-                route: '/browser/media',
-                title: '`media`',
-                description:
-                    'Follow a CSS media query, such as a width or reduced motion, from script as a value a page reads.',
-                where: 'browser',
-            },
-            {
-                route: '/browser/outbox',
-                title: '`outbox`',
-                description:
-                    'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
-                where: 'browser',
-            },
-        ],
-    },
-    {
         group: 'App and lifecycle',
         section: 'App',
         description:
@@ -1288,7 +1228,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Data and I/O',
-        section: 'Server',
+        section: 'Data',
         description:
             'Where a value is kept past the process, the database and its tables as streams of changes, and fetches of other services read as their content type says.',
         form: 'reference',
@@ -1334,7 +1274,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Orchestration',
-        section: 'Server',
+        section: 'Data',
         description:
             'Values kept per set of args, and work run in steps a few items at a time, on a schedule, or in a thread of its own.',
         form: 'authoring',
@@ -1378,7 +1318,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Assistant',
-        section: 'Server',
+        section: 'App',
         description:
             'A conversation with a model that calls your handlers as tools, as the same person who asked.',
         form: 'reference',
@@ -1507,6 +1447,157 @@ const WRITTEN: readonly {
                 description:
                     "Read the app's health report, the same one a load balancer polls, with your own fields beside the baseline.",
                 where: 'anywhere',
+            },
+        ],
+    },
+    {
+        group: 'Helpers',
+        section: 'Helpers',
+        description:
+            'Functions a component calls: formatting, comparing and checking, files and the clipboard, and the browser.',
+        form: 'authoring',
+        pages: [
+            {
+                route: '/helpers',
+                title: 'Helpers',
+                description: 'Every helper function, at a glance.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/helpers/format',
+                title: '`format`',
+                description:
+                    'Write money, percents, counts, lists, dates and durations the same on server and browser, with a dash for missing values.',
+                tagline: 'Money, dates, counts and lists in words.',
+                where: 'anywhere',
+                subgroup: 'Formatting',
+            },
+            {
+                route: '/helpers/markdown',
+                title: '`markdown`',
+                description:
+                    'Turn markdown into HTML safe to hand `raw`, with its HTML escaped and unsafe links reduced to text.',
+                tagline: 'Markdown as HTML safe to render.',
+                where: 'anywhere',
+                subgroup: 'Formatting',
+            },
+            {
+                route: '/helpers/highlight',
+                title: '`highlight`',
+                description:
+                    'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
+                tagline: 'Where a search is in a text.',
+                where: 'anywhere',
+                subgroup: 'Formatting',
+            },
+            {
+                route: '/helpers/key-label',
+                title: '`keyLabel`',
+                description:
+                    "Write a shortcut binding as the visitor's platform shows it, ⌘ on a Mac and Ctrl elsewhere.",
+                tagline: 'A shortcut as the platform shows it.',
+                where: 'anywhere',
+                subgroup: 'Formatting',
+            },
+            {
+                route: '/helpers/sort-by',
+                title: '`sortBy`',
+                description:
+                    'Sort a list by a value of each item: numbers as numbers, dates by time, text in one locale on both sides, and blanks last.',
+                tagline: 'Sort by a value of each item, blanks last.',
+                where: 'anywhere',
+                subgroup: 'Comparing and checking',
+            },
+            {
+                route: '/helpers/deep-equal',
+                title: '`deepEqual`',
+                description:
+                    'Compare arrays and plain objects by contents rather than reference, so an equal reload or write wakes nobody.',
+                tagline: 'Compare by contents, not by reference.',
+                where: 'anywhere',
+                subgroup: 'Comparing and checking',
+            },
+            {
+                route: '/helpers/instant-at',
+                title: '`instantAt`',
+                description:
+                    'Turn a day and a time picked into the moment they name in a zone, the one to keep.',
+                tagline: 'A day, a time and a zone as one moment.',
+                where: 'anywhere',
+                subgroup: 'Comparing and checking',
+            },
+            {
+                route: '/helpers/validate-json',
+                title: '`validateJson`',
+                description:
+                    'Check a value against a JSON Schema document, and read what was wrong keyed by the path to it.',
+                tagline: 'Check a value against a JSON Schema.',
+                where: 'anywhere',
+                subgroup: 'Comparing and checking',
+            },
+            {
+                route: '/helpers/json-schema',
+                title: '`jsonSchema`',
+                description:
+                    "Turn a JSON Schema document into a `Schema` that gates a handler's args and is published as written.",
+                tagline: 'A JSON Schema document as a Schema.',
+                where: 'anywhere',
+                subgroup: 'Comparing and checking',
+            },
+            {
+                route: '/helpers/shrink-image',
+                title: '`shrinkImage`',
+                description:
+                    'Make a picture small enough to send, in pixels and in bytes, with the same call on the server and in the browser.',
+                tagline: 'A picture small enough to send.',
+                where: 'anywhere',
+                subgroup: 'Files and clipboard',
+            },
+            {
+                route: '/helpers/download',
+                title: '`download`',
+                description:
+                    'Save text or bytes made in the page as a file under a name you choose.',
+                tagline: 'Save what the page made as a file.',
+                where: 'browser',
+                subgroup: 'Files and clipboard',
+            },
+            {
+                route: '/helpers/copy-to-clipboard',
+                title: '`copyToClipboard`',
+                description:
+                    'Copy text or rich text to the clipboard from a handler, and learn whether it landed.',
+                tagline: 'Copy from a handler, and know it landed.',
+                where: 'browser',
+                subgroup: 'Files and clipboard',
+            },
+            {
+                route: '/browser/online',
+                title: '`online`',
+                description:
+                    'Tell the reader the browser has lost its network, and catch up when it returns.',
+                tagline: 'Whether the browser has a network.',
+                where: 'browser',
+                subgroup: 'The browser',
+            },
+            {
+                route: '/browser/media',
+                title: '`media`',
+                description:
+                    'Follow a CSS media query, such as a width or reduced motion, from script as a value a page reads.',
+                tagline: 'A CSS media query as a value.',
+                where: 'browser',
+                subgroup: 'The browser',
+            },
+            {
+                route: '/browser/outbox',
+                title: '`outbox`',
+                description:
+                    'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
+                tagline: 'Writes made offline, sent in order later.',
+                where: 'browser',
+                subgroup: 'The browser',
             },
         ],
     },

@@ -630,9 +630,9 @@
    number the reader has to find before they can check it, so the label is a small uppercase mono
    tag and the value is display-sized under it — eyes land on the value, and the label is there
    when they need it. Auto-fit, so three tiles are a row on a page and a column in a narrow frame
-   without either arm saying which. Not `grid`, which is Tailwind's display utility. */
+   without either arm saying which, and CAPPED, so on a wide stage they stay beside each other. Not `grid`, which is Tailwind's display utility. */
 @utility tiles {
-    @apply grid list-none grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-flow gap-y-snug p-0;
+    @apply grid list-none grid-cols-[repeat(auto-fit,minmax(7.5rem,11rem))] gap-x-flow gap-y-snug p-0;
 
     & li {
         @apply flex flex-col gap-1;

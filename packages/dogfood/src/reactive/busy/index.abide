@@ -1,11 +1,14 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import DimBoard from './lib/DimBoard.abide'
-import dimBoard from './lib/DimBoard.abide' with { type: 'text' }
+import Busy from './lib/Busy.abide'
+import busySource from './lib/Busy.abide' with { type: 'text' }
+import BusyAny from './lib/BusyAny.abide'
+import busyAnySource from './lib/BusyAny.abide' with { type: 'text' }
+import BusyTags from './lib/BusyTags.abide'
+import busyTagsSource from './lib/BusyTags.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -30,26 +33,18 @@ import dimBoard from './lib/DimBoard.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Dim the board while any stage reloads">
-        <p>Tag the tiles, and <code>busy</code> over the tag answers for every one of them, so
-            reloading one stage dims the whole board.</p>
-        <Example code={dimBoard} server="reactive/busy/lib/DimBoard.server.ts"><DimBoard /></Example>
+    <Section level={3} title="Say work is in flight for one value">
+        <p>Press Refresh: Busy is yes for a second.</p>
+        <Example code={busySource}><Busy /></Example>
     </Section>
 
-    <Section level={3} title="Ask the derived value that reads a handler, not the handler">
-        <p>A handler's call answers a promise, which has no status to ask. Read it inside a
-            <code>reactive</code> and ask that: one value, a set of <code>tags</code>, or with
-            nothing, every load in this scope and any call the outbox is sending.</p>
-        <Code language="ts" caption="shared" code={`
-            import { busy, reactive } from '@abide/abide'
-            // declared rpc(…, { tags: ['stages'] })
-            import { getStage } from './getStage.server.ts'
+    <Section level={3} title="Say work is in flight for any value with a tag">
+        <p>Press Refresh first: Busy is yes for a second.</p>
+        <Example code={busyTagsSource} server="reactive/busy/lib/BusyTags.server.ts"><BusyTags /></Example>
+    </Section>
 
-            const won = reactive(() => getStage({ stage: 'won' }))
-
-            busy(won) // won.busy()
-            busy({ tags: ['stages'] })
-            busy()
-        `} />
+    <Section level={3} title="Say work is in flight anywhere">
+        <p>Press Refresh, here or in another example: Anything busy is yes for a second.</p>
+        <Example code={busyAnySource}><BusyAny /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let value = reactive<string>()
+let settled = reactive('no')
+value.finally(() => {
+    settled = 'yes'
+})
+</script>
+
+<button onclick={() => (value = 'written')}>Write</button>
+<p>Settled: {settled}</p>

@@ -1,0 +1,13 @@
+<script>
+import { reactive, refuse } from '@abide/abide'
+
+const tooMany = refuse.named('TooMany')
+
+let count = reactive(1)
+const checked = reactive(() => (count > 2 ? tooMany() : count))
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>
+<p>Error: {checked.error()
+    ? `${checked.error()?.name} ${checked.error()?.status}`
+    : 'none'}</p>

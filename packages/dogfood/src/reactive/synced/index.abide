@@ -3,8 +3,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import NotSavedYet from './lib/NotSavedYet.abide'
-import notSavedYet from './lib/NotSavedYet.abide' with { type: 'text' }
+import Synced from './lib/Synced.abide'
+import syncedSource from './lib/Synced.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -29,10 +29,8 @@ import notSavedYet from './lib/NotSavedYet.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Flag a deal changed here and not yet reloaded">
-        <p>Read the deal inside a <code>reactive</code>, and a write over it stands until the
-            handler answers again. Until then <code>synced</code> is false, so the page can say the
-            change is only local. Reload, and the deal is the handler's again.</p>
-        <Example code={notSavedYet}><NotSavedYet /></Example>
+    <Section level={3} title="Say a value was written here">
+        <p>Press <code>value = 'written'</code>: Synced turns to no. Press <code>value.refresh()</code>: it is yes again a second later.</p>
+        <Example code={syncedSource}><Synced /></Example>
     </Section>
 </Doc>

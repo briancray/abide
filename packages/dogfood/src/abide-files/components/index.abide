@@ -40,30 +40,25 @@ import stageBadges from './lib/StageBadges.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Wrap a contact's details in a shared card">
-        <p>Write <code>&lt;Card title="Ada"&gt;…&lt;/Card&gt;</code> and the markup between the
-            tags renders where the card puts <code>&lt;slot/&gt;</code>.</p>
+    <Section level={3} title="Place the markup between the tags with `slot`">
+        <p>The name and the email are written between the card’s tags, and land where <code>&lt;slot /&gt;</code> is.</p>
         <Example code={card}>
             <Card title="Ada Lovelace"><p>ada@example.com</p></Card>
         </Example>
     </Section>
 
-    <Section level={3} title="Show a fallback when a caller passes no children">
-        <p>The markup inside <code>&lt;slot&gt;</code> renders only where the caller wrote nothing
-            between the tags.</p>
+    <Section level={3} title="Fall back when nothing is written between the tags">
+        <p>Nothing is written between these tags, so what is inside <code>&lt;slot&gt;</code> shows.</p>
         <Example code={dealNotes}><DealNotes /></Example>
     </Section>
 
-    <Section level={3} title="Name a row's markup inside the file that renders the list">
-        <p><code>&#123;#component&#125;</code> declares a component inline, closed over the file's
-            values, for markup worth naming but not worth a file.</p>
+    <Section level={3} title="Declare a component inline with `component`">
+        <p>Each badge is one component, declared in the file that renders them.</p>
         <Example code={stageBadges}><StageBadges /></Example>
     </Section>
 
-    <Section level={3} title="Hand a list component the markup of each row">
-        <p>An inline component written between a component's tags is passed to it as the prop its
-            name spells. Here <code>DealList.abide</code> takes a <code>Row</code> and renders it
-            for each deal, and the file using it writes what a row holds.</p>
+    <Section level={3} title="Pass markup for each row">
+        <p>The list decides where a row goes, and the file using it decides what a row holds.</p>
         <Code language="abide" caption="abide" code={dealList} />
         <Example code={pipelineRows}><PipelineRows /></Example>
     </Section>

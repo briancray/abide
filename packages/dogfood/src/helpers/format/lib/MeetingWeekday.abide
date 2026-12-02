@@ -1,0 +1,11 @@
+<script>
+import { format } from '@abide/abide'
+
+const meeting = { at: Date.UTC(2026, 11, 15, 14, 30) }
+</script>
+
+<ul>
+    <li>{format.date(meeting.at, { style: 'dateTime', weekday: 'short' })}</li>
+    <li>{format.date(meeting.at, { style: 'dateTime', year: false })}</li>
+    <li>{format.date(meeting.at, { style: 'weekday' })}</li>
+</ul>

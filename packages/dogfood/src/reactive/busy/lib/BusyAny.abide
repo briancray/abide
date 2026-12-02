@@ -1,0 +1,16 @@
+<script server>
+export const load = async () => {
+    await Bun.sleep(1000)
+    return 'loaded'
+}
+</script>
+
+<script>
+import { busy, reactive } from '@abide/abide'
+
+const value = reactive(() => load())
+</script>
+
+<button onclick={() => value.refresh()}>Refresh</button>
+<p aria-busy={value.busy()}>Value: {value}</p>
+<p>Anything busy: {busy() ? 'yes' : 'no'}</p>

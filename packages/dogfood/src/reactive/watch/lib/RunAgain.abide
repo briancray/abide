@@ -1,0 +1,14 @@
+<script>
+import { reactive, watch } from '@abide/abide'
+
+let delay = reactive(1000)
+let ticks = reactive(0)
+watch(() => {
+    const timer = setInterval(() => (ticks += 1), delay)
+    return () => clearInterval(timer)
+})
+</script>
+
+<button onclick={() => (delay = 100)}>Faster</button>
+<button onclick={() => (delay = 1000)}>Slower</button>
+<p>Ticks: {ticks}</p>

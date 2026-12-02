@@ -1,0 +1,9 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { load } from './Catch.server.ts'
+
+const value = reactive(() => load({ open: false })).catch(() => 'caught')
+</script>
+
+<p>Value: {value}</p>

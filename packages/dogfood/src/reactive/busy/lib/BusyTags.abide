@@ -1,0 +1,13 @@
+<script>
+import { busy, reactive } from '@abide/abide'
+
+import { load } from './BusyTags.server.ts'
+
+const first = reactive(() => load({ id: 1 }))
+const second = reactive(() => load({ id: 2 }))
+</script>
+
+<button onclick={() => first.refresh()}>Refresh first</button>
+<p aria-busy={first.busy()}>First: {first}</p>
+<p aria-busy={second.busy()}>Second: {second}</p>
+<p>Busy: {busy({ tags: ['item'] }) ? 'yes' : 'no'}</p>

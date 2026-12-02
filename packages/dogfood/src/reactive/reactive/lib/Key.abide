@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let rows = reactive([{ id: 'a' }, { id: 'b' }], { key: 'id' })
+</script>
+
+<button onclick={() => (rows = rows.toReversed())}>Reverse</button>
+{#for row of rows}<p>{row.id} <input aria-label={row.id}></p>{/for}

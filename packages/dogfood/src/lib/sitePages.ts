@@ -62,6 +62,21 @@ export function sectionOf(route: string): Section | undefined {
     return GROUP_OF.get(route)?.section
 }
 
+/**
+ * Whether a group's examples are playgrounds and its pages wide (40.41): every group of a section in
+ * `PLAYGROUNDS`, whatever its form.
+ */
+export function isPlayground(group: SiteGroup | undefined): boolean {
+    return group !== undefined && PLAYGROUNDS.has(group.section)
+}
+
+const PLAYGROUNDS: ReadonlySet<Section> = new Set([
+    'Reactivity',
+    '.abide files',
+    'Headless',
+    'Helpers',
+])
+
 /** Where a section's link in the site bar lands: the first page of its first group. */
 export function landingOf(section: Section): string {
     return LANDING_OF.get(section) ?? '/'
@@ -79,7 +94,8 @@ export function neighborsOf(route: string): {
 
 /**
  * A group's pages in their runs, each under its label, or one run with none where it has no runs
- * (40.37) — its guide among them unless `guides` is false, where the group's heading reaches it.
+ * (40.37) — the guide it opens with among them unless `guides` is false, where the group's heading
+ * reaches it.
  */
 export function runsOf(
     group: SiteGroup,
@@ -87,7 +103,7 @@ export function runsOf(
 ): { label: string | undefined; pages: SitePage[] }[] {
     const runs: { label: string | undefined; pages: SitePage[] }[] = []
     for (const page of group.pages) {
-        if (!guides && page.guide) continue
+        if (!guides && page === group.pages[0] && page.guide) continue
         const last = runs.at(-1)
         if (last !== undefined && last.label === page.subgroup)
             last.pages.push(page)

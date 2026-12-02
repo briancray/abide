@@ -1,0 +1,12 @@
+<script>
+import { reactive, refuse } from '@abide/abide'
+
+const tooMany = refuse.named('TooMany')
+let count = reactive<number, number | ReturnType<typeof tooMany>>(1, {
+    transform: (next) => (next > 3 ? tooMany() : next),
+})
+</script>
+
+<button onclick={() => (count += 1)}><code>count += 1</code></button>
+<p>Count: {count}</p>
+<p>Error: {count.error()?.name ?? 'none'}</p>

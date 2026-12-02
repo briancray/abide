@@ -1,0 +1,13 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let field = reactive<HTMLInputElement>()
+let editing = reactive(false)
+editing.watch((now) => {
+    if (now) field?.focus()
+})
+</script>
+
+<button onclick={() => (editing = true)}>Edit</button>
+<input aria-label="Field" bind:element={field} onblur={() => (editing = false)}>
+<p>Editing: {editing ? 'yes' : 'no'}</p>

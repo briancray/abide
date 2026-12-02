@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { addContact } from './FieldIssues.server.ts'
+
+let name = reactive('A')
+let saving = reactive<typeof addContact>()
+</script>
+
+<input aria-label="Name" bind:value={name}>
+<button onclick={() => (saving = addContact({ name }))}>Add</button>
+<span>{saving.issues()?.name?.[0]}</span>

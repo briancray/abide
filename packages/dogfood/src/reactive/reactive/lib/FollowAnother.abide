@@ -1,0 +1,11 @@
+<script>
+import { type Reactive, reactive } from '@abide/abide'
+
+let first = reactive('first')
+let second = reactive('second')
+let switched = reactive(false)
+const shown = reactive((): Reactive<string> => (switched ? second : first))
+</script>
+
+<button onclick={() => (switched = !switched)}>Switch</button>
+<p>Shown: {shown}</p>

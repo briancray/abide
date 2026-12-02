@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let count = reactive(1)
+const double = reactive(() => count * 2)
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>
+<p>Count: {count}</p>
+<p>Double: {double}</p>

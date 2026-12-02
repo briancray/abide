@@ -60,8 +60,8 @@ const hints = tooltip.host()
          />
     </head>
 <body
-        class="grid grid-cols-[15.5rem_minmax(0,44rem)_1fr]
-        max-rail:grid-cols-[15.5rem_minmax(0,1fr)] max-lg:grid-cols-1
+        class="grid grid-cols-[1fr_minmax(0,44rem)_1fr]
+        max-rail:grid-cols-[minmax(0,1fr)]
         bg-paper font-sans text-prose/6 text-ink antialiased"
     >
         <a

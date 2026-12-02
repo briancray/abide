@@ -1,0 +1,19 @@
+<script>
+import { listbox } from '@abide/abide'
+
+const items = ['First', 'Second', 'Third']
+const part = listbox({ items })
+</script>
+
+<ul
+    class="[&_[data-selected]]:bg-signal/10"
+    aria-label="Items"
+    {...part.listbox}
+    tabindex="0"
+    onkeydown={part.onkeydown}
+    aria-activedescendant={part.activeId}
+>
+    {#for item of items}
+        <li {...part.option(item)}>{item}</li>
+    {/for}
+</ul>
