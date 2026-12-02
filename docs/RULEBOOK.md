@@ -6662,6 +6662,33 @@ MUST take off its `host` the padding it wrote along the other.
 as `size` answers for its item and the host's row gap, wherever 51.58-51.63 and 51.207-51.209 read a row's
 height, MUST follow what `size` reads, and MUST NOT measure an item.
 
+51.211 `combobox` given `group` MUST hand back as `groups` the items it finds gathered by the name
+`group` answers for each, the groups in the order their first items come and each keeping the order
+of its items.
+
+51.212 `combobox` given `group` MUST list as `items` the items of its `groups` in the order they hold
+them, with `creating` after them all.
+
+51.213 `combobox`'s `groups` MUST be empty where `group` is not given.
+
+51.214 `ComboboxGroup`'s `group` part MUST carry `role="group"` and an `aria-labelledby` naming the id
+its `heading` part carries.
+
+51.215 `ComboboxGroup`'s `group` part MUST carry `data-active` while one of its items is the active
+item of its `combobox`, and MUST NOT carry it otherwise.
+
+51.216 A pointer moving over `ComboboxGroup`'s `heading` part MUST make the first of its items the
+active item of its `combobox`.
+
+51.217 PageDown in the input of a `combobox` given `group` whose list is open MUST make active the
+first item of the group of `groups` after the one holding the active item, and MUST leave the active
+item where it stands where no group is after it.
+
+51.218 PageUp in the input of a `combobox` given `group` whose list is open MUST make active the first
+item of the group of `groups` before the one holding the active item, or of the last group where
+`creating` is the active item, and MUST leave the active item where it stands where no group is before
+it.
+
 # 52. Formatting, markdown and charts
 
 52.1 Each formatter of `format` MUST write `—` for a value it cannot format.

@@ -769,7 +769,7 @@
         @apply px-3 py-1 text-muted;
     }
 
-    & [data-active] {
+    & [role=option][data-active] {
         @apply bg-signal/10;
     }
 
@@ -779,6 +779,38 @@
 
     & [data-combobox-match] {
         @apply rounded-xs bg-signal/15 text-inherit;
+    }
+
+    & [data-combobox-group-heading] {
+        @apply block px-3 py-1 text-chrome text-muted;
+    }
+}
+
+/* A picker's groups drawn as flyouts: a group's options open beside it while
+   it holds the active one, and its heading is the row the list shows. */
+@utility flyouts {
+    & [data-combobox-popup] {
+        @apply overflow-visible;
+    }
+
+    & [data-combobox-group] {
+        @apply relative;
+    }
+
+    & [data-combobox-group-heading] {
+        @apply text-prose text-ink after:content-['_›'];
+    }
+
+    & [data-combobox-group][data-active] > [data-combobox-group-heading] {
+        @apply bg-signal/10;
+    }
+
+    & [data-combobox-group] > div {
+        @apply absolute top-0 left-full hidden w-max rounded-md border border-rule bg-raised;
+    }
+
+    & [data-combobox-group][data-active] > div {
+        @apply block;
     }
 }
 

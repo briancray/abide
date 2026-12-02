@@ -1,0 +1,47 @@
+<script>
+import { combobox, reactive } from '@abide/abide'
+
+import { listDeals } from '../listDeals.server.ts'
+import { STAGES } from './STAGES.ts'
+
+type Deal = { id: string; name: string; stage: string }
+
+const deals = reactive(() => listDeals())
+// A stage is listed where its first deal comes, so the deals go in pipeline order.
+const inOrder = reactive(() =>
+    deals.toSorted(
+        (one, other) => STAGES.indexOf(one.stage) - STAGES.indexOf(other.stage),
+    ),
+)
+let deal = reactive<Deal | undefined>(undefined)
+const box = combobox({
+    id: 'staged-deal',
+    items: () => inOrder,
+    label: (each) => each.name,
+    group: (each) => each.stage,
+    value: deal,
+})
+</script>
+
+<label for={box.id}>Deal</label>
+<div {...box.root} class="picker">
+    <input {...box.input} placeholder="Type a deal">
+    {#if box.open}
+        <div {...box.popup}>
+            <div {...box.listbox}>
+                {#for stage of box.groups key stage.name}
+                    <div {...stage.group}>
+                        <b {...stage.heading}>{stage.name}</b>
+                        {#for each of stage.items key each.id}
+                            <div {...box.option(each)}>{each.name}</div>
+                        {/for}
+                    </div>
+                {/for}
+            </div>
+        </div>
+    {/if}
+</div>
+
+<ul class="fields">
+    <li><span>deal</span><strong>{deal?.name ?? '—'}</strong></li>
+</ul>

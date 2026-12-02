@@ -1,8 +1,10 @@
-// 51.13-51.29, 51.55, 51.56, 51.57, 51.106, 51.190, 51.191, 49.19 — A FIELD THAT LISTS WHAT MATCHES AS IT IS TYPED IN, as parts an app
+// 51.13-51.29, 51.55, 51.56, 51.57, 51.106, 51.190, 51.191, 51.211-51.218, 49.19 — A FIELD THAT LISTS WHAT MATCHES AS IT IS TYPED IN, as parts an app
 // spreads onto an input, a popup and options of its own: WAI-ARIA's combobox with a list popup. Focus
 // stays in the input, which names the active option as its `aria-activedescendant`; the list is a
 // `listbox` the input's keys move through, opened in the top layer against the input as `popover`
-// opens one. Bound to an array, it picks many: each pick adds an item or takes it out again.
+// opens one. Bound to an array, it picks many: each pick adds an item or takes it out again. Given
+// `group`, the list is WAI-ARIA's grouped listbox: still one list the keys walk in order, which an app
+// draws inline under headings or as a flyout per group, by its own CSS keyed on `data-active`.
 
 import {
     type ItemKey,
@@ -42,6 +44,8 @@ export type ComboboxOptions<
         | Reactive<readonly Item[], unknown, unknown, unknown>
     /** 51.190 — an item for typed text no item listed or picked carries as its label, listed after the rest so a pick can add what is not there. */
     create?(text: string): Item
+    /** 51.211 — the group an item is listed under: the list is the groups in the order their first item comes, each keeping its items' order. */
+    group?(item: Item): string
     /** Milliseconds typing has to pause before `search` runs again. */
     debounce?: number | undefined
     /** 51.55 — whether it picks many: a pick adds an item or takes it out again. `false` by default. */
@@ -57,6 +61,18 @@ export type ComboboxChip = {
     readonly chip: Record<string, unknown>
     /** A button taking the item out. */
     readonly remove: Record<string, unknown>
+}
+
+/** A group of the items listed, where `group` is given: its name, its items, the element around them, and its heading. */
+export type ComboboxGroup<Item> = {
+    /** What `group` answered for its items. */
+    readonly name: string
+    /** Its items listed, in order: what a keyed `{#for}` over `option` inside `group` walks. */
+    readonly items: readonly Item[]
+    /** The element around its options: `role="group"` named by its heading (51.214), `data-active` while it holds the active option (51.215). */
+    readonly group: Record<string, unknown>
+    /** The element naming it: a pointer resting on it makes its first option active (51.216). */
+    readonly heading: Record<string, unknown>
 }
 
 /** The parts `combobox` hands back, each spread onto an element: `<li {...box.option(item)}>`. */
@@ -75,6 +91,8 @@ export type ComboboxParts<Item, Multiple extends boolean = false> = {
     readonly listbox: Record<string, unknown>
     /** The items listed for what was typed: what a keyed `{#for}` over `option` walks. */
     get items(): readonly Item[]
+    /** The groups of `items`, where `group` is given; none otherwise (51.211, 51.213). `creating` is in none of them. */
+    get groups(): readonly ComboboxGroup<Item>[]
     /** The item `create` answered for the typed text, listed last among `items`; `undefined` where none is listed (51.191). */
     get creating(): Item | undefined
     /** An item's option: its role, id, `aria-selected`, `data-active`, `data-selected`, and the press that picks it. */
@@ -181,8 +199,45 @@ export function combobox<Item, Multiple extends boolean = false>(
             if (label(item).toLowerCase() === wanted) return undefined
         return create(text)
     })
+    // 51.211 — the items found, gathered under their groups in the order each group's first item comes.
+    const groups = reactive((): readonly ComboboxGroup<Item>[] => {
+        const groupOf = options.group
+        if (groupOf === undefined) return NOTHING
+        const byName = new Map<string, Item[]>()
+        for (const item of found.get() as readonly Item[]) {
+            const name = groupOf(item)
+            const held = byName.get(name)
+            if (held === undefined) byName.set(name, [item])
+            else held.push(item)
+        }
+        const made: ComboboxGroup<Item>[] = []
+        for (const [name, items] of byName) {
+            const parts = groupParts(name)
+            made.push({
+                name,
+                items,
+                group: parts.group,
+                heading: parts.heading,
+            })
+        }
+        return made
+    })
+    // The group each listed item is in, by its key.
+    const groupOfKey = reactive(() => {
+        const names = new Map<ItemKey, string>()
+        for (const each of groups.get())
+            for (const item of each.items) names.set(key(item), each.name)
+        return names
+    })
+    // 51.212
     const listed = reactive((): readonly Item[] => {
-        const kept = found.get() as readonly Item[]
+        let kept = found.get() as readonly Item[]
+        if (options.group !== undefined) {
+            const ordered: Item[] = []
+            for (const each of groups.get())
+                for (const item of each.items) ordered.push(item)
+            kept = ordered
+        }
         const extra = creating.get() as Item | undefined
         return extra === undefined ? kept : [...kept, extra]
     })
@@ -194,6 +249,82 @@ export function combobox<Item, Multiple extends boolean = false>(
         onpick: pick,
         onescape: dismiss,
     })
+
+    // 51.215 — the group holding the active option; a group's `data-active` wakes only where this changes.
+    const activeGroup = reactive((): string | undefined => {
+        const current = list.active
+        return current === undefined ? undefined : groupOfKey.get().get(current)
+    })
+
+    // A group's two parts, made once per name so a list narrowed and widened again spreads the same
+    // records; its heading's id counts the names seen, a name being any text.
+    const partsByName = new Map<
+        string,
+        { group: Record<string, unknown>; heading: Record<string, unknown> }
+    >()
+    function groupParts(name: string) {
+        let parts = partsByName.get(name)
+        if (parts !== undefined) return parts
+        const headingId = `${id}-group-${partsByName.size}`
+        parts = {
+            group: {
+                role: 'group',
+                'aria-labelledby': headingId,
+                'data-combobox-group': '',
+                get 'data-active'() {
+                    return activeGroup.get() === name ? '' : undefined
+                },
+            },
+            heading: {
+                id: headingId,
+                role: 'presentation',
+                'data-combobox-group-heading': '',
+                // 51.216
+                onpointermove: () => {
+                    if (activeGroup.peek() === name) return
+                    for (const each of groups.peek() ?? NOTHING)
+                        if (each.name === name) {
+                            const first = each.items[0]
+                            if (first !== undefined) list.activate(key(first))
+                            return
+                        }
+                },
+            },
+        }
+        partsByName.set(name, parts)
+        return parts
+    }
+
+    // 51.217, 51.218 — PageDown and PageUp step to the first option of the next group or of the one
+    // before, a group at a time where `group` is given.
+    function stepGroup(event: KeyboardEvent): boolean {
+        if (event.key !== 'PageDown' && event.key !== 'PageUp') return false
+        const made = groups.peek() ?? NOTHING
+        if (made.length === 0) return false
+        event.preventDefault()
+        const current = activeGroup.peek()
+        let at = -1
+        for (let index = 0; index < made.length; index++)
+            if (made[index]!.name === current) at = index
+        // From `creating`, in no group, PageUp steps to the last group and PageDown nowhere.
+        const next =
+            made[
+                event.key === 'PageDown'
+                    ? at === -1
+                        ? made.length
+                        : at + 1
+                    : at === -1
+                      ? made.length - 1
+                      : at - 1
+            ]
+        const first = next?.items[0]
+        if (first === undefined) return true
+        list.activate(key(first))
+        globalThis.document
+            ?.getElementById(list.idOf(key(first)))
+            ?.scrollIntoView?.({ block: 'nearest' })
+        return true
+    }
 
     function write(text: string) {
         typed.set(text)
@@ -284,6 +415,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             open.set(true)
             return
         }
+        if (open.peek() && stepGroup(event)) return
         list.onkeydown(event)
     }
 
@@ -364,6 +496,9 @@ export function combobox<Item, Multiple extends boolean = false>(
         }),
         get items() {
             return listed.get() as readonly Item[]
+        },
+        get groups() {
+            return groups.get() as readonly ComboboxGroup<Item>[]
         },
         get creating() {
             return creating.get() as Item | undefined

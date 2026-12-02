@@ -42,6 +42,7 @@ export {
 } from './chart/sparkline.ts'
 export {
     type ComboboxChip,
+    type ComboboxGroup,
     type ComboboxOptions,
     type ComboboxParts,
     combobox,

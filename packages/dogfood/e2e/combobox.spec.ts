@@ -63,3 +63,41 @@ test('a press on the field opens its list once, and a second press shuts it — 
     await input.click()
     await expect(options).toHaveCount(0)
 })
+
+// 51.215 — A GROUP DRAWN AS A FLYOUT is CSS keyed on the group's `data-active`: its options show
+// while it holds the active one, beside the list rather than under it, and stepping into the next
+// group shuts the last. THE REVERT: drop `data-active` from the group part — no flyout ever opens,
+// and the active option is hidden.
+test('a group drawn as a flyout shows its options only while it holds the active one — 51.215', async ({
+    page,
+}) => {
+    await page.goto(underMount('/headless/combobox'), {
+        waitUntil: 'networkidle',
+    })
+    const input = page.locator('#flyout')
+    await input.scrollIntoViewIfNeeded()
+    await input.click()
+    const option = (name: string) =>
+        page.locator('#flyout-listbox [role=option]', { hasText: name })
+    const heading = (name: string) =>
+        page.locator('#flyout-listbox [data-combobox-group-heading]', {
+            hasText: name,
+        })
+    await expect(option('Hopper & Co pilot')).toBeVisible()
+    await expect(option('Langley Research seats')).toBeHidden()
+    const list = (await heading('Lead').boundingBox()) as {
+        x: number
+        width: number
+    }
+    const flyout = (await option('Hopper & Co pilot').boundingBox()) as {
+        x: number
+    }
+    expect(flyout.x).toBeGreaterThanOrEqual(list.x + list.width)
+    await input.press('ArrowDown')
+    await input.press('ArrowDown')
+    await expect(option('Langley Research seats')).toBeVisible()
+    await expect(option('Hopper & Co pilot')).toBeHidden()
+    await heading('Won').hover()
+    await expect(option('Lovelace Labs upgrade')).toBeVisible()
+    await expect(option('Langley Research seats')).toBeHidden()
+})
