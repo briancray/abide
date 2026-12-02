@@ -132,7 +132,9 @@ test('every page offers its own markdown and the bundle', async () => {
 test('a page links to an address the app answers', async () => {
     const listed = routes()
     const { base } = await servedDocs()
-    const broken: string[] = []
+    // Each address a page links once, with the pages linking it, a few at a time: one by one,
+    // every repeat of a shared link was a request of its own and the walk outgrew its timeout.
+    const linkedFrom = new Map<string, string[]>()
     for (const [route, document] of await renderedHtml()) {
         const main = document.slice(
             document.indexOf('<main'),
@@ -143,15 +145,26 @@ test('a page links to an address the app answers', async () => {
         )) {
             const address = (target as string).replaceAll('&amp;', '&')
             if (listed.has(address.split('?')[0] as string)) continue
+            linkedFrom.set(address, [...(linkedFrom.get(address) ?? []), route])
+        }
+    }
+    const broken: string[] = []
+    const waiting = [...linkedFrom]
+    // A few at once: every address at once is more than the served docs answer, and it says 502.
+    const fetcher = async (): Promise<void> => {
+        for (let next = waiting.pop(); next; next = waiting.pop()) {
+            const [address, routes] = next
             const answer = await Bun.fetch(`${base}${address}`, {
                 redirect: 'manual',
             })
             await answer.body?.cancel()
             if (answer.status >= 400)
-                broken.push(`${route}: ${address} ${answer.status}`)
+                for (const route of routes)
+                    broken.push(`${route}: ${address} ${answer.status}`)
         }
     }
-    expect(broken).toEqual([])
+    await Promise.all(Array.from({ length: 8 }, fetcher))
+    expect(broken.sort()).toEqual([])
 })
 
 // A `**` or a `](` reaching the HTML is markdown a page carried as text, and the page shows its
