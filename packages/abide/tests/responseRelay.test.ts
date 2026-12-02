@@ -329,3 +329,25 @@ for (const past of [false, true])
             'fulfilled',
         ])
     })
+
+// 38.35, 38.96 — A BODY OF DECLARED LENGTH THAT ERRORS IS ANSWERED, and one whose client left is let go of.
+// THE REVERT: read it past the `try`; the first is never answered, and the second rejects with nothing to hear.
+test('a body of declared length that errors is answered as a throw is — 38.35, 38.96', async () => {
+    const broken = (): Response =>
+        new Response(
+            new ReadableStream({
+                pull(controller) {
+                    controller.error(new Error('boom'))
+                },
+            }),
+            { headers: { 'content-length': '5' } },
+        )
+    const relay = relayOver(async () => broken())
+    const answered = await Promise.race([
+        relay.ask(new Request('http://dev.test/whole'), null),
+        Bun.sleep(300).then(() => undefined),
+    ])
+    expect(`${answered?.status} ${await answered?.text()}`).toContain(
+        '500 Error: boom',
+    )
+})

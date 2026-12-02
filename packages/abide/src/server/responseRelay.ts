@@ -111,8 +111,19 @@ export function serveOver(
         })
         asks.set(request, ask.id)
         let response: Response
+        let whole: ArrayBuffer | undefined
         try {
             response = await answering.fetch(request, ask.from)
+            // A DECLARED LENGTH IS A BODY ALREADY WHOLE, and it crosses with its head: re-streamed through
+            // the listener, bun meets a first read that has to wait on the worker and answers it chunked,
+            // dropping the length the app declared. Read here, so one that errors is answered as a throw is.
+            if (
+                !hangUp.signal.aborted &&
+                !BODILESS.has(response.status) &&
+                response.body !== null &&
+                response.headers.has('content-length')
+            )
+                whole = await response.arrayBuffer()
         } catch (thrown) {
             response = answering.failed(describe(thrown))
         }
@@ -123,13 +134,6 @@ export function serveOver(
             return
         }
         const body = BODILESS.has(response.status) ? null : response.body
-        // A DECLARED LENGTH IS A BODY ALREADY WHOLE, and it crosses with its head: re-streamed through
-        // the listener, bun meets a first read that has to wait on the worker and answers it chunked,
-        // dropping the length the app declared.
-        const whole =
-            body !== null && response.headers.has('content-length')
-                ? await response.arrayBuffer()
-                : undefined
         channel.postMessage({
             kind: 'head',
             id: ask.id,
