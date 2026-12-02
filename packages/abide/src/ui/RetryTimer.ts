@@ -11,6 +11,8 @@ export class RetryTimer {
     /** The retries made since the last reset: how many times the wait has doubled. */
     attempt: number
     timer: ReturnType<typeof setTimeout> | undefined
+    /** The epoch ms a `Retry-After` the attempt waits on named: nothing arms it sooner. */
+    notBefore: number
     fire: () => void
 
     constructor(floor: number, ceiling: number, attempt: () => void) {
@@ -18,8 +20,10 @@ export class RetryTimer {
         this.ceiling = ceiling
         this.attempt = 0
         this.timer = undefined
+        this.notBefore = 0
         this.fire = () => {
             this.timer = undefined
+            this.notBefore = 0
             attempt()
         }
     }
@@ -30,10 +34,16 @@ export class RetryTimer {
      */
     later(notBefore?: number): void {
         clearTimeout(this.timer)
+        this.notBefore = Math.max(this.notBefore, notBefore ?? 0)
         this.timer = setTimeout(
             this.fire,
             Math.min(
-                retryWait(this.attempt, this.floor, this.ceiling, notBefore),
+                retryWait(
+                    this.attempt,
+                    this.floor,
+                    this.ceiling,
+                    this.notBefore,
+                ),
                 LONGEST_DELAY,
             ),
         )
@@ -48,9 +58,15 @@ export class RetryTimer {
         this.attempt = 0
     }
 
+    /** Whether the attempt armed waits on a `Retry-After`. */
+    told(): boolean {
+        return this.timer !== undefined && this.notBefore > Date.now()
+    }
+
     cancel(): void {
         clearTimeout(this.timer)
         this.timer = undefined
+        this.notBefore = 0
     }
 
     /**

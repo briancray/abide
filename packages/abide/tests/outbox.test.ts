@@ -4,7 +4,7 @@
 // in what order, under which key — as much as what each call settles to, because a queue that sent
 // twice or out of order still settles every call to the right value.
 
-import { afterAll, afterEach, expect, test } from 'bun:test'
+import { afterAll, afterEach, expect, spyOn, test } from 'bun:test'
 
 import { busy, outbox } from '#shared'
 import { reachOf } from '#shared/rpc.ts'
@@ -613,4 +613,47 @@ test('a call discarded in any turn its answer lands in is not kept again — 46.
         resetOutbox()
     }
     expect(kept).toEqual([])
+})
+
+// 46.21 — THE WAIT IS THE LINE'S, whatever is queued or retried behind its head. THE REVERTS: let a `later` with
+// no time of its own shorten the wait, and the head is asked again by the backoff, 2 sends; deliver on any call's
+// retry, and it is asked at once, 2 sends.
+test('a line told to wait waits, whatever is queued or retried behind its head — 46.21', async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    const addTag = wire('POST', '/rpc/addTag') as Caller
+    const offline = { offline: () => ({ from: 'device' }) }
+    network = false
+    await addNote({ text: 'one' }, offline)
+    await addTag({ text: 'two' }, offline)
+    await Bun.sleep(10)
+    network = true
+    answers.set(
+        '/rpc/addNote',
+        () =>
+            new Response(null, {
+                status: 503,
+                headers: { 'retry-after': '60' },
+            }),
+    )
+    sent.length = 0
+    await delivered()
+    for (const call of outbox(addTag as never)) call.retry()
+    await Bun.sleep(20)
+    expect(sent.filter((send) => send.path === '/rpc/addNote').length).toBe(1)
+    const waits: number[] = []
+    const spy = spyOn(globalThis, 'setTimeout').mockImplementation(((
+        _run: () => void,
+        wait: number,
+    ) => {
+        waits.push(wait)
+        return 0
+    }) as unknown as typeof setTimeout)
+    network = false
+    try {
+        await addTag({ text: 'three' }, offline)
+        for (let turn = 0; turn < 50; turn += 1) await null
+    } finally {
+        spy.mockRestore()
+    }
+    expect(Math.max(...waits)).toBeGreaterThan(50_000)
 })

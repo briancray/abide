@@ -367,6 +367,9 @@ async function retry(id: string): Promise<void> {
     changed()
     backoff.reset()
     again = sending
+    // 46.4, 46.21 — a line told to wait is behind its head's wait, and the head is what may be asked again.
+    const head = keptLine.find((call) => call.error === undefined)
+    if (head?.id !== id && backoff.told()) return
     deliver()
 }
 
