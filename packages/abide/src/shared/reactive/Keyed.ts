@@ -78,6 +78,7 @@ export type Keyed<
     busy(pattern?: Partial<Args>): boolean
     ready(pattern?: Partial<Args>): boolean
     synced(pattern?: Partial<Args>): boolean
+    stale(pattern?: Partial<Args>): boolean
     refresh(pattern?: Partial<Args>): void
     invalidate(pattern?: Partial<Args>): void
     /** The entries reached so far. Not app surface — the statics and the tests read it. */
@@ -631,6 +632,13 @@ export function createKeyed<
                 if (matchesPattern(argsOf(entry), pattern) && !entry.synced())
                     return false
             return true
+        },
+        // ANY, as `busy` asks: one entry an invalidate marked is one the next read loads (3.16).
+        stale: (pattern?: Partial<Args>): boolean => {
+            for (const entry of entries.values())
+                if (matchesPattern(argsOf(entry), pattern) && entry.stale())
+                    return true
+            return false
         },
         refresh: (pattern?: Partial<Args>): void => {
             for (const entry of entries.values())

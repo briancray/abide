@@ -212,6 +212,7 @@ export {
     type Selection,
     type Shared,
     abortSignal,
+    stale,
     type Store,
     synced,
     type Transformer,

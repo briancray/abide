@@ -32,6 +32,7 @@ export const REACTIVE_MEMBERS: ReadonlySet<string> = new Set([
     'refresh',
     'set',
     'synced',
+    'stale',
     'watch',
     // A `Reactive` is thenable (1.4), and `catch`/`finally` derive from `then` (1.5).
     'then',

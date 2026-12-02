@@ -57,6 +57,16 @@ const SIGNALS_BY_TAG = new Map<string, Tracked[]>()
  * empty set and matches nothing, where the bare selection matches every filed load in reach.
  */
 export const EVERY_PRODUCER = newTracked()
+/**
+ * The one signal `stale` subscribes to, a value's and a selection's alike (3.16, 7.14).
+ *
+ * ITS OWN EDGE, AND ONE FOR THE PAGE. An invalidate wakes no other probe's reader: a woken `busy`
+ * reader probes, a probe settles the mark (3.2), and the lazy reload would run at once. So the mark
+ * moves this signal alone, and every `stale` reader re-asks a field — a reader of one value woken by
+ * another's mark costs a binding run that writes nothing, where a signal per value would cost a
+ * field on every cell.
+ */
+export const STALE_MOVED = newTracked()
 
 /**
  * How many tags and signals are filed before the dead among them are let go of, the bar doubling past what

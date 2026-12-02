@@ -39,6 +39,7 @@ import {
     type ReactiveOptions,
     readyOver,
     refreshOver,
+    staleOver,
     syncedOver,
 } from './Reactive.ts'
 import { deferHome, entering, outsideScope, scoped } from './scoped.ts'
@@ -91,6 +92,7 @@ export type Selection =
           busy(): boolean
           ready(): boolean
           synced(): boolean
+          stale(): boolean
           refresh(): void
           invalidate(): void
       }
@@ -633,6 +635,14 @@ export function synced<Chosen extends Selection>(selection?: Chosen): boolean {
     const sweep = sweepOf(selection)
     if (sweep !== undefined) return syncedOver(sweep)
     return (selection as { synced(): boolean }).synced()
+}
+/**
+ * Whether any entry in the selection would load again on its next read — ANY, as `busy` asks (3.16).
+ */
+export function stale<Chosen extends Selection>(selection?: Chosen): boolean {
+    const sweep = sweepOf(selection)
+    if (sweep !== undefined) return staleOver(sweep)
+    return (selection as { stale(): boolean }).stale()
 }
 /**
  * Stale-while-revalidate over the selection: reloads it while serving what it holds.

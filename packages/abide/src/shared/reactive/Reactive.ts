@@ -61,6 +61,7 @@ import {
     fileProducer,
     inReach,
     markSignals,
+    STALE_MOVED,
     tagCell,
     trackSignal,
 } from './selections.ts'
@@ -261,6 +262,11 @@ export type Reactive<
         | Extract<Failures, { name: 'ValidationError'; data: unknown }>['data']
         | undefined
     synced(): boolean
+    /**
+     * Whether an `invalidate` has marked it, or a value it is built from, and the next read will
+     * load again (3.16). Asking does not load, as asking every other probe would (3.2).
+     */
+    stale(): boolean
     /**
      * Narrows a caught error to this value's failure of that name.
      *
@@ -1020,7 +1026,7 @@ function produce(cell: Cell, produced: unknown): number {
     // a write 5.2 collapses was still accepted. Left standing, the next read unserved this value
     // and reloaded over it. A look above (`OWES_ABOVE`) is not this value's mark and stays: 11.8
     // has a write stand without settling what it is built from.
-    if (cell.owes === OWES_RELOAD) cell.owes = OWES_NOTHING
+    if (cell.owes === OWES_RELOAD) settleMark(cell)
     const cap = cell.cap
     // 5.9: the gate compares against the last production MINTED. That is the held value
     // on everything that never caps, and `cap.minted` is where a window has moved the two
@@ -1457,7 +1463,7 @@ function writeStream(cell: Cell, value: unknown): unknown {
  */
 function standWrite(cell: Cell, stream: Stream, value: unknown): number {
     // 7.9, as `produce` settles it.
-    if (cell.owes === OWES_RELOAD) cell.owes = OWES_NOTHING
+    if (cell.owes === OWES_RELOAD) settleMark(cell)
     // 5.2 against what is served now, which on a stream may not have been materialized yet.
     if (cell.servable) {
         const previous = heldValue(cell)
@@ -3342,7 +3348,7 @@ function reloadNow(cell: Cell): void {
  * read the same value again.
  */
 function reloadOwed(cell: Cell): void {
-    cell.owes = OWES_NOTHING
+    settleMark(cell)
     unserve(cell)
     reload(cell)
 }
@@ -3367,6 +3373,45 @@ function invalidateOne(cell: Cell): void {
     supersede(cell)
     cell.owes = OWES_RELOAD
     owedBelow(cell)
+    // 3.16 — the readers of `stale`, and only theirs (7.14).
+    signalMoved(STALE_MOVED)
+}
+
+/** Clears what an invalidate left a value owing, telling the readers of `stale` (3.16). */
+function settleMark(cell: Cell): void {
+    cell.owes = OWES_NOTHING
+    signalMoved(STALE_MOVED)
+}
+
+/**
+ * Whether a read of this value would run a producer an invalidate marked (3.16): its own, or one it
+ * is built from, which `owedBelow` marked it for.
+ *
+ * NOT A PROBE'S `probe`. Every other probe brings the value current before it answers (3.2), and
+ * that settles the mark this one asks about: a `stale` that pulled would only ever answer false.
+ */
+function isStale(cell: Cell): boolean {
+    const reader = TRACKING.reader
+    if (reader !== null) trackProbe(STALE_MOVED, reader)
+    return staleNow(cell)
+}
+
+/**
+ * `stale` without subscribing: a reload this value owes, or one something it is built from still owes.
+ *
+ * A LOOK ABOVE IS NOT A LOAD. `owedBelow` marks a value built from a marked one, and that mark stays
+ * until the value is read — but once whatever above it owed has been reloaded by another read, the
+ * value's own next read only recomputes, and answering from the mark alone said a load was coming
+ * that never would (3.16).
+ */
+function staleNow(cell: Cell): boolean {
+    if (cell.owes === OWES_NOTHING) return false
+    if (cell.owes === OWES_RELOAD) return true
+    const sources = cell.sources
+    for (let index = 0; index < sources.length; index += 1)
+        if (staleNow(sources[index] as Cell)) return true
+    const adoption = cell.adoption
+    return adoption !== null && staleNow(adoption.source)
 }
 
 /**
@@ -3404,7 +3449,7 @@ function settleOwed(cell: Cell): void {
         reloadOwed(cell)
         return
     }
-    cell.owes = OWES_NOTHING
+    settleMark(cell)
     pullAbove(cell)
     // Nothing above it changed what it computed, so it is servable straight again.
     if (cell.state === CLEAN) setDirect(cell, cell.servable)
@@ -3797,6 +3842,14 @@ export function syncedOver(tags: string[] | null): boolean {
     return true
 }
 
+/** Whether any value in the selection would reload on its next read; a reader subscribes to it. */
+export function staleOver(tags: string[] | null): boolean {
+    const reader = TRACKING.reader
+    if (reader !== null) trackProbe(STALE_MOVED, reader)
+    for (const cell of inReach(tags)) if (staleNow(cell)) return true
+    return false
+}
+
 /**
  * Invalidates every value in the selection, and what each adopts.
  *
@@ -4006,6 +4059,9 @@ const MEMBERS = {
         const cell = this[CELL]
         probe(cell)
         return syncedNow(cell)
+    },
+    stale(this: HoldsCell): boolean {
+        return isStale(this[CELL])
     },
     error(this: HoldsCell): unknown {
         const cell = this[CELL]
