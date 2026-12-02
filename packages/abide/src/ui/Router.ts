@@ -580,7 +580,8 @@ function loadDocument(href: string): void {
         to.pathname === location.pathname &&
         to.search === location.search
     if (!standing || moved) location.href = href
-    if (standing && (!moved || to.hash !== '')) location.reload()
+    // A bare `#` is a fragment too, which an empty `hash` cannot tell.
+    if (standing && (!moved || href.includes('#'))) location.reload()
 }
 
 /**

@@ -350,4 +350,29 @@ test('a body of declared length that errors is answered as a throw is — 38.35,
     expect(`${answered?.status} ${await answered?.text()}`).toContain(
         '500 Error: boom',
     )
+    let read = false
+    const left = new AbortController()
+    const leaving = relayOver(async () => {
+        left.abort()
+        await Bun.sleep(5)
+        return new Response(
+            new ReadableStream(
+                {
+                    pull(controller) {
+                        read = true
+                        controller.enqueue(new Uint8Array(5))
+                        controller.close()
+                    },
+                },
+                { highWaterMark: 0 },
+            ),
+            { headers: { 'content-length': '5' } },
+        )
+    })
+    await leaving.ask(
+        new Request('http://dev.test/left', { signal: left.signal }),
+        null,
+    )
+    await Bun.sleep(20)
+    expect(`read ${read}`).toBe('read false')
 })
