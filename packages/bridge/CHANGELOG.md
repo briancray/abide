@@ -1,5 +1,14 @@
 # @abide/bridge
 
+## 0.10.1
+
+### Patch Changes
+
+- 9c1bcdc: a signal removes a Claude Code run's directory (44.30) ([`7169505`](https://github.com/briancray/abide/commit/71695054cd4cfeb2b7333b8231a84936a173cc76))
+- 9c1bcdc: an event stream whose lines end CRLF ends its events, in abide and in the bridge (18.27, 54.25, 44.95) ([`c35ae87`](https://github.com/briancray/abide/commit/c35ae87c1664b221ab1e73d2d02e172294a626e5))
+- 9c1bcdc: a signal removes a directory no run or server holds yet (44.30) ([`fa1a74b`](https://github.com/briancray/abide/commit/fa1a74bb1b0c4c2cc79059bc70816008f0aeff00))
+- 9c1bcdc: a redial nothing answers is given up for the next (44.25) ([`fbcb33a`](https://github.com/briancray/abide/commit/fbcb33adf45e252f8dd0c3dae9b1e5a247bfc81d))
+
 ## 0.10.0
 
 ### Minor Changes
