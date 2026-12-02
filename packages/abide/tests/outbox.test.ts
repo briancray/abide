@@ -657,3 +657,52 @@ test('a line told to wait waits, whatever is queued or retried behind its head �
     }
     expect(Math.max(...waits)).toBeGreaterThan(50_000)
 })
+
+// 46.21 — THE WAIT IS THE CALL'S IT WAS NAMED FOR, and ends with the line delivered. THE REVERTS: send on past a
+// call still told to wait, and retrying a refused call ahead of it sends it too, 2 sends; keep the time named
+// past a reset, and a call queued after the line was delivered waits it, a wait over a minute.
+test('a call told to wait is passed over by a retry ahead of it, and the wait ends with the line — 46.21, 46.8', async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    const addTag = wire('POST', '/rpc/addTag') as Caller
+    const offline = { offline: () => ({ from: 'device' }) }
+    network = false
+    await addNote({ text: 'one' }, offline)
+    await addTag({ text: 'two' }, offline)
+    await Bun.sleep(10)
+    network = true
+    answers.set('/rpc/addNote', () => new Response(null, { status: 422 }))
+    answers.set(
+        '/rpc/addTag',
+        () =>
+            new Response(null, {
+                status: 503,
+                headers: { 'retry-after': '60' },
+            }),
+    )
+    await delivered()
+    sent.length = 0
+    answers.delete('/rpc/addNote')
+    for (const call of outbox(addNote as never)) call.retry()
+    await Bun.sleep(30)
+    expect(sent.map((send) => send.path)).toEqual(['/rpc/addNote'])
+    answers.delete('/rpc/addTag')
+    for (const call of outbox(addTag as never)) call.retry()
+    await Bun.sleep(30)
+    expect(outbox()).toEqual([])
+    const waits: number[] = []
+    const spy = spyOn(globalThis, 'setTimeout').mockImplementation(((
+        _run: () => void,
+        wait: number,
+    ) => {
+        waits.push(wait)
+        return 0
+    }) as unknown as typeof setTimeout)
+    network = false
+    try {
+        await addTag({ text: 'three' }, offline)
+        for (let turn = 0; turn < 50; turn += 1) await null
+    } finally {
+        spy.mockRestore()
+    }
+    expect(Math.max(...waits)).toBeLessThan(5_000)
+})

@@ -66,6 +66,8 @@ let keptLine: Kept[] = []
 let sending = false
 /** 46.12 — a call retried while this tab sends: the line it is walking may be past that call already. */
 let again = false
+/** 46.21 — the call a `Retry-After` was named for, which the line waits on until it runs out. */
+let toldFor: string | undefined
 /** 46.6 — a call refused 401 holds the line until `principal` changes or `retry` is called. */
 let held = false
 /** 46.8 — the next try, backing off from a second to a minute while nothing answers. */
@@ -110,6 +112,7 @@ export function resetOutbox(): void {
     backoff.reset()
     held = false
     again = false
+    toldFor = undefined
     waiting = false
     keptLine = []
     VALUES.clear()
@@ -210,6 +213,7 @@ async function sendLine(): Promise<boolean> {
             if (call.error !== undefined) continue
             // 46.13 — a call discarded since the line was read is not sent.
             if (!keptLine.some((each) => each.id === call.id)) continue
+            if (call.id === toldFor && backoff.told()) return false
             showSending(call)
             const answer = await send(call)
             showSending(undefined)
@@ -225,6 +229,7 @@ async function sendLine(): Promise<boolean> {
                     await shelf.put(call)
                     publish()
                 }
+                if (answer.retryAt !== undefined) toldFor = call.id
                 backoff.later(answer.retryAt)
                 return false
             }
@@ -365,11 +370,9 @@ async function retry(id: string): Promise<void> {
         }
     publish()
     changed()
-    backoff.reset()
+    // 46.21 — what a call was told is its own to wait out, whatever is retried around it: the walk stops there.
+    if (id === toldFor || !backoff.told()) backoff.reset()
     again = sending
-    // 46.4, 46.21 — a line told to wait is behind its head's wait, and the head is what may be asked again.
-    const head = keptLine.find((call) => call.error === undefined)
-    if (head?.id !== id && backoff.told()) return
     deliver()
 }
 

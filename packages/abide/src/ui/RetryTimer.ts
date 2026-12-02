@@ -56,6 +56,8 @@ export class RetryTimer {
      */
     reset(): void {
         this.attempt = 0
+        // What was told was what stood then: a wait starts from the floor again whatever it named.
+        this.notBefore = 0
     }
 
     /** Whether the attempt armed waits on a `Retry-After`. */
