@@ -16,6 +16,7 @@ import { MOUNT, unmounted } from '#shared/mount.ts'
 import { PRINCIPAL_HEADER } from '#shared/PRINCIPAL_HEADER.ts'
 import {
     abortStopSignal,
+    appBoots,
     renewStopSignal,
 } from '#shared/reactive/abortSignal.ts'
 import { deferHomes, enteredHomes } from '#shared/reactive/scoped.ts'
@@ -265,6 +266,7 @@ export async function bootApp(
 export async function bootEntered(
     load: () => Promise<AppSources>,
 ): Promise<BootedApp> {
+    appBoots()
     // 37.4 — THE BOOT, INSIDE `onStart`. 37.6 — a throw out of a hook or out of the boot rejects
     // `createApp`, and nothing is served.
     //

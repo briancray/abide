@@ -104,6 +104,19 @@ export function endRun(cell: Cell): void {
 /** 7.21 — a stop that has ended leaves a signal that does not already say stop. */
 export function renewStopSignal(): void {
     if (STOPPING.signal.aborted) STOPPING = new AbortController()
+    stopped = true
+}
+
+/** Whether the app has stopped and none has booted since: what a stop closed is closed yet. */
+let stopped = false
+
+export function appStopped(): boolean {
+    return stopped || STOPPING.signal.aborted
+}
+
+/** An app boots, and what the last one's stop closed may be opened again. */
+export function appBoots(): void {
+    stopped = false
 }
 
 /** 7.20 — `App.stop`'s abort of the signal `abortSignal` answers outside every run and request. */

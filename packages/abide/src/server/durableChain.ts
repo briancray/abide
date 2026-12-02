@@ -15,7 +15,7 @@
 
 import { applyPatch, rooted } from '#shared/applyPatch.ts'
 import type { Logged, LogStore } from '#shared/ledger.ts'
-import { appStopSignal } from '#shared/reactive/abortSignal.ts'
+import { appStopped, appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { deepEqual } from '#shared/reactive/deepEqual.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
 import { holdLog } from '#shared/reactive/patchLog.ts'
@@ -135,6 +135,8 @@ export class DurableChain {
     // 47.10 — the app's stop signal as this was last used. A stop renews it once the database is closed, so
     // one that is another's says nothing has used this since, and to ask its log would open that again.
     used: AbortSignal
+    /** Whether a retry is armed. */
+    waiting: boolean
 
     constructor(
         log: LogStore,
@@ -156,6 +158,7 @@ export class DurableChain {
         this.abandoned = new Set()
         this.incoming = undefined
         this.used = appStopSignal()
+        this.waiting = false
     }
 
     /** Used by the app standing now, whose log its clocks may ask until that app stops. */
@@ -165,6 +168,7 @@ export class DurableChain {
 
     /** Whether the app that last used this is still standing. */
     standing(): boolean {
+        if (!appStopped()) return true
         return !this.used.aborted && this.used === appStopSignal()
     }
 
@@ -246,7 +250,11 @@ export class DurableChain {
 
     retry(): void {
         this.busy = false
+        // One wait however many ask for it: the log's clock writes what is pending too.
+        if (this.waiting) return
+        this.waiting = true
         setTimeout(() => {
+            this.waiting = false
             if (this.standing()) this.write()
         }, HEAR_EVERY).unref()
     }
@@ -375,8 +383,8 @@ function hearing(log: LogStore, held: WeakRef<DurableChain>): void {
         }
         if (!chain.standing()) return
         // What a stop left unwritten is written once the value is used again.
-        if (chain.pending.length > 0) chain.write()
-        else chain.hear()
+        if (chain.pending.length === 0) chain.hear()
+        else if (!chain.waiting) chain.write()
     }, HEAR_EVERY)
     clock.unref()
 }

@@ -9,16 +9,21 @@ import { expect, test } from 'bun:test'
 import { RedisClient } from 'bun'
 
 import { store } from '#server'
+import type { BootedApp } from '#server/createApp.ts'
 import { inOpenScope, releaseScope, scopeFor } from '#server/requestScope.ts'
 import { patchesSince, versionOf } from '#server/versionOf.ts'
 import { flushSync, memo } from '#shared'
 import type { Logged, LogStore } from '#shared/ledger.ts'
 import {
     abortStopSignal,
+    appBoots,
+    appStopped,
     renewStopSignal,
 } from '#shared/reactive/abortSignal.ts'
 import { keyedOf } from '#shared/reactive/createMemo.ts'
 import type { Reactive } from '#shared/reactive/Reactive.ts'
+
+import { inMemoryApp } from './inMemoryApp.ts'
 
 const entryOf = (made: unknown): Reactive<unknown> =>
     (keyedOf(made) as () => Reactive<unknown>)()
@@ -187,7 +192,7 @@ test.skipIf(URL === undefined)(
 /** A log answering at once, whose `appendAt`, `since` and `trim` can each be made to throw or reject. */
 function failingLog() {
     const records: Logged<unknown>[] = []
-    const asked = { since: 0 }
+    const asked = { since: 0, appendAt: 0 }
     const broken: { on: string | undefined; late: boolean } = {
         on: undefined,
         late: false,
@@ -204,12 +209,14 @@ function failingLog() {
         get: () => undefined,
         set: () => {},
         append: () => 0,
-        appendAt: (entry: unknown, expected: number, at: number) =>
-            answer('appendAt', () => {
+        appendAt: (entry: unknown, expected: number, at: number) => {
+            asked.appendAt += 1
+            return answer('appendAt', () => {
                 if (records.length !== expected) return undefined
                 records.push({ seq: records.length + 1, at, entry })
                 return records.length
-            }),
+            })
+        },
         since: (seq: number) => {
             asked.since += 1
             return answer('since', () => records.slice(seq, seq + 256))
@@ -343,3 +350,46 @@ test('an entry let go is asked nothing more, and is held by neither its clock no
     expect(alive()).toBeLessThanOrEqual(3)
     expect(watching.size).toBeLessThanOrEqual(3)
 }, 15_000)
+
+// 47.10, 18.45 — AN APP BOOTED AGAIN HEARS ITS LOGS, whether or not anything asks a value's version first. THE
+// REVERT: ask only what was used since the stop; the record is never heard, 0 looks.
+test('a log is asked again once an app boots, read or not — 47.10, 18.45', async () => {
+    const { kept, asked } = failingLog()
+    const shelf = shelfOver(kept)
+    await shelf()
+    versionOf(entryOf(shelf))
+    abortStopSignal()
+    renewStopSignal()
+    const stopped = asked.since
+    await Bun.sleep(1_200)
+    expect(asked.since - stopped).toBe(0)
+    appBoots()
+    await Bun.sleep(1_200)
+    expect(asked.since - stopped).toBeGreaterThan(0)
+}, 10_000)
+
+// 47.11 — THE REVERT: arm a retry for each look that fails; one more stands each second, 14 tries where 5 is
+// the most the second apart they are due.
+test('an append that keeps failing is tried once a second — 47.11', async () => {
+    const { kept, asked, broken } = failingLog()
+    const shelf = shelfOver(kept)
+    await shelf()
+    versionOf(entryOf(shelf))
+    broken.on = 'appendAt'
+    addTo(shelf, 'ada')
+    const from = asked.appendAt
+    await Bun.sleep(4_300)
+    broken.on = undefined as never
+    expect(asked.appendAt - from).toBeLessThan(6)
+}, 10_000)
+
+// 47.10 — THE REVERT: boot without saying so; what the last app's stop closed stays so for this one, `after true`.
+test('an app booted after another stopped is standing — 47.10', async () => {
+    const first = (await inMemoryApp({})) as BootedApp
+    await first.stop()
+    const between = appStopped()
+    await using _second = (await inMemoryApp({})) as BootedApp
+    expect(`between ${between}, after ${appStopped()}`).toBe(
+        'between true, after false',
+    )
+})
