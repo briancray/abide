@@ -37,8 +37,8 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
     let scroller: Element | undefined
     // Set while a smooth jump is under way: the scrolls it makes on the way down are not the reader's.
     let jumping = false
-    // Where the scroller stood as the jump was made, and the bottom it was made for.
-    let jumpedFrom = 0
+    // Whether the jump has moved the scroller yet, and the bottom it was made for.
+    let moved = false
     let jumpedTo = 0
 
     // 49.11 — read where it is used.
@@ -52,7 +52,7 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         if (scroller === undefined) return
         // At the bottom already nothing scrolls, so nothing would say the jump is over.
         jumping = !atBottom(scroller)
-        jumpedFrom = scroller.scrollTop
+        moved = false
         jumpedTo = scroller.scrollHeight - scroller.clientHeight
         scroller.scrollTo({
             top: scroller.scrollHeight,
@@ -65,6 +65,7 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         const scrolled = (): void => {
             const at = atBottom(element)
             if (jumping) {
+                moved = true
                 if (at) jumping = false
                 return
             }
@@ -73,7 +74,7 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         }
         const ended = (): void => {
             // Nothing has moved since the jump, so what ended is the scroll before it.
-            if (!jumping || element.scrollTop === jumpedFrom) return
+            if (!jumping || !moved) return
             jumping = false
             // It came to the bottom it was made for, and content or a smaller host has moved that since:
             // no reader scrolled. One caught partway ends short of it.

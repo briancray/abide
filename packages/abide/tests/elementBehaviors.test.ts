@@ -860,3 +860,23 @@ test('a scroll the jump did not make, and content that outran it, stop no follow
     expect(log.scrollTop).toBe(900)
     stop()
 })
+
+// 53.58 — A JUMP CAUGHT AND TAKEN BACK TO WHERE IT STARTED is the reader's. THE REVERT: read the position it
+// started at as nothing having moved; `following` stands and the next chunk drags the reader down.
+test('a jump the reader takes back to where it started stops following — 53.58', () => {
+    const log = element()
+    Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+    Object.defineProperty(log, 'scrollHeight', { get: () => 500 })
+    log.scrollTo = (() => {}) as typeof log.scrollTo
+    const follow = autoscroll()
+    const stop = bindPart(follow.host, log)
+    log.scrollTop = 0
+    follow.toBottom()
+    for (const top of [150, 0]) {
+        log.scrollTop = top
+        log.dispatchEvent(new Event('scroll'))
+    }
+    log.dispatchEvent(new Event('scrollend'))
+    expect(follow.following.get()).toBe(false)
+    stop()
+})
