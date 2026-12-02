@@ -940,7 +940,8 @@ const REEXPORT_REFUSAL =
  * 16.70 — A SERVER BLOCK'S EXPORT IS ITS COMPONENT'S `rpc`: what the browser binds is `rpc` over the
  * value, so the checker reads the name through one — `export const x = v` as `rpc(v)`, and
  * `export function x(…) {…}` as a `const` holding `rpc(function x(…) {…})`. An annotated `const`
- * and an overloaded function keep their declaration, renamed, and are wrapped below it. No text the author
+ * keeps its declaration, renamed, and is wrapped below it; an overloaded function's declarations stand in a
+ * scope of their own under their own name. No text the author
  * wrote but `export` and a name is rewritten, so every position maps to where the file wrote it. The names it wrapped are the names the
  * build mounts (`privateExports`), so the two cannot disagree on a spelling.
  */
@@ -953,7 +954,8 @@ function servedExports(body: string): {
     if (!body.includes(EXPORT)) return { edits, names }
     const tokens = tokenize(body)
     let depth = 0
-    let overloaded = ''
+    // The signatures of the overloaded function whose implementation is still to come.
+    let overloaded: { name: string; exports: Token[] } | undefined
     for (let index = 0; index < tokens.length; index += 1) {
         const token = tokens[index] as Token
         const moved = nesting(token.kind)
@@ -1003,24 +1005,30 @@ function servedExports(body: string): {
         if (name === undefined || !isBindingName(name)) continue
         const open = bodyOpener(body, tokens, at + 1)
         // An overload's signature: the body is a later declaration's, which answers for each of them.
+        // Nothing is written for it until the implementation is found: one still being typed has none.
         if (open === -1) {
-            const text =
-                overloaded === name.text
-                    ? ''
-                    : `${EXPORT} const ${name.text} = ${PRIVATE_RPC}((() => {`
-            edits.push({ start: token.start, end: token.end, text })
-            overloaded = name.text
+            if (overloaded?.name !== name.text)
+                overloaded = { name: name.text, exports: [] }
+            overloaded.exports.push(token)
             continue
         }
         const close = closerOf(tokens, open)
         if (close === -1) continue
         names.push(name.text)
-        if (overloaded === name.text) {
+        if (overloaded?.name === name.text) {
             // IN A SCOPE OF THEIR OWN, under their own name: its body calling itself calls the function, as
             // one with no overload does.
+            const [first, ...later] = overloaded.exports as Token[]
+            edits.push({
+                start: (first as Token).start,
+                end: (first as Token).end,
+                text: `${EXPORT} const ${name.text} = ${PRIVATE_RPC}((() => {`,
+            })
+            for (const each of [...later, token])
+                edits.push({ start: each.start, end: each.end, text: '' })
             const end = (tokens[close] as Token).end
-            edits.push({ start: token.start, end: token.end, text: '' })
             edits.push({ start: end, end, text: `; return ${name.text} })())` })
+            overloaded = undefined
             continue
         }
         edits.push({

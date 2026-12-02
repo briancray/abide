@@ -1352,6 +1352,20 @@ export function either(id: string | number): string | number {
         'after',
     ])
         expect(built?.server).toContain(`as __handler_${name}`)
+    // A signature still being typed, with no implementation yet, leaves every other export served.
+    const typing = (
+        await compileApp(
+            appFixture({
+                'index.abide': SERVED(
+                    'export function f(a: string): string\nexport const after = () => 1',
+                ),
+            }),
+        )
+    ).files['index.abide']?.server
+    expect(() =>
+        new Bun.Transpiler({ loader: 'ts' }).transformSync(typing ?? ''),
+    ).not.toThrow()
+    expect(typing).toContain('export const after = __abide_rpc(() => 1)')
     const two = await refusal(
         compileApp(
             appFixture({
