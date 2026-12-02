@@ -1,5 +1,15 @@
 # @abide/abide
 
+## 0.159.0
+
+### Minor Changes
+
+- 56707dc: `stale` asks whether an invalidate has marked a value, or any value in a selection, so its next read loads again: `s.stale()`, `stale()`, `stale({ tags })` and a handler's or memo's `stale(pattern)`. Asking runs nothing, and an invalidate wakes only its readers (3.16-3.18, 7.14, 13.21)
+
+### Patch Changes
+
+- 10dd722: A `Reactive` a `<script module>` exports is read by name in the `.abide` importing it, whichever of the two the build types first (34.33)
+
 ## 0.158.0
 
 ### Minor Changes
