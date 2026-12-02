@@ -266,7 +266,6 @@ export async function bootApp(
 export async function bootEntered(
     load: () => Promise<AppSources>,
 ): Promise<BootedApp> {
-    appBoots()
     // 37.4 — THE BOOT, INSIDE `onStart`. 37.6 — a throw out of a hook or out of the boot rejects
     // `createApp`, and nothing is served.
     //
@@ -285,6 +284,8 @@ export async function bootEntered(
             'abide: an onStart hook returned without calling start(), so the app never booted. RULEBOOK 37.4.',
         )
     const booted = sources
+    // 47.10 — booted, so what the last app's stop closed may be opened again; a boot that throws opens nothing.
+    appBoots()
 
     // 16.14, 37.3 — THE APP LANE'S ONION, composed once over the whole request path: the root
     // route's rungs, the ones below it running after routing (37.2, `answerRequest`). 21.20 — the

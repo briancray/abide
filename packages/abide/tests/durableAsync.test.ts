@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test'
 
 import { RedisClient } from 'bun'
 
-import { store } from '#server'
+import { onStart, store } from '#server'
 import type { BootedApp } from '#server/createApp.ts'
 import { inOpenScope, releaseScope, scopeFor } from '#server/requestScope.ts'
 import { patchesSince, versionOf } from '#server/versionOf.ts'
@@ -383,13 +383,20 @@ test('an append that keeps failing is tried once a second — 47.11', async () =
     expect(asked.appendAt - from).toBeLessThan(6)
 }, 10_000)
 
-// 47.10 — THE REVERT: boot without saying so; what the last app's stop closed stays so for this one, `after true`.
+// 47.10 — THE REVERTS: boot without saying so; what the last app's stop closed stays so for this one, `after true`.
+// Say so before booting; a boot that throws opens what the stop closed, `refused false`.
 test('an app booted after another stopped is standing — 47.10', async () => {
     const first = (await inMemoryApp({})) as BootedApp
     await first.stop()
     const between = appStopped()
+    const unfile = onStart(async () => {
+        throw new Error('no database')
+    })
+    const failing = await inMemoryApp({}).catch(() => undefined)
+    unfile()
+    const refused = appStopped()
     await using _second = (await inMemoryApp({})) as BootedApp
-    expect(`between ${between}, after ${appStopped()}`).toBe(
-        'between true, after false',
-    )
+    expect(
+        `between ${between}, refused ${failing === undefined && refused}, after ${appStopped()}`,
+    ).toBe('between true, refused true, after false')
 })
