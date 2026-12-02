@@ -7,7 +7,7 @@ import { afterAll, expect, test } from 'bun:test'
 
 import { checkApp } from '#compiler/checkApp.ts'
 
-import { appFixture, buildApp, startApp } from './builtApp.ts'
+import { appFixture, buildApp, builtCompilation, startApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 afterAll(removeTemporaryModules)
@@ -83,4 +83,38 @@ export const tally: number = count('ts')
     const errors = found.filter((diagnosis) => diagnosis.category === 'error')
     expect(errors.map((diagnosis) => diagnosis.code)).toEqual([2322])
     expect(errors[0]?.path).toEndWith('index.abide')
+}, 60_000)
+
+// A `Reactive` A `<script module>` EXPORTS IS READ BY NAME IN THE FILE IMPORTING IT, whichever of the
+// two the build types first: a stand-in for a `.abide` not yet lowered carries its module blocks.
+// THE REVERT: return `COMPONENT_MODULE` alone from `ShadowHost`'s checked-module stand-in; `shown` is
+// typed `any`, handed over unread, and the build holds no `shown.get()`.
+test('a Reactive another component exports is read by name — 34.33, 31.1', async () => {
+    const app = appFixture({
+        'lib/Child.abide': `<script module>
+import { reactive } from '@abide/abide'
+
+export const sharedCount = reactive.shared(() => 1)
+</script>
+
+<script>
+let count = sharedCount()
+</script>
+
+<button onclick={() => (count += 1)}>Add one</button>
+`,
+        'index.abide': `<script>
+import Child, { sharedCount } from '#src/lib/Child.abide'
+
+const shown = sharedCount()
+</script>
+
+<Child />
+<p>Shown: {shown}</p>
+`,
+    })
+    const built = await buildApp(app)
+    expect(built.stderr).toBe('')
+    expect(built.exitCode).toBe(0)
+    expect(JSON.stringify(await builtCompilation(app))).toContain('shown.get()')
 }, 60_000)

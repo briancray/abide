@@ -1,4 +1,10 @@
-import { type Dirent, readdirSync, realpathSync, statSync } from 'node:fs' // Bun exposes no sync directory listing or realpath of its own
+import {
+    type Dirent,
+    readdirSync,
+    readFileSync,
+    realpathSync,
+    statSync,
+} from 'node:fs' // Bun exposes no sync directory listing, realpath or file read of its own
 import { basename, dirname, join, resolve } from 'node:path' // Bun exposes no path helpers of its own
 
 import type { SourceFile } from 'typescript/unstable/ast'
@@ -10,6 +16,7 @@ import { placeOf } from '#server/placement.ts'
 import { COMPONENT_MODULE, DIRECT_CALL } from './checkedShadow.ts'
 import type { LoweredFile } from './LoweredFile.ts'
 import { nearest } from './nearest.ts'
+import { parseAbide } from './parseAbide.ts'
 import { CHECKED_SUFFIX, SHADOW_SUFFIX, ShadowMap } from './ShadowMap.ts'
 import { SOURCE_SUFFIX } from './splitImports.ts'
 
@@ -100,9 +107,10 @@ export class ShadowHost {
     /**
      * Checked-module paths a stand-in answered for, without the `.abide` being lowered.
      *
-     * 38.39 — A `.abide` THIS HOST HAS NOT LOWERED IS STILL A MODULE ANOTHER CAN IMPORT. What its
-     * checked module exports does not depend on what the component holds (`COMPONENT_MODULE`), so an
-     * editor checking one page resolves the components it imports without lowering each of them.
+     * 38.39 — A `.abide` THIS HOST HAS NOT LOWERED IS STILL A MODULE ANOTHER CAN IMPORT. Its component
+     * is typed without what it holds (`COMPONENT_MODULE`) and its `<script module>` exports as written
+     * (`moduleBlocksOf`), so an editor checking one page resolves the components it imports without
+     * lowering each of them.
      * Remembered, so the lowering that replaces a stand-in is reported as a change to it.
      */
     private stoodIn = new Map<string, string>()
@@ -183,11 +191,12 @@ export * from '${checked}'
                 ? 'export {}\n'
                 : undefined
         if (!name.endsWith(`.abide${CHECKED_SUFFIX}`)) return undefined
-        if (!isFile(name.slice(0, -CHECKED_SUFFIX.length))) return undefined
+        const source = name.slice(0, -CHECKED_SUFFIX.length)
+        if (!isFile(source)) return undefined
         // 34.25 — KEYED BY WHERE IT WILL BE WRITTEN, a linked package's real directory, and holding
         // the name the checker asked by, which is the one its cache is told moved.
         this.stoodIn.set(this.keyOf(this.throughLink(name)), name)
-        return COMPONENT_MODULE
+        return `${moduleBlocksOf(source)}${COMPONENT_MODULE}`
     }
 
     /**
@@ -707,6 +716,22 @@ export * from '${checked}'
 
 // How long `close` waits on releases in flight before ending the connection under them.
 const RELEASE_GRACE_MS = 1000
+
+/**
+ * 34.33 — THE `<script module>` BLOCKS OF A `.abide` NOTHING HAS LOWERED, which a stand-in exports
+ * beside its component. What they export is what another file imports by name, and a stand-in without
+ * them typed such an import `any` — which `reactiveReads` vouches for as nothing, so a `Reactive` read
+ * by name in the importing file was handed over unread. A module block is plain module code, at the
+ * checked module's own path, so it stands in as written. `''` where the file does not parse.
+ */
+function moduleBlocksOf(path: string): string {
+    try {
+        const modules = parseAbide(readFileSync(path, 'utf8')).modules
+        return modules.length === 0 ? '' : `${modules.join('\n')}\n`
+    } catch {
+        return ''
+    }
+}
 
 // What the checker asks for when it resolves an import of `x.abide` (`standIn`).
 const DECLARATION_SUFFIX = '.abide.d.ts'
