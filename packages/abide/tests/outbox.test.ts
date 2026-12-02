@@ -706,3 +706,26 @@ test('a call told to wait is passed over by a retry ahead of it, and the wait en
     }
     expect(Math.max(...waits)).toBeLessThan(5_000)
 })
+
+// 46.8, 46.21 — THE PAGE COMING INTO VIEW SENDS, and leaves the wait a call was told where it is. THE REVERT:
+// reset the wait whole as the page comes into view; the told call is sent again at once, 1 send.
+test('a page coming into view sends nothing a Retry-After holds — 46.8, 46.21', async () => {
+    const addTag = wire('POST', '/rpc/addTag') as Caller
+    network = false
+    await addTag({ text: 'one' }, { offline: () => ({ from: 'device' }) })
+    await Bun.sleep(10)
+    network = true
+    answers.set(
+        '/rpc/addTag',
+        () =>
+            new Response(null, {
+                status: 503,
+                headers: { 'retry-after': '60' },
+            }),
+    )
+    await delivered()
+    sent.length = 0
+    document.dispatchEvent(new Event('visibilitychange'))
+    await Bun.sleep(30)
+    expect(sent).toEqual([])
+})

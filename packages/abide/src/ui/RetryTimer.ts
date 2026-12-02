@@ -79,7 +79,8 @@ export class RetryTimer {
      */
     whenReachable(attempt: () => void): void {
         const now = (): void => {
-            this.reset()
+            // The wait starts from the floor again, and a `Retry-After` still stands: the server named it.
+            this.attempt = 0
             attempt()
         }
         addEventListener('online', now)
