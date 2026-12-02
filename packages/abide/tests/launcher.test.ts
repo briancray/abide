@@ -844,3 +844,9 @@ test('a notification closed as it is made is not shown — 38.190', async () => 
         `notify ${JSON.stringify({ id: 'same', title: 'Second', body: '', silent: false })}`,
     ])
 })
+
+// 38.176 — A WINDOW ASKED FOR AT NO ADDRESS is not the app's, and is asked for out of a callback nothing
+// catches. THE REVERT: hand the text to `new URL`; it throws.
+test('an address that is none opens in no window of the app — 38.176', () => {
+    expect(opensInWindow('', 'https://x.test/app')).toBe(false)
+})
