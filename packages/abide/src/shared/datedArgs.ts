@@ -87,15 +87,16 @@ function membersOf(
     return members
 }
 
-/** Whether the record could be `arm`, its `const` members aside: a union is told apart by them. */
+/** Whether the record could be `arm`, by its `const` and `enum` members: a union is told apart by them. */
 function fits(arm: unknown, value: Record<string, unknown>): boolean {
     if (!isRecord(arm) || !isRecord(arm.properties)) return true
     for (const [name, member] of Object.entries(arm.properties))
         if (
             isRecord(member) &&
-            member.const !== undefined &&
             Object.hasOwn(value, name) &&
-            member.const !== value[name]
+            ((member.const !== undefined && member.const !== value[name]) ||
+                (Array.isArray(member.enum) &&
+                    !member.enum.includes(value[name] as JsonValue)))
         )
             return false
     return true

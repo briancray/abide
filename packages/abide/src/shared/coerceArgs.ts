@@ -91,7 +91,7 @@ function coerceMember(text: string | string[], member: Document): unknown {
             if (isRecord(parsed)) return parsed
         }
         // A list whose items are undeclared came as JSON only where it held a structure.
-        const undeclared = member.items === undefined
+        const undeclared = itemsOf(member) === undefined
         if (types.includes('array') && (undeclared || holdsStructure(member))) {
             const parsed = parsedJson(text)
             if (
@@ -107,12 +107,15 @@ function coerceMember(text: string | string[], member: Document): unknown {
         types.includes('array') &&
         !Array.isArray(text) &&
         types.some((type) => SCALARS.has(type))
-    )
-        return coerceScalar(text, member)
+    ) {
+        const one = scalarOf(text, member)
+        // Where it spells none of them, it is the list of one it reads as.
+        if (one !== undefined) return one.value
+    }
     // A list is its member repeated, and one given once still answers a declared array.
     if (types.includes('array')) {
         const items = Array.isArray(text) ? text : [text]
-        const item = member.items
+        const item = itemsOf(member)
         return item === undefined
             ? items
             : items.map((each) => coerceScalar(each, item))
@@ -137,7 +140,7 @@ function unionTypes(arms: Document[]): string[] {
 
 /** Whether a declared list holds records or lists, and so came as one JSON text rather than repeated. */
 function holdsStructure(member: Document): boolean {
-    const items = member.items as Document
+    const items = itemsOf(member) as Document
     for (const arm of items.anyOf ?? [items]) {
         const types = typesOf(arm)
         if (types.includes('object') || types.includes('array')) return true
@@ -156,15 +159,32 @@ function isStructure(element: unknown): boolean {
  * Text that reads as none stays text, for the schema to refuse.
  */
 function coerceScalar(text: string, member: Document): unknown {
+    const one = scalarOf(text, member)
+    return one === undefined ? text : one.value
+}
+
+/** The text as the first declared type it reads as, or `undefined` where it reads as none. */
+function scalarOf(
+    text: string,
+    member: Document,
+): { value: unknown } | undefined {
     for (const type of typesOf(member)) {
-        if (type === 'string') return text
+        if (type === 'string') return { value: text }
         if (type === 'number' || type === 'integer') {
             const number = numberFromText(text)
-            if (number !== undefined) return number
+            if (number !== undefined) return { value: number }
         }
         if (type === 'boolean' && (text === 'true' || text === 'false'))
-            return text === 'true'
-        if (type === 'null' && text === 'null') return null
+            return { value: text === 'true' }
+        if (type === 'null' && text === 'null') return { value: null }
     }
-    return text
+    return undefined
+}
+
+/** What a declared list holds: its own `items`, or a union's list arm's. */
+function itemsOf(member: Document): Document | undefined {
+    if (member.items !== undefined) return member.items
+    for (const arm of member.anyOf ?? [])
+        if (arm.items !== undefined) return arm.items
+    return undefined
 }

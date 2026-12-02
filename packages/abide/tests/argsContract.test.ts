@@ -384,3 +384,60 @@ test('a Date is made by the arm the record is, told by its const members — 19.
     }) as { at: unknown }
     expect(made.at instanceof Date).toBe(true)
 })
+
+// 19.7, 19.31 — A LIST BESIDE `null` IS STILL A LIST. THE REVERTS: read a union's items off the member alone; the
+// numbers stay text, and are refused. Read one given once as the value whatever it spells; `a` is no `null`, refused.
+test('a list a union declares beside null is coerced as the list — 19.7, 19.31', () => {
+    const document = {
+        properties: {
+            ids: {
+                anyOf: [
+                    { type: 'array', items: { type: 'number' } },
+                    { type: 'null' },
+                ],
+            },
+            tags: {
+                anyOf: [
+                    { type: 'array', items: { type: 'string' } },
+                    { type: 'null' },
+                ],
+            },
+        },
+    }
+    expect(
+        coerceArgs({ ids: ['1', '2'] }, document as never, '?ids=1&ids=2'),
+    ).toEqual({ ids: [1, 2] })
+    expect(
+        coerceArgs(
+            { tags: 'a', ids: 'null' },
+            document as never,
+            '?tags=a&ids=null',
+        ),
+    ).toEqual({ tags: ['a'], ids: null })
+})
+
+// 19.32 — THE REVERT: tell arms apart by `const` alone; the arm naming two kinds blocks the Date.
+test('a Date is made by the arm the record is, told by its enum members too — 19.32', () => {
+    const made = datedArgs(
+        {
+            anyOf: [
+                {
+                    type: 'object',
+                    properties: {
+                        kind: { type: 'string', enum: ['b', 'c'] },
+                        at: { type: 'string' },
+                    },
+                },
+                {
+                    type: 'object',
+                    properties: {
+                        kind: { type: 'string', const: 'a' },
+                        at: { type: 'string', format: 'date-time' },
+                    },
+                },
+            ],
+        } as never,
+        { kind: 'a', at: '2020-01-01T00:00:00Z' },
+    ) as { at: unknown }
+    expect(made.at instanceof Date).toBe(true)
+})

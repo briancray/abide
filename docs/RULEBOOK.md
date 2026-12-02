@@ -1823,8 +1823,8 @@ neither `string` nor `array` among them, MUST be read as `null` where `null` is 
 absent where it is not.
 
 19.31 A text arg 19.7 coerces that is given once, for a member the `JsonSchema` declares an `array`
-and a `string`, `number`, `integer`, `boolean` or `null` beside it, MUST be read as that one value
-rather than as a list of it.
+and a `string`, `number`, `integer`, `boolean` or `null` beside it, MUST be read as that one value where
+it spells one of those, and as a list of it where it spells none.
 
 19.32 A `Date` in `Args` MUST be derived per 19.9 as a `string` of format `date-time`, text for it that
 is not an ISO 8601 date, with or without a time, MUST be refused, and the handler MUST be handed a
