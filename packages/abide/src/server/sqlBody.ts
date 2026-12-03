@@ -9,6 +9,20 @@
 
 import { Database, type Statement } from 'bun:sqlite'
 
+import { SQL } from 'bun'
+
+import { DRIVING } from './DRIVING.ts'
+import { postgresDriverOf } from './postgres.ts'
+import { SLOTTED_AT_MOST } from './SLOTTED_AT_MOST.ts'
+
+/** How a database answers a call: at once, as `bun:sqlite` does, or as a promise, as `Bun.SQL` does. */
+export type Answer = 'sync' | 'async'
+
+/** `T` as a database answering `Mode` hands it back. */
+export type Answered<Mode extends Answer, T> = Mode extends 'async'
+    ? Promise<T>
+    : T
+
 /** A row as a statement answers it. */
 export type Row = Record<string, unknown>
 
@@ -26,6 +40,18 @@ export type Step =
 /** A body: a generator yielding statements, answered by its driver, and returning its value. */
 export type Body<T> = Generator<Step, T, unknown>
 
+/** 47.23 — what a table's triggers log: its changes, into `log`, numbered by `next`. */
+export type ChangeLog = {
+    table: string
+    log: string
+    /** The columns each change carries (47.40). */
+    columns: readonly string[]
+    /** Every column the table holds, which an update must change one of to be a change (47.53). */
+    every: readonly string[]
+    /** 58.2 — the SQL answering the number the next change takes. */
+    next: string
+}
+
 /** The SQL text one database writes differently from another. */
 export type Dialect = {
     /** 47.54 — the `db.system.name` a span carries. */
@@ -41,12 +67,36 @@ export type Dialect = {
     /** A condition no row meets, and one every row does. */
     never: string
     always: string
-    /** 47.34 — a list longer than `boundList` slots, bound as one value: its JSON. */
-    jsonList: (param: string) => string
+    /** 47.34 — an empty list, which `IN` matches nothing and `NOT IN` all; `undefined` where none is spelled. */
+    emptyList: string | undefined
+    /**
+     * 47.34 — a list longer than one slot per value, bound as one value: what its values are, read
+     * once per shape (`''` where it says nothing), its text, and the value bound.
+     */
+    listType: (
+        list: readonly unknown[],
+        refuse: (reason: string) => never,
+    ) => string
+    longList: (param: string, type: string) => string
+    longValue: (
+        list: readonly unknown[],
+        refuse: (reason: string) => never,
+    ) => unknown
+    /** 47.39 — the placeholder a `JSON` column's value is bound by, bound as its JSON text. */
+    json: (param: string) => string
     /** 47.38 — whether a `BOOLEAN` or `JSON` column reads as its storage, and abide decodes it. */
     decodes: boolean
     /** 47.37 — the statement answering a table's columns as `name`, `type` and `pk`, its place in the key from 1. */
     columns: (table: string) => string
+    /** 58.2 — the type of a number a log in SQL keeps: its entries' numbers and their times. */
+    number: string
+    /**
+     * 58.2 — the statement holding the appends to the log `key` names one at a time until the
+     * transaction ends, or `undefined` where the database writes one transaction at a time anyway.
+     */
+    lock: ((key: string) => string) | undefined
+    /** 47.23 — the statements making a table's triggers, each change appended to its log. */
+    triggers: (changes: ChangeLog) => string[]
 }
 
 export const SQLITE: Dialect = {
@@ -57,14 +107,76 @@ export const SQLITE: Dialect = {
     greatest: 'MAX',
     never: '0',
     always: '1',
-    jsonList: (param) => `(SELECT value FROM json_each(${param}))`,
+    emptyList: '(SELECT NULL WHERE 0)',
+    listType: () => '',
+    // A long list is its JSON, read back by `json_each`: never past the count of values SQLite binds.
+    longList: (param) => `(SELECT value FROM json_each(${param}))`,
+    longValue: jsonOf,
+    json: (param) => param,
     decodes: true,
     columns: (table) => `PRAGMA table_info(${table})`,
+    number: 'INTEGER',
+    // SQLite writes one transaction at a time.
+    lock: undefined,
+    triggers: ({ table, log, columns, every, next }) => {
+        const objectOf = (side: 'NEW' | 'OLD'): string => {
+            const pairs: string[] = []
+            for (const column of columns)
+                pairs.push(`'${column}', ${side}."${column}"`)
+            return `json_object(${pairs.join(', ')})`
+        }
+        const sides = (side: 'NEW' | 'OLD'): string =>
+            every.map((column) => `${side}."${column}"`).join(', ')
+        const changing = `WHEN (${sides('NEW')}) IS NOT (${sides('OLD')})`
+        const now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)"
+        const statements: string[] = []
+        for (const [op, event, when, row, previous] of [
+            ['insert', 'INSERT', '', objectOf('NEW'), 'NULL'],
+            ['update', 'UPDATE', changing, objectOf('NEW'), objectOf('OLD')],
+            ['delete', 'DELETE', '', 'NULL', objectOf('OLD')],
+        ] as const) {
+            statements.push(`DROP TRIGGER IF EXISTS ${log}_${table}_${op}`)
+            statements.push(
+                `CREATE TRIGGER ${log}_${table}_${op} AFTER ${event} ON ${table} ${when} BEGIN INSERT INTO ${log}_log (log, seq, at, key, entry) VALUES ('${table}', ${next}, ${now}, NULL, json_object('op', '${op}', 'row', ${row}, 'previous', ${previous})); END`,
+            )
+        }
+        return statements
+    },
+}
+
+/** A long list as the JSON array `json_each` reads: booleans as SQLite's 1 and 0, bigints exactly. */
+function jsonOf(
+    list: readonly unknown[],
+    refuse: (reason: string) => never,
+): string {
+    let text = '['
+    for (let at = 0; at < list.length; at += 1) {
+        const each = list[at]
+        if (at > 0) text += ','
+        if (each === null) text += 'null'
+        else if (typeof each === 'string') text += JSON.stringify(each)
+        else if (typeof each === 'number' && Number.isFinite(each))
+            text += String(each)
+        else if (typeof each === 'bigint') text += each.toString()
+        else if (typeof each === 'boolean') text += each ? '1' : '0'
+        else if (Array.isArray(each))
+            refuse('a list inside a list, which binds as no value')
+        else
+            refuse(
+                `a list of more than ${SLOTTED_AT_MOST} holding ${Bun.inspect(each)}, which JSON cannot carry`,
+            )
+    }
+    return `${text}]`
 }
 
 /** What runs a body: once per database handle, its dialect and whether a transaction is open on it. */
 export type Driver = {
     dialect: Dialect
+    /**
+     * The database the driver runs on, the same for each transaction on it: what a description, a
+     * statement or a log made on it is kept by.
+     */
+    root: object
     inTransaction: () => boolean
     run: <T>(body: Body<T>) => T | Promise<T>
 }
@@ -122,7 +234,7 @@ export function chain<T, U>(
 }
 
 /** What `table`, `sql` and a log in SQL are handed: a database, or what opens one. */
-export type Handle = Database
+export type Handle = Database | SQL
 
 /** A database as a body reaches it: a handle or a driver, or what answers one at each use. */
 export type Reachable =
@@ -132,11 +244,19 @@ export type Reachable =
 export function acquirerOf(
     database: Reachable,
 ): () => Driver | Promise<Driver> {
-    if (typeof database !== 'function') {
+    // A `Bun.SQL` is a function too: the tag its queries are written with.
+    if (typeof database !== 'function' || database instanceof SQL) {
         const driver = driverOf(database)
         return () => driver
     }
-    return () => chain(database(), driverOf)
+    const driving = (
+        database as {
+            [DRIVING]?: (() => Driver | Promise<Driver>) | undefined
+        }
+    )[DRIVING]
+    if (driving !== undefined) return driving
+    const opener = database as () => Handle | Driver | Promise<Handle | Driver>
+    return () => chain(opener(), driverOf)
 }
 
 const SQLITE_DRIVERS = new WeakMap<Database, Driver>()
@@ -144,18 +264,24 @@ const SQLITE_DRIVERS = new WeakMap<Database, Driver>()
 /** Every driver made, so one handed back where a handle is is told from it. */
 const DRIVERS = new WeakSet<object>()
 
-/** The driver of `handle`: a `bun:sqlite` `Database`, or a driver already. */
+/** `driver`, known as one where a handle could be handed. */
+export function known(driver: Driver): Driver {
+    DRIVERS.add(driver)
+    return driver
+}
+
+/** The driver of `handle`: a `bun:sqlite` `Database`, a `Bun.SQL` over Postgres, or a driver already. */
 export function driverOf(handle: Handle | Driver): Driver {
     if (DRIVERS.has(handle)) return handle as Driver
+    if (handle instanceof SQL) return postgresDriverOf(handle)
     if (!(handle instanceof Database))
         throw new Error(
             `abide: ${Bun.inspect(handle)} is not a database a table or sql reads.`,
         )
     let driver = SQLITE_DRIVERS.get(handle)
     if (driver === undefined) {
-        driver = sqliteDriver(handle)
+        driver = known(sqliteDriver(handle))
         SQLITE_DRIVERS.set(handle, driver)
-        DRIVERS.add(driver)
     }
     return driver
 }
@@ -209,6 +335,7 @@ function sqliteDriver(db: Database): Driver {
     }
     return {
         dialect: SQLITE,
+        root: db,
         inTransaction: () => db.inTransaction,
         // A STATEMENT PREPARED BEFORE `close` STILL ANSWERS after it, from what it read last, where
         // `prepare` throws: so each body asks first whether the database is open — `inTransaction`

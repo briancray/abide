@@ -12,6 +12,7 @@ import { namedLogger } from '#shared/log.ts'
 import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { unrefTimer } from '#shared/reactive/unrefTimer.ts'
 
+import { outside } from '../outside.ts'
 import {
     acquirerOf,
     all,
@@ -48,23 +49,26 @@ function resume(): void {
         (held === 0 && appStopSignal().aborted)
     )
         return
-    timer = setInterval(() => {
-        if (appStopSignal().aborted) {
-            // Nothing is looked at while the app stops, so a database its stop closes stays closed.
-            if (held > 0) return
-            clearInterval(timer)
-            timer = undefined
-            return
-        }
-        for (const look of WATCHED)
-            // 58.22 — one log's listener throwing keeps no other log from its look.
-            try {
-                const looked = look()
-                if (looked instanceof Promise) looked.catch(toldWhatThrew)
-            } catch (thrown) {
-                toldWhatThrew(thrown)
+    // 47.64 — begun outside whatever scope asked first.
+    timer = outside(() =>
+        setInterval(() => {
+            if (appStopSignal().aborted) {
+                // Nothing is looked at while the app stops, so a database its stop closes stays closed.
+                if (held > 0) return
+                clearInterval(timer)
+                timer = undefined
+                return
             }
-    }, LOOK_EVERY)
+            for (const look of WATCHED)
+                // 58.22 — one log's listener throwing keeps no other log from its look.
+                try {
+                    const looked = look()
+                    if (looked instanceof Promise) looked.catch(toldWhatThrew)
+                } catch (thrown) {
+                    toldWhatThrew(thrown)
+                }
+        }, LOOK_EVERY),
+    )
     unrefTimer(timer)
 }
 
@@ -74,24 +78,53 @@ function resume(): void {
  * another's (58.17).
  */
 export function* logTables(driver: Driver, table: string): Body<void> {
-    const p = driver.dialect.param
-    yield* exec(
-        `CREATE TABLE IF NOT EXISTS ${table}_log (log TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER NOT NULL, key TEXT, entry TEXT NOT NULL, PRIMARY KEY (log, seq))`,
-    )
-    yield* exec(
-        `CREATE UNIQUE INDEX IF NOT EXISTS ${table}_log_key ON ${table}_log (log, key) WHERE key IS NOT NULL`,
-    )
-    yield* exec(
-        `CREATE TABLE IF NOT EXISTS ${table}_cursor (log TEXT NOT NULL, name TEXT NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (log, name))`,
-    )
-    yield* exec(
-        `CREATE TABLE IF NOT EXISTS ${table}_trimmed (log TEXT PRIMARY KEY, through INTEGER NOT NULL)`,
-    )
-    yield* exec(`CREATE TABLE IF NOT EXISTS ${table}_origin (id TEXT NOT NULL)`)
-    yield* run(
-        `INSERT INTO ${table}_origin (id) SELECT ${p(1)} WHERE NOT EXISTS (SELECT 1 FROM ${table}_origin)`,
-        [crypto.randomUUID()],
-    )
+    const { param: p, number } = driver.dialect
+    yield* settingUp(driver, function* () {
+        yield* exec(
+            `CREATE TABLE IF NOT EXISTS ${table}_log (log TEXT NOT NULL, seq ${number} NOT NULL, at ${number} NOT NULL, key TEXT, entry TEXT NOT NULL, PRIMARY KEY (log, seq))`,
+        )
+        yield* exec(
+            `CREATE UNIQUE INDEX IF NOT EXISTS ${table}_log_key ON ${table}_log (log, key) WHERE key IS NOT NULL`,
+        )
+        yield* exec(
+            `CREATE TABLE IF NOT EXISTS ${table}_cursor (log TEXT NOT NULL, name TEXT NOT NULL, seq ${number} NOT NULL, PRIMARY KEY (log, name))`,
+        )
+        yield* exec(
+            `CREATE TABLE IF NOT EXISTS ${table}_trimmed (log TEXT PRIMARY KEY, through ${number} NOT NULL)`,
+        )
+        yield* exec(
+            `CREATE TABLE IF NOT EXISTS ${table}_origin (id TEXT NOT NULL)`,
+        )
+        yield* run(
+            `INSERT INTO ${table}_origin (id) SELECT ${p(1)} WHERE NOT EXISTS (SELECT 1 FROM ${table}_origin)`,
+            [crypto.randomUUID()],
+        )
+    })
+}
+
+/**
+ * `body`'s DDL made by one connection at a time, where the database would let two at once:
+ * `IF NOT EXISTS` is no guard against another making the same table in the same moment.
+ */
+export function* settingUp(driver: Driver, body: () => Body<void>): Body<void> {
+    if (driver.dialect.lock === undefined) return yield* body()
+    yield* transaction(function* () {
+        yield* locked(driver, 'abide', 'setup')
+        yield* body()
+    })
+}
+
+/**
+ * 58.2 — appends to the log `log` names in `table`, one at a time until the transaction ends, where
+ * the database would let two take the same number.
+ */
+export function* locked(
+    driver: Driver,
+    table: string,
+    log: string,
+): Body<void> {
+    const { lock, param } = driver.dialect
+    if (lock !== undefined) yield* all(lock(param(1)), [`${table}:${log}`])
 }
 
 /** 58.2 — the SQL answering `log`'s last number, kept or let go, given `log` as its one binding. */
@@ -130,23 +163,23 @@ export function sqliteLog(
     // 58.18 — the last number the watch has passed, the database it was read from — a number read
     // in one says nothing of another (58.17) — and those told it moved.
     let seen: number | undefined
-    let seenIn: Driver | undefined
+    let seenIn: object | undefined
     const listeners = new Set<() => void>()
     // 58.21 — each read waiting on this log.
     const waits = new Set<() => void>()
     // Made in each database the opener hands back; inside a transaction made again at the next use,
     // since its rollback unmakes them.
-    let prepared: Driver | undefined
-    let origin: { driver: Driver; id: string } | undefined
+    let prepared: object | undefined
+    let origin: { root: object; id: string } | undefined
     function* ready(driver: Driver): Body<void> {
-        if (driver !== prepared) {
+        if (driver.root !== prepared) {
             yield* logTables(driver, table)
-            if (!driver.inTransaction()) prepared = driver
+            if (!driver.inTransaction()) prepared = driver.root
         }
         if (listeners.size > 0) {
             if (seen === undefined && !driver.inTransaction()) {
                 seen = yield* lastOf(driver)
-                seenIn = driver
+                seenIn = driver.root
             }
             resume()
         }
@@ -168,9 +201,10 @@ export function sqliteLog(
     const heard = (read: { driver: Driver; now: number } | undefined): void => {
         if (read === undefined) return
         const { driver, now } = read
-        const moved = seen !== undefined && (now !== seen || driver !== seenIn)
+        const moved =
+            seen !== undefined && (now !== seen || driver.root !== seenIn)
         seen = now
-        seenIn = driver
+        seenIn = driver.root
         if (!moved) return
         // 58.22 — every listener is told, and the first throw is the look's once they are.
         const thrown: unknown[] = []
@@ -218,6 +252,7 @@ export function sqliteLog(
                 // One transaction: the number read and the row written are one step, so two appends
                 // never take the same number.
                 return yield* transaction(function* () {
+                    yield* locked(driver, table, name)
                     if (entryKey !== undefined) {
                         const kept = yield* first<{ seq: number }>(
                             `SELECT seq FROM ${table}_log WHERE log = ${p(1)} AND key = ${p(2)}`,
@@ -243,6 +278,7 @@ export function sqliteLog(
             using(function* (driver) {
                 const p = driver.dialect.param
                 return yield* transaction(function* () {
+                    yield* locked(driver, table, log())
                     if ((yield* lastOf(driver)) !== expected) return undefined
                     yield* run(
                         `INSERT INTO ${table}_log (log, seq, at, key, entry) VALUES (${p(1)}, ${p(2)}, ${p(3)}, NULL, ${p(4)})`,
@@ -293,6 +329,7 @@ export function sqliteLog(
                 const name = log()
                 // 58.2 — how far the trim let go is kept, so the next append numbers past it.
                 yield* transaction(function* () {
+                    yield* locked(driver, table, name)
                     yield* run(
                         `DELETE FROM ${table}_log WHERE log = ${p(1)} AND seq <= ${p(2)}`,
                         [name, through],
@@ -306,9 +343,9 @@ export function sqliteLog(
         // 58.17 — the file's log, read once per database.
         origin: () =>
             using(function* (driver) {
-                if (origin?.driver !== driver)
+                if (origin?.root !== driver.root)
                     origin = {
-                        driver,
+                        root: driver.root,
                         id: (
                             (yield* first<{ id: string }>(
                                 `SELECT id FROM ${table}_origin`,

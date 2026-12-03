@@ -761,3 +761,64 @@ test('a close keeps the statistics the connection gathered — 47.44', () => {
     file.close()
     expect(`cars analysed: ${rows > 0}`).toBe('cars analysed: true')
 })
+
+// 47.60 — A TRANSACTION commits what its body wrote where it returns, and keeps none of it where it
+// throws, answering what the body answers. THE REVERT: run the body bare in `transaction`; the rows
+// the throwing body wrote are kept, `rows: a,b,c` where `a,b` is due.
+test('a transaction commits its body, or rolls all of it back where it throws — 47.60', () => {
+    const db = database(':memory:', {
+        migrations: ['CREATE TABLE notes (body TEXT NOT NULL)'],
+    })
+    const answered = db.transaction(() => {
+        db().run("INSERT INTO notes VALUES ('a')")
+        db().run("INSERT INTO notes VALUES ('b')")
+        return 'kept'
+    })
+    let thrown = ''
+    try {
+        db.transaction(() => {
+            db().run("INSERT INTO notes VALUES ('c')")
+            throw new Error('dropped')
+        })
+    } catch (error) {
+        thrown = (error as Error).message
+    }
+    const rows = db.sql<{ body: string }>`SELECT body FROM notes ORDER BY body`
+    expect({
+        answered,
+        thrown,
+        rows: rows.map((row) => row.body).join(),
+    }).toEqual({ answered: 'kept', thrown: 'dropped', rows: 'a,b' })
+})
+
+// 47.61 — A SQLITE TRANSACTION'S BODY THAT AWAITS is refused and rolled back: SQLite's one connection
+// would run whatever ran while it waited inside the transaction. THE REVERT: drop the promise check in
+// `transaction`; the async body's first write commits, `rows: 1` where 0 is due, and nothing throws.
+test('a SQLite transaction whose body answers a promise rolls back and throws — 47.61', async () => {
+    const db = database(':memory:', {
+        migrations: ['CREATE TABLE notes (body TEXT NOT NULL)'],
+    })
+    let refused = false
+    try {
+        db.transaction(async () => {
+            db().run("INSERT INTO notes VALUES ('early')")
+            await Bun.sleep(1)
+        })
+    } catch (error) {
+        refused = (error as Error).message.includes('47.61')
+    }
+    await Bun.sleep(5)
+    const rows = db.sql<{ body: string }>`SELECT body FROM notes`.length
+    expect({ refused, rows }).toEqual({ refused: true, rows: 0 })
+})
+
+// 47.59 — A POSTGRES URL WITHOUT THE ADAPTER is refused, not opened as a SQLite file of that path.
+test('a postgres:// URL with no adapter is refused — 47.59', () => {
+    let said = ''
+    try {
+        database('postgres://localhost/app')
+    } catch (error) {
+        said = (error as Error).message
+    }
+    expect(said.includes('47.59')).toBe(true)
+})

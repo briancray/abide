@@ -6,6 +6,13 @@ import { config, derived } from './config.ts'
 import { onStop } from './hooks.ts'
 import { isRunning } from './isRunning.ts'
 import type { TablesOf, Typed } from './MigratedTables.ts'
+import {
+    POSTGRES_URL,
+    postgresDatabase,
+    type PostgresMigration,
+    type PostgresOpener,
+    type PostgresOptions,
+} from './postgresDatabase.ts'
 import { type Sql, sqlOver } from './sql.ts'
 import { acquirerOf } from './sqlBody.ts'
 import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
@@ -55,11 +62,41 @@ const SCRATCH = /^abide-test-(\d+)-/
  * like `synchronous`.
  */
 export function database<
+    const Migrations extends readonly PostgresMigration[] =
+        readonly PostgresMigration[],
+>(
+    url: string | (() => string),
+    options: PostgresOptions & { migrations?: Migrations | undefined },
+): PostgresOpener & TypedBy<TablesOf<Migrations>>
+export function database<
     const Migrations extends readonly Migration[] = readonly Migration[],
 >(
     file: string | (() => string),
-    options?: Options & { migrations?: Migrations | undefined },
-): Opener & TypedBy<TablesOf<Migrations>> {
+    options?: Options & {
+        adapter?: 'sqlite' | undefined
+        migrations?: Migrations | undefined
+    },
+): Opener & TypedBy<TablesOf<Migrations>>
+export function database(
+    file: string | (() => string),
+    options?:
+        | (Options & {
+              adapter?: 'sqlite' | undefined
+              migrations?: readonly Migration[] | undefined
+          })
+        | (PostgresOptions & {
+              migrations?: readonly PostgresMigration[] | undefined
+          }),
+): Opener | PostgresOpener {
+    // 47.58 — Postgres where the options say so; SQLite otherwise.
+    if (options?.adapter === 'postgres') return postgresDatabase(file, options)
+    return sqliteDatabase(file, options)
+}
+
+function sqliteDatabase(
+    file: string | (() => string),
+    options?: Options & { migrations?: readonly Migration[] | undefined },
+): Opener {
     if (typeof file === 'string') checked(file)
     let opened: Database | undefined
     // 47.17 — the file the opener last opened, kept past a close: 47.10's leaves it to a `remove` after.
@@ -121,16 +158,29 @@ export function database<
         }
         return opened
     }
+    // 47.60, 47.61 — the body in one transaction on the database's one connection: synchronous, so nothing
+    // else runs inside it.
+    const transaction = <T>(body: () => T): T =>
+        opener().transaction(() => {
+            const answer = body()
+            if (answer instanceof Promise)
+                throw new Error(
+                    'abide: a SQLite transaction’s body answered a promise, and is rolled back: SQLite’s one connection would run whatever runs while it waits inside it. RULEBOOK 47.61.',
+                )
+            return answer
+        })()
     return Object.assign(opener, {
         close,
-        sql: sqlOver(acquirerOf(opener)),
-    }) as Opener & TypedBy<TablesOf<Migrations>>
+        sql: sqlOver(acquirerOf(opener)) as Sql,
+        transaction,
+    })
 }
 
-/** What `database` hands back: the opener, its `close` and its `sql`. */
+/** What `database` hands back: the opener, its `close`, its `sql` and its `transaction`. */
 type Opener = (() => Database) & {
     close: (options?: { remove?: boolean | undefined }) => void
     sql: Sql
+    transaction: <T>(body: () => T) => T
 }
 
 /** 47.45 — an opener carries the tables its migrations leave, where the checker read any. */
@@ -141,6 +191,11 @@ function checked(file: unknown): string {
     if (typeof file !== 'string')
         throw new Error(
             `abide: database ${Bun.inspect(file)} is not a string, so names no file. RULEBOOK 47.3.`,
+        )
+    // 47.59 — a Postgres URL is not a path to open as a SQLite file.
+    if (POSTGRES_URL.test(file))
+        throw new Error(
+            "abide: database was given a postgres:// URL with no `adapter: 'postgres'`, and would open it as a SQLite file. RULEBOOK 47.59.",
         )
     if (file !== IN_MEMORY && !PATH.test(file) && !NAME.test(file))
         throw new Error(

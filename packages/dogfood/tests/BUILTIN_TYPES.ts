@@ -59,6 +59,8 @@ export const BUILTIN_TYPES = new Set([
     'Database',
     // `bun:sqlite`'s bindable values, which an opener's `sql` takes.
     'SQLQueryBindings',
+    // `bun`'s SQL client, which a Postgres opener answers and its migrations take.
+    'SQL',
     // `bun`'s Redis connection, which `store.redis` takes.
     'RedisClient',
     'Server',

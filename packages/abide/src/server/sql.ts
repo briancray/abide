@@ -16,11 +16,13 @@ import type { SQLQueryBindings } from 'bun:sqlite'
 
 import { isPlainData } from '#shared/isPlainData.ts'
 
-import { bindList, boundCount, listText, slotsOf } from './boundList.ts'
+import { bindList, boundCount, listShape, listText } from './boundList.ts'
 import { codecOf, type CodedColumn, decodeRows } from './columnCodec.ts'
 import { ranAsSpan, rowCount } from './ranAsSpan.ts'
 import {
     all,
+    type Answer,
+    type Answered,
     chain,
     type Declared,
     declared,
@@ -28,11 +30,11 @@ import {
     type Driver,
 } from './sqlBody.ts'
 
-/** The tag an opener's `sql` is: rows, typed as the caller says they are. */
-export type Sql = <Row = Record<string, unknown>>(
+/** The tag an opener's `sql` is: rows, typed as the caller says they are, as its database answers them. */
+export type Sql<Mode extends Answer = 'sync'> = <Row = Record<string, unknown>>(
     strings: TemplateStringsArray,
     ...values: SqlValue[]
-) => Row[]
+) => Answered<Mode, Row[]>
 
 /** 47.29, 47.34, 47.50 — what `sql` binds: a value, a list of them, or a plain object as its JSON. */
 type SqlValue =
@@ -50,11 +52,11 @@ type Prepared = { text: string; coded: CodedColumn[] }
  */
 const PREPARED = new WeakMap<
     TemplateStringsArray,
-    WeakMap<Driver, Map<string, Prepared>>
+    WeakMap<object, Map<string, Prepared>>
 >()
 
 /** 47.29 — the `sql` tag over the database `acquire` hands back. */
-export function sqlOver(acquire: () => Driver | Promise<Driver>): Sql {
+export function sqlOver(acquire: () => Driver | Promise<Driver>): Sql<Answer> {
     return (<Row>(
         strings: TemplateStringsArray,
         ...values: SqlValue[]
@@ -74,22 +76,23 @@ function ranOn<Row>(
         perDatabase = new WeakMap()
         PREPARED.set(strings, perDatabase)
     }
-    let perShape = perDatabase.get(driver)
+    let perShape = perDatabase.get(driver.root)
     if (perShape === undefined) {
         perShape = new Map()
-        perDatabase.set(driver, perShape)
+        perDatabase.set(driver.root, perShape)
     }
     // The common call is handed no list, and pays one walk of its values to know it.
     let shape = ''
     for (let at = 0; at < values.length; at += 1) {
         const value = values[at]
-        if (Array.isArray(value)) shape += `${at}:${slotsOf(value.length)},`
+        if (Array.isArray(value))
+            shape += `${at}:${listShape(driver.dialect, value, refused)},`
         // 47.50 — a plain object is bound as its JSON text.
         else if (isPlainData(value)) shape += `${at}:json,`
     }
     const prepared = perShape.get(shape)
     const bound =
-        shape === '' ? (values as SQLQueryBindings[]) : flattened(values)
+        shape === '' ? (values as unknown[]) : flattened(driver.dialect, values)
     if (prepared !== undefined) return ranOver(driver, prepared, bound)
     const text = textOf(driver.dialect, strings, values)
     return chain(
@@ -139,9 +142,8 @@ function textOf(
     for (let index = 0; index < values.length; index += 1) {
         const value = values[index]
         if (Array.isArray(value)) {
-            const slots = slotsOf(value.length)
-            text += listText(dialect, slots, at)
-            at += boundCount(slots)
+            text += listText(dialect, value, at, refused)
+            at += boundCount(value)
         } else {
             text += dialect.param(at)
             at += 1
@@ -152,11 +154,10 @@ function textOf(
 }
 
 /** 47.34, 47.50 — the values bound: each list's in its place, a plain object as its JSON. */
-function flattened(values: readonly SqlValue[]): unknown[] {
+function flattened(dialect: Dialect, values: readonly SqlValue[]): unknown[] {
     const bound: unknown[] = []
     for (const value of values) {
-        if (Array.isArray(value))
-            bindList(value, slotsOf(value.length), bound, refused)
+        if (Array.isArray(value)) bindList(dialect, value, bound, refused)
         else if (isPlainData(value)) bound.push(JSON.stringify(value))
         else bound.push(value)
     }

@@ -16,7 +16,7 @@ import {
     first,
     run,
 } from '../sqlBody.ts'
-import { sqliteLog } from './sqliteLog.ts'
+import { settingUp, sqliteLog } from './sqliteLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
 const OPENERS = new Map<string, () => Database>()
@@ -53,17 +53,19 @@ export function sqlite<Stored>(
     // 8.25 — made in each database the opener hands back, since a reopened `:memory:` holds none; and
     // at the first `get` or `set` rather than here, so an opener reading `config.get()` is called no sooner
     // than the app would call it.
-    let prepared: Driver | undefined
+    let prepared: object | undefined
     const using = <T>(body: (driver: Driver) => Body<T>): T | Promise<T> =>
         chain(acquire(), (driver) =>
             driver.run(
                 (function* (): Body<T> {
-                    if (driver !== prepared) {
-                        yield* exec(
-                            `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER)`,
-                        )
+                    if (driver.root !== prepared) {
+                        yield* settingUp(driver, function* () {
+                            yield* exec(
+                                `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires ${driver.dialect.number})`,
+                            )
+                        })
                         // 8.25 — one made in a transaction goes with it where that rolls back.
-                        if (!driver.inTransaction()) prepared = driver
+                        if (!driver.inTransaction()) prepared = driver.root
                     }
                     return yield* body(driver)
                 })(),
