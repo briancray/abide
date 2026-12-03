@@ -1,5 +1,5 @@
 // 18.42-18.47 — A SERVED VALUE'S CHANGES, KEPT IN ITS STORE'S LOG. Where a memo's entry is kept in a
-// store with an append face (`store.sqlite`, `store.redis`), its version is the number of a record of
+// store with an append face (`store.database`, `store.redis`), its version is the number of a record of
 // that log, and each change is a record: the JSON Patch it wrote, or a snapshot of the value. A
 // restarted process opens the entry on the log, keeps its version where the value agrees, and sends a
 // follower the records past the version it names; a process sharing the store hears another's records
@@ -10,7 +10,7 @@
 // answered from — and writes it to the log behind, each append made only where that number is still
 // free (18.46). Where another process took it first, its records are the log's, this process's
 // unwritten changes are applied over them and written as one snapshot, and the numbers it had named
-// are never answered with a patch again (18.47). A sync log (`store.sqlite`) runs the same path, its
+// are never answered with a patch again (18.47). A sync log (`store.database`) runs the same path, its
 // answers just arriving at once.
 
 import { applyPatch, rooted } from '#shared/applyPatch.ts'

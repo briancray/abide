@@ -18,7 +18,7 @@ const entryOf = (made: unknown): Reactive<unknown> =>
 // memo's version is a new number, and `patches since` the old one is `undefined`.
 test('a restart over the same store keeps the version, and the patches since — 18.42, 18.43', async () => {
     const db = new Database(':memory:')
-    const kept = store.sqlite(db, 'shelf')
+    const kept = store.database(db, 'shelf')
     const shelf = () =>
         memo(() => ['dune'], {
             global: true,
@@ -53,7 +53,7 @@ test('a restart over the same store keeps the version, and the patches since —
 // past the trim are handed on as if nothing was missed.
 test('a follower behind the kept records is sent the value — 18.44', async () => {
     const db = new Database(':memory:')
-    const kept = store.sqlite(db, 'counter')
+    const kept = store.database(db, 'counter')
     const counter = memo(() => ({ n: 0 }), {
         global: true,
         store: () => kept,
@@ -84,7 +84,7 @@ test("a change made through another connection reaches this one's value at its v
     const shelfOver = (opener: typeof one) =>
         memo(() => ['dune'], {
             global: true,
-            store: () => store.sqlite(opener, 'shelf'),
+            store: () => store.database(opener, 'shelf'),
         })
     const here = shelfOver(one)
     const there = shelfOver(two)

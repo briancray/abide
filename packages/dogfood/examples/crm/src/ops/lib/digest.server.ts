@@ -17,6 +17,6 @@ export const digest = job(
         cron: '0 8 * * 1-5',
         timeZone: 'America/New_York',
         // Its status kept beside the CRM's tables, so a restart sends a morning it missed once, never twice.
-        store: store.sqlite(crmDatabase, 'digest'),
+        store: store.database(crmDatabase, 'digest'),
     },
 )

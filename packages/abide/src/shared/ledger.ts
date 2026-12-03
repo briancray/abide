@@ -2,7 +2,7 @@
 // kept where its `store` keeps them. A `reactive` holds one value and a later write replaces it (8.10);
 // a ledger holds every entry, and a reader that fell behind is handed each one it missed.
 //
-// THE STORE IS AN APPEND FACE, NOT A VALUE'S: `store.sqlite` keeps a row per entry rather than the whole
+// THE STORE IS AN APPEND FACE, NOT A VALUE'S: `store.database` keeps a row per entry rather than the whole
 // log as one JSON value, so an append costs one row however long the log has grown (58.9). A ledger
 // with no store keeps its entries in memory.
 //

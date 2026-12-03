@@ -45,7 +45,7 @@ export type MemoOptions<
     Sourced<NoInfer<Args>> & {
         args?: (ArgsGate & Schema<Args>) | undefined
         // 11.78 — where each entry's value is kept, so a restart opens on it rather than running `fn`:
-        // one typed by the value, or one inferring nothing, as `store.sqlite(db, 'calls')` does.
+        // one typed by the value, or one inferring nothing, as `store.database(db, 'calls')` does.
         store?: KeptIn<NoInfer<Args>, NoInfer<Kept<Shaped>>> | undefined
     }
 
@@ -53,7 +53,7 @@ export type MemoOptions<
  * A store a memo or a handler keeps each entry in, per entry where it is a function of the args.
  *
  * `set` IS A METHOD, SO ITS PARAMETER IS CHECKED BOTH WAYS: a `Store<T>` of the value fits, and so
- * does one inferring nothing (`store.sqlite(db, 'calls')` is a `Store<unknown>`), while a store of
+ * does one inferring nothing (`store.database(db, 'calls')` is a `Store<unknown>`), while a store of
  * another value does not — and an inline `set: (value) => …` still reads `value` as the value. A
  * union of `Store<T>` and `Store<unknown>` would have given that arrow no contextual type.
  */

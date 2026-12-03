@@ -96,7 +96,7 @@ export { type ReceivedFrom, request, server } from './requestScope.ts'
 // 22.1 — the response being built, and 17's helpers, each a write through it.
 export { type RedirectStatus, response, type Values } from './response.ts'
 // 8.25, 8.31 — the server's `store`, over the isomorphic one `export *` brings: the same members, and
-// `store.sqlite` and `store.redis`. A local export shadows a star export's name, as `onError` does.
+// `store.database` and `store.redis`. A local export shadows a star export's name, as `onError` does.
 export * as store from './stores.ts'
 // 24 — the trace this work belongs to.
 export { trace } from './trace.ts'

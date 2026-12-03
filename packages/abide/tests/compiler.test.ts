@@ -180,7 +180,7 @@ test('the compiler is not reachable from the server seam', async () => {
     // owns: `render` is 35.4's, `rpc` is 16.2's, `request`, `response` and `server` are
     // 22.1's, `createApp` is 42's, `onLauncher` is 38.80's, the hooks are 37's — `onError` among the
     // shared seam's, the server's own exported over the browser's (37.16), and `store` the same way,
-    // the server's carrying `sqlite` (8.25) and `redis` (8.31) beside the shared three — `trace` is
+    // the server's carrying `database` (8.25) and `redis` (8.31) beside the shared three — `trace` is
     // 24's and `config` is 27's; `reachable` is 23's, `assistant` and `provider` are 44's,
     // `database` and `table` 47's and `onReport` 48's, and the guards, fetches and `job` 54's. What only emitted
     // code calls is on `server/runtime.ts`, not here.
@@ -223,7 +223,7 @@ test('the compiler is not reachable from the server seam', async () => {
         server: Object.keys(server.store).sort(),
         shared: Object.keys((await import('#shared')).store).sort(),
     }).toEqual({
-        server: ['cookies', 'indexedDB', 'redis', 'sqlite', 'web'],
+        server: ['cookies', 'database', 'indexedDB', 'redis', 'web'],
         shared: ['cookies', 'indexedDB', 'web'],
     })
 })

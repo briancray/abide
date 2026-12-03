@@ -1,4 +1,4 @@
-// 58.9 — A LOG KEPT IN SQLITE, one row per entry: the append face `store.sqlite` gives a `ledger`, and
+// 58.9 — A LOG KEPT IN SQLITE, one row per entry: the append face `store.database` gives a `ledger`, and
 // the log a `table`'s triggers write its changes to (47.23), so both are read by one reader (58.5).
 //
 // 58.18 — ONE POLL FOR EVERY LOG WATCHED IN THE PROCESS. bun:sqlite has no update hook, and a commit
@@ -133,7 +133,7 @@ export function lastSql(dialect: Dialect, table: string, log: string): string {
 }
 
 /** A log kept in SQL: the append face, its last number, and the watch's own look. */
-export type SqliteLog = LogStore & {
+export type SqlLog = LogStore & {
     last: () => number | Promise<number>
     origin: () => string | Promise<string>
     look: () => void | Promise<void>
@@ -147,11 +147,11 @@ export type SqliteLog = LogStore & {
  * write made in this process that is heard at once rather than on the poll; `resume` begins the poll
  * again once the app's stop ended it.
  */
-export function sqliteLog(
+export function sqlLog(
     database: Reachable,
     table: string,
     log: () => string,
-): SqliteLog {
+): SqlLog {
     const acquire = acquirerOf(database)
     function* lastOf(driver: Driver): Body<number> {
         const row = yield* first<{ last: number }>(

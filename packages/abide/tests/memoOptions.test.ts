@@ -183,18 +183,18 @@ test('a handler takes throttle or debounce, as a memo does — 16.110', () => {
 
 // 16.110 — A HANDLER'S `store` IS A MEMO'S: any store, or a function of the args answering one, with no
 // type argument naming the value. Typed, never run; the assertion is that it compiles. THE REVERT: type
-// a handler's `store` by its value again; `store.sqlite(db, 'calls')` infers `Store<unknown>`, and
+// a handler's `store` by its value again; `store.database(db, 'calls')` infers `Store<unknown>`, and
 // neither declaration has an overload that matches.
 test("a handler's store is any store, as a memo's is — 16.110", () => {
     const db = new Database(':memory:')
     const typed = (): void => {
         rpc((): { id: string }[] => [], {
             global: true,
-            store: store.sqlite(db, 'calls'),
+            store: store.database(db, 'calls'),
         })
         rpc((_args: { account: string }): { id: string }[] => [], {
             global: true,
-            store: ({ account }) => store.sqlite(db, account),
+            store: ({ account }) => store.database(db, account),
         })
     }
     expect(typeof typed).toBe('function')

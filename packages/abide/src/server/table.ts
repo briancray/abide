@@ -68,9 +68,9 @@ import {
     lastSql,
     locked,
     logTables,
-    type SqliteLog,
-    sqliteLog,
-} from './stores/sqliteLog.ts'
+    type SqlLog,
+    sqlLog,
+} from './stores/sqlLog.ts'
 
 const WATCH_LOG = namedLogger('abide:table')
 
@@ -816,7 +816,7 @@ function* dropStale(): Body<void> {
  * far each of them has read, which the watch keeps the log for (47.28).
  */
 type Watch = {
-    log: SqliteLog
+    log: SqlLog
     followers: Set<() => void>
     broken: boolean
     changes: Ledger<Logged> | undefined
@@ -881,7 +881,7 @@ function watchOf(
     // runs — its triggers made, its log read — runs outside the scope of a transaction open there.
     const pooled = (): Driver | Promise<Driver> => outside(connection)
     const watch: Watch = {
-        log: sqliteLog(pooled, CHANGE_LOG, () => name),
+        log: sqlLog(pooled, CHANGE_LOG, () => name),
         followers: new Set(),
         broken: false,
         changes: undefined,

@@ -7,7 +7,7 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
 import { type Change, database, job, rpc, table } from '#server'
-import { sqliteLog } from '#server/stores/sqliteLog.ts'
+import { sqlLog } from '#server/stores/sqlLog.ts'
 import { flushSync, memo, reactive, watch } from '#shared'
 import {
     abortStopSignal,
@@ -512,7 +512,7 @@ function within<Value>(
 // 47.24, 58.18 — A READER WAITING ACROSS THE APP'S STOP IS STILL HEARD: a stop long enough for the poll
 // to see it, as `App.stop` aborts and renews its signal, and a commit made after it by a connection the
 // table never saw reaches the reader waiting since before. THE REVERT: drop the `held > 0` return from
-// the poll's tick in `sqliteLog`; the poll ends with the stop, nothing begins it again, and the reader
+// the poll's tick in `sqlLog`; the poll ends with the stop, nothing begins it again, and the reader
 // hands on nothing (`after` is `undefined`).
 test('a reader waiting across the app stop hears a commit made after it — 47.24, 58.18', async () => {
     const db = opener(
@@ -534,7 +534,7 @@ test('a reader waiting across the app stop hears a commit made after it — 47.2
 
 // 58.17, 58.18 — A NUMBER READ IN ONE FILE SAYS NOTHING OF ANOTHER: over a file that replaced its own,
 // at the same last number, the reader is still told to look, and errors. THE REVERT: drop `seenIn` from
-// `moved` in `sqliteLog`'s `look`; both files stand at 1, no listener is called, and the reader waits
+// `moved` in `sqlLog`'s `look`; both files stand at 1, no listener is called, and the reader waits
 // out the deadline (`said` is empty).
 test('a reader over another file at the same last number errors — 58.17', async () => {
     const db = opener(
@@ -572,7 +572,7 @@ function said<Row extends { amount: number | null }>(
 const DEALS = 'CREATE TABLE deals (id INTEGER PRIMARY KEY, amount INTEGER)'
 
 // 47.42, 58.21 — A DATABASE CLOSED ENDS ITS READERS: one held, which nothing opens again, and one whose
-// opener throws. THE REVERT: drop the wake of `waits` from `look` in `sqliteLog`; both wait out the
+// opener throws. THE REVERT: drop the wake of `waits` from `look` in `sqlLog`; both wait out the
 // deadline (`nothing`).
 test('a reader over a database that can no longer be read errors — 47.42, 58.21', async () => {
     const held = new Database(':memory:')
@@ -646,7 +646,7 @@ test('a change committed in any turn of a read is handed on — 47.24, 58.15', a
 // of the same log hands on nothing.
 test('a listener that throws keeps no reader from its change — 58.22', async () => {
     const db = opener(DEALS)
-    const log = sqliteLog(db, 'abide_table', () => 'deals')
+    const log = sqlLog(db, 'abide_table', () => 'deals')
     const unwatchThrowing = log.watch?.(() => {
         throw new Error('a listener threw')
     })

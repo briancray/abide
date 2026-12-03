@@ -158,7 +158,7 @@ const makers: Record<string, () => ReturnType<typeof ledger<number>>> = {
     memory: () => ledger<number>(),
     sqlite: () =>
         ledger<number>({
-            store: store.sqlite(sqliteFile, `bench-${(named += 1)}`),
+            store: store.database(sqliteFile, `bench-${(named += 1)}`),
         }),
 }
 if (process.env.ABIDE_REDIS_URL !== undefined) {

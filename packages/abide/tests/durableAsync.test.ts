@@ -322,7 +322,7 @@ test('a log is not asked once the app has stopped, until it is used again — 47
 // 18.45 — THE REVERT: hand `log.watch` the chain itself, or arm the clock inside `chainOf`; 20 of the
 // 20 entries dropped are still held, where a few a stack scan finds are the most that may be.
 test('an entry let go is asked nothing more, and is held by neither its clock nor its watch — 18.45', async () => {
-    // Held as `sqliteLog`'s module map and redis's subscriber hold what they are handed.
+    // Held as `sqlLog`'s module map and redis's subscriber hold what they are handed.
     const watching = new Set<() => void>()
     const held: WeakRef<object>[] = []
     const opened = async (): Promise<void> => {

@@ -45,7 +45,7 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/ledger.test.ts',
             from: [
-                "test('a ledger in store.sqlite keeps a row per entry, and its cursors — 58.9'",
+                "test('a ledger in store.database keeps a row per entry, and its cursors — 58.9'",
             ],
         },
         {
@@ -187,13 +187,13 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Keep the call log in SQLite">
-        <p>Hand it <code>store.sqlite</code>, and each entry is one row, and each cursor another:
+        <p>Hand it <code>store.database</code>, and each entry is one row, and each cursor another:
             an append costs one row however long the log grows.</p>
         <Code language="ts" caption="server" code={`
             import { database, ledger, store } from '@abide/abide/server'
 
             const crm = database('crm')
-            const calls = ledger({ store: store.sqlite(crm, 'calls') })
+            const calls = ledger({ store: store.database(crm, 'calls') })
         `} />
     </Section>
 

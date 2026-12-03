@@ -1,5 +1,5 @@
 // 11.78, 16.110 — A MEMO'S STORE, AND A HANDLER'S, IS TYPED BY THE VALUE IT KEEPS: a `Store<T>` of
-// what the body answers fits, as one inferring nothing (`store.sqlite(db, 'calls')`) does, and a store
+// what the body answers fits, as one inferring nothing (`store.database(db, 'calls')`) does, and a store
 // of another value is refused.
 
 import { expect, test } from 'bun:test'

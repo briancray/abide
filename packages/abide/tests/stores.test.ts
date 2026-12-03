@@ -135,7 +135,7 @@ test('the shipped stores answer a miss past the ttl a value was written with —
     setSystemTime(now)
     try {
         const web = store.web<number>('brief')
-        const sqlite = store.sqlite<number>(new Database(':memory:'), 'brief')
+        const sqlite = store.database<number>(new Database(':memory:'), 'brief')
         const cookie = store.cookies<number>('brief')
         web.set(3, { ttl: 20 })
         sqlite.set(3, { ttl: 20 })
@@ -171,20 +171,20 @@ test('a shipped store’s schema turns a value it refuses into a miss — 8.27',
     expect(`value: ${value.get()}`).toBe('value: 1')
 
     const db = new Database(':memory:')
-    store.sqlite<string>(db, 'count').set('not a number', KEPT_FOREVER)
+    store.database<string>(db, 'count').set('not a number', KEPT_FOREVER)
     const server = reactive(1, {
-        store: store.sqlite(db, 'count', { schema: isNumber }),
+        store: store.database(db, 'count', { schema: isNumber }),
     })
     expect(`server: ${server.get()}`).toBe('server: 1')
 })
 
 // 8.25: A ROW PER KEY IN A TABLE THE STORE MAKES, one connection per path however many stores name it.
-test('store.sqlite keeps a value in a row of its table, made where missing — 8.25, 8.28', () => {
+test('store.database keeps a value in a row of its table, made where missing — 8.25, 8.28', () => {
     const path = `${Bun.env.TMPDIR ?? '/tmp'}/abide-sqlite-store-${process.pid}.db`
     const kept = database(path)
     try {
         const first = reactive(() => ({ list: [1, 2] }), {
-            store: store.sqlite<{ list: number[] }>(path, 'doc', {
+            store: store.database<{ list: number[] }>(path, 'doc', {
                 table: 'kept',
             }),
         })
@@ -201,7 +201,7 @@ test('store.sqlite keeps a value in a row of its table, made where missing — 8
                 return { list: [] as number[] }
             },
             {
-                store: store.sqlite<{ list: number[] }>(path, 'doc', {
+                store: store.database<{ list: number[] }>(path, 'doc', {
                     table: 'kept',
                 }),
             },
@@ -209,7 +209,7 @@ test('store.sqlite keeps a value in a row of its table, made where missing — 8
         expect(second.get()).toEqual({ list: [1, 2] })
         expect(`runs: ${runs}`).toBe('runs: 0')
         expect(() =>
-            store.sqlite(path, 'doc', { table: 'kept; DROP TABLE kept' }),
+            store.database(path, 'doc', { table: 'kept; DROP TABLE kept' }),
         ).toThrow('is not an SQL identifier')
     } finally {
         kept.close({ remove: true })
@@ -225,11 +225,11 @@ test('store.sqlite keeps a value in a row of its table, made where missing — 8
 test('a shipped store keeps its key under the app’s name — 8.29', () => {
     const db = new Database(':memory:')
     store.web<number>('count').set(7, KEPT_FOREVER)
-    store.sqlite<number>(db, 'count').set(7, KEPT_FOREVER)
+    store.database<number>(db, 'count').set(7, KEPT_FOREVER)
     process.env.APP_NAME = 'ledger'
     try {
         const web = store.web<number>('count').get()
-        const sqlite = store.sqlite<number>(db, 'count').get()
+        const sqlite = store.database<number>(db, 'count').get()
         expect(`ledger: ${web}, ${sqlite}`).toBe('ledger: undefined, undefined')
     } finally {
         process.env.APP_NAME = APP

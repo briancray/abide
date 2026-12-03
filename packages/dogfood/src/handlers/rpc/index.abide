@@ -282,7 +282,7 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Keep the call log's versions across a restart">
-        <p>Give the read a <code>store</code> that keeps a log, <code>store.sqlite</code> or
+        <p>Give the read a <code>store</code> that keeps a log, <code>store.database</code> or
             <code>store.redis</code>, and each change is a numbered record in it. A restarted
             server stands at the same version, so a page that reconnects is sent only the patches
             it missed. A second server on the same store applies the first one's records and sends
@@ -296,7 +296,7 @@ import Section from '#src/lib/Section.abide'
             export const listCalls = rpc((): Call[] => [], {
                 global: true,
                 key: 'id',
-                store: store.sqlite<Call[]>(crmDatabase, 'calls'),
+                store: store.database<Call[]>(crmDatabase, 'calls'),
             })
         `} />
     </Section>

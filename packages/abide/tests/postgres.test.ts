@@ -8,8 +8,8 @@ import { afterAll, afterEach, expect, test } from 'bun:test'
 
 import { SQL } from 'bun'
 
-import { type Change, database, rpc, table } from '#server'
-import { flushSync, reactive, watch } from '#shared'
+import { type Change, database, rpc, store, table } from '#server'
+import { flushSync, ledger, reactive, watch } from '#shared'
 
 const SERVER = process.env.ABIDE_TEST_POSTGRES_URL
 
@@ -411,5 +411,45 @@ pg(
             scratch: String(schema).startsWith('abide_test_'),
             found,
         }).toEqual({ scratch: true, found: false })
+    },
+)
+
+// 8.25, 47.58 — `store.database` OVER POSTGRES keeps a value in a row of its table, and answers it as
+// a promise.
+pg(
+    'store.database keeps a value in a Postgres table — 8.25, 47.58',
+    async () => {
+        const db = kept(database(await fresh(), { adapter: 'postgres' }))
+        const shelf = store.database<{ count: number }>(db, 'shelf')
+        const missed = await shelf.get()
+        await shelf.set({ count: 3 }, { ttl: Number.POSITIVE_INFINITY })
+        const read = await store.database<{ count: number }>(db, 'shelf').get()
+        expect({ missed, read }).toEqual({
+            missed: undefined,
+            read: { count: 3 },
+        })
+    },
+)
+
+// 58.9, 58.18, 47.74 — A LEDGER IN `store.database` OVER POSTGRES keeps a row per entry, and a reader
+// over one opener hears what another opener appends.
+pg(
+    'a ledger in store.database over Postgres hears another opener append — 58.9, 58.18',
+    async () => {
+        const url = await fresh()
+        const here = kept(database(url, { adapter: 'postgres' }))
+        const there = kept(database(url, { adapter: 'postgres' }))
+        const reading = ledger<string>({ store: store.database(here, 'feed') })
+        const writing = ledger<string>({ store: store.database(there, 'feed') })
+        const reader = reading({ from: 0 }).getReader()
+        await Promise.all([writing.append('first'), writing.append('second')])
+        const heard: string[] = []
+        while (heard.length < 2) {
+            const { value, done } = await reader.read()
+            if (done) break
+            heard.push(value.entry)
+        }
+        await reader.cancel()
+        expect(heard.sort()).toEqual(['first', 'second'])
     },
 )

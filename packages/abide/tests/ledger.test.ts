@@ -1,6 +1,6 @@
 // 58 — A LEDGER: appended in order and numbered, deduplicated by key, gated by a schema, read from a
 // position or a named cursor that resumes where its reader left off, kept in memory or in
-// `store.sqlite` one row per entry, and trimmed to `retain` without a copy per write.
+// `store.database` one row per entry, and trimmed to `retain` without a copy per write.
 
 import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
@@ -92,7 +92,7 @@ test('a ledger reads nothing from its store until it is appended to or read — 
     })
     const db = new Database(':memory:')
     const activity = ledger<string>({
-        store: counted(store.sqlite(db, 'activity')),
+        store: counted(store.database(db, 'activity')),
     })
     expect(`asked: ${asked}`).toBe('asked: 0')
     await activity.append('Call')
@@ -171,12 +171,12 @@ test('a named cursor resumes at the entry its reader had not finished — 58.6',
     expect(second.map((logged) => logged.entry)).toEqual(['b', 'c'])
 })
 
-// 58.9 — IN `store.sqlite` A LEDGER IS ONE ROW PER ENTRY, its cursors beside them, and a second
+// 58.9 — IN `store.database` A LEDGER IS ONE ROW PER ENTRY, its cursors beside them, and a second
 // ledger over the same file reads what the first kept. THE REVERT: keep the log as the store's one
 // JSON value, and `rows: 0`.
-test('a ledger in store.sqlite keeps a row per entry, and its cursors — 58.9', async () => {
+test('a ledger in store.database keeps a row per entry, and its cursors — 58.9', async () => {
     const db = new Database(':memory:')
-    const kept = store.sqlite(db, 'activity')
+    const kept = store.database(db, 'activity')
     const activity = ledger<{ kind: string }>({ store: kept })
     await activity.append({ kind: 'Call' })
     await activity.append({ kind: 'Email' })
@@ -193,25 +193,25 @@ test('a ledger in store.sqlite keeps a row per entry, and its cursors — 58.9',
     ).toBe('rows: 2, kept: 1,2, resumed: Email')
 })
 
-// 58.2 — IN `store.sqlite` THE NUMBERS CARRY ON PAST A TRIM that let every entry go, so a reader past
+// 58.2 — IN `store.database` THE NUMBERS CARRY ON PAST A TRIM that let every entry go, so a reader past
 // them is not handed a number it has read. THE REVERT: drop `_trimmed` from `lastSql`, and `next: 1`.
-test('store.sqlite numbers on past a trim that let every entry go — 58.2', async () => {
-    const kept = store.sqlite(new Database(':memory:'), 'trimmed')
+test('store.database numbers on past a trim that let every entry go — 58.2', async () => {
+    const kept = store.database(new Database(':memory:'), 'trimmed')
     const log = ledger<string>({ store: kept })
     for (const entry of ['a', 'b', 'c']) await log.append(entry)
     kept.trim(3)
     expect(`next: ${await log.append('d')}`).toBe('next: 4')
 })
 
-// 58.18 — `store.sqlite` HEARS WHAT ANOTHER CONNECTION APPENDS: a read waiting past the last entry is
+// 58.18 — `store.database` HEARS WHAT ANOTHER CONNECTION APPENDS: a read waiting past the last entry is
 // handed one appended through another `Database` on the file. THE REVERT: drop `watch` from
-// `sqliteLog`; the read waits out its deadline.
-test("a ledger in store.sqlite hears another connection's append — 58.18", async () => {
+// `sqlLog`; the read waits out its deadline.
+test("a ledger in store.database hears another connection's append — 58.18", async () => {
     const file = `${Bun.env.TMPDIR ?? '/tmp'}/abide-ledger-watch-${crypto.randomUUID()}.sqlite`
     const reading = new Database(file)
     const writing = new Database(file)
-    const here = ledger<string>({ store: store.sqlite(reading, 'feed') })
-    const there = ledger<string>({ store: store.sqlite(writing, 'feed') })
+    const here = ledger<string>({ store: store.database(reading, 'feed') })
+    const there = ledger<string>({ store: store.database(writing, 'feed') })
     await there.append('first')
     const heard = taken(here(1), 1)
     await Bun.sleep(10)
@@ -381,9 +381,9 @@ test('a key is forgotten with the entry kept under it — 58.16, 58.10', async (
 
 // 58.9, 18.46 — AN APPEND AT AN EXPECTED NUMBER appends nothing once another has taken it: two
 // processes naming one version cannot both write it. THE REVERT: drop the `lastOf` check from
-// `store.sqlite`'s `appendAt`; the second append at 0 throws on the number already taken.
-test('store.sqlite appends at an expected number only where it is still the last — 58.9, 18.46', () => {
-    const kept = store.sqlite(new Database(':memory:'), 'expected')
+// `store.database`'s `appendAt`; the second append at 0 throws on the number already taken.
+test('store.database appends at an expected number only where it is still the last — 58.9, 18.46', () => {
+    const kept = store.database(new Database(':memory:'), 'expected')
     const answers = [
         kept.appendAt('first', 0, 1),
         kept.appendAt('second', 0, 2),

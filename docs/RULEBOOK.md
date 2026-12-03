@@ -553,16 +553,16 @@ no Web Storage.
 8.24 `store.web`'s `watch` MUST call what it is handed when another document writes or clears its
 key in its area.
 
-8.25 `store.sqlite` MUST keep the value in one row of its table under its key, and MUST create the
+8.25 `store.database` MUST keep the value in one row of its table under its key, and MUST create the
 table where it does not exist.
 
-8.26 `store.web`, `store.sqlite`, `store.redis`, `store.indexedDB` and `store.cookies` MUST answer a miss for a value whose `ttl`, as their `set` received it, has passed.
+8.26 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST answer a miss for a value whose `ttl`, as their `set` received it, has passed.
 
-8.27 `store.web`, `store.sqlite`, `store.redis`, `store.indexedDB` and `store.cookies` MUST run their `schema` on what `get` reads, and MUST throw what it refuses, per 8.15.
+8.27 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST run their `schema` on what `get` reads, and MUST throw what it refuses, per 8.15.
 
-8.28 `store.web`, `store.sqlite`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep the value as JSON.
+8.28 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep the value as JSON.
 
-8.29 `store.web`, `store.sqlite`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep the value under the app name followed by its key.
+8.29 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep the value under the app name followed by its key.
 
 8.30 `store.web`, `store.redis`, `store.indexedDB` and `store.cookies` MUST answer a `get` that reads
 the text they last read or wrote with the value they answered for that text.
@@ -593,10 +593,10 @@ document writes its key.
 8.40 `store.cookies`'s `watch` MUST call what it is handed where the browser reports a change to its
 cookie, per 22.6.
 
-8.41 `store.sqlite` given a function MUST call it at each `get` and `set`, and keep the value in the
+8.41 `store.database` given a function MUST call it at each `get` and `set`, and keep the value in the
 `Database` that call hands back.
 
-8.42 `store.sqlite` given a string MUST keep the value in the `Database` the opener `database`
+8.42 `store.database` given a string MUST keep the value in the `Database` the opener `database`
 returns for that string hands back, per 47, and MUST make one such opener per string.
 
 8.43 A release that changes the key or the JSON a `store` keeps a value under MUST, in that release
@@ -5565,8 +5565,9 @@ count of rows they answered or wrote, and MUST NOT carry a value bound to them.
 per 47.54 or 47.55.
 
 47.58 `database` with `adapter: 'postgres'` MUST open, through `Bun.SQL`, the Postgres database the URL
-it is given names, and every call of its opener, its `sql` and its `transaction`, and of a `table`
-over it and that table's members, MUST answer a promise of what it answers over SQLite.
+it is given names, and every call of its opener, its `sql` and its `transaction`, of a `table` over
+it and that table's members, and of a `store.database` over it, MUST answer a promise of what it
+answers over SQLite.
 
 47.59 `database` without `adapter: 'postgres'` MUST throw for a `postgres://` or `postgresql://` URL.
 
@@ -7973,7 +7974,7 @@ the cursor past an entry once its reader asks for the next.
 58.8 A `ledger` MUST NOT read its `store` before it is appended to or read, and MUST NOT hold a copy
 of the entries its `store` keeps.
 
-58.9 A `ledger` given a `store` MUST keep its entries and its cursors there, and `store.sqlite`,
+58.9 A `ledger` given a `store` MUST keep its entries and its cursors there, and `store.database`,
 `store.indexedDB` and `store.redis` MUST each keep one record per entry, and MUST each make an
 `appendAt` that finds the last number moved from the one it expected append nothing.
 
@@ -8001,7 +8002,7 @@ the oldest entry kept.
 58.17 A read whose store answers through its `origin` from another log than the one the read began
 on MUST error with a refusal at status 410 naming this clause.
 
-58.18 `store.sqlite`'s `watch` MUST call what it is handed once a commit on any connection has moved
+58.18 `store.database`'s `watch` MUST call what it is handed once a commit on any connection has moved
 its log's last number, or once the `Database` its log is read from is another than the one it was last
 read from, looked for every 50 milliseconds from the log's first use while the app runs and, while a
 read waits past its last entry, again once the app's stop ends, and MUST number on past every entry a
@@ -8015,7 +8016,7 @@ Where it was handed none, a read waiting past the last entry MUST error with the
 `abortSignal` answers where its call was made once that has aborted, save 7.20's signal itself, and
 no other read MUST be ended by it.
 
-58.21 A read waiting past the last entry of a `store.sqlite` log that can no longer be read, its
+58.21 A read waiting past the last entry of a `store.database` log that can no longer be read, its
 `Database` closed or its opener throwing, MUST be woken by 58.18's look, and MUST error with what
 reading the log throws.
 

@@ -1,11 +1,14 @@
 import type { Database } from 'bun:sqlite'
 
+import type { SQL } from 'bun'
+
 import type { LogStore } from '#shared/ledger.ts'
 import type { Store } from '#shared/reactive/Reactive.ts'
 import type { Schema } from '#shared/Schema.ts'
 import { expiresAfter, storedValue, storeKey } from '#shared/storedValue.ts'
 
-import { database as opener } from '../database.ts'
+import { database as openDatabase } from '../database.ts'
+import type { PostgresOpener } from '../postgresDatabase.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
 import {
     acquirerOf,
@@ -16,17 +19,18 @@ import {
     first,
     run,
 } from '../sqlBody.ts'
-import { settingUp, sqliteLog } from './sqliteLog.ts'
+import { settingUp, sqlLog } from './sqlLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
 const OPENERS = new Map<string, () => Database>()
 
 /**
- * A `Store` kept in a row of a `bun:sqlite` table, under `key`.
+ * A `Store` kept in a row of a table of the app's database, under `key` — SQLite's, or Postgres's,
+ * where each call answers a promise (47.58).
  *
  * `database` is an opener — `database(…)`'s, called at each `get` and `set`, so a store outlives the
- * `Database` an app's stop closes (8.41) — a string `database(…)` opens (8.42), or a `Database` the
- * app holds itself.
+ * database an app's stop closes (8.41) — a string `database(…)` opens as a SQLite file (8.42), or a
+ * `Database` or `Bun.SQL` the app holds itself.
  *
  * 8.25, 8.29 — the table is made where it is missing, and its shape is the store's: the key, the value as
  * JSON, and the deadline 8.26 reads, as epoch milliseconds or `NULL` for never.
@@ -35,8 +39,8 @@ const OPENERS = new Map<string, () => Database>()
  * a row per named cursor in `<table>_cursor`, so an append is one row however long the log is; 58.18 —
  * and a watch, hearing what another connection appends.
  */
-export function sqlite<Stored>(
-    database: Database | (() => Database) | string,
+export function database<Stored>(
+    database: Database | SQL | (() => Database) | PostgresOpener | string,
     key: string,
     options?: {
         table?: string | undefined
@@ -46,7 +50,7 @@ export function sqlite<Stored>(
     const table = options?.table ?? 'abide_store'
     if (!SQL_IDENTIFIER.test(table))
         throw new Error(
-            `store.sqlite's table ${JSON.stringify(table)} is not an SQL identifier.`,
+            `store.database's table ${JSON.stringify(table)} is not an SQL identifier.`,
         )
     const opener = typeof database === 'string' ? openerOf(database) : database
     const acquire = acquirerOf(opener)
@@ -109,14 +113,14 @@ export function sqlite<Stored>(
                 )
             }),
         // 58.9, 58.18 — the append face, under the same key.
-        ...sqliteLog(opener, table, () => storeKey(key)),
+        ...sqlLog(opener, table, () => storeKey(key)),
     }
 }
 
 function openerOf(file: string): () => Database {
     let opened = OPENERS.get(file)
     if (opened === undefined) {
-        opened = opener(file)
+        opened = openDatabase(file)
         OPENERS.set(file, opened)
     }
     return opened

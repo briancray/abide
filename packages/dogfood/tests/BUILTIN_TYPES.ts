@@ -55,7 +55,7 @@ export const BUILTIN_TYPES = new Set([
     // Bun
     'CookieInit',
     'CookieStoreDeleteOptions',
-    // `bun:sqlite`'s connection, which `store.sqlite` takes.
+    // `bun:sqlite`'s connection, which `store.database` takes.
     'Database',
     // `bun:sqlite`'s bindable values, which an opener's `sql` takes.
     'SQLQueryBindings',
