@@ -7,6 +7,7 @@ import { onStop } from './hooks.ts'
 import { isRunning } from './isRunning.ts'
 import type { TablesOf, Typed } from './MigratedTables.ts'
 import { type Sql, sqlOver } from './sql.ts'
+import { acquirerOf } from './sqlBody.ts'
 import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** 47.2, 47.3 — a name, opened as `<name>.sqlite`. A string neither a name nor a path is refused. */
@@ -122,7 +123,7 @@ export function database<
     }
     return Object.assign(opener, {
         close,
-        sql: sqlOver(opener),
+        sql: sqlOver(acquirerOf(opener)),
     }) as Opener & TypedBy<TablesOf<Migrations>>
 }
 

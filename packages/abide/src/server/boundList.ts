@@ -4,15 +4,10 @@
 // value, its JSON, read back by `json_each`: one statement whatever its length, and never past the
 // count of values SQLite binds to one statement.
 
-import type { SQLQueryBindings } from 'bun:sqlite'
+import type { Dialect } from './sqlBody.ts'
 
 /** The longest list bound a `?` per value; a longer one is bound as its JSON. */
 const SLOTTED_AT_MOST = 1024
-
-/** 47.34 — an empty list: a subquery answering no row, which `IN` matches nothing and `NOT IN` all. */
-const NO_ROWS = '(SELECT NULL WHERE 0)'
-
-const AS_JSON = '(SELECT value FROM json_each(?))'
 
 /** The slots a list of `length` takes: 0 for none, `-1` for one JSON value, else a power of two. */
 export function slotsOf(length: number): number {
@@ -23,11 +18,22 @@ export function slotsOf(length: number): number {
     return slots
 }
 
-/** The text a list of `slots` stands for in a statement. */
-export function listText(slots: number): string {
-    if (slots === 0) return NO_ROWS
-    if (slots === -1) return AS_JSON
-    return `(${new Array(slots).fill('?').join(', ')})`
+/**
+ * The text a list of `slots` stands for in a statement, its first value bound `at`th. 47.34 — an
+ * empty list is a subquery answering no row, which `IN` matches nothing and `NOT IN` all.
+ */
+export function listText(dialect: Dialect, slots: number, at: number): string {
+    if (slots === 0) return `(SELECT NULL WHERE ${dialect.never})`
+    if (slots === -1) return dialect.jsonList(dialect.param(at))
+    let text = '('
+    for (let slot = 0; slot < slots; slot += 1)
+        text += slot === 0 ? dialect.param(at) : `, ${dialect.param(at + slot)}`
+    return `${text})`
+}
+
+/** How many values a list of `slots` binds. */
+export function boundCount(slots: number): number {
+    return slots === -1 ? 1 : slots
 }
 
 /**
@@ -37,7 +43,7 @@ export function listText(slots: number): string {
 export function bindList(
     list: readonly unknown[],
     slots: number,
-    bound: SQLQueryBindings[],
+    bound: unknown[],
     refuse: (reason: string) => never,
 ): void {
     if (slots === -1) {
@@ -47,9 +53,9 @@ export function bindList(
     for (const each of list) {
         if (Array.isArray(each))
             refuse('a list inside a list, which binds as no value')
-        bound.push(each as SQLQueryBindings)
+        bound.push(each)
     }
-    const last = list[list.length - 1] as SQLQueryBindings
+    const last = list[list.length - 1]
     for (let at = list.length; at < slots; at += 1) bound.push(last)
 }
 

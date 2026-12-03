@@ -10,6 +10,7 @@ import type { StandardSchemaV1 } from '#shared/Schema.ts'
 
 import type { ColumnCodec } from './columnCodec.ts'
 import { COMPARISONS } from './COMPARISONS.ts'
+import { chain } from './sqlBody.ts'
 
 /** The JSON types a column's match values read as, in the order 19.7 tries them. */
 type Scalars = readonly ('number' | 'string' | 'boolean')[]
@@ -68,9 +69,9 @@ export function matchDocument(scalars: Scalars): object {
  * at each ask, so the table is reached when the first call is rather than as it is declared. A
  * column it does not have is left to the table (47.32) and to `columns` (16.118).
  */
-export function matchGate(described: () => MatchColumns): StandardSchemaV1<
-    Record<string, unknown> | undefined
-> & {
+export function matchGate(
+    described: () => MatchColumns | Promise<MatchColumns>,
+): StandardSchemaV1<Record<string, unknown> | undefined> & {
     '~standard': { jsonSchema: { input: () => unknown } }
 } {
     return {
@@ -88,18 +89,25 @@ export function matchGate(described: () => MatchColumns): StandardSchemaV1<
                             },
                         ],
                     }
-                const { scalars } = described()
-                const issues: { message: string; path: string[] }[] = []
-                for (const column in value) {
-                    const types = scalars.get(column)
-                    if (types === undefined) continue
-                    const problem = matchProblem(column, value[column], types)
-                    if (problem !== undefined)
-                        issues.push({ message: problem, path: [column] })
-                }
-                return issues.length === 0 ? { value } : { issues }
+                return chain(described(), ({ scalars }) => {
+                    const issues: { message: string; path: string[] }[] = []
+                    for (const column in value) {
+                        const types = scalars.get(column)
+                        if (types === undefined) continue
+                        const problem = matchProblem(
+                            column,
+                            value[column],
+                            types,
+                        )
+                        if (problem !== undefined)
+                            issues.push({ message: problem, path: [column] })
+                    }
+                    return issues.length === 0 ? { value } : { issues }
+                })
             },
-            jsonSchema: { input: () => described().document },
+            jsonSchema: {
+                input: () => chain(described(), (columns) => columns.document),
+            },
         },
     }
 }

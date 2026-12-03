@@ -7,6 +7,15 @@ import { expiresAfter, storedValue, storeKey } from '#shared/storedValue.ts'
 
 import { database as opener } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
+import {
+    acquirerOf,
+    type Body,
+    chain,
+    type Driver,
+    exec,
+    first,
+    run,
+} from '../sqlBody.ts'
 import { sqliteLog } from './sqliteLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
@@ -39,59 +48,66 @@ export function sqlite<Stored>(
         throw new Error(
             `store.sqlite's table ${JSON.stringify(table)} is not an SQL identifier.`,
         )
-    const acquire =
-        typeof database === 'string'
-            ? openerOf(database)
-            : typeof database === 'function'
-              ? database
-              : () => database
-    // 8.25 — made in each `Database` the opener hands back, since a reopened `:memory:` holds none; and
+    const opener = typeof database === 'string' ? openerOf(database) : database
+    const acquire = acquirerOf(opener)
+    // 8.25 — made in each database the opener hands back, since a reopened `:memory:` holds none; and
     // at the first `get` or `set` rather than here, so an opener reading `config.get()` is called no sooner
     // than the app would call it.
-    let prepared: Database | undefined
-    const connection = (): Database => {
-        const db = acquire()
-        if (db !== prepared) {
-            db.run(
-                `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER)`,
-            )
-            // 8.25 — one made in a transaction goes with it where that rolls back.
-            if (!db.inTransaction) prepared = db
-        }
-        return db
-    }
+    let prepared: Driver | undefined
+    const using = <T>(body: (driver: Driver) => Body<T>): T | Promise<T> =>
+        chain(acquire(), (driver) =>
+            driver.run(
+                (function* (): Body<T> {
+                    if (driver !== prepared) {
+                        yield* exec(
+                            `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER)`,
+                        )
+                        // 8.25 — one made in a transaction goes with it where that rolls back.
+                        if (!driver.inTransaction()) prepared = driver
+                    }
+                    return yield* body(driver)
+                })(),
+            ),
+        )
     const schema = options?.schema as Schema<unknown> | undefined
     return {
-        get: () => {
-            const stored = storeKey(key)
-            const db = connection()
-            const row = db
-                .query(`SELECT value, expires FROM ${table} WHERE key = ?`)
-                .get(stored) as { value: string; expires: number | null } | null
-            if (row === null) return undefined
-            const value = storedValue(
-                { value: JSON.parse(row.value), expires: row.expires },
-                schema,
-                `${table}[${JSON.stringify(stored)}]`,
-            )
-            // 8.26 — a row past its deadline is gone, not merely skipped.
-            if (value === undefined)
-                db.query(`DELETE FROM ${table} WHERE key = ?`).run(stored)
-            return value as Stored | undefined
-        },
-        set: (value, retention) => {
-            connection()
-                .query(
-                    `INSERT INTO ${table} (key, value, expires) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
+        get: () =>
+            using(function* (driver) {
+                const p = driver.dialect.param
+                const stored = storeKey(key)
+                const row = yield* first<{
+                    value: string
+                    expires: number | null
+                }>(`SELECT value, expires FROM ${table} WHERE key = ${p(1)}`, [
+                    stored,
+                ])
+                if (row === undefined) return undefined
+                const value = storedValue(
+                    { value: JSON.parse(row.value), expires: row.expires },
+                    schema,
+                    `${table}[${JSON.stringify(stored)}]`,
                 )
-                .run(
-                    storeKey(key),
-                    JSON.stringify(value),
-                    expiresAfter(retention.ttl),
+                // 8.26 — a row past its deadline is gone, not merely skipped.
+                if (value === undefined)
+                    yield* run(`DELETE FROM ${table} WHERE key = ${p(1)}`, [
+                        stored,
+                    ])
+                return value as Stored | undefined
+            }),
+        set: (value, retention) =>
+            using(function* (driver) {
+                const p = driver.dialect.param
+                yield* run(
+                    `INSERT INTO ${table} (key, value, expires) VALUES (${p(1)}, ${p(2)}, ${p(3)}) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
+                    [
+                        storeKey(key),
+                        JSON.stringify(value),
+                        expiresAfter(retention.ttl),
+                    ],
                 )
-        },
+            }),
         // 58.9, 58.18 — the append face, under the same key.
-        ...sqliteLog(acquire, table, () => storeKey(key)),
+        ...sqliteLog(opener, table, () => storeKey(key)),
     }
 }
 

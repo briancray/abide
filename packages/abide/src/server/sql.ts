@@ -12,13 +12,21 @@
 // A QUERY AND NOTHING ELSE: a statement tracks nothing, as a table called tracks nothing (47.48), so
 // what reads one is refreshed by the tags it declares, refreshed by whoever writes.
 
-import type { Database, SQLQueryBindings, Statement } from 'bun:sqlite'
+import type { SQLQueryBindings } from 'bun:sqlite'
 
 import { isPlainData } from '#shared/isPlainData.ts'
 
-import { bindList, listText, slotsOf } from './boundList.ts'
+import { bindList, boundCount, listText, slotsOf } from './boundList.ts'
 import { codecOf, type CodedColumn, decodeRows } from './columnCodec.ts'
 import { ranAsSpan, rowCount } from './ranAsSpan.ts'
+import {
+    all,
+    chain,
+    type Declared,
+    declared,
+    type Dialect,
+    type Driver,
+} from './sqlBody.ts'
 
 /** The tag an opener's `sql` is: rows, typed as the caller says they are. */
 export type Sql = <Row = Record<string, unknown>>(
@@ -33,95 +41,124 @@ type SqlValue =
     // An interface carries no index signature, so a record type would refuse one; `object` admits it.
     | object
 
-/** A call site's statement, its text, and the columns of its rows it decodes. */
-type Prepared = { statement: Statement; text: string; coded: CodedColumn[] }
+/** A call site's statement text, and the columns of its rows it decodes. */
+type Prepared = { text: string; coded: CodedColumn[] }
 
 /**
- * 47.29, 47.34 — what each call site's statement is on each `Database`, per the slots of the lists
+ * 47.29, 47.34 — what each call site's statement is on each database, per the slots of the lists
  * handed it (`''` where it is handed none).
  */
 const PREPARED = new WeakMap<
     TemplateStringsArray,
-    WeakMap<Database, Map<string, Prepared>>
+    WeakMap<Driver, Map<string, Prepared>>
 >()
 
-/** 47.29 — the `sql` tag over the `Database` `acquire` hands back. */
-export function sqlOver(acquire: () => Database): Sql {
-    return <Row>(
+/** 47.29 — the `sql` tag over the database `acquire` hands back. */
+export function sqlOver(acquire: () => Driver | Promise<Driver>): Sql {
+    return (<Row>(
         strings: TemplateStringsArray,
         ...values: SqlValue[]
-    ): Row[] => {
-        const db = acquire()
-        let perDatabase = PREPARED.get(strings)
-        if (perDatabase === undefined) {
-            perDatabase = new WeakMap()
-            PREPARED.set(strings, perDatabase)
-        }
-        let perShape = perDatabase.get(db)
-        if (perShape === undefined) {
-            perShape = new Map()
-            perDatabase.set(db, perShape)
-        }
-        // The common call is handed no list, and pays one walk of its values to know it.
-        let shape = ''
-        for (let at = 0; at < values.length; at += 1) {
-            const value = values[at]
-            if (Array.isArray(value)) shape += `${at}:${slotsOf(value.length)},`
-            // 47.50 — a plain object is bound as its JSON text.
-            else if (isPlainData(value)) shape += `${at}:json,`
-        }
-        let prepared = perShape.get(shape)
-        if (prepared === undefined) {
-            const text = textOf(strings, values)
-            const statement = db.prepare(text)
-            prepared = { statement, text, coded: codedOf(statement) }
-            perShape.set(shape, prepared)
-        }
-        const bound =
-            shape === '' ? (values as SQLQueryBindings[]) : flattened(values)
-        const { statement, coded } = prepared
-        // 47.54.
-        return ranAsSpan(prepared.text, rowCount, () =>
-            decodeRows(statement.all(...bound) as Row[], coded),
-        )
+    ): Row[] | Promise<Row[]> =>
+        chain(acquire(), (driver) =>
+            ranOn<Row>(driver, strings, values),
+        )) as Sql
+}
+
+function ranOn<Row>(
+    driver: Driver,
+    strings: TemplateStringsArray,
+    values: readonly SqlValue[],
+): Row[] | Promise<Row[]> {
+    let perDatabase = PREPARED.get(strings)
+    if (perDatabase === undefined) {
+        perDatabase = new WeakMap()
+        PREPARED.set(strings, perDatabase)
     }
+    let perShape = perDatabase.get(driver)
+    if (perShape === undefined) {
+        perShape = new Map()
+        perDatabase.set(driver, perShape)
+    }
+    // The common call is handed no list, and pays one walk of its values to know it.
+    let shape = ''
+    for (let at = 0; at < values.length; at += 1) {
+        const value = values[at]
+        if (Array.isArray(value)) shape += `${at}:${slotsOf(value.length)},`
+        // 47.50 — a plain object is bound as its JSON text.
+        else if (isPlainData(value)) shape += `${at}:json,`
+    }
+    const prepared = perShape.get(shape)
+    const bound =
+        shape === '' ? (values as SQLQueryBindings[]) : flattened(values)
+    if (prepared !== undefined) return ranOver(driver, prepared, bound)
+    const text = textOf(driver.dialect, strings, values)
+    return chain(
+        driver.dialect.decodes ? driver.run(declared(text)) : undefined,
+        (columns) => {
+            const made = { text, coded: codedOf(columns) }
+            perShape.set(shape, made)
+            return ranOver<Row>(driver, made, bound)
+        },
+    )
+}
+
+/** 47.54 — the statement run as a span, its coded columns decoded (47.38). */
+function ranOver<Row>(
+    driver: Driver,
+    { text, coded }: Prepared,
+    bound: readonly unknown[],
+): Row[] | Promise<Row[]> {
+    return ranAsSpan(driver.dialect, text, rowCount, () =>
+        chain(driver.run(all<Row>(text, bound)), (rows) =>
+            decodeRows(rows, coded),
+        ),
+    )
 }
 
 /** 47.38 — the columns a statement reads straight from a column declared `BOOLEAN` or `JSON`. */
-function codedOf(statement: Statement): CodedColumn[] {
+function codedOf(columns: Declared | undefined): CodedColumn[] {
     const coded: CodedColumn[] = []
-    const names = statement.columnNames
-    const declared = statement.declaredTypes
+    if (columns === undefined) return coded
+    const { names, types } = columns
     for (let at = 0; at < names.length; at += 1) {
-        const codec = codecOf(declared[at])
+        const codec = codecOf(types[at])
         if (codec !== undefined)
             coded.push({ column: names[at] as string, codec })
     }
     return coded
 }
 
-/** 47.34 — the statement's text: a `?` per value, and a list's slots per array. */
+/** 47.34 — the statement's text: a placeholder per value, and a list's slots per array. */
 function textOf(
+    dialect: Dialect,
     strings: TemplateStringsArray,
     values: readonly SqlValue[],
 ): string {
     let text = strings[0] as string
-    for (let at = 0; at < values.length; at += 1) {
-        const value = values[at]
-        text += Array.isArray(value) ? listText(slotsOf(value.length)) : '?'
-        text += strings[at + 1] as string
+    let at = 1
+    for (let index = 0; index < values.length; index += 1) {
+        const value = values[index]
+        if (Array.isArray(value)) {
+            const slots = slotsOf(value.length)
+            text += listText(dialect, slots, at)
+            at += boundCount(slots)
+        } else {
+            text += dialect.param(at)
+            at += 1
+        }
+        text += strings[index + 1] as string
     }
     return text
 }
 
 /** 47.34, 47.50 — the values bound: each list's in its place, a plain object as its JSON. */
-function flattened(values: readonly SqlValue[]): SQLQueryBindings[] {
-    const bound: SQLQueryBindings[] = []
+function flattened(values: readonly SqlValue[]): unknown[] {
+    const bound: unknown[] = []
     for (const value of values) {
         if (Array.isArray(value))
             bindList(value, slotsOf(value.length), bound, refused)
         else if (isPlainData(value)) bound.push(JSON.stringify(value))
-        else bound.push(value as SQLQueryBindings)
+        else bound.push(value)
     }
     return bound
 }
