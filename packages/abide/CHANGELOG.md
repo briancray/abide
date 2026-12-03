@@ -1,5 +1,12 @@
 # @abide/abide
 
+## 0.159.1
+
+### Patch Changes
+
+- Updated dependencies [e9aae85]
+  - @abide/bridge@0.10.2
+
 ## 0.159.0
 
 ### Minor Changes
