@@ -3,7 +3,9 @@
 // of each `pid=<pid> n=<how many it has taken> heard=<the message's words>`. Each start appends its
 // arguments to `$FAKE_STARTS`, one line of JSON. The last line of a message steers it: `hang` never
 // answers, `site` first calls `post_invoices_whoami` through the bridge and says what it answered,
-// `slow` takes a second, `call <tool> [background]` says it called that tool, `fail` is an error,
+// `slow` takes a second, `call <tool> [background]` says it called that tool, `helper [unfinished]`
+// starts a helper agent in the foreground that calls a tool of its own in the background and answers
+// `HELPER` — its task ended, or not, by the time the turn does — `fail` is an error,
 // `stray` writes an event of no turn once it has answered, `die` exits once it has answered, and
 // `doomed` exits as its next message reaches it.
 
@@ -78,6 +80,56 @@ for await (const line of readLines(Bun.stdin.stream())) {
             },
         })
     if (called === 'task') print({ type: 'system', subtype: 'task_started' })
+    if (called === 'helper') {
+        const helper = (line: object): void =>
+            print({ ...line, parent_tool_use_id: 'toolu_1' })
+        print({
+            type: 'assistant',
+            message: {
+                content: [
+                    {
+                        type: 'tool_use',
+                        id: 'toolu_1',
+                        name: 'Agent',
+                        input: {},
+                    },
+                ],
+            },
+        })
+        print({ type: 'system', subtype: 'task_started', task_id: 't1' })
+        helper({
+            type: 'assistant',
+            message: {
+                content: [
+                    {
+                        type: 'tool_use',
+                        id: 'toolu_h',
+                        name: 'Bash',
+                        input: { run_in_background: true },
+                    },
+                ],
+            },
+        })
+        helper({
+            type: 'user',
+            message: {
+                content: [
+                    {
+                        type: 'tool_result',
+                        tool_use_id: 'toolu_h',
+                        content: 'HELPER',
+                    },
+                ],
+            },
+        })
+        if (name !== 'unfinished')
+            print({
+                type: 'system',
+                subtype: 'task_updated',
+                task_id: 't1',
+                patch: { status: 'completed' },
+            })
+    }
     for (const event of said(
         `pid=${process.pid} n=${taken}${answered} heard=${heard}`,
         1,

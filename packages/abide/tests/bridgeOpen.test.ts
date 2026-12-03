@@ -142,6 +142,7 @@ function conversation(caller: string, on = caller) {
             )
             if (found === null) throw new Error(read)
             return {
+                events,
                 pid: Number(found[1]),
                 taken: Number(found[2]),
                 site: found[3],
@@ -278,14 +279,17 @@ test('a kept one’s site tools are answered as each turn’s asker — 44.17', 
     expect([first.site, second.site]).toEqual(['"ada"', '"eve"'])
 }, 30_000)
 
-// THE REVERT of each: call every tool settled; ignore `task_`; drop the kill of one that speaks unasked.
+// THE REVERT of each: call every tool settled; ignore `task_`; drop the kill of one that speaks unasked;
+// leave `tasks` out of `reusable`, and `helper unfinished` is handed the next. And with `Agent` left out
+// of `settles`, or no status ending a task, `helper` is not.
 test('one that left something running is not handed another — 44.121', async () => {
     await pair('left')
     for (const told of [
         'call Bash background',
-        'call Agent',
+        'call Agent background',
         'call SomethingNew',
         'task',
+        'helper unfinished',
         'stray',
     ]) {
         const chat = conversation('left', crypto.randomUUID())
@@ -295,11 +299,27 @@ test('one that left something running is not handed another — 44.121', async (
         expect([told, second.pid === first.pid]).toEqual([told, false])
         expect(await becomes(() => gone(first.pid))).toBe(true)
     }
-    for (const told of ['call Read', 'call Bash', 'call mcp__calendar__x']) {
+    for (const told of [
+        'call Read',
+        'call Bash',
+        'call Agent',
+        'helper',
+        'call mcp__calendar__x',
+    ]) {
         const chat = conversation('left', crypto.randomUUID())
         const first = await chat.ask(told)
         expect([told, (await chat.ask('next')).pid]).toEqual([told, first.pid])
     }
+}, 30_000)
+
+// THE REVERT: report a helper's lines as the parent's, and its result reaches the page; weigh them, and
+// its call in the background ends the process with the turn.
+test('what a helper agent says of its own work is not the turn’s — 44.124', async () => {
+    await pair('helper')
+    const chat = conversation('helper')
+    const first = await chat.ask('helper')
+    expect(JSON.stringify(first.events)).not.toContain('HELPER')
+    expect((await chat.ask('next')).pid).toBe(first.pid)
 }, 30_000)
 
 // THE REVERT: drop `budgeted`, and the second turn is the first's process.

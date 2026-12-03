@@ -64,6 +64,12 @@ type Answered = {
 type CodeLine = {
     type: string
     subtype?: string
+    // The call of the parent's that a helper agent's own line belongs to, and `null` on the parent's.
+    parent_tool_use_id?: string | null
+    // A task's, on a `task_` line: which, and where it is.
+    task_id?: string
+    status?: string
+    patch?: { status?: string }
     // The Messages API's own event, as Claude Code streamed it.
     event?: {
         type: string
@@ -280,6 +286,10 @@ const SETTLED_TOOLS = new Set([
     'TodoWrite',
 ])
 
+// 44.121 — what a task has ended as, once a `task_` line says so: Claude Code's own terminal statuses
+// (2.1.332). Any other, or one it adds, leaves the task running.
+const ENDED_TASKS = new Set(['completed', 'failed', 'killed'])
+
 /** Starts Claude Code as `launch` says, its site's MCP server at `mcpUrl`. */
 export async function startClaude(
     launch: Launch,
@@ -342,6 +352,9 @@ export async function startClaude(
     })().catch(() => {})
     let alive = true
     let settled = false
+    // 44.121 — the tasks started and not yet ended: a helper agent answering in the foreground ends
+    // before its call is answered, and one left in the background does not.
+    const tasks = new Set<string>()
     // The turn being read, or none between two.
     let reading:
         | {
@@ -352,9 +365,16 @@ export async function startClaude(
         | undefined
     const take = (text: string): void => {
         const line = JSON.parse(text) as CodeLine
+        // 44.124 — a helper agent's own calls and results are its work, not the turn's answer.
+        if (typeof line.parent_tool_use_id === 'string') return
         if (line.type === 'system') {
-            // A task of its own outlives the turn that started it.
-            if (line.subtype?.startsWith('task_') === true) settled = false
+            if (line.subtype?.startsWith('task_') === true) {
+                const task = line.task_id ?? ''
+                const status = line.status ?? line.patch?.status
+                if (line.subtype === 'task_started') tasks.add(task)
+                else if (status !== undefined && ENDED_TASKS.has(status))
+                    tasks.delete(task)
+            }
             return
         }
         if (reading === undefined) {
@@ -450,7 +470,7 @@ export async function startClaude(
                 signal.removeEventListener('abort', stop)
             }
         },
-        reusable: () => alive && settled && !child.killed,
+        reusable: () => alive && settled && tasks.size === 0 && !child.killed,
         endInput() {
             child.stdin.end()
         },
@@ -471,7 +491,7 @@ function settles(block: { name?: string; input?: unknown }): boolean {
     const name = block.name ?? ''
     if (name.startsWith('mcp__') || SETTLED_TOOLS.has(name)) return true
     return (
-        name === 'Bash' &&
+        (name === 'Bash' || name === 'Agent') &&
         (block.input as { run_in_background?: unknown } | undefined)
             ?.run_in_background !== true
     )

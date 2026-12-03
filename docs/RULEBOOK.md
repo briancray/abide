@@ -5191,14 +5191,18 @@ sign-in, or of another `ClaudeCodeConfig`, `maxTurns` or list of `Toolbox` tools
 options or the MCP servers it was started with have changed.
 
 44.121 A bridge MUST NOT hand `provider.claudeCode.open`'s Claude Code another turn once a turn on it
-failed, was stopped or reached `maxTurns`, started a task or called a built-in tool that may leave
-something running, or once it wrote anything between two turns.
+failed, was stopped or reached `maxTurns`, ended with a task it started still running, or called a
+built-in tool that may leave something running, or once it wrote anything between two turns.
 
 44.122 A bridge MUST NOT keep a Claude Code run with a budget, the site's `maxBudgetUsd` or the visitor's
 own.
 
 44.123 A bridge MUST end `provider.claudeCode.open`'s Claude Code once it has been handed no turn for 5
 minutes.
+
+44.124 A bridge MUST NOT report as a `provider.claudeCode` turn's answer, nor weigh under 44.121,
+anything a helper agent its Claude Code started says of its own work — the helper's calls, their
+results, its words; the helper's answer reaches the turn as the result of the call that started it.
 
 # 45. Offline
 
