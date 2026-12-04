@@ -14,6 +14,7 @@
 
 import type { ClaudeCodeConfig, ProviderEvent } from '@abide/abide/server'
 
+import { disclaimed } from './disclaimed.ts'
 import {
     type Grant,
     grantFor,
@@ -311,8 +312,10 @@ export async function startClaude(
                 },
             }),
         )
-        child = Bun.spawn({
-            cmd: [
+        // 44.125 — and so with the environment as it is NOW: without one, the command is found on the
+        // `PATH` the process started with, where a native app assigns the login shell's after.
+        const { cmd, env } = disclaimed(
+            [
                 claude,
                 ...launch.flags,
                 // The protocol's own, last so that nothing before them overrides one.
@@ -329,10 +332,12 @@ export async function startClaude(
                 '--mcp-config',
                 config,
             ],
+            { ...Bun.env },
+        )
+        child = Bun.spawn({
+            cmd,
             cwd: directory,
-            // The environment as it is NOW: without one, bun finds `claude` on the `PATH` the process
-            // started with and hands the child that, where a native app assigns the login shell's after.
-            env: { ...Bun.env },
+            env,
             stdin: 'pipe',
             stdout: 'pipe',
             stderr: 'pipe',

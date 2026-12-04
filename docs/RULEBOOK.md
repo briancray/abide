@@ -5210,6 +5210,9 @@ minutes.
 anything a helper agent its Claude Code started says of its own work — the helper's calls, their
 results, its words; the helper's answer reaches the turn as the result of the call that started it.
 
+44.125 On macOS, a bridge MUST run each `claude` it starts as the process it spawns, with the
+responsibility of the process running the bridge disclaimed for it.
+
 # 45. Offline
 
 45.1 Where `ABIDE_OFFLINE` is on, a page `abide build` built MUST register the worker
