@@ -260,10 +260,7 @@ export async function launchOf(
     )
     if (!options.full)
         for (const notice of withheldNotices(grant)) options.say(notice)
-    let budgeted = false
-    for (const flag of flags)
-        if (flag === '--max-budget-usd' || flag.startsWith('--max-budget-usd='))
-            budgeted = true
+    const budgeted = takeFlag([...flags], ['--max-budget-usd']) !== undefined
     return {
         flags: [...flags, '--max-turns', String(turn.maxTurns)],
         servers: grant.servers,

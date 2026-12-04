@@ -3,7 +3,7 @@ import type { Mount } from './mountHandlers.ts'
 /**
  * The row of one verb of a server file's `rpc` (16.73, 16.111): answered at `file.address` and named
  * for its last segment — what its declaration says of it laid over that. `methods` is every verb the
- * export answers, `method` this row's; the default where `exported` names none.
+ * export answers, `method` this row's, exported as the file's default (16.73).
  */
 export function rpcFileMount(
     file: Pick<Mount, 'address' | 'source' | 'scope' | 'matchers'>,
@@ -22,7 +22,6 @@ export function rpcFileMount(
         | 'result'
     > &
         Partial<Pick<Mount, 'methods'>>,
-    exported = 'default',
 ): Mount {
     return {
         address: file.address,
@@ -30,7 +29,7 @@ export function rpcFileMount(
         methods: declared.methods ?? [declared.method],
         source: file.source,
         name: file.address.slice(file.address.lastIndexOf('/') + 1),
-        export: exported,
+        export: 'default',
         scope: file.scope,
         matchers: file.matchers,
         private: false,

@@ -7,7 +7,6 @@ import type { ToolAnswer } from '@abide/abide/server'
 import { type OpenServer, openServer, within } from './openServer.ts'
 
 type Connection = {
-    server: string
     configuration: unknown
     life: AbortController
     opening: Promise<OpenServer>
@@ -48,7 +47,6 @@ export function connections(): {
             if (connection === undefined) {
                 const life = new AbortController()
                 connection = {
-                    server: called.server,
                     configuration: called.configuration,
                     life,
                     opening: openServer(

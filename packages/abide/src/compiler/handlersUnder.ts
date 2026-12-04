@@ -123,7 +123,6 @@ export async function handlersUnder(
                                 method,
                                 ...ownVerb(each, method),
                             },
-                            each.name,
                         ),
                     )
                 }

@@ -1,3 +1,4 @@
+import { directiveOf } from './classifyTemplate.ts'
 import type { AbideFile } from './parseAbide.ts'
 import { fileBody, visitBodies } from './TemplateNode.ts'
 
@@ -17,7 +18,7 @@ export function classDirectiveNames(
             for (const node of body.children) {
                 if (node.kind !== 'element') continue
                 for (const attribute of node.attributes)
-                    if (attribute.lowerName.startsWith('class:'))
+                    if (directiveOf(attribute) === 'class')
                         names.add(attribute.name.slice('class:'.length))
             }
             return undefined

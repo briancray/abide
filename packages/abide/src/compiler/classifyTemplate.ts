@@ -548,7 +548,9 @@ function valueBindOf(lowerName: string): ValueBind | undefined {
  * A BARE `style:` OR `class:` IS NOT ONE — the prefix with nothing after it names no property and
  * no class, so it stays an ordinary attribute and renders as the author wrote it.
  */
-function directiveOf(attribute: Attribute): 'style' | 'class' | undefined {
+export function directiveOf(
+    attribute: Attribute,
+): 'style' | 'class' | undefined {
     const name = attribute.lowerName
     const colon = name.indexOf(':')
     if (colon === -1 || colon === name.length - 1) return undefined
