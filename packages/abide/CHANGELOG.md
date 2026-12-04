@@ -1,5 +1,13 @@
 # @abide/abide
 
+## 0.162.1
+
+### Patch Changes
+
+- 5b05b04: sign with ABIDE_SIGN_IDENTITY where it names one (38.218, 38.219) ([`3865b47`](https://github.com/briancray/abide/commit/3865b4772dc77730071d8318e444a5e204a39217))
+- Updated dependencies [5b05b04]
+  - @abide/bridge@0.10.4
+
 ## 0.162.0
 
 ### Minor Changes
