@@ -5367,8 +5367,7 @@ at least until the time that header names.
 # 47. Databases
 
 47.1 `database` MUST open its database at the first call of the opener it returns, and every later
-call MUST hand back that same `Database`, or over Postgres that same `Bun.SQL` (47.58), until 47.10 or
-47.16 closes it.
+call MUST hand back that same `Database` until 47.10 or 47.16 closes it.
 
 47.2 `database` MUST open the file `<name>.sqlite` in `APP_DATA_DIR` where given a name, and MUST
 create the directory holding the file it opens where it does not exist.
@@ -5458,7 +5457,7 @@ every change a `readable` of that table open in the same process has still to re
 
 47.29 An opener's `sql`, called as a tag, MUST bind every value interpolated as a parameter and
 never as text, MUST prepare one statement per call site per `Database` and per shape of each list
-47.34 binds, MUST answer the rows the statement returns, at once save as 47.58 states,, and MUST refresh nothing by
+47.34 binds, MUST answer, at once, the rows the statement returns, and MUST refresh nothing by
 what the statement reads or writes.
 
 47.30 A `table`'s `upsert` MUST upsert each row it is given by `key`, its `update` MUST write the columns
@@ -5484,8 +5483,8 @@ comparison other than `ne`, and for an array or an object nested where a value g
 
 47.34 An array interpolated into `sql`, and a list a `table`'s `match` names, MUST be bound as a
 parenthesized list of its values whatever its length, written `IN ${ids}` with no parentheses of the
-author's own; an empty array MUST be a list of no row, save as 47.75 states, so `IN` matches
-nothing and `NOT IN` everything; an array nested in one MUST throw; and lists of up to 1024 values whose lengths round up
+author's own; an empty array MUST be a list of no row, so `IN` matches nothing and `NOT IN`
+everything; an array nested in one MUST throw; and lists of up to 1024 values whose lengths round up
 to one power of two, and lists longer than 1024, MUST each share one statement per call site per
 `Database`.
 
@@ -5500,12 +5499,12 @@ the table it hands back is called, written through, or its `readable` or `writab
 database, once per `Database` it reaches the table through.
 
 47.38 A value read by a `table` call, by a `table`'s `readable`, or by `sql` straight from a column,
-MUST be `true` or `false` where the column is declared `BOOLEAN` or `BOOL`, and the value its JSON
-holds where the column is declared `JSON` or `JSONB`; NULL MUST be read as `null`.
+MUST be `true` or `false` where the column is declared `BOOLEAN` or `BOOL`, and its text parsed as
+JSON where the column is declared `JSON` and the value is text; NULL MUST be read as `null`.
 
 47.39 A value written by a `table`'s `upsert`, `update` or `writable`, or matched by a `table` call or
-its `delete`, MUST be bound as its JSON text where its column is declared `JSON` or `JSONB` and the
-value is not `null`.
+its `delete`, MUST be bound as its JSON text where its column is declared `JSON` and the value is
+not `null`.
 
 47.40 A `table` given `logged` MUST record in each change only its key's columns per 47.27 and the
 columns `logged` names, with those every other `table` of that name in the process names; once a
@@ -5533,11 +5532,10 @@ and a `table` of that opener named by none of them MUST be a type error where it
 given.
 
 47.46 A column 47.45 types MUST be typed by its declared type — `boolean` for `BOOLEAN` or `BOOL`,
-`unknown` for `JSON` or `JSONB`, `number` for a type ending in `SERIAL`, and otherwise by the affinity
-SQLite gives the declared type — joined with `null` save where declared `NOT NULL`, `INTEGER PRIMARY
-KEY` or a type ending in `SERIAL`; a row written MUST be allowed to leave out a column that may be
-NULL or has a default, save one of its primary key; a row inserted MUST be allowed to leave out its
-`INTEGER PRIMARY KEY`, or a column of a type ending in `SERIAL`, as well; and a row its caller gives `table` MUST be
+`unknown` for `JSON`, and otherwise by the affinity SQLite gives the declared type — joined with
+`null` save where declared `NOT NULL` or `INTEGER PRIMARY KEY`; a row written MUST be allowed to
+leave out a column that may be NULL or has a default, save one of its primary key; a row inserted MUST
+be allowed to leave out its `INTEGER PRIMARY KEY` as well; and a row its caller gives `table` MUST be
 written leaving out any column whose type admits `null`.
 
 47.47 `Tables` of an opener's type MUST be the row each table 47.45 types reads, by table name.
@@ -5569,63 +5567,6 @@ count of rows they answered or wrote, and MUST NOT carry a value bound to them.
 
 47.57 A statement abide runs for a `table`'s change log, its triggers or its watch MUST NOT be written
 per 47.54 or 47.55.
-
-47.58 `database` with `adapter: 'postgres'` MUST open, through `Bun.SQL`, the Postgres database the URL
-it is given names, and every call of its opener, its `sql` and its `transaction`, of a `table` over
-it and that table's members, and of a `store.database` over it, MUST answer a promise of what it
-answers over SQLite.
-
-47.59 `database` without `adapter: 'postgres'` MUST throw for a `postgres://` or `postgresql://` URL.
-
-47.60 An opener's `transaction` MUST run its body in one transaction, committed where the body
-returns and rolled back where it throws, and MUST answer what the body answers.
-
-47.61 Over SQLite, an opener's `transaction` MUST roll back and throw where its body answers a
-promise.
-
-47.62 Over Postgres, every statement an opener's `table`s, its `sql` and the opener itself (47.20)
-make inside the body of its `transaction` MUST run in that transaction.
-
-47.63 Over Postgres, an opener's `transaction` called inside another MUST be a savepoint, rolled back
-alone where its body throws.
-
-47.64 A `table`'s watch, and the poll its changes are looked for by (58.18), MUST run no statement in
-a transaction an opener's `transaction` holds open.
-
-47.65 `database` with `adapter: 'postgres'` MUST throw, as its opener opens, for a URL that is not a
-`postgres://` or `postgresql://` URL.
-
-47.66 Over Postgres, `database` MUST count the migrations a database has applied in the table
-`abide_migrations` where 47.6 reads `user_version`, and MUST run them holding an advisory lock, so
-two processes opening one database at once run each migration once.
-
-47.67 Over Postgres, where `NODE_ENV` is `test`, `database` MUST open its database in a scratch
-schema of its own per test file `bun test` runs.
-
-47.68 Over Postgres, `database` MUST drop, as it makes a process's first scratch schema per 47.67,
-every scratch schema made by a process on the same machine that no longer runs.
-
-47.69 Over Postgres, an opener's `close` with `remove` MUST drop the scratch schema 47.67 last opened,
-and MUST throw where the opener opened none.
-
-47.70 Over Postgres, `database` with `readonly` MUST open every transaction read-only.
-
-47.71 Over Postgres, `database` with `safeIntegers` MUST read a `bigint` column as a `bigint`.
-
-47.72 Over Postgres, `database` with `strict` MUST change nothing.
-
-47.73 Over Postgres, `database` MUST hold to none of 47.2, 47.3, 47.4, 47.5, 47.19, 47.43 and 47.44.
-
-47.74 Over Postgres, two transactions changing one `table`, or appending to one log, at once MUST
-each have their change numbered alone, the one committing first numbered first.
-
-47.75 Over Postgres, an opener's `sql` MUST throw for an empty array interpolated.
-
-47.76 Over Postgres, an opener's `sql` and a `table` MUST bind a list 47.34 binds as one value as an
-array of its values' one type, and MUST throw where it holds values of more than one type.
-
-47.77 Over Postgres, a write through a `table` made outside a transaction MUST be made once the
-position its watch, and each `readable` of it already reached, begin at has been read.
 
 # 48. Problem reports
 

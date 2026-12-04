@@ -675,14 +675,11 @@ type HeldWrites<Methods extends readonly Method[], Args, Value> = Answering<
 
 /** 16.117 — a member of an `rpc`'s face, carrying the verb it is sent with as an `Rpc` carries its own. */
 type Sends<Verb extends Method, Write> = Write & { readonly method: Verb }
-/**
- * 16.117 — a table as `rpc` reads it: called for rows, and upserted and updated by key — at once over
- * SQLite, as a promise over Postgres (47.58).
- */
-type TableFace<Row> = ((match?: Match<Row>) => Row[] | Promise<Row[]>) & {
-    upsert(rows: Row | readonly Row[]): void | Promise<void>
-    update(rows: Partial<Row> | readonly Partial<Row>[]): void | Promise<void>
-    delete(match: Match<Row>): number | Promise<number>
+/** 16.117 — a table as `rpc` reads it: called for rows, and upserted and updated by key. */
+type TableFace<Row> = ((match?: Match<Row>) => Row[]) & {
+    upsert(rows: Row | readonly Row[]): void
+    update(rows: Partial<Row> | readonly Partial<Row>[]): void
+    delete(match: Match<Row>): number
     readonly writable: WritableStream<Row>
 }
 
@@ -1306,12 +1303,10 @@ function readOf(
     if (kind === 'job' || kind === 'pipe')
         return (value as { status: unknown }).status
     if (kind === 'table') {
-        // A table of a database answering at once, or of one answering a promise (47.58).
-        type Rows = Record<string, unknown>[]
-        const table = value as (match?: unknown) => Rows | Promise<Rows>
+        const table = value as (match?: unknown) => Record<string, unknown>[]
         // 47.26 — THE TABLE TELLS ITS OWN `rpc`, as a memo's write reaches the `GET` serving it: each
         // run follows again, so a watch the app's stop ended is begun again by the next read.
-        const rows = (match?: unknown): Rows | Promise<Rows> => {
+        const rows = (match?: unknown): Record<string, unknown>[] => {
             brand?.follow?.(refresh)
             return table(match)
         }
@@ -1319,11 +1314,9 @@ function readOf(
             ? (match?: Record<string, unknown>) => rows(match)
             : (match?: Record<string, unknown>) => {
                   const checked = withinColumns(brand, columns, 'match', match)
-                  if (isFailed(checked)) return checked
-                  const read = rows(checked)
-                  return read instanceof Promise
-                      ? read.then((settled) => projected(settled, columns))
-                      : projected(read, columns)
+                  return isFailed(checked)
+                      ? checked
+                      : projected(rows(checked), columns)
               }
     }
     if (kind === 'ledger')

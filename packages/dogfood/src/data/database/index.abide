@@ -53,12 +53,6 @@ import Section from '#src/lib/Section.abide'
                 "test('a migration rebuilds a referenced table without cascading, and a dangling reference is refused — 47.43, 47.7'",
             ],
         },
-        {
-            path: 'packages/abide/tests/database.test.ts',
-            from: [
-                "test('a transaction commits its body, or rolls all of it back where it throws — 47.60'",
-            ],
-        },
     ]}
 >
     <Section level={3} title="Keep the team's targets through a restart">
@@ -147,20 +141,6 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Write two tables in one transaction">
-        <p>The body's writes commit together where it returns, and none of them is kept where it
-            throws. Over SQLite the body is synchronous: one that answers a promise is rolled back
-            and refused.</p>
-        <Code language="ts" caption="server" code={`
-            import { crmDatabase } from './lib/crmDatabase.server.ts'
-
-            crmDatabase.transaction(() => {
-                crmDatabase.sql\`INSERT INTO targets (target) VALUES (\${300_000})\`
-                crmDatabase.sql\`INSERT INTO digests (sentAt) VALUES (\${Date.now()})\`
-            })
-        `} />
-    </Section>
-
     <Section level={3} title="Rebuild a table in a migration">
         <p>SQLite cannot change a column's type in place, so a migration makes the table anew,
             copies the rows and renames it. Foreign keys are checked once the migrations have
@@ -195,34 +175,6 @@ import Section from '#src/lib/Section.abide'
 
             export const notes = database(() => config.get().NOTES_DB as string, {
                 migrations: ['CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT)'],
-            })
-        `} />
-    </Section>
-
-    <Section level={3} title="Open a Postgres database instead">
-        <p>Set <code>adapter: 'postgres'</code> and give a <code>postgres://</code> URL. The
-            opener, <code>sql</code>, <code>transaction</code> and a <code>table</code> over it work
-            as they do over SQLite, and each answers a promise, so <code>await</code> it. A
-            transaction's body may <code>await</code>: the writes inside it run on its own
-            connection.</p>
-        <Code language="ts" caption="server" code={`
-            import { config, database } from '@abide/abide/server'
-
-            export const crmDatabase = database(
-                () => config.get().DATABASE_URL as string,
-                {
-                    adapter: 'postgres',
-                    migrations: [
-                        \`CREATE TABLE targets (
-                            id SERIAL PRIMARY KEY,
-                            target INTEGER NOT NULL
-                        )\`,
-                    ],
-                },
-            )
-
-            await crmDatabase.transaction(async () => {
-                await crmDatabase.sql\`INSERT INTO targets (target) VALUES (\${300_000})\`
             })
         `} />
     </Section>

@@ -12,25 +12,23 @@
 /** 47.46 — a value's type, by the affinity SQLite gives its column's declared type. */
 type ValueOf<Declared extends string> = Declared extends 'BOOLEAN' | 'BOOL'
     ? boolean
-    : Declared extends 'JSON' | 'JSONB'
+    : Declared extends 'JSON'
       ? unknown
-      : Declared extends `${string}SERIAL`
+      : Declared extends `${string}INT${string}`
         ? number
-        : Declared extends `${string}INT${string}`
-          ? number
-          : Declared extends
-                  | `${string}CHAR${string}`
-                  | `${string}CLOB${string}`
-                  | `${string}TEXT${string}`
-            ? string
-            : Declared extends `${string}BLOB${string}` | ''
-              ? Uint8Array
-              : Declared extends
-                      | `${string}REAL${string}`
-                      | `${string}FLOA${string}`
-                      | `${string}DOUB${string}`
-                ? number
-                : number | string
+        : Declared extends
+                | `${string}CHAR${string}`
+                | `${string}CLOB${string}`
+                | `${string}TEXT${string}`
+          ? string
+          : Declared extends `${string}BLOB${string}` | ''
+            ? Uint8Array
+            : Declared extends
+                    | `${string}REAL${string}`
+                    | `${string}FLOA${string}`
+                    | `${string}DOUB${string}`
+              ? number
+              : number | string
 
 /** `Text` with every `From` written as `To`: one step per occurrence, not per character. */
 type ReplacedAll<
@@ -215,8 +213,8 @@ type Column = {
 }
 
 /**
- * 47.46 — one column definition, or `never` for a table constraint. NULL unless `NOT NULL`, an
- * `INTEGER PRIMARY KEY`, which is the row's id, or Postgres's `SERIAL`, which the database assigns; left out of a written row where it may be NULL or has
+ * 47.46 — one column definition, or `never` for a table constraint. NULL unless `NOT NULL`, or an
+ * `INTEGER PRIMARY KEY`, which is the row's id; left out of a written row where it may be NULL or has
  * a default, save a primary key, which a write names its row by (47.30).
  */
 type ColumnOf<Tokens extends string[]> = Tokens extends [
@@ -231,25 +229,19 @@ type ColumnOf<Tokens extends string[]> = Tokens extends [
                 name: Unquoted<Name>
                 value: Holds<Rest, 'NOT', 'NULL'> extends true
                     ? ValueOf<Declared>
-                    : Declared extends `${string}SERIAL`
-                      ? ValueOf<Declared>
-                      : Declared extends 'INTEGER'
-                        ? HoldsWord<Rest, 'PRIMARY'> extends true
-                            ? ValueOf<Declared>
-                            : ValueOf<Declared> | null
-                        : ValueOf<Declared> | null
+                    : Declared extends 'INTEGER'
+                      ? HoldsWord<Rest, 'PRIMARY'> extends true
+                          ? ValueOf<Declared>
+                          : ValueOf<Declared> | null
+                      : ValueOf<Declared> | null
                 optional: HoldsWord<Rest, 'PRIMARY'> extends true
                     ? false
-                    : Declared extends `${string}SERIAL`
-                      ? true
-                      : Holds<Rest, 'NOT', 'NULL'> extends true
-                        ? HoldsWord<Rest, 'DEFAULT'>
-                        : true
-                assigned: Declared extends `${string}SERIAL`
-                    ? true
-                    : Declared extends 'INTEGER'
-                      ? HoldsWord<Rest, 'PRIMARY'>
-                      : false
+                    : Holds<Rest, 'NOT', 'NULL'> extends true
+                      ? HoldsWord<Rest, 'DEFAULT'>
+                      : true
+                assigned: Declared extends 'INTEGER'
+                    ? HoldsWord<Rest, 'PRIMARY'>
+                    : false
             }
           : never
     : never

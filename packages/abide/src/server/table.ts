@@ -16,20 +16,13 @@
 
 import type { Database } from 'bun:sqlite'
 
-import type { SQL } from 'bun'
-
 import { isPlainData } from '#shared/isPlainData.ts'
-import {
-    anotherLog,
-    type Ledger,
-    ledger,
-    type Logged as Entry,
-} from '#shared/ledger.ts'
+import { anotherLog, type Ledger, ledger } from '#shared/ledger.ts'
 import { namedLogger } from '#shared/log.ts'
 import type { Match } from '#shared/Match.ts'
 import { SOURCE_KIND } from '#shared/SOURCE_KIND.ts'
 
-import { bindList, listText } from './boundList.ts'
+import { bindList, listText, slotsOf } from './boundList.ts'
 import {
     codecOf,
     type CodedColumn,
@@ -45,32 +38,9 @@ import {
     scalarsOf,
 } from './matchGate.ts'
 import type { Typed, Untyped } from './MigratedTables.ts'
-import { outside } from './outside.ts'
-import type { PostgresOpener } from './postgresDatabase.ts'
 import { ranAsSpan, rowCount } from './ranAsSpan.ts'
 import { SQL_IDENTIFIER } from './SQL_IDENTIFIER.ts'
-import {
-    acquirerOf,
-    all,
-    type Answer,
-    type Answered,
-    type Body,
-    chain,
-    type Dialect,
-    type Driver,
-    exec,
-    first,
-    type Handle,
-    run,
-    transaction,
-} from './sqlBody.ts'
-import {
-    lastSql,
-    locked,
-    logTables,
-    type SqlLog,
-    sqlLog,
-} from './stores/sqlLog.ts'
+import { lastSql, logTables, type SqlLog, sqlLog } from './stores/sqlLog.ts'
 
 const WATCH_LOG = namedLogger('abide:table')
 
@@ -96,20 +66,17 @@ export type { ColumnMatch, Match } from '#shared/Match.ts'
  * A table of the app's database: its rows read by calling it, rows written by key, its changes read
  * out and rows streamed in.
  */
-export type Table<
-    Row,
-    Written = Row,
-    Inserted = Written,
-    Mode extends Answer = 'sync',
-> = ((match?: Match<Row>) => Answered<Mode, Row[]>) & {
-    /** 47.49 — rows inserted, their key assigned where the database assigns it, answered as stored. */
-    insert(rows: Inserted | readonly Inserted[]): Answered<Mode, Row[]>
+export type Table<Row, Written = Row, Inserted = Written> = ((
+    match?: Match<Row>,
+) => Row[]) & {
+    /** 47.49 — rows inserted, their key assigned where SQLite assigns it, answered as stored. */
+    insert(rows: Inserted | readonly Inserted[]): Row[]
     /** 47.30 — rows upserted by key: inserted, or replacing the row with their key. */
-    upsert(rows: Written | readonly Written[]): Answered<Mode, void>
+    upsert(rows: Written | readonly Written[]): void
     /** 47.30 — the columns each row names written onto the row with its key; the rest are left. */
-    update(rows: Partial<Row> | readonly Partial<Row>[]): Answered<Mode, void>
+    update(rows: Partial<Row> | readonly Partial<Row>[]): void
     /** 47.30 — the rows `match` names deleted, and how many there were. */
-    delete(match: Match<Row>): Answered<Mode, number>
+    delete(match: Match<Row>): number
     readonly readable: ReadableStream<Change<Row>>
     readonly writable: WritableStream<Written>
     /**
@@ -125,8 +92,7 @@ export type Table<
     >(): Table<
         Narrowed<Row, Narrow>,
         Narrowed<Written, Narrow>,
-        Narrowed<Inserted, Narrow>,
-        Mode
+        Narrowed<Inserted, Narrow>
     >
 }
 
@@ -177,31 +143,6 @@ type WrittenAs<Row> = {
  * upsert by its key (47.22-47.28). A change refreshes the `GET` of an `rpc` over it (47.26).
  */
 export function table<Row extends Record<string, unknown> = never>(
-    database: SQL | PostgresOpener,
-    name: [Row] extends [never] ? never : string,
-    options?: NoInfer<TableOptions<Row>>,
-): Table<Row, WrittenAs<Row>, WrittenAs<Row>, 'async'>
-export function table(
-    database: SQL | (PostgresOpener & Untyped),
-    name: string,
-    options?: TableOptions<Record<string, unknown>>,
-): Table<
-    Record<string, unknown>,
-    Record<string, unknown>,
-    Record<string, unknown>,
-    'async'
->
-export function table<Found, Name extends keyof Found & string>(
-    database: PostgresOpener & Typed<Found>,
-    name: Name,
-    options?: NoInfer<TableOptions<RowIn<Found, Name>>>,
-): Table<
-    RowIn<Found, Name>,
-    WrittenIn<Found, Name>,
-    InsertedIn<Found, Name>,
-    'async'
->
-export function table<Row extends Record<string, unknown> = never>(
     database: Database | (() => Database),
     name: [Row] extends [never] ? never : string,
     // Never inferred from: `logged` naming columns would otherwise make up a row to type the table by.
@@ -218,10 +159,10 @@ export function table<Found, Name extends keyof Found & string>(
     options?: NoInfer<TableOptions<RowIn<Found, Name>>>,
 ): Table<RowIn<Found, Name>, WrittenIn<Found, Name>, InsertedIn<Found, Name>>
 export function table<Row extends Record<string, unknown>>(
-    database: Handle | (() => Handle | Promise<Handle>),
+    database: Database | (() => Database),
     name: string,
     options?: TableOptions<Row>,
-): Table<Row, Row, Row, Answer> {
+): Table<Row> {
     if (!SQL_IDENTIFIER.test(name))
         throw new Error(
             `abide: table ${JSON.stringify(name)} is not an SQL identifier.`,
@@ -232,7 +173,7 @@ export function table<Row extends Record<string, unknown>>(
             `abide: table ${name}'s key ${JSON.stringify(key)} is not an SQL identifier.`,
         )
     logging(name, options?.logged)
-    const acquire = acquirerOf(database)
+    const acquire = typeof database === 'function' ? database : () => database
     // 47.36 — nothing is opened here: the database, its change log and the table's watch wait for the
     // table's first use, so a module declaring tables can be imported without a file.
     const connection = preparedConnection(acquire, name, key)
@@ -241,60 +182,38 @@ export function table<Row extends Record<string, unknown>>(
         | undefined
     let writable: WritableStream<Row> | undefined
     // 47.35 — READ ON THE CONNECTION AS IT IS: a database refusing the change log is still read.
-    const read = selects<Row>(name)
+    const read = selects<Row>(acquire, name)
     const writes = rowWrites<Row>(name, key)
     // 47.26, 47.31 — a write made here is heard at once: the table's `rpc` is refreshed now, and
     // the watch's next look does not hear it again. 47.41 — save inside a transaction, whose commit
     // the watch's next look hears, and whose rollback it never does.
-    const wrote = <T>(
-        driver: Driver,
-        count: number,
-        answer: T,
-    ): T | Promise<T> => {
-        if (count === 0) return answer
+    const wrote = (db: Database, count: number): number => {
+        if (count === 0) return count
         const watch = watchOf(database, connection, name)
         if (watch.broken) changed(watch)
-        else if (!driver.inTransaction())
-            return chain(watch.log.look(), () => answer)
-        return answer
+        else if (!db.inTransaction) watch.log.look()
+        return count
     }
-    // 47.77 — a write outside a transaction waits for where the watch and each `readable` begin, so they hear
-    // it; one inside a transaction does not — it is no one's to hear until it commits, and waiting
-    // while it holds its connection could take the last one the read is waiting for.
-    const waited = (driver: Driver): Promise<unknown> | undefined =>
-        driver.inTransaction()
-            ? undefined
-            : settled(watchOf(database, connection, name))
-    const written = (
-        rows: readonly Partial<Row>[],
-        mode: Mode,
-    ): Row[] | Promise<Row[]> =>
-        chain(connection(), (driver) =>
-            chain(waited(driver), () =>
-                chain(described(driver, name), (description) => {
-                    // 47.30 — every row's key checked before any is written.
-                    if (mode !== 'insert') {
-                        const columns = keyColumns(description, key)
-                        for (const row of rows)
-                            for (const column of columns)
-                                keyOf(name, column, row)
-                    }
-                    return chain(
-                        writes.write(driver, description, rows, mode),
-                        (stored) => wrote(driver, rows.length, stored),
-                    )
-                }),
-            ),
-        )
-    const upsert = (rows: Row | readonly Row[]): void | Promise<void> =>
-        chain(written(listOf(rows), 'upsert'), () => undefined)
-    const update = (
-        rows: Partial<Row> | readonly Partial<Row>[],
-    ): void | Promise<void> =>
-        chain(written(listOf(rows), 'update'), () => undefined)
-    const insert = (rows: Row | readonly Row[]): Row[] | Promise<Row[]> =>
-        written(listOf(rows), 'insert')
-    const remove = (match: Match<Row>): number | Promise<number> => {
+    const keyed = (db: Database, rows: readonly Partial<Row>[]): void => {
+        const columns = keyColumns(describe(db, name), key)
+        for (const row of rows)
+            for (const column of columns) keyOf(name, column, row)
+    }
+    const upsert = (rows: Row | readonly Row[]): void => {
+        const each = listOf(rows)
+        const db = connection()
+        keyed(db, each)
+        writes.upsert(db, each)
+        wrote(db, each.length)
+    }
+    const update = (rows: Partial<Row> | readonly Partial<Row>[]): void => {
+        const each = listOf(rows)
+        const db = connection()
+        keyed(db, each)
+        writes.update(db, each)
+        wrote(db, each.length)
+    }
+    const remove = (match: Match<Row>): number => {
         if (
             match === undefined ||
             match === null ||
@@ -303,23 +222,23 @@ export function table<Row extends Record<string, unknown>>(
             throw new Error(
                 `abide: a delete from table ${name} names no column, which would delete every row. RULEBOOK 47.30.`,
             )
-        return chain(connection(), (driver) =>
-            chain(waited(driver), () =>
-                chain(read.remove(driver, match), (count) =>
-                    wrote(driver, count, count),
-                ),
-            ),
-        )
+        const db = connection()
+        return wrote(db, read.remove(db, match))
     }
     // 47.48 — the run a call is made in does not follow the table. 47.28 — the call still begins the
     // watch, which keeps the change log short for a table written only by statements of the app's own.
-    const called = (match?: Match<Row>): Row[] | Promise<Row[]> =>
-        chain(acquire(), (driver) =>
-            chain(read.rows(driver, match), (rows) => {
-                watchOf(database, connection, name)
-                return rows
-            }),
-        )
+    const called = (match?: Match<Row>): Row[] => {
+        const rows = read.rows(match)
+        watchOf(database, connection, name)
+        return rows
+    }
+    const insert = (rows: Row | readonly Row[]): Row[] => {
+        const each = listOf(rows)
+        const db = connection()
+        const stored = writes.insert(db, each)
+        wrote(db, stored.length)
+        return stored
+    }
     return Object.defineProperties(called, {
         // 16.117 — read by `rpc` for its face; 47.26 — and the one follower of the table's changes,
         // added by its `rpc`'s read at each run, so a watch the app's stop ended is begun again.
@@ -331,14 +250,7 @@ export function table<Row extends Record<string, unknown>>(
                     watchOf(database, connection, name).followers.add(heard)
                 },
                 // 16.125 — its match typed by its columns, on the connection as it is (47.35).
-                args: matchGate(() =>
-                    chain(acquire(), (driver) =>
-                        chain(
-                            described(driver, name),
-                            (description) => description.match,
-                        ),
-                    ),
-                ),
+                args: matchGate(() => describe(acquire(), name).match),
             },
         },
         insert: { value: insert },
@@ -348,13 +260,12 @@ export function table<Row extends Record<string, unknown>>(
         // 47.22 — reached, the table is prepared, and a table the database does not hold throws here.
         readable: {
             get() {
-                const reached = connection()
-                if (reached instanceof Promise) reached.catch(() => {})
+                connection()
                 // 47.24 — one stream while it runs; one cancelled or errored is followed by a new one.
                 if (readable === undefined || readable.ended())
                     readable = changesOf<Row>(
                         watchOf(database, connection, name),
-                        () => outside(connection),
+                        connection,
                         name,
                     )
                 return readable.stream
@@ -363,13 +274,12 @@ export function table<Row extends Record<string, unknown>>(
         as: { value: () => called },
         writable: {
             get() {
-                const reached = connection()
-                if (reached instanceof Promise) reached.catch(() => {})
+                connection()
                 writable ??= upserts<Row>(upsert)
                 return writable
             },
         },
-    }) as unknown as Table<Row, Row, Row, Answer>
+    }) as Table<Row>
 }
 
 /**
@@ -385,31 +295,23 @@ type Description = {
     match: MatchColumns
 }
 
-/** 47.37 — each database's tables, described the first time each is reached through it. */
-const DESCRIBED = new WeakMap<object, Map<string, Description>>()
+/** 47.37 — each `Database`'s tables, described the first time each is reached through it. */
+const DESCRIBED = new WeakMap<Database, Map<string, Description>>()
 
-/** 47.37 — `name` as `driver`'s database holds it: at once where it has been described already. */
-function described(
-    driver: Driver,
-    name: string,
-): Description | Promise<Description> {
-    return (
-        DESCRIBED.get(driver)?.get(name) ?? driver.run(describe(driver, name))
-    )
-}
-
-/** 47.37 — `name` as `driver`'s database holds it; 47.22 — a table it does not hold is refused. */
-function* describe(driver: Driver, name: string): Body<Description> {
-    let tables = DESCRIBED.get(driver.root)
+/** 47.37 — `name` as `db` holds it; 47.22 — a table it does not hold is refused. */
+function describe(db: Database, name: string): Description {
+    let tables = DESCRIBED.get(db)
     if (tables === undefined) {
         tables = new Map()
-        DESCRIBED.set(driver.root, tables)
+        DESCRIBED.set(db, tables)
     }
     const standing = tables.get(name)
     if (standing !== undefined) return standing
-    const found = yield* all<{ name: string; type: string; pk: number }>(
-        driver.dialect.columns(name),
-    )
+    const found = db.query(`PRAGMA table_info(${name})`).all() as {
+        name: string
+        type: string
+        pk: number
+    }[]
     if (found.length === 0)
         throw new Error(
             `abide: table ${name} is not in the database. RULEBOOK 47.22.`,
@@ -463,11 +365,7 @@ function keyColumns(
  */
 const LOGGED = new Map<string, Set<string> | undefined>()
 
-/** How many times `LOGGED` has changed, so triggers made before the last change are made again. */
-let loggedTurn = 0
-
 function logging(name: string, logged: readonly string[] | undefined): void {
-    loggedTurn += 1
     if (logged === undefined) {
         LOGGED.set(name, undefined)
         return
@@ -486,18 +384,17 @@ function logging(name: string, logged: readonly string[] | undefined): void {
     for (const column of logged) columns.add(column)
 }
 
-/** `acquire`'s driver, with `name`'s change log and triggers made on its database (47.23). */
+/** `acquire`'s `Database`, with `name`'s change log and triggers made on it (47.23). */
 function preparedConnection(
-    acquire: () => Driver | Promise<Driver>,
+    acquire: () => Database,
     name: string,
     key: string | undefined,
-): () => Driver | Promise<Driver> {
-    return () =>
-        chain(acquire(), (driver) =>
-            PREPARED.get(driver.root)?.get(name)?.turn === loggedTurn
-                ? driver
-                : chain(driver.run(prepare(driver, name, key)), () => driver),
-        )
+): () => Database {
+    return () => {
+        const db = acquire()
+        prepare(db, name, key)
+        return db
+    }
 }
 
 /**
@@ -506,21 +403,30 @@ function preparedConnection(
  * checked against the table's own; and 47.30 — the rows a match names deleted, by the same shapes.
  * 47.38 — the rows read with their coded columns decoded.
  */
-function selects<Row>(name: string): {
-    rows: (driver: Driver, match?: Match<Row>) => Row[] | Promise<Row[]>
-    remove: (driver: Driver, match: Match<Row>) => number | Promise<number>
+function selects<Row>(
+    acquire: () => Database,
+    name: string,
+): {
+    rows: (match?: Match<Row>) => Row[]
+    remove: (db: Database, match: Match<Row>) => number
 } {
-    const texts = new Map<string, string>()
-    let shapedOn: object | undefined
+    const statements = new Map<
+        string,
+        { statement: ReturnType<Database['query']>; text: string }
+    >()
+    let preparedOn: Database | undefined
     const shaped = (
-        driver: Driver,
+        db: Database,
         description: Description,
         match: Match<Row> | undefined,
         verb: 'SELECT *' | 'DELETE',
-    ): [string, unknown[]] => {
-        if (driver.root !== shapedOn) {
-            texts.clear()
-            shapedOn = driver.root
+    ): [
+        { statement: ReturnType<Database['query']>; text: string },
+        unknown[],
+    ] => {
+        if (db !== preparedOn) {
+            statements.clear()
+            preparedOn = db
         }
         const values: unknown[] = []
         const conditions: string[] = []
@@ -534,7 +440,6 @@ function selects<Row>(name: string): {
                     )
                 conditions.push(
                     conditionOf(
-                        driver.dialect,
                         name,
                         column,
                         description.codecs.get(column),
@@ -544,46 +449,48 @@ function selects<Row>(name: string): {
                 )
             }
         const shape = `${verb}|${conditions.join(' AND ')}`
-        let text = texts.get(shape)
-        if (text === undefined) {
-            text =
+        let prepared = statements.get(shape)
+        if (prepared === undefined) {
+            const text =
                 conditions.length === 0
                     ? `${verb} FROM ${name}`
                     : `${verb} FROM ${name} WHERE ${conditions.join(' AND ')}`
-            texts.set(shape, text)
+            prepared = { statement: db.query(text), text }
+            statements.set(shape, prepared)
         }
-        return [text, values]
+        return [prepared, values]
     }
     return {
-        rows: (driver, match) =>
-            chain(described(driver, name), (description) => {
-                const [text, values] = shaped(
-                    driver,
-                    description,
-                    match,
-                    'SELECT *',
-                )
-                // 47.55.
-                return ranAsSpan(driver.dialect, text, rowCount, () =>
-                    chain(driver.run(all<Row>(text, values)), (rows) =>
-                        driver.dialect.decodes
-                            ? decodeRows(rows, description.coded)
-                            : rows,
-                    ),
-                )
-            }),
-        remove: (driver, match) =>
-            chain(described(driver, name), (description) => {
-                const [text, values] = shaped(
-                    driver,
-                    description,
-                    match,
-                    'DELETE',
-                )
-                return ranAsSpan(driver.dialect, text, countOf, () =>
-                    driver.run(run(text, values)),
-                )
-            }),
+        rows: (match) => {
+            const db = acquire()
+            const description = describe(db, name)
+            const [{ statement, text }, values] = shaped(
+                db,
+                description,
+                match,
+                'SELECT *',
+            )
+            // 47.55.
+            return ranAsSpan(text, rowCount, () =>
+                decodeRows(
+                    statement.all(...(values as never[])) as Row[],
+                    description.coded,
+                ),
+            )
+        },
+        remove: (db, match) => {
+            const [{ statement, text }, values] = shaped(
+                db,
+                describe(db, name),
+                match,
+                'DELETE',
+            )
+            return ranAsSpan(
+                text,
+                countOf,
+                () => statement.run(...(values as never[])).changes,
+            )
+        },
     }
 }
 
@@ -609,11 +516,10 @@ function keyOf(name: string, key: string, row: unknown): unknown {
 /**
  * 47.32, 47.33 — the condition `value` puts on `column`, its values pushed onto `values`, encoded as
  * the column's declared type says (47.39). NULL-SAFE as JSON is: a list holding `null` matches a
- * NULL, and `ne` is the dialect's null-safe inequality, so a NULL is not a value `ne: 'won'` refuses.
- * An empty list is no value at all and matches no row.
+ * NULL, and `ne` is `IS NOT`, so a NULL is not a value `ne: 'won'` refuses. An empty list is no
+ * value at all and matches no row.
  */
 function conditionOf(
-    dialect: Dialect,
     name: string,
     column: string,
     codec: ColumnCodec | undefined,
@@ -629,28 +535,24 @@ function conditionOf(
             if (each === null) nullable = true
             else listed.push(scalarOf(name, column, codec, each))
         }
-        const refuse = (reason: string): never => {
-            throw new Error(
-                `abide: table ${name}'s match on ${column} holds ${reason}. RULEBOOK 47.33.`,
-            )
-        }
-        let among = ''
-        if (listed.length > 0) {
-            among = `${quoted} IN ${listText(dialect, listed, values.length + 1, refuse)}`
-            bindList(dialect, listed, values, refuse)
-        }
+        const slots = slotsOf(listed.length)
+        const among = slots === 0 ? '' : `${quoted} IN ${listText(slots)}`
+        if (slots !== 0)
+            bindList(listed, slots, values as never[], (reason) => {
+                throw new Error(
+                    `abide: table ${name}'s match on ${column} holds ${reason}. RULEBOOK 47.33.`,
+                )
+            })
         if (nullable)
             return among === ''
                 ? `${quoted} IS NULL`
                 : `(${among} OR ${quoted} IS NULL)`
-        return among === '' ? dialect.never : among
+        return among === '' ? '0' : among
     }
     if (!isPlainObject(value))
         return pushed(
-            dialect,
-            `${quoted} =`,
+            `${quoted} = ?`,
             values,
-            codec,
             codec === undefined ? value : encoded(codec, value),
         )
     const met: string[] = []
@@ -662,49 +564,29 @@ function conditionOf(
             )
         const bound = value[comparison]
         if (bound === undefined) continue
-        const spelled = comparison === 'ne' ? dialect.distinct : operator
         if (bound === null) {
             if (comparison !== 'ne')
                 throw new Error(
                     `abide: table ${name}'s match on ${column} compares ${comparison} to null, which orders nothing. RULEBOOK 47.33.`,
                 )
-            met.push(`${quoted} ${spelled} NULL`)
+            met.push(`${quoted} IS NOT NULL`)
             continue
         }
         met.push(
             pushed(
-                dialect,
-                `${quoted} ${spelled}`,
+                `${quoted} ${operator} ?`,
                 values,
-                codec,
                 scalarOf(name, column, codec, bound),
             ),
         )
     }
     // No comparison named is none to meet, as an AND of nothing is.
-    return met.length === 0 ? dialect.always : met.join(' AND ')
+    return met.length === 0 ? '1' : met.join(' AND ')
 }
 
-/** `condition` followed by the placeholder of `value`, pushed onto `values`, as its column reads it. */
-function pushed(
-    dialect: Dialect,
-    condition: string,
-    values: unknown[],
-    codec: ColumnCodec | undefined,
-    value: unknown,
-): string {
+function pushed(condition: string, values: unknown[], value: unknown): string {
     values.push(value)
-    return `${condition} ${placeholder(dialect, codec, values.length)}`
-}
-
-/** 47.39 — the placeholder of the value bound `at`th to a column of `codec`. */
-function placeholder(
-    dialect: Dialect,
-    codec: ColumnCodec | undefined,
-    at: number,
-): string {
-    const param = dialect.param(at)
-    return codec === 'json' ? dialect.json(param) : param
+    return condition
 }
 
 /**
@@ -728,37 +610,38 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return !Array.isArray(value) && isPlainData(value)
 }
 
-/**
- * Where each database has had its change log made, and each table its triggers: the columns they
- * log, and the turn of `LOGGED` they were made at.
- */
-const PREPARED = new WeakMap<
-    object,
-    Map<string, { signature: string; turn: number }>
->()
+/** Where each `Database` has had its change log made, and each table its triggers, as logged. */
+const PREPARED = new WeakMap<Database, Map<string, string>>()
 
 /**
  * 47.22, 47.23 — the change log, and the table's triggers naming every column it has now, or the
- * columns 47.40 logs and its key: made again the first time each database reaches the table, so a
+ * columns 47.40 logs and its key: made again the first time each `Database` reaches the table, so a
  * column a migration added is captured, and again where this process asks to log more.
  */
-function* prepare(
-    driver: Driver,
-    name: string,
-    key: string | undefined,
-): Body<void> {
+function prepare(db: Database, name: string, key: string | undefined): void {
     // 47.52 — WHAT A TRANSACTION MAKES, ITS ROLLBACK UNMAKES: the change log and the triggers made
     // inside one are made again at every reach until a reach outside one makes them for good.
-    const lasting = !driver.inTransaction()
-    let tables = PREPARED.get(driver.root)
+    const lasting = !db.inTransaction
+    let tables = PREPARED.get(db)
     if (tables === undefined) {
-        yield* logTables(driver, CHANGE_LOG)
-        // The change log a release before this one kept in SQLite, and the triggers writing to it.
-        if (driver.dialect.system === 'sqlite') yield* dropStale()
+        logTables(db, CHANGE_LOG)
+        // The change log a release before this one kept, and the triggers writing to it.
+        const stale = db
+            .query(
+                "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'abide\\_changes\\_%' ESCAPE '\\'",
+            )
+            .all() as { name: string }[]
+        for (const trigger of stale) db.run(`DROP TRIGGER "${trigger.name}"`)
+        for (const old of [
+            'abide_changes',
+            'abide_changes_removed',
+            'abide_changes_log',
+        ])
+            db.run(`DROP TABLE IF EXISTS ${old}`)
         tables = new Map()
-        if (lasting) PREPARED.set(driver.root, tables)
+        if (lasting) PREPARED.set(db, tables)
     }
-    const description = yield* describe(driver, name)
+    const description = describe(db, name)
     const logged = LOGGED.get(name)
     let columns: string[]
     if (logged === undefined) columns = [...description.columns]
@@ -774,40 +657,34 @@ function* prepare(
         columns = [...chosen]
     }
     const signature = columns.join(',')
-    const made = tables.get(name)
-    if (made?.signature === signature) {
-        if (lasting) made.turn = loggedTurn
-        return
+    if (tables.get(name) === signature) return
+    const objectOf = (side: 'NEW' | 'OLD'): string => {
+        const pairs: string[] = []
+        for (const column of columns)
+            pairs.push(`'${column}', ${side}."${column}"`)
+        return `json_object(${pairs.join(', ')})`
     }
+    // 47.53 — an update that leaves every column as it was is no change: an upsert matching a row it
+    // writes nothing new to (`DO UPDATE SET x = x`) logs nothing and refreshes no reader.
+    const every = [...description.columns].map((column) => `"${column}"`)
+    const changing = `WHEN (${every.map((column) => `NEW.${column}`).join(', ')}) IS NOT (${every.map((column) => `OLD.${column}`).join(', ')})`
+    const triggers: [string, string, string, string, string][] = [
+        ['insert', 'INSERT', '', objectOf('NEW'), 'NULL'],
+        ['update', 'UPDATE', changing, objectOf('NEW'), objectOf('OLD')],
+        ['delete', 'DELETE', '', 'NULL', objectOf('OLD')],
+    ]
     // 58.2 — numbered one past the log's last, kept or let go, as an append through the log numbers it.
-    const triggers = driver.dialect.triggers({
-        table: name,
-        log: CHANGE_LOG,
-        columns,
-        // 47.53 — an update that leaves every column as it was is no change: an upsert matching a row
-        // it writes nothing new to (`DO UPDATE SET x = x`) logs nothing and refreshes no reader.
-        every: [...description.columns],
-        next: `${lastSql(driver.dialect, CHANGE_LOG, `'${name}'`)} + 1`,
-    })
-    yield* transaction(function* () {
-        yield* locked(driver, 'abide', 'setup')
-        for (const statement of triggers) yield* exec(statement)
-    })
-    if (lasting) tables.set(name, { signature, turn: loggedTurn })
-}
-
-/** The change log a release before this one kept in SQLite, and the triggers writing to it. */
-function* dropStale(): Body<void> {
-    const stale = yield* all<{ name: string }>(
-        "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'abide\\_changes\\_%' ESCAPE '\\'",
-    )
-    for (const trigger of stale) yield* exec(`DROP TRIGGER "${trigger.name}"`)
-    for (const old of [
-        'abide_changes',
-        'abide_changes_removed',
-        'abide_changes_log',
-    ])
-        yield* exec(`DROP TABLE IF EXISTS ${old}`)
+    const next = `${lastSql(CHANGE_LOG, `'${name}'`)} + 1`
+    const now = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)"
+    db.transaction(() => {
+        for (const [op, event, when, row, previous] of triggers) {
+            db.run(`DROP TRIGGER IF EXISTS ${CHANGE_LOG}_${name}_${op}`)
+            db.run(
+                `CREATE TRIGGER ${CHANGE_LOG}_${name}_${op} AFTER ${event} ON ${name} ${when} BEGIN INSERT INTO ${CHANGE_LOG}_log (log, seq, at, key, entry) VALUES ('${name}', ${next}, ${now}, NULL, json_object('op', '${op}', 'row', ${row}, 'previous', ${previous})); END`,
+            )
+        }
+    })()
+    if (lasting) tables.set(name, signature)
 }
 
 /**
@@ -821,31 +698,6 @@ type Watch = {
     broken: boolean
     changes: Ledger<Logged> | undefined
     readers: Set<{ position: number }>
-    /**
-     * Where the watch stands, and where each `readable` begins, while either is still being read:
-     * a write through the table waits for them, so the change it makes is one they hear.
-     */
-    reading: Set<Promise<unknown>>
-}
-
-/** Once every position `watch` is reading has been read: at once where none is. */
-function settled(watch: Watch): Promise<unknown> | undefined {
-    return watch.reading.size === 0
-        ? undefined
-        : Promise.allSettled([...watch.reading])
-}
-
-/** `read` held in `watch`'s readings until it settles. */
-function readingFor(watch: Watch, read: Promise<unknown>): void {
-    const held = read.then(
-        () => {
-            watch.reading.delete(held)
-        },
-        () => {
-            watch.reading.delete(held)
-        },
-    )
-    watch.reading.add(held)
 }
 
 /** 47.23 — one change as the triggers log it: a row as JSON, `null` where there is none. */
@@ -864,7 +716,7 @@ const WARNED = new WeakSet<object>()
 /** 47.26 — `name`'s watch over `owner`, made at its first use and begun again after the app's stop. */
 function watchOf(
     owner: object,
-    connection: () => Driver | Promise<Driver>,
+    connection: () => Database,
     name: string,
 ): Watch {
     let watches = WATCHED.get(owner)
@@ -877,47 +729,32 @@ function watchOf(
         if (!standing.broken) standing.log.resume()
         return standing
     }
-    // 47.64 — THE WATCH IS THE DATABASE'S, NOT A CALLER'S: whatever reaches it first, each statement it
-    // runs — its triggers made, its log read — runs outside the scope of a transaction open there.
-    const pooled = (): Driver | Promise<Driver> => outside(connection)
     const watch: Watch = {
-        log: sqlLog(pooled, CHANGE_LOG, () => name),
+        log: sqlLog(connection, CHANGE_LOG, () => name),
         followers: new Set(),
         broken: false,
         changes: undefined,
         readers: new Set(),
-        reading: new Set(),
     }
     watches.set(name, watch)
-    // 47.35 — a database refusing the change log, read-only among them: said once per database,
-    // and the writes made through its `table` are then all that refresh.
-    const stopped = (thrown: unknown): void => {
-        watch.broken = true
-        if (WARNED.has(owner)) return
-        WARNED.add(owner)
-        WATCH_LOG.warning(
-            `the watch of ${name} stopped: only writes made through its table refresh its rpc. RULEBOOK 47.35.`,
-            thrown,
-        )
-    }
-    const begun = (): void | Promise<void> => {
-        if (watch.broken) return
-        watch.log.watch?.(() => changed(watch))
-        // 47.26 — the baseline taken as the table is first used, so a write before the first look is heard.
-        const baseline = watch.log.look()
-        watch.log.resume()
-        return baseline
-    }
-    let reached: Driver | Promise<Driver>
     try {
-        reached = pooled()
+        connection()
     } catch (thrown) {
-        stopped(thrown)
+        // 47.35 — a database refusing the change log, read-only among them: said once per database,
+        // and the writes made through its `table` are then all that refresh.
+        watch.broken = true
+        if (!WARNED.has(owner)) {
+            WARNED.add(owner)
+            WATCH_LOG.warning(
+                `the watch of ${name} stopped: only writes made through its table refresh its rpc. RULEBOOK 47.35.`,
+                thrown,
+            )
+        }
         return watch
     }
-    if (reached instanceof Promise)
-        readingFor(watch, reached.then(begun, stopped))
-    else begun()
+    watch.log.watch?.(() => changed(watch))
+    // 47.26 — the baseline taken as the table is first used, so a write before the first look is heard.
+    watch.log.resume()
     return watch
 }
 
@@ -928,14 +765,8 @@ function changed(watch: Watch): void {
     let least = Number.POSITIVE_INFINITY
     for (const reader of watch.readers)
         if (reader.position < least) least = reader.position
-    const trimmed = chain(watch.log.last(), (last) => {
-        const through = Math.min(last - CHANGES_KEPT, least)
-        if (through > 0) return watch.log.trim(through)
-    })
-    if (trimmed instanceof Promise)
-        trimmed.catch((thrown) =>
-            WATCH_LOG.warning(`the change log could not be trimmed.`, thrown),
-        )
+    const through = Math.min(watch.log.last() - CHANGES_KEPT, least)
+    if (through > 0) watch.log.trim(through)
 }
 
 /**
@@ -945,23 +776,22 @@ function changed(watch: Watch): void {
  */
 function changesOf<Row>(
     watch: Watch,
-    connection: () => Driver | Promise<Driver>,
+    connection: () => Database,
     name: string,
 ): { stream: ReadableStream<Change<Row>>; ended: () => boolean } {
-    // Nothing is let go of while where the stream begins is still being read.
-    const reading = { position: 0 }
+    const reading = { position: watch.log.last() }
     // 58.17 — the log that position counts in, which the ledger's read knows only once it is pulled.
-    let origin: string | undefined
-    const reached = chain(watch.log.last(), (position) =>
-        chain(watch.log.origin(), (id) => {
-            reading.position = position
-            origin = id
-        }),
-    )
-    if (reached instanceof Promise) readingFor(watch, reached)
+    let origin: string | undefined = watch.log.origin()
     watch.readers.add(reading)
-    const changes = (watch.changes ??= ledger<Logged>({ store: watch.log }))
-    let source: ReadableStreamDefaultReader<Entry<Logged>> | undefined
+    watch.changes ??= ledger<Logged>({ store: watch.log })
+    // 47.24 — a signal of its own, never aborted: handed none, the read ends with the run, request or
+    // job that reached the stream first (58.20), and every other reader of it with that.
+    const source = watch
+        .changes({
+            from: reading.position,
+            signal: new AbortController().signal,
+        })
+        .getReader()
     let ended = false
     const done = (): void => {
         ended = true
@@ -976,23 +806,8 @@ function changesOf<Row>(
         {
             pull: async (controller) => {
                 try {
-                    if (source === undefined) {
-                        if (reached instanceof Promise) await reached
-                        // 47.24 — a signal of its own, never aborted: handed none, the read ends with
-                        // the run, request or job that reached the stream first (58.20), and every other
-                        // reader of it with that.
-                        source = changes({
-                            from: reading.position,
-                            signal: new AbortController().signal,
-                        }).getReader()
-                    }
                     if (origin !== undefined) {
-                        const now = watch.log.origin()
-                        if (
-                            (now instanceof Promise ? await now : now) !==
-                            origin
-                        )
-                            throw anotherLog()
+                        if (watch.log.origin() !== origin) throw anotherLog()
                         origin = undefined
                     }
                     const next = await source.read()
@@ -1002,17 +817,7 @@ function changesOf<Row>(
                         return
                     }
                     reading.position = next.value.seq
-                    // 47.38 — decoded where the database reads a coded column as its storage.
-                    const decoding = chain(connection(), (driver) =>
-                        driver.dialect.decodes
-                            ? chain(
-                                  described(driver, name),
-                                  (description) => description.coded,
-                              )
-                            : [],
-                    )
-                    const coded =
-                        decoding instanceof Promise ? await decoding : decoding
+                    const { coded } = describe(connection(), name)
                     const { op, row, previous } = next.value.entry
                     controller.enqueue({
                         op,
@@ -1024,12 +829,12 @@ function changesOf<Row>(
                     // next `readable` is a new one. The source is let go of: it may have failed on nothing.
                     done()
                     controller.error(thrown)
-                    void source?.cancel().catch(() => {})
+                    void source.cancel().catch(() => {})
                 }
             },
             cancel: async () => {
                 done()
-                await source?.cancel()
+                await source.cancel()
             },
         },
         { highWaterMark: 0 },
@@ -1038,41 +843,35 @@ function changesOf<Row>(
 }
 
 /**
- * 47.27, 47.30, 47.49 — rows upserted by their key, the columns they name updated on the row with
- * their key, or inserted and answered as stored, each batch one transaction. One statement per shape
- * of row, its columns checked and its SQL written once: a batch of rows with the same columns runs one
- * statement. 47.39 — each value encoded as its column's declared type says.
+ * 47.27, 47.30 — rows upserted by their key, or the columns they name updated on the row with their
+ * key, each batch one transaction. One statement per shape of row, its columns checked and its SQL
+ * written once: a batch of rows with the same columns runs one prepared statement. 47.39 — each value
+ * encoded as its column's declared type says.
  */
 function rowWrites<Row extends Record<string, unknown>>(
     name: string,
     key: string | undefined,
-): {
-    write: (
-        driver: Driver,
-        description: Description,
-        rows: readonly Partial<Row>[],
-        mode: Mode,
-    ) => Row[] | Promise<Row[]>
-} {
+): RowWrites<Row> {
     const statements = new Map<
         string,
         {
             columns: string[]
             codecs: (ColumnCodec | undefined)[]
+            statement: ReturnType<Database['query']>
             text: string
         }
     >()
-    // A statement is its database's: a driver of another starts the map over.
-    let preparedOn: object | undefined
+    // A statement is its database's: a `connection` handing back another starts the map over.
+    let preparedOn: Database | undefined
     const statementFor = (
-        driver: Driver,
+        db: Database,
         description: Description,
         row: Partial<Row>,
         mode: Mode,
     ) => {
-        if (driver.root !== preparedOn) {
+        if (db !== preparedOn) {
             statements.clear()
-            preparedOn = driver.root
+            preparedOn = db
         }
         // 47.30 — a column whose value is `undefined` is not named, as JSON leaves it out.
         const columns: string[] = []
@@ -1091,8 +890,6 @@ function rowWrites<Row extends Record<string, unknown>>(
                     throw new Error(
                         `abide: ${name}'s column ${JSON.stringify(column)} is not an SQL identifier.`,
                     )
-            const slotOf = (column: string, at: number): string =>
-                placeholder(driver.dialect, description.codecs.get(column), at)
             const keys = keyColumns(description, key)
             const quoted: string[] = []
             const slots: string[] = []
@@ -1101,23 +898,18 @@ function rowWrites<Row extends Record<string, unknown>>(
             const others: string[] = []
             for (const column of columns) {
                 quoted.push(`"${column}"`)
-                slots.push(slotOf(column, slots.length + 1))
+                slots.push('?')
                 if (keys.includes(column)) continue
                 others.push(column)
                 updates.push(`"${column}" = excluded."${column}"`)
-                sets.push(`"${column}" = ${slotOf(column, sets.length + 1)}`)
+                sets.push(`"${column}" = ?`)
             }
             const conflict =
                 updates.length === 0
                     ? 'DO NOTHING'
                     : `DO UPDATE SET ${updates.join(', ')}`
             const target = keys.map((column) => `"${column}"`).join(', ')
-            const where = keys
-                .map(
-                    (column, at) =>
-                        `"${column}" = ${slotOf(column, sets.length + at + 1)}`,
-                )
-                .join(' AND ')
+            const where = keys.map((column) => `"${column}" = ?`).join(' AND ')
             // An update binds the columns it sets, then the key it names the row by.
             const ordered = mode === 'update' ? [...others, ...keys] : columns
             const inserted =
@@ -1133,28 +925,39 @@ function rowWrites<Row extends Record<string, unknown>>(
             prepared = {
                 columns: ordered,
                 codecs: ordered.map((column) => description.codecs.get(column)),
+                statement: db.query(text),
                 text,
             }
             statements.set(shape, prepared)
         }
         return prepared
     }
-    return {
-        /**
-         * Each row's statement run with its values, encoded per 47.39, in one transaction, written as
-         * one span carrying each statement the batch ran (47.55).
-         */
-        write: (driver, description, rows, mode) => {
-            const keys = keyColumns(description, key).length
-            const texts = new Set<string>()
-            const stored: Row[] = []
-            const batch = function* (): Body<number> {
+    /**
+     * Each row's statement run with its values, encoded per 47.39, in one transaction, written as one
+     * span carrying each statement the batch ran (47.55).
+     */
+    const each = (
+        db: Database,
+        rows: readonly Partial<Row>[],
+        mode: Mode,
+        ran: (
+            statement: ReturnType<Database['query']>,
+            values: unknown[],
+        ) => void,
+    ): void => {
+        const description = describe(db, name)
+        const keys = keyColumns(description, key).length
+        const texts = new Set<string>()
+        ranAsSpan(
+            texts,
+            countOf,
+            db.transaction(() => {
                 let written = 0
                 for (const row of rows) {
                     // An update naming no column but its key changes nothing.
                     if (mode === 'update' && definedCount(row) <= keys) continue
-                    const { columns, codecs, text } = statementFor(
-                        driver,
+                    const { columns, codecs, statement, text } = statementFor(
+                        db,
                         description,
                         row,
                         mode,
@@ -1167,22 +970,28 @@ function rowWrites<Row extends Record<string, unknown>>(
                             codec === undefined ? value : encoded(codec, value)
                     }
                     texts.add(text)
-                    if (mode === 'insert')
-                        stored.push((yield* first<Row>(text, values)) as Row)
-                    else yield* run(text, values)
+                    ran(statement, values)
                     written += 1
                 }
                 return written
-            }
-            return chain(
-                ranAsSpan(driver.dialect, texts, countOf, () =>
-                    driver.run(transaction(batch)),
-                ),
-                () =>
-                    driver.dialect.decodes
-                        ? decodeRows(stored, description.coded)
-                        : stored,
-            )
+            }),
+        )
+    }
+    const run = (
+        statement: ReturnType<Database['query']>,
+        values: unknown[],
+    ) => {
+        statement.run(...(values as never[]))
+    }
+    return {
+        upsert: (db, rows) => each(db, rows, 'upsert', run),
+        update: (db, rows) => each(db, rows, 'update', run),
+        insert: (db, rows) => {
+            const stored: Row[] = []
+            each(db, rows, 'insert', (statement, values) => {
+                stored.push(statement.get(...(values as never[])) as Row)
+            })
+            return decodeRows(stored, describe(db, name).coded)
         },
     }
 }
@@ -1198,12 +1007,18 @@ function definedCount(row: object): number {
     return count
 }
 
+type RowWrites<Row> = {
+    upsert: (db: Database, rows: readonly Row[]) => void
+    update: (db: Database, rows: readonly Partial<Row>[]) => void
+    insert: (db: Database, rows: readonly Partial<Row>[]) => Row[]
+}
+
 /**
  * 47.27 — rows upserted by their key, a turn's writes one transaction: the table's own `upsert`, so a
  * row with no key is refused (47.30) and a commit refreshes at once (47.31).
  */
 function upserts<Row extends Record<string, unknown>>(
-    commit: (rows: Row[]) => void | Promise<void>,
+    commit: (rows: Row[]) => void,
 ): WritableStream<Row> {
     let buffered: Row[] = []
     let flushing: Promise<void> | undefined
@@ -1212,14 +1027,13 @@ function upserts<Row extends Record<string, unknown>>(
     const flush = (): Promise<void> => {
         if (timer !== undefined) clearTimeout(timer)
         timer = undefined
-        flushing ??= Promise.resolve().then(async () => {
+        flushing ??= Promise.resolve().then(() => {
             flushing = undefined
             if (buffered.length === 0) return
             const batch = buffered
             buffered = []
             try {
-                const committed = commit(batch)
-                if (committed instanceof Promise) await committed
+                commit(batch)
             } catch (thrown) {
                 failed = thrown
             }

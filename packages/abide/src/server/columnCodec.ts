@@ -8,14 +8,14 @@ export type ColumnCodec = 'boolean' | 'json'
 /** A column of a row read, and what its values are. */
 export type CodedColumn = { column: string; codec: ColumnCodec }
 
-/** 47.37 — the codec a declared type names: `BOOLEAN` or `BOOL`, and `JSON` or `JSONB`, in any case. */
+/** 47.37 — the codec a declared type names: `BOOLEAN` or `BOOL`, and `JSON`, in any case. */
 export function codecOf(
     declared: string | null | undefined,
 ): ColumnCodec | undefined {
     if (declared === null || declared === undefined) return undefined
     const type = declared.trim().toUpperCase()
     if (type === 'BOOLEAN' || type === 'BOOL') return 'boolean'
-    if (type === 'JSON' || type === 'JSONB') return 'json'
+    if (type === 'JSON') return 'json'
     return undefined
 }
 
