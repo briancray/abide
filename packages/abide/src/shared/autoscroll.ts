@@ -93,6 +93,7 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
         // 53.58 — a host its content no longer overflows has nowhere to scroll from, so no scroll
         // will ever come to say it is back at the bottom.
         const grew = (): void => {
+            frame = 0
             if (following.peek()) element.scrollTop = element.scrollHeight
             else if (element.scrollHeight > element.clientHeight)
                 unseen.set(true)
@@ -100,6 +101,13 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
                 unseen.set(false)
                 following.set(true)
             }
+        }
+        // ONE READ A FRAME, however many changes it held: `grew` reads the layout every change since
+        // has invalidated, so in the change's own callback it forces one per write — a hover's
+        // attribute, a stream's chunk — where the frame lays out once anyway.
+        let frame = 0
+        const changed = (): void => {
+            if (frame === 0) frame = requestAnimationFrame(grew)
         }
         // The parts' own attributes — `data-following`, and the jump's where it stands inside — are
         // the one change that is not content.
@@ -116,17 +124,18 @@ export function autoscroll(options: AutoscrollOptions = {}): Autoscroll {
                         )
                     )
                 )
-                    return grew()
+                    return changed()
         })
         observer.observe(element, CONTENT_CHANGES)
         element.addEventListener('scroll', scrolled, { passive: true })
         element.addEventListener('scrollend', ended, { passive: true })
-        element.addEventListener('load', grew, CONTENT_LOADS)
+        element.addEventListener('load', changed, CONTENT_LOADS)
         return () => {
             observer.disconnect()
+            cancelAnimationFrame(frame)
             element.removeEventListener('scroll', scrolled)
             element.removeEventListener('scrollend', ended)
-            element.removeEventListener('load', grew, CONTENT_LOADS)
+            element.removeEventListener('load', changed, CONTENT_LOADS)
             if (scroller === element) scroller = undefined
         }
     }

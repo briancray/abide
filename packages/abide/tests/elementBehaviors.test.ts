@@ -691,6 +691,12 @@ test('with no value, a click copies the element clicked as its text and its mark
     stop()
 })
 
+// The changes delivered, then the frame they asked for.
+async function frame(): Promise<void> {
+    await Bun.sleep(0)
+    await new Promise((done) => requestAnimationFrame(done))
+}
+
 // THE REVERT: drop the `following` check in `autoscroll`'s observer — the reader scrolled up to 0
 // is pulled back to 180 by the next line, and the jump never reads unseen.
 test('a scroller follows its bottom until the reader scrolls up, and the jump takes them back — 53.50, 53.58-53.60', async () => {
@@ -711,7 +717,7 @@ test('a scroller follows its bottom until the reader scrolls up, and the jump ta
     const line = async (): Promise<void> => {
         height += 40
         log.append(document.createElement('p'))
-        await Bun.sleep(0)
+        await frame()
     }
     const jump = () => ({
         hidden: follow.jump.hidden,
@@ -770,7 +776,7 @@ test('a scroller its content stops overflowing follows again, with no scroll —
     height = 80
     log.firstChild?.remove()
     log.append(document.createElement('p'))
-    await Bun.sleep(0)
+    await frame()
     expect([
         follow.following.get(),
         follow.jump.hidden,
@@ -797,18 +803,43 @@ test('a scroller follows a details opening and an image loading inside it — 53
     const tops: number[] = []
     height += 40
     details.open = true
-    await Bun.sleep(0)
+    await frame()
     tops.push(log.scrollTop)
     height += 40
     image.dispatchEvent(new Event('load'))
+    await frame()
     tops.push(log.scrollTop)
     expect(tops).toEqual([140, 180])
     // Its own attribute written, scrolled up: nothing arrived, so nothing is unseen.
     log.scrollTop = 0
     log.dispatchEvent(new Event('scroll'))
     log.setAttribute('data-following', '')
-    await Bun.sleep(0)
+    await frame()
     expect(follow.jump['data-unseen']).toBeUndefined()
+    stop()
+})
+
+// 53.50 — THE LAYOUT IS READ IN THE FRAME, NOT IN THE CHANGE: a hover's attribute and a stream's chunk
+// each invalidate it, and a read in the mutation's own callback forces one layout per write. THE
+// REVERT: call `grew` from the observer — `2, 2` where `0, 1` is due.
+test('a scroller reads its height once a frame, never in the change — 53.50', async () => {
+    const log = element()
+    let reads = 0
+    Object.defineProperty(log, 'clientHeight', { get: () => 100 })
+    Object.defineProperty(log, 'scrollHeight', {
+        get: () => {
+            reads++
+            return 300
+        },
+    })
+    const stop = bindPart(autoscroll().host, log)
+    const row = log.appendChild(document.createElement('p'))
+    await Promise.resolve()
+    row.setAttribute('data-active', '')
+    await Promise.resolve()
+    const inTheChange = reads
+    await frame()
+    expect(`${inTheChange}, ${reads}`).toBe('0, 1')
     stop()
 })
 
