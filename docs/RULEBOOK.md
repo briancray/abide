@@ -4142,6 +4142,12 @@ they reach a page following it (7.10, 13.15).
 or key whose type may be a promise that is no `Reactive`, naming a `reactive` holding it as the
 repair.
 
+38.218 `abide native` MUST sign the `.app` with the code signing identity `ABIDE_SIGN_IDENTITY`
+names, and ad hoc where it names none, before it zips the `.app` (38.146).
+
+38.219 `abide native` MUST warn, where it signs the `.app` ad hoc, that what the person grants an ad
+hoc signed app is asked for again after each update.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

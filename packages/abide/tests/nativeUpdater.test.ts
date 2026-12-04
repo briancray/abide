@@ -430,9 +430,10 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
 // `faster-app.app` and its name `faster-app`. 38.194 — and it names the reasons the camera, the
 // microphone and the location are asked for: WebKit leaves `navigator.mediaDevices` undefined in
 // a bundle that names none. THE REVERT: drop the three entries from `infoPlist`; the camera's
-// reason reads undefined.
+// reason reads undefined. 38.218, 38.219 — with no identity named, signed ad hoc and said so. THE
+// REVERT: drop the warning; `signed ad hoc` is not in what it says.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native names the bundle by APP_NAME and keeps its executable and identifier — 38.78, 38.87, 38.194',
+    'abide native names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named — 38.78, 38.87, 38.194, 38.218, 38.219',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({
@@ -466,11 +467,24 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
             ['bun', BIN, 'native', '--root', `${app}/src`],
             {
                 cwd: into,
-                env: { ...process.env, ABIDE_UPDATE_KEY: await newUpdateKey() },
+                env: {
+                    ...process.env,
+                    ABIDE_UPDATE_KEY: await newUpdateKey(),
+                    ABIDE_SIGN_IDENTITY: undefined,
+                },
             },
         )
         expect(built.stderr).not.toContain('error')
         expect(built.exitCode).toBe(0)
+        // 38.218, 38.219 — no identity named: ad hoc, and said so.
+        expect(built.stderr).toContain('signed ad hoc')
+        const signature = await spawned([
+            'codesign',
+            '--display',
+            '--verbose=2',
+            `${into}/Faster.app`,
+        ])
+        expect(signature.stderr).toContain('Signature=adhoc')
         const plist = await Bun.file(
             `${into}/Faster.app/Contents/Info.plist`,
         ).text()
@@ -496,6 +510,36 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
                 `${into}/Faster.app/Contents/MacOS/faster-app`,
             ).exists(),
         ).toBe(true)
+    },
+    120_000,
+)
+
+// 38.218 — THE IDENTITY NAMED IS THE ONE SIGNED WITH: one no keychain holds fails the build, naming
+// it. THE REVERT: sign with `-` whatever `ABIDE_SIGN_IDENTITY` names; the build passes, exit 0.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native signs with the identity ABIDE_SIGN_IDENTITY names — 38.218',
+    async () => {
+        const app = temporaryModule({
+            'package.json': JSON.stringify({
+                name: 'signed-app',
+                version: '1.0.0',
+                type: 'module',
+            }),
+            'src/index.abide': '<main>board</main>',
+        })
+        const built = await spawned(
+            ['bun', BIN, 'native', '--root', `${app}/src`],
+            {
+                cwd: await workspace(),
+                env: {
+                    ...process.env,
+                    ABIDE_UPDATE_KEY: await newUpdateKey(),
+                    ABIDE_SIGN_IDENTITY: 'abide no such identity',
+                },
+            },
+        )
+        expect(built.exitCode).toBe(1)
+        expect(built.stderr).toContain('abide no such identity')
     },
     120_000,
 )

@@ -288,9 +288,19 @@ async function nativeApp(
         `${out}/Contents/Info.plist`,
         infoPlist(executable, name, identity, icon),
     )
-    // AD-HOC SIGNED, WHOLE: the executable bun wrote is signed on its own, and a bundle around a
-    // signed executable that is not itself signed is one Gatekeeper reads as damaged.
-    if (!(await spawnedTool('codesign', ['--force', '--sign', '-', out])))
+    // SIGNED WHOLE: the executable bun wrote is signed on its own, and a bundle around a signed
+    // executable that is not itself signed is one Gatekeeper reads as damaged. 38.218 — an ad hoc
+    // signature's designated requirement is its cdhash, so a privacy grant holds for one build; an
+    // identity's is the bundle id and the certificate, which every build after carries.
+    const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
+    if (
+        !(await spawnedTool('codesign', [
+            '--force',
+            '--sign',
+            signer ?? '-',
+            out,
+        ]))
+    )
         return 1
     // 38.146 — zipped AFTER signing, so the update is the build this command just wrote.
     const updates = `${dirname(out)}/updates`
@@ -311,6 +321,11 @@ async function nativeApp(
     if (identity.version === undefined)
         console.warn(
             `abide native: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
+        )
+    // 38.219.
+    if (signer === undefined)
+        console.warn(
+            `abide native: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
         )
     if (key.made !== undefined)
         console.log(
