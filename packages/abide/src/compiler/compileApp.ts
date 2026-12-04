@@ -21,6 +21,7 @@ import {
     type PlacedSource,
     shapeOf,
 } from './appLayout.ts'
+import { classDirectiveNames } from './classDirectiveNames.ts'
 import type { DerivedHandlers } from './DerivedHandlers.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import { emitSource } from './emitSource.ts'
@@ -160,6 +161,7 @@ export function compilationOf(app: CompiledApp): Compilation {
         handlers: app.handlers,
         tables: app.tables,
         workers: app.workers,
+        classes: app.classes,
     }
 }
 
@@ -190,7 +192,7 @@ export async function compiled(
 ): Promise<{ app: CompiledApp; findings: Diagnosis[] }> {
     const root = realpathSync(appRoot)
     const diagnostics = new Diagnostics(root, checking)
-    // ONE LAYOUT for the sources, the handler files and the public files, and what the tree refuses
+    // ONE LAYOUT for the sources, the rpc files and the public files, and what the tree refuses
     // is met before the checker is asked anything.
     const layout = await (kept?.layout() ?? appLayout(root))
     diagnostics.adopt([...layout.unparsed, ...layout.refused])
@@ -199,13 +201,14 @@ export async function compiled(
         tables: {},
         handlers: {},
         workers: layout.workers,
+        classes: [],
         routes: [],
         mounts: [],
         sources: layout.own,
         warnings: diagnostics.warnings,
         published: layout.published,
     }
-    // 16.2 — an app of handler files alone is still an app; one of neither has nothing to build, and
+    // 16.2 — an app of rpc files alone is still an app; one of neither has nothing to build, and
     // a check still has its `.ts` to check.
     if (
         !checking &&
@@ -320,13 +323,16 @@ async function emitApp(
     sources: readonly ReadSource<PlacedSource>[],
     refusals: Diagnostics,
 ): Promise<
-    Pick<CompiledApp, 'files' | 'tables' | 'handlers' | 'routes' | 'mounts'>
+    Pick<
+        CompiledApp,
+        'files' | 'tables' | 'handlers' | 'routes' | 'mounts' | 'classes'
+    >
 > {
     const { root, routes, errors } = layout
     const files: Record<string, CompiledFile> = {}
     const tables: Record<string, string> = {}
     // 16.2 AND 16.28 — THE HANDLERS, read before a module is emitted: the server mounts each one,
-    // and the browser holds its wrapper in its place — a handler file's as that file, a private
+    // and the browser holds its wrapper in its place — an rpc file's as that file, a private
     // handler's in the server block's place in its own file's module. Written whether or not there
     // is a page: a handler is answered over http to a caller that has none.
     const mounts = await handlersUnder(
@@ -339,7 +345,7 @@ async function emitApp(
     refuseAddressCollision(routes, mounts, layout.published, refusals)
     const standIns = standInsOf(mounts)
     const derived = derivedOf(mounts)
-    // 37.1 — every module a server block or a handler file runs in, for the boot to import before
+    // 37.1 — every module a server block or an rpc file runs in, for the boot to import before
     // `onStart`.
     const servers: string[] = []
     for (const file of layout.handlers) servers.push(file.relative)
@@ -383,7 +389,7 @@ async function emitApp(
     // server's is written with no page too — an app of handlers alone still answers — and the
     // client's, with the entry that boots it, only where there is a page to boot.
     tables[SERVER_TABLE] = serverTable(routes, errors, servers, mounts)
-    // 16.74 — what the browser holds of each handler file, and the route its hooks are filed at:
+    // 16.74 — what the browser holds of each rpc file, and the route its hooks are filed at:
     // read by the module's load, which runs before the server table is imported.
     const handlers: Compilation['handlers'] = {}
     for (const mount of mounts) {
@@ -413,6 +419,7 @@ async function emitApp(
         handlers,
         routes,
         mounts,
+        classes: classDirectiveNames(sources),
     }
 }
 
@@ -594,7 +601,7 @@ function serverTable(
     let handlers = ''
     for (const mount of mounts) {
         const fields = JSON.stringify(mount)
-        // The module the handler is declared in — the handler file, or the `.abide`'s server
+        // The module the handler is declared in — the rpc file, or the `.abide`'s server
         // module, the route table's own.
         handlers += `    { load: () => import(${tableImport(mount.source)}), ${fields.slice(1, -1)} },\n`
     }
@@ -633,7 +640,7 @@ function clientModules(route: AppRoute): string {
  * The wrappers the browser holds in each handler's place, by source.
  *
  * 16.28 — WHAT A BROWSER HOLDS WHERE THE APP WROTE A PRIVATE HANDLER: the same name, the same call
- * over the wire, bound in its `.abide`'s server block's place. 16.74 — a handler file's is its own
+ * over the wire, bound in its `.abide`'s server block's place. 16.74 — an rpc file's is its own
  * module, its default, answered in the file's place.
  */
 function standInsOf(mounts: Mount[]): Map<string, string> {
@@ -662,7 +669,7 @@ function standInsOf(mounts: Mount[]): Map<string, string> {
 
 /**
  * 19.9, 11.86 — what each private handler's annotation derives, by its binding, by source: what its
- * server module holds it to (15.8). A handler file's is its face's (`HandlerFace`).
+ * server module holds it to (15.8). An rpc file's is its face's (`HandlerFace`).
  */
 function derivedOf(mounts: Mount[]): Map<string, DerivedHandlers> {
     const derived = new Map<string, Record<string, DerivedHandlers[string]>>()

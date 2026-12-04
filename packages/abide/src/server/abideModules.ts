@@ -79,7 +79,7 @@ export type Compilation = {
     /** Every `.abide` compiled, by its path below the root. */
     files: Record<string, CompiledFile>
     /**
-     * Every handler file, by its path below the root: the route its hooks are filed at (37.1), and
+     * Every rpc file, by its path below the root: the route its hooks are filed at (37.1), and
      * the module a browser is handed in its place (16.74), `''` where the browser is handed none.
      */
     handlers: Record<string, HandlerFace>
@@ -87,6 +87,8 @@ export type Compilation = {
     tables: Record<string, string>
     /** 55.1 — every worker file, by its path below the root, to how each export answers. */
     workers: Record<string, Record<string, WorkerExport>>
+    /** 34.36 — every class a `class:name` directive writes, which the client build lists for a stylesheet tool. */
+    classes: string[]
 }
 
 const RELATIVE_OR_SUBPATH = /^(?:\.\.?\/|#)/
@@ -107,7 +109,7 @@ export function abideModules(
 }
 
 /**
- * A compilation as the plugin keys it, and answers from: a compiled file, a handler file or a table
+ * A compilation as the plugin keys it, and answers from: a compiled file, an rpc file or a table
  * by absolute path.
  */
 type Held = {
@@ -125,7 +127,7 @@ const RUNTIME: Held = {
     pages: new Map(),
 }
 let registered = false
-// The handler files a registered `handlerFilesPlugin` already answers, by path: its filter is fixed,
+// The rpc files a registered `rpcFilesPlugin` already answers, by path: its filter is fixed,
 // but it reads each face from `RUNTIME`, so a later compilation of the same file needs no second one.
 const HANDLER_FILES_SERVED = new Set<string>()
 // The worker files a registered `workerFilesPlugin` already answers, by path.
@@ -137,16 +139,16 @@ const WORKER_FILES_SERVED = new Set<string>()
  */
 export function serveCompilation(root: string, compilation: Compilation): void {
     const real = realOrAsGiven(root)
-    const handlerFiles = addCompilation(real, compilation, RUNTIME)
+    const rpcFiles = addCompilation(real, compilation, RUNTIME)
     installSourceMaps(serverMapsOf(compilation, real), real)
     const unserved: string[] = []
-    for (const path of handlerFiles)
+    for (const path of rpcFiles)
         if (!HANDLER_FILES_SERVED.has(path)) {
             HANDLER_FILES_SERVED.add(path)
             unserved.push(path)
         }
     if (unserved.length !== 0)
-        Bun.plugin(handlerFilesPlugin(unserved, RUNTIME.handlers))
+        Bun.plugin(rpcFilesPlugin(unserved, RUNTIME.handlers))
     const workers = new Map<string, Record<string, WorkerExport>>()
     for (const [path, kinds] of workerFilesOf(root, compilation))
         if (!WORKER_FILES_SERVED.has(path)) {
@@ -172,7 +174,7 @@ export function serveCompilation(root: string, compilation: Compilation): void {
 // 15.8, 19.9 — AND HOLDS ITS HANDLER TO THE SCHEMA ITS ANNOTATION DERIVES, once the face has built it:
 // this module is what every import of the file is answered with — the server's mount, a test's own
 // import, a component's under `mount` — so a call is held to it whoever makes it.
-function handlerFilesPlugin(
+function rpcFilesPlugin(
     paths: string[],
     faces: ReadonlyMap<string, HandlerFace>,
 ): Bun.BunPlugin {
@@ -243,7 +245,7 @@ const HOSTED_WORKER: WorkerSpawn = (path) =>
     `() => { const worker = new Worker(${JSON.stringify(WORKER_HOST)}); worker.postMessage(${JSON.stringify(path)}); return worker }`
 
 // 55.1 — A WORKER FILE IMPORTED IS ITS STAND-INS, one per export, each posting its call to a thread
-// `spawn` starts for it (55.4). Its filter names the worker files and nothing else, as `handlerFilesPlugin`'s does,
+// `spawn` starts for it (55.4). Its filter names the worker files and nothing else, as `rpcFilesPlugin`'s does,
 // because the runtime's `onLoad` cannot fall through. 55.10 — and NEVER IN A BUNDLE A THREAD RUNS
 // (`workerBundles`), or in a thread a server started: a worker file imported there is the module.
 export function workerFilesPlugin(
@@ -325,7 +327,7 @@ export function serverMapsOf(
     return maps
 }
 
-/** Adds `compilation` to `held`, and answers its handler files' absolute paths. */
+/** Adds `compilation` to `held`, and answers its rpc files' absolute paths. */
 function addCompilation(
     root: string,
     compilation: Compilation,
@@ -339,15 +341,15 @@ function addCompilation(
         if (placed.kind === 'page' && !placed.dependency)
             held.pages.set(path, placed.route as string)
     }
-    const handlerFiles: string[] = []
+    const rpcFiles: string[] = []
     for (const [relative, face] of Object.entries(compilation.handlers)) {
         const path = resolve(root, relative)
         held.handlers.set(path, face)
-        handlerFiles.push(path)
+        rpcFiles.push(path)
     }
     for (const [name, text] of Object.entries(compilation.tables))
         held.tables.set(tablePath(root, name), text)
-    return handlerFiles
+    return rpcFiles
 }
 
 // `Bun.resolveSync` asks EVERY abide plugin's `onResolve` again — this one's, and the runtime's, which
@@ -446,16 +448,16 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             )
 
             // A HANDLER FILE IS FOUND BY WHERE ITS IMPORT RESOLVES, however the import spells it — the
-            // app's own, a mounted package's own page importing a handler file of its (23.19), or the
+            // app's own, a mounted package's own page importing an rpc file of its (23.19), or the
             // app importing a mounted one by its package's name: relative, `#` and bare alike.
             // THE FILTER IS THE HANDLER FILES' NAMES: a hook matching every relative import costs the
             // bundle abide's own `sideEffects`, and the barrel's rest — the validator, the csp — moved
             // into the chunk every page loads (38.94); and since only an import ending in one of those
             // names is resolved again, a package's other imports cost nothing, so a package's are not
-            // passed over by where they lie. ONLY IN A BUNDLE: the runtime finds a handler file by the
-            // path it loads at (`handlerFilesPlugin`), and asks no `onResolve` of an extensionless
+            // passed over by where they lie. ONLY IN A BUNDLE: the runtime finds an rpc file by the
+            // path it loads at (`rpcFilesPlugin`), and asks no `onResolve` of an extensionless
             // specifier at all.
-            // Each handler file's name without `.ts` — what an import of one ends in.
+            // Each rpc file's name without `.ts` — what an import of one ends in.
             const stems = new Set<string>()
             if (bundling)
                 for (const path of served.handlers.keys())
@@ -488,7 +490,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             // package's `sideEffects`: a two-page app grew by 12 KB, the validator one page never
             // calls moved into the chunk both pages load.
             if (!bundling) {
-                // A face `handlerFilesPlugin` re-exports, named by its absolute path, which no file
+                // A face `rpcFilesPlugin` re-exports, named by its absolute path, which no file
                 // is at.
                 build.onResolve({ filter: HANDLER_FACE }, (args) => ({
                     path: args.path,
@@ -584,7 +586,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
 
 // 38.121 — A BROWSER MODULE OUTSIDE A BUNDLE HOLDS EACH PRIVATE HANDLER ITSELF, bound from its file's
 // server module, where a bundle's holds the wrapper 16.28 states: no server answers the address that
-// wrapper would fetch, and a handler file's import is already the module the server mounts. Each
+// wrapper would fetch, and an rpc file's import is already the module the server mounts. Each
 // wrapper is one line of `wireLine`'s, `const <name> = __wire(…)`, and an import is hoisted, so the
 // line is swapped where it stands.
 const PRIVATE_WRAPPER = /^const ([\w$]+) = __wire\(.*$/gm

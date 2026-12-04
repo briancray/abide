@@ -25,6 +25,7 @@ export function servedModules(
         handlers: {},
         tables: {},
         workers: {},
+        classes: [],
     }
     for (const [name, compiled] of Object.entries(files))
         compilation.files[name] = {

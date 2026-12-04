@@ -155,6 +155,7 @@ export async function serveDev(
                     handlers: {},
                     tables: {},
                     workers: {},
+                    classes: [],
                 },
                 published: new Map(),
                 failure,

@@ -8,7 +8,8 @@ import { afterAll, expect, test } from 'bun:test'
 import { rm } from 'node:fs/promises' // bun exposes no directory removal of its own
 import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
 
-import { buildDirectory, servedBuild } from '#server/appBuild.ts'
+import { servedBuild } from '#server/appBuild.ts'
+import { buildDirectory } from '#server/buildDirectory.ts'
 import { derived, launcherDataDirectory } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
 import { HOOKS } from '#server/hooks.ts'

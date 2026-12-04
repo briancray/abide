@@ -120,6 +120,7 @@ async function appTree(session: TypeSession): Promise<{
         handlers: {},
         tables: {},
         workers: {},
+        classes: [],
     }
     for (let at = 0; at < files.length; at += 1) {
         const {
@@ -235,7 +236,7 @@ test('every example renders on the server and mounts on the client', async () =>
         serveCompilation(dir, compilation)
         // 16.9 — A HANDLER HAS ITS ADDRESS FROM BOOT, so a card reading `rpc.url` or `rpc.raw` has
         // one before anything is called; the copy is given the address `mountHandlers` would give:
-        // a private handler's below `/__abide/handlers` (16.70), a handler file's at its path.
+        // a private handler's below `/__abide/handlers` (16.70), an rpc file's at its path.
         for (const path of new Bun.Glob('**/*.abide').scanSync({
             cwd: `${APP}${CRM}`,
         })) {

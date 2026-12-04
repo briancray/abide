@@ -29,7 +29,6 @@ import {
     workerFilesPlugin,
 } from '#server/abideModules.ts'
 import {
-    buildDirectory,
     type BuildFiles,
     buildFiles,
     builtFiles,
@@ -39,6 +38,7 @@ import {
     writeWhole,
 } from '#server/appBuild.ts'
 import { banner } from '#server/banner.ts'
+import { buildDirectory } from '#server/buildDirectory.ts'
 import { ENCODING_SUFFIX } from '#server/CLIENT_BUILD.ts'
 import { type ClientBundle, clientBundle } from '#server/clientBundle.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'

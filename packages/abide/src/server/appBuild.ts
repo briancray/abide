@@ -18,6 +18,7 @@ import { dirname } from 'node:path' // bun exposes no path helpers of its own
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
+import { buildDirectory } from './buildDirectory.ts'
 import { isRunning } from './isRunning.ts'
 import type { Manifest } from './manifestOf.ts'
 import { namesUnder } from './namesUnder.ts'
@@ -49,11 +50,6 @@ const KEPT_BUILDS = 4
 
 // One lookup per app per test process, however many files in it call `createApp`.
 const TEST_BUILDS = new Map<string, Promise<string>>()
-
-/** Where the build of the app under `root` goes: `.abide` in its package. 38.27. */
-export function buildDirectory(root: string): string {
-    return `${packageDirectory(root)}/.abide`
-}
 
 export function buildFiles(out: string): BuildFiles {
     return {

@@ -8,6 +8,8 @@
 @import "../../examples/crm/src/lib/crm.css";
 /* The CRM the cards render, which sits beside `src` rather than in it. */
 @source "../../examples";
+/* 34.36 — the classes a `class:name` directive writes, which the scan above cannot read. */
+@source "../../.abide/classes.txt";
 
 /* THE SITE'S OWN TOKENS, beside the CRM's: syntax colors, the site bar and the rail. */
 @theme {

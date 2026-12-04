@@ -7,12 +7,8 @@ import { expect } from 'bun:test'
 import { spawned } from '@abide/harness/gate'
 
 import type { Compilation } from '#server/abideModules.ts'
-import {
-    buildDirectory,
-    buildFiles,
-    servedBuild,
-    spawnedBuild,
-} from '#server/appBuild.ts'
+import { buildFiles, servedBuild, spawnedBuild } from '#server/appBuild.ts'
+import { buildDirectory } from '#server/buildDirectory.ts'
 import type { MountRow } from '#server/mountHandlers.ts'
 
 import { temporaryModule } from './temporaryModule.ts'
@@ -130,7 +126,7 @@ export async function serveApp(
     return { app, ...(await startApp(app, env, undefined, flags)) }
 }
 
-// WHAT A BUILD KEPT, read as `abide start` reads it: each `.abide` compiled and each handler file's
+// WHAT A BUILD KEPT, read as `abide start` reads it: each `.abide` compiled and each rpc file's
 // face, by its path below the app.
 export async function builtCompilation(
     app: string,
@@ -147,10 +143,10 @@ export async function builtHandlers(
     return (await servedBuild(app, out, spawnedBuild))?.table.handlers ?? []
 }
 
-// 16.2 — a module of handlers sharing state, as handler files: the module under the directory's
+// 16.2 — a module of handlers sharing state, as rpc files: the module under the directory's
 // `lib`, and one file per `export const` re-exporting that binding as its default, so the values the
 // handlers share stay one module's.
-export function handlerFiles(
+export function rpcFiles(
     directory: string,
     module: string,
 ): Record<string, string> {
@@ -158,7 +154,7 @@ export function handlerFiles(
     const at = directory === '' ? '' : `${directory}/`
     const files: Record<string, string> = { [`${at}lib/handlers.ts`]: module }
     for (const [, name] of module.matchAll(/^export const (\w+)/gm))
-        files[`${at}${name}.server.ts`] =
+        files[`${at}${name}.rpc.ts`] =
             `import { ${name} } from './lib/handlers.ts'\n\nexport default ${name}\n`
     return files
 }

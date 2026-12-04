@@ -17,6 +17,7 @@ import {
     type WorkerSpawn,
 } from './abideModules.ts'
 import { appPlugins } from './appPlugins.ts'
+import { buildDirectory } from './buildDirectory.ts'
 import { CLIENT_ENTRY } from './CLIENT_BUILD.ts'
 import { fenceServer } from './fenceServer.ts'
 import { type Manifest, manifestOf, NO_MANIFEST } from './manifestOf.ts'
@@ -55,6 +56,7 @@ export async function clientBundle(
     const bundle: ClientBundle = { files: new Map(), manifest: NO_MANIFEST }
     // A page among what compiled: the compiler writes the entry only where there is one to boot.
     if (compilation.tables[`${CLIENT_ENTRY}.ts`] === undefined) return bundle
+    await listClasses(root, compilation.classes)
     // Every file the bundle produced: each thread's a page starts (55.1), then the pages'.
     const outputs: Bun.BuildArtifact[] = []
     const config = {
@@ -265,12 +267,27 @@ function serverExportImported(
         const found = SERVER_EXPORT_MISSING.exec(log.message)
         if (found === null) continue
         const [, file, name] = found
-        return `abide: the browser's bundle imports ${JSON.stringify(name)} from ${file}, a server file whose exports reach the browser only as its \`rpc\`s. Export it as one, or import it on the server alone. RULEBOOK 16.29.`
+        return `abide: the browser's bundle imports ${JSON.stringify(name)} from ${file}, which reaches the browser only as its default \`rpc\`. Import its default, or import it on the server alone. RULEBOOK 16.29.`
     }
     return undefined
 }
 
 /** The bundler's word for an import its face does not export: the file, and the name asked. */
 const SERVER_EXPORT_MISSING = new RegExp(
-    `No matching export in "([^"]*\\.server\\.[^"/]*?)(?:${RegExp.escape(HANDLER_SUFFIX)})?" for import "([^"]+)"`,
+    `No matching export in "([^"]*\\.(?:server|rpc)\\.[^"/]*?)(?:${RegExp.escape(HANDLER_SUFFIX)})?" for import "([^"]+)"`,
 )
+
+/**
+ * 34.36 — every class a `class:name` directive writes, one per line at `.abide/classes.txt`, for a
+ * stylesheet tool the app points at it (`@source` in Tailwind's case). Written before the bundle the
+ * tool runs inside, and only where it changed, so its mtime says when the list last did.
+ */
+async function listClasses(root: string, classes: string[]): Promise<void> {
+    const list = Bun.file(`${buildDirectory(root)}/${CLASSES_FILE}`)
+    const text = classes.length === 0 ? '' : `${classes.join('\n')}\n`
+    if ((await list.exists()) && (await list.text()) === text) return
+    await Bun.write(list, text)
+}
+
+// The file `listClasses` writes, below the build directory.
+const CLASSES_FILE = 'classes.txt'

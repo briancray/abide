@@ -138,6 +138,7 @@ serveCompilation(dir, {
     files: {},
     handlers: {},
     tables: {},
+    classes: [],
     workers: {
         'lib/thread.worker.ts': workerExports(
             'lib/thread.worker.ts',

@@ -7,7 +7,8 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
-import { buildDirectory, buildFiles } from '#server/appBuild.ts'
+import { buildFiles } from '#server/appBuild.ts'
+import { buildDirectory } from '#server/buildDirectory.ts'
 
 import { appFixture, buildApp, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -33,7 +34,7 @@ export async function* scores(): AsyncGenerator<string> {
     yield SECRET
 }
 `,
-        'getScores.server.ts': `import { rpc } from '@abide/abide/server'
+        'getScores.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 import { scores } from '#src/lib/scores.worker.ts'
 

@@ -19,20 +19,20 @@ afterAll(removeTemporaryModules)
 
 // 16.88 — AND IT KNOWS ITS ADDRESS with no app booted, so a test matching a conversation's results to
 // it (`resultsOf`, 44.51) finds them.
-// THE REVERTS: drop `handlerFilesPlugin` from `serveCompilation`; every spelling loads the raw file,
+// THE REVERTS: drop `rpcFilesPlugin` from `serveCompilation`; every spelling loads the raw file,
 // which is not the face the server mounts, and all three comparisons are false. Drop the
 // `__addressed` line from it, and the address is `undefined`.
-test('every spelling of a handler file import is the face the server mounts, at its address — 16.2, 16.88', async () => {
+test('every spelling of an rpc file import is the face the server mounts, at its address — 16.2, 16.88', async () => {
     const dir = temporaryModule({
         'package.json': JSON.stringify({
             name: 'spellings',
             type: 'module',
             imports: { '#src/*': ['./*', './*.ts'] },
         }),
-        'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 42)\n`,
-        'lib/spellings.ts': `import withExtension from '#src/media/getGrid.server.ts'
-import withoutExtension from '../media/getGrid.server'
-import relative from '../media/getGrid.server.ts'
+        'media/getGrid.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 42)\n`,
+        'lib/spellings.ts': `import withExtension from '#src/media/getGrid.rpc.ts'
+import withoutExtension from '../media/getGrid.rpc'
+import relative from '../media/getGrid.rpc.ts'
 
 export { relative, withExtension, withoutExtension }
 `,
@@ -40,7 +40,7 @@ export { relative, withExtension, withoutExtension }
     serveCompilation(dir, {
         files: {},
         handlers: {
-            'media/getGrid.server.ts': {
+            'media/getGrid.rpc.ts': {
                 scope: '/media',
                 client: '',
                 exports: {
@@ -54,11 +54,10 @@ export { relative, withExtension, withoutExtension }
         },
         tables: {},
         workers: {},
+        classes: [],
     })
     const spellings = await import(`${dir}/lib/spellings.ts`)
-    const mounted = await import(
-        `${dir}/media/getGrid.server.ts${HANDLER_SUFFIX}`
-    )
+    const mounted = await import(`${dir}/media/getGrid.rpc.ts${HANDLER_SUFFIX}`)
     expect(spellings.withExtension).toBe(mounted.default)
     expect(spellings.withoutExtension).toBe(mounted.default)
     expect(spellings.relative).toBe(mounted.default)

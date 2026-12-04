@@ -7,7 +7,7 @@ import { spawned } from '@abide/harness/gate'
 
 import { buildFiles } from '#server/appBuild.ts'
 
-import { BIN, builtStylesheet, handlerFiles, serveApp } from './builtApp.ts'
+import { BIN, builtStylesheet, rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const HANDLERS = `import { jsonSchema, memo, refuse, rpc } from '@abide/abide/server'
@@ -32,7 +32,7 @@ let stop = (): void => {}
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('things', HANDLERS),
+        ...rpcFiles('things', HANDLERS),
     }))
 }, 30_000)
 
@@ -44,7 +44,7 @@ function rootedApp(): string {
         'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
         'src/index.abide': '<main>home</main>',
     }
-    for (const [name, text] of Object.entries(handlerFiles('things', HANDLERS)))
+    for (const [name, text] of Object.entries(rpcFiles('things', HANDLERS)))
         files[`src/${name}`] = text
     return `${temporaryModule(files)}/src`
 }
@@ -66,7 +66,7 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     for (const path of [
         'src/index.abide',
         'src/layout.abide',
-        'src/getGreeting.server.ts',
+        'src/getGreeting.rpc.ts',
         'src/getGreeting.test.ts',
         'src/index.test.ts',
         'src/lib/app.css',
@@ -148,6 +148,11 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     expect(await Bun.file(`${app}/src/index.abide`).text()).toBe(edited)
 
     await Bun.write(`${app}/src/index.abide`, scaffolded)
+    // 34.36 — a class named only by a `class:` directive, which tailwind's scan cannot read.
+    await Bun.write(
+        `${app}/src/lib/Struck.abide`,
+        '<p class:line-through={true}>struck</p>\n',
+    )
     const built = await spawned(['bun', BIN, 'build'], { cwd: app })
     expect(built.stderr).toBe('')
     expect(built.exitCode).toBe(0)
@@ -163,7 +168,11 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     // 38.131 — the starter's page styled by tailwind: a utility it writes is a rule in the built
     // stylesheet. THE REVERT: drop the plugin from the bunfig, and bun's own CSS parser refuses the
     // stylesheet's `source(…)`; drop the layout's import, and no stylesheet is built at all.
-    expect(await builtStylesheet(app)).toContain('.bg-black')
+    const stylesheet = await builtStylesheet(app)
+    expect(stylesheet).toContain('.bg-black')
+    // 34.36 — and the class the build listed at `.abide/classes.txt` for it. THE REVERT: drop the
+    // starter stylesheet's `@source "../../.abide/classes.txt"`, and `.line-through` is not built.
+    expect(stylesheet).toContain('.line-through')
 
     // 38.112, 38.119 — the starter's tests, run as its own script runs them: the handler called, and
     // the page mounted and a click measured. THE REVERT: drop `test` from the scripts, and
