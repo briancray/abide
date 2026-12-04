@@ -182,7 +182,7 @@ test('a call queued behind another is not sent ahead of it — 16.83, 46.3', asy
 })
 
 // 46.5 — A REFUSED CALL STAYS, SAYING WHY, AND THE LINE GOES ON: the server answered, so nothing after
-// it is waiting on it. THE REVERT: `return` in place of `continue` after a refusal in `sendLine`; the
+// it is waiting on it. THE REVERT: `return` in place of `continue` after a refusal in `sendLines`; the
 // second call is never sent.
 test('a refused call stays with its error and does not hold back the next — 46.5', async () => {
     const addNote = wire('POST', '/rpc/addNote') as Caller
@@ -223,7 +223,7 @@ test('a refused call stays with its error and does not hold back the next — 46
 
 // 46.6, 46.12 — A CALL REFUSED 401 HOLDS THE LINE until whoever is signed in changes or the app asks
 // again: what follows it was made by the same caller. THE REVERT: drop the `held = true` in
-// `sendLine`; the second call is sent while the first stands refused.
+// `sendLines`; the second call is sent while the first stands refused.
 test('a call refused 401 holds the line until retry — 46.6, 46.12', async () => {
     const addNote = wire('POST', '/rpc/addNote') as Caller
     const offline = { offline: () => ({ from: 'device' }) }
@@ -256,7 +256,7 @@ test('a call refused 401 holds the line until retry — 46.6, 46.12', async () =
 
 // 46.4, 46.21 — A CALL REFUSED FOR NOW STAYS UNREFUSED AND IS SENT AGAIN, no sooner than the
 // `retry-after` it was answered with. One call queued leaves the backoff's wait at two seconds, and
-// the 429 names three. THE REVERTS: drop `TRANSIENT_STATUSES` from `sendLine`'s test; the 429 is a
+// the 429 names three. THE REVERTS: drop `TRANSIENT_STATUSES` from `sendLines`'s test; the 429 is a
 // refusal 46.5 keeps — `HttpError` where `undefined` is due. Drop `answer.retryAt` from its
 // `backoff.later`; the call is sent again at two seconds — 2 sends where 1 is due.
 test('a call refused 429 waits out its retry-after and is sent again — 46.4, 46.21', async () => {
@@ -518,8 +518,9 @@ test('a GET copy another call patched offline reads again once the line is deliv
     expect(notes.synced()).toBe(true)
 })
 
-// 46.12 — A CALL RETRIED WHILE ANOTHER IS SENT is sent in that pass, whose walk is past it. THE REVERT: let
-// `deliver` find `sending` and leave; the retried call waits for the next reason to send, 0 sends.
+// 46.12 — A CALL RETRIED WHILE ANOTHER IS SENT is sent in that walk, though it is ahead of the call in flight.
+// THE REVERT: walk a copy of the line read as the walk starts; the retried call waits for the next reason to
+// send, 0 sends.
 test('a call retried while another is sent is sent at once — 46.12', async () => {
     const addNote = wire('POST', '/rpc/addNote') as Caller
     const addTag = wire('POST', '/rpc/addTag') as Caller
@@ -544,8 +545,8 @@ test('a call retried while another is sent is sent at once — 46.12', async () 
     expect(outbox()).toEqual([])
 })
 
-// 46.21 — A RETRY BEHIND A LINE TOLD TO WAIT WAITS WITH IT. THE REVERT: walk again whatever the pass ended on;
-// the first call is sent again at once, over the minute it was answered with, 2 sends.
+// 46.21 — A RETRY BEHIND A LINE TOLD TO WAIT WAITS WITH IT. THE REVERT: send on past a call answered for now;
+// the retried call is sent ahead of it, 2 sends.
 test('a call retried behind one answered for now is not sent ahead of its wait — 46.12, 46.21', async () => {
     const addNote = wire('POST', '/rpc/addNote') as Caller
     const addTag = wire('POST', '/rpc/addTag') as Caller
@@ -659,8 +660,8 @@ test('a line told to wait waits, whatever is queued or retried behind its head �
 })
 
 // 46.21 — THE WAIT IS THE CALL'S IT WAS NAMED FOR, and ends with the line delivered. THE REVERTS: send on past a
-// call still told to wait, and retrying a refused call ahead of it sends it too, 2 sends; keep the time named
-// past a reset, and a call queued after the line was delivered waits it, a wait over a minute.
+// call still told to wait, and retrying a refused call ahead of it sends it too, 2 sends; hold the time named
+// for the line rather than its call, and a call queued after the line was delivered waits it, over a minute.
 test('a call told to wait is passed over by a retry ahead of it, and the wait ends with the line — 46.21, 46.8', async () => {
     const addNote = wire('POST', '/rpc/addNote') as Caller
     const addTag = wire('POST', '/rpc/addTag') as Caller
@@ -708,7 +709,7 @@ test('a call told to wait is passed over by a retry ahead of it, and the wait en
 })
 
 // 46.8, 46.21 — THE PAGE COMING INTO VIEW SENDS, and leaves the wait a call was told where it is. THE REVERT:
-// reset the wait whole as the page comes into view; the told call is sent again at once, 1 send.
+// send the head of the line whatever its `notBefore`; the told call is sent again at once, 1 send.
 test('a page coming into view sends nothing a Retry-After holds — 46.8, 46.21', async () => {
     const addTag = wire('POST', '/rpc/addTag') as Caller
     network = false

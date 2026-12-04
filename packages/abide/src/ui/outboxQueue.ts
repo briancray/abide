@@ -48,6 +48,11 @@ const RETRY_CEILING_MS = 60_000
 type Kept = Omit<ShownCall, 'value' | 'retry' | 'discard'> & {
     seq: number | undefined
     error: Problem | undefined
+    /**
+     * 46.21 — the epoch ms a `Retry-After` it was answered with names: the line waits there, in every
+     * tab and across a reload, until it passes or the call's `retry` clears it.
+     */
+    notBefore: number | undefined
     /** 46.19 — what the call settled to, where the browser could keep it. */
     standIn: unknown
 }
@@ -64,10 +69,6 @@ type Shelf = {
 let keptLine: Kept[] = []
 /** Whether this tab is sending. */
 let sending = false
-/** 46.12 — a call retried while this tab sends: the line it is walking may be past that call already. */
-let again = false
-/** 46.21 — the call a `Retry-After` was named for, which the line waits on until it runs out. */
-let toldFor: string | undefined
 /** 46.6 — a call refused 401 holds the line until `principal` changes or `retry` is called. */
 let held = false
 /** 46.8 — the next try, backing off from a second to a minute while nothing answers. */
@@ -111,8 +112,6 @@ export function resetOutbox(): void {
     backoff.cancel()
     backoff.reset()
     held = false
-    again = false
-    toldFor = undefined
     waiting = false
     keptLine = []
     VALUES.clear()
@@ -136,6 +135,7 @@ export async function enqueue(
         queuedAt: Date.now(),
         attempts: 1,
         error: undefined,
+        notBefore: undefined,
         standIn: settledTo,
     }
     try {
@@ -165,7 +165,7 @@ export async function enqueue(
         askedToPersist = true
         void navigator.storage?.persist?.().catch(() => {})
     }
-    backoff.later()
+    later()
     return true
 }
 
@@ -188,78 +188,79 @@ export function deliver(): void {
         .catch(() => {})
 }
 
-/** Walks the line, and again for a call retried while it was walked. */
-async function sendLines(): Promise<void> {
-    sending = true
-    try {
-        let ended: boolean
-        do {
-            again = false
-            ended = await sendLine()
-            // 46.21 — a line stopped for now waits out what it was told, whatever was retried behind it.
-        } while (ended && again && !held)
-    } finally {
-        sending = false
-    }
+/** The call the line sends next: its oldest not refused (46.3, 46.5). */
+function nextDeliverable(): Kept | undefined {
+    for (const call of keptLine) if (call.error === undefined) return call
+    return undefined
 }
 
-/** Sends the line once: whether it was walked to its end. */
-async function sendLine(): Promise<boolean> {
+/** Arms the next send at the backoff's wait, and no sooner than the call next in line was told (46.21). */
+function later(): void {
+    backoff.later(nextDeliverable()?.notBefore)
+}
+
+/**
+ * Walks the line as it stands, so a call retried mid-walk is reached in the same walk (46.12) and one
+ * discarded is never reached (46.13).
+ */
+async function sendLines(): Promise<void> {
+    sending = true
     try {
         // Another tab may have sent or queued since this one last read the line.
         keptLine = await shelf.load()
         publish()
-        for (const call of [...keptLine]) {
-            if (call.error !== undefined) continue
-            // 46.13 — a call discarded since the line was read is not sent.
-            if (!keptLine.some((each) => each.id === call.id)) continue
-            if (call.id === toldFor && backoff.told()) return false
+        let call: Kept | undefined
+        while ((call = nextDeliverable()) !== undefined) {
+            if (call.notBefore !== undefined && call.notBefore > Date.now()) {
+                later()
+                return
+            }
+            const id = call.id
             showSending(call)
             const answer = await send(call)
             showSending(undefined)
+            // 46.13 — discarded while it was sent: a `put` would keep it again.
+            const kept = keptLine.find((each) => each.id === id)
             // 46.4 — no answer, a gateway's, or a refusal for now (15.19): try again later — 46.21,
             // no sooner than a `Retry-After` it was answered with names.
             if (
                 unanswered(answer) ||
                 TRANSIENT_STATUSES.includes(answer.status)
             ) {
-                // 46.13 — discarded while it was sent: a `put` would keep it again.
-                if (keptLine.some((each) => each.id === call.id)) {
-                    call.attempts += 1
-                    await shelf.put(call)
+                if (kept !== undefined) {
+                    kept.attempts += 1
+                    kept.notBefore = answer.retryAt
+                    await shelf.put(kept)
                     publish()
                 }
-                if (answer.retryAt !== undefined) toldFor = call.id
-                backoff.later(answer.retryAt)
-                return false
+                later()
+                return
             }
             const value = answeredValue(answer, call)
             if (isFailed(value)) {
-                // 46.13 — discarded while it was sent, as above.
-                if (!keptLine.some((each) => each.id === call.id)) continue
-                call.error = problemOf(value)
-                await shelf.put(call)
+                if (kept === undefined) continue
+                kept.error = problemOf(value)
+                await shelf.put(kept)
                 publish()
-                refuseInto(valueStanding(call), value)
+                refuseInto(valueStanding(kept), value)
                 // 46.6 — whoever is signed in has to change before the line can go on.
                 if (value.status === 401) {
                     held = true
-                    return false
+                    return
                 }
                 continue
             }
             await shelf.remove(call.seq as number)
-            keptLine = keptLine.filter((each) => each.id !== call.id)
+            keptLine = keptLine.filter((each) => each.id !== id)
             publish()
             produceInto(valueStanding(call), value)
-            VALUES.delete(call.id)
+            VALUES.delete(id)
         }
         backoff.reset()
-        return true
     } catch {
-        backoff.later()
-        return false
+        later()
     } finally {
+        sending = false
         showSending(undefined)
         changed()
     }
@@ -356,23 +357,31 @@ async function reread(): Promise<void> {
     publish()
 }
 
-/** 46.12 — sends the call `id` names again, at once, and lets go of a line 46.6 held. */
+/**
+ * 46.12 — sends the call `id` names again, at once, over a `Retry-After` it was told, and lets go of
+ * a line 46.6 held. A call told to wait ahead of it still holds the line (46.21).
+ */
 async function retry(id: string): Promise<void> {
     held = false
     for (const call of keptLine)
-        if (call.id === id && call.error !== undefined) {
+        if (
+            call.id === id &&
+            (call.error !== undefined || call.notBefore !== undefined)
+        ) {
+            const refused = call.error !== undefined
             call.error = undefined
+            call.notBefore = undefined
             await shelf.put(call)
             // An accepted write clears the refusal (4.11) and is a write here, so the value is
             // waiting again rather than refused, and still not the server's.
-            const value = valueStanding(call)
-            value.set(value.peek())
+            if (refused) {
+                const value = valueStanding(call)
+                value.set(value.peek())
+            }
         }
     publish()
     changed()
-    // 46.21 — what a call was told is its own to wait out, whatever is retried around it: the walk stops there.
-    if (id === toldFor || !backoff.told()) backoff.reset()
-    again = sending
+    backoff.reset()
     deliver()
 }
 
