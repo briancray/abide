@@ -72,6 +72,7 @@ import {
     DIRTY,
     dropProbeReader,
     newSubscriber,
+    newTracked,
     RELEASING,
     revive,
     type Subscriber,
@@ -3371,15 +3372,42 @@ function invalidateOne(cell: Cell): void {
     // 7.15: work already in flight was started from what this says is wrong — and 7.3 moves no
     // probe for it.
     supersede(cell)
+    const owed = cell.owes
     cell.owes = OWES_RELOAD
     owedBelow(cell)
     // 3.16 — the readers of `stale`, and only theirs (7.14).
-    signalMoved(STALE_MOVED)
+    if (owed !== OWES_RELOAD) reloadMarkMoved(cell)
 }
 
-/** Clears what an invalidate left a value owing, telling the readers of `stale` (3.16). */
+/**
+ * Clears what an invalidate left a value owing.
+ *
+ * ONLY A RELOAD'S MARK MOVES A `stale` ANSWER as it clears (3.16): a look above answers from what
+ * is above it, and whatever above it owed a reload moves its own signal when that settles.
+ */
 function settleMark(cell: Cell): void {
+    const owed = cell.owes
     cell.owes = OWES_NOTHING
+    if (owed === OWES_RELOAD) reloadMarkMoved(cell)
+}
+
+/**
+ * Each value's own `stale` signal, made by its first reader and held no longer than the value.
+ *
+ * 3.18 — A MARK WAKES THE `stale` READERS OF THE CHAIN IT MOVES. One signal for the page woke every
+ * reader at every mark and every settle anywhere, each re-asking to answer what it had. Kept off
+ * the cell rather than a field on it: a value nothing asks `stale` of pays nothing.
+ */
+const STALE_SIGNALS = new WeakMap<Cell, Tracked>()
+
+function staleMoved(cell: Cell): void {
+    const signal = STALE_SIGNALS.get(cell)
+    if (signal !== undefined) signalMoved(signal)
+}
+
+/** A reload mark set or cleared: the value's own `stale` readers, and every selection's (13.21). */
+function reloadMarkMoved(cell: Cell): void {
+    staleMoved(cell)
     signalMoved(STALE_MOVED)
 }
 
@@ -3392,8 +3420,24 @@ function settleMark(cell: Cell): void {
  */
 function isStale(cell: Cell): boolean {
     const reader = TRACKING.reader
-    if (reader !== null) trackProbe(STALE_MOVED, reader)
-    return staleNow(cell)
+    return reader === null ? staleNow(cell) : staleTracked(cell, reader)
+}
+
+/** `staleNow`, subscribing `reader` to the signal of every value the answer was read from. */
+function staleTracked(cell: Cell, reader: Subscriber): boolean {
+    let signal = STALE_SIGNALS.get(cell)
+    if (signal === undefined) {
+        signal = newTracked()
+        STALE_SIGNALS.set(cell, signal)
+    }
+    trackProbe(signal, reader)
+    if (cell.owes === OWES_NOTHING) return false
+    if (cell.owes === OWES_RELOAD) return true
+    const sources = cell.sources
+    for (let index = 0; index < sources.length; index += 1)
+        if (staleTracked(sources[index] as Cell, reader)) return true
+    const adoption = cell.adoption
+    return adoption !== null && staleTracked(adoption.source, reader)
 }
 
 /**
@@ -3433,6 +3477,7 @@ function owedBelow(cell: Cell): void {
         below.direct = false
         if (below.owes !== OWES_NOTHING) continue
         below.owes = OWES_ABOVE
+        staleMoved(below)
         owedBelow(below)
     }
 }

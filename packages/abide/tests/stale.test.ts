@@ -107,3 +107,57 @@ test('stale over tags answers whether any value carrying them is marked — 13.2
     expect(stale({ tags: ['part'] })).toBe(true)
     expect(stale(second)).toBe(false)
 })
+
+// 3.18 — A MARK WAKES THE `stale` READERS OF THE CHAIN IT MOVES, and no reader of a value it does
+// not reach: a reader of another value re-asks and answers false, so only the work moves, never
+// the output. Fifty values each with a reader, a derivation over the first with one of its own and
+// a page-wide `stale()` reader; the first is invalidated, then the derivation's read settles it.
+// THE REVERT: subscribe `isStale` to `STALE_MOVED` and move it at every mark and settle, as one
+// signal for the page did — `wakes` reads 50 at the mark and 50 at the settle.
+test('an invalidate and its settle wake only the stale readers of the chain they move — 3.18', async () => {
+    const values: Reactive<number>[] = []
+    for (let index = 0; index < 50; index += 1)
+        values.push(reactive(() => Promise.resolve(index)))
+    for (const value of values) await value
+    const first = values[0] as Reactive<number>
+    const doubled = reactive(() => first.get() * 2)
+    doubled.get()
+    const woken = { wakes: 0, doubled: 0, page: 0 }
+    const stops: (() => void)[] = []
+    for (const value of values)
+        stops.push(
+            watch(() => {
+                value.stale()
+                woken.wakes += 1
+            }),
+        )
+    stops.push(
+        watch(() => {
+            doubled.stale()
+            woken.doubled += 1
+        }),
+    )
+    stops.push(
+        watch(() => {
+            stale()
+            woken.page += 1
+        }),
+    )
+    const counted = (): string => {
+        flushSync()
+        const line = `wakes ${woken.wakes}, doubled ${woken.doubled}, page ${woken.page}`
+        woken.wakes = 0
+        woken.doubled = 0
+        woken.page = 0
+        return line
+    }
+    counted()
+    first.invalidate()
+    const atMark = counted()
+    await doubled
+    const atSettle = counted()
+    for (const stop of stops) stop()
+    expect(`mark: ${atMark}; settle: ${atSettle}`).toBe(
+        'mark: wakes 1, doubled 1, page 1; settle: wakes 1, doubled 1, page 1',
+    )
+})
