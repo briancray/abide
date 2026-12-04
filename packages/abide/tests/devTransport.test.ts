@@ -26,18 +26,18 @@ export function release(): void {
 
 export const pulled = { count: 0 }
 `,
-    'library/books.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/books.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc((): string[] => ['dune'], { global: true })
 `,
-    'library/shelve.server.ts': `import { rpc } from '@abide/abide/server'
-import books from './books.server.ts'
+    'library/shelve.rpc.ts': `import { rpc } from '@abide/abide/server'
+import books from './books.rpc.ts'
 
 export default rpc.POST(async ({ title }: { title: string }) => {
     books.set([...(await books()), title])
 })
 `,
-    'library/held.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/held.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { held } from './lib/state.ts'
 
 export default rpc(async function* () {
@@ -46,7 +46,7 @@ export default rpc(async function* () {
     yield 'second'
 })
 `,
-    'library/release.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/release.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { release } from './lib/state.ts'
 
 export default rpc.POST(() => {
@@ -57,7 +57,7 @@ export default rpc.POST(() => {
     // \`howFar\` says how far it got. A \`Response\` of its own (16.36) rather than a generator: a
     // streaming \`reactive\` pumps its body to accumulate it (9.1) whoever reads it, and what 38.36 is
     // about is the body the connection pulls.
-    'library/count.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/count.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { pulled } from './lib/state.ts'
 
 export default rpc(
@@ -75,17 +75,17 @@ export default rpc(
         ),
 )
 `,
-    'library/howFar.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/howFar.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { pulled } from './lib/state.ts'
 
 export default rpc(() => pulled.count)
 `,
-    'library/patient.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/patient.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => 1)
 `,
     // A child under the request's signal, named by its pid, and an answer that never ends on its own.
-    'library/spawns.server.ts': `import { request, rpc } from '@abide/abide/server'
+    'library/spawns.rpc.ts': `import { request, rpc } from '@abide/abide/server'
 
 export default rpc(async function* () {
     const child = Bun.spawn(['sleep', '60'], { signal: request().signal })
@@ -94,7 +94,7 @@ export default rpc(async function* () {
 })
 `,
     // Answers anything, an upgrade included, with the status the lane admits the mux with.
-    'library/nothing.server.ts': `import { rpc } from '@abide/abide/server'
+    'library/nothing.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => new Response(null, { status: 204 }))
 `,
@@ -213,7 +213,7 @@ import { onConfig } from '@abide/abide/server'
 onConfig(() => ({ ABIDE_MAX_SOCKET_MESSAGE_SIZE: 64 }))
 </script>
 `,
-        'books.server.ts': `import { rpc } from '@abide/abide/server'
+        'books.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ['dune'])
 `,
@@ -396,7 +396,7 @@ say(\`child gone: \${await gone()}\`)
 // the worker replaced on a reload, and the child it spawned left running.
 test('a reload aborts the requests the replaced worker was answering — 38.96', async () => {
     const said = await run(`${SPAWNED}
-const library = ${JSON.stringify(`${app}/library/spawns.server.ts`)}
+const library = ${JSON.stringify(`${app}/library/spawns.rpc.ts`)}
 await Bun.write(library, await Bun.file(library).text())
 say(\`child gone: \${await gone()}\`)
 reader.cancel().catch(() => {})

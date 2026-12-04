@@ -25,7 +25,7 @@ const whoami = rpc(async () => {
     }
 })
 
-const app = await inMemoryApp({ 'whoami.server.ts': { default: whoami } })
+const app = await inMemoryApp({ 'whoami.rpc.ts': { default: whoami } })
 
 // THE REVERT: drop `principalMembers().document.set` from `presume` in `#server/principal.ts`; the
 // members read before it stand at what they read, and `after` is `false`, `name` undefined.

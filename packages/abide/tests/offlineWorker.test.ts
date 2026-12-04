@@ -1122,12 +1122,12 @@ test('a GET defaults to stale-while-revalidate, and a page and a public file to 
         'layout.abide':
             '<html lang="en"><head></head><body><slot/></body></html>',
         'index.abide': '<main>home</main>',
-        'getNote.server.ts': `${IMPORTS}export default rpc(() => ({ note: 'kept' }))\n`,
-        'getClock.server.ts': `${IMPORTS}export default rpc(() => ({ at: 1 }), { global: true, ttl: 90_500 })\n`,
-        'getForever.server.ts': `${IMPORTS}export default rpc(() => ({ at: 1 }), { global: true, ttl: Infinity })\n`,
-        'getMissing.server.ts': `${IMPORTS}export default rpc(() => refuse(404))\n`,
-        'getLines.server.ts': `${IMPORTS}export default rpc(() => response.jsonl([1, 2]))\n`,
-        'addNote.server.ts': `${IMPORTS}export default rpc.POST(() => ({ added: true }))\n`,
+        'getNote.rpc.ts': `${IMPORTS}export default rpc(() => ({ note: 'kept' }))\n`,
+        'getClock.rpc.ts': `${IMPORTS}export default rpc(() => ({ at: 1 }), { global: true, ttl: 90_500 })\n`,
+        'getForever.rpc.ts': `${IMPORTS}export default rpc(() => ({ at: 1 }), { global: true, ttl: Infinity })\n`,
+        'getMissing.rpc.ts': `${IMPORTS}export default rpc(() => refuse(404))\n`,
+        'getLines.rpc.ts': `${IMPORTS}export default rpc(() => response.jsonl([1, 2]))\n`,
+        'addNote.rpc.ts': `${IMPORTS}export default rpc.POST(() => ({ added: true }))\n`,
     })
     await Bun.write(`${app}/public/logo.txt`, 'logo')
     const built = await buildApp(app)

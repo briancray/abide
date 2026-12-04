@@ -22,7 +22,7 @@ import { followedValue } from './lib/followHeld.ts'
 
 // `unfiled` counts the runs that found no defaults, which a reload after `config.invalidate()` would
 // otherwise paper over: the body runs again with them and the answer comes out right.
-const HELD = `import { config, memo, rpc } from '@abide/abide/server'
+const HELD = `import { config, memo } from '@abide/abide/server'
 
 let unfiled = 0
 
@@ -34,11 +34,11 @@ export const held = memo(
     { global: true },
 )
 
-export const unfiledRuns = rpc(() => unfiled)
+export const unfiledRuns = () => unfiled
 `
 
 const FOLLOW = `import { reactive } from '@abide/abide'
-import getHeld from '#src/getHeld.server.ts'
+import getHeld from '#src/getHeld.rpc.ts'
 
 const followed = reactive(() => getHeld())
 export const followedValue = () => (followed.ready() ? followed.get() : undefined)
@@ -53,14 +53,15 @@ beforeAll(async () => {
         'index.abide': '<p>home</p>',
         'lib/held.server.ts': HELD,
         'lib/followHeld.ts': FOLLOW,
-        'getHeld.server.ts': `import { rpc } from '@abide/abide/server'
+        'getHeld.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { held } from './lib/held.server.ts'
 
 export default rpc(held)
 `,
-        'unfiledRuns.server.ts': `import { unfiledRuns } from './lib/held.server.ts'
+        'unfiledRuns.rpc.ts': `import { rpc } from '@abide/abide/server'
+import { unfiledRuns } from './lib/held.server.ts'
 
-export default unfiledRuns
+export default rpc(unfiledRuns)
 `,
     }))
 }, 30_000)

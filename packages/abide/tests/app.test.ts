@@ -22,11 +22,11 @@ import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const PAGE = `<main><h1>home</h1></main>`
 
-// One handler file a handler (16.73), each answered at its own path below `probe`.
+// One rpc file a handler (16.73), each answered at its own path below `probe`.
 const IMPORTS = `import { config, cookies, request, response, rpc, trace } from '@abide/abide/server'\n\n`
 
 const HANDLERS: Record<string, string> = {
-    'probe/settings.server.ts': `${IMPORTS}export default rpc(() => {
+    'probe/settings.rpc.ts': `${IMPORTS}export default rpc(() => {
     const resolved = config.get()
     return {
         limit: resolved.LIMIT,
@@ -37,25 +37,25 @@ const HANDLERS: Record<string, string> = {
     }
 })
 `,
-    'probe/remember.server.ts': `${IMPORTS}export default rpc.POST(() => {
+    'probe/remember.rpc.ts': `${IMPORTS}export default rpc.POST(() => {
     const theme = cookies().get('theme')
     cookies().set('seen', '1')
     cookies().set('session', 'abc', { httpOnly: true })
     return theme
 })
 `,
-    'probe/seen.server.ts': `${IMPORTS}export default rpc(() => response().headers.get('x-rung') ?? 'none')
+    'probe/seen.rpc.ts': `${IMPORTS}export default rpc(() => response().headers.get('x-rung') ?? 'none')
 `,
-    'probe/rewritten.server.ts': `${IMPORTS}export default rpc(() => request().headers.get('x-rewritten') ?? 'the original')
+    'probe/rewritten.rpc.ts': `${IMPORTS}export default rpc(() => request().headers.get('x-rewritten') ?? 'the original')
 `,
-    'probe/who.server.ts': `${IMPORTS}import { principal } from '@abide/abide'
+    'probe/who.rpc.ts': `${IMPORTS}import { principal } from '@abide/abide'
 
 export default rpc(async () => {
     const resolved = (await principal.resolved) as { authenticated: boolean; id?: string }
     return \`\${resolved.authenticated} \${resolved.id} \${principal.caller.get()}\`
 })
 `,
-    'probe/traced.server.ts': `${IMPORTS}export default rpc(() =>
+    'probe/traced.rpc.ts': `${IMPORTS}export default rpc(() =>
     trace.span('lookup', () => ({
         id: trace(),
         sampled: trace.sampled(),
@@ -331,7 +331,7 @@ watch(() => {
 </script>
 
 <main>page {shown}</main>`,
-        'opens.server.ts': `import { watch } from '@abide/abide'
+        'opens.rpc.ts': `import { watch } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 import { counted, level } from '#src/lib/level.ts'
 

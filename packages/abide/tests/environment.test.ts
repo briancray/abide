@@ -20,7 +20,7 @@ const stops: (() => void)[] = []
 beforeAll(async () => {
     app = appFixture({
         'index.abide': '<main>home</main>',
-        'environment/name.server.ts': `import { rpc } from '@abide/abide/server'
+        'environment/name.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => process.env.NODE_ENV ?? null)
 `,

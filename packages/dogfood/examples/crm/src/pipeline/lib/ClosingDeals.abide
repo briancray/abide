@@ -7,7 +7,7 @@ import {
     sortableTable,
 } from '@abide/abide'
 
-import { listClosing } from '../listClosing.server.ts'
+import listClosing from '../listClosing.rpc.ts'
 import { STAGES } from './STAGES.ts'
 
 type Deal = {

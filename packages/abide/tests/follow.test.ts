@@ -8,7 +8,7 @@ import { spawned } from '@abide/harness/gate'
 
 import { applyPatch } from '#shared/applyPatch.ts'
 
-import { BIN, handlerFiles, serveApp } from './builtApp.ts'
+import { BIN, rpcFiles, serveApp } from './builtApp.ts'
 import { muxClient } from './muxClient.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -103,7 +103,7 @@ let stop = (): void => {}
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('library', HANDLERS),
+        ...rpcFiles('library', HANDLERS),
     }))
 }, 30_000)
 

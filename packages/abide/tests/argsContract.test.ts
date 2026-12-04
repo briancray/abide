@@ -6,8 +6,8 @@ import { expect, test } from 'bun:test'
 
 import { rpc } from '#server'
 import { argsFor, derivedArgs } from '#server/argsContract.ts'
-import { handlerFileMount } from '#server/handlerFileMount.ts'
 import { type Mounted, mountHandlers } from '#server/mountHandlers.ts'
+import { rpcFileMount } from '#server/rpcFileMount.ts'
 import { coerceArgs } from '#shared/coerceArgs.ts'
 import { datedArgs } from '#shared/datedArgs.ts'
 import { isFailed } from '#shared/Failed.ts'
@@ -176,7 +176,7 @@ test('a mounted row holds its handler to the schema the build derived — 19.9',
     const loose = rpc((_args: { id: number }) => 1)
     const handlers = await mountHandlers([
         {
-            ...handlerFileMount(
+            ...rpcFileMount(
                 {
                     address: '/bundled',
                     source: 'bundled.ts',

@@ -95,14 +95,14 @@ beforeAll(async () => {
         }),
         'src/index.abide': '<main><h1>compiled</h1></main>',
         'src/public/robots.txt': 'User-agent: *\n',
-        'src/identity/name.server.ts': NAME,
-        'src/identity/fail.server.ts': FAIL,
-        'src/untouched/untouched.server.ts': UNTOUCHED,
+        'src/identity/name.rpc.ts': NAME,
+        'src/identity/fail.rpc.ts': FAIL,
+        'src/untouched/untouched.rpc.ts': UNTOUCHED,
         'src/layout.abide': `<script server>\n${HOOKS}</script>\n`,
         'src/lib/visits.ts': VISITS,
         'src/visits/index.abide': COUNTED,
         'src/lib/thread.worker.ts': THREAD,
-        'src/identity/thread.server.ts': ON_THREAD,
+        'src/identity/thread.rpc.ts': ON_THREAD,
     })
     where = temporaryModule({})
     const compiled = await spawned(
@@ -274,7 +274,7 @@ test('run takes abide and the handlers from the executable, under its identity �
     await Bun.write(
         `${where}/script.ts`,
         `import { config } from '@abide/abide/server'
-import name from '#src/identity/name.server.ts'
+import name from '#src/identity/name.rpc.ts'
 console.log(JSON.stringify({ configured: config.get().APP_NAME, handler: await name(), args: process.argv.slice(2) }))
 `,
     )
@@ -314,12 +314,12 @@ console.log(JSON.stringify({ execArgv: process.execArgv, system: getCACertificat
 })
 
 // 38.93 — BYTECODE KEEPS THE SOURCE LINE: the executable carries its code compiled, and an error
-// thrown in a handler still names the handler file it was written in, at its line. THE REVERT:
+// thrown in a handler still names the rpc file it was written in, at its line. THE REVERT:
 // `sourcemap: 'none'` in `compileExecutable`, and the frame reads `/$bunfs/root/ledger:10603`.
 test('an error thrown in the executable reports its source line — 38.93', async () => {
     await Bun.write(
         `${where}/failing.ts`,
-        `import fail from '#src/identity/fail.server.ts'
+        `import fail from '#src/identity/fail.rpc.ts'
 try {
     await fail()
 } catch (error) {
@@ -333,5 +333,5 @@ try {
     expect(ran.stdout).toContain('failed in the handler')
     // The line the `throw` is written on, in the file it is written in — the frame may carry the
     // suffix of the namespace the file was loaded through.
-    expect(ran.stdout).toMatch(/identity\/fail\.server\.ts:4:/)
+    expect(ran.stdout).toMatch(/identity\/fail\.rpc\.ts:4:/)
 })

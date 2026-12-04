@@ -70,8 +70,8 @@ beforeAll(async () => {
         'members/layout.abide': MEMBERS_LAYOUT,
         'members/index.abide': '<main id="list">the members</main>',
         'members/error.abide': MEMBERS_ERROR,
-        'members/roster.server.ts': ROSTER,
-        'open/roster.server.ts': ROSTER,
+        'members/roster.rpc.ts': ROSTER,
+        'open/roster.rpc.ts': ROSTER,
     }))
 }, 30_000)
 

@@ -1270,7 +1270,7 @@ function other(film: { id: string; label: string; year: string }) { void film }
 // refused (TS2345), and for a member and `rows.ready()` is (TS2339) — each beside the one finding due.
 test('a probe takes a prop typed by its value alone — 33.27', async () => {
     const probed = appFixture({
-        'runs/sweep.server.ts': `import { rpc } from '@abide/abide/server'
+        'runs/sweep.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc.POST(async function* () {
     yield { step: 1, label: 'start' }
@@ -1285,7 +1285,7 @@ const { rows } = props<{ rows: { step: number; label: string }[] }>()
         'index.abide': `<script>
 import { reactive } from '@abide/abide'
 import Status from '#src/lib/Status.abide'
-import sweep from '#src/runs/sweep.server.ts'
+import sweep from '#src/runs/sweep.rpc.ts'
 const running = reactive(() => sweep())
 </script>
 <Status rows={running}/>`,
@@ -1329,7 +1329,7 @@ import { shared as renamed } from '#src/lib/rows.ts'
 test('a check reports what only building the whole app refuses — 16.67', async () => {
     const stray = appFixture({
         'index.abide': '<p>hello</p>',
-        'media/[id]/getOne.server.ts':
+        'media/[id]/getOne.rpc.ts':
             "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n",
     })
     const refused = (await checkApp(stray)).filter((diagnosis) =>
@@ -1385,7 +1385,7 @@ const answer = 42
 }, 60_000)
 
 // 38.33 — WHAT ONLY THE WHOLE APP CAN REFUSE IS FOUND BESIDE A FILE THAT DID NOT PARSE: the emit runs
-// over every file that got that far, so one broken page does not hide a handler file the emit refuses.
+// over every file that got that far, so one broken page does not hide an rpc file the emit refuses.
 // THE REVERT: skip `emitApp` in `compiled` when a refusal was already kept; 16.67 goes unreported, 0
 // findings where 1 is due.
 test('a check reports an emit refusal beside a parse refusal — 38.33, 16.67', async () => {
@@ -1394,7 +1394,7 @@ test('a check reports an emit refusal beside a parse refusal — 38.33, 16.67', 
             'index.abide': '<p>home</p>',
             'broken/index.abide':
                 '{#component row({ label })}<li>{label}</li>{/component}',
-            'media/[id]/getOne.server.ts':
+            'media/[id]/getOne.rpc.ts':
                 "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n",
         }),
     )
@@ -1480,12 +1480,12 @@ test('a check reports an export in an imported .abide at its file — 38.33, 34.
 // refusals are: two handlers under a route parameter neither declares are two findings, one at each.
 // THE REVERT: hand `emitApp` no `refuse` in `checkApp`; the first refusal throws, and the check
 // reports 1 finding at the app's root where 2 are due at the files.
-test('a check reports every handler file refusal at its own file — 38.33, 16.67', async () => {
+test('a check reports every rpc file refusal at its own file — 38.33, 16.67', async () => {
     const twice = appFixture({
         'index.abide': '<p>home</p>',
-        'media/[id]/getOne.server.ts':
+        'media/[id]/getOne.rpc.ts':
             "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n",
-        'media/[id]/getTwo.server.ts':
+        'media/[id]/getTwo.rpc.ts':
             "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 2)\n",
     })
     const at: string[] = []
@@ -1493,13 +1493,13 @@ test('a check reports every handler file refusal at its own file — 38.33, 16.6
         if (diagnosis.message.includes('16.67'))
             at.push(relative(realpathSync(twice), diagnosis.path))
     expect(at.sort()).toEqual([
-        'media/[id]/getOne.server.ts',
-        'media/[id]/getTwo.server.ts',
+        'media/[id]/getOne.rpc.ts',
+        'media/[id]/getTwo.rpc.ts',
     ])
 }, 60_000)
 
 // 38.33, 16.39 — WHAT THE CHECKER'S READ OF A HANDLER REFUSES is a finding at the handler's file,
-// each one, beside a refusal of another file: two handlers nesting a `Reactive` and a handler file
+// each one, beside a refusal of another file: two handlers nesting a `Reactive` and an rpc file
 // under a route parameter it does not declare are three findings at three files. THE REVERT: let `declaredExports`
 // throw what it refuses; the check reads 1 finding at the app's root where 3 are due at the files.
 test("a check reports each 16.39 refusal at its file beside another file's — 38.33, 16.39", async () => {
@@ -1509,17 +1509,17 @@ test("a check reports each 16.39 refusal at its file beside another file's — 3
 
 export const user = reactive({ name: 'Ada' })
 `,
-        'people/getProfile.server.ts': `import { rpc } from '@abide/abide/server'
+        'people/getProfile.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { user } from '../lib/user.ts'
 
 export default rpc(() => ({ user }))
 `,
-        'people/getRows.server.ts': `import { rpc } from '@abide/abide/server'
+        'people/getRows.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { user } from '../lib/user.ts'
 
 export default rpc(() => [{ user }])
 `,
-        'media/[id]/getTwo.server.ts':
+        'media/[id]/getTwo.rpc.ts':
             "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 2)\n",
     })
     const at: string[] = []
@@ -1532,9 +1532,9 @@ export default rpc(() => [{ user }])
                 `${relative(realpathSync(nesting), diagnosis.path)} ${diagnosis.message.includes('16.39') ? '16.39' : '16.67'}`,
             )
     expect(at.sort()).toEqual([
-        'media/[id]/getTwo.server.ts 16.67',
-        'people/getProfile.server.ts 16.39',
-        'people/getRows.server.ts 16.39',
+        'media/[id]/getTwo.rpc.ts 16.67',
+        'people/getProfile.rpc.ts 16.39',
+        'people/getRows.rpc.ts 16.39',
     ])
 }, 60_000)
 
@@ -1570,7 +1570,7 @@ test('a handler returning a Reactive nested in its value is refused by path — 
 
 export const user = reactive({ name: 'Ada' })
 `,
-            'people/getUser.server.ts': `import { rpc } from '@abide/abide/server'
+            'people/getUser.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { user } from '../lib/user.ts'
 
 export default rpc(() => user)
@@ -1578,7 +1578,7 @@ export default rpc(() => user)
             ...(name === ''
                 ? {}
                 : {
-                      [`people/${name}.server.ts`]: `import { rpc } from '@abide/abide/server'
+                      [`people/${name}.rpc.ts`]: `import { rpc } from '@abide/abide/server'
 import { user } from '../lib/user.ts'
 
 export default ${handler}
@@ -1595,14 +1595,14 @@ export default ${handler}
         'rpc(() => ({ user, since: 1815 }))',
     )
     expect(member.length).toBe(1)
-    expect(member[0]).toContain('people/getProfile.server.ts')
+    expect(member[0]).toContain('people/getProfile.rpc.ts')
     expect(member[0]).toContain('`default` returns a `Reactive` at `.user`')
     const item = await refusals(
         'getRows',
         'rpc(async () => [{ owner: { held: user } }])',
     )
     expect(item.length).toBe(1)
-    expect(item[0]).toContain('people/getRows.server.ts')
+    expect(item[0]).toContain('people/getRows.rpc.ts')
     expect(item[0]).toContain(
         '`default` returns a `Reactive` at `[].owner.held`',
     )
@@ -1631,15 +1631,15 @@ export default ${handler}
 test('a handler answering an array item that may be undefined is refused by path — 16.105', async () => {
     const app = appFixture({
         'index.abide': '<p>hello</p>',
-        'charts/getPoints.server.ts': `import { rpc } from '@abide/abide/server'
+        'charts/getPoints.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ({ points: [1, undefined, 3] }))
 `,
-        'charts/getPair.server.ts': `import { rpc } from '@abide/abide/server'
+        'charts/getPair.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc.POST(({ at }: { at: number }): { pair: [number, string | undefined] } => ({ pair: [at, undefined] }))
 `,
-        'charts/getKept.server.ts': `import { rpc } from '@abide/abide/server'
+        'charts/getKept.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ({ points: [1, null, 3], note: undefined as string | undefined }))
 `,
@@ -1651,8 +1651,8 @@ export default rpc(() => ({ points: [1, null, 3], note: undefined as string | un
                 `${relative(realpathSync(app), diagnosis.path)} ${/at `([^`]*)`/.exec(diagnosis.message)?.[1]}`,
             )
     expect(said.sort()).toEqual([
-        'charts/getPair.server.ts .pair[1]',
-        'charts/getPoints.server.ts .points[]',
+        'charts/getPair.rpc.ts .pair[1]',
+        'charts/getPoints.rpc.ts .points[]',
     ])
 }, 60_000)
 

@@ -24,8 +24,8 @@ const logCall = rpc.POST(({ call, key }: { call: Call; key: string }) =>
 
 test('a ledger read across the wire is handed every entry, then each one appended after — 58.4, 58.5', async () => {
     const app = await inMemoryApp({
-        'calls/getCalls.server.ts': { default: getCalls },
-        'calls/logCall.server.ts': { default: logCall },
+        'calls/getCalls.rpc.ts': { default: getCalls },
+        'calls/logCall.rpc.ts': { default: logCall },
     })
     const append = (call: Call, key: string): Promise<Response> =>
         app.fetch(

@@ -28,7 +28,7 @@ const id: string = route.params().id
 </script>
 
 <p>{id}</p>`,
-    'node_modules/admin-kit/admin/users/list.server.ts': `import { middleware, rpc } from '@abide/abide/server'
+    'node_modules/admin-kit/admin/users/list.rpc.ts': `import { middleware, rpc } from '@abide/abide/server'
 
 middleware((next) => next())
 
@@ -91,26 +91,26 @@ test("an editor's mounted page reads route.params by its mount's route — 23.9,
 }, 60_000)
 
 // 38.108 — `abide routes` LISTS A MOUNTED HANDLER'S HOOK at the route its mount gives it, as the
-// server files it (37.2). THE REVERT: list the hooks of the app's own handler files alone in
+// server files it (37.2). THE REVERT: list the hooks of the app's own rpc files alone in
 // `appMap`, as its walk once did; the middleware leaves the map, 0 hooks where 1 is due.
-test("abide routes lists a mounted handler file's hooks at its mount — 38.108, 23.19", async () => {
+test("abide routes lists a mounted rpc file's hooks at its mount — 38.108, 23.19", async () => {
     const { hooks } = await appMap(appFixture({ ...MOUNTING, ...KIT }))
     expect(hooks).toEqual([
         {
             hook: 'middleware',
             route: '/tools/users/list',
-            file: 'node_modules/admin-kit/admin/users/list.server.ts',
+            file: 'node_modules/admin-kit/admin/users/list.rpc.ts',
         },
     ])
 }, 60_000)
 
-// 37.1, 38.108 — A HOOK IS WHAT ABIDE HANDED THE MODULE: `emitter.onError(…)` in a handler file
+// 37.1, 38.108 — A HOOK IS WHAT ABIDE HANDED THE MODULE: `emitter.onError(…)` in an rpc file
 // importing abide for `GET` is the emitter's method, listed nowhere. THE REVERT: count a member call
 // whatever it is a member of in `hookCalls`; the map lists `onError`, 1 hook where 0 are due.
 test('a member call of an abide hook name on something else is no hook — 37.1, 38.108', async () => {
     const { hooks } = await appMap(
         appFixture({
-            'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'
+            'media/getGrid.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 const emitter = { onError: (_: () => void) => {} }
 emitter.onError(() => {})
@@ -126,10 +126,10 @@ export default rpc(() => [1, 2])
 // indented: the statement is read off the tokens, as the checker reads it, not off the start of a
 // line. THE REVERT: bind only calls written at a line's first column in `moduleConfigShadow`, as its
 // regex once did; `RETRIES` reads `unknown`, TS2322, 1 finding where 0 are due.
-test('an indented top-level onConfig in a handler file types Config — 27.13', async () => {
+test('an indented top-level onConfig in an rpc file types Config — 27.13', async () => {
     const found = await checkApp(
         appFixture({
-            'media/getGrid.server.ts': `import { config, onConfig, rpc } from '@abide/abide/server'
+            'media/getGrid.rpc.ts': `import { config, onConfig, rpc } from '@abide/abide/server'
 
     onConfig(() => ({ RETRIES: 3 }))
 

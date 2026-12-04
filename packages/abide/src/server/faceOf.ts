@@ -36,7 +36,7 @@ export type Face = { path: string; namespace: string }
 /**
  * What an import asks of a file, by its spelling: its text (`.abide-text`), a component's stylesheet
  * (`?style`), the module it compiles to (`?component`), its browser module (`?client`), its server
- * module (`?server`), a `.abide` named bare, or a module that may be a handler file.
+ * module (`?server`), a `.abide` named bare, or a module that may be an rpc file.
  */
 export type Asked =
     'text' | 'style' | 'component' | 'client' | 'server' | 'abide' | 'handler'
@@ -72,7 +72,7 @@ export type HandlerFace = {
  *   and never in a browser's lane (16.28);
  * - 34.16 — a `.abide` named bare is a module abide did not compile asking: on a server its bound
  *   face, and in a browser the component module itself;
- * - 16.2, 16.74 — a handler file, however its import is spelled and whoever imports it — the app or a
+ * - 16.2, 16.74 — an rpc file, however its import is spelled and whoever imports it — the app or a
  *   package whose directory the app mounts (23.19) — is the one face the server mounts, and in a
  *   browser the wrapper; 20.4 — one withholding itself from the browser is no browser import.
  */

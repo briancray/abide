@@ -13,7 +13,7 @@ import { inMemoryApp } from './inMemoryApp.ts'
 // window's answers `"none"` where `"1.4.0"` is due.
 test('native() answers per request, and nothing outside one — 38.141', async () => {
     await using app = await inMemoryApp({
-        'probe/shell.server.ts': {
+        'probe/shell.rpc.ts': {
             default: rpc(() => native()?.version ?? 'none'),
         },
     })

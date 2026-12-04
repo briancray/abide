@@ -13,9 +13,9 @@ import { inMemoryApp } from './inMemoryApp.ts'
 
 const RPC = '/invoices'
 
-// Each a handler file's module, by its path (`inMemoryApp.ts`).
+// Each an rpc file's module, by its path (`inMemoryApp.ts`).
 const INVOICES = {
-    'invoices/getInvoice.server.ts': {
+    'invoices/getInvoice.rpc.ts': {
         default: rpc(
             async ({ id }: { id: number }) => ({ id, total: id * 10 }),
             {
@@ -27,11 +27,11 @@ const INVOICES = {
             },
         ),
     },
-    'invoices/untimed.server.ts': { default: rpc(() => 1) },
-    'invoices/endless.server.ts': {
+    'invoices/untimed.rpc.ts': { default: rpc(() => 1) },
+    'invoices/endless.rpc.ts': {
         default: rpc(() => 1, { timeout: Infinity }),
     },
-    'invoices/settle.server.ts': {
+    'invoices/settle.rpc.ts': {
         default: rpc.POST(({ id }: { id: number }) => id),
     },
 }
@@ -142,7 +142,7 @@ test('a call under a mount sets the idle timeout on the request the listener rec
 })
 
 const ASKED = {
-    'asked/whoami.server.ts': {
+    'asked/whoami.rpc.ts': {
         default: rpc.POST(
             () => request().headers.get('authorization') ?? 'nobody',
             {
@@ -150,7 +150,7 @@ const ASKED = {
             },
         ),
     },
-    'asked/guarded.server.ts': {
+    'asked/guarded.rpc.ts': {
         default: rpc.POST(() => 'never', {
             description: 'Refused by its rung.',
             middleware: [async () => refuse(401, 'no')],
@@ -192,7 +192,7 @@ test('the MCP surface lists and calls in process, as the asker — 20.9, 20.10, 
 // REVERT: drop the catch around `callOf` in `McpSurface.#called`; the call answers 500.
 test('an MCP tool call missing a path parameter is a ValidationError tool result — 30.3, 15.8', async () => {
     await using app = await inMemoryApp({
-        'comments/[id]/thread.server.ts': {
+        'comments/[id]/thread.rpc.ts': {
             default: rpc(({ id }: { id: string }) => [id]),
         },
     })

@@ -4,7 +4,7 @@
 
 import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 
-import { isHandlerFile, placeOf, skipped } from './placement.ts'
+import { isRpcFile, placeOf, skipped } from './placement.ts'
 
 /**
  * The public files as the server reads them: each address, without its leading `/`, to the file.
@@ -22,7 +22,7 @@ export function publishedUnder(
 }
 
 /**
- * Whether an app lies under `root`: a `.abide` anywhere or a handler file, stopping at the first.
+ * Whether an app lies under `root`: a `.abide` anywhere or an rpc file, stopping at the first.
  *
  * 38.26's question, asked of a root before anything is built from it, so asking it of a large tree
  * is as cheap as the tree allows.
@@ -31,7 +31,7 @@ export function holdsApp(root: string): boolean {
     return holdsAppUnder(root, '')
 }
 
-// Whether `directory` holds a `.abide`, or a handler file whose place is an address.
+// Whether `directory` holds a `.abide`, or an rpc file whose place is an address.
 function holdsAppUnder(directory: string, relative: string): boolean {
     let entries: Dirent[]
     try {
@@ -47,7 +47,7 @@ function holdsAppUnder(directory: string, relative: string): boolean {
                 return true
         } else if (
             path.endsWith('.abide') ||
-            (isHandlerFile(path) && placeOf(path) === 'address')
+            (isRpcFile(path) && placeOf(path) === 'address')
         )
             return true
     }

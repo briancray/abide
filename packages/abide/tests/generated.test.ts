@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const HANDLERS = `import { jsonSchema, log, memo, refuse, rpc } from '@abide/abide/server'
@@ -60,8 +60,8 @@ beforeAll(async () => {
     ;({ base, stop } = await serveApp(
         {
             'index.abide': '<main>home</main>',
-            ...handlerFiles('invoices', HANDLERS),
-            'files/[[folder]]/listFiles.server.ts': `import { rpc } from '@abide/abide/server'
+            ...rpcFiles('invoices', HANDLERS),
+            'files/[[folder]]/listFiles.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(({ folder }: { folder?: string }) => [folder ?? '/'], {
     clients: { mcp: false },

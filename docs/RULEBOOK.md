@@ -136,7 +136,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | thread | The worker a worker file's exports run in: a `Worker` on a server, a Web Worker in a browser. |
 | test file | A `.test.ts` file. |
 | declaration file | A `.d.ts` file. |
-| handler file | A server file of the app's own (`<name>.server.ts`) exporting an `rpc`, wherever it stands. |
+| rpc file | A file of the app's own named `<name>.rpc.ts`, directly in a directory under no fence. |
 | param file | A file of the app's own named `<NAME>.param.ts`, directly in a directory under no fence. |
 | matcher | What a param file declares, and what a segment naming it matches by. |
 | private handler | A value a `<script server>` exports. |
@@ -1150,10 +1150,10 @@ a wire again under 15.21.
 16.1 A handler MUST be a plain function, a plain value or a promise of one, a `memo`, a `table`, a
 `job`, a `pipe` or a `ledger`.
 
-16.2 `rpc` MUST give the handler an address over http: a handler file's default `rpc`, or the one
-exported by the file's own name, that file's path below the app's root without `.server.ts`, its
-brackets read as 23.14 reads a route's, and each other `rpc` it exports that address and then the
-export's name; a file exporting both MUST be refused at build.
+16.2 `rpc` MUST give the handler an address over http: an rpc file's default export, that
+file's path below the app's root without `.rpc.ts`, its brackets read as 23.14 reads a route's. An
+rpc file whose default export is no `rpc`, or that exports any other value, MUST be refused at
+build.
 
 16.3 An `Rpc` called MUST answer a promise of the handler's value for those `Args`, rejected with its
 refusal, or where the handler streams, an async iterable of its chunks.
@@ -1230,7 +1230,7 @@ read it.
 ## What crosses the wire
 
 16.28 A browser MUST receive a generated `Rpc` wrapper carrying the method, the mount-relative address and
-the description, and MUST NOT receive the handler file or the `<script server>` that declared it.
+the description, and MUST NOT receive the rpc file or the `<script server>` that declared it.
 
 16.29 Importing a server file from the client graph MUST be a compile error,
 and MUST NOT be a silent stub.
@@ -1339,7 +1339,7 @@ answer `refuse.aborted` at 499, and MUST NOT report the throw as unexpected.
 
 ## Addresses and private handlers
 
-16.65 Each parameter of the route a handler file answers at MUST reach its handler's `Args` from the
+16.65 Each parameter of the route an rpc file answers at MUST reach its handler's `Args` from the
 path.
 
 16.66 A request naming a parameter of its route in its query or its body as well as its path MUST be
@@ -1366,12 +1366,11 @@ command line.
 16.72 A private handler MUST run under the `middleware` and `onError` filed at the route 37.1 files
 its file's hooks at.
 
-16.73 A server file exporting no value declared by a call of abide's `rpc` MUST be a module the
-server alone loads, answering at no address.
+16.73 A server file MUST be a module the server alone loads, answering at no address, and one
+exporting a value declared by a call of abide's `rpc` MUST be a build error naming it.
 
-16.74 A module of the client graph importing a handler file MUST receive the wrapper 16.28 states in
-place of each `rpc` it exports, under that export's name, and an import of any other export MUST be
-a build error naming it.
+16.74 A module of the client graph importing an rpc file MUST receive the wrapper 16.28 states in
+place of its default `rpc`, and an import of any other export MUST be a build error naming it.
 
 ## Streamed answers and ceilings, continued
 
@@ -1417,7 +1416,7 @@ declaration, and a rung naming no refusal, one typed to answer anything or a `Mi
 16.87 A handler whose parameter carries no annotation MUST take its `Args` from the `args` its options
 declare.
 
-16.88 A handler file's `rpc.address` MUST be its route (23.14) under the mount (16.10) once the file is
+16.88 An rpc file's `rpc.address` MUST be its route (23.14) under the mount (16.10) once the file is
 loaded in a process serving the app's compilation, `bun test`'s under `@abide/abide/test` included
 (38.109), whether or not `createApp` has run.
 
@@ -2057,8 +2056,8 @@ entry nothing subscribes to (6.2).
 
 23.13 `reachable` MUST ask a host that names no scheme over https, and an origin as written.
 
-23.14 A route MUST be the path of its file below the app's `--root` without its extension, a server
-file's being `.server.ts`, and an `index.abide`'s, a `layout.abide`'s and an `error.abide`'s MUST be
+23.14 A route MUST be the path of its file below the app's `--root` without its extension, a handler
+file's being `.rpc.ts`, and an `index.abide`'s, a `layout.abide`'s and an `error.abide`'s MUST be
 its directory's.
 
 23.15 A file under a fence MUST NOT have a route, save `src/native/menubar.abide` (38.167).
@@ -2070,7 +2069,7 @@ its directory's.
 23.18 An `index.abide`, a `layout.abide` or an `error.abide` under a fence MUST be a build error.
 
 23.19 An `import '…' with { type: 'routes' }` in an app's `.abide` MUST place every `.abide` under the
-directory it names, and every handler file, at the importing file's directory, routed by its path
+directory it names, and every rpc file, at the importing file's directory, routed by its path
 below the named directory as 23.14 routes the app's own, and a specifier naming no directory MUST be a build error.
 
 23.20 A directory two `type: 'routes'` imports name, or one that is the app's own, MUST be a build
@@ -2079,14 +2078,14 @@ error naming the mount.
 23.21 A `.abide` of the app's own directly in a directory under no fence MUST be a page, save a
 `layout.abide` and an `error.abide`.
 
-23.22 A file of the app's own directly in a directory under no fence MUST be a `.abide`, a server
-file (`<name>.server.ts`), a param file (`<NAME>.param.ts`), a test file (`<name>.test.ts`), a bench
+23.22 A file of the app's own directly in a directory under no fence MUST be a `.abide`, a handler
+file (`<name>.rpc.ts`), a param file (`<NAME>.param.ts`), a test file (`<name>.test.ts`), a bench
 file (`<name>.bench.ts`) or a declaration file (`<name>.d.ts`), and any other MUST be a build error
 naming the file and a `lib` directory — save a file directly in a root that holds its package's
 `package.json`, which MAY be any file but a `.ts`.
 
-23.23 A server file of the app's own under no `lib` directory, and not directly in a directory under
-no fence, MUST be a build error naming the file and a `lib` directory.
+23.23 A server file of the app's own under no `lib` directory MUST be a build error naming the file
+and a `lib` directory.
 
 23.24 A param file MUST hold one `export const`, of the name it is filed under, whose value is a
 regular expression literal carrying no flag, and anything else, an import included, MUST be a build
@@ -2119,6 +2118,8 @@ for a query it already holds.
 
 23.33 The root's `native` directory MUST be a fence, and a `native` directory anywhere else MUST
 NOT be one.
+
+23.34 A `<name>.rpc.ts` of the app's own under a fence MUST be a build error naming the file.
 
 # 24. Tracing
 
@@ -2259,7 +2260,7 @@ module ran is not the one served after it.
 27.12 `Config` MUST admit a field an app declares on it, of any type.
 
 27.13 `abide check` and `abide lsp` MUST type `Config` with what the defaults of every `onConfig`
-called as a statement at the top of a `<script server>` or a handler file return, and a union return with the keys
+called as a statement at the top of a `<script server>` or an rpc file return, and a union return with the keys
 every member of it has.
 
 # 28. Logging
@@ -2589,7 +2590,8 @@ arrives, and MUST append rather than reconcile.
 with its `{:catch}` arm, and its first load (32.96) MUST replace the whole body with its `{:pending}`
 arm where it has one.
 
-32.17 A capitalized tag `<Name/>` MUST be a component invocation.
+32.17 A capitalized tag `<Name/>` MUST be a component invocation, whatever element its name spells
+folded to lower case, and a tag spelled in capitals alone MUST be the HTML element of that name.
 
 32.18 `<slot/>` MUST render children, and a fallback MUST render where none were passed.
 
@@ -3132,6 +3134,10 @@ error.
 
 34.35 An `export … from` in a `<script module>`, `export *` among them, MUST be a compile error.
 
+34.36 Every class a `class:name` directive in the app writes MUST be listed, one per line, at
+`classes.txt` in the build directory (38.27) before the client bundle is built, and the starter's
+stylesheet MUST name that file as a source.
+
 # 35. Pages, rendering and sinks
 
 35.1 A `layout.abide` MUST render every page whose route lies below its own through a slot.
@@ -3283,7 +3289,7 @@ where not.
 
 # 37. Lifecycle hooks
 
-37.1 A lifecycle hook MUST be filed at the route of the `.abide` or the handler file that called it,
+37.1 A lifecycle hook MUST be filed at the route of the `.abide` or the rpc file that called it,
 one under a `lib` directory at the route of the directory holding that one, and at the
 root route where neither did; a call MUST be read as a hook only where it names a hook the module
 imports from abide, under any name, or a member of a namespace it imports from abide.
@@ -3721,7 +3727,7 @@ be reported on stderr, leaving the command's stdout to its own output.
 
 38.111 `abide openapi` MUST print the OpenAPI document on stdout.
 
-38.112 The project `abide scaffold` writes MUST carry a handler file, a test that calls it, a test
+38.112 The project `abide scaffold` writes MUST carry an rpc file, a test that calls it, a test
 that mounts its page and measures a click with `@abide/harness/abide`, and a `test` script that runs
 `bun test`, and those tests MUST pass in the project as written.
 
@@ -4349,8 +4355,8 @@ rather than listed beneath it.
 `authoring`.
 
 40.41 An example shown from a `.abide` file in a group of the sections `Reactivity`, `.abide files`, `Headless` or `Helpers` MUST show its running frame across the top, under the states
-its parts hold as the reader works it, and beneath the frame its fence beside the markup the mounted
-file made, read from the live document, and the CSS reaching that markup — each part and state its
+its parts hold as the reader works it, and beneath the frame its fence, with a fence for each file it
+imports from beside it, beside the markup the mounted file made, read from the live document, and the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
 file writes. A page of those sections MUST take the width a rail beside it would.
 

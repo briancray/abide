@@ -2,7 +2,7 @@
 // and may call a hook (37.13): each is typed beside the file (`moduleConfigShadow`), and a page that
 // only reads `config` is held to what they default.
 //
-// THE REVERT: drop the handler-file loop from `diagnoseSources`; nothing declares the
+// THE REVERT: drop the rpc-file loop from `diagnoseSources`; nothing declares the
 // two keys, every `config` member reads the index's `unknown`, and the findings are 5 where 2 are
 // due — the two assignments to a `string`, and three `unknown` assigned to typed bindings beside them.
 
@@ -23,7 +23,7 @@ let app = ''
 
 beforeAll(async () => {
     app = appFixture({
-        'media/getGrid.server.ts': `import { config, onConfig, rpc } from '@abide/abide/server'
+        'media/getGrid.rpc.ts': `import { config, onConfig, rpc } from '@abide/abide/server'
 
 onConfig(() => ({ RETRIES: 3 }))
 
@@ -33,7 +33,7 @@ export default rpc(() => {
     return { retries, wrong }
 })
 `,
-        'media/getLabel.server.ts': `import { onConfig, rpc } from '@abide/abide/server'
+        'media/getLabel.rpc.ts': `import { onConfig, rpc } from '@abide/abide/server'
 
 onConfig(() => ({ LABEL: 'grid' }))
 
@@ -54,14 +54,14 @@ const wrong: number = config.LABEL
     )
 }, 60_000)
 
-test('two handler files type Config for every file that reads it — 27.13', () => {
+test('two rpc files type Config for every file that reads it — 27.13', () => {
     const at: string[] = []
     for (const diagnosis of found)
         at.push(
             `${relative(realpathSync(app), diagnosis.path)}:${diagnosis.line}:${diagnosis.code}`,
         )
     expect(at.sort()).toEqual([
-        'media/getGrid.server.ts:7:2322',
+        'media/getGrid.rpc.ts:7:2322',
         'reads/index.abide:6:2322',
     ])
 })

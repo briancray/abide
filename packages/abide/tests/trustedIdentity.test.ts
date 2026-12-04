@@ -28,10 +28,10 @@ export default rpc(async () => (await principal.resolved).name, {
 beforeAll(async () => {
     ;({ base, stop } = await serveApp(
         {
-            'fromLoopback.server.ts': HANDLER(`['127.0.0.0/8', '::1']`),
-            'fromGateway.server.ts': HANDLER(`['10.0.0.0/8']`),
+            'fromLoopback.rpc.ts': HANDLER(`['127.0.0.0/8', '::1']`),
+            'fromGateway.rpc.ts': HANDLER(`['10.0.0.0/8']`),
             // 54.29 — a proxy known by what it sends rather than where it is.
-            'fromPod.server.ts': HANDLER(
+            'fromPod.rpc.ts': HANDLER(
                 `(peer, request) => peer.address === '127.0.0.1' && request.headers.get('x-pod') === 'gateway'`,
             ),
         },

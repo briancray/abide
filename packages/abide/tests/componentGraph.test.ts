@@ -158,28 +158,27 @@ test('a .abide directly in an address directory is a page, and one under lib is 
     expect(fenced.routes).toEqual(['/'])
 })
 
-// 23.22, 16.73 — AN ADDRESS DIRECTORY HOLDS ADDRESSES AND NOTHING ELSE: a `<name>.server.ts`
-// there is a handler file, held to exporting an `rpc`, and any other file —
-// a bare `.ts` among them — is refused by name with where it goes. A test file, a bench file and a
+// 23.22, 23.23 — AN ADDRESS DIRECTORY HOLDS ADDRESSES AND NOTHING ELSE: a `<name>.rpc.ts` there is
+// an rpc file, and any other file — a bare `.ts` and a server file among them — is refused by name
+// with where it goes. A test file, a bench file and a
 // declaration file are kept there, and the rest under `lib/`.
 //
-// THE REVERTS: drop the `refuse` for a file neither `.abide` nor a handler file in `appFiles`'s
+// THE REVERTS: drop the `refuse` for a file neither `.abide` nor an rpc file in `appFiles`'s
 // walk; the three strays build, 0 of 3 refused where 3 are due. Or drop `isDeclarationFile` from the
 // walk's skip; `media/types.d.ts` is refused under 23.22. Or drop `isBenchFile` from it;
-// `media/index.bench.ts` is refused under 23.22 too. 16.73 — a server file exporting no `rpc` is a
-// module, built and answering nothing.
-test('a file in an address directory that is no page or server file is a build error — 23.22, 16.73', async () => {
+// `media/index.bench.ts` is refused under 23.22 too. 23.23 — a server file belongs under `lib`.
+test('a file in an address directory that is no page or rpc file is a build error — 23.22, 23.23', async () => {
     const helpers = await compiledTree({
         'media/helpers.server.ts':
             'export const twice = (n: number): number => n * 2\n',
     })
-    expect(helpers.refused).toBe('')
+    expect(helpers.refused).toContain('RULEBOOK 23.23')
     const bare = await compiledTree({
         'media/helpers.ts':
             'export const twice = (n: number): number => n * 2\n',
     })
     expect(bare.refused).toContain('media/helpers.ts')
-    expect(bare.refused).toContain('<name>.server.ts')
+    expect(bare.refused).toContain('<name>.rpc.ts')
     expect(bare.refused).toContain('lib directory')
     expect(bare.refused).toContain('RULEBOOK 23.22')
     const STRAYS: Record<string, string> = {
@@ -249,21 +248,19 @@ test('a server file under lib builds, and is the server file by its name — 16.
 // where abide did not hand it to the module.
 //
 // THE REVERTS: drop the `strayHook` refusal in `readModules`, or the one in `handlersUnder`; the module
-// builds, and its middleware is filed at the root by whichever import evaluates it first. Have `readModules`
-// refuse a server file's; the one under `lib` exporting an `rpc` does not build. Or refuse every hook name
+// builds, and its middleware is filed at the root by whichever import evaluates it first. Have `handlersUnder`
+// refuse an rpc file's; the one exporting an `rpc` does not build. Or refuse every hook name
 // called in a module importing abide; `lib/emitter.ts` is refused.
-test('a hook called in a module that is no .abide nor handler file is a build error — 37.13', async () => {
+test('a hook called in a module that is no .abide nor rpc file is a build error — 37.13', async () => {
     const HOOKED = `import { middleware } from '@abide/abide/server'\n\nmiddleware((next) => next())\n`
     const served = await compiledTree({ 'lib/guard.server.ts': HOOKED })
     expect(served.refused).toContain('lib/guard.server.ts calls middleware')
     expect(served.refused).toContain('RULEBOOK 37.13')
-    // At an address as under `lib`: what makes a server file a handler file is the `rpc` it exports.
-    const addressed = await compiledTree({ 'media/guard.server.ts': HOOKED })
-    expect(addressed.refused).toContain(
-        'media/guard.server.ts calls middleware',
-    )
+    // An rpc file exporting no `rpc` has no route either.
+    const addressed = await compiledTree({ 'media/guard.rpc.ts': HOOKED })
+    expect(addressed.refused).toContain('media/guard.rpc.ts calls middleware')
     const handled = await compiledTree({
-        'media/lib/guard.server.ts': `import { rpc } from '@abide/abide/server'\n${HOOKED}\nexport const count = rpc(() => 1)\n`,
+        'media/guard.rpc.ts': `import { rpc } from '@abide/abide/server'\n${HOOKED}\nexport default rpc(() => 1)\n`,
     })
     expect(handled.refused).toBe('')
     const library = await compiledTree({ 'media/lib/guard.ts': HOOKED })
@@ -283,7 +280,7 @@ test('a hook called in a module that is no .abide nor handler file is a build er
 //
 // THE REVERT: drop the `refuseStrayLauncher` call in `compileApp`; the page's call builds, and
 // its options are filed where the launcher never reads them. Or skip a name after a `.` in
-// `hookCalls`; the handler file's `server.onLauncher(…)` builds.
+// `hookCalls`; the rpc file's `server.onLauncher(…)` builds.
 test('onLauncher called in a page is a build error, and in native/launcher.abide is not — 38.107', async () => {
     const LAUNCHES = `<script server>
 import { onLauncher } from '@abide/abide/server'
@@ -296,14 +293,14 @@ onLauncher(() => ({}))
     expect(stray.refused).toContain('media/index.abide')
     expect(stray.refused).toContain('RULEBOOK 38.107')
     const member = await compiledTree({
-        'media/getLaunch.server.ts': `import * as server from '@abide/abide/server'
+        'media/getLaunch.rpc.ts': `import * as server from '@abide/abide/server'
 
 server.onLauncher(() => ({}))
 
 export default server.rpc(() => 'ok')
 `,
     })
-    expect(member.refused).toContain('media/getLaunch.server.ts')
+    expect(member.refused).toContain('media/getLaunch.rpc.ts')
     expect(member.refused).toContain('RULEBOOK 38.107')
     expect(await compiledTree({ 'native/launcher.abide': LAUNCHES })).toEqual({
         routes: ['/'],

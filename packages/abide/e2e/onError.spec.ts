@@ -39,8 +39,8 @@ onError((error) => {
 
 const PAGE = `<script>
 import { reactive, watch } from '@abide/abide'
-import answer from '#src/data/answer.server.ts'
-import claim from '#src/data/claim.server.ts'
+import answer from '#src/data/answer.rpc.ts'
+import claim from '#src/data/claim.rpc.ts'
 
 let broken = reactive(false)
 let saving = reactive<typeof claim | typeof answer>()
@@ -91,8 +91,8 @@ test.beforeAll(async ({}, testInfo) => {
     ;({ base, server } = await servedFixture(
         `e2e-on-error-${testInfo.project.name}`,
         {
-            'data/claim.server.ts': HANDLER,
-            'data/answer.server.ts': ANSWERED,
+            'data/claim.rpc.ts': HANDLER,
+            'data/answer.rpc.ts': ANSWERED,
             'claims/layout.abide': LAYOUT,
             'claims/index.abide': PAGE,
         },

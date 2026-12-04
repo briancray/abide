@@ -11,7 +11,7 @@ import type {
 import { assistantMessage } from '#shared/assistantMessage.ts'
 
 import { serveTurns, type TurnReport } from '../../bridge/src/serveTurns.ts'
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const FAKE = new URL('./fixtures/assistant/fakeOpenClaude.ts', import.meta.url)
@@ -57,7 +57,7 @@ beforeAll(async () => {
     ;({ base, stop } = await serveApp(
         {
             'index.abide': '<main>home</main>',
-            ...handlerFiles('invoices/', HANDLERS),
+            ...rpcFiles('invoices/', HANDLERS),
         },
         environment,
     ))

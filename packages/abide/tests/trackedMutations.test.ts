@@ -24,7 +24,7 @@ export const notes = rpc(ledger<string>())
 
 const PAGE = `<script>
 import { reactive, watch } from '@abide/abide'
-import { ask, drop, lookup, made, named, notes } from './lib/questions.server.ts'
+import { ask, drop, lookup, made, named, notes } from './lib/questions.ts'
 
 const question = reactive('a')
 const answer = reactive(async () => await ask({ q: question }))
@@ -61,7 +61,7 @@ const logged = reactive(async () => await notes())
 {/for}`
 
 const FLOW = `import { reactive } from '@abide/abide'
-import { ask } from './questions.server.ts'
+import { ask } from './questions.ts'
 
 export const asked = reactive(async () => await ask({ q: 'b' }))
 export const narrowed = asked.watch(() => {
@@ -79,7 +79,7 @@ beforeAll(async () => {
             type: 'module',
         }),
         'index.abide': PAGE,
-        'lib/questions.server.ts': HANDLERS,
+        'lib/questions.ts': HANDLERS,
         'lib/flow.ts': FLOW,
     })
     found = (await checkApp(app)).filter((diagnosis) =>

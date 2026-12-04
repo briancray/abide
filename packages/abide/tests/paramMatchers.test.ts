@@ -30,7 +30,7 @@ beforeAll(async () => {
         'holdings/TICKER.param.ts':
             '// A ticker, a share class after a period included.\nexport const TICKER = /[A-Z]+(?:\\.[A-Z]+)?/\n',
         'holdings/[symbol=TICKER].abide': PAGE('holding', 'symbol'),
-        'holdings/[symbol=TICKER]/quote.server.ts': `import { rpc } from '@abide/abide/server'
+        'holdings/[symbol=TICKER]/quote.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(({ symbol }: { symbol: string }) => symbol)
 `,

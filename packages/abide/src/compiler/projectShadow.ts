@@ -860,7 +860,7 @@ function refuseExport(
         }
         if (block !== '<script module>')
             throw new Error(
-                `abide: a ${block} cannot export — ${block === '<script>' ? 'it runs once per instance, so there is no one instance an importer could read' : 'it is the server’s alone, and the browser’s module never carries it'}. Export from the file’s <script module>; what another file calls over the wire is a server file’s \`rpc\` (a <name>.server.ts beside the page). RULEBOOK 34.17.`,
+                `abide: a ${block} cannot export — ${block === '<script>' ? 'it runs once per instance, so there is no one instance an importer could read' : 'it is the server’s alone, and the browser’s module never carries it'}. Export from the file’s <script module>; what another file calls over the wire is an rpc file’s \`rpc\` (a <name>.rpc.ts beside the page). RULEBOOK 34.17.`,
             )
         const refused = refusedModuleExport(tokens, index + 1)
         if (refused !== undefined) throw new Error(refused)
@@ -879,7 +879,7 @@ function refuseServerRpc(source: string): void {
         for (const binding of statement.bindings)
             if (binding.imported === 'rpc')
                 throw new Error(
-                    "abide: a <script server> exports bare values — `export const name = value` — and each answers its component at the verbs its value derives. `rpc`, with its options, is a server file's: move it to a <name>.server.ts beside the component. RULEBOOK 16.119.",
+                    "abide: a <script server> exports bare values — `export const name = value` — and each answers its component at the verbs its value derives. `rpc`, with its options, is an rpc file's: move it to the default export of a <name>.rpc.ts beside the page. RULEBOOK 16.119.",
                 )
     }
 }

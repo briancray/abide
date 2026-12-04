@@ -254,24 +254,36 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Spelling | Meaning | Rules |
 | --- | --- | --- |
-| `{expr}` | Reactive text, escaped. | 32.1, 32.23 |
+| `{expr}` | Reactive text, escaped. | 32.1, 32.23, 35.9, 35.10 |
 | formatting whitespace | What a run of whitespace renders as. | 33.17, 33.18 |
 | `{raw(...)}` | Raw HTML. | 32.2, 32.25, 32.26, 32.30, 32.31, 32.70 |
-| `name={expr}` | A reactive attribute or property. | 32.3, 32.20, 32.23, 32.37, 32.70, 32.71, 32.113, 32.114, 32.115 |
+| `name={expr}` | A reactive attribute or property. | 32.3, 32.20, 32.23, 32.37, 32.70, 32.71, 32.113, 32.114, 32.115, 35.7, 35.8 |
 | `on<event>={fn}` | A native listener on an element, and an ordinary prop on a component. | 32.4, 32.75, 32.95, 32.109 |
 | `name="…{expr}…"` | An interpolated quoted value. | 32.3, 32.71 |
-| `bind:value` | Two-way bind on an element. | 32.5, 32.58, 32.59, 32.60, 32.61, 32.62, 32.72, 32.74, 32.75, 32.76, 32.78 |
+| `bind:element={Reactive<Element> \| ((element: Element) => void \| Disposer) \| ((element: Element) => void \| Disposer)[]}` | A node reference. | 32.9, 32.38, 32.66, 32.68, 32.69 |
+| `class:name={cond}` | Toggles a class. | 32.10, 32.71, 34.36, 35.7 |
+| `style:prop={value}` | Sets one style property. | 32.10, 32.19, 32.71, 32.94, 35.7 |
+| `{...expr}` | Spreads props or attributes. | 32.11, 32.37, 33.12, 33.13, 32.99, 32.109, 32.113, 32.114, 32.117 |
+| static template text | What an author writes outside a slot, in body text and in an attribute value. | 32.27, 32.28 |
+
+## Two-way binding
+
+| Spelling | Meaning | Rules |
+| --- | --- | --- |
+| `bind:value` | Two-way bind on an element. | 32.5, 32.58, 32.59, 32.60, 32.61, 32.62, 32.72, 32.74, 32.75, 32.76, 32.78, 35.7, 35.9 |
 | `bind:prop={state}` | Hands a component prop the caller's `Reactive`, or a `{get, set}` pair, to write through. | 32.6, 33.6, 33.8, 14.18, 32.76 |
 | `bind:checked` | A boolean bind on an input. | 32.7, 32.72, 32.74, 32.75, 32.76, 32.78 |
 | `bind:open` | A boolean bind on whether a `<details>` is open. | 32.7, 32.72, 32.74, 32.75, 32.76, 32.78 |
 | `bind:group` | Radio or checkbox membership. | 32.8, 32.72, 32.74, 32.75, 32.76 |
 | `bind:files` | A file input's files, as a list. | 32.73, 32.72, 32.74, 32.75, 32.76, 32.78 |
 | `bind:value={{get, set}}` | Two-way bind over an explicit accessor pair, on an element or a component. | 32.5, 32.6, 32.78 |
-| `bind:element={Reactive<Element> \| ((element: Element) => void \| Disposer) \| ((element: Element) => void \| Disposer)[]}` | A node reference. | 32.9, 32.38, 32.66, 32.68, 32.69 |
-| `class:name={cond}` | Toggles a class. | 32.10, 32.71 |
-| `style:prop={value}` | Sets one style property. | 32.10, 32.19, 32.71, 32.94 |
-| `{...expr}` | Spreads props or attributes. | 32.11, 32.37, 33.12, 33.13, 32.99, 32.109, 32.113, 32.114, 32.117 |
-| static template text | What an author writes outside a slot, in body text and in an attribute value. | 32.27, 32.28 |
+
+## Head, window and document
+
+| Element | Meaning | Rules |
+| --- | --- | --- |
+| `<head>` | A page's, layout's or component's contribution to the document head. | 39.1, 39.2, 39.3, 39.4, 39.5, 39.6, 39.11, 39.12, 39.13, 39.14, 39.15, 39.16, 39.17, 39.20 |
+| `<window>` · `<document>` | A page's, layout's or component's listeners on the window or the document. | 39.21, 39.22, 39.23 |
 
 ## Control flow
 
@@ -317,13 +329,10 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `import './app.css'` | A stylesheet the component depends on. | 34.6 |
 | `:global(…)` | The per-selector escape from scoping. | 34.5 |
 
-## Pages
+## Routes
 
 | Path | Meaning | Rules |
 | --- | --- | --- |
-| `<head>` | A page's, layout's or component's contribution to the document head. | 39.1, 39.2, 39.3, 39.4, 39.5, 39.6, 39.11, 39.12, 39.13, 39.14, 39.15, 39.16, 39.17, 39.20 |
-| `<window>` · `<document>` | A page's, layout's or component's listeners on the window or the document. | 39.21, 39.22, 39.23 |
-| `view-transition-name` | What turns view transitions on, in the app's own stylesheet. | 39.7, 39.8, 39.9, 39.10, 39.18, 39.19 |
 | `[name]` | A required dynamic segment. | 16.65, 23.5, 30.3, 30.34, 30.36 |
 | `[[name]]` | An optional segment. | 23.5, 30.4, 30.34, 30.36 |
 | `[...name]` | A rest segment, terminal. | 23.5, 30.5, 30.34, 30.36 |
@@ -336,7 +345,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | --- | --- | --- |
 | `src/**` | The app's source. | 36.10, 38.25 |
 | `**/lib/**` | The app's code that is no address: components and modules. | 23.15, 23.16, 23.18, 23.22, 37.1 |
-| `**/lib/**/<name>.server.<extension>` | A server file: source the browser never loads. | 16.29, 23.23, 34.20, 36.10 |
+| `**/lib/**/<name>.server.<extension>` | A server file: source the browser never loads, answering at no address. | 16.29, 16.73, 23.23, 34.20, 36.10 |
 | `**/<name>.test.ts` | A test file: one of the app's tests, wherever it lies. | 23.22, 38.109 |
 | `**/<name>.bench.ts` | A bench file: benches `bun run bench` runs, wherever it lies. | 23.22, 43.29 |
 | `**/<name>.d.ts` | A declaration file: types for the checker, wherever it lies. | 23.22 |
@@ -348,7 +357,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
-| `**/<name>.server.ts` | A server file: each `rpc` it exports answers at its path, the one named for the file there, every other below that by its name; one exporting none answers nowhere. | 16.2, 16.28, 16.73, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.23 |
+| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.34 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 37.2, 41.11, 41.19, 41.23 |
 | `src/native/` | The native app's own pages, which are no routes of the app's. | 23.15, 23.33 |
 | `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 38.80, 38.82, 38.84, 38.85, 38.107 |
@@ -357,8 +366,9 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18 |
 | `**/node_modules/**/*.abide` | A component a dependency ships as source, compiled with the app that imports it. | 34.23, 34.24, 34.25, 34.26, 34.27, 38.99 |
-| `import '…' with { type: 'routes' }` | A package's directory mounted at the importing file's directory, its pages, layouts, error pages and handler files answering below it. | 23.19, 23.20 |
+| `import '…' with { type: 'routes' }` | A package's directory mounted at the importing file's directory, its pages, layouts, error pages and rpc files answering below it. | 23.19, 23.20 |
 | `bunfig.toml` | The file whose `[serve.static] plugins` the client is built with. | 38.43 |
+| `.abide/classes.txt` | The classes the app's `class:` directives write, one per line, for a stylesheet tool to read. | 34.36 |
 | `preload = ["@abide/abide/test"]` | The `[test]` preload a test imports the app's `.abide` files through. | 38.109 |
 
 ## `render`
@@ -367,15 +377,6 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | --- | --- | --- | --- |
 | `Component` | `interface Component {}` | A component bound to its props. | 32.17, 34.16, 35.4, 38.202 |
 | `render` | `(component: Component) => Promise<Uint8Array>` | Renders a component bound to its props into a document, as its bytes. | 29.10, 35.4, 35.5, 35.6, 35.15, 35.16, 41.1, 41.2, 41.3, 41.4, 41.9, 41.13, 41.16, 41.17, 41.18, 41.19, 41.20, 41.28, 35.11, 41.29, 41.30, 41.31, 41.34, 41.35, 41.36 |
-
-## Sinks
-
-| Spelling | Sink | Filled | Rules |
-| --- | --- | --- | --- |
-| `href={x}`, any attribute | the element | the attribute or property | 35.7, 35.8 |
-| `class:`, `style:`, `bind:` | the element | the class, the style property, the bound property | 35.7 |
-| `<title>{name}</title>` | the `<title>` | its text, `.textContent` | 35.9, 35.10 |
-| `<textarea>{v}</textarea>` | the `<textarea>` | its text, `.defaultValue` | 35.9 |
 
 ## `route`
 
@@ -417,6 +418,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- | --- |
 | `navigate` | `(url?: URL \| string, options?: { replace?: boolean, keepScroll?: boolean }) => Promise<void>` | Navigates to an address. | 30.7, 30.9, 30.10, 30.11, 30.12, 30.13, 30.14, 30.15, 30.16, 30.17, 30.18, 30.20, 30.21, 30.22, 30.23, 30.24, 30.25, 30.27, 30.29, 30.30, 30.31, 30.32, 45.12, 45.24 |
 | `navigate` | `(by: number) => Promise<void>` | The stepping form, through the history by a number of entries. | 30.38, 30.39 |
+| `view-transition-name` | `view-transition-name: <custom-ident>` | What turns view transitions on, in the app's own stylesheet. | 39.7, 39.8, 39.9, 39.10, 39.18, 39.19 |
 
 # Headless components
 
@@ -996,10 +998,10 @@ type Reached = { readonly [REACHED]: true }
 
 | File | Declares | Served at | Rules |
 | --- | --- | --- | --- |
-| `users/getUser.server.ts` | `export const getUser = rpc(…)` | `/users/getUser` | 16.2, 16.73, 19.1, 19.20, 23.14 |
-| `users/getUser.server.ts` | `export const avatar = rpc(…)` | `/users/getUser/avatar` | 16.2, 16.73 |
-| `health.server.ts` | `export const health = rpc(…)` | `/health` | 16.2, 23.14 |
-| `media/[id]/save.server.ts` | `export const save = rpc.POST(…)` | `/media/[id]/save`, `id` reaching its `Args` | 16.2, 16.65, 16.66, 16.67, 16.69, 16.111, 16.122 |
+| `users/getUser.rpc.ts` | `export default rpc(…)` | `/users/getUser` | 16.2, 19.1, 19.20, 23.14 |
+| `users/lib/USERS.server.ts` | `export const findUser = …` | nowhere | 16.73, 23.23 |
+| `health.rpc.ts` | `export default rpc(…)` | `/health` | 16.2, 23.14 |
+| `media/[id]/save.rpc.ts` | `export default rpc.POST(…)` | `/media/[id]/save`, `id` reaching its `Args` | 16.2, 16.65, 16.66, 16.67, 16.69, 16.111, 16.122 |
 | `media/[id]/lib/Comments.abide` | `export const addComment = …` in its `<script server>` | `/__abide/handlers/media/id/lib/Comments/addComment` | 16.70, 16.71, 16.72, 34.17 |
 | any `rpc` | `{ address: '/api/v1/deals/[id]' }` | that address | 16.113 |
 | a `GET` | its args past 2048 characters of URL | the same address, sent as `QUERY` | 16.114 |

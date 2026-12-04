@@ -53,10 +53,10 @@ in the docs app, and the traps that made earlier examples lie.
 
 * an example is `lib/Name.abide` beside its page, imported twice — `import Name from './lib/Name.abide'`
 and `import nameSource from './lib/Name.abide' with { type: 'text' }` — and shown as
-`<Example code={nameSource}><Name /></Example>`, with `server="page/lib/Name.server.ts"` where it calls
-a server file and `counts={true}` only where the work is the point. a `.ts` file it needs is a
-`<Code language="ts" caption="shared" code={…} />` above it
-* in a page's prose a brace is `&#123;` / `&#125;`; a `title=` takes none. a button labeled with code
+`<Example code={nameSource}><Name /></Example>`, with `counts={true}` only where the work is the point.
+every file it imports from beside it — a child `.abide`, a `.rpc.ts`, a shared `.ts` — is a tab
+of its own in the frame's file pane, found from the import, so the page names it nowhere (RULEBOOK 40.41)
+* in a page's prose a brace is `&#123;` / `&#125;`; a quoted `title="…"` interpolates them, so a heading that shows one is a string expression: `title={'Show markup with `{#if}`'}`. a button labeled with code
 whose text has a brace or `>` writes it as a string: `<code>{"refresh({ tags: ['clock'] })"}</code>`
 * SHOW THE STEPS IN THE FRAME. a reader goes to the frame before the line above it, so the press and
 what it changes are readable there: the call on the button, the state it moves as its own readout
@@ -136,7 +136,7 @@ the standing bias: reduce machinery rather than layer on it. the rules below are
 * use tailwindcss classes for styling. a `style=` property is for a value computed at runtime — a measured width, a transform from state — and the comment names the value
 * an example component writes the shared example classes (`row`, `fields`, `fields stacked`, `tiles`, `status`, `tabs`, `chat`, `picker`, `palette`, `menu`, `tip`, `tree`, `slider`, `calendar`, `photo`, `photos`, `lightbox`, `sortable`) that `crm/src/lib/crm.css` defines from utilities with `@utility` — the one stylesheet the CRM and the docs app import — a short name per job keeps the Files-tab source readable inside 80 columns; anything else is a utility on the element
 * constants should be UPPERCASE_SNAKE_CASE always, including their files
-* a file is named after what it EXPORTS when it exports one thing: `SCREAMING_CASE.ts` for a constants leaf, `TitleCase.abide` / `TitleCase.ts` for a component or a class, `camelCase.ts` for a util. a reader who has the import line should not have to open the file to know which of the three it is. the exceptions are the framework's own conventions — a page or a handler file named for its address (`index.abide`, `[id].abide`, `getInvoice.server.ts` exporting an `rpc`), `layout` and `error`, `index.ts`, `preload.ts` and `bin/abide.ts` are addresses rather than names, and a server file under a `lib` or a worker file is named for its export before the `.server` or the `.worker` (`DEALS.server.ts`, `scoreDeals.worker.ts`), and a server file beside a component of its name is that component's server half, named for it (`CheckBeforeSending.server.ts` exporting `addDeal`). `conventions.test.ts` holds the list
+* a file is named after what it EXPORTS when it exports one thing: `SCREAMING_CASE.ts` for a constants leaf, `TitleCase.abide` / `TitleCase.ts` for a component or a class, `camelCase.ts` for a util. a reader who has the import line should not have to open the file to know which of the three it is. the exceptions are the framework's own conventions — a page or an rpc file named for its address (`index.abide`, `[id].abide`, `getInvoice.rpc.ts` whose default is an `rpc`, imported as `getInvoice`), `layout` and `error`, `index.ts`, `preload.ts` and `bin/abide.ts` are addresses rather than names, and a server file under a `lib` or a worker file is named for its export before the `.server` or the `.worker` (`DEALS.server.ts`, `scoreDeals.worker.ts`). a component's own server code is its `<script server>`; one an `rpc`'s options are needed for is an rpc file beside the page. `conventions.test.ts` holds the list
 * comments should guide, but when load bearing for decisions they should be verified by reading code and removed if stale.
 
 # hot paths

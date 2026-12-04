@@ -1,4 +1,4 @@
-// The server's half of what a compiled `.abide` module and a handler file's loading face import,
+// The server's half of what a compiled `.abide` module and an rpc file's loading face import,
 // through `@abide/abide/server/runtime` — `@abide/abide/runtime` is the browser's. Tooling, not
 // surface: none of these names has a REGISTRY row, and keeping them off `@abide/abide/server` is
 // what keeps them out of an app's autocomplete.
@@ -12,7 +12,7 @@ export { abortedReads, abortedSince } from '#shared/slotValue.ts'
 // 41.28's run-time half: an emitted component reads it on either side of its setup, and one whose
 // setup made a call answers as a page does.
 export { callsInRender } from './PageRender.ts'
-// 16.88's run-time half: what the module a handler file is loaded through calls to give it its
+// 16.88's run-time half: what the module an rpc file is loaded through calls to give it its
 // address.
 export { addressed } from './addressed.ts'
 // 19.9's run-time half: what the module a handler is loaded through calls to hold it to the schema

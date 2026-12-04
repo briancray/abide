@@ -32,7 +32,7 @@ const respondedSpan = (answer: Response): string =>
 // names none either, so the request's span heads nothing.
 test('a span names its own id and the span it opened under, and a throw closes it as an error — 24.9', async () => {
     await using app = await inMemoryApp({
-        'probe/nested.server.ts': {
+        'probe/nested.rpc.ts': {
             default: rpc(() =>
                 trace.span('outer', () =>
                     trace.span('inner', () => {
@@ -74,7 +74,7 @@ test('a span names its own id and the span it opened under, and a throw closes i
 
 test('a span whose promise rejects closes as an error, and the rejection reaches the caller — 24.9', async () => {
     await using app = await inMemoryApp({
-        'probe/rejected.server.ts': {
+        'probe/rejected.rpc.ts': {
             default: rpc(async () => {
                 await trace
                     .span('rejecting', () => Promise.reject(new Error('no')))
@@ -97,8 +97,8 @@ test('a span whose promise rejects closes as an error, and the rejection reaches
 test('a request is a server span under the caller’s, named by its method and route — 24.10', async () => {
     process.env.DEBUG = 'abide:request'
     await using app = await inMemoryApp({
-        'probe/fine.server.ts': { default: rpc(() => 'fine') },
-        'probe/failing.server.ts': {
+        'probe/fine.rpc.ts': { default: rpc(() => 'fine') },
+        'probe/failing.rpc.ts': {
             default: rpc(() => {
                 throw refuse(503, 'down')
             }),
@@ -138,7 +138,7 @@ test('a request is a server span under the caller’s, named by its method and r
 test('a request writes no span where abide:request is closed — 24.10, 28.7', async () => {
     delete process.env.DEBUG
     await using app = await inMemoryApp({
-        'probe/quiet.server.ts': { default: rpc(() => 'q') },
+        'probe/quiet.rpc.ts': { default: rpc(() => 'q') },
     })
     const answer = await app.fetch(new Request('http://app.test/probe/quiet'))
     expect(

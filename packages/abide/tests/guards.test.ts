@@ -39,13 +39,13 @@ const archive = rpc.POST(() => 'archived', {
 })
 
 const app = await inMemoryApp({
-    'team/getFigure.server.ts': { default: getFigure },
-    'team/getOwn.server.ts': { default: getOwn },
-    'team/getAudit.server.ts': { default: getAudit },
-    'team/getPayroll.server.ts': { default: getPayroll },
-    'team/getPipeline.server.ts': { default: getPipeline },
-    'team/signIn.server.ts': { default: signIn },
-    'team/archive.server.ts': { default: archive },
+    'team/getFigure.rpc.ts': { default: getFigure },
+    'team/getOwn.rpc.ts': { default: getOwn },
+    'team/getAudit.rpc.ts': { default: getAudit },
+    'team/getPayroll.rpc.ts': { default: getPayroll },
+    'team/getPipeline.rpc.ts': { default: getPipeline },
+    'team/signIn.rpc.ts': { default: signIn },
+    'team/archive.rpc.ts': { default: archive },
 })
 
 /** `status name` of what `address` answers a caller signed in with `claims`, or nobody. */

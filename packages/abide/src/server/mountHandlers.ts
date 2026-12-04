@@ -25,9 +25,9 @@ export type Mount = {
     /** 16.111 — every verb its export answers at its address, the one its call sends first. */
     methods: readonly Method[]
     source: string
-    /** The handler file's name, or the private handler's binding. */
+    /** The rpc file's name, or the private handler's binding. */
     name: string
-    /** What the source's module exports it as: `default` for a handler file. */
+    /** What the source's module exports it as: `default` for an rpc file. */
     export: string
     /** The route its hooks are filed at, which its rungs are read over (37.1, 16.72). */
     scope: string
@@ -74,7 +74,7 @@ export type Mount = {
 
 /**
  * A row of the table the build wrote, with the import of the module its handler is declared in —
- * the handler file itself, or a private handler's `.abide` server module, the one the route table
+ * the rpc file itself, or a private handler's `.abide` server module, the one the route table
  * loads too, so a page and a call reach one handler.
  */
 export type MountRow = Mount & { load: () => Promise<Record<string, unknown>> }

@@ -1,5 +1,5 @@
 // 38.1 — `abide scaffold <name>`: THE LAYOUT EVERY ABIDE APP HAS, written into `<name>`. There is
-// nothing to choose, because what is scaffolded is a root layout, a page, a handler file the page
+// nothing to choose, because what is scaffolded is a root layout, a page, an rpc file the page
 // calls, a test of that handler, and a test that mounts the page and counts the work a click does.
 // A file that is already there is left as it is and reported skipped, so a scaffold run over a
 // half-made project finishes it rather than overwriting it.

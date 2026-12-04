@@ -65,7 +65,7 @@ function placeFrames(error: Error, frames: CallSite[]): string {
 
 // A call site's line and column count from 1; a map's from 0.
 function placed(frame: CallSite): string {
-    // A handler file's frames name the file the author wrote, not the face it is served as.
+    // An rpc file's frames name the file the author wrote, not the face it is served as.
     const file = (frame.getFileName() ?? '<anonymous>').replace(
         HANDLER_FACE,
         '',

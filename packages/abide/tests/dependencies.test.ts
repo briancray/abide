@@ -1,7 +1,7 @@
 // 34.23 — A `.abide` A PACKAGE SHIPS AS SOURCE IS ONE OF THE APP'S COMPONENTS: compiled with the app
 // wherever it lies (34.23), never an address (34.24), typed by the app's project (34.25), on the app's
 // abide (34.26). A handler a package's `.ts` declares has no address of its own (34.27) — it answers
-// where an app's handler file re-exports it (16.2). And `abide dev` follows an edit to one (38.99).
+// where an app's rpc file re-exports it (16.2). And `abide dev` follows an edit to one (38.99).
 
 import { afterAll, expect, test } from 'bun:test'
 import { mkdirSync, symlinkSync } from 'node:fs' // bun has no sync mkdir or symlink of its own
@@ -18,7 +18,7 @@ afterAll(removeTemporaryModules)
 const SHELL = '<!doctype html><html><head></head><body></body></html>'
 
 // The package: a component reading a prop and holding a value by name, a helper beside it, an
-// `index.abide` of the package's own layout, and a handler file. Its own `@abide/abide` is a copy
+// `index.abide` of the package's own layout, and an rpc file. Its own `@abide/abide` is a copy
 // that throws on import — the one bun would load for it, were it not asked from the app's root.
 const KIT = {
     'node_modules/kit/package.json': JSON.stringify({
@@ -39,7 +39,7 @@ let count = reactive(0)
 <button class="badge" onclick={() => { count = count + 1 }}>{shout(label)} {count}</button>
 `,
     'node_modules/kit/index.abide': '<p>the package’s own page</p>',
-    'node_modules/kit/charge.server.ts': `import { rpc } from '@abide/abide/server'
+    'node_modules/kit/charge.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc.POST(({ cents }: { cents: number }) => ({ charged: cents }))
 `,
@@ -70,7 +70,7 @@ import Own from 'kit/index.abide'
 </script>
 
 <main><Badge label="hello" /><Own /></main>`,
-    'billing/charge.server.ts': `export { default } from 'kit/charge.server.ts'\n`,
+    'billing/charge.rpc.ts': `export { default } from 'kit/charge.rpc.ts'\n`,
 }
 
 // THE REVERTS: drop `withDependencies` from `compileApp` and the page's import of `kit/Badge.abide`
@@ -94,7 +94,7 @@ test("a package's component compiles with the app, on the app's abide, and is no
 })
 
 // THE REVERT: drop `node_modules` from `skipped` in `routePattern`; the walk reads the package's
-// `charge.server.ts` as one of the app's handler files and mounts it a second time, at
+// `charge.rpc.ts` as one of the app's rpc files and mounts it a second time, at
 // `/node_modules/kit/charge`.
 test("a package's handler is mounted where the app re-exports it, and nowhere else — 34.27, 16.2", async () => {
     const compiled = await compileApp(temporaryModule({ ...APP, ...KIT }))
@@ -105,7 +105,7 @@ test("a package's handler is mounted where the app re-exports it, and nowhere el
 
 // A LINKED PACKAGE LIES OUTSIDE THE ROOT, which is where bun resolves it to. THE REVERTS: drop the
 // real-path lookup from `ShadowHost.shadowAt`, or the session config's `files`; the checker reads the
-// re-export through the link as an empty module, and refuses `billing/charge.server.ts` as
+// re-export through the link as an empty module, and refuses `billing/charge.rpc.ts` as
 // exporting no handler (16.73).
 test('a linked package outside the root compiles with the app — 34.23, 34.25', async () => {
     const outside = temporaryModule(

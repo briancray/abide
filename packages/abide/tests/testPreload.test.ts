@@ -1,5 +1,5 @@
 // 38.109 — `@abide/abide/test`, preloaded: an app's own test imports its `.abide` files and its
-// handler files at the top of the file, as any module, with no `createApp` run first. Spawned as an
+// rpc files at the top of the file, as any module, with no `createApp` run first. Spawned as an
 // author runs it — `bun test` in the app's directory, under the `bunfig.toml` the scaffold writes —
 // because a preload is read when a run starts, and this run is already under happy-dom's.
 
@@ -13,7 +13,7 @@ import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 afterAll(removeTemporaryModules)
 
-// A component and a handler file, and a test beside them under the subject's `tests` fence.
+// A component and an rpc file, and a test beside them under the subject's `tests` fence.
 function app(bunfig: string | undefined): string {
     return temporaryModule({
         'package.json': JSON.stringify({
@@ -30,11 +30,11 @@ const { label } = props<{ label: string }>()
 </script>
 
 <span id="badge">{label}</span>`,
-        'src/media/getThing.server.ts': `import { rpc } from '@abide/abide/server'
+        'src/media/getThing.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => 'thing')
 `,
-        'src/media/signIn.server.ts': `import { principal } from '@abide/abide'
+        'src/media/signIn.rpc.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
 export default rpc.POST(async () => {
@@ -44,7 +44,7 @@ export default rpc.POST(async () => {
         'src/media/tests/badge.test.ts': `import { expect, test } from 'bun:test'
 import { createApp, render } from '@abide/abide/server'
 import Badge from '../lib/Badge.abide'
-import getThing from '../getThing.server.ts'
+import getThing from '../getThing.rpc.ts'
 
 test('the component and the handler are the modules the app compiles', async () => {
     const html = new TextDecoder().decode(await render(Badge({ label: 'live' })))
@@ -66,7 +66,7 @@ test('a sign-in seals with no secret the app declared', async () => {
 //
 // 38.120 — AND A SIGN-IN SEALS, though the fixture declares no `ABIDE_PRINCIPAL_SECRET`. THE REVERT:
 // drop the secret from `preload.ts`; `principal.set` throws, the sign-in answers 500, and `1 pass`.
-test('a test under the preload imports a .abide and a handler file of the app, and signs in — 38.109, 38.120', async () => {
+test('a test under the preload imports a .abide and an rpc file of the app, and signs in — 38.109, 38.120', async () => {
     // Both runs at once: each is its own app and its own process.
     const [ran, unloaded] = await Promise.all([
         spawned(['bun', 'test', './src/media/tests/badge.test.ts'], {
@@ -459,14 +459,14 @@ test("a test's calls share one session, and a sign-in is the next call's — 38.
         }),
         'bunfig.toml': BUNFIG,
         'src/index.abide': '<main>home</main>',
-        'src/account/signIn.server.ts': `import { principal } from '@abide/abide'
+        'src/account/signIn.rpc.ts': `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
 export default rpc.POST(async () => {
     await principal.set({ id: 'ada' })
 })
 `,
-        'src/account/whoAmI.server.ts': `import { principal } from '@abide/abide'
+        'src/account/whoAmI.rpc.ts': `import { principal } from '@abide/abide'
 import { rpc, signedIn } from '@abide/abide/server'
 
 export default rpc.POST(async () => String((await principal.resolved).id), {
@@ -476,8 +476,8 @@ export default rpc.POST(async () => String((await principal.resolved).id), {
         'src/account/lib/Account.abide': `<script>
 import { reactive } from '@abide/abide'
 
-import signIn from '../signIn.server.ts'
-import whoAmI from '../whoAmI.server.ts'
+import signIn from '../signIn.rpc.ts'
+import whoAmI from '../whoAmI.rpc.ts'
 
 let who = reactive('')
 </script>
@@ -492,14 +492,14 @@ onPrincipal(async (claims) => ({ id: (claims as { id: string }).id }))
 </script>
 
 <slot />`,
-        'src/account/mine.server.ts': `import { authorize, rpc } from '@abide/abide/server'
+        'src/account/mine.rpc.ts': `import { authorize, rpc } from '@abide/abide/server'
 
 export default rpc(() => 'mine', { middleware: [authorize((who) => who.authenticated)] })
 `,
         'src/account/lib/Mine.abide': `<script>
 import { reactive } from '@abide/abide'
 
-import mine from '../mine.server.ts'
+import mine from '../mine.rpc.ts'
 
 const answer = reactive(() => mine())
 </script>
@@ -561,20 +561,21 @@ test('a mounted component follows a trigger made in an App.run or a request — 
         'bunfig.toml': BUNFIG,
         'src/index.abide': '<main>home</main>',
         'src/lib/BOARD.ts': 'export const BOARD = { value: 1, runs: 0 }\n',
-        'src/board.server.ts': `import { memo } from '@abide/abide'
+        'src/board.rpc.ts': `import { memo } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 import { BOARD } from './lib/BOARD.ts'
 
-export const boards = memo(async (id: number) => {
-    BOARD.runs += 1
-    await Bun.sleep(1)
-    return BOARD.value * 10 + id
-})
-export default rpc(boards)
+export default rpc(
+    memo(async (id: number) => {
+        BOARD.runs += 1
+        await Bun.sleep(1)
+        return BOARD.value * 10 + id
+    }),
+)
 `,
-        'src/bump.server.ts': `import { rpc } from '@abide/abide/server'
+        'src/bump.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { BOARD } from './lib/BOARD.ts'
-import board from './board.server.ts'
+import board from './board.rpc.ts'
 
 export default rpc.POST(async () => {
     BOARD.value += 1
@@ -583,7 +584,7 @@ export default rpc.POST(async () => {
 `,
         'src/lib/Board.abide': `<script>
 import { reactive } from '@abide/abide'
-import board from '../board.server.ts'
+import board from '../board.rpc.ts'
 
 const shown = reactive(() => board(1))
 </script>
@@ -594,7 +595,7 @@ import { refresh } from '@abide/abide'
 import { createApp } from '@abide/abide/server'
 import { mount, settled } from '@abide/harness/abide'
 import Board from '../lib/Board.abide'
-import board from '../board.server.ts'
+import board from '../board.rpc.ts'
 import { BOARD } from '../lib/BOARD.ts'
 
 const shown = () => document.querySelector('#board')?.textContent
@@ -757,7 +758,7 @@ test('a test finds no answer an earlier test settled — 38.133', async () => {
         }),
         'bunfig.toml': BUNFIG,
         'src/index.abide': '<main>home</main>',
-        'src/things/listThings.server.ts': `import { rpc } from '@abide/abide/server'
+        'src/things/listThings.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(async () => {
     await Bun.sleep(100)
@@ -767,7 +768,7 @@ export default rpc(async () => {
         'src/things/lib/Things.abide': `<script>
 import { reactive } from '@abide/abide'
 
-import listThings from '../listThings.server.ts'
+import listThings from '../listThings.rpc.ts'
 
 const things = reactive(() => listThings())
 </script>
@@ -990,10 +991,10 @@ test('each click is answered by the handler', async () => {
     )
 }, 90_000)
 
-// 15.8, 19.9 — A CALL MADE IN THE TEST'S PROCESS IS HELD TO THE ANNOTATION, with no app booted: a
-// handler file the test imports, and a private handler a mounted component calls (38.121), each
+// 15.8, 19.9 — A CALL MADE IN THE TEST'S PROCESS IS HELD TO THE ANNOTATION, with no app booted: an
+// rpc file the test imports, and a private handler a mounted component calls (38.121), each
 // refused 422 with the `Issues` the wire answers with, its body never run, and good args answered.
-// THE REVERT: `normalized` for `acceptedArgs` in the `Rpc`'s call in `rpc.ts`; the handler file's body
+// THE REVERT: `normalized` for `acceptedArgs` in the `Rpc`'s call in `rpc.ts`; the rpc file's body
 // runs on `n: 'x'` and nothing is refused ("undefined undefined undefined runs 1"), and the private
 // handler's click reads "1x" — exit 1, `0 pass`.
 test('a call in a test is held to the handler annotation — 15.8, 19.9, 38.121', async () => {
@@ -1005,7 +1006,7 @@ test('a call in a test is held to the handler annotation — 15.8, 19.9, 38.121'
         }),
         'bunfig.toml': BUNFIG,
         'src/index.abide': '<main>home</main>',
-        'src/tally.server.ts': `import { rpc } from '@abide/abide/server'
+        'src/tally.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 const runs = globalThis as { tallied?: number }
 
@@ -1039,12 +1040,12 @@ const send = async (n: unknown) => {
         'src/tests/annotated.test.ts': `import { expect, test } from 'bun:test'
 import { mount } from '@abide/harness/abide'
 import Form from '../lib/Form.abide'
-import tally from '../tally.server.ts'
+import tally from '../tally.rpc.ts'
 
 const runs = globalThis as { tallied?: number }
 const REFUSED = 'ValidationError 422 {"n":["must be number, was string"]}'
 
-test('a handler file the test imports', async () => {
+test('an rpc file the test imports', async () => {
     let refused: { name?: string; status?: number; data?: unknown } = {}
     try {
         await tally({ id: 1, n: 'x' as never })

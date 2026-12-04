@@ -290,7 +290,7 @@ export type RpcOptions<
 > = {
     /** 16.112 — the verbs answered, in place of the ones the value is answered by (16.111). */
     methods?: readonly Method[] | undefined
-    /** 16.113 — the address answered at, in place of the handler file's route. */
+    /** 16.113 — the address answered at, in place of the rpc file's route. */
     address?: string | undefined
     /** 16.118 — for a table: the columns its rows are read with, and the only ones a write may name. */
     columns?: readonly string[] | undefined

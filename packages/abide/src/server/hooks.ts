@@ -1,4 +1,4 @@
-// SECTION 37 — THE LIFECYCLE HOOKS, called from a `.abide`'s `<script server>` or a handler file
+// SECTION 37 — THE LIFECYCLE HOOKS, called from a `.abide`'s `<script server>` or an rpc file
 // rather than exported from it (37.1). Each call files its function here, at the ROUTE of the file that
 // called it, and hands back what unfiles it; `createApp` reads what is filed once every module
 // holding a server block has run.
@@ -99,15 +99,15 @@ export const HOOKS = {
 
 const ROOT = '/'
 
-// The route a hook called now is filed at — the server block or handler file being evaluated, or
+// The route a hook called now is filed at — the server block or rpc file being evaluated, or
 // the root.
 let filing: string | undefined
 
 /**
  * Sets the route the hooks called next are filed at, or the root again for `undefined`.
  *
- * 37.1 — what a compiled server module calls around its `<script server>`, and the plugin around a
- * handler file; nothing an app writes.
+ * 37.1 — what a compiled server module calls around its `<script server>`, and the plugin around an
+ * rpc file; nothing an app writes.
  */
 export function fileRoute(route: string | undefined): void {
     filing = route

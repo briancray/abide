@@ -195,7 +195,7 @@ function seeded(seed: number): () => number {
 // one turn, so a chunk lands with the handoff's own race (16.97) as well as with the close.
 test('a reader joining a run mid-way reads every chunk it produced, on every lane — 9.17', async () => {
     await using app = await inMemoryApp({
-        'feed/ticks.server.ts': { default: ticks },
+        'feed/ticks.rpc.ts': { default: ticks },
     })
     const short: string[] = []
     let cases = 0
@@ -276,7 +276,7 @@ test('a run failing as it yields its last chunk throws after every chunk it prod
 // early call is handed to the mux with its cookie never laid on.
 test('an early call whose handler wrote a cookie is answered whole over http — 16.97', async () => {
     await using app = await inMemoryApp({
-        'feed/flavor.server.ts': {
+        'feed/flavor.rpc.ts': {
             default: rpc(() => {
                 cookies().set('flavor', 'mint')
                 return chunksOfCurrent()

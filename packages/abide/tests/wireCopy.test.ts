@@ -11,7 +11,7 @@ import { rowKeyOf } from '#ui/rowKeyOf.ts'
 import { resetSocketWire } from '#ui/socketWire.ts'
 import { wire } from '#ui/wire.ts'
 
-import { appFixture, buildApp, builtCompilation } from './builtApp.ts'
+import { appFixture, buildApp, builtCompilation, rpcFiles } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 // Reaching a copy starts its load and its follow: answered here, and a socket that never opens, for
@@ -70,22 +70,26 @@ export const optioned = rpc(() => [{ isbn: '1' }], {
 export const change = rpc.POST(() => undefined)
 `
 
+// Each handler's wrapper, the browser's module its rpc file builds to, by the handler's name.
+async function wrappersOf(
+    app: string,
+    directory: string,
+): Promise<(name: string) => string> {
+    const { handlers } = await builtCompilation(app)
+    return (name) => handlers[`${directory}/${name}.rpc.ts`]?.client ?? ''
+}
+
 // THE REVERTS: hand back `undefined` from `declaredCopy`; every wrapper is written without a record,
 // and `bound`, `inline` and `optioned` lose theirs. Read the options off a `reactive(…)` alone and
 // `optioned` loses its — the plain handler's are the `GET`'s own (16.6).
 test('the build writes what a GET declares for its copy into the wrapper, and no more', async () => {
     const app = appFixture({
         'index.abide': '<main>home</main>',
-        'library/lib/handlers.server.ts': LIBRARY,
+        ...rpcFiles('library', LIBRARY),
     })
     const built = await buildApp(app)
     expect(built.exitCode).toBe(0)
-    const wrapper =
-        (await builtCompilation(app)).handlers['library/lib/handlers.server.ts']
-            ?.client ?? ''
-    const line = (name: string): string =>
-        wrapper.split('\n').find((each) => each.includes(`const ${name} =`)) ??
-        ''
+    const line = await wrappersOf(app, 'library')
     expect(line('bound')).toContain(
         '{"key":"id","tags":["shelf","library"],"identity":"deepEqual"}',
     )
@@ -103,7 +107,9 @@ test('the build writes what a GET declares for its copy into the wrapper, and no
 test('an option bound to a const carries its literal, and one the build cannot read is warned on', async () => {
     const app = appFixture({
         'index.abide': '<main>home</main>',
-        'named/lib/handlers.server.ts': `import { reactive, rpc } from '@abide/abide/server'
+        ...rpcFiles(
+            'named',
+            `import { reactive, rpc } from '@abide/abide/server'
 
 const KEY = 'isbn'
 const TAGS = ['shelf', 'named'] as const
@@ -117,15 +123,11 @@ export const named = rpc(
 export const handed = rpc(reactive(() => [{ isbn: '1' }], OPTIONS))
 export const unread = rpc(reactive(() => [{ isbn: '1' }], { key: grown }))
 `,
+        ),
     })
     const built = await buildApp(app)
     expect(built.exitCode).toBe(0)
-    const wrapper =
-        (await builtCompilation(app)).handlers['named/lib/handlers.server.ts']
-            ?.client ?? ''
-    const line = (name: string): string =>
-        wrapper.split('\n').find((each) => each.includes(`const ${name} =`)) ??
-        ''
+    const line = await wrappersOf(app, 'named')
     for (const name of ['named', 'handed'])
         expect(line(name)).toContain('{"key":"isbn","tags":["shelf","named"]}')
     expect(line('unread')).not.toContain('{"')
@@ -237,22 +239,20 @@ test('a copy answered max-age=0 is stale at once', async () => {
 test("the build writes a handler's parameter defaults into its wrapper, and refuses one it cannot read — 19.15", async () => {
     const app = appFixture({
         'index.abide': '<main>home</main>',
-        'paged/lib/handlers.server.ts': `import { memo, rpc } from '@abide/abide/server'
+        ...rpcFiles(
+            'paged',
+            `import { memo, rpc } from '@abide/abide/server'
 
 export const list = rpc(async ({ page = 1, q = 'all' }: { page?: number; q?: string }) => [page, q])
 export const kept = rpc(({ size = 20 }: { size?: number }) => size, { key: 'id' })
 export const save = rpc.POST(async ({ draft = true }: { draft?: boolean }) => draft)
 export const plain = rpc(async ({ id }: { id: string }) => id)
 `,
+        ),
     })
     const built = await buildApp(app)
     expect(built.exitCode).toBe(0)
-    const wrapper =
-        (await builtCompilation(app)).handlers['paged/lib/handlers.server.ts']
-            ?.client ?? ''
-    const line = (name: string): string =>
-        wrapper.split('\n').find((each) => each.includes(`const ${name} =`)) ??
-        ''
+    const line = await wrappersOf(app, 'paged')
     expect(line('list')).toContain(
         'undefined, {"names":["page","q"],"values":[1,"all"]})',
     )
@@ -264,11 +264,14 @@ export const plain = rpc(async ({ id }: { id: string }) => id)
 
     const refused = appFixture({
         'index.abide': '<main>home</main>',
-        'paged/lib/handlers.server.ts': `import { rpc } from '@abide/abide/server'
+        ...rpcFiles(
+            'paged',
+            `import { rpc } from '@abide/abide/server'
 
 const PAGE_SIZE = 20
 export const list = rpc(async ({ size = PAGE_SIZE }: { size?: number }) => size)
 `,
+        ),
     })
     const stopped = await buildApp(refused)
     expect(stopped.exitCode).not.toBe(0)
@@ -376,7 +379,9 @@ test('a stale copy whose reload reaches no server goes on serving what it held �
 test("the build writes a GET's throttle or debounce into its wrapper — 16.110, 18.4, 18.15", async () => {
     const app = appFixture({
         'index.abide': '<main>home</main>',
-        'paced/lib/handlers.server.ts': `import { memo, rpc } from '@abide/abide/server'
+        ...rpcFiles(
+            'paced',
+            `import { memo, rpc } from '@abide/abide/server'
 
 const WINDOW = 250
 let grown = 100
@@ -386,15 +391,11 @@ export const searched = rpc(({ q }: { q: string }) => [q], { debounce: 300 })
 export const served = rpc(memo(({ q }: { q: string }) => [q], { throttle: WINDOW }))
 export const unread = rpc(({ q }: { q: string }) => [q], { debounce: grown })
 `,
+        ),
     })
     const built = await buildApp(app)
     expect(built.exitCode).toBe(0)
-    const wrapper =
-        (await builtCompilation(app)).handlers['paced/lib/handlers.server.ts']
-            ?.client ?? ''
-    const line = (name: string): string =>
-        wrapper.split('\n').find((each) => each.includes(`const ${name} =`)) ??
-        ''
+    const line = await wrappersOf(app, 'paced')
     expect(line('searched')).toContain('{"debounce":300}')
     expect(line('served')).toContain('{"throttle":250}')
     expect(line('unread')).not.toContain('{"')
@@ -438,7 +439,9 @@ test('a copy given a debounce sends one request for the keys a page reaches insi
 test("a source's copy carries no schema its value declares, where a mutation's args are carried — 16.27", async () => {
     const app = appFixture({
         'index.abide': '<main>home</main>',
-        'gated/lib/handlers.server.ts': `import { jsonSchema } from '@abide/abide'
+        ...rpcFiles(
+            'gated',
+            `import { jsonSchema } from '@abide/abide'
 import { reactive, rpc } from '@abide/abide/server'
 
 export const shelf = rpc(
@@ -451,17 +454,16 @@ export const rename = rpc.POST(({ name }: { name: string }) => name, {
     args: jsonSchema<{ name: string }>({ type: 'object', properties: { name: { type: 'string', minLength: 4417 } } }),
 })
 `,
+        ),
     })
     const built = await buildApp(app)
     expect(built.exitCode).toBe(0)
-    const wrapper =
-        (await builtCompilation(app)).handlers['gated/lib/handlers.server.ts']
-            ?.client ?? ''
-    const line = (name: string): string =>
-        wrapper.split('\n').find((each) => each.includes(`const ${name} =`)) ??
-        ''
+    const line = await wrappersOf(app, 'gated')
     expect(line('rename')).toContain('4417')
-    expect({ shelf: line('shelf'), schema: wrapper.includes('7731') }).toEqual({
+    expect({
+        shelf: line('shelf'),
+        schema: `${line('shelf')}${line('rename')}`.includes('7731'),
+    }).toEqual({
         shelf: expect.stringContaining('{"key":"id"}') as unknown as string,
         schema: false,
     })

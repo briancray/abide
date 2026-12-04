@@ -7,7 +7,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { spawned } from '@abide/harness/gate'
 
-import { BIN, handlerFiles, lastLinePrinted, serveApp } from './builtApp.ts'
+import { BIN, lastLinePrinted, rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 // A `GET` over a `global` value, so the app has a handler for the mux to carry (37.3).
@@ -35,7 +35,7 @@ let stop = (): void => {}
 beforeAll(async () => {
     ;({ app, base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('library', HANDLERS),
+        ...rpcFiles('library', HANDLERS),
         'layout.abide': `<script server>
 ${APP}</script>
 `,

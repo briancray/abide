@@ -23,7 +23,7 @@ export default rpc(async ({ page = 1 }: { page?: number }) => {
 // One page leaves the member to the default and the other writes it.
 const pageCalling = (args: string): string => `<script>
 import { memo, reactive } from '@abide/abide'
-import list from '#src/pages/list.server.ts'
+import list from '#src/pages/list.rpc.ts'
 
 const shown = reactive(() => list(${args}))
 </script>
@@ -37,7 +37,7 @@ beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': pageCalling('{}'),
         'written/index.abide': pageCalling('{ page: 1 }'),
-        'pages/list.server.ts': PAGES,
+        'pages/list.rpc.ts': PAGES,
     }))
 }, 30_000)
 

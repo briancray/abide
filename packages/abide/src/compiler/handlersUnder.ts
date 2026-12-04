@@ -9,9 +9,9 @@
 // about building a browser bundle is a reason to. The checker the build already holds lists what
 // each module exports and which call declares each (16.73).
 
-import { handlerFileMount } from '#server/handlerFileMount.ts'
 import type { Mount } from '#server/mountHandlers.ts'
 import { PRIVATE_EXPORT } from '#server/PRIVATE_EXPORT.ts'
+import { rpcFileMount } from '#server/rpcFileMount.ts'
 import { PRIVATE_HANDLERS_ADDRESS } from '#shared/ADDRESSES.ts'
 import { parseRoutePattern } from '#shared/routePattern.ts'
 import { surfaceName } from '#shared/surfaceName.ts'
@@ -25,8 +25,8 @@ import { declaredExports } from './declaredExports.ts'
 import type { Diagnostics } from './Diagnostics.ts'
 import type { TypeSession } from './TypeSession.ts'
 
-/** A handler file, by its path and its path below the app's root. */
-export type HandlerFile = {
+/** An rpc file, by its path and its path below the app's root. */
+export type RpcFile = {
     path: string
     relative: string
     /** 23.19 — the path it answers by: its own, or the one its mount gives it. */
@@ -74,17 +74,14 @@ export async function handlersUnder(
     for (const { path, relative, route, scope, matchers, hooks } of files) {
         const exported = declared.get(path)
         if (exported === undefined) continue
-        // 37.13 — a server file exporting no `rpc` is no handler file, and has no route to file a hook at.
+        // 37.13 — a server file exporting no `rpc` is no rpc file, and has no route to file a hook at.
         const hook = hooks[0]
         if (
             hook !== undefined &&
             !exported.some((each) => each.method !== undefined)
         )
             diagnostics.at(relative, strayHook(relative, hook))
-        // 16.2 — the default and the export named for the file both answer at the file's route.
-        const stem = relative.slice(relative.lastIndexOf('/') + 1).split('.')[0]
         try {
-            let atRoute: string | undefined
             for (const each of exported) {
                 // 16.124 — an `Rpc` a function of the app's returned: its verb, its address and its
                 // options are the call's, which the build reads at the export and finds none of. A
@@ -95,27 +92,19 @@ export async function handlersUnder(
                     )
                 if (each.undeclaredRpc === 'rpc')
                     throw new Error(
-                        `abide: ${relative} — \`${each.name}\` is an \`Rpc\` no call of abide's \`rpc\` declares, so the build cannot read its verb, its address or its options, and it would answer nowhere. Declare it at the export — \`export const ${each.name} = rpc(…)\` or \`rpc.POST(…)\` — with a factory returning the handler and its options rather than the \`Rpc\`. RULEBOOK 16.124.`,
+                        `abide: ${relative} — \`${each.name}\` is an \`Rpc\` no call of abide's \`rpc\` declares, so the build cannot read its verb, its address or its options, and it would answer nowhere. Declare it at the export — \`export default rpc(…)\` or \`rpc.POST(…)\` — with a factory returning the handler and its options rather than the \`Rpc\`. RULEBOOK 16.124.`,
                     )
-                if (each.method === undefined) continue
-                // 16.73, 16.113 — the default or the one named for the file at the file's route, any
-                // other named one below it by its name, or wherever its `address` says.
-                const address =
-                    each.address ??
-                    (each.name === 'default' || each.name === stem
-                        ? route
-                        : `${route}/${each.name}`)
-                if (
-                    each.address === undefined &&
-                    address === route &&
-                    atRoute !== undefined &&
-                    atRoute !== each.name
-                )
+                // 16.2 — an rpc file is one address: its default `rpc`, and nothing else.
+                if (each.name !== 'default')
                     throw new Error(
-                        `abide: ${relative} exports an rpc as its default and another named ${stem}, and both would answer at ${route}: keep one. RULEBOOK 16.2.`,
+                        `abide: ${relative} exports \`${each.name}\`, and an rpc file exports its default \`rpc\` alone. Move \`${each.name}\` into a lib directory, or into a <name>.rpc.ts of its own. RULEBOOK 16.2.`,
                     )
-                if (each.address === undefined && address === route)
-                    atRoute = each.name
+                if (each.method === undefined)
+                    throw new Error(
+                        `abide: ${relative}'s default export is no \`rpc\`. Write \`export default rpc(…)\`. RULEBOOK 16.2.`,
+                    )
+                // 16.113 — at the file's route, or wherever its `address` says.
+                const address = each.address ?? route
                 refuseUndeclaredParameters(address, each.args, relative)
                 for (const method of each.methods) {
                     // 20.13 — one name per handler on every generated surface.
@@ -127,7 +116,7 @@ export async function handlersUnder(
                         )
                     names.set(surface, relative)
                     mounts.push(
-                        handlerFileMount(
+                        rpcFileMount(
                             { address, source: relative, scope, matchers },
                             {
                                 ...each,
@@ -140,6 +129,10 @@ export async function handlersUnder(
                 }
                 diagnostics.warn(each.unread)
             }
+            if (!exported.some((each) => each.name === 'default'))
+                throw new Error(
+                    `abide: ${relative} exports no default \`rpc\`, so it answers nowhere. Write \`export default rpc(…)\`. RULEBOOK 16.2.`,
+                )
         } catch (thrown) {
             diagnostics.at(relative, thrown)
         }

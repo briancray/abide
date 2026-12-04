@@ -2,7 +2,7 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
-import { handlerFiles, serveApp, startApp } from './builtApp.ts'
+import { rpcFiles, serveApp, startApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const HANDLERS = `import { principal, rpc } from '@abide/abide/server'
@@ -46,7 +46,7 @@ beforeAll(async () => {
     process.env.ABIDE_PRINCIPAL_SECRET = 'new-secret,old-secret'
     ;({ app, base, stop } = await serveApp({
         'index.abide': PAGE,
-        ...handlerFiles('session', HANDLERS),
+        ...rpcFiles('session', HANDLERS),
         'lib/RESOLVED.server.ts': RESOLVED,
         // 26.4 — an app answer that tries to claim the baseline's fields.
         'layout.abide': `<script server>

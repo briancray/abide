@@ -582,9 +582,9 @@ test('a route literal is matched in the spelling its directory is filed under â€
     // `/invoices/[id]/index`.
     expect(routeOf('media/[id].abide')).toBe('/media/[id]')
     expect(routeOf('media/[id]/comments.abide')).toBe('/media/[id]/comments')
-    expect(routeOf('media/getGrid.server.ts')).toBe('/media/getGrid')
-    // Only the three `.abide` names are their directory's: a handler file is its own name.
-    expect(routeOf('media/index.server.ts')).toBe('/media/index')
+    expect(routeOf('media/getGrid.rpc.ts')).toBe('/media/getGrid')
+    // Only the three `.abide` names are their directory's: an rpc file is its own name.
+    expect(routeOf('media/index.rpc.ts')).toBe('/media/index')
     expect(routeOf('admin/media/layout.abide')).toBe('/admin/media')
     expect(routeOf('admin/media/error.abide')).toBe('/admin/media')
     // A section named `pages` keeps its name.

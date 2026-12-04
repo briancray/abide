@@ -21,7 +21,7 @@ const guard = async <Ctx>(next: (ctx?: Ctx) => Promise<unknown>, ctx: Ctx) => {
 }
 
 const HANDLERS = {
-    'jobs/stream.server.ts': {
+    'jobs/stream.rpc.ts': {
         default: rpc.POST(
             async function* () {
                 order.push('body')
@@ -36,7 +36,7 @@ const HANDLERS = {
             { middleware: [guard] },
         ),
     },
-    'jobs/plain.server.ts': {
+    'jobs/plain.rpc.ts': {
         default: rpc.POST(
             () => {
                 order.push('body')

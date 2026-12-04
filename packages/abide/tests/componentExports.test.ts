@@ -1,5 +1,5 @@
 // 34.33 — A `<script module>`'S NAMED EXPORT IS THE `.abide`'S, beside its component: to a page and
-// to a handler file, on the server and in the browser's bundle, and to the checker. ONE EVALUATION:
+// to an rpc file, on the server and in the browser's bundle, and to the checker. ONE EVALUATION:
 // the module the component renders from is the module the importer calls into, so a function an
 // importer calls moves what the component reads.
 
@@ -25,9 +25,9 @@ export const GREETING = 'hello'
 <p>counted {counted.join(',')}</p>
 `
 
-// THE REVERT: drop `export * from` in `abideModules`' `boundModule`; the handler file's import of
+// THE REVERT: drop `export * from` in `abideModules`' `boundModule`; the rpc file's import of
 // `count` is `undefined`, and the address answers 500 where 200 is due.
-test('a page and a handler file call what a component exports — 34.33', async () => {
+test('a page and an rpc file call what a component exports — 34.33', async () => {
     const app = appFixture({
         'lib/Counter.abide': COUNTER,
         'index.abide': `<script>
@@ -38,7 +38,7 @@ count('page')
 <h1>{GREETING}</h1>
 <Counter/>
 `,
-        'tally.server.ts': `import { rpc } from '@abide/abide/server'
+        'tally.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { count, GREETING } from '#src/lib/Counter.abide'
 
 export default rpc(() => \`\${GREETING} \${count('handler')}\`)

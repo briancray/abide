@@ -71,7 +71,7 @@ type OtlpSpan = {
 }
 
 const probe = {
-    'probe/traced.server.ts': {
+    'probe/traced.rpc.ts': {
         default: rpc(() =>
             trace.span('lookup', () => {
                 log('looked up the contact')

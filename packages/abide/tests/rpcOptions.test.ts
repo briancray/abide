@@ -8,7 +8,7 @@ import { rpcRequest } from '#shared/rpcRequest.ts'
 import { filledSegments } from '../src/shared/filledSegments.ts'
 import { queryText } from '../src/shared/queryText.ts'
 import { parseRoutePattern } from '../src/shared/routePattern.ts'
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const HANDLERS = `import { jsonSchema, memo, refuse, rpc } from '@abide/abide/server'
@@ -219,7 +219,7 @@ const RPC = '/options'
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('options', HANDLERS),
+        ...rpcFiles('options', HANDLERS),
         // 16.55 — the environment's ceiling, for a handler that names none of its own.
         'layout.abide': `<script server>
 import { onConfig } from '@abide/abide/server'

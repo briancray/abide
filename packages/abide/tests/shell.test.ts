@@ -13,15 +13,15 @@ let app = ''
 beforeAll(async () => {
     app = appFixture({
         'index.abide': '<main>home</main>',
-        'greetings/hello.server.ts': `import { rpc } from '@abide/abide/server'
+        'greetings/hello.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => 'hello')
 `,
-        'greetings/remember.server.ts': `import { rpc } from '@abide/abide/server'
+        'greetings/remember.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc.POST((args: { name: string }) => args.name)
 `,
-        'greetings/add.server.ts': `import { rpc } from '@abide/abide/server'
+        'greetings/add.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc.POST((args: { a: number; b: number }) => args.a + args.b, { description: 'Adds two numbers.',
 })

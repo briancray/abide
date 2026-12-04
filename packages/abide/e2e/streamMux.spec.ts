@@ -24,7 +24,7 @@ export default rpc(async function* ({ n }: { n: string }) {
 
 const PAGE = `<script>
 import { reactive } from '@abide/abide'
-import ticks from '#src/data/ticks.server.ts'
+import ticks from '#src/data/ticks.rpc.ts'
 
 const a = reactive(() => ticks({ n: 'a' }))
 const b = reactive(() => ticks({ n: 'b' }))
@@ -43,7 +43,7 @@ let base = ''
 test.beforeAll(async ({}, testInfo) => {
     ;({ base, server } = await servedFixture(
         `e2e-stream-mux-${testInfo.project.name}`,
-        { 'data/ticks.server.ts': TICKS, 'streams/index.abide': PAGE },
+        { 'data/ticks.rpc.ts': TICKS, 'streams/index.abide': PAGE },
     ))
 })
 

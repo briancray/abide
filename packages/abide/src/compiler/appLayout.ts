@@ -2,11 +2,10 @@ import { relative as relativeTo } from 'node:path' // bun exposes no path helper
 
 import type { Compilation } from '#server/abideModules.ts'
 import {
-    isHandlerFile,
+    isServerFile,
     isWorkerFile,
     type Placement,
     placement,
-    placeOf,
     routeOf,
 } from '#server/placement.ts'
 import { workerExports } from '#server/workerExports.ts'
@@ -27,7 +26,7 @@ import {
 import { appFiles } from './appFiles.ts'
 import { abideImportsOf } from './componentGraph.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
-import type { HandlerFile } from './handlersUnder.ts'
+import type { RpcFile } from './handlersUnder.ts'
 import { hookCalls, hooksIn } from './hookCalls.ts'
 import {
     matchersOf,
@@ -41,7 +40,7 @@ import { type ParsedSource, parseSources } from './readSources.ts'
 import { type Resolve, resolverIn } from './resolverIn.ts'
 import { attributedImports } from './splitImports.ts'
 
-// THE APP, LAID OUT ONCE PER COMPILE OR CHECK: every `.abide` and handler file it holds — its own, a
+// THE APP, LAID OUT ONCE PER COMPILE OR CHECK: every `.abide` and rpc file it holds — its own, a
 // dependency's it imports, a package's it mounts — each with where it sits and what that makes it
 // (`placement`), the route table and the layouts around each route, and what the tree refuses. Every
 // reader takes its answer from here rather than asking a path again, so the build's routes, the
@@ -58,8 +57,8 @@ export type PlacedSource = ParsedSource &
         hooks: string[]
     }
 
-/** One handler file in the app, read and placed. */
-export type PlacedHandler = HandlerFile & {
+/** One rpc file in the app, read and placed. */
+export type PlacedHandler = RpcFile & {
     /** 23.14 — the address its default answers at. */
     route: string
     /** 37.1 — the route its hooks are filed at. */
@@ -95,7 +94,7 @@ export type AppLayout = {
     sources: PlacedSource[]
     /** How many of `sources` are the app's own, which is what the commands report. */
     own: number
-    /** The handler files, the app's own and each mounted one, at the position each answers by. */
+    /** The rpc files, the app's own and each mounted one, at the position each answers by. */
     handlers: PlacedHandler[]
     /** 23.3 — the painting pages, each with the layouts around it. */
     routes: AppRoute[]
@@ -173,7 +172,7 @@ export async function appLayout(root: string): Promise<AppLayout> {
     const texts = await textsAt(found.handlers.map((file) => file.path))
     const placedHandlers: PlacedHandler[] = []
     for (let at = 0; at < found.handlers.length; at += 1) {
-        const file = found.handlers[at] as HandlerFile
+        const file = found.handlers[at] as RpcFile
         const { text } = texts[at] as { text: string }
         const route = routeOf(file.position)
         refuseFrameworkRoute(route, file.relative, refusals)
@@ -258,7 +257,7 @@ function textsAt(
 /**
  * `parsed` and every `.abide` outside them that one of them imports — a dependency's, or a linked
  * package's — parsed, and every one those import in turn; and every `.abide` under a directory one
- * of them mounts, at the position the mount gives it (23.19). With them, the app's own handler files
+ * of them mounts, at the position the mount gives it (23.19). With them, the app's own rpc files
  * — `own`, below `root`, as its walk found them (`appFiles`) — and every one a mounted directory
  * holds, each at the position it answers by.
  *
@@ -275,7 +274,7 @@ async function withDependencies(
     unparsed: Diagnostics,
 ): Promise<{
     sources: ParsedSource[]
-    handlers: HandlerFile[]
+    handlers: RpcFile[]
     /** 23.19 — each mounted `.abide`'s position, by its path; one at its own path is not here. */
     positions: Map<string, string>
     /** 23.26 — each mounted directory, where it mounts, and the param files under it. */
@@ -287,14 +286,14 @@ async function withDependencies(
 }> {
     const all = [...parsed]
     const invoked = new Set<string>()
-    const handlers: HandlerFile[] = []
+    const handlers: RpcFile[] = []
     for (const relative of own)
         handlers.push({
             path: `${root}/${relative}`,
             relative,
             position: relative,
         })
-    // The mounted handler files placed so far; the app's own is never mounted (23.20).
+    // The mounted rpc files placed so far; the app's own is never mounted (23.20).
     const handled = new Set<string>()
     const byPath = new Map<string, ParsedSource>()
     for (const source of all) byPath.set(source.path, source)
@@ -457,10 +456,10 @@ function refuseFrameworkRoute(
         )
 }
 
-/** 37.13 — the refusal of a hook `module` calls, being neither a `.abide` nor a handler file. */
+/** 37.13 — the refusal of a hook `module` calls, being neither a `.abide` nor an rpc file. */
 export function strayHook(module: string, hook: string): Error {
     return new Error(
-        `abide: ${module} calls ${hook}, and it is neither a .abide nor a handler file, so the call has no route. Export what it is handed and call ${hook} in the page, layout or handler file it serves. RULEBOOK 37.13.`,
+        `abide: ${module} calls ${hook}, and it is neither a .abide nor an rpc file, so the call has no route. Export what it is handed and call ${hook} in the page, layout or rpc file it serves. RULEBOOK 37.13.`,
     )
 }
 
@@ -468,7 +467,7 @@ export function strayHook(module: string, hook: string): Error {
  * Every worker file among the modules under a `lib` directory, to its exports, refusing each module
  * that calls a hook and each worker file exporting what no thread can run, naming the module.
  *
- * 37.13 — a hook called in a module that is neither a `.abide` nor a handler file runs as the module
+ * 37.13 — a hook called in a module that is neither a `.abide` nor an rpc file runs as the module
  * is imported, before any file's route is set, and not at all where nothing imports it. 55.3 — a
  * worker file's every export is an async function or an async generator function.
  */
@@ -482,10 +481,17 @@ async function readModules(
     for (let at = 0; at < modules.length; at += 1) {
         const module = modules[at] as string
         const { text } = texts[at] as { text: string }
-        // A server file is a handler file where it exports an `rpc`, which the checker says (`handlersUnder`).
-        const asked = isHandlerFile(module) && placeOf(module) === 'lib'
-        const hook = asked ? undefined : hookCalls(text)[0]?.hook
+        const hook = hookCalls(text)[0]?.hook
         if (hook !== undefined) refusals.at(module, strayHook(module, hook))
+        // 16.73 — an `rpc` answers at the path of the rpc file exporting it, so one a server file
+        // exports would answer nowhere.
+        if (isServerFile(module) && EXPORTED_RPC.test(text))
+            refusals.at(
+                module,
+                new Error(
+                    `abide: ${module} exports an \`rpc\`, which answers only from an rpc file. Export the function, and wrap it in \`rpc\` as the default export of a <name>.rpc.ts in the address directory it answers in — or, for one component's own, export the function from its <script server>. RULEBOOK 16.73.`,
+                ),
+            )
         if (!isWorkerFile(module)) continue
         const exported = workerExports(module, text)
         if (exported instanceof Error) refusals.at(module, exported)
@@ -493,6 +499,9 @@ async function readModules(
     }
     return workers
 }
+
+// An `rpc` declared at an export, as an rpc file declares its default.
+const EXPORTED_RPC = /^export\s+(?:const\s+\w+\s*=\s*|default\s+)rpc\b/m
 
 /**
  * Refuses, naming the file, where anything but `native/launcher.abide` calls `onLauncher`.

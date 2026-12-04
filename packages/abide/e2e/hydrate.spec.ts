@@ -12,7 +12,7 @@ import { servedFixture } from './servedFixture.ts'
 // engines at once, and two tests of one project would each build into one tree.
 test.describe.configure({ mode: 'default' })
 
-// One handler file apiece (16.2), so each page imports its own as the file's default (16.74).
+// One rpc file apiece (16.2), so each page imports its own as the file's default (16.74).
 const HANDLERS = {
     getValue: `import { rpc } from '@abide/abide/server'
 
@@ -40,7 +40,7 @@ export default rpc(async () => {
 // whose setup makes a call, which 41.28 builds after the turn.
 const MODULE_VALUE = {
     'lib/me.ts': `import { reactive } from '@abide/abide'
-import whoami from '#src/data/whoami.server.ts'
+import whoami from '#src/data/whoami.rpc.ts'
 
 export const me = reactive(() => whoami())
 `,
@@ -51,7 +51,7 @@ export const canEdit = reactive(() => me.ready() && me.get().owner)
 `,
     'lib/Deferred.abide': `<script>
 import { reactive } from '@abide/abide'
-import getValue from '#src/data/getValue.server.ts'
+import getValue from '#src/data/getValue.rpc.ts'
 import { canEdit } from './canEdit.ts'
 
 const value = reactive(() => getValue({ id: 'deferred' }))
@@ -71,7 +71,7 @@ import { canEdit } from '../lib/canEdit.ts'
 // and the static `class` — the one thing an arm bound to the other's button never writes.
 const pageOver = (handler: string) => `<script>
 import { reactive } from '@abide/abide'
-import ${handler} from '#src/data/${handler}.server.ts'
+import ${handler} from '#src/data/${handler}.rpc.ts'
 
 const value = reactive(() => ${handler}({ id: 'one' }))
 const pressed = reactive('')
@@ -84,12 +84,12 @@ const pressed = reactive('')
 // it painted in flight (`getSlow` does not).
 const MODULE_CALL = {
     'lib/early.ts': `import { reactive } from '@abide/abide'
-import getValue from '#src/data/getValue.server.ts'
+import getValue from '#src/data/getValue.rpc.ts'
 
 export const early = reactive(() => getValue({ id: 'module' }))
 `,
     'lib/late.ts': `import { reactive } from '@abide/abide'
-import getSlow from '#src/data/getSlow.server.ts'
+import getSlow from '#src/data/getSlow.rpc.ts'
 
 export const late = reactive(() => getSlow({ id: 'module' }))
 `,
@@ -117,7 +117,7 @@ test.beforeAll(async ({}, testInfo) => {
         ...MODULE_CALL,
     }
     for (const [name, text] of Object.entries(HANDLERS))
-        files[`data/${name}.server.ts`] = text
+        files[`data/${name}.rpc.ts`] = text
     ;({ base, server } = await servedFixture(
         `e2e-hydrate-${testInfo.project.name}`,
         files,

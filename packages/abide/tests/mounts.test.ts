@@ -27,7 +27,7 @@ const KIT = {
         '<div class="users"><slot/></div>',
     'node_modules/admin-kit/admin/users/[id]/index.abide':
         '<p>one admin user</p>',
-    'node_modules/admin-kit/admin/users/list.server.ts': `import { rpc } from '@abide/abide/server'
+    'node_modules/admin-kit/admin/users/list.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ['ada', 'grace'])
 `,
@@ -208,20 +208,20 @@ import { SECRET } from './lib/secret.server.ts'
 }, 30_000)
 
 // 16.74, 23.19 — A MOUNTED PAGE IMPORTING ITS OWN HANDLER FILE IS HANDED THE WRAPPER, as an app's own
-// page is: the handler file is the app's at its mount, wherever the package lies, so the browser's
+// page is: the rpc file is the app's at its mount, wherever the package lies, so the browser's
 // bundle holds the call over the wire and never the file. THE REVERT: pass over an importer under
 // `node_modules` in `abideModules`' handler hook, as it once did; the browser's bundle takes the
-// handler file raw, abide's server barrel with it, and the build exits 1 where 0 is due.
-test("a mounted page's import of its own handler file is the browser's wrapper — 16.74, 23.19", async () => {
+// rpc file raw, abide's server barrel with it, and the build exits 1 where 0 is due.
+test("a mounted page's import of its own rpc file is the browser's wrapper — 16.74, 23.19", async () => {
     const app = appFixture({
         ...APP,
         ...KIT,
-        'node_modules/admin-kit/admin/users/list.server.ts': `import { rpc } from '@abide/abide/server'
+        'node_modules/admin-kit/admin/users/list.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ['handler-body-marker'])
 `,
         'node_modules/admin-kit/admin/index.abide': `<script>
-import list from './users/list.server.ts'
+import list from './users/list.rpc.ts'
 
 const names = list()
 </script>
@@ -243,20 +243,20 @@ const names = list()
 }, 30_000)
 
 // 16.74, 23.19 — AND THE APP'S OWN PAGE IMPORTING A MOUNTED HANDLER FILE BY ITS PACKAGE'S NAME is handed
-// the wrapper too: the hook finds a handler file by where the import resolves, and a bare specifier
+// the wrapper too: the hook finds an rpc file by where the import resolves, and a bare specifier
 // resolves as a relative one does. THE REVERT: pass over a specifier that is neither relative nor `#`
 // in `abideModules`' handler hook, as it once did; the bundle takes the file raw, abide's server
 // barrel with it, and the build exits 1 on `bun:sqlite` where 0 is due.
-test("the app's import of a mounted handler file by its package's name is the browser's wrapper — 16.74, 23.19", async () => {
+test("the app's import of a mounted rpc file by its package's name is the browser's wrapper — 16.74, 23.19", async () => {
     const app = appFixture({
         ...APP,
         ...KIT,
-        'node_modules/admin-kit/admin/users/list.server.ts': `import { rpc } from '@abide/abide/server'
+        'node_modules/admin-kit/admin/users/list.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ['handler-body-marker'])
 `,
         'index.abide': `<script>
-import list from 'admin-kit/admin/users/list.server.ts'
+import list from 'admin-kit/admin/users/list.rpc.ts'
 
 const names = list()
 </script>

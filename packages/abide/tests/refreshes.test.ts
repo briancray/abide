@@ -71,7 +71,7 @@ test('a call that answers refreshes its tags, and one refused refreshes nothing 
         () => undefined,
     )
     await using app = await inMemoryApp({
-        'garage/guarded.server.ts': { default: guarded },
+        'garage/guarded.rpc.ts': { default: guarded },
     })
     const answer = await app.fetch(
         new Request('http://app.invalid/garage/guarded', {
@@ -207,9 +207,9 @@ const addByTag = rpc.POST(() => 'added', {
 
 test('a write refreshes the caller’s own board, on the server and in its tabs, and no one else’s — 16.89, 16.101', async () => {
     await using app = (await inMemoryApp({
-        'boards/board.server.ts': { default: board },
-        'boards/addByPair.server.ts': { default: addByPair },
-        'boards/addByTag.server.ts': { default: addByTag },
+        'boards/board.rpc.ts': { default: board },
+        'boards/addByPair.rpc.ts': { default: addByPair },
+        'boards/addByTag.rpc.ts': { default: addByTag },
     })) as BootedApp
     // What a tab's first read of its board has the server hold before it follows (18.3).
     await boards({ personId: 'ada' })
@@ -277,8 +277,8 @@ const rejecting = rpc.POST(() => 'written', {
 
 test('a refreshes that fails answers the write as it returned, and warns once — 16.102', async () => {
     await using app = await inMemoryApp({
-        'failing/throwing.server.ts': { default: throwing },
-        'failing/rejecting.server.ts': { default: rejecting },
+        'failing/throwing.rpc.ts': { default: throwing },
+        'failing/rejecting.rpc.ts': { default: rejecting },
     })
     const answered = async (address: string): Promise<string> => {
         const before = (log.records.peek() ?? []).length
@@ -323,7 +323,7 @@ const partly = rpc.POST(() => 'written', {
 
 test('an entry of refreshes that fails leaves the entries after it refreshed — 16.103', async () => {
     await using app = await inMemoryApp({
-        'partly/partly.server.ts': { default: partly },
+        'partly/partly.rpc.ts': { default: partly },
     })
     await after
     const before = afterRuns
@@ -363,8 +363,8 @@ const signUp = rpc.POST(() => 'kept', {
 
 test('a write refreshes what the calling browser follows, in every tab of it, and no other browser’s — 16.104, 18.39', async () => {
     await using app = (await inMemoryApp({
-        'me/whoAmI.server.ts': { default: whoAmI },
-        'me/signUp.server.ts': { default: signUp },
+        'me/whoAmI.rpc.ts': { default: whoAmI },
+        'me/signUp.rpc.ts': { default: signUp },
     })) as BootedApp
     const mux = app.openMux()
     const tabs = { ada1: 'ada', ada2: 'ada', grace: 'grace' } as const

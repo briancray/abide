@@ -35,7 +35,7 @@ test.beforeAll(async ({}, testInfo) => {
             // reading it, and how many times the server was asked for it.
             'data/lib/meetings.ts':
                 "export const meetings: string[] = ['dune']\nexport const asked = { count: 0 }\n",
-            'data/getMeetings.server.ts': `import { rpc } from '@abide/abide/server'
+            'data/getMeetings.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { asked, meetings } from './lib/meetings.ts'
 
 export default rpc(() => {
@@ -43,12 +43,12 @@ export default rpc(() => {
     return [...meetings]
 }, { tags: ['meetings'] })
 `,
-            'data/getMeetingsAsked.server.ts': `import { rpc } from '@abide/abide/server'
+            'data/getMeetingsAsked.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { asked } from './lib/meetings.ts'
 
 export default rpc(() => asked.count)
 `,
-            'data/addMeeting.server.ts': `import { rpc } from '@abide/abide/server'
+            'data/addMeeting.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { meetings } from './lib/meetings.ts'
 
 export default rpc.POST((args: { title: string }) => {
@@ -57,7 +57,7 @@ export default rpc.POST((args: { title: string }) => {
 `,
             'meetings/index.abide': `<script>
 import { reactive } from '@abide/abide'
-import getMeetings from '#src/data/getMeetings.server.ts'
+import getMeetings from '#src/data/getMeetings.rpc.ts'
 
 const meetings = reactive(() => getMeetings())
 </script>
@@ -65,7 +65,7 @@ const meetings = reactive(() => getMeetings())
 <main id="meetings"><p id="listed">{meetings.ready() ? meetings.join(',') : ''}</p><a id="to-new" href="/meetings/new">new</a></main>`,
             'meetings/new/index.abide': `<script>
 import { navigate, refresh } from '@abide/abide'
-import addMeeting from '#src/data/addMeeting.server.ts'
+import addMeeting from '#src/data/addMeeting.rpc.ts'
 
 async function add() {
     await addMeeting({ title: 'emma' })
@@ -79,7 +79,7 @@ async function add() {
             // delivered twice says so.
             'data/lib/added.ts':
                 'export const added = new Map<string, number>()\n',
-            'data/addNote.server.ts': `import { request, rpc } from '@abide/abide/server'
+            'data/addNote.rpc.ts': `import { request, rpc } from '@abide/abide/server'
 import { added } from './lib/added.ts'
 
 export default rpc.POST((args: { text: string }) => {
@@ -88,14 +88,14 @@ export default rpc.POST((args: { text: string }) => {
     return { text: args.text, from: 'server' }
 })
 `,
-            'data/getAdded.server.ts': `import { rpc } from '@abide/abide/server'
+            'data/getAdded.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { added } from './lib/added.ts'
 
 export default rpc(() => [...added.values()])
 `,
             'outbox/index.abide': `<script>
 import { outbox, reactive } from '@abide/abide'
-import addNote from '#src/data/addNote.server.ts'
+import addNote from '#src/data/addNote.rpc.ts'
 
 let said = reactive('')
 
@@ -106,18 +106,18 @@ async function add() {
 </script>
 
 <main id="outboxed"><button id="add" onclick={add}>add</button><p id="said">{said}</p><p id="waiting">{outbox().length}</p><p id="kept">{outbox().map((call) => call.value.from + (call.value.synced() ? ' saved' : ' not saved')).join(',')}</p></main>`,
-            'data/getNote.server.ts': `import { rpc } from '@abide/abide/server'
+            'data/getNote.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ({ text: 'a saved note' }))
 `,
-            'data/getTags.server.ts': `import { rpc } from '@abide/abide/server'
+            'data/getTags.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ['kept', 'offline'])
 `,
             'note/index.abide': `<script>
 import { reactive } from '@abide/abide'
-import getNote from '#src/data/getNote.server.ts'
-import getTags from '#src/data/getTags.server.ts'
+import getNote from '#src/data/getNote.rpc.ts'
+import getTags from '#src/data/getTags.rpc.ts'
 
 const note = reactive(() => getNote())
 const tags = reactive(() => getTags())

@@ -3,7 +3,7 @@
 // handler mounts `compileApp` answers with — so the map and what the server answers are one walk.
 //
 // THE HOOKS ARE READ, NOT RUN, as the handlers are: a call of one of abide's hooks in a `.abide`'s
-// scripts or a handler file — its own or a mounted package's — at the route 37.1 files it at, off the
+// scripts or an rpc file — its own or a mounted package's — at the route 37.1 files it at, off the
 // same layout the build compiled (`hookCalls`).
 
 import type { AppLayout } from './appLayout.ts'

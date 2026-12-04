@@ -28,7 +28,7 @@ import { removeTemporaryModules } from './temporaryModule.ts'
 // handler, and the bundle is searched for it.
 const SECRET = 'db-password-7f3a91'
 
-// One handler file per address the tests call (16.2, 23.14), and what two of them share — a
+// One rpc file per address the tests call (16.2, 23.14), and what two of them share — a
 // refusal, a generator, a latch — in a module under `lib/`, which has no address (23.15).
 const SERVER = `import { refuse, request, response, rpc } from '@abide/abide/server'\n`
 
@@ -51,7 +51,7 @@ export const latch = { sendRest: (): void => {} }
 
 export const limits = { calls: 0 }
 `,
-    'invoices/getInvoice.server.ts': `${SERVER}import { SECRET } from '#src/lib/database.server.ts'
+    'invoices/getInvoice.rpc.ts': `${SERVER}import { SECRET } from '#src/lib/database.server.ts'
 import { notYours } from './lib/shared.ts'
 
 export default rpc(async ({ id }: { id: string }) => {
@@ -60,20 +60,20 @@ export default rpc(async ({ id }: { id: string }) => {
     return { number: \`INV-\${id}\`, total: '$82.40' }
 })
 `,
-    'invoices/ping.server.ts': `${SERVER}export default rpc(() => undefined)\n`,
-    'invoices/broken.server.ts': `${SERVER}export default rpc((): string => {
+    'invoices/ping.rpc.ts': `${SERVER}export default rpc(() => undefined)\n`,
+    'invoices/broken.rpc.ts': `${SERVER}export default rpc((): string => {
     throw new Error('the database is on fire')
 })
 `,
-    'invoices/payInvoice.server.ts': `${SERVER}export default rpc.POST(async ({ id, amount }: { id: string; amount: number }) => ({ id, paid: amount }))\n`,
-    'invoices/created.server.ts': `${SERVER}export default rpc.POST(() => {
+    'invoices/payInvoice.rpc.ts': `${SERVER}export default rpc.POST(async ({ id, amount }: { id: string; amount: number }) => ({ id, paid: amount }))\n`,
+    'invoices/created.rpc.ts': `${SERVER}export default rpc.POST(() => {
     response().status = 201
     response().headers.set('location', '/invoices/9')
     return { id: '9' }
 })
 `,
     // 15.19, 15.23 — a rate limit: refused for now, the first time saying for how long.
-    'invoices/limited.server.ts': `${SERVER}import { limits } from './lib/shared.ts'
+    'invoices/limited.rpc.ts': `${SERVER}import { limits } from './lib/shared.ts'
 
 export default rpc(() => {
     limits.calls += 1
@@ -85,34 +85,34 @@ export default rpc(() => {
     return { calls: limits.calls }
 })
 `,
-    'invoices/whoAsked.server.ts': `${SERVER}export default rpc(() => request().headers.get('x-caller'))\n`,
-    'invoices/lines.server.ts': `${SERVER}export default rpc(async function* () {
+    'invoices/whoAsked.rpc.ts': `${SERVER}export default rpc(() => request().headers.get('x-caller'))\n`,
+    'invoices/lines.rpc.ts': `${SERVER}export default rpc(async function* () {
     yield 1
 })
 `,
-    'invoices/postLines.server.ts': `${SERVER}export default rpc.POST(async function* () {
+    'invoices/postLines.rpc.ts': `${SERVER}export default rpc.POST(async function* () {
     yield 1
 })
 `,
-    'invoices/pairing.server.ts': `${SERVER}import { provider } from './lib/shared.ts'
+    'invoices/pairing.rpc.ts': `${SERVER}import { provider } from './lib/shared.ts'
 
 export default rpc(provider.pairings)
 `,
-    'invoices/arrowLines.server.ts': `${SERVER}import { pairings } from './lib/shared.ts'
+    'invoices/arrowLines.rpc.ts': `${SERVER}import { pairings } from './lib/shared.ts'
 
 export default rpc(() => pairings())
 `,
-    'invoices/awaitedLines.server.ts': `${SERVER}import { pairings } from './lib/shared.ts'
+    'invoices/awaitedLines.rpc.ts': `${SERVER}import { pairings } from './lib/shared.ts'
 
 export default rpc(async () => pairings())
 `,
-    'invoices/pdf.server.ts': `${SERVER}export default rpc(() => new Uint8Array([37, 80, 0, 255]))\n`,
-    'invoices/view.server.ts': `${SERVER}export default rpc(
+    'invoices/pdf.rpc.ts': `${SERVER}export default rpc(() => new Uint8Array([37, 80, 0, 255]))\n`,
+    'invoices/view.rpc.ts': `${SERVER}export default rpc(
     () => new DataView(new Uint8Array([7, 255]).buffer),
 )
 `,
-    'invoices/csv.server.ts': `${SERVER}export default rpc(() => new Blob(['a,b\\n'], { type: 'text/csv' }))\n`,
-    'invoices/binaryRows.server.ts': `${SERVER}import { latch } from './lib/shared.ts'
+    'invoices/csv.rpc.ts': `${SERVER}export default rpc(() => new Blob(['a,b\\n'], { type: 'text/csv' }))\n`,
+    'invoices/binaryRows.rpc.ts': `${SERVER}import { latch } from './lib/shared.ts'
 
 export default rpc(async function* () {
     yield new Uint8Array([1, 2])
@@ -122,7 +122,7 @@ export default rpc(async function* () {
     yield new Uint8Array([255])
 })
 `,
-    'invoices/releaseRows.server.ts': `${SERVER}import { latch } from './lib/shared.ts'
+    'invoices/releaseRows.rpc.ts': `${SERVER}import { latch } from './lib/shared.ts'
 
 export default rpc.POST(() => {
     latch.sendRest()
@@ -132,7 +132,7 @@ export default rpc.POST(() => {
 
 const PAGE = `<script>
 import { reactive } from '@abide/abide'
-import getInvoice from '#src/invoices/getInvoice.server.ts'
+import getInvoice from '#src/invoices/getInvoice.rpc.ts'
 
 const invoice = reactive(() => getInvoice({ id: '4021' }))
 </script>
@@ -159,9 +159,9 @@ beforeAll(async () => {
         'index.abide': PAGE,
         'lib/database.server.ts': `export const SECRET = '${SECRET}'\n`,
         ...INVOICES,
-        // A handler file answers at its own path (23.14), at the root as anywhere.
-        'health.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ up: true }))\n`,
-        'admin/uptime.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ days: 41 }))\n`,
+        // An rpc file answers at its own path (23.14), at the root as anywhere.
+        'health.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ up: true }))\n`,
+        'admin/uptime.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ days: 41 }))\n`,
     }))
 }, 30_000)
 
@@ -172,8 +172,8 @@ afterAll(() => {
 
 const RPC = '/invoices'
 
-// 16.2, 23.14 — a handler file answers at its own path; 16.30 and 21.3 on the answer.
-test('a handler file answers at its path, as JSON — 16.2, 16.30', async () => {
+// 16.2, 23.14 — an rpc file answers at its own path; 16.30 and 21.3 on the answer.
+test('an rpc file answers at its path, as JSON — 16.2, 16.30', async () => {
     const answer = await Bun.fetch(`${base}${RPC}/getInvoice?id=4021`)
     expect(answer.status).toBe(200)
     expect(answer.headers.get('content-type')).toBe('application/json')
@@ -313,10 +313,10 @@ async function clientBundle(): Promise<string> {
     return bundle
 }
 
-// 16.28 — THE BROWSER GETS THE WRAPPER AND NOT THE MODULE. The handler file imports the secret,
-// the page imports the handler file, and the bundle carries the address and not the secret. THE
+// 16.28 — THE BROWSER GETS THE WRAPPER AND NOT THE MODULE. The rpc file imports the secret,
+// the page imports the rpc file, and the bundle carries the address and not the secret. THE
 // REVERT: answer the browser the file's own text in `abideModules`' handler-namespace `onLoad`; the
-// handler file is bundled as written, and its import of a server file is 16.29's build error.
+// rpc file is bundled as written, and its import of a server file is 16.29's build error.
 test('the browser bundle carries the address and none of the server module — 16.28', async () => {
     const bundle = await clientBundle()
     expect(bundle).not.toContain(SECRET)
@@ -324,15 +324,15 @@ test('the browser bundle carries the address and none of the server module — 1
 })
 
 // 16.74 — A PAGE IMPORTING A HANDLER FILE IS HANDED THE WRAPPER AS THAT FILE'S DEFAULT: the face the
-// build wrote for `invoices/getInvoice.server.ts` is one `export default __wire(…)` and none of the file —
+// build wrote for `invoices/getInvoice.rpc.ts` is one `export default __wire(…)` and none of the file —
 // not its secret, not the refusal its body names — the bundle carries the same, the server's render
 // ran the handler itself, and the wrapper's call answers over the wire. THE REVERT: return the
 // file's text rather than `face.client` for the browser in `abideModules`' handler-namespace
-// `onLoad`; the handler file is bundled as written, and its import of a server file fails the build that
+// `onLoad`; the rpc file is bundled as written, and its import of a server file fails the build that
 // every test here is served from (16.29).
-test('a page importing a handler file holds its wrapper, and the call answers — 16.74', async () => {
+test('a page importing an rpc file holds its wrapper, and the call answers — 16.74', async () => {
     const { handlers } = await builtCompilation(app)
-    const face = handlers['invoices/getInvoice.server.ts']?.client ?? ''
+    const face = handlers['invoices/getInvoice.rpc.ts']?.client ?? ''
     expect(face).toContain('export default __wire("GET"')
     expect(face).not.toContain('refuse')
     const bundle = await clientBundle()
@@ -375,8 +375,8 @@ test('a page importing server code that is not a handler does not build — 16.2
 test('a page importing what a server file exports beside its rpcs does not build — 16.29, 16.74', async () => {
     const stray = appFixture({
         'index.abide':
-            "<script>\nimport { TAX_RATE } from './invoices/getInvoice.server.ts'\n</script>\n<p>{TAX_RATE}</p>",
-        'invoices/getInvoice.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\nexport const TAX_RATE = 0.2\n`,
+            "<script>\nimport { TAX_RATE } from './invoices/getInvoice.rpc.ts'\n</script>\n<p>{TAX_RATE}</p>",
+        'invoices/getInvoice.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\nexport const TAX_RATE = 0.2\n`,
     })
     const built = await buildApp(stray)
     expect(built.exitCode).not.toBe(0)
@@ -400,18 +400,18 @@ export { getInvoice }
     expect(built.stderr).toContain('RULEBOOK 34.17')
 })
 
-// 19.1 — a page and a handler file answering GET at one route are a build error naming both. THE
+// 19.1 — a page and an rpc file answering GET at one route are a build error naming both. THE
 // REVERT: drop `refuseSharedRoutes` from `compileApp`; the build succeeds.
 test('two files answering one route do not build, and both files are named — 19.1', async () => {
     const twice = appFixture({
         'index.abide': '<p>home</p>',
         'admin/audit.abide': '<p>audit</p>',
-        'admin/audit.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n`,
+        'admin/audit.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n`,
     })
     const built = await buildApp(twice)
     expect(built.exitCode).not.toBe(0)
     expect(built.stderr).toContain('admin/audit.abide')
-    expect(built.stderr).toContain('admin/audit.server.ts')
+    expect(built.stderr).toContain('admin/audit.rpc.ts')
 })
 
 // 16.73 — WHAT DECLARES A HANDLER IS THE CALL, NOT THE SPELLING OF THE LINE IT STANDS ON. Every
@@ -424,12 +424,12 @@ test('a handler declared any way the language allows is mounted with its method 
     const app = appFixture({
         'index.abide': '<p>home</p>',
         'lib/shared.ts': `import { rpc } from '@abide/abide/server'\n\nexport const touch = rpc.PATCH(() => 1)\n`,
-        'later/find.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst find = rpc(() => 1)\nexport default find\n`,
-        'later/lookup.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst find = rpc(() => 1)\nexport { find as default }\n`,
-        'renamed/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(() => 1)\n`,
-        'spaced/replace.server.ts': `import * as abide from '@abide/abide/server'\n\nexport default abide.rpc.PUT(() => 1)\n`,
-        'passed/touch.server.ts': `export { touch as default } from '#src/lib/shared.ts'\n`,
-        'named/named.server.ts': `import { rpc } from '@abide/abide/server'\n\nconst drop = rpc.DELETE(() => 1)\nexport default drop\nexport type Dropped = { id: string }\n`,
+        'later/find.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nconst find = rpc(() => 1)\nexport default find\n`,
+        'later/lookup.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nconst find = rpc(() => 1)\nexport { find as default }\n`,
+        'renamed/save.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(() => 1)\n`,
+        'spaced/replace.rpc.ts': `import * as abide from '@abide/abide/server'\n\nexport default abide.rpc.PUT(() => 1)\n`,
+        'passed/touch.rpc.ts': `export { touch as default } from '#src/lib/shared.ts'\n`,
+        'named/named.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nconst drop = rpc.DELETE(() => 1)\nexport default drop\nexport type Dropped = { id: string }\n`,
     })
     const built = await buildApp(app)
     expect(built.stderr).toBe('')
@@ -455,10 +455,10 @@ test('a handler declared any way the language allows is mounted with its method 
 test('a handler with clients.cli false, or returning a Response, is written to the table withheld from the shell — 16.37, 20.3, 38.62', async () => {
     const app = appFixture({
         'index.abide': '<p>home</p>',
-        'staff/internal.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { clients: { cli: false } })\n`,
-        'staff/open.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'anyone')\n`,
-        'staff/raw.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(async () => new Response('bytes'))\n`,
-        'staff/shown.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => new Response('{}'), { clients: { cli: true } })\n`,
+        'staff/internal.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { clients: { cli: false } })\n`,
+        'staff/open.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'anyone')\n`,
+        'staff/raw.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(async () => new Response('bytes'))\n`,
+        'staff/shown.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => new Response('{}'), { clients: { cli: true } })\n`,
     })
     const built = await buildApp(app)
     expect(built.stderr).toBe('')
@@ -474,17 +474,18 @@ test('a handler with clients.cli false, or returning a Response, is written to t
     })
 })
 
-// 16.73 — AND A DEFAULT CALLING AN `rpc` THAT IS NOT abide's ANSWERS NOTHING: the file is a module.
+// 16.2 — AND A DEFAULT CALLING AN `rpc` THAT IS NOT abide's IS NO HANDLER: the file is refused.
 // THE REVERT: accept the export by the callee's spelling in `declaredExports`; the build mounts a
-// plain number as a handler at `/fake/count`.
-test("a server file whose rpc is not abide's answers nothing — 16.73", async () => {
+// plain number as a handler at `/fake/count`, and exits 0.
+test("an rpc file whose default is not abide's rpc is refused — 16.2", async () => {
     const app = appFixture({
         'index.abide': '<p>home</p>',
-        'fake/count.server.ts': `const rpc = (value: () => number) => value()\n\nexport default rpc(() => 1)\n`,
+        'fake/count.rpc.ts': `const rpc = (value: () => number) => value()\n\nexport default rpc(() => 1)\n`,
     })
     const built = await buildApp(app)
-    expect(built.exitCode).toBe(0)
-    expect(built.stderr).not.toContain('fake/count')
+    expect(built.exitCode).not.toBe(0)
+    expect(built.stderr).toContain('fake/count.rpc.ts')
+    expect(built.stderr).toContain('RULEBOOK 16.2')
 })
 
 // THE BROWSER'S `Rpc`, against the served handler. `wire` is what a generated wrapper calls, so this
@@ -962,7 +963,7 @@ test('a streaming mutation coalesces until its stream closes, then calls again �
 test('the build marks a handler returning an async generator as a stream in its wrapper — 16.32', async () => {
     const { handlers } = await builtCompilation(app)
     const lineOf = (name: string): string =>
-        handlers[`invoices/${name}.server.ts`]?.client
+        handlers[`invoices/${name}.rpc.ts`]?.client
             .split('\n')
             .find((line) => line.startsWith('export default')) ?? ''
     expect(lineOf('lines')).toContain('{"stream":true}')
@@ -975,17 +976,17 @@ test('the build marks a handler returning an async generator as a stream in its 
 
 // 20.4 — A HANDLER WITHHELD FROM THE UI GETS NO WRAPPER, so a page importing it is 16.29's compile
 // error rather than a call the browser was quietly handed; the handler still answers over http. THE
-// REVERT: write a handler file's face whatever `mount.ui` says in `compileApp`; the build succeeds and
+// REVERT: write an rpc file's face whatever `mount.ui` says in `compileApp`; the build succeeds and
 // the page ships a call to a handler its author withheld.
 test('a handler with clients.ui false gets no browser wrapper — 20.4', async () => {
     const HANDLERS = {
-        'staff/internal.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { clients: { ui: false } })\n`,
-        'staff/open.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'anyone')\n`,
+        'staff/internal.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { clients: { ui: false } })\n`,
+        'staff/open.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'anyone')\n`,
     }
     const refused = appFixture({
         'index.abide': `<script>
 import { reactive } from '@abide/abide'
-import internal from '#src/staff/internal.server.ts'
+import internal from '#src/staff/internal.rpc.ts'
 
 const value = reactive(() => internal())
 </script>
@@ -1000,7 +1001,7 @@ const value = reactive(() => internal())
     const allowed = appFixture({
         'index.abide': `<script>
 import { reactive } from '@abide/abide'
-import open from '#src/staff/open.server.ts'
+import open from '#src/staff/open.rpc.ts'
 
 const value = reactive(() => open())
 </script>

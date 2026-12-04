@@ -90,7 +90,7 @@ Promise.reject(new Error('nobody awaited this'))
 <main id="orphan">orphaned</main>`,
         // A HANDLER TREE FROM THE START, so a handler saved later lands in a directory the checker
         // already knows.
-        'present/present.server.ts':
+        'present/present.rpc.ts':
             "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'here')\n",
         // 38.4 — an extensionless RELATIVE import out of a server block, which the runtime takes
         // itself rather than through dev's plugin. A private handler (16.70), so the module that
@@ -113,7 +113,7 @@ process.exit(3)
 
 <main id="exit"/>`,
         // 22.12 — where a call came from, which only the listener's process can see.
-        'whereFrom.server.ts':
+        'whereFrom.rpc.ts':
             "import { request, rpc } from '@abide/abide/server'\n\nexport default rpc(() => request.ip())\n",
         'package.json': PACKAGE,
         'tsconfig.json': TSCONFIG,
@@ -487,7 +487,7 @@ test('an import saved before its module exists recovers when the module is writt
     // A HANDLER, which the app imports at boot and bun resolves itself — the shape that met it: a
     // compiled page's imports go through abide's plugin, which asks the disk every time.
     await save(
-        'present/readLate.server.ts',
+        'present/readLate.rpc.ts',
         "import { rpc } from '@abide/abide/server'\nimport { late } from '#src/lib/late'\n\nexport default rpc(() => late)\n",
     )
     expect(

@@ -27,7 +27,7 @@ affected code saying what it did, and tell the user.
   Where the read is meant, `// abide-ignore` and the clause the warning cites, on the line above
   (`// abide-ignore 14.15`), silences that one (RULEBOOK 14.19); a read hoisted out of its place
   only to quiet a warning is the bug it named.
-- `bun run test` — runs `bun test`. Every handler file has a test that imports the handler and
+- `bun run test` — runs `bun test`. Every rpc file has a test that imports the handler and
   calls it. Every component has a test that `mount`s it and counts the work an
   interaction did with `measure`, both from `@abide/harness/abide` (RULEBOOK 38.119, 43.23) — a
   test that only reads the text back passes against a component doing ten times the work.
@@ -81,16 +81,22 @@ affected code saying what it did, and tell the user.
 - A file's path below `src/` is its address. `src/invoices/index.abide` answers `/invoices`,
   `src/invoices/[id].abide` answers `/invoices/123`, and `layout.abide` wraps the pages below it;
   the outermost one writes `<html>`. Run `bun run routes` to see every address and the file behind it.
-- A `<name>.server.ts` beside the pages is a handler: `src/invoices/getInvoice.server.ts` holds
-  `export const getInvoice = rpc(…)` and answers `/invoices/getInvoice`; another `rpc` it exports
-  answers below that by its name. It is the app's public API, for pages, scripts, the CLI and MCP
-  alike.
+- A `<name>.rpc.ts` beside the pages is a handler: `src/invoices/getInvoice.rpc.ts` holds
+  `export default rpc(…)` and answers `/invoices/getInvoice`, and every file imports it by the
+  file's name, `import getInvoice from './getInvoice.rpc.ts'`. One file is one address, so it
+  exports nothing else. It is the app's public API, for pages, scripts, the CLI and MCP alike. A
+  server-side import gets the same call, run in process under the same middleware (RULEBOOK 16.11).
+- The work behind a handler lives in `lib/` as a plain function in a `.server.ts`, and the
+  handler wraps it: `export default rpc(({ id }) => findInvoice(id))`. A `.server.ts` never
+  exports an `rpc`, and a `.rpc.ts` never sits under `lib/` (RULEBOOK 16.73, 23.34): `lib/` is code,
+  the directories around it are addresses.
 - A `.abide` exports its component as its default, and by name whatever its `<script module>`
   exports — a function that drives the component, or a value its instances share:
   `import Counter, { reset } from './Counter.abide'`. A `<script>` exports nothing, and a
   `<script server>` exports its private handlers by name, each a bare value (RULEBOOK 34.17, 16.70).
 - A `<script server>` holds that file's private handlers (`export const save = async (…) => …`),
-  callable by that file alone, and its hooks (`onStart`, `middleware`, …).
+  callable by that file alone, and its hooks (`onStart`, `middleware`, …). A component's own call
+  that needs no `rpc` options belongs there; one that does is a `.rpc.ts` beside the page.
 - A rung shared between handlers or layouts is typed `Middleware` and nothing else:
   `export const signedIn: Middleware = async (next) => (await principal.authenticated) ? next() : refuse(401)`
   fits a handler's `middleware: […]` and a layout's `middleware(…)` alike (RULEBOOK 37.14). No

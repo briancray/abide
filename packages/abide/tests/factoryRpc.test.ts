@@ -23,23 +23,36 @@ export function handler() {
 }
 `
 
-const HANDLERS = `import { rpc } from '@abide/abide/server'
+const STORE = `import { saving } from './lib/saving.ts'
 
-import { handler, saving } from './lib/saving.ts'
+export default saving(async ({ n }) => ({ got: n }))
+`
 
-export const store = saving(async ({ n }) => ({ got: n }))
-export const direct = rpc.POST(async ({ n }: { n: number }) => ({ got: n }))
-export const wrapped = rpc.POST(handler())
-export const named = direct
+const DIRECT = `import { rpc } from '@abide/abide/server'
+
+export default rpc.POST(async ({ n }: { n: number }) => ({ got: n }))
+`
+
+const WRAPPED = `import { rpc } from '@abide/abide/server'
+
+import { handler } from './lib/saving.ts'
+
+export default rpc.POST(handler())
+`
+
+const NAMED = `import { rpc } from '@abide/abide/server'
+
+const direct = rpc.POST(async ({ n }: { n: number }) => ({ got: n }))
+export default direct
 `
 
 const BOARD = `import { memo } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export const kept = rpc(memo(() => ({ n: 0 }), { global: true }), {
+const kept = rpc(memo(() => ({ n: 0 }), { global: true }), {
     methods: ['GET', 'PUT'],
 })
-export const write = kept.set
+export default kept.set
 `
 
 let app = ''
@@ -48,8 +61,11 @@ const found = new Map<string, Diagnosis>()
 beforeAll(async () => {
     app = appFixture({
         'lib/saving.ts': FACTORY,
-        'save.server.ts': HANDLERS,
-        'board.server.ts': BOARD,
+        'store.rpc.ts': STORE,
+        'direct.rpc.ts': DIRECT,
+        'wrapped.rpc.ts': WRAPPED,
+        'named.rpc.ts': NAMED,
+        'board.rpc.ts': BOARD,
     })
     for (const diagnosis of await checkApp(app))
         if (diagnosis.message.includes('16.124'))
@@ -59,23 +75,18 @@ beforeAll(async () => {
 afterAll(removeTemporaryModules)
 
 // THE REVERT: drop the `undeclaredRpc` throws from `handlersUnder`; the build exits 0 with `store`
-// and `write` mounted nowhere, and `abide check` finds nothing where two errors are due — dropping the
-// member's alone loses `board.server.ts`. The near misses — `rpc.POST` at the export, over a factory's
-// handler, a name bound to one, and the `rpc` whose member is exported — are not refused.
+// and `board` mounted nowhere, and `abide check` finds nothing where two errors are due — dropping the
+// member's alone loses `board.rpc.ts`. The near misses — `rpc.POST` at the export, over a factory's
+// handler, and a name bound to one — are not refused.
 test('an Rpc a factory returned, or a member of a face, is refused naming the export and the fix — 16.124', async () => {
-    expect([...found.keys()].sort()).toEqual([
-        'board.server.ts',
-        'save.server.ts',
-    ])
+    expect([...found.keys()].sort()).toEqual(['board.rpc.ts', 'store.rpc.ts'])
     for (const diagnosis of found.values())
         expect(diagnosis.category).toBe('error')
-    expect(found.get('save.server.ts')?.message).toContain(
-        'export const store = rpc(',
+    expect(found.get('store.rpc.ts')?.message).toContain('export default rpc(')
+    expect(found.get('board.rpc.ts')?.message).toContain(
+        '`default` is a member of an `Rpc`',
     )
-    expect(found.get('board.server.ts')?.message).toContain(
-        '`write` is a member of an `Rpc`',
-    )
-    expect(found.get('board.server.ts')?.message).toContain(
+    expect(found.get('board.rpc.ts')?.message).toContain(
         'Export the `rpc` over the source',
     )
     const built = await buildApp(app)

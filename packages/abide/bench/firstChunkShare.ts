@@ -30,7 +30,7 @@ export default rpc(async function* ({ n }: { n: string }) {
 
 const PAGE = `<script>
 import { reactive } from '@abide/abide'
-import ticks from '#src/data/ticks.server.ts'
+import ticks from '#src/data/ticks.rpc.ts'
 
 const a = reactive(() => ticks({ n: 'a' }))
 </script>
@@ -43,7 +43,7 @@ await inChromium(async (browser, serve) => {
     const base = await serve(
         'first-chunk',
         {
-            'data/ticks.server.ts': TICKS,
+            'data/ticks.rpc.ts': TICKS,
             'streams/index.abide': PAGE,
         },
         REPO,

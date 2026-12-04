@@ -122,7 +122,7 @@ test('a statement inside a request is a span under the span it ran in — 47.54'
     process.env.DEBUG = 'abide:sql'
     const db = deals()
     await using app = await inMemoryApp({
-        'probe/count.server.ts': {
+        'probe/count.rpc.ts': {
             default: rpc(() =>
                 trace.span('counting', () => {
                     db.sql`SELECT COUNT(*) AS n FROM deals`

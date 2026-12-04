@@ -1,6 +1,6 @@
 // 23.14 — AN APP'S ADDRESSES ARE ITS FILES' PATHS: a page is a `.abide` directly in an address
-// directory (23.21), an `index.abide` answering at its directory's path; a handler file is a
-// `.server.ts` there, answering at its own path (16.2); a `<script server>` declares private handlers below
+// directory (23.21), an `index.abide` answering at its directory's path; an rpc file is a
+// `.rpc.ts` there, its default answering at its own path (16.2); a `<script server>` declares private handlers below
 // `/__abide/handlers/` (16.70); and pages and handlers answer in one table of routes (19.1, 19.20).
 // A fence is never an address (23.15, 23.16), and a server file is the server's alone (16.29). A
 // route's hooks run over it and what lies below it, a fenced file's at the route holding its fence
@@ -68,8 +68,8 @@ test('an error.abide with neither template nor head answers for no page — 35.1
     expect(errors).not.toContain('media/error.abide')
 })
 
-// 23.15 — `ui` IS A DIRECTORY LIKE ANY OTHER: a page in one has an address, a `.server.ts` in one is a
-// handler file, and a server block may import a module from a `lib` under one. THE REVERT: add `ui`
+// 23.15 — `ui` IS A DIRECTORY LIKE ANY OTHER: a page in one has an address, a `.rpc.ts` in one is an
+// rpc file, and a server block may import a module from a `lib` under one. THE REVERT: add `ui`
 // back to `RESERVED_DIRECTORIES`; `/ui` has no page, and the build refuses the page under it (23.18).
 test('a ui directory is an ordinary one — 23.15', async () => {
     const { routes, mounts } = await compileApp(
@@ -78,7 +78,7 @@ test('a ui directory is an ordinary one — 23.15', async () => {
             'ui/index.abide': '<p>ui</p>',
             'media/ui/lib/format.ts':
                 'export const format = (n: number) => `${n}`\n',
-            'media/ui/status.server.ts':
+            'media/ui/status.rpc.ts':
                 "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'up')\n",
             'media/index.abide': SERVED(
                 "import { format } from './ui/lib/format.ts'\n\nexport const count = () => format(1)",
@@ -126,17 +126,17 @@ test('two layouts at one route are refused, naming both — 35.12', async () => 
 // holding it (37.1); 23.3 — a page with nothing to paint is no page. THE REVERTS: route a handler
 // file by its directory in `routeOf`; `save` answers at `/media/[id]`. Address a private handler
 // by its binding alone in `handlersUnder`; `rate` answers at `/__abide/handlers/rate`.
-test('a handler file answers at its path, and a private handler below /__abide/handlers — 16.2, 16.70, 23.3, 23.14', async () => {
+test('an rpc file answers at its path, and a private handler below /__abide/handlers — 16.2, 16.70, 23.3, 23.14', async () => {
     const { mounts, routes } = await compileApp(
         appFixture({
             'media/[id]/index.abide': `${SERVED('export const rate = () => 1')}<p>one</p>`,
-            'media/[id]/save.server.ts':
+            'media/[id]/save.rpc.ts':
                 "import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id }: { id: string }) => id)\n",
-            'media/[id]/comments/addComment.server.ts':
+            'media/[id]/comments/addComment.rpc.ts':
                 "import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id }: { id: string }) => id)\n",
             'admin/lib/Panel.abide': `${SERVED('export const recent = () => 1')}<p>panel</p>`,
             'admin/index.abide': SERVED(''),
-            'health.server.ts':
+            'health.rpc.ts':
                 "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n",
         }),
     )
@@ -162,14 +162,14 @@ test('a page and a GET handler at one address are refused, parameter names aside
         compileApp(
             appFixture({
                 'media/[id]/save/index.abide': '<p>saving</p>',
-                'media/[slug]/save.server.ts':
+                'media/[slug]/save.rpc.ts':
                     "import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ slug }: { slug: string }) => slug)\n",
             }),
         ),
     )
     expect(page).toContain('19.1')
     expect(page).toContain('media/[id]/save/index.abide')
-    expect(page).toContain('media/[slug]/save.server.ts')
+    expect(page).toContain('media/[slug]/save.rpc.ts')
 })
 
 // 16.67 — a parameter the handler's `Args` does not declare. THE REVERT: drop
@@ -180,7 +180,7 @@ test('a handler whose args do not declare its route parameter is refused — 16.
         compileApp(
             appFixture({
                 'index.abide': '<p>home</p>',
-                'media/[id]/read.server.ts':
+                'media/[id]/read.rpc.ts':
                     "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n",
             }),
         ),
@@ -193,7 +193,7 @@ test('a handler whose args do not declare its route parameter is refused — 16.
 // name at a time, each its component's to call (16.70), and a re-export declares none. THE REVERT:
 // skip `export` in `projectShadow`'s `refuseExport`; the `.abide` builds.
 test('export * is refused from a server block — 34.17', async () => {
-    const charges = `import { rpc } from '@abide/abide/server'\n\nexport const charge = rpc.POST(() => 1)\nexport const helper = 2\n`
+    const charges = `export const charge = () => 1\nexport const helper = 2\n`
     const block = await refusal(
         compileApp(
             appFixture({
@@ -233,7 +233,7 @@ test('a server block under a public directory, and one exporting default, are re
 
 // 23.16, 23.17, 23.18, 23.22, 23.23 — what the tree may not hold: a fence under another, a route in
 // abide's own namespace, a page where nothing has an address, a file directly in an address
-// directory that is neither a `.abide`, a handler file (`<name>.server.ts`) nor a test file, and a
+// directory that is neither a `.abide`, an rpc file (`<name>.rpc.ts`) nor a test file, and a
 // server file outside a `lib` directory. THE REVERTS: drop each `refusals.at` in `appFiles`'s `walk` (or
 // `appLayout`'s `refuseFrameworkRoute`); its build succeeds.
 test('a fence under another, a page under one, an __abide route, a stray file and a stray server file are refused — 23.16, 23.17, 23.18, 23.22, 23.23', async () => {
@@ -272,7 +272,7 @@ test('a fence under another, a page under one, an __abide route, a stray file an
     expect(stray).toContain('23.22')
     expect(stray).toContain('media/notes.json')
     expect(stray).toContain('lib')
-    // a `.ts` not named `.server.ts` is no handler file, and the refusal says how to name one.
+    // a `.ts` not named `.server.ts` is no rpc file, and the refusal says how to name one.
     const module = await refusal(
         compileApp(
             appFixture({
@@ -283,16 +283,7 @@ test('a fence under another, a page under one, an __abide route, a stray file an
     )
     expect(module).toContain('23.22')
     expect(module).toContain('media/format.ts')
-    expect(module).toContain('<name>.server.ts')
-    // 16.73 — beside a page, a server file exporting no `rpc` is a module, answering nothing. THE
-    // REVERT: put back the refusal of a server file in an address directory that exports no `rpc`;
-    // the build refuses it.
-    await compileApp(
-        appFixture({
-            'index.abide': '<p>home</p>',
-            'media/db.server.ts': 'export const db = 1\n',
-        }),
-    )
+    expect(module).toContain('<name>.rpc.ts')
     // 23.23 — under `public`, where it would be answered as authored.
     for (const file of ['public/key.server.pem']) {
         const server = await refusal(
@@ -328,18 +319,18 @@ test('a page importing a server file under a nested lib fails the build — 16.2
     expect(built.stderr).not.toContain('media/lib/format.ts')
 })
 
-// 16.29 — A SERVER FILE ANSWERING AT ITS ROUTE CROSSES AS ITS `rpc`s ALONE, and a page importing any
-// other export of it is refused in abide's words. THE REVERT: drop `serverExportImported` from
-// `clientBundle`; the build still fails, in the bundler's words, with no `16.29` in them.
-test("a page importing a server file's export that is no rpc fails the build — 16.29", async () => {
+// 16.74 — A HANDLER FILE CROSSES AS ITS DEFAULT `rpc` ALONE, and a page importing it by any other
+// name is refused in abide's words. THE REVERT: drop `serverExportImported` from `clientBundle`; the
+// build still fails, in the bundler's words, with no `16.29` in them.
+test('a page importing an rpc file by a name, not its default, fails the build — 16.29, 16.74', async () => {
     const fixture = appFixture({
-        'media/catalog.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport const SECRET = 'hunter2'\n\nexport default rpc(() => 'shelf')\n`,
-        'index.abide': `<script>\nimport { SECRET } from '#src/media/catalog.server.ts'\n</script>\n\n<p>{SECRET}</p>`,
+        'media/catalog.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'shelf')\n`,
+        'index.abide': `<script>\nimport { catalog } from '#src/media/catalog.rpc.ts'\n</script>\n\n<p>{catalog()}</p>`,
     })
     const built = await buildApp(fixture)
     expect(built.exitCode).not.toBe(0)
     expect(built.stderr).toContain('RULEBOOK 16.29')
-    expect(built.stderr).toContain('"SECRET"')
+    expect(built.stderr).toContain('"catalog"')
 })
 
 // 16.29 — EVERY EDGE INTO A SERVER FILE, not only a module's: a file's text (34.21) and a component
@@ -480,7 +471,7 @@ export const count = rpc.POST(() => 1)
 
 // 16.70, 16.111, 16.117 — A MEMO OR A VALUE ANSWERS ITS READ ALONE until `methods` names its writes:
 // one a server block exports bare is read at its private address below `/__abide/handlers` and
-// written by nothing, and a server file's `rpc` naming `PATCH` answers that too, its copy sending
+// written by nothing, and an rpc file's `rpc` naming `PATCH` answers that too, its copy sending
 // `patch` and no other write. THE REVERTS: answer `able` with no `methods` in `declaredMethods`; the
 // bare memo answers `PUT`, `PATCH` and `POST` too, the plain value `PUT` and `PATCH`, and their
 // wrappers carry every verb. Skip `servedExports` in `projectShadow`'s `script`; the block's export
@@ -496,13 +487,16 @@ export const count = memo(() => ({ n: 0 }), { global: true })
 </script>
 
 <button onclick={() => count()}>read</button>`,
-            'lib/board.server.ts': `import { memo } from '@abide/abide'
+            'board.rpc.ts': `import { memo } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export const board = rpc(memo(() => ({ n: 0 }), { global: true }), {
+export default rpc(memo(() => ({ n: 0 }), { global: true }), {
     methods: ['GET', 'PATCH'],
 })
-export const theme = rpc({ mode: 'dark' })
+`,
+            'theme.rpc.ts': `import { rpc } from '@abide/abide/server'
+
+export default rpc({ mode: 'dark' })
 `,
         }),
     )
@@ -512,17 +506,19 @@ export const theme = rpc({ mode: 'dark' })
             answered.push(`${mount.method} ${mount.address}`)
     expect(answered.sort()).toEqual([
         'GET /__abide/handlers/lib/Counter/count',
-        'GET /lib/board',
-        'GET /lib/board/theme',
-        'PATCH /lib/board',
+        'GET /board',
+        'GET /theme',
+        'PATCH /board',
     ])
     expect(files['lib/Counter.abide']?.client ?? '').toContain(
         'const count = __wire("GET"',
     )
-    const face = handlers['lib/board.server.ts']?.client ?? ''
-    expect(face).toContain('export const board = __wire(["GET","PATCH"]')
+    const face = handlers['board.rpc.ts']?.client ?? ''
+    expect(face).toContain('export default __wire(["GET","PATCH"]')
     expect(face).toContain('"faces":{"patch":"PATCH"}')
-    expect(face).toContain('export const theme = __wire("GET"')
+    expect(handlers['theme.rpc.ts']?.client ?? '').toContain(
+        'export default __wire("GET"',
+    )
 })
 
 // 16.70, 34.17 — EVERY NAME A SERVER BLOCK DECLARES AND EXPORTS IS ANSWERED, a generator's as much as
@@ -752,16 +748,16 @@ import X from './lib/x.ts'
 })
 
 // 16.74 — A HANDLER IMPORTED FROM A HANDLER FILE IS TYPED, so what its call answers reads by name as
-// any `.ts` module's would. THE REVERT: type a handler file's import through the wildcard
+// any `.ts` module's would. THE REVERT: type an rpc file's import through the wildcard
 // declaration rather than the file itself; the read is refused.
-test("a page reads a handler file's answer by name, typed — 16.74", async () => {
+test("a page reads an rpc file's answer by name, typed — 16.74", async () => {
     const found = await checkApp(
         appFixture({
-            'getPolicy.server.ts':
+            'getPolicy.rpc.ts':
                 "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => ({ retries: 3 }))\n",
             'index.abide': `<script>
 import { reactive } from '@abide/abide'
-import getPolicy from './getPolicy.server.ts'
+import getPolicy from './getPolicy.rpc.ts'
 
 const policy = reactive(() => getPolicy())
 const retries: number = policy.retries
@@ -825,9 +821,9 @@ beforeAll(async () => {
     const fixture = appFixture({
         'index.abide': '<p>home</p>',
         'media/[id]/index.abide': '<p id="page">a film</p>',
-        'media/new.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ title }: { title: string }) => ({ made: title }))\n`,
-        'media/[id]/note.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id, note }: { id: number; note: string }) => ({ id, note }))\n`,
-        'media/[id]/read.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: number }) => ({ id, type: typeof id }))\n`,
+        'media/new.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ title }: { title: string }) => ({ made: title }))\n`,
+        'media/[id]/note.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ id, note }: { id: number; note: string }) => ({ id, note }))\n`,
+        'media/[id]/read.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(({ id }: { id: number }) => ({ id, type: typeof id }))\n`,
         'media/public/poster.txt': 'a poster',
         // 35.2 — an error page answers for its own route and what lies below it.
         'shelf/error.abide': '<p id="error">the shelf</p>',
@@ -847,15 +843,15 @@ onError((error) => void seen.push(\`vault: \${(error as Error).message}\`))
 </script>
 `,
         'vault/index.abide': '<p>vault</p>',
-        'vault/gold.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'gold')\n`,
-        'vault/blowUp.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => {
+        'vault/gold.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'gold')\n`,
+        'vault/blowUp.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => {
     throw new Error('the vault blew up')
 })
 `,
         'vault/lib/seen.server.ts': 'export const seen: string[] = []\n',
         // 30.3, 15.8 — a render calling a handler with a path parameter no address carries, and
         // painting its refusal, beside a count of the handler's runs.
-        'comments/[id]/getComments.server.ts': `import { rpc } from '@abide/abide/server'
+        'comments/[id]/getComments.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { runs } from '../../lib/runs.server.ts'
 
 export default rpc(({ id }: { id: string }) => {
@@ -864,14 +860,14 @@ export default rpc(({ id }: { id: string }) => {
 })
 `,
         'lib/runs.server.ts': 'export const runs = { count: 0 }\n',
-        'commentRuns.server.ts': `import { rpc } from '@abide/abide/server'
+        'commentRuns.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { runs } from './lib/runs.server.ts'
 
 export default rpc.POST(() => runs.count)
 `,
         'uncommented/index.abide': `<script>
 import { reactive } from '@abide/abide'
-import getComments from '../comments/[id]/getComments.server.ts'
+import getComments from '../comments/[id]/getComments.rpc.ts'
 
 const blank = reactive(() => getComments({ id: '' }))
 </script>
@@ -890,7 +886,7 @@ middleware((next, { request }) => {
 </script>
 `,
         'lobby/index.abide': '<p>lobby</p>',
-        'lobby/badge.server.ts': `import { cookies, request, rpc } from '@abide/abide/server'
+        'lobby/badge.rpc.ts': `import { cookies, request, rpc } from '@abide/abide/server'
 
 export default rpc(() => ({
     header: request().headers.get('x-badge'),
@@ -898,14 +894,14 @@ export default rpc(() => ({
 }))
 `,
         // 16.69 — two handlers under a rest, each answering at its own name.
-        'docs/[...path]/save.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ saved: path }))\n`,
-        'docs/[...path]/remove.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ removed: path }))\n`,
-        'errors.server.ts': `import { rpc } from '@abide/abide/server'
+        'docs/[...path]/save.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ saved: path }))\n`,
+        'docs/[...path]/remove.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(({ path }: { path: string[] }) => ({ removed: path }))\n`,
+        'errors.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { seen } from './vault/lib/seen.server.ts'
 
 export default rpc(() => [...seen])
 `,
-        'boom.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => {
+        'boom.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => {
     throw new Error('the root blew up')
 })
 `,
@@ -936,32 +932,12 @@ export const draw = () => 'drawn'
 </script>
 
 <button onclick={() => draw()}>draw</button>`,
-        'media/lib/catalog.server.ts': `import { rpc } from '@abide/abide/server'
-
-export const CATALOG_SECRET = 'hunter2'
-
-export default rpc(() => 'shelf')
-
-export const stages = rpc(() => ['lead', 'won'])
-`,
         'media/lib/db.server.ts': 'export const db = 1\n',
     })
     const built = await buildApp(fixture)
     if (built.exitCode !== 0) throw new Error(built.stderr)
     ;({ base, stop } = await startApp(fixture))
 }, 60_000)
-
-// 16.73 — A SERVER FILE ANSWERS AT ITS OWN PATH WHEREVER IT STANDS, a lib directory's among them: its
-// default at the path, a named `rpc` below it by its name. THE REVERT: stop `walkApp` handing a lib
-// directory's server file to `handlersUnder`; both answer 404.
-test("a lib directory's server file answers its rpcs at its own path — 16.73", async () => {
-    const shelf = await Bun.fetch(`${base}/media/lib/catalog`)
-    const stages = await Bun.fetch(`${base}/media/lib/catalog/stages`)
-    expect([
-        `${shelf.status} ${await shelf.text()}`,
-        `${stages.status} ${await stages.text()}`,
-    ]).toEqual(['200 "shelf"', '200 ["lead","won"]'])
-})
 
 afterAll(() => stop())
 
@@ -986,7 +962,7 @@ test('a parameter in the path and the query as well is refused 400 — 16.66', a
 })
 
 // 19.20 — A STATIC ROUTE THAT DOES NOT ANSWER THE METHOD LEAVES IT TO ONE THAT DOES: `GET /media/new`
-// is the page at `/media/[id]`, and `POST /media/new` the handler file `media/new.server.ts`. THE REVERT: stop the walk at
+// is the page at `/media/[id]`, and `POST /media/new` the rpc file `media/new.rpc.ts`. THE REVERT: stop the walk at
 // the first route that matches; the GET is a 405.
 test('a request reaches the most specific route answering its method — 19.20', async () => {
     const page = await Bun.fetch(`${base}/media/new`)
@@ -1099,7 +1075,7 @@ test('a private handler runs under the middleware its file is filed at, and no s
 })
 
 // 16.71 — A PRIVATE HANDLER IS LISTED NOWHERE: not on OpenAPI, not on MCP, though it answers at its
-// address (16.72 above), while a handler file is listed on both. THE REVERT: drop the
+// address (16.72 above), while an rpc file is listed on both. THE REVERT: drop the
 // `mount.private` return from `surfaceOf`; both private handlers are OpenAPI paths and MCP tools,
 // four entries where none is due.
 test('a private handler is on neither the OpenAPI document nor the MCP listing — 16.71', async () => {
@@ -1136,7 +1112,7 @@ test('a private handler is on neither the OpenAPI document nor the MCP listing �
 test("a mutation's browser copy holds its declared literal document, and a GET's holds none — 19.28, 19.29", async () => {
     const { handlers } = await compileApp(
         appFixture({
-            'deals/createDeal.server.ts': `import { jsonSchema } from '@abide/abide'
+            'deals/createDeal.rpc.ts': `import { jsonSchema } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
 const NEW_DEAL = jsonSchema<{ company: string; amount: number }>({
@@ -1151,7 +1127,7 @@ const NEW_DEAL = jsonSchema<{ company: string; amount: number }>({
 export default rpc.POST(({ company }: { company: string; amount: number }) => company, { args: NEW_DEAL,
 })
 `,
-            'deals/getDeal.server.ts': `import { rpc } from '@abide/abide/server'
+            'deals/getDeal.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(({ id }: { id: string }) => id)
 `,
@@ -1159,7 +1135,7 @@ export default rpc(({ id }: { id: string }) => id)
     )
     const face = (name: string) =>
         Object.entries(handlers).find(([path]) =>
-            path.endsWith(`${name}.server.ts`),
+            path.endsWith(`${name}.rpc.ts`),
         )?.[1]
     const declared = {
         type: 'object',
@@ -1175,78 +1151,29 @@ export default rpc(({ id }: { id: string }) => id)
     expect(face('getDeal')?.client).not.toContain('"properties"')
 })
 
-// 16.2, 16.113 — A SERVER FILE ANSWERS EACH `rpc` IT EXPORTS: its default at its route, a named one
-// below it by its name, and one declaring `address` there; what it exports beside them answers
-// nothing. THE REVERTS: address every export at the file's route in `handlersUnder`; `stages` and
-// `/media/getGrid` collide (20.13). Drop `declaredAddress` from `declaredExports`; `v1` answers at
-// `/media/getGrid/v1`.
-test('a server file answers its default at its route, each named rpc below it, and an address where it says — 16.2, 16.113', async () => {
+// 16.2, 16.113 — A HANDLER FILE ANSWERS ITS DEFAULT AT ITS ROUTE, or wherever its `address` says.
+// THE REVERT: drop `declaredAddress` from `declaredExports`; `v1` answers at `/media/v1`.
+test('an rpc file answers its default at its route, or at the address it declares — 16.2, 16.113', async () => {
     const { mounts } = await compileApp(
         appFixture({
             'index.abide': '<p>home</p>',
-            'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'
-
-const DB = { rows: [1, 2] }
-export default rpc(() => DB.rows)
-export const stages = rpc(() => ['lead', 'won'])
-export const v1 = rpc(() => DB.rows, { address: '/api/v1/grid' })
-export const save = rpc.POST(() => 1)
-export const db = DB
-`,
-        }),
-    )
-    const addresses: string[] = []
-    for (const mount of mounts)
-        addresses.push(`${mount.method} ${mount.address} ${mount.export}`)
-    expect(addresses.sort()).toEqual([
-        'GET /api/v1/grid v1',
-        'GET /media/getGrid default',
-        'GET /media/getGrid/stages stages',
-        'POST /media/getGrid/save save',
-    ])
-})
-
-// 16.2 — THE `rpc` NAMED FOR ITS FILE ANSWERS AT THE FILE'S ROUTE, as a default would: the name says
-// the file again, so it adds no segment. THE REVERT: drop `each.name === stem` from `handlersUnder`;
-// `getGrid` answers at `/media/getGrid/getGrid`.
-test('the rpc named for its file answers at the file’s route, a sibling below it — 16.2', async () => {
-    const { mounts } = await compileApp(
-        appFixture({
-            'index.abide': '<p>home</p>',
-            'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'
-
-export const getGrid = rpc(() => [1, 2])
-export const stages = rpc(() => ['lead', 'won'])
-`,
-        }),
-    )
-    const addresses: string[] = []
-    for (const mount of mounts)
-        addresses.push(`${mount.method} ${mount.address} ${mount.export}`)
-    expect(addresses.sort()).toEqual([
-        'GET /media/getGrid getGrid',
-        'GET /media/getGrid/stages stages',
-    ])
-})
-
-// 16.2 — A DEFAULT AND THE `rpc` NAMED FOR THE FILE ARE TWO HANDLERS AT ONE ROUTE, refused whatever
-// methods each answers: 20.13 would only catch the pair answering one verb. THE REVERT: drop the
-// `atRoute` check from `handlersUnder`; the GET and the POST below both mount at `/media/getGrid`.
-test('a file exporting a default rpc and one named for it is refused — 16.2', async () => {
-    const refused = await refusal(
-        compileApp(
-            appFixture({
-                'index.abide': '<p>home</p>',
-                'media/getGrid.server.ts': `import { rpc } from '@abide/abide/server'
+            'media/getGrid.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => [1, 2])
-export const getGrid = rpc.POST(() => 1)
 `,
-            }),
-        ),
+            'media/v1.rpc.ts': `import { rpc } from '@abide/abide/server'
+
+export default rpc(() => [1, 2], { address: '/api/v1/grid' })
+`,
+        }),
     )
-    expect(refused).toContain('16.2')
-    expect(refused).toContain('/media/getGrid')
+    const addresses: string[] = []
+    for (const mount of mounts)
+        addresses.push(`${mount.method} ${mount.address} ${mount.export}`)
+    expect(addresses.sort()).toEqual([
+        'GET /api/v1/grid default',
+        'GET /media/getGrid default',
+    ])
 })
 
 // 16.70 — EVERY SPELLING OF A DECLARATION IS ONE: a return type holding braces, type parameters, an
@@ -1377,3 +1304,65 @@ export function either(id: string | number): string | number {
     )
     expect(two).toContain('34.17')
 }, 60_000)
+
+// 16.2 — A HANDLER FILE IS ONE ADDRESS: its default `rpc`, and no other value beside it. THE REVERT:
+// drop the `each.name !== 'default'` refusal in `handlersUnder`; the build succeeds.
+test('an rpc file exporting a value beside its default rpc is refused — 16.2', async () => {
+    const refused = await refusal(
+        compileApp(
+            appFixture({
+                'index.abide': '<p>home</p>',
+                'media/getGrid.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\nexport const stages = rpc(() => 2)\n`,
+            }),
+        ),
+    )
+    expect(refused).toContain('16.2')
+    expect(refused).toContain('`stages`')
+})
+
+// 16.73 — AN `rpc` ANSWERS ONLY FROM A HANDLER FILE, so a server file exporting one would answer
+// nowhere. THE REVERT: drop the `EXPORTED_RPC` refusal in `appLayout`'s `readModules`; the build
+// succeeds.
+test('a server file exporting an rpc is refused — 16.73', async () => {
+    const refused = await refusal(
+        compileApp(
+            appFixture({
+                'index.abide': '<p>home</p>',
+                'media/lib/catalog.server.ts': `import { rpc } from '@abide/abide/server'\n\nexport const stages = rpc(() => 1)\n`,
+            }),
+        ),
+    )
+    expect(refused).toContain('16.73')
+    expect(refused).toContain('media/lib/catalog.server.ts')
+})
+
+// 23.34 — NOTHING UNDER A FENCE HAS AN ADDRESS, an rpc file's included. THE REVERT: drop the
+// `isRpcFile(path) && place !== 'address'` refusal in `appFiles`'s `walk`; the build succeeds.
+test('an rpc file under a lib directory is refused — 23.34', async () => {
+    const refused = await refusal(
+        compileApp(
+            appFixture({
+                'index.abide': '<p>home</p>',
+                'media/lib/getGrid.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1)\n`,
+            }),
+        ),
+    )
+    expect(refused).toContain('23.34')
+    expect(refused).toContain('media/lib/getGrid.rpc.ts')
+})
+
+// 23.23 — A SERVER FILE IS CODE THE SERVER ALONE RUNS, and stands under a lib directory. THE REVERT:
+// drop the `isServerFile(path) && place !== 'lib'` refusal in `appFiles`'s `walk`; the build
+// succeeds.
+test('a server file outside a lib directory is refused — 23.23', async () => {
+    const refused = await refusal(
+        compileApp(
+            appFixture({
+                'index.abide': '<p>home</p>',
+                'media/db.server.ts': 'export const db = 1\n',
+            }),
+        ),
+    )
+    expect(refused).toContain('23.23')
+    expect(refused).toContain('media/db.server.ts')
+})

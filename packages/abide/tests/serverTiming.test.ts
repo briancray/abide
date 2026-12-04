@@ -6,7 +6,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { trace } from '#server/trace.ts'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const APP = `import { middleware } from '@abide/abide/server'
@@ -84,7 +84,7 @@ beforeAll(async () => {
         'layout.abide': `<script server>
 ${APP}</script>
 `,
-        ...handlerFiles('timed', HANDLERS),
+        ...rpcFiles('timed', HANDLERS),
     }))
 }, 30_000)
 

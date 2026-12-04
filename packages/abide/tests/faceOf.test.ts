@@ -161,8 +161,8 @@ test('a text import and a stylesheet each answer at a path of their own — 34.2
 })
 
 // 16.74, 23.19 — THE REVERT: answer `undefined` for an importer under `node_modules`; the mounted
-// package's own page imports its handler file raw, and the row reads `undefined` where the face is due.
-test('a handler file is its face whoever imports it, and no browser import where withheld — 16.74, 20.4', () => {
+// package's own page imports its rpc file raw, and the row reads `undefined` where the face is due.
+test('an rpc file is its face whoever imports it, and no browser import where withheld — 16.74, 20.4', () => {
     for (const lane of [RUNTIME, SERVER_BUNDLE, BROWSER_BUNDLE])
         for (const importer of [
             PAGE,

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { HEARTBEAT_MILLISECONDS } from '../src/server/HEARTBEAT_MILLISECONDS.ts'
 import { IDLE_TIMEOUT_SECONDS } from '../src/server/IDLE_TIMEOUT_SECONDS.ts'
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 // Past the moment bun reaps an idle connection, which its four-second tick puts up to four late.
@@ -82,7 +82,7 @@ let stop = (): void => {}
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('prices', HANDLERS),
+        ...rpcFiles('prices', HANDLERS),
     }))
 }, 30_000)
 

@@ -29,7 +29,7 @@ export type DiagnosedSource = Omit<ReadSource, 'quiet'> &
  * editor's page imports, which is there for the props the page is held to (33.4).
  *
  * `app` is the app the sources are checked in (`appLayout`): its route table, which `url`'s
- * literal is held to (30.26), and its handler files, which type `Config` (27.13). A source placed
+ * literal is held to (30.26), and its rpc files, which type `Config` (27.13). A source placed
  * as a page or a layout carries its `kind` and `route`, which its `route.params` is typed by (23.9).
  *
  * `lowered` is each
@@ -80,7 +80,7 @@ export async function diagnoseSources(
         AMBIENT_DECLARATIONS,
         edit,
     )
-    // 27.13 — what a handler file defaults, beside it.
+    // 27.13 — what an rpc file defaults, beside it.
     for (const handler of app.handlers) {
         const at = `${host.canonical(handler.path)}${CONFIG_SUFFIX}`
         const shadow = handler.hooks.includes('onConfig')

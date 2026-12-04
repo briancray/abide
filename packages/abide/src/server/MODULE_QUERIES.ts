@@ -28,10 +28,10 @@ export const CLIENT_QUERY = '?client'
 export const SERVER_QUERY = '?server'
 
 /**
- * What a handler file is imported as: its own path with this after it, so the plugin can serve it
+ * What an rpc file is imported as: its own path with this after it, so the plugin can serve it
  * between the calls that file its hooks (37.1) and a browser its wrapper (16.74). A stack frame names
  * the file without it (38.97).
  */
 export const HANDLER_SUFFIX = '.abide-handler'
-/** A path that is a handler file's face. */
+/** A path that is an rpc file's face. */
 export const HANDLER_FACE = new RegExp(`${RegExp.escape(HANDLER_SUFFIX)}$`)

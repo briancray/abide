@@ -37,8 +37,8 @@ const LAYOUT = `<main><slot/></main>`
 
 const PAGE = `<script>
 import { reactive } from '@abide/abide'
-import getInvoice from '#src/invoices/getInvoice.server.ts'
-import getSlow from '#src/invoices/getSlow.server.ts'
+import getInvoice from '#src/invoices/getInvoice.rpc.ts'
+import getSlow from '#src/invoices/getSlow.rpc.ts'
 
 const invoice = reactive(() => getInvoice({ id: '4021' }))
 const slow = reactive(() => getSlow())
@@ -53,8 +53,8 @@ beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'layout.abide': LAYOUT,
         'index.abide': PAGE,
-        'invoices/getInvoice.server.ts': GET_INVOICE,
-        'invoices/getSlow.server.ts': GET_SLOW,
+        'invoices/getInvoice.rpc.ts': GET_INVOICE,
+        'invoices/getSlow.rpc.ts': GET_SLOW,
     }))
 }, 30_000)
 

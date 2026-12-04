@@ -241,7 +241,7 @@ test('a pairing built outside a setup stops reading and following once stopped �
 // settles, `status.set(new Promise(() => {}))`; this reports `busy: true`.
 test('a pairing a server builds holds undefined and nothing in flight — 44.69', async () => {
     await using app = await inMemoryApp({
-        'probe/pairing.server.ts': {
+        'probe/pairing.rpc.ts': {
             default: rpc(() => {
                 const { status } = pairing()
                 return `ready: ${status.ready()}, busy: ${status.busy()}, held: ${status.peek()}`
@@ -522,7 +522,7 @@ test('/__abide/pairing mints its code with ABIDE_BRIDGE_NOTE — 44.67, 44.91', 
 test('/__abide/pairing is on no generated surface — 44.68', async () => {
     // One handler of the app's own, so the surfaces have something to list.
     await using app = await inMemoryApp({
-        'contacts.server.ts': { default: rpc(() => ['Ada']) },
+        'contacts.rpc.ts': { default: rpc(() => ['Ada']) },
     })
     const listed = (await (
         await app.fetch(

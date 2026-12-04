@@ -25,7 +25,7 @@ export const mine = ({ a }: { a?: string }) => 'a=' + a
 
 <script>
 import { reactive } from '@abide/abide'
-import pattern from '#src/pattern.server.ts'
+import pattern from '#src/pattern.rpc.ts'
 
 const absent = reactive(() => (pattern as (args?: object) => Promise<string>)())
 const empty = reactive(() => pattern({}))
@@ -40,24 +40,24 @@ let base = ''
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': PAGE,
-        'pattern.server.ts': handler(`({ a }: { a?: string }) => 'a=' + a`),
-        'named.server.ts': handler(`(args: { a?: string }) => ${TELLS}`),
-        'either.server.ts': handler(
+        'pattern.rpc.ts': handler(`({ a }: { a?: string }) => 'a=' + a`),
+        'named.rpc.ts': handler(`(args: { a?: string }) => ${TELLS}`),
+        'either.rpc.ts': handler(
             `(args: { a?: string } | { b?: number }) => ${TELLS}`,
         ),
-        'kept.server.ts': handler(`memo(({ a }: { a?: string }) => 'a=' + a)`),
-        'gated.server.ts': handler(
+        'kept.rpc.ts': handler(`memo(({ a }: { a?: string }) => 'a=' + a)`),
+        'gated.rpc.ts': handler(
             `({ a }: { a?: string }) => 'a=' + a, ${SCHEMA}`,
         ),
-        'optional.server.ts': handler(`(args?: { a?: string }) => ${TELLS}`),
-        'possibly.server.ts': handler(
+        'optional.rpc.ts': handler(`(args?: { a?: string }) => ${TELLS}`),
+        'possibly.rpc.ts': handler(
             `(args: { a?: string } | undefined) => ${TELLS}`,
         ),
-        'defaulted.server.ts': handler(
+        'defaulted.rpc.ts': handler(
             `({ a }: { a?: string } = { a: 'whole' }) => 'a=' + a`,
         ),
-        'needed.server.ts': handler(`({ a }: { a: string }) => 'a=' + a`),
-        'write.server.ts': handler(
+        'needed.rpc.ts': handler(`({ a }: { a: string }) => 'a=' + a`),
+        'write.rpc.ts': handler(
             `({ a, ...rest }: { a?: string; b?: string }) => 'a=' + a + Object.keys(rest).length`,
             'rpc.POST',
         ),

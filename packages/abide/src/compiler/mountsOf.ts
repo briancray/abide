@@ -1,6 +1,6 @@
 // 23.19 — A PACKAGE'S DIRECTORY, MOUNTED WHERE THE APP SAYS.
 // `import 'kit/admin' with { type: 'routes' }` in a file of the app's places every `.abide` and
-// handler file under the package's `admin` directory at the importing file's directory, so its
+// rpc file under the package's `admin` directory at the importing file's directory, so its
 // pages, layouts, error pages and handlers answer below it — and the app, not the package, decides
 // where: the mount is a line in a file the app writes, at the position the app gave it.
 //
@@ -23,7 +23,7 @@ import { attributedImports } from './splitImports.ts'
 type Placed = { path: string; position: string }
 
 /**
- * One directory a file mounts, and each `.abide` and each handler file under it at the position it
+ * One directory a file mounts, and each `.abide` and each rpc file under it at the position it
  * takes in the app.
  */
 type DirectoryMount = {

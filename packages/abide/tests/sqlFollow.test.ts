@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { applyPatch } from '#shared/applyPatch.ts'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { muxClient } from './muxClient.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
@@ -32,7 +32,7 @@ let stop = (): void => {}
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('crm', HANDLERS),
+        ...rpcFiles('crm', HANDLERS),
     }))
 }, 30_000)
 

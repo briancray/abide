@@ -22,7 +22,7 @@ export type Placement = {
     /** 23.19 — the path it answers by: its own below the root, or the one its mount gives it. */
     position: string
     place: Place
-    /** 23.21 — what a `.abide` at `position` is; a handler file is read as a page would be. */
+    /** 23.21 — what a `.abide` at `position` is; an rpc file is read as a page would be. */
     kind: FileKind
     /** 23.14 — the route of a page, a layout or an error page, and `undefined` for a component. */
     route: string | undefined
@@ -126,11 +126,11 @@ export function isWorkerFile(path: string): boolean {
 }
 
 /**
- * 16.2, 16.73 — whether `path` names a server file whose `rpc`s answer at its own path,
- * `<name>.server.ts`, wherever it stands.
+ * 16.2 — whether `path` names an rpc file, `<name>.rpc.ts`, whose default `rpc` answers at its
+ * own path.
  */
-export function isHandlerFile(path: string): boolean {
-    return path.endsWith('.server.ts')
+export function isRpcFile(path: string): boolean {
+    return path.endsWith('.rpc.ts')
 }
 
 /** 23.24 — whether `path` names a param file, `<NAME>.param.ts`, declaring the matcher `NAME`. */
@@ -161,7 +161,7 @@ export function skipped(name: string): boolean {
 /**
  * The route a file answers at — its path below the root without its extension.
  *
- * 23.14 — `media/[id].abide` and `media/getGrid.server.ts` are `/media/[id]` and `/media/getGrid`; an
+ * 23.14 — `media/[id].abide` and `media/getGrid.rpc.ts` are `/media/[id]` and `/media/getGrid`; an
  * `index.abide`, a `layout.abide` and an `error.abide` are their directory's.
  */
 export function routeOf(path: string): string {
@@ -172,7 +172,7 @@ export function routeOf(path: string): string {
     return `/${parts.filter((part) => part !== '').join('/')}`
 }
 
-const EXTENSION = /\.(?:abide|server\.ts)$/
+const EXTENSION = /\.(?:abide|rpc\.ts)$/
 
 /** 23.14, 23.18 — the names whose route is their directory's, and so a route's wherever they stand. */
 export const DIRECTORY_FILES = new Set([

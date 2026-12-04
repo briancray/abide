@@ -8,7 +8,7 @@ import { gate, spawned } from '@abide/harness/gate'
 import { reactive } from '#shared'
 import { chunksOfStream } from '#shared/reactive/producer.ts'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const HANDLERS = `import { memo, refuse } from '@abide/abide'
@@ -109,7 +109,7 @@ const RPC = '/answers'
 beforeAll(async () => {
     ;({ base, stop } = await serveApp({
         'index.abide': '<main>home</main>',
-        ...handlerFiles('answers', HANDLERS),
+        ...rpcFiles('answers', HANDLERS),
         'lib/reported.server.ts': 'export const reported = { count: 0 }\n',
         'layout.abide': `<script server>
 import { onError } from '@abide/abide/server'

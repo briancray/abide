@@ -1,9 +1,8 @@
 // 16.29 — WHAT THE BROWSER'S BUNDLE SEES OF THE SERVER: no server file, `<name>.server.<extension>`,
-// wherever it lies, so a secret or a database client cannot ride into the browser by being imported
-// from the wrong file. A handler crosses as the wrapper the compiler wrote in its place — a handler
-// file as that file, a private handler in its server block's place (16.28); this is the fence around
-// everything else. A server file directly in an address directory crosses as its `rpc`s' wrappers
-// (16.74), and the import of any other export of it is the bundle's refusal to resolve that name.
+// and no rpc file, `<name>.rpc.ts`, wherever it lies, so a secret or a database client cannot
+// ride into the browser by being imported from the wrong file. A handler crosses as the wrapper the
+// compiler wrote in its place — an rpc file as its `rpc`'s wrapper (16.74), a private handler in
+// its server block's place (16.28); this is the fence around everything else.
 //
 // A PLUGIN ON THE BUNDLE, NOT A REWRITE OF THE PAGES. A rewrite reaches the specifiers the compiler
 // emitted; the bundle reaches every edge — a helper the page imports, importing a server file,
@@ -23,7 +22,7 @@ import {
     TEXT_NAMESPACE,
 } from './faceOf.ts'
 import { HANDLER_SUFFIX } from './MODULE_QUERIES.ts'
-import { isServerFile } from './placement.ts'
+import { isRpcFile, isServerFile } from './placement.ts'
 
 // Every namespace a browser bundle loads a file of the app's in: its modules, its components, a
 // file's text and a component's stylesheet.
@@ -36,19 +35,19 @@ const FENCED = ['file', COMPONENT_NAMESPACE, TEXT_NAMESPACE, STYLE_NAMESPACE]
  * `abideModules`.
  */
 export function fenceServer(root: string): Bun.BunPlugin {
-    // Anything whose own name could be one, a face's suffix included, and `isServerFile` decides by
-    // the file a face stands for — a load it passes on falls through to the next plugin's, or the
-    // bundler's own.
-    const filter = /\.server\.[^/]*$/
+    // Anything whose own name could be one, a face's suffix included, decided by the file a face
+    // stands for — a load it passes on falls through to the next plugin's, or the bundler's own.
+    const filter = /\.(?:server|rpc)\.[^/]*$/
     return {
         name: 'abide-fence',
         setup(build) {
             for (const namespace of FENCED)
                 build.onLoad({ filter, namespace }, (args) => {
-                    // 16.74 — a server file answering at its route crosses as its wrappers, its face.
+                    // 16.74 — an rpc file crosses as its wrapper, its face.
                     if (args.path.endsWith(HANDLER_SUFFIX)) return undefined
                     const path = realFileOf(args.path)
-                    if (!isServerFile(path)) return undefined
+                    if (!isServerFile(path) && !isRpcFile(path))
+                        return undefined
                     const dependency = path.lastIndexOf('/node_modules/')
                     const below = belowRoot(root, path)
                     const shown =
@@ -58,7 +57,7 @@ export function fenceServer(root: string): Bun.BunPlugin {
                               ? path
                               : path.slice(dependency + 1)
                     throw new Error(
-                        `abide: ${shown} is a server file, and the browser's bundle imports it. RULEBOOK 16.29.`,
+                        `abide: ${shown} is ${isRpcFile(path) ? 'an rpc file no address directory holds' : 'a server file'}, and the browser's bundle imports it. RULEBOOK 16.29.`,
                     )
                 })
         },

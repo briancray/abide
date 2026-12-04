@@ -1,7 +1,7 @@
 // AN APP BOOTED IN THIS PROCESS OVER MODULES THE TEST ALREADY HOLDS — `bootApp` and `appSources`, the
 // path `abide start`, a compiled app and `abide dev` all boot through, with no build ahead of it. What
 // the build would have supplied is the handler table, and that is derived here off each handler
-// file's default through the row `handlersUnder` builds (`handlerFileMount`) — at its file's route
+// file's default through the row `handlersUnder` builds (`rpcFileMount`) — at its file's route
 // (16.2, 23.14), with what the handler says of itself at run time and no type-derived `args` schema
 // (19.9) unless a row passes one. So a test of what a handler's ANNOTATION does to the
 // wire stays on `builtApp.ts`.
@@ -10,16 +10,16 @@
 // `Bun.serve` (see `serve.test.ts`).
 
 import { type App, bootApp } from '#server/createApp.ts'
-import { handlerFileMount } from '#server/handlerFileMount.ts'
 import { NO_MANIFEST } from '#server/manifestOf.ts'
 import type { Mount, MountRow } from '#server/mountHandlers.ts'
 import { routeOf } from '#server/placement.ts'
+import { rpcFileMount } from '#server/rpcFileMount.ts'
 import { appSources } from '#server/servedApp.ts'
 import type { Rpc } from '#shared/rpc.ts'
 
 /**
- * An `App` over `modules`, by the path below the app's root of each handler file —
- * `invoices/getInvoice.server.ts` — to what it exports, its handler as its default (16.73), with `rows`
+ * An `App` over `modules`, by the path below the app's root of each rpc file —
+ * `invoices/getInvoice.rpc.ts` — to what it exports, its handler as its default (16.73), with `rows`
  * laid over the table derived from them by address.
  */
 export function inMemoryApp(
@@ -33,7 +33,7 @@ export function inMemoryApp(
         // 16.111 — a row per verb the `rpc` answers.
         for (const method of handler.methods ?? [handler.method])
             handlers.push({
-                ...handlerFileMount(
+                ...rpcFileMount(
                     { address, source, scope: address, matchers: {} },
                     {
                         method,

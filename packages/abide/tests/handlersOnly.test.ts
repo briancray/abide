@@ -1,6 +1,6 @@
-// 16.2 — AN APP OF HANDLERS ALONE IS AN APP. No page, no `.abide` at all — one handler file — and
+// 16.2 — AN APP OF HANDLERS ALONE IS AN APP. No page, no `.abide` at all — one rpc file — and
 // it still answers, in both lanes. THE REVERT: return early from `compileApp` where there is no
-// `.abide`; the handler file is never mounted, and both lanes answer it 404.
+// `.abide`; the rpc file is never mounted, and both lanes answer it 404.
 
 import { afterAll, expect, spyOn, test } from 'bun:test'
 
@@ -19,7 +19,7 @@ const ADDRESS = '/health/ping'
 afterAll(removeTemporaryModules)
 
 test('abide start answers an app of handlers alone — 16.2', async () => {
-    const app = appFixture({ 'health/ping.server.ts': HANDLER })
+    const app = appFixture({ 'health/ping.rpc.ts': HANDLER })
     const built = await buildApp(app)
     expect(built.stderr).toBe('')
     expect(built.exitCode).toBe(0)
@@ -34,7 +34,7 @@ test('abide start answers an app of handlers alone — 16.2', async () => {
 }, 30_000)
 
 test('abide dev answers an app of handlers alone — 16.2', async () => {
-    const app = appFixture({ 'health/ping.server.ts': HANDLER })
+    const app = appFixture({ 'health/ping.rpc.ts': HANDLER })
     const dev = Bun.spawn(['bun', BIN, 'dev', '--root', app, '--port', '0'], {
         stdout: 'pipe',
         stderr: 'pipe',
@@ -53,12 +53,12 @@ test('abide dev answers an app of handlers alone — 16.2', async () => {
 // 16.73 — WHAT AN APP'S OWN HANDLER FILE EXPORTS IS ASKED OF THE SNAPSHOT ITS READS TOOK: its file is
 // a root of the project already, so asking it moves nothing. Asserted on the WORK, the snapshots
 // taken, because the answer is the same either way. THE REVERT: drop the `dependency` guard in
-// `ShadowHost.openOutside`; every own handler file is told to the config as moved, and the
+// `ShadowHost.openOutside`; every own rpc file is told to the config as moved, and the
 // project is reloaded: 2 snapshots where 1 is due.
-test('an own handler file is asked of the snapshot already taken — 16.73', async () => {
+test('an own rpc file is asked of the snapshot already taken — 16.73', async () => {
     const app = appFixture({
         'index.abide': '<p>home</p>',
-        'health/ping.server.ts': HANDLER,
+        'health/ping.rpc.ts': HANDLER,
     })
     const snapshot = spyOn(
         ShadowHost.prototype as unknown as { snapshot: () => unknown },

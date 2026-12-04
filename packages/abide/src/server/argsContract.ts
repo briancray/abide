@@ -54,7 +54,7 @@ function declaredDocument(handler: Gated<unknown>): Document | undefined {
  * Holds `handler`'s args to `schema`, the one the build derived off its annotation, for every call
  * of it from now on: in process and over the wire (15.8, 19.9).
  *
- * What the module a handler is loaded through calls once its handler is built — a handler file's
+ * What the module a handler is loaded through calls once its handler is built — an rpc file's
  * face and a `<script server>`'s module — so the schema is there wherever the handler can be
  * called, whether or not an app mounted it. Not where its `args` gate publishes a document of its
  * own, which holds the args itself (19.7). Args that did not come are held as an empty record, so a

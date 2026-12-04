@@ -13,10 +13,10 @@ import { inMemoryApp } from './inMemoryApp.ts'
 // What one request saw, and what the handler whose effect threw answered with.
 async function answered(): Promise<{ side: string; threw: string }> {
     await using app = await inMemoryApp({
-        'probe/side.server.ts': {
+        'probe/side.rpc.ts': {
             default: rpc(() => ({ server: isServer(), online: online.get() })),
         },
-        'probe/effect.server.ts': {
+        'probe/effect.rpc.ts': {
             default: rpc(() => {
                 watch(() => {
                     throw new Error('boom')

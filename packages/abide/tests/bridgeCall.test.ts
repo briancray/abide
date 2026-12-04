@@ -6,7 +6,7 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
 import { mkdir, readdir, rm } from 'node:fs/promises' // bun has no directory listing or recursive remove of its own
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const FIXTURES = new URL('./fixtures/assistant/', import.meta.url).pathname
@@ -40,7 +40,7 @@ beforeAll(async () => {
     ;({ base, stop } = await serveApp(
         {
             'index.abide': '<main>home</main>',
-            ...handlerFiles('', HANDLERS),
+            ...rpcFiles('', HANDLERS),
         },
         environment,
     ))

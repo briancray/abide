@@ -1,10 +1,10 @@
 // 23.14 — WHERE AN APP'S ADDRESSES ARE, read off the tree in one walk. A file directly in a directory
-// below the root is an address — a page, a layout, an error page or a handler file — and nothing
+// below the root is an address — a page, a layout, an error page or an rpc file — and nothing
 // else is there but its tests and the param files its segments name (23.22, 23.24); a fence is never one (23.15): `public` holds files answered as
 // authored at the path of the directories above it, and `lib` holds the rest, a server file among it
 // (23.23). So listing a directory lists its routes.
 //
-// ONE WALK for the sources, the handler files, the lib modules, and the public files `abide build`
+// ONE WALK for the sources, the rpc files, the lib modules, and the public files `abide build`
 // copies and `abide dev` answers, and the refusals (23.16, 23.18, 23.22, 23.23) — each
 // file what `placeOf` says of its path, so the walk and every reader of one path agree, and ONE SKIP
 // RULE, `skipped`, for every walk of the tree.
@@ -19,8 +19,8 @@ import {
     DIRECTORY_FILES,
     isBenchFile,
     isDeclarationFile,
-    isHandlerFile,
     isParamFile,
+    isRpcFile,
     isServerFile,
     isTestFile,
     placeOf,
@@ -38,7 +38,7 @@ import type { Diagnostics } from './Diagnostics.ts'
 type AppFiles = {
     /** Every `.abide`, in path order. */
     abide: string[]
-    /** Every handler file, in path order. */
+    /** Every rpc file, in path order. */
     handlers: string[]
     /** 23.24 — every param file directly in an address directory, in path order. */
     params: string[]
@@ -49,7 +49,7 @@ type AppFiles = {
 }
 
 /**
- * The app's `.abide` sources, handler files, lib modules and public files, refusing a tree 23.16,
+ * The app's `.abide` sources, rpc files, lib modules and public files, refusing a tree 23.16,
  * 23.18, 23.22 or 23.23 forbids into `refusals`, each at its path below the root.
  *
  * A missing root is an app with nothing in it, not a fault.
@@ -120,17 +120,22 @@ function walk(
             continue
         }
         const place = placeOf(path)
-        // 23.23 — a server file stands in a lib directory, or directly in an address directory, where
-        // its `rpc`s answer at its route (16.73).
-        if (
-            isServerFile(path) &&
-            place !== 'lib' &&
-            !(place === 'address' && isHandlerFile(path))
-        ) {
+        // 23.23 — a server file is code the server alone runs, and stands in a lib directory.
+        if (isServerFile(path) && place !== 'lib') {
             refusals.at(
                 path,
                 new Error(
-                    `abide: ${path} is a server file under no lib directory and in no address directory. Move it into a lib directory, beside it or in any directory above it, or into the address directory it answers in. RULEBOOK 23.23.`,
+                    `abide: ${path} is a server file under no lib directory. Move it into a lib directory, beside it or in any directory above it; a module answering at an address is a <name>.rpc.ts. RULEBOOK 23.23.`,
+                ),
+            )
+            continue
+        }
+        // 23.34 — an rpc file answers at its path, and nothing under a fence has one.
+        if (isRpcFile(path) && place !== 'address') {
+            refusals.at(
+                path,
+                new Error(
+                    `abide: ${path} is an rpc file under a ${place} directory, where nothing has an address. Move it into the address directory it answers in, or export its function from a <name>.server.ts and wrap it in an \`rpc\` there. RULEBOOK 23.34.`,
                 ),
             )
             continue
@@ -148,13 +153,13 @@ function walk(
                 files.params.push(path)
                 continue
             }
-            if (!abide && !isHandlerFile(path)) {
+            if (!abide && !isRpcFile(path)) {
                 if (packaged && relative === '' && !path.endsWith('.ts'))
                     continue
                 refusals.at(
                     path,
                     new Error(
-                        `abide: ${path} is directly in an address directory, which holds pages, layouts, error pages, server files, param files, test files, bench files and declaration files alone. ${path.endsWith('.ts') ? 'Name a module whose `rpc`s answer here <name>.server.ts, or move anything else' : 'Move it'} into a lib directory, beside it or in any directory above it. RULEBOOK 23.22.`,
+                        `abide: ${path} is directly in an address directory, which holds pages, layouts, error pages, rpc files, param files, test files, bench files and declaration files alone. ${path.endsWith('.ts') ? 'Name a module whose `rpc` answers here <name>.rpc.ts, or move anything else' : 'Move it'} into a lib directory, beside it or in any directory above it. RULEBOOK 23.22.`,
                     ),
                 )
                 continue
@@ -173,13 +178,8 @@ function walk(
             )
         else if (place === 'public')
             files.published.set(path, publicAddress(path, fence.path))
-        else if ((place === 'lib' || place === 'native') && isModule(path)) {
+        else if ((place === 'lib' || place === 'native') && isModule(path))
             files.modules.push(path)
-            // 16.73 — a server file anywhere is read for the `rpc`s it exports, each of which answers
-            // at the file's own path.
-            if (place === 'lib' && isHandlerFile(path))
-                files.handlers.push(path)
-        }
     }
 }
 

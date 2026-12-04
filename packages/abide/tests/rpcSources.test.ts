@@ -135,7 +135,7 @@ test("a table's rpc is read by a match and written by key over the wire — 16.1
     const db = crm()
     const deals = rpc(table<Deal>(db, 'deals'))
     await using app = await inMemoryApp({
-        'crm/deals.server.ts': { default: deals },
+        'crm/deals.rpc.ts': { default: deals },
     })
     const ids = () =>
         db.sql<{
@@ -183,7 +183,7 @@ test("a table's rpc reads and writes the columns it names alone — 16.118", asy
     const db = crm()
     const deals = rpc(table<Deal>(db, 'deals'), { columns: ['id', 'stage'] })
     await using app = await inMemoryApp({
-        'crm/deals.server.ts': { default: deals },
+        'crm/deals.rpc.ts': { default: deals },
     })
     expect((await deals()) as unknown).toEqual([
         { id: 'd1', stage: 'won' },
@@ -221,7 +221,7 @@ test("a memo's rpc is set, patched and refreshed over the wire — 16.117", asyn
         { methods: ['GET', 'PUT', 'PATCH', 'POST'] },
     )
     await using app = await inMemoryApp({
-        'account/seats.server.ts': { default: seats },
+        'account/seats.rpc.ts': { default: seats },
     })
     expect(await seats({ team: 'a' })).toEqual({ team: 'a', seats: 10 })
     expect(
@@ -264,7 +264,7 @@ test("a value's write refreshes what its refreshes names — 16.89", async () =>
         { methods: ['GET', 'PUT'], refreshes: ['seats'] },
     )
     await using app = await inMemoryApp({
-        'account/seats.server.ts': { default: seats },
+        'account/seats.rpc.ts': { default: seats },
     })
     await seen()
     expect(
@@ -293,9 +293,9 @@ test("a job's, a pipe's and a ledger's rpc read and write their own members — 
     const doubled = rpc(pipe([(n: number) => n * 2]))
     const notes = rpc(ledger<string>())
     await using app = await inMemoryApp({
-        'ops/digest.server.ts': { default: digest },
-        'ops/doubled.server.ts': { default: doubled },
-        'ops/notes.server.ts': { default: notes },
+        'ops/digest.rpc.ts': { default: digest },
+        'ops/doubled.rpc.ts': { default: doubled },
+        'ops/notes.rpc.ts': { default: notes },
     })
     await digest.run()
     const run = await sent(app, 'POST', '/ops/digest', { given: [] })
@@ -325,7 +325,7 @@ test("a job's, a pipe's and a ledger's rpc read and write their own members — 
 test("a ledger's rpc reads from, live and cursor off the query — 16.123", async () => {
     const notes = ledger<string>()
     const app = await inMemoryApp({
-        'ops/notes.server.ts': { default: rpc(notes) },
+        'ops/notes.rpc.ts': { default: rpc(notes) },
     })
     for (const note of ['first', 'second', 'third']) await notes.append(note)
     // A read that has not ended within half a second is cut off, and said to be open.
@@ -395,7 +395,7 @@ test("a table's rpc reads its match off the query by its columns' types — 16.1
         ],
     })
     const app = await inMemoryApp({
-        'crm/deals.server.ts': { default: rpc(table(db, 'deals')) },
+        'crm/deals.rpc.ts': { default: rpc(table(db, 'deals')) },
     })
     const ids = async (query: string): Promise<string> => {
         const answer = await sent(app, 'GET', `/crm/deals?${query}`)

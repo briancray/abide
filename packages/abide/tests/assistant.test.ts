@@ -29,7 +29,7 @@ import type { AssistantEvent } from '../src/shared/AssistantEvent.ts'
 import { assistantMessage } from '../src/shared/assistantMessage.ts'
 import { BRIDGE_SCHEME } from '../src/shared/BRIDGE_SCHEME.ts'
 import { resultsOf } from '../src/shared/resultsOf.ts'
-import { handlerFiles, lastLinePrinted, serveApp } from './builtApp.ts'
+import { lastLinePrinted, rpcFiles, serveApp } from './builtApp.ts'
 import { CITED_EVENTS } from './fixtures/assistant/CITED_EVENTS.ts'
 import { calling, said, writing } from './fixtures/assistant/runs.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
@@ -185,13 +185,13 @@ beforeAll(async () => {
     ;({ app, base, stop } = await serveApp(
         {
             'index.abide': '<main>home</main>',
-            'invoices/whoami.server.ts': INVOICES,
-            'pictures/drawn.server.ts': PICTURE,
-            'account/signIn.server.ts': SIGN_IN,
-            'account/signInAndPair.server.ts': SIGN_IN_AND_PAIR,
-            'account/signOut.server.ts': SIGN_OUT,
-            // 16.2 — three handler files at the root, each re-exporting the module's binding.
-            ...handlerFiles('', ASK),
+            'invoices/whoami.rpc.ts': INVOICES,
+            'pictures/drawn.rpc.ts': PICTURE,
+            'account/signIn.rpc.ts': SIGN_IN,
+            'account/signInAndPair.rpc.ts': SIGN_IN_AND_PAIR,
+            'account/signOut.rpc.ts': SIGN_OUT,
+            // 16.2 — three rpc files at the root, each re-exporting the module's binding.
+            ...rpcFiles('', ASK),
         },
         environment,
     ))

@@ -37,7 +37,7 @@ function received(): Report[] {
 }
 
 const sync = {
-    'probe/sync.server.ts': {
+    'probe/sync.rpc.ts': {
         default: rpc(() => {
             log(`contact loaded with key ${SECRET}`)
             log.error('billing refused the key')
@@ -137,7 +137,7 @@ test('a sent report reaches every onReport with its secrets taken out, and the w
 test('a span and a route a report carries hold no secret — 48.10', async () => {
     const reports = received()
     await using app = await inMemoryApp({
-        'probe/sync.server.ts': {
+        'probe/sync.rpc.ts': {
             default: rpc(async () => {
                 await trace.span(`billing ${SECRET}`, () => 1)
                 // As `abide:request` writes one, open under DEBUG.

@@ -18,7 +18,7 @@ const { name } = props<{ name: string }>()
 </script>
 <p>hello {name}</p>
 `,
-    'preview.server.ts': `import { render, response, rpc } from '@abide/abide/server'
+    'preview.rpc.ts': `import { render, response, rpc } from '@abide/abide/server'
 import Card from '#src/lib/Card.abide'
 
 export default rpc(async ({ name }: { name: string }) =>

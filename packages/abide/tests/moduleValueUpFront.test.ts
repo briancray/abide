@@ -6,7 +6,7 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 // `whoami` lands a microtask after it starts, inside the turn a render lets run after setup.
@@ -24,7 +24,7 @@ export const getTick = rpc(async () => {
 `
 
 const ME = `import { reactive } from '@abide/abide'
-import whoami from '#src/who/whoami.server.ts'
+import whoami from '#src/who/whoami.rpc.ts'
 
 export const me = reactive(() => whoami())
 `
@@ -38,7 +38,7 @@ export const canEdit = reactive(() => me.ready() && me.get().owner)
 // The child's setup makes a call, so 41.28 builds it after the turn.
 const DEFERRED = `<script>
 import { reactive } from '@abide/abide'
-import getTick from '#src/who/getTick.server.ts'
+import getTick from '#src/who/getTick.rpc.ts'
 import { canEdit } from './canEdit.ts'
 
 const tick = reactive(() => getTick())
@@ -62,7 +62,7 @@ beforeAll(async () => {
         'lib/Deferred.abide': DEFERRED,
         'lib/me.ts': ME,
         'lib/canEdit.ts': CAN_EDIT,
-        ...handlerFiles('who', HANDLERS),
+        ...rpcFiles('who', HANDLERS),
     }))
 }, 30_000)
 

@@ -8,7 +8,7 @@ import { onConfig } from '#server/hooks.ts'
 import { seedFor, takeSeed } from '#server/seedBuffer.ts'
 import { reactive } from '#shared/reactive/index.ts'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 import { warningsWhile } from './warningsWhile.ts'
 
@@ -28,7 +28,7 @@ export const getInvoice = rpc(async ({ id }: { id: string }) => {
 
 const PAGE = `<script>
 import { reactive } from '@abide/abide'
-import getInvoice from '#src/invoices/getInvoice.server.ts'
+import getInvoice from '#src/invoices/getInvoice.rpc.ts'
 
 const invoice = reactive(() => getInvoice({ id: '4021' }))
 </script>
@@ -59,9 +59,9 @@ export const getLines = rpc(async function* ({ id }: { id: string }) {
 
 const PAINTED = `<script>
 import { reactive } from '@abide/abide'
-import getLines from '#src/totals/getLines.server.ts'
-import getMissing from '#src/totals/getMissing.server.ts'
-import getTotal from '#src/totals/getTotal.server.ts'
+import getLines from '#src/totals/getLines.rpc.ts'
+import getMissing from '#src/totals/getMissing.rpc.ts'
+import getTotal from '#src/totals/getTotal.rpc.ts'
 
 const total = reactive(() => getTotal({ id: 't' }))
 const missing = reactive(() => getMissing({ id: 'm' }))
@@ -93,7 +93,7 @@ export const getFeed = rpc(async function* () {
 
 const FEED_PAGE = `<script>
 import { reactive } from '@abide/abide'
-import getFeed from '#src/feed/getFeed.server.ts'
+import getFeed from '#src/feed/getFeed.rpc.ts'
 
 const lines = reactive(() => getFeed())
 </script>
@@ -108,7 +108,7 @@ export const art = rpc(() => new Blob(['png'], { type: 'image/png' }), { global:
 
 const SHELF_PAGE = `<script>
 import { reactive } from '@abide/abide'
-import books from '#src/shelf/books.server.ts'
+import books from '#src/shelf/books.rpc.ts'
 
 const shelved = reactive(() => books())
 </script>
@@ -130,7 +130,7 @@ export const getAccount = rpc(() => {
 
 const ACCOUNT_PAGE = `<script>
 import { reactive } from '@abide/abide'
-import getAccount from '#src/account/getAccount.server.ts'
+import getAccount from '#src/account/getAccount.rpc.ts'
 
 const account = reactive(() => getAccount())
 </script>
@@ -147,12 +147,12 @@ beforeAll(async () => {
         'shelf/index.abide': SHELF_PAGE,
         'feeds/index.abide': FEED_PAGE,
         'accounts/index.abide': ACCOUNT_PAGE,
-        ...handlerFiles('account', ACCOUNT),
-        ...handlerFiles('feed', FEED),
-        ...handlerFiles('shelf', SHELF),
-        ...handlerFiles('covers', COVERS),
-        ...handlerFiles('totals', TOTALS),
-        ...handlerFiles('invoices', INVOICES),
+        ...rpcFiles('account', ACCOUNT),
+        ...rpcFiles('feed', FEED),
+        ...rpcFiles('shelf', SHELF),
+        ...rpcFiles('covers', COVERS),
+        ...rpcFiles('totals', TOTALS),
+        ...rpcFiles('invoices', INVOICES),
         'layout.abide': `<script server>
 ${SIGN_OUT}</script>
 `,

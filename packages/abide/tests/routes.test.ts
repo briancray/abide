@@ -22,10 +22,10 @@ const { params } = props<{ params: { id: string } }>()
 </script>
 
 <main>{params.id}</main>`,
-        // 37.1 — a hook a handler file calls is filed at that handler's own route, a member call
+        // 37.1 — a hook an rpc file calls is filed at that handler's own route, a member call
         // of abide's as much as a bare one. THE REVERT: skip a name after a `.` in `hookCalls`;
         // the middleware leaves the map.
-        'media/getGrid.server.ts': `import * as server from '@abide/abide/server'
+        'media/getGrid.rpc.ts': `import * as server from '@abide/abide/server'
 
 server.middleware((next) => next())
 
@@ -37,20 +37,20 @@ export default server.rpc(() => [1, 2])
 export const homeAccess = (): Middleware[] => [(next) => next()]
 export const audited: Middleware = (next) => next()
 `,
-        'media/saveGrid.server.ts': `import { rpc } from '@abide/abide/server'
+        'media/saveGrid.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { audited, homeAccess } from './lib/homeAccess.ts'
 
 export default rpc.POST(() => 'saved', { middleware: [...homeAccess(), audited, (next) => next()],
 })
 `,
-        'media/dropGrid.server.ts': `import { rpc } from '@abide/abide/server'
+        'media/dropGrid.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { homeAccess } from './lib/homeAccess.ts'
 
 const OPTIONS = { middleware: homeAccess() }
 
 export default rpc.DELETE(() => 'dropped', { ...OPTIONS })
 `,
-        'media/openGrid.server.ts': `import { rpc } from '@abide/abide/server'
+        'media/openGrid.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { homeAccess } from './lib/homeAccess.ts'
 
 export default rpc.PUT(() => 'opened', { middleware: homeAccess() })
@@ -102,7 +102,7 @@ test("abide routes --json lists every route, the private handler marked, each ha
             {
                 method: 'DELETE',
                 address: '/media/dropGrid',
-                file: 'media/dropGrid.server.ts',
+                file: 'media/dropGrid.rpc.ts',
                 kind: 'handler',
                 matchers: {},
                 middleware: null,
@@ -110,7 +110,7 @@ test("abide routes --json lists every route, the private handler marked, each ha
             {
                 method: 'GET',
                 address: '/media/getGrid',
-                file: 'media/getGrid.server.ts',
+                file: 'media/getGrid.rpc.ts',
                 kind: 'handler',
                 matchers: {},
                 middleware: [],
@@ -118,7 +118,7 @@ test("abide routes --json lists every route, the private handler marked, each ha
             {
                 method: 'PUT',
                 address: '/media/openGrid',
-                file: 'media/openGrid.server.ts',
+                file: 'media/openGrid.rpc.ts',
                 kind: 'handler',
                 matchers: {},
                 middleware: ['homeAccess'],
@@ -126,7 +126,7 @@ test("abide routes --json lists every route, the private handler marked, each ha
             {
                 method: 'POST',
                 address: '/media/saveGrid',
-                file: 'media/saveGrid.server.ts',
+                file: 'media/saveGrid.rpc.ts',
                 kind: 'handler',
                 matchers: {},
                 middleware: ['homeAccess', 'audited', '<inline>'],
@@ -136,7 +136,7 @@ test("abide routes --json lists every route, the private handler marked, each ha
             {
                 hook: 'middleware',
                 route: '/media/getGrid',
-                file: 'media/getGrid.server.ts',
+                file: 'media/getGrid.rpc.ts',
             },
         ],
     })
@@ -159,22 +159,22 @@ test('abide routes prints the same map as text — 38.108', async () => {
         [
             'DELETE',
             '/media/dropGrid',
-            'media/dropGrid.server.ts',
+            'media/dropGrid.rpc.ts',
             'middleware:',
             'unread',
         ],
-        ['GET', '/media/getGrid', 'media/getGrid.server.ts'],
+        ['GET', '/media/getGrid', 'media/getGrid.rpc.ts'],
         [
             'PUT',
             '/media/openGrid',
-            'media/openGrid.server.ts',
+            'media/openGrid.rpc.ts',
             'middleware:',
             'homeAccess',
         ],
         [
             'POST',
             '/media/saveGrid',
-            'media/saveGrid.server.ts',
+            'media/saveGrid.rpc.ts',
             'middleware:',
             'homeAccess,',
             'audited,',
@@ -188,7 +188,7 @@ test('abide routes prints the same map as text — 38.108', async () => {
         '',
         'hooks',
         expect.stringMatching(
-            /^ {2}middleware\s+\/media\/getGrid\s+media\/getGrid\.server\.ts$/,
+            /^ {2}middleware\s+\/media\/getGrid\s+media\/getGrid\.rpc\.ts$/,
         ),
     ])
 }, 30_000)

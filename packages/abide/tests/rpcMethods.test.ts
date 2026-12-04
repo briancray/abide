@@ -98,7 +98,7 @@ test('a GET whose args outgrow its URL is sent as QUERY and answered as the GET 
     expect(long.url).toBe('/deals/search')
     const search = rpc(({ q }: { q: string }) => q.length)
     await using app = await inMemoryApp({
-        'deals/search.server.ts': { default: search },
+        'deals/search.rpc.ts': { default: search },
     })
     const answer = await app.fetch(
         new Request(`http://app.invalid${long.url}`, long.init),
@@ -117,8 +117,8 @@ test("a value's PUT writes it and its PATCH patches it where methods names them,
     )
     const plan = rpc({ tier: 'free' })
     await using app = await inMemoryApp({
-        'account/settings.server.ts': { default: settings },
-        'account/plan.server.ts': { default: plan },
+        'account/settings.rpc.ts': { default: settings },
+        'account/plan.rpc.ts': { default: plan },
     })
     const send = async (method: string, body: unknown, at = 'settings') => {
         const answer = await app.fetch(
