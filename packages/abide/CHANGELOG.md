@@ -1,5 +1,23 @@
 # @abide/abide
 
+## 0.162.0
+
+### Minor Changes
+
+- 7ac8644: `Compilation.handlers` is `Compilation.rpcFiles`, each entry the one default `rpc` its file answers with, rather than a record of exports.
+- c9643b0: Breaking: SQLite is abide's database. `database` no longer takes `adapter: 'postgres'`, an opener has no `transaction` (call `db().transaction` from `bun:sqlite`), and `store.database`, `table` and `sql` take a `bun:sqlite` `Database` or an opener of one, never a `Bun.SQL`. RULEBOOK 47.58-47.77 are withdrawn.
+
+### Patch Changes
+
+- c7195f1: an rpc file's face is its one default, and the internals name it an rpc file ([`4f2cffe`](https://github.com/briancray/abide/commit/4f2cffe4f5d56452172585645fc2c82262927cac))
+- c7195f1: class directives, the budget flag and an rpc file's export read through the helpers that own them ([`bad5744`](https://github.com/briancray/abide/commit/bad574473d2a88d9a5085920e6e250599bf2d57c))
+- 8ccc419: `autoscroll` reads its host's height once a frame rather than in every change's callback, so an attribute written inside it — a hover's, `aria-busy` while streaming — no longer forces a layout (53.50).
+- 1f3d8c9: A blank query or form field for a `Date` in a union of more than `Date | null` — `'now' | Date | null`, `Date | number`, a nested union — now reads as `null` or absent, the way it already did for `Date | null`, rather than staying `''` and being refused. Text coercion and the `Date` pass read a union's arms by the same rule (RULEBOOK 19.30, 19.32).
+- f5e1075: fix(outbox): a `Retry-After` a queued call was answered with is kept with the call, so it is waited out across a reload and by whichever tab sends (46.21); a call retried while the line is sent is reached in that same walk (46.12)
+- fdd3e09: An invalidate, and the read that settles it, wake only the `stale()` readers of the values they move rather than every `stale()` reader on the page (3.18)
+- Updated dependencies [c7195f1]
+  - @abide/bridge@0.10.3
+
 ## 0.161.0
 
 ### Minor Changes
