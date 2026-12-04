@@ -1,5 +1,18 @@
 # @abide/abide
 
+## 0.161.0
+
+### Minor Changes
+
+- 62a813b: Breaking: an rpc file is <name>.rpc.ts, its default export the one rpc answering at its path ([`0127ba4`](https://github.com/briancray/abide/commit/0127ba4471649f5ba8928cca6b92f6883ff1932d))
+- 62a813b: every class a class: directive writes is listed at .abide/classes.txt, for Tailwind's @source (34.36) ([`0f8c2f7`](https://github.com/briancray/abide/commit/0f8c2f7ac3747553a46cb46d571de342ad5b33c9))
+
+### Patch Changes
+
+- 62a813b: a tag in capitals alone is the HTML element, so a component may be named Slot or Window (32.17) ([`22b61b6`](https://github.com/briancray/abide/commit/22b61b6e337dfd5e370bcb93b69656563b7792f8))
+- 62a813b: a component's head takes its slot before what it holds renders, and a deferred build keeps its slots' heads (39.5) ([`7aedc9d`](https://github.com/briancray/abide/commit/7aedc9d954fc30df85b18eb8b2279908a9002f6b))
+- 62a813b: the type-check host waits for its unanswered requests before it closes, rather than crashing the dev server ([`aa68491`](https://github.com/briancray/abide/commit/aa684911fb10cf20805ca2763a9ea7a0829d1da5))
+
 ## 0.160.0
 
 ### Minor Changes
