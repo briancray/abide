@@ -234,6 +234,7 @@ export * from '${checked}'
                 'abide: the TypeScript API no longer keeps `toPath` where the type session reads it, so a path cannot be keyed as the checker keys it.',
             )
         const host = new ShadowHost(api, tsconfig, toPath, root)
+        host.trackRequests()
         return host
     }
 
@@ -278,15 +279,51 @@ export * from '${checked}'
     private releaseRetired(): void {
         for (const snapshot of this.retired) {
             // A process that has stopped answering rejects the release, and dies with what it held.
-            const release = snapshot.dispose().catch(() => {})
-            this.releasing.add(release)
-            void release.finally(() => this.releasing.delete(release))
+            void snapshot.dispose().catch(() => {})
         }
         this.retired = []
     }
 
-    /** Releases sent and not yet answered, which `close` lets finish before ending the connection. */
-    private releasing = new Set<Promise<void>>()
+    /**
+     * Requests sent and not yet answered, which `close` lets finish before ending the connection.
+     *
+     * A COMPILE THAT THROWS LEAVES REQUESTS IN FLIGHT: a step sends one, awaits another, and the
+     * second throws before the first is awaited. Ended under them, each rejects inside an async
+     * function whose promise nobody holds any more — an unhandled rejection, and one parse error
+     * took `abide dev` down with 750 of them. The process is still answering, so let them land.
+     * A release is one of them, and ended under it is a write after end.
+     */
+    private unanswered = new Set<Promise<unknown>>()
+
+    /** Counts every request the API client sends into `unanswered` until it is answered. */
+    trackRequests(): void {
+        const client = (
+            this.api as unknown as {
+                client: Record<
+                    string,
+                    | ((method: string, params: unknown) => Promise<unknown>)
+                    | undefined
+                >
+            }
+        ).client
+        // `apiRequest` for a JSON answer, `apiRequestBinary` for a source file's encoded tree.
+        for (const name of ['apiRequest', 'apiRequestBinary']) {
+            const send = client[name]
+            if (typeof send !== 'function')
+                throw new Error(
+                    `abide: the TypeScript API no longer sends through \`client.${name}\`, so closing the checker cannot wait on the requests in flight.`,
+                )
+            client[name] = (method, params) => {
+                const sent = send.call(client, method, params)
+                this.unanswered.add(sent)
+                void sent.then(
+                    () => this.unanswered.delete(sent),
+                    () => this.unanswered.delete(sent),
+                )
+                return sent
+            }
+        }
+    }
 
     /**
      * Paths edited or deleted on disk since the last snapshot, or `everything`.
@@ -702,20 +739,19 @@ export * from '${checked}'
             }
         ).client
         const child = client.process
-        // A release still being written when the connection ends is a write after end, thrown
-        // where nothing catches it. Bounded, for the same process that has stopped answering.
-        if (this.releasing.size > 0)
+        // Bounded, for a process that has stopped answering.
+        if (this.unanswered.size > 0)
             await Promise.race([
-                Promise.allSettled(this.releasing),
-                Bun.sleep(RELEASE_GRACE_MS),
+                Promise.allSettled(this.unanswered),
+                Bun.sleep(UNANSWERED_GRACE_MS),
             ])
         await client.close()
         child?.kill()
     }
 }
 
-// How long `close` waits on releases in flight before ending the connection under them.
-const RELEASE_GRACE_MS = 1000
+// How long `close` waits on requests in flight before ending the connection under them.
+const UNANSWERED_GRACE_MS = 1000
 
 /**
  * 34.33 — THE `<script module>` BLOCKS OF A `.abide` NOTHING HAS LOWERED, which a stand-in exports
