@@ -31,10 +31,11 @@ import Section from '#src/lib/Section.abide'
         <p>Set a surface to <code>false</code> in <code>clients</code>. The export is no MCP tool,
             and its address still answers the page's button.</p>
         <Code language="ts" caption="server" code={`
+            // exportContacts.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { CONTACTS } from './lib/CONTACTS.server.ts'
 
-            export const exportContacts = rpc(() => CONTACTS, {
+            export default rpc(() => CONTACTS, {
                 description: 'Every contact, for the export button.',
                 clients: { mcp: false },
             })
@@ -47,10 +48,11 @@ import Section from '#src/lib/Section.abide'
         <p>With <code>ui: false</code> no page can import the handler: the import fails the
             build, naming it. OpenAPI, MCP and the command line still list it.</p>
         <Code language="ts" caption="server" code={`
+            // winDeal.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const winDeal = rpc.POST(
+            export default rpc.POST(
                 ({ id }: { id: string }) => {
                     const deal = DEALS.find((each) => each.id === id)
                     if (deal) deal.stage = 'won'

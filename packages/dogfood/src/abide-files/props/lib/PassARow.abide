@@ -1,0 +1,9 @@
+<script>
+import List from './List.abide'
+</script>
+
+<List items={['A', 'B']}>
+    {#component Row({ item }: { item: string })}
+        <b>{item}</b>
+    {/component}
+</List>

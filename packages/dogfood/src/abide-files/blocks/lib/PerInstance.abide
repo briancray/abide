@@ -1,0 +1,6 @@
+<script>
+import Counter from './Counter.abide'
+</script>
+
+<Counter />
+<Counter />

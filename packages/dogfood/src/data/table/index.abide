@@ -189,17 +189,19 @@ import Section from '#src/lib/Section.abide'
             browser reading the <code>GET</code>. <code>columns</code> keeps the rest of the row on
             the server.</p>
         <Code language="ts" caption="server" code={`
+            // listTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { targets } from './lib/targets.server.ts'
 
-            export const listTargets = rpc(targets, { columns: ['id', 'target'] })
+            export default rpc(targets, { columns: ['id', 'target'] })
         `} />
         <p><code>rpc.GET</code> answers the rows alone, so no page can write them.</p>
         <Code language="ts" caption="server" code={`
+            // readTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { targets } from './lib/targets.server.ts'
 
-            export const readTargets = rpc.GET(targets)
+            export default rpc.GET(targets)
         `} />
     </Section>
 

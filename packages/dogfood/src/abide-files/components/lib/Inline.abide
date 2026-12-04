@@ -1,0 +1,6 @@
+{#component Badge({ label }: { label: string })}
+    <small class="status">{label}</small>
+{/component}
+
+<p class="row">First <Badge label="new" /></p>
+<p class="row">Second <Badge label="done" /></p>

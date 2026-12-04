@@ -1,7 +1,7 @@
 <script>
 import { reactive } from '@abide/abide'
 
-import { save } from './HoldACall.server.ts'
+import save from '../save.rpc.ts'
 
 let call = reactive<typeof save>()
 </script>

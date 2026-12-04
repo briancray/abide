@@ -1,7 +1,8 @@
 <script>
 import { reactive, ready } from '@abide/abide'
 
-import { fast, slow } from './ReadyTags.server.ts'
+import fast from '../fast.rpc.ts'
+import slow from '../slow.rpc.ts'
 
 let id = reactive(1)
 const first = reactive(() => fast({ id }))

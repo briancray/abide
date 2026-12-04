@@ -222,26 +222,32 @@ test("every example's relative import names a file of the example app and a name
 })
 
 const DOCS = new URL('../src/', import.meta.url).pathname
+// A file an example's tabs show from beside it (`Example.abide`'s `BESIDE`).
+const BESIDE = /^\.\/[\w-]+(?:\.[\w-]+)*\.(?:abide|ts)$/
 
 // 40.35 — AND AN EXAMPLE KEPT AS A FILE UNDER ITS PAGE'S `lib` (40.14) is held to it too: each relative
-// import names a file of the example app and a name it exports, or a file beside it that its page
-// shows — a server file as the example's `server`, a `.abide` by its text. THE REVERTS: read
-// only `<Code>` fences, as this file did before; a lib example importing a file the CRM never had
-// passes, `[]` where its line is due. Check only that the file exists, as this test once did; an
-// import of `INVENTED_NAME` from `./WEBHOOK.ts` passes. Take any `.abide` beside it; an example importing
-// a chart its page never shows passes, `[]` where its line is due.
+// import names a file of the example app and a name it exports, or a file its page shows — an
+// file beside it or an rpc file beside the page, each shown as one of the example's tabs (40.41).
+// THE REVERTS: read only `<Code>` fences, as this file did before; a lib example importing a file the
+// CRM never had passes, `[]` where its line is due. Check only that the file exists, as this test
+// once did; an import of `INVENTED_NAME` from `./WEBHOOK.ts` passes.
 test("every lib example's relative import names a file of the example app and a name it exports, or a file its page shows", async () => {
     const byName = await appFilesByName()
     const sources = new Map<string, string>()
     const invented: string[] = []
+    const handlers = new Set<string>()
+    for await (const file of new Glob('**/*.rpc.ts').scan({ cwd: DOCS }))
+        handlers.add(file)
+    const examples = new Set<string>()
+    for await (const file of new Glob('**/lib/*.{abide,ts}').scan({
+        cwd: DOCS,
+    }))
+        examples.add(file)
     for await (const file of new Glob('**/lib/*.abide').scan({ cwd: DOCS })) {
         // The docs app's own components, not examples.
         if (file.startsWith('lib/')) continue
         const directory = file.slice(0, file.lastIndexOf('/'))
         const page = `${directory.slice(0, directory.lastIndexOf('/'))}/index.abide`
-        const pageSource = await Bun.file(`${DOCS}${page}`)
-            .text()
-            .catch(() => '')
         const code = await Bun.file(`${DOCS}${file}`).text()
         invented.push(
             ...(await inventedImports(
@@ -250,15 +256,14 @@ test("every lib example's relative import names a file of the example app and a 
                 byName,
                 sources,
                 (path) =>
-                    path.startsWith('./') &&
-                    ((path.endsWith('.abide') &&
-                        pageSource.includes(
-                            `'./lib/${path.slice(2)}' with { type: 'text' }`,
-                        )) ||
-                        (path.endsWith('.server.ts') &&
-                            pageSource.includes(
-                                `server="${directory}/${path.slice(2)}"`,
-                            ))),
+                    (path.startsWith('./') &&
+                        BESIDE.test(path) &&
+                        examples.has(`${directory}/${path.slice(2)}`)) ||
+                    (path.startsWith('../') &&
+                        path.endsWith('.rpc.ts') &&
+                        handlers.has(
+                            `${page.slice(0, -'index.abide'.length)}${path.slice(3)}`,
+                        )),
             )),
         )
     }

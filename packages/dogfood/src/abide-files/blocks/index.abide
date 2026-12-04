@@ -4,12 +4,14 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import CallRow from './lib/CallRow.abide'
-import callRow from './lib/CallRow.abide' with { type: 'text' }
-import DealNotes from './lib/DealNotes.abide'
-import dealNotes from './lib/DealNotes.abide' with { type: 'text' }
-import LeadBadge from './lib/LeadBadge.abide'
-import leadBadge from './lib/LeadBadge.abide' with { type: 'text' }
+import OnTheServer from './lib/OnTheServer.abide'
+import onTheServerSource from './lib/OnTheServer.abide' with { type: 'text' }
+import PerFile from './lib/PerFile.abide'
+import perFileSource from './lib/PerFile.abide' with { type: 'text' }
+import PerInstance from './lib/PerInstance.abide'
+import perInstanceSource from './lib/PerInstance.abide' with { type: 'text' }
+import Scoped from './lib/Scoped.abide'
+import scopedSource from './lib/Scoped.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -32,33 +34,32 @@ import leadBadge from './lib/LeadBadge.abide' with { type: 'text' }
         },
         {
             path: 'packages/abide/tests/componentExports.test.ts',
-            from: ["test('a page and a handler file call what a component exports"],
+            from: ["test('a page and an rpc file call what a component exports"],
         },
     ]}
 >
-    <Section level={3} title="Run once per file with `script module`">
-        <p>Press each row: each counts its own calls, and the numbering is the file’s.</p>
-        <Example code={callRow}>
-            <ul>
-                <CallRow />
-                <CallRow />
-                <CallRow />
-            </ul>
-        </Example>
+    <Section level={3} title="Set up each instance with `script`">
+        <p>Press the first <code>count += 1</code>: only the first Count moves.</p>
+        <Example code={perInstanceSource}><PerInstance /></Example>
+    </Section>
+
+    <Section level={3} title="Share one value across instances with `script module`">
+        <p>Press either <code>total += 1</code>: both Totals move.</p>
+        <Example code={perFileSource}><PerFile /></Example>
     </Section>
 
     <Section level={3} title="Run on the server alone with `script server`">
-        <p>The notes are read on the server; the browser gets a function of the same name that calls it.</p>
-        <Example code={dealNotes}><DealNotes /></Example>
+        <p>Press Load: Value is the server’s Bun version, which a browser does not have.</p>
+        <Example code={onTheServerSource}><OnTheServer /></Example>
     </Section>
 
     <Section level={3} title="Style one component with `style`">
-        <p>The badge’s rule reaches this file’s markup and no other.</p>
-        <Example code={leadBadge}><LeadBadge /></Example>
+        <p>Inside takes the rule; Outside, a <code>p</code> in the file using it, does not.</p>
+        <Example code={scopedSource}><Scoped /></Example>
     </Section>
 
-    <Section level={3} title="Load the app's stylesheet with the layout">
-        <p>Import a stylesheet from a script and it ships with the component that imports it.</p>
+    <Section level={3} title="Import a stylesheet from a script">
+        <p>The stylesheet ships with the component that imports it.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import './lib/app.css'

@@ -1,0 +1,11 @@
+<script>
+import { props } from '@abide/abide'
+
+const { notes } = props<{ notes: { id: string; text: string }[] }>()
+</script>
+
+<ul>
+    {#for note of notes key note.id}
+        <li>{note.text}</li>
+    {/for}
+</ul>

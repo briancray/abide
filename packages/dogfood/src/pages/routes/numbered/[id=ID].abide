@@ -1,0 +1,7 @@
+<script>
+import { route } from '@abide/abide'
+</script>
+
+<article data-route-page>
+    <p>id: {route.params.id}</p>
+</article>

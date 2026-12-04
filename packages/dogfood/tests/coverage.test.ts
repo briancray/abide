@@ -117,8 +117,15 @@ test('every docs page is in SITE, and every SITE entry has its page — 40.7', a
         cwd: DOGFOOD,
     }))
         // The rulebook is a document; the CRM's pages are mounted by `mount.abide`, which this
-        // glob does not match. A SITE entry with no file fails `docsPages` reading it.
-        if (!listed.has(path) && path !== 'src/rulebook/index.abide')
+        // glob does not match; a route file an example site draws (`data-route-page`, `SiteCard`)
+        // is an example's page, not the docs'. A SITE entry with no file fails `docsPages` reading it.
+        if (
+            !listed.has(path) &&
+            path !== 'src/rulebook/index.abide' &&
+            !(await Bun.file(`${DOGFOOD}/${path}`).text()).includes(
+                'data-route-page',
+            )
+        )
             orphans.push(path)
     expect(orphans).toEqual([])
 })

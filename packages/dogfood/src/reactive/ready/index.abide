@@ -35,7 +35,7 @@ import readyTagsSource from './lib/ReadyTags.abide' with { type: 'text' }
 
     <Section level={3} title="Say every value with a tag is there">
         <p>Press Next: Ready is no until both have landed.</p>
-        <Example code={readyTagsSource} server="reactive/ready/lib/ReadyTags.server.ts"><ReadyTags /></Example>
+        <Example code={readyTagsSource}><ReadyTags /></Example>
     </Section>
 
     <Section level={3} title="Say everything is there">

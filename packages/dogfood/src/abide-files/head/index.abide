@@ -1,0 +1,34 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import TabTitle from './lib/TabTitle.abide'
+import tabTitleSource from './lib/TabTitle.abide' with { type: 'text' }
+import WindowWhileShown from './lib/WindowWhileShown.abide'
+import windowWhileShownSource from './lib/WindowWhileShown.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/abide-files/components', '/pages/routes', '/middleware/csp']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/Head.test.ts',
+            from: ['test("a page'],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/QuickFind.test.ts',
+            from: ["test('/ focuses the search box until the box leaves'"],
+        },
+    ]}
+>
+    <Section level={3} title="Title the tab with `head`">
+        <p>Press <code>count += 1</code>: the tab’s title reads Count 2.</p>
+        <Example code={tabTitleSource}><TabTitle /></Example>
+    </Section>
+
+    <Section level={3} title="Listen on the window with `window`">
+        <p>Press any key: Keys goes up. Press Hide, then any key: Keys stays.</p>
+        <Example code={windowWhileShownSource}><WindowWhileShown /></Example>
+    </Section>
+</Doc>

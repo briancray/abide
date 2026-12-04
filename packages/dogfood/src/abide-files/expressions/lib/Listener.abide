@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let key = reactive('none')
+</script>
+
+<input aria-label="Field" onkeydown={(event) => (key = event.key)}>
+<p>Key: {key}</p>

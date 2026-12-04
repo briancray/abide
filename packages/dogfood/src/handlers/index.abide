@@ -17,18 +17,19 @@ import Section from '#src/lib/Section.abide'
         '/cli/commands',
     ]}
 >
-    <Section title="Write the read once, in a handler file">
+    <Section title="Write the read once, in an rpc file">
         <p>Declare it with <a href={url('/handlers/rpc')}><code>rpc</code></a> in
-            <code>src/deals/getDeal.server.ts</code>. The parameter's annotation is the schema
+            <code>src/deals/getDeal.rpc.ts</code>, as its default export. The parameter's annotation is the schema
             every surface checks, and <code>description</code> is the sentence every surface
             shows. A missing deal is a <a href={url('/helpers/refuse')}><code>refuse</code></a>,
             not a thrown error.</p>
         <Code language="ts" caption="server" code={`
+            // src/deals/getDeal.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
             import { DEALS } from '../pipeline/lib/DEALS.server.ts'
 
-            export const getDeal = rpc(
+            export default rpc(
                 ({ id }: { id: string }) =>
                     DEALS.find((deal) => deal.id === id) ?? refuse(404),
                 { description: 'One deal, by id.' },
@@ -43,7 +44,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import { getDeal } from './getDeal.server.ts'
+            import getDeal from './getDeal.rpc.ts'
 
             const deal = reactive(() => getDeal({ id: 'd1' }))
             </script>
@@ -123,9 +124,10 @@ import Section from '#src/lib/Section.abide'
             <a href={url('/middleware/signed-in')}><code>signedIn</code></a>, so a model calling
             it signed out is refused as a page would be.</p>
         <Code language="ts" caption="server" code={`
+            // getCommission.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export const getCommission = rpc(() => ({ amount: '$6,200' }), {
+            export default rpc(() => ({ amount: '$6,200' }), {
                 middleware: [signedIn],
                 description: "The signed-in member's commission this quarter.",
             })
@@ -143,10 +145,11 @@ import Section from '#src/lib/Section.abide'
             answers the page's button and is no tool, so a model asking for it is told there is
             none. <code>clients</code> withholds a surface, and guards nothing.</p>
         <Code language="ts" caption="server" code={`
+            // exportContacts.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
 
-            export const exportContacts = rpc(() => CONTACTS, {
+            export default rpc(() => CONTACTS, {
                 description: 'Every contact, for the export button.',
                 clients: { mcp: false },
             })

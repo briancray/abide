@@ -2,9 +2,9 @@
 import { raw } from '@abide/abide'
 
 const STAR = raw(
-    '<svg viewBox="0 0 24 24" width="24">' +
+    '<svg viewBox="0 0 24 24" width="16" fill="currentColor">' +
         '<path d="M12 2l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z"/></svg>',
 )
 </script>
 
-<button aria-label="Star Ada">{STAR}</button>
+<p class="row">{STAR} Star</p>

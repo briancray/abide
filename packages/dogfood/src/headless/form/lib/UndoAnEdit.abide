@@ -1,9 +1,9 @@
 <script>
 import { form } from '@abide/abide'
 
-import { saveDeal } from './UndoAnEdit.server.ts'
+import renameDeal from '../renameDeal.rpc.ts'
 
-const deal = form(saveDeal)
+const deal = form(renameDeal)
 </script>
 
 <form {...deal.form} class="row">

@@ -122,10 +122,11 @@ import Section from '#src/lib/Section.abide'
         <p><code>status</code> is one value for every caller, written as each run starts and
             ends, so a handler serves it as it is.</p>
         <Code language="ts" caption="server" code={`
+            // getDigest.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { digest } from './lib/digest.server.ts'
 
-            export const getDigest = rpc(digest.status)
+            export default rpc(digest.status)
         `} />
     </Section>
 
@@ -134,10 +135,11 @@ import Section from '#src/lib/Section.abide'
             twice mails the team once. It rejects with what a failed run threw or refused, so the
             press is refused with it; <code>status</code> keeps it as <code>lastError</code>.</p>
         <Code language="ts" caption="server" code={`
+            // sendDigest.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { digest } from './lib/digest.server.ts'
 
-            export const sendDigest = rpc.POST(() => digest.run())
+            export default rpc.POST(() => digest.run())
         `} />
     </Section>
 
@@ -146,6 +148,7 @@ import Section from '#src/lib/Section.abide'
             handler is the only start. Leave the run in flight and answer with
             <code>status</code>; a press while <code>running</code> reads true is refused 409.</p>
         <Code language="ts" caption="server" code={`
+            // importDeals.rpc.ts
             import { refuse } from '@abide/abide'
             import { job, rpc } from '@abide/abide/server'
 
@@ -159,7 +162,7 @@ import Section from '#src/lib/Section.abide'
                 message: 'An import is already running.',
             })
 
-            export const importDeals = rpc.POST(
+            export default rpc.POST(
                 async () => {
                     if ((await dealImport.status()).running) return importRunning()
                     void dealImport.run()
@@ -174,6 +177,7 @@ import Section from '#src/lib/Section.abide'
             what to import. A run the schedule starts is handed <code>undefined</code>, and the input
             of a <code>Job.run</code> that joins a run in flight is never read.</p>
         <Code language="ts" caption="server" code={`
+            // importDeals.rpc.ts
             import { log } from '@abide/abide'
             import { job, rpc } from '@abide/abide/server'
             import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
@@ -191,7 +195,7 @@ import Section from '#src/lib/Section.abide'
                 { name: 'dealImport', every: 0 },
             )
 
-            export const importDeals = rpc.POST((options: { stage?: string } = {}) =>
+            export default rpc.POST((options: { stage?: string } = {}) =>
                 dealImport.run(options),)
         `} />
     </Section>
@@ -203,6 +207,7 @@ import Section from '#src/lib/Section.abide'
             cookie, and hands both to the run as its input. The morning's run is handed
             <code>undefined</code>, and mails the team.</p>
         <Code language="ts" caption="server" code={`
+            // sendMyDigest.rpc.ts
             import { log, principal } from '@abide/abide'
             import { cookies, job, rpc } from '@abide/abide/server'
 
@@ -214,7 +219,7 @@ import Section from '#src/lib/Section.abide'
                 { name: 'digest', cron: '0 8 * * 1-5' },
             )
 
-            export const sendMyDigest = rpc.POST(() =>
+            export default rpc.POST(() =>
                 digest.run({
                     to: String(principal.resolved.get().id),
                     density: cookies().get('density') ?? 'comfortable',
@@ -299,7 +304,7 @@ import Section from '#src/lib/Section.abide'
             signal beside its input, as <code>{'{ signal, progress }'}</code>.</p>
         <Code language="ts" caption="server" code={`
             import { job, pipe } from '@abide/abide/server'
-            import { getDeal } from '../deals/getDeal.server.ts'
+            import getDeal from '../deals/getDeal.rpc.ts'
 
             const nightly = pipe([() => getDeal({ id: 'd2' }), (deal) => deal.name])
             job(

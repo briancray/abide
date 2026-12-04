@@ -3,16 +3,20 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import BindFields from './lib/BindFields.abide'
-import bindFields from './lib/BindFields.abide' with { type: 'text' }
-import ContactName from './lib/ContactName.abide'
-import contactName from './lib/ContactName.abide' with { type: 'text' }
-import FocusSearch from './lib/FocusSearch.abide'
-import focusSearch from './lib/FocusSearch.abide' with { type: 'text' }
-import OverdueInvoice from './lib/OverdueInvoice.abide'
-import overdueInvoice from './lib/OverdueInvoice.abide' with { type: 'text' }
-import SpreadField from './lib/SpreadField.abide'
-import spreadField from './lib/SpreadField.abide' with { type: 'text' }
+import Attribute from './lib/Attribute.abide'
+import attributeSource from './lib/Attribute.abide' with { type: 'text' }
+import BindElement from './lib/BindElement.abide'
+import bindElementSource from './lib/BindElement.abide' with { type: 'text' }
+import ClassName from './lib/ClassName.abide'
+import classNameSource from './lib/ClassName.abide' with { type: 'text' }
+import Listener from './lib/Listener.abide'
+import listenerSource from './lib/Listener.abide' with { type: 'text' }
+import Spread from './lib/Spread.abide'
+import spreadSource from './lib/Spread.abide' with { type: 'text' }
+import StyleProperty from './lib/StyleProperty.abide'
+import stylePropertySource from './lib/StyleProperty.abide' with { type: 'text' }
+import Text from './lib/Text.abide'
+import textSource from './lib/Text.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -20,20 +24,10 @@ import spreadField from './lib/SpreadField.abide' with { type: 'text' }
         '/reactive/reactive',
         '/abide-files/raw',
         '/abide-files/control-flow',
+        '/abide-files/binding',
         '/abide-files/props',
-        '/pages/sinks',
     ]}
     tests={[
-        {
-            path: 'packages/abide/tests/bind.test.ts',
-            from: [
-                "test('bind:value reads the property and writes it back on input",
-            ],
-        },
-        {
-            path: 'packages/abide/tests/bind.test.ts',
-            from: ["test('bind:group holds the radio chosen, or the boxes checked"],
-        },
         {
             path: 'packages/abide/tests/hydrate.test.ts',
             from: [
@@ -42,28 +36,38 @@ import spreadField from './lib/SpreadField.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Show a value in text and in an attribute">
-        <p>Press Rename: the heading and the link’s <code>title</code> both follow.</p>
-        <Example code={contactName}><ContactName /></Example>
+    <Section level={3} title="Put a value in text">
+        <p>Press <code>count += 1</code>: Count goes up.</p>
+        <Example code={textSource}><Text /></Example>
     </Section>
 
-    <Section level={3} title="Keep a field and a value in step with `bind:`">
-        <p>Type, tick and pick: each field writes its value, and the line under them reads all three.</p>
-        <Example code={bindFields}><BindFields /></Example>
+    <Section level={3} title="Set an attribute from a value">
+        <p>Press <code>count += 1</code> twice: the button turns off at 3.</p>
+        <Example code={attributeSource}><Attribute /></Example>
     </Section>
 
-    <Section level={3} title="Switch one class with `class:` and one style with `style:`">
-        <p>Press Toggle paid: the red goes, and every other class stays.</p>
-        <Example code={overdueInvoice}><OverdueInvoice /></Example>
+    <Section level={3} title="Read the event a listener is handed">
+        <p>Type in the field: Key names the key pressed.</p>
+        <Example code={listenerSource}><Listener /></Example>
+    </Section>
+
+    <Section level={3} title="Switch one class with `class:`">
+        <p>Press <code>done = !done</code>: Item is struck through and stays muted.</p>
+        <Example code={classNameSource}><ClassName /></Example>
+    </Section>
+
+    <Section level={3} title="Set one style with `style:`">
+        <p>Press <code>size += 8</code>: Size grows.</p>
+        <Example code={stylePropertySource}><StyleProperty /></Example>
     </Section>
 
     <Section level={3} title="Reach an element with `bind:element`">
-        <p>Press Find a contact: the field takes the focus.</p>
-        <Example code={focusSearch}><FocusSearch /></Example>
+        <p>Press <code>field?.focus()</code>: the field takes the focus.</p>
+        <Example code={bindElementSource}><BindElement /></Example>
     </Section>
 
-    <Section level={3} title="Spread attributes with a spread">
-        <p>The field takes its name, type and placeholder from one object.</p>
-        <Example code={spreadField}><SpreadField /></Example>
+    <Section level={3} title="Spread an object’s attributes onto an element">
+        <p>The field takes its type, placeholder and <code>required</code> from one object.</p>
+        <Example code={spreadSource}><Spread /></Example>
     </Section>
 </Doc>

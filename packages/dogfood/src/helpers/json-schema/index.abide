@@ -31,11 +31,11 @@ import refusalData from './lib/RefusalData.abide' with { type: 'text' }
 >
     <Section level={3} title="Check what a handler is sent">
         <p>Press Add: the name is one letter, so the call is refused before the handler runs.</p>
-        <Example code={newDealSchema} server="helpers/json-schema/lib/NewDealSchema.server.ts"><NewDealSchema /></Example>
+        <Example code={newDealSchema}><NewDealSchema /></Example>
     </Section>
 
     <Section level={3} title="Type what a refusal carries">
         <p>Press Reopen: the refusal carries the stage the deal is in, typed.</p>
-        <Example code={refusalData} server="helpers/json-schema/lib/RefusalData.server.ts"><RefusalData /></Example>
+        <Example code={refusalData}><RefusalData /></Example>
     </Section>
 </Doc>

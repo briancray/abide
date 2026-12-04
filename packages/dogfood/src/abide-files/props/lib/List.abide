@@ -1,0 +1,14 @@
+<script>
+import { props } from '@abide/abide'
+
+const { items, Row } = props<{
+    items: string[]
+    Row(props: { item: string }): unknown
+}>()
+</script>
+
+<ul>
+    {#for item of items key item}
+        <li><Row item={item} /></li>
+    {/for}
+</ul>

@@ -37,12 +37,12 @@ import invalidateTagSource from './lib/InvalidateTag.abide' with { type: 'text' 
 
     <Section level={3} title="Load one entry of a handler on its next read">
         <p>Read both, then press <code>load.invalidate(&#123; id: 1 &#125;)</code>: First alone is marked stale, and reading it loads it again.</p>
-        <Example code={invalidateEntrySource} server="reactive/invalidate/lib/InvalidateEntry.server.ts"><InvalidateEntry /></Example>
+        <Example code={invalidateEntrySource}><InvalidateEntry /></Example>
     </Section>
 
     <Section level={3} title="Load every value with a tag on its next read">
         <p>Read both, then press <code>invalidate(&#123; tags: ['stamp'] &#125;)</code>: both are marked stale, and reading each loads it again.</p>
-        <Example code={invalidateTagSource} server="reactive/invalidate/lib/InvalidateTag.server.ts"><InvalidateTag /></Example>
+        <Example code={invalidateTagSource}><InvalidateTag /></Example>
     </Section>
 
     <Section level={3} title="Load every value on its next read">

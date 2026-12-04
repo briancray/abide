@@ -1,8 +1,0 @@
-<script>
-import { navigate, url } from '@abide/abide'
-
-const found = { id: 'hopper-and-co', name: 'Hopper & Co' }
-const open = () => navigate(url('/companies/[id=SLUG]', { id: found.id }))
-</script>
-
-<button onclick={open}>Open {found.name}</button>

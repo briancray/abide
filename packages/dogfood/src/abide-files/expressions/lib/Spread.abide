@@ -1,0 +1,5 @@
+<script>
+const attributes = { type: 'email', placeholder: 'Email', required: true }
+</script>
+
+<input aria-label="Field" {...attributes}>

@@ -90,7 +90,7 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
             entry is let go and a failed look has nothing to answer with.</p>
         <Code language="ts" caption="server" code={`
             import { fetchAndHandle, memo } from '@abide/abide'
-            import type { Registration } from './askRegistry.server.ts'
+            import type { Registration } from './lib/askRegistry.server.ts'
             import { registryOrigin } from './registryOrigin.server.ts'
 
             export const registration = memo(
@@ -110,7 +110,7 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
             going.</p>
         <Code language="ts" caption="server" code={`
             import { abortSignal, memo } from '@abide/abide'
-            import { askRegistry } from './askRegistry.server.ts'
+            import { askRegistry } from './lib/askRegistry.server.ts'
 
             const registrations = memo(
                 ({ id }: { id: string }) => askRegistry(id, { signal: abortSignal() }),
@@ -153,7 +153,7 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
             from one.</p>
         <Code language="ts" caption="server" code={`
             import { memo } from '@abide/abide'
-            import { getStage } from './getStage.server.ts'
+            import getStage from './getStage.rpc.ts'
 
             const stageCounts = memo(({ stage }: { stage: string }) => getStage({ stage }))
 

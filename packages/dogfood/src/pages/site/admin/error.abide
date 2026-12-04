@@ -1,0 +1,10 @@
+<script>
+import { type Failed, props } from '@abide/abide'
+
+const { failure } = props<{ failure: Failed<string, unknown> }>()
+</script>
+
+<article data-route-page>
+    <h2>Not for you</h2>
+    <p>{failure.message}</p>
+</article>

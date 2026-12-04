@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let shown = reactive(false)
+</script>
+
+<button onclick={() => (shown = !shown)}><code>shown = !shown</code></button>
+{#if shown}
+    <input aria-label="Field" placeholder="Field">
+{:else}
+    <p>No field</p>
+{/if}

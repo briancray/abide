@@ -1,0 +1,13 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import NoteList from './lib/NoteList.abide'
+import listNotes from './listNotes.rpc.ts'
+
+const notes = reactive(() => listNotes())
+</script>
+
+<article data-route-page>
+    <h2>Notes</h2>
+    <NoteList notes={notes} />
+</article>

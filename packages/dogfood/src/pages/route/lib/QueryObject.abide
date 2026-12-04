@@ -1,0 +1,9 @@
+<script>
+import { route } from '@abide/abide'
+
+const query = route.query({ tab: 'a' })
+</script>
+
+<button onclick={() => (query.tab = 'b')}><code>query.tab = 'b'</code></button>
+<p>Tab: {query.tab}</p>
+<p>Address: {route.url.search || 'none'}</p>

@@ -1,7 +1,7 @@
 <script>
 import { prompts, reactive } from '@abide/abide'
 
-import { deleteItem } from './ConfirmBeforeDeleting.server.ts'
+import deleteItem from '../deleteItem.rpc.ts'
 
 let answered = reactive('not answered yet')
 

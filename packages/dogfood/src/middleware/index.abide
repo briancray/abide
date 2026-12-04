@@ -29,9 +29,10 @@ import SiteTree from '#src/lib/SiteTree.abide'
             <a href={url('/middleware/signed-in')}><code>signedIn</code></a> in its own
             <code>middleware</code> option.</p>
         <Code language="ts" caption="server" code={`
+            // getCommission.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export const getCommission = rpc(() => ({ amount: '$6,200' }), {
+            export default rpc(() => ({ amount: '$6,200' }), {
                 middleware: [signedIn],
             })
         `} />
@@ -54,11 +55,12 @@ import SiteTree from '#src/lib/SiteTree.abide'
         `} />
         <p>The contacts export lists it in its own <code>middleware</code>:</p>
         <Code language="ts" caption="server" code={`
+            // exportContacts.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
             import { adminsOnly } from './lib/adminsOnly.ts'
 
-            export const exportContacts = rpc.POST(async () => CONTACTS, {
+            export default rpc.POST(async () => CONTACTS, {
                 middleware: [adminsOnly],
             })
         `} />
@@ -81,7 +83,7 @@ import SiteTree from '#src/lib/SiteTree.abide'
 
             <slot />
         `} />
-        <p><code>getTeam.server.ts</code> lists no rung of its own, and is refused all the
+        <p><code>getTeam.rpc.ts</code> lists no rung of its own, and is refused all the
             same:</p>
         <Exchange path="/account/admin/getTeam" />
     </Section>
@@ -106,7 +108,7 @@ import SiteTree from '#src/lib/SiteTree.abide'
         <Code code={`
             src/layout.abide                csp         before routing
             src/account/admin/layout.abide  adminsOnly  after routing, outer first
-            getTeam.server.ts              none        last, in the order listed
+            getTeam.rpc.ts                 none        last, in the order listed
         `} />
         <p>For the admin section's <code>getTeam</code>, that is two rungs and none of its
             own. An outer rung is handed what an inner one answered. The CRM's root layout files

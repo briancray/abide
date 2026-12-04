@@ -1,18 +1,16 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import Card from './lib/Card.abide'
-import card from './lib/Card.abide' with { type: 'text' }
-import dealList from './lib/DealList.abide' with { type: 'text' }
-import DealNotes from './lib/DealNotes.abide'
-import dealNotes from './lib/DealNotes.abide' with { type: 'text' }
-import PipelineRows from './lib/PipelineRows.abide'
-import pipelineRows from './lib/PipelineRows.abide' with { type: 'text' }
-import StageBadges from './lib/StageBadges.abide'
-import stageBadges from './lib/StageBadges.abide' with { type: 'text' }
+import Fallback from './lib/Fallback.abide'
+import fallbackSource from './lib/Fallback.abide' with { type: 'text' }
+import FillASlot from './lib/FillASlot.abide'
+import fillASlotSource from './lib/FillASlot.abide' with { type: 'text' }
+import Inline from './lib/Inline.abide'
+import inlineSource from './lib/Inline.abide' with { type: 'text' }
+import Tag from './lib/Tag.abide'
+import tagSource from './lib/Tag.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -32,34 +30,25 @@ import stageBadges from './lib/StageBadges.abide' with { type: 'text' }
             path: 'packages/abide/tests/slot.test.ts',
             from: ["test('a slot with no children renders its fallback"],
         },
-        {
-            path: 'packages/abide/tests/inlineComponent.test.ts',
-            from: [
-                "test('an inline component written between the tags is passed as a prop",
-            ],
-        },
     ]}
 >
+    <Section level={3} title="Use a component as a tag">
+        <p>Two tags: <code>&lt;Item /&gt;</code> is drawn twice.</p>
+        <Example code={tagSource}><Tag /></Example>
+    </Section>
+
     <Section level={3} title="Place the markup between the tags with `slot`">
-        <p>The name and the email are written between the card’s tags, and land where <code>&lt;slot /&gt;</code> is.</p>
-        <Example code={card}>
-            <Card title="Ada Lovelace"><p>ada@example.com</p></Card>
-        </Example>
+        <p>Press <code>count += 1</code>: Count follows inside the box.</p>
+        <Example code={fillASlotSource}><FillASlot /></Example>
     </Section>
 
-    <Section level={3} title="Fall back when nothing is written between the tags">
-        <p>Nothing is written between these tags, so what is inside <code>&lt;slot&gt;</code> shows.</p>
-        <Example code={dealNotes}><DealNotes /></Example>
+    <Section level={3} title="Fall back where nothing is between the tags">
+        <p>The first panel is given nothing and shows Empty; the second shows Filled.</p>
+        <Example code={fallbackSource}><Fallback /></Example>
     </Section>
 
-    <Section level={3} title="Declare a component inline with `component`">
-        <p>Each badge is one component, declared in the file that renders them.</p>
-        <Example code={stageBadges}><StageBadges /></Example>
-    </Section>
-
-    <Section level={3} title="Pass markup for each row">
-        <p>The list decides where a row goes, and the file using it decides what a row holds.</p>
-        <Code language="abide" caption="abide" code={dealList} />
-        <Example code={pipelineRows}><PipelineRows /></Example>
+    <Section level={3} title="Declare a component in the file with `component`">
+        <p>Each badge is the one component, declared where it is used.</p>
+        <Example code={inlineSource}><Inline /></Example>
     </Section>
 </Doc>

@@ -37,12 +37,12 @@ import refreshTagSource from './lib/RefreshTag.abide' with { type: 'text' }
 
     <Section level={3} title="Load one entry of a handler again">
         <p>Press <code>load.refresh(&#123; id: 1 &#125;)</code>: First moves, and Second stays.</p>
-        <Example code={refreshEntrySource} server="reactive/refresh/lib/RefreshEntry.server.ts"><RefreshEntry /></Example>
+        <Example code={refreshEntrySource}><RefreshEntry /></Example>
     </Section>
 
     <Section level={3} title="Load every value with a tag again">
         <p>Press <code>refresh(&#123; tags: ['clock'] &#125;)</code>: both move.</p>
-        <Example code={refreshTagSource} server="reactive/refresh/lib/RefreshTag.server.ts"><RefreshTag /></Example>
+        <Example code={refreshTagSource}><RefreshTag /></Example>
     </Section>
 
     <Section level={3} title="Load every value again">

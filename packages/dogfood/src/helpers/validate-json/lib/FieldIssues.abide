@@ -1,7 +1,7 @@
 <script>
 import { reactive } from '@abide/abide'
 
-import { addContact } from './FieldIssues.server.ts'
+import addContact from '../addContact.rpc.ts'
 
 let name = reactive('A')
 let saving = reactive<typeof addContact>()

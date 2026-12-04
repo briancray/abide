@@ -1,13 +1,14 @@
 <script>
+import { url } from '@abide/abide'
+
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Section from '#src/lib/Section.abide'
-import SiteTree from '#src/lib/SiteTree.abide'
 </script>
 
 <Doc
     seeAlso={[
-        '/pages/pages',
+        '/pages/routes',
         '/orchestration/worker-files',
         '/handlers/rpc',
         '/abide-files/blocks',
@@ -17,7 +18,7 @@ import SiteTree from '#src/lib/SiteTree.abide'
         {
             path: 'packages/abide/tests/appAddresses.test.ts',
             from: [
-                "test('a handler file answers at its path, and a private handler below",
+                "test('an rpc file answers at its path, and a private handler below",
             ],
         },
         {
@@ -30,83 +31,92 @@ import SiteTree from '#src/lib/SiteTree.abide'
                 "test('a page importing a server file under a nested lib fails the build",
             ],
         },
+        {
+            path: 'packages/abide/tests/appAddresses.test.ts',
+            from: [
+                "test('an rpc file under a lib directory is refused",
+                "test('a server file outside a lib directory is refused",
+            ],
+        },
     ]}
 >
-    <Section level={3} title="Lay out the CRM so each file's path is its address">
-        <p>A page or a handler file answers at its path below <code>src</code>. Code that is no
-            address goes under a <code>lib</code> directory, and anything else beside the pages
-            fails the build.</p>
+    <Section level={3} title="Answer at a file's path below `src`">
+        <p>A page and an rpc file answer at their paths; anything under a <code>lib</code>
+            directory answers at none.</p>
         <Code code={`
             src/
-              layout.abide                 wraps every page
-              index.abide                  /
-              contacts/
-                index.abide                /contacts
-                listContacts.server.ts     GET /contacts/listContacts
-                lib/ContactList.abide      no address
-                lib/ContactList.test.ts    run by bun test
-              companies/
-                [id=SLUG].abide            /companies/hopper-and-co
-                SLUG.param.ts              what an id matches
-                error.abide                a refusal below /companies
-              public/icon.png              /icon.png
+              index.abide             /
+              items/
+                index.abide           /items
+                [id].abide            /items/1
+                getItem.rpc.ts        /items/getItem
+                lib/List.abide        no address
+                lib/ITEMS.server.ts   no address
         `} />
-        <p>The CRM's own <code>companies</code> directory, read as this page rendered. Each page
-            links to where it answers.</p>
-        <SiteTree directory="companies" />
     </Section>
 
-    <Section level={3} title="Keep the database out of every browser bundle">
-        <p>A <code>&lt;name&gt;.server.ts</code> under <code>lib</code> that exports no
-            <code>rpc</code> runs on the server alone. A page that imports it fails the build.</p>
+    <Section level={3} title="Answer a call at a file's path with `<name>.rpc.ts`">
+        <p>An rpc file's default export is its <a href={url('/handlers/rpc')}><code>rpc</code></a>,
+            and a page imports it by default under the file's name. It stands beside the pages,
+            never under a <code>lib</code>.</p>
         <Code language="ts" caption="server" code={`
+            // src/companies/getCompany.rpc.ts
+            import { refuse } from '@abide/abide'
+            import { rpc } from '@abide/abide/server'
+            import { COMPANIES } from './lib/COMPANIES.server.ts'
+
+            export default rpc(({ id }: { id: string }) =>
+                COMPANIES.find((company) => company.id === id) ?? refuse.notFound(),
+            )
+        `} />
+    </Section>
+
+    <Section level={3} title="Keep code off the browser with a server file">
+        <p>A <code>&lt;name&gt;.server.ts</code> runs on the server alone and answers at no address.
+            It stands under a <code>lib</code>, and a page importing it fails the build.</p>
+        <Code language="ts" caption="server" code={`
+            // src/lib/db.server.ts
             import { Database } from 'bun:sqlite'
 
-            export const db = new Database('crm.sqlite')
+            export const db = new Database('app.sqlite')
         `} />
     </Section>
 
-    <Section level={3} title="Share a header across the companies pages">
-        <p>A <code>layout.abide</code> wraps every page at its directory and below, and the page
-            renders at its <code>&lt;slot/&gt;</code>. Moving between those pages keeps the
-            layout.</p>
+    <Section level={3} title="Wrap the pages below a directory with `layout.abide`">
+        <p>Every page at the layout's directory and below renders at its <code>&lt;slot /&gt;</code>,
+            and moving between them keeps what was typed in Note.</p>
         <Code language="abide" caption="abide" code={`
-            <script>
-            import { reactive, url } from '@abide/abide'
-            let note = reactive('')
-            </script>
-
+            <!-- src/items/layout.abide -->
             <header>
-                <a href={url('/companies')}>All companies</a>
-                <input bind:value={note} placeholder="Note for the call">
+                <input aria-label="Note">
             </header>
 
             <slot />
         `} />
     </Section>
 
-    <Section level={3} title="Paint a 404 for a company that was merged away">
+    <Section level={3} title="Paint a refusal with `error.abide`">
         <p>The nearest <code>error.abide</code> above a failing page renders the refusal it is
             handed as <code>failure</code>.</p>
         <Code language="abide" caption="abide" code={`
+            <!-- src/items/error.abide -->
             <script>
             import { type Failed, props, refuse } from '@abide/abide'
+
             const { failure } = props<{ failure: Failed<string, unknown> }>()
             </script>
 
             {#if refuse.notFound.is(failure)}
-                <h2>No such company</h2>
+                <h2>Not found</h2>
             {:else}
                 <p>{failure.message}</p>
             {/if}
         `} />
     </Section>
 
-    <Section level={3} title="Build Tailwind with the client and import pages in tests">
+    <Section level={3} title="Configure the build in `bunfig.toml`">
         <p><code>bunfig.toml</code> names the plugins the client is built with, and the test
-            preload that lets a test import a <code>.abide</code>. A new app preloads the
-            harness's, which is a DOM to mount in and then <code>@abide/abide/test</code>. Preload
-            <code>@abide/abide/test</code> alone where your tests bring their own DOM.</p>
+            preload that lets a test import a <code>.abide</code>.</p>
         <Code code={`
             [serve.static]
             plugins = ["bun-plugin-tailwind"]

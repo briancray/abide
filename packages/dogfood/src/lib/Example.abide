@@ -5,18 +5,43 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 import { crmDirectory, workspaceDirectory } from './exampleDirectory.server.ts'
 
-// A server file beside an example under the docs app's own `src` — never a path off it.
-const EXAMPLE_SERVER = /^(?:[\w-]+\/)+lib\/\w+\.server\.ts$/
+// A file an example imports from beside it: a name in its own `lib`, or an rpc file beside the
+// page holding that `lib` — never a path off either.
+const BESIDE = /from '(\.\/|\.\.\/)([\w-]+(?:\.[\w-]+)*\.(?:abide|ts))'/g
 
-// THE SERVER FILE AN EXAMPLE CALLS, as its text: read here, since the browser never imports a server
-// file (16.29), and shown under the example that imports it.
-export const serverSource = ({ path }: { path: string }) => {
-    if (!EXAMPLE_SERVER.test(path))
-        throw new Error(`docs: ${path} is not a server file beside an example`)
-    return readFileSync(
-        `${workspaceDirectory()}/packages/dogfood/src/${path}`,
-        'utf8',
-    )
+// THE FILES AN EXAMPLE IMPORTS FROM BESIDE IT, each shown as a tab after its own — a component it
+// renders, the rpc file it calls — and theirs in turn. Read here, since the browser never imports
+// an rpc file's source (16.29), and found in the text the page hands over, so a page names nothing
+// twice.
+export const importedFiles = ({
+    route,
+    code,
+}: {
+    route: string
+    code: string
+}) => {
+    const lib = libDirectory(route)
+    const page = lib.slice(0, -'/lib'.length)
+    const files: { name: string; code: string }[] = []
+    const seen = new Set<string>()
+    const walk = (text: string, directory: string): void => {
+        for (const [, step, name] of text.matchAll(BESIDE)) {
+            // `../` climbs from the lib to its page, and from nowhere else.
+            const into =
+                step === '../' ? (directory === lib ? page : '') : directory
+            if (into === '' || seen.has(`${into}/${name}`)) continue
+            seen.add(`${into}/${name}`)
+            const source = readFileSync(`${into}/${name}`, 'utf8')
+            files.push({ name: name as string, code: source })
+            walk(source, into)
+        }
+    }
+    walk(code, lib)
+    return files
+}
+
+function libDirectory(route: string): string {
+    return `${workspaceDirectory()}/packages/dogfood/src${route === '/' ? '' : route}/lib`
 }
 
 // THE NAME OF THE FILE AN EXAMPLE SHOWS, for its tab: the page hands over the file's text alone
@@ -29,7 +54,7 @@ export const exampleFile = ({
     route: string
     code: string
 }) => {
-    const directory = `${workspaceDirectory()}/packages/dogfood/src${route === '/' ? '' : route}/lib`
+    const directory = libDirectory(route)
     let names: string[]
     try {
         names = readdirSync(directory)
@@ -101,17 +126,9 @@ import { hooksOf, markupOf, statesOf } from './markupOf.ts'
 import { groupOf, isPlayground } from './sitePages.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
-// `server` is the path below the docs app's `src` of the server file beside the example, where what
-// it calls takes options a <script server> export cannot (16.70): shown under the file importing it.
 // `counts` shows what the reader's last interaction woke, where the work is what the example proves.
-const {
-    code,
-    server,
-    counts = false,
-} = props<{ code: string; server?: string; counts?: boolean }>()
-const serverCode = reactive(() =>
-    server === undefined ? '' : serverSource({ path: server }),
-)
+const { code, counts = false } = props<{ code: string; counts?: boolean }>()
+const imported = reactive(() => importedFiles({ route: route.name, code }))
 const group = groupOf(route.name)
 const playground = isPlayground(group)
 
@@ -122,14 +139,13 @@ const seen = new Set<string>()
 let inspecting = reactive('html')
 const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
 
-// THE SOURCE PANE'S FILES as tabs: the example's own, and the server file it calls where it has one.
+// THE SOURCE PANE'S FILES as tabs: the example's own, then each file it imports from beside it.
 const fileName = reactive(() =>
     playground ? exampleFile({ route: route.name, code }) : '',
 )
-const serverName = server === undefined ? '' : (server.split('/').at(-1) ?? '')
 let reading = reactive('abide')
 const files = tabs({
-    items: server === undefined ? ['abide'] : ['abide', 'server'],
+    items: () => ['abide', ...imported.map((file) => file.name)],
     selected: reading,
 })
 
@@ -249,8 +265,16 @@ const css = reactive(() => {
         : `/* the selectors its parts and states carry */\n${selectors}\n\n/* crm.css · the rules for the classes it writes */\n${rules.join('\n\n')}`
 })
 const copier = copy({ value: () => (inspecting === 'html' ? markup : css) })
+// A `.ts` is an rpc file's, a server file's or a shared one's; anything else is a `.abide`.
+function kindOf(name: string): { language: string; caption: string } {
+    if (name.endsWith('.rpc.ts') || name.endsWith('.server.ts'))
+        return { language: 'ts', caption: 'server' }
+    if (name.endsWith('.ts')) return { language: 'ts', caption: 'shared' }
+    return { language: 'abide', caption: 'abide' }
+}
+
 const sourceCopier = copy({
-    value: () => (reading === 'server' ? serverCode : code),
+    value: () => imported.find((file) => file.name === reading)?.code ?? code,
 })
 
 function counted(count: number, one: string, many: string): string {
@@ -291,9 +315,9 @@ function counted(count: number, one: string, many: string): string {
             <header class="file-bar">
                 <div class="file-tabs" {...files.list}>
                     <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
-                    {#if server}
-                        <button data-file="ts" {...files.tab('server').button}>{serverName}</button>
-                    {/if}
+                    {#for file of imported key file.name}
+                        <button data-file={kindOf(file.name).language} {...files.tab(file.name).button}>{file.name}</button>
+                    {/for}
                 </div>
                 <button class="group file-copy" {...sourceCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
             </header>
@@ -302,13 +326,13 @@ function counted(count: number, one: string, many: string): string {
                     <Code language="abide" caption="abide" code={code} />
                 </div>
             </div>
-            {#if server}
-                <div class="file-panel" {...files.tab('server').panel}>
+            {#for file of imported key file.name}
+                <div class="file-panel" {...files.tab(file.name).panel}>
                     <div class="scroll" {...scrollEdges()}>
-                        <Code language="ts" caption="server" code={serverCode} />
+                        <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
                     </div>
                 </div>
-            {/if}
+            {/for}
         </div>
         <div class="pane files" data-result>
             <header class="file-bar">
@@ -333,7 +357,9 @@ function counted(count: number, one: string, many: string): string {
 {:else}
     <div class="example">
         <Code language="abide" caption="abide" code={code} />
-        {#if server}<Code language="ts" caption="server" code={serverCode} />{/if}
+        {#for file of imported key file.name}
+            <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
+        {/for}
         <div class="result" data-result>
             <slot />
         </div>

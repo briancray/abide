@@ -1,7 +1,7 @@
 <script>
 import { isFailed, reactive } from '@abide/abide'
 
-import { setTarget } from './GatedTarget.server.ts'
+import setTarget from '../setTarget.rpc.ts'
 
 let said = reactive('')
 

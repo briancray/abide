@@ -40,7 +40,7 @@ import busyTagsSource from './lib/BusyTags.abide' with { type: 'text' }
 
     <Section level={3} title="Say work is in flight for any value with a tag">
         <p>Press Refresh first: Busy is yes for a second.</p>
-        <Example code={busyTagsSource} server="reactive/busy/lib/BusyTags.server.ts"><BusyTags /></Example>
+        <Example code={busyTagsSource}><BusyTags /></Example>
     </Section>
 
     <Section level={3} title="Say work is in flight anywhere">

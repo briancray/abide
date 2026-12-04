@@ -1,7 +1,7 @@
 <script>
 import { invalidate, reactive } from '@abide/abide'
 
-import { load } from './InvalidateTag.server.ts'
+import load from '../load.rpc.ts'
 
 const first = reactive(() => load({ id: 1 }))
 const second = reactive(() => load({ id: 2 }))

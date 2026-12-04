@@ -1,6 +1,0 @@
-<script>
-import { route, url } from '@abide/abide'
-</script>
-
-<a href={url('/pages/navigate')}>Open another page</a>
-{#if route.navigating}<progress></progress>{/if}

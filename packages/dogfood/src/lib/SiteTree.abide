@@ -1,12 +1,12 @@
 <script server>
-// `node:fs` for a handler file's text, read synchronously inside the walk.
+// `node:fs` for an rpc file's text, read synchronously inside the walk.
 import { readFileSync } from 'node:fs'
 
 import { crmDirectory } from './exampleDirectory.server.ts'
 import { ownOrigin } from './ownOrigin.server.ts'
 
 const DIRECTORY = /^(?:[\w-]+\/)*[\w-]*$/
-// 16.111, 16.122 — the verb a handler file's `rpc` is called by: its member's, the first its
+// 16.111, 16.122 — the verb an rpc file's `rpc` is called by: its member's, the first its
 // `methods` names, else `GET`.
 const METHOD =
     /\brpc\.(GET|POST|PUT|PATCH|DELETE)\b|\bmethods:\s*\[\s*'(GET|POST|PUT|PATCH|DELETE)'/
@@ -26,7 +26,7 @@ function addressOf(path: string): string {
     const parts = path.split('/')
     const file = parts.pop() as string
     if (!['index.abide', 'layout.abide', 'error.abide'].includes(file))
-        parts.push(file.replace(/\.(?:abide|server\.ts)$/, ''))
+        parts.push(file.replace(/\.(?:abide|rpc\.ts)$/, ''))
     return `/${parts.join('/')}`
 }
 
@@ -79,7 +79,7 @@ export const filesUnder = ({ directory }: { directory: string }) => {
                 address: addressOf(path),
                 link: !path.includes('['),
             })
-        else if (name.endsWith('.server.ts')) {
+        else if (name.endsWith('.rpc.ts')) {
             const method =
                 METHOD.exec(readFileSync(`${root}/${path}`, 'utf8'))
                     ?.slice(1)

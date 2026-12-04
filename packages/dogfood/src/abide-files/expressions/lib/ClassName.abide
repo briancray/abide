@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let done = reactive(false)
+</script>
+
+<button onclick={() => (done = !done)}><code>done = !done</code></button>
+<p class="text-muted" class:line-through={done}>Item</p>

@@ -155,20 +155,17 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Follow the call log from a page">
-        <p>Serve a read with a streaming <code>GET</code>, and a page reading it is handed every
-            entry kept, then each one appended. An append is a <code>POST</code> whose
-            <code>key</code> the page makes, so an outbox resend keeps one entry.</p>
+        <p>Hand the ledger to <code>rpc</code>. Its <code>GET</code> streams the read, so a page
+            reading it is handed every entry kept, then each one appended, and its
+            <code>append</code> is a <code>POST</code> whose <code>key</code> the page makes, so an
+            outbox resend keeps one entry.</p>
         <Code language="ts" caption="server" code={`
+            // calls.rpc.ts
             import { ledger, rpc } from '@abide/abide/server'
 
             const calls = ledger<{ contact: string; minutes: number }>()
 
-            export const listCalls = rpc(async function* () {
-                yield* calls()
-            })
-            export const logCall = rpc.POST(
-                ({ call, key }) => calls.append(call, { key }),
-            )
+            export default rpc(calls)
         `} />
     </Section>
 
@@ -176,11 +173,12 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
         <p>A reader that resumes from a position reads a streaming <code>GET</code>: it is handed
             every entry past <code>after</code>, then each one appended after.</p>
         <Code language="ts" caption="server" code={`
+            // callsAfter.rpc.ts
             import { ledger, rpc } from '@abide/abide/server'
 
             const calls = ledger<{ contact: string; minutes: number }>()
 
-            export const callsAfter = rpc(async function* ({ after }: { after: number }) {
+            export default rpc(async function* ({ after }: { after: number }) {
                 yield* calls(after)
             })
         `} />

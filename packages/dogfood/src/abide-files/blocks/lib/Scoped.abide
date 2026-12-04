@@ -1,0 +1,6 @@
+<script>
+import Inside from './Inside.abide'
+</script>
+
+<p>Outside</p>
+<Inside />

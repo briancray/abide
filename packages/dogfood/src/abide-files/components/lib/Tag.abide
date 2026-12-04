@@ -1,0 +1,6 @@
+<script>
+import Item from './Item.abide'
+</script>
+
+<Item />
+<Item />

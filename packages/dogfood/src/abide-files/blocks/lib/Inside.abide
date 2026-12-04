@@ -1,0 +1,7 @@
+<p>Inside</p>
+
+<style>
+p {
+    color: var(--color-signal);
+}
+</style>

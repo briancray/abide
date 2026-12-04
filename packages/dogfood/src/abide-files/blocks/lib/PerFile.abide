@@ -1,0 +1,6 @@
+<script>
+import Total from './Total.abide'
+</script>
+
+<Total />
+<Total />

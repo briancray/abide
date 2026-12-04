@@ -1,0 +1,288 @@
+<script server>
+// `node:fs` for its synchronous read, which bun has no api for: read as the card renders, so the
+// page's markdown twin carries each file.
+import { readFileSync } from 'node:fs'
+
+import { workspaceDirectory } from './exampleDirectory.server.ts'
+import { folded } from './folded.ts'
+import { ownOrigin } from './ownOrigin.server.ts'
+
+// THE SITES A CARD SHOWS, each its files' directory, the addresses it may ask — never one off them —
+// and the name its tree heads with. Each is the docs' own route files, answering below their page.
+const SITES = {
+    routes: {
+        files: 'packages/dogfood/src/pages/routes',
+        below: '/pages/routes/',
+        label: 'src/pages/routes/',
+    },
+    render: {
+        files: 'packages/dogfood/src/pages/render',
+        below: '/pages/render/',
+        label: 'src/pages/render/',
+    },
+    site: {
+        files: 'packages/dogfood/src/pages/site',
+        below: '/pages/site/',
+        label: 'src/pages/site/',
+    },
+}
+type Site = keyof typeof SITES
+
+// What a route file draws, read out of the document the docs layout wraps it in.
+const PAGE = /<article data-route-page[^>]*>([\s\S]*?)<\/article>/
+const LONGEST_BODY = 2400
+// A file a card shows: a path below its site's directory, never off it.
+const BELOW = /^(?:[\w-]+\/)*[\w.=\[\]-]+$/
+// A file read as text; any other is shown as answered.
+const TEXT = /\.(?:abide|ts|css|json|md|txt)$/
+// An address, with the method a write is sent with ahead of it.
+const ADDRESS = /^(?:(POST|PUT|PATCH|DELETE) )?(\/\S*)$/
+
+function siteOf(site: string): (typeof SITES)[Site] {
+    if (!(site in SITES))
+        throw new Error(`docs: ${site} is not a site a card shows`)
+    return SITES[site as Site]
+}
+
+// THE FILES' SOURCE, read here: a server file is one the browser's bundle may not import even as
+// text (16.29), so a page names its files and the card reads them.
+export const sources = ({ site, names }: { site: string; names: string[] }) => {
+    const { files, label } = siteOf(site)
+    const read: Record<string, string> = {}
+    for (const name of names) {
+        if (!BELOW.test(name) || name.split('/').includes('..'))
+            throw new Error(`docs: ${name} is not a file of ${site}`)
+        read[name] = TEXT.test(name)
+            ? readFileSync(`${workspaceDirectory()}/${files}/${name}`, 'utf8')
+            : ''
+    }
+    return { label, read }
+}
+
+// A REAL REQUEST FOR AN ADDRESS, answered by the app's own router, and what came back as what it is:
+// the page a route file drew, the document's bytes where `show` is `bytes`, a JSON body or a refusal
+// as its text.
+export const visit = async ({
+    site,
+    address,
+    show,
+}: {
+    site: string
+    address: string
+    show: 'page' | 'bytes'
+}) => {
+    const { below } = siteOf(site)
+    const parts = ADDRESS.exec(address)
+    const path = parts?.[2] ?? ''
+    if (parts === null || !path.startsWith(below) || path.startsWith('//'))
+        throw new Error(`docs: ${address} is not an address ${site} answers`)
+    const method = parts[1] ?? 'GET'
+    const answer = await fetch(new URL(path, ownOrigin()), {
+        method,
+        redirect: 'manual',
+        ...(method === 'GET'
+            ? {}
+            : { headers: { 'content-type': 'application/json' }, body: '{}' }),
+    })
+    const type = answer.headers.get('content-type') ?? ''
+    const html = type.startsWith('text/html')
+    let text = await answer.text()
+    if (type.includes('json'))
+        try {
+            text = JSON.stringify(JSON.parse(text), null, 2)
+        } catch {}
+    const page =
+        show === 'page' && html
+            ? (PAGE.exec(text)?.[1]
+                  ?.replace(/<!--[\s\S]*?-->/g, '')
+                  .trim() ?? '')
+            : ''
+    if (text.length > LONGEST_BODY) text = `${text.slice(0, LONGEST_BODY)}\n…`
+    return {
+        status: `${answer.status} ${answer.statusText}`,
+        type,
+        page,
+        body: show === 'page' && html ? '' : folded(text),
+    }
+}
+</script>
+
+<script>
+// A SITE AS AN EXAMPLE'S CARD (40.41): the stage across the top is a browser — the address in its bar,
+// what answered under it, asked of the docs app's own router so the answer is the one a browser gets —
+// and under it the site's files as the directory they stand in, each with addresses to open, beside the
+// files' source in tabs. `show` is how an answer is drawn: the page a route drew, the document's bytes
+// where they are the point.
+import { copy, props, raw, reactive, scrollEdges, tabs } from '@abide/abide'
+
+import Code from './Code.abide'
+
+type SiteFile = { name: string; addresses: readonly string[] }
+
+const {
+    site,
+    files,
+    show = 'page',
+} = props<{
+    site: 'routes' | 'render' | 'site'
+    files: readonly SiteFile[]
+    show?: 'page' | 'bytes'
+}>()
+
+let chosen = reactive(files[0]?.name ?? '')
+let address = reactive(files[0]?.addresses[0] ?? '/')
+let opened = reactive<string | undefined>(undefined)
+const answer = reactive(() =>
+    opened === undefined ? undefined : visit({ site, address: opened, show }),
+)
+const read = reactive(() =>
+    sources({ site, names: files.map((file) => file.name) }),
+)
+const tabbed = tabs({
+    items: files.map((file) => file.name),
+    selected: chosen,
+})
+const copier = copy({
+    value: () => read.read[chosen] ?? '',
+})
+
+// Each directory the files stand in, once, in the order the files name them; `''` is the site's own.
+const directoryOf = (name: string) => name.slice(0, name.lastIndexOf('/') + 1)
+const directories: string[] = []
+for (const file of files)
+    if (!directories.includes(directoryOf(file.name)))
+        directories.push(directoryOf(file.name))
+const inDirectory = (directory: string) =>
+    files.filter((file) => directoryOf(file.name) === directory)
+const baseName = (name: string) => name.slice(name.lastIndexOf('/') + 1)
+// A directory sits under the nearest one the tree already shows, and is named from there.
+const parentOf = (directory: string) => {
+    let parent = ''
+    for (const shown of directories)
+        if (
+            shown !== directory &&
+            directory.startsWith(shown) &&
+            shown.length > parent.length
+        )
+            parent = shown
+    return parent
+}
+const levelOf = (directory: string): number =>
+    directory === '' ? 0 : levelOf(parentOf(directory)) + 1
+const labelOf = (directory: string) =>
+    directory.slice(parentOf(directory).length)
+const isScript = (name: string) => name.endsWith('.ts')
+const isText = (name: string) => /\.(?:abide|ts|css|json|md|txt)$/.test(name)
+const captionOf = (name: string) =>
+    name.endsWith('.server.ts') || name.endsWith('.rpc.ts')
+        ? 'server'
+        : isScript(name)
+          ? 'shared'
+          : 'abide'
+
+function open(name: string, to: string): void {
+    chosen = name
+    address = to
+    opened = to
+}
+</script>
+
+<div class="example playground">
+    <div class="stage" data-result>
+        <form
+            class="stage-bar"
+            onsubmit={(event) => {
+                event.preventDefault()
+                opened = address
+            }}
+        >
+            <span class="live">Live</span>
+            <input
+                aria-label="Address"
+                class="min-w-0 flex-1 rounded-md border border-rule bg-raised px-3 py-1 font-mono text-chrome"
+                bind:value={address}
+            >
+            <button type="submit">Go</button>
+        </form>
+        <div class="result">
+            {#if opened === undefined}
+                <p class="text-muted">Press an address under a file, or type one and press Go.</p>
+            {:else}
+                <div class="flex flex-col gap-flow" aria-busy={answer.busy()}>
+                    {#if answer}
+                        <p class="font-mono text-chrome text-muted">{answer.status}{answer.body ? ` · ${answer.type}` : ''}</p>
+                        {#if answer.body}
+                            <Code language={answer.type.startsWith('text/html') ? 'html' : 'json'} caption="server" code={answer.body} />
+                        {:else if answer.page}
+                            {raw(answer.page)}
+                        {:else}
+                            <p>No file answers this address.</p>
+                        {/if}
+                    {/if}
+                </div>
+            {/if}
+        </div>
+    </div>
+    <div class="pane files" data-result>
+        <header class="file-bar">
+            <span class="self-center px-4 font-mono text-chrome text-muted">{read.label}</span>
+        </header>
+        <div class="scroll" {...scrollEdges()}>
+            <nav aria-label="Files" class="p-4 font-mono text-chrome">
+                {#for directory of directories key directory}
+                    <!-- 0.75rem a level: the depth is the file's, read off its path. -->
+                    {#if directory}
+                        <p class="flex items-center gap-tight text-muted" style:padding-left="{(levelOf(directory) - 1) * 0.75}rem"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M1.5 2.5h5l1.5 2h6.5v9h-13z" /></svg>{labelOf(directory)}</p>
+                    {/if}
+                    {#for file of inDirectory(directory) key file.name}
+                        <!-- The file's addresses sit beside it, after an arrow: what it answers at, not a file below it. -->
+                        <div class="flex flex-wrap items-center gap-x-2" style:padding-left="{levelOf(directory) * 0.75}rem">
+                            <button
+                                type="button"
+                                class="quiet flex items-center gap-tight py-0.5 text-left font-mono aria-pressed:text-signal"
+                                aria-pressed={chosen === file.name}
+                                onclick={() => (chosen = file.name)}
+                            ><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3" /></svg>{baseName(file.name)}</button>
+                            {#if file.addresses.length > 0}
+                                <svg aria-label="answers at" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current text-muted"><path d="M1.5 8h12 M9.5 4l4 4-4 4" /></svg>
+                            {/if}
+                            {#for to of file.addresses key to}
+                                <button
+                                    type="button"
+                                    class="quiet flex items-center gap-tight py-0.5 text-left font-mono aria-pressed:text-signal"
+                                    aria-pressed={opened === to}
+                                    onclick={() => open(file.name, to)}
+                                ><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{to}</button>
+                            {/for}
+                        </div>
+                    {/for}
+                {/for}
+            </nav>
+        </div>
+    </div>
+    <div class="pane files">
+        <header class="file-bar">
+            <div class="file-tabs" {...tabbed.list}>
+                {#for file of files key file.name}
+                    <button data-file={isScript(file.name) ? 'ts' : 'abide'} {...tabbed.tab(file.name).button}>{baseName(file.name)}</button>
+                {/for}
+            </div>
+            <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+        </header>
+        {#for file of files key file.name}
+            <div class="file-panel" {...tabbed.tab(file.name).panel}>
+                <div class="scroll" {...scrollEdges()}>
+                    {#if isText(file.name)}
+                        <Code
+                            language={isScript(file.name) ? 'ts' : 'abide'}
+                            caption={captionOf(file.name)}
+                            code={read.read[file.name] ?? ''}
+                         />
+                    {:else}
+                        <p class="p-4 text-chrome text-muted">A file answered as it is written.</p>
+                    {/if}
+                </div>
+            </div>
+        {/for}
+    </div>
+</div>

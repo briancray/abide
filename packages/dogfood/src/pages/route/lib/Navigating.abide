@@ -1,0 +1,6 @@
+<script>
+import { route, url } from '@abide/abide'
+</script>
+
+<a href={url('/pages/navigate')}>Next page</a>
+{#if route.navigating}<progress aria-label="Navigating"></progress>{/if}

@@ -1,0 +1,5 @@
+<script>
+import Button from './Button.abide'
+</script>
+
+<Button label="Save" disabled={true} />

@@ -1,7 +1,14 @@
+<script server>
+import { refuse } from '@abide/abide'
+
+const closed = refuse.named('Closed', { message: 'It is closed.' })
+
+export const load = ({ open }: { open: boolean }) =>
+    open ? 'loaded' : closed()
+</script>
+
 <script>
 import { reactive } from '@abide/abide'
-
-import { load } from './ShowError.server.ts'
 
 let open = reactive(true)
 const value = reactive(() => load({ open }))

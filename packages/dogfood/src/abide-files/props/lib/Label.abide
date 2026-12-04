@@ -1,0 +1,7 @@
+<script>
+import { props } from '@abide/abide'
+
+const { text = 'none' } = props<{ text?: string }>()
+</script>
+
+<p>Label: {text}</p>

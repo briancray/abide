@@ -1,0 +1,16 @@
+<script>
+import { navigate, reactive, route, url } from '@abide/abide'
+
+let step = reactive(0)
+const go = (replace: boolean) => {
+    step += 1
+    navigate(url('/pages/navigate', {}, { step }), {
+        replace,
+        keepScroll: true,
+    })
+}
+</script>
+
+<button onclick={() => go(false)}>Push</button>
+<button onclick={() => go(true)}><code>replace: true</code></button>
+<p>Index: {route.index}</p>

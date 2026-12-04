@@ -1,7 +1,12 @@
+<script server>
+export const load = async ({ id }: { id: number }) => {
+    await Bun.sleep(1000)
+    return `${id} at ${new Date().toLocaleTimeString('en-GB')}`
+}
+</script>
+
 <script>
 import { reactive } from '@abide/abide'
-
-import { load } from './RefreshEntry.server.ts'
 
 const first = reactive(() => load({ id: 1 }))
 const second = reactive(() => load({ id: 2 }))

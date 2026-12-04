@@ -586,6 +586,21 @@ const DRAWN: Readonly<Record<string, string>> = {
         on(68, 45, 24, 6, 3) +
         brace(98, 30, 36, true) +
         text(108, 46, 18),
+    '/abide-files/binding':
+        rect(12, 36, 52, 24, 'fill-paper stroke-signal') +
+        text(20, 46, 28) +
+        on(36, 42, 1.5, 12, 0) +
+        arrow(72, 40, 96) +
+        stroke('M96 56H72m5 -4l-5 4l5 4') +
+        tint(104, 36, 44, 24) +
+        text(112, 46, 28),
+    '/abide-files/head':
+        rect(12, 14, 136, 70, 'fill-raised stroke-rule', 4) +
+        tint(18, 20, 52, 12) +
+        text(24, 24, 34) +
+        text(20, 44, 90) +
+        text(20, 54, 110) +
+        dot(132, 70, 6, 'fill-signal'),
     '/abide-files/raw':
         box(12, 22, 52, 52) +
         angles(20, 30, 20, 'stroke-ink/40') +
@@ -642,7 +657,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(114, 36, 34, 12, 6) +
         arrow(92, 60, 108) +
         tint(114, 54, 34, 12, 6),
-    '/pages/pages':
+    '/pages/routes':
         box(12, 12, 136, 72) +
         rect(12, 12, 136, 16, 'fill-ink/10', 4) +
         dot(20, 20, 2.5, 'fill-ink/30') +
@@ -671,13 +686,6 @@ const DRAWN: Readonly<Record<string, string>> = {
         text(102, 40, 30) +
         text(102, 52, 34) +
         text(102, 64, 22),
-    '/pages/sinks':
-        box(14, 10, 132, 76) +
-        rect(24, 20, 56, 7, 'fill-ink/50') +
-        rect(24, 38, 108, 12, 'fill-none stroke-signal', 3) +
-        on(24, 38, 50, 12) +
-        rect(24, 58, 108, 12, 'fill-none stroke-rule', 3) +
-        arrow(96, 44, 122),
     '/pages/route':
         rect(12, 34, 136, 28, 'fill-raised stroke-rule', 14) +
         text(26, 46, 22) +

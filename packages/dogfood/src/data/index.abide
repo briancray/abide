@@ -45,11 +45,12 @@ import Section from '#src/lib/Section.abide'
             server and answers the rows as JSON. <code>sql</code> binds every value and follows
             nothing, so the list carries a tag for whatever writes a target to refresh.</p>
         <Code language="ts" caption="server" code={`
+            // listTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { crmDatabase } from './lib/crmDatabase.server.ts'
             import type { Target } from './lib/targets.server.ts'
 
-            export const listTargets = rpc(
+            export default rpc(
                 () =>
                     crmDatabase.sql<Target>\`SELECT id, target, setAt FROM targets
                         ORDER BY id DESC LIMIT 5\`,
@@ -69,10 +70,11 @@ import Section from '#src/lib/Section.abide'
             <code>refreshes</code>. The list is read again on the server before the write answers, and every browser showing it is
             sent the new rows.</p>
         <Code language="ts" caption="server" code={`
+            // setTarget.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { crmDatabase } from './lib/crmDatabase.server.ts'
 
-            export const setTarget = rpc.POST(
+            export default rpc.POST(
                 ({ target }: { target: number }) => {
                     crmDatabase.sql\`INSERT INTO targets (target) VALUES (\${target})\`
                 },
@@ -88,10 +90,11 @@ import Section from '#src/lib/Section.abide'
             reading it is sent the rows after any committed change. Calling the table is a plain
             read, so a value built from its rows keeps a tag.</p>
         <Code language="ts" caption="server" code={`
+            // listTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { targets } from './lib/targets.server.ts'
 
-            export const listTargets = rpc(targets, { columns: ['id', 'target'] })
+            export default rpc(targets, { columns: ['id', 'target'] })
         `} />
     </Section>
 
@@ -130,10 +133,11 @@ import Section from '#src/lib/Section.abide'
             digest stands. <code>Job.run</code> in a <code>POST</code> sends the digest ahead of
             the schedule.</p>
         <Code language="ts" caption="server" code={`
+            // getDigest.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { digest } from './lib/digest.server.ts'
 
-            export const getDigest = rpc(digest.status, {
+            export default rpc(digest.status, {
                 description: 'When the follow-up digest last went out, and goes next.',
             })
         `} />
@@ -148,6 +152,7 @@ import Section from '#src/lib/Section.abide'
             refuses at 502. Asking a busy service again is a
             <a href={url('/orchestration/pipe')}><code>pipe</code></a>'s.</p>
         <Code language="ts" caption="server" code={`
+            // getRegistration.rpc.ts
             import { fetchAndHandle, pipe } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
             import { registryOrigin } from './lib/registryOrigin.server.ts'
@@ -165,7 +170,7 @@ import Section from '#src/lib/Section.abide'
                 { concurrency: 4, retries: 2 },
             )
 
-            export const getRegistration = rpc(
+            export default rpc(
                 ({ id }: { id: string }) => askRegistry(id),
                 { global: true, ttl: 60_000 },
             )

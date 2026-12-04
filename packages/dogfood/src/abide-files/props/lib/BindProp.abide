@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import Increment from './Increment.abide'
+
+let count = reactive(1)
+</script>
+
+<Increment bind:count={count} />
+<p>Count: {count}</p>

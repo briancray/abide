@@ -36,6 +36,7 @@ import Section from '#src/lib/Section.abide'
             middleware are yours. <code>tools: true</code> hands the model the app's tools, each
             called as the person asking.</p>
         <Code language="ts" caption="server" code={`
+            // askAssistant.rpc.ts
             import {
                 assistant,
                 type AssistantMessage,
@@ -51,7 +52,7 @@ import Section from '#src/lib/Section.abide'
 
             type Asked = { messages: AssistantMessage[] }
 
-            export const askAssistant = rpc.POST(
+            export default rpc.POST(
                 async function* ({ messages }: Asked) {
                     yield* assistant(messages, claude, { tools: true })
                 },
@@ -66,7 +67,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import { askAssistant } from './askAssistant.server.ts'
+            import askAssistant from './askAssistant.rpc.ts'
 
             const events = reactive(() => askAssistant({
                 messages: [{ role: 'user', content: 'Where does Ada work?' }],

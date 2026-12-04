@@ -4,19 +4,19 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import NavigatingProgress from './lib/NavigatingProgress.abide'
-import navigatingProgress from './lib/NavigatingProgress.abide' with { type: 'text' }
-import TabInAddress from './lib/TabInAddress.abide'
-import tabInAddress from './lib/TabInAddress.abide' with { type: 'text' }
-import TabsFromAddress from './lib/TabsFromAddress.abide'
-import tabsFromAddress from './lib/TabsFromAddress.abide' with { type: 'text' }
+import Navigating from './lib/Navigating.abide'
+import navigatingSource from './lib/Navigating.abide' with { type: 'text' }
+import QueryMember from './lib/QueryMember.abide'
+import queryMemberSource from './lib/QueryMember.abide' with { type: 'text' }
+import QueryObject from './lib/QueryObject.abide'
+import queryObjectSource from './lib/QueryObject.abide' with { type: 'text' }
 </script>
 
 <Doc
     seeAlso={[
         '/pages/navigate',
         '/pages/url',
-        '/pages/pages',
+        '/pages/routes',
         '/reactive/reactive',
     ]}
     tests={[
@@ -40,33 +40,30 @@ import tabsFromAddress from './lib/TabsFromAddress.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Load the company a page's address names">
-        <p>In a page file <code>route.params</code> is typed by the file's own segments. Reading
-            <code>id</code> follows the address, so the company reloads when it changes.</p>
+    <Section level={3} title="Read the page’s segments with `route.params`">
+        <p>In a page file, <code>route.params</code> is typed by the file’s own segments.</p>
         <Code language="abide" caption="abide" code={`
+            <!-- src/items/[id].abide -->
             <script>
-            import { reactive, route } from '@abide/abide'
-            import { getCompany } from './getCompany.server.ts'
-
-            const company = reactive(() => getCompany({ id: route.params.id }))
+            import { route } from '@abide/abide'
             </script>
 
-            <h2>{company.name}</h2>
+            <p>Item {route.params.id}</p>
         `} />
     </Section>
 
     <Section level={3} title="Keep state in the address with `route.query`">
-        <p>Press Notes: the address gains <code>?tab=notes</code>, and a reload opens on it. <code>replace: false</code> pushes a history entry, and <code>separator</code> writes a list as one member.</p>
-        <Example code={tabInAddress}><TabInAddress /></Example>
+        <p>Press <code>query.tab = 'b'</code>: Tab is b, and the address gains <code>?tab=b</code>.</p>
+        <Example code={queryObjectSource}><QueryObject /></Example>
     </Section>
 
-    <Section level={3} title="Hand one query member to `tabs`">
-        <p>Pick a tab: naming a member and its default answers it as a value of its own.</p>
-        <Example code={tabsFromAddress}><TabsFromAddress /></Example>
+    <Section level={3} title="Hand one query member on as a value of its own">
+        <p>Pick b: the tab is chosen, and the address gains <code>?view=b</code>.</p>
+        <Example code={queryMemberSource}><QueryMember /></Example>
     </Section>
 
     <Section level={3} title="Show a navigation in flight with `navigating`">
-        <p>Follow the link: the bar shows from the click until the next page does.</p>
-        <Example code={navigatingProgress}><NavigatingProgress /></Example>
+        <p>Follow Next page: the bar shows from the click until the next page does.</p>
+        <Example code={navigatingSource}><Navigating /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,9 @@
+<script>
+import { props } from '@abide/abide'
+
+const { count } = props<{ count: number }>()
+</script>
+
+<window onkeydown={() => (count += 1)} />
+
+<p>Listening</p>

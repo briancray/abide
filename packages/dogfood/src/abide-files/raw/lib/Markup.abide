@@ -1,0 +1,8 @@
+<script>
+import { raw } from '@abide/abide'
+
+const html = '<b>Bold</b>'
+</script>
+
+<p>Text: {html}</p>
+<p>Markup: {raw(html)}</p>

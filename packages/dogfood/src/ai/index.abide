@@ -53,6 +53,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             yours. <code>tools: true</code> hands the model the tools <code>/__abide/mcp</code>
             lists, and each call the model makes runs on the server, through the app.</p>
         <Code language="ts" caption="server" code={`
+            // askAssistant.rpc.ts
             import {
                 assistant,
                 type AssistantMessage,
@@ -68,7 +69,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
             type Asked = { messages: AssistantMessage[] }
 
-            export const askAssistant = rpc.POST(
+            export default rpc.POST(
                 async function* ({ messages }: Asked) {
                     yield* assistant(messages, claude, { tools: true })
                 },
@@ -122,6 +123,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             CRM's tests and this page run. Every one yields the same events, so the page asking
             does not change. The CRM's Claude Code handler:</p>
         <Code language="ts" caption="server" code={`
+            // askClaudeCode.rpc.ts
             import {
                 assistant,
                 type AssistantMessage,
@@ -131,7 +133,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
             type Asked = { messages: AssistantMessage[] }
 
-            export const askClaudeCode = rpc.POST(
+            export default rpc.POST(
                 async function* ({ messages }: Asked) {
                     yield* assistant(
                         messages,
@@ -158,7 +160,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Code language="abide" caption="abide" code={`
             <script>
             import { pairing } from '@abide/abide'
-            import { askClaudeCode } from '../askClaudeCode.server.ts'
+            import askClaudeCode from '../askClaudeCode.rpc.ts'
             import Chat from './Chat.abide'
 
             const { status, step, start } = pairing()
@@ -207,7 +209,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             they stream.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage, type AssistantMessage } from '@abide/abide'
-            import { askAssistant } from './askAssistant.server.ts'
+            import askAssistant from './askAssistant.rpc.ts'
 
             const messages: AssistantMessage[] = []
             async function ask(question: string) {
@@ -238,8 +240,8 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat } from '@abide/abide'
-            import { askAssistant } from './askAssistant.server.ts'
-            import { searchContacts } from './searchContacts.server.ts'
+            import askAssistant from './askAssistant.rpc.ts'
+            import searchContacts from './searchContacts.rpc.ts'
 
             const talk = chat({ ask: askAssistant })
             </script>

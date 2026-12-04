@@ -22,8 +22,8 @@ import Section from '#src/lib/Section.abide'
         '/app/on-stop',
     ]}
 >
-    <Section title="A hook is a call in a handler file or a server script">
-        <p>Booting the CRM imports every handler file and every
+    <Section title="A hook is a call in an rpc file or a server script">
+        <p>Booting the CRM imports every rpc file and every
             <code>&lt;script server&gt;</code>, and each hook they call is filed at that
             file's route. <code>abide start</code> then boots the app and binds the port.
             <a href={url('/app/create-app')}><code>createApp</code></a> boots the same app with
@@ -51,11 +51,12 @@ import Section from '#src/lib/Section.abide'
             refuses keeps the app from starting. See
             <a href={url('/app/environment')}>Environment</a>.</p>
         <Code language="ts" caption="server" code={`
+            // getRetries.rpc.ts
             import { config, onConfig, rpc } from '@abide/abide/server'
 
             onConfig(() => ({ RETRIES: 3 }))
 
-            export const getRetries = rpc(() => ({
+            export default rpc(() => ({
                 retries: config.get().RETRIES,
             }))
         `} />
@@ -70,6 +71,7 @@ import Section from '#src/lib/Section.abide'
             and work after it once they are. It runs once per process, not per request, and
             the port stays closed until it returns.</p>
         <Code language="ts" caption="server" code={`
+            // getPool.rpc.ts
             import { onStart, rpc } from '@abide/abide/server'
             import { pool } from './lib/pool.server.ts'
 
@@ -79,7 +81,7 @@ import Section from '#src/lib/Section.abide'
                 pool.upAt = new Date().toISOString()
             })
 
-            export const getPool = rpc(() => ({
+            export default rpc(() => ({
                 connectedAt: pool.connectedAt,
                 upAt: pool.upAt,
             }))
@@ -95,9 +97,10 @@ import Section from '#src/lib/Section.abide'
             that refuses answers in the handler's place, so the handler never runs. The CRM's
             commission takes <a href={url('/middleware/signed-in')}><code>signedIn</code></a>.</p>
         <Code language="ts" caption="server" code={`
+            // getCommission.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export const getCommission = rpc(() => ({ amount: '$6,200' }), {
+            export default rpc(() => ({ amount: '$6,200' }), {
                 middleware: [signedIn],
             })
         `} />
@@ -132,10 +135,11 @@ import Section from '#src/lib/Section.abide'
             <code>onError</code> stays quiet. The CRM's mailer is down, and its statement
             refuses <code>502</code>.</p>
         <Code language="ts" caption="server" code={`
+            // sendStatement.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
 
-            export const sendStatement = rpc.POST(({ id }: { id: string }) =>
+            export default rpc.POST(({ id }: { id: string }) =>
                 refuse(502, 'the mailer refused the statement'),
             )
         `} />
@@ -195,7 +199,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script server>
             import { onHealth } from '@abide/abide/server'
-            import { pool } from './pool.server.ts'
+            import { pool } from './lib/pool.server.ts'
 
             onHealth(() => ({ database: pool.connected ? 'connected' : 'closed' }))
             </script>

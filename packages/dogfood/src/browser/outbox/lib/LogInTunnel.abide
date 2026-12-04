@@ -1,7 +1,13 @@
+<script server>
+const CALLS = [{ id: 'c1', note: 'Wants a two-year term.' }]
+
+export const listCalls = () => CALLS
+</script>
+
 <script>
 import { outbox, reactive } from '@abide/abide'
 
-import { listCalls, logCall } from './LogInTunnel.server.ts'
+import logCall from '../logCall.rpc.ts'
 
 const calls = reactive(() => listCalls())
 

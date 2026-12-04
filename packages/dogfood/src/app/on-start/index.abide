@@ -23,8 +23,9 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Connect the database pool before the first request">
         <p>Work before <code>await start()</code> runs before the app boots, and work after it
             once the app has booted. The app answers nothing until every hook returns. Call it
-            in a handler file or a <code>&lt;script server&gt;</code>.</p>
+            in an rpc file or a <code>&lt;script server&gt;</code>.</p>
         <Code language="ts" caption="server" code={`
+            // getPool.rpc.ts
             import { onStart, rpc } from '@abide/abide/server'
             import { pool } from './lib/pool.server.ts'
 
@@ -34,7 +35,7 @@ import Section from '#src/lib/Section.abide'
                 pool.upAt = new Date().toISOString()
             })
 
-            export const getPool = rpc(() => ({ upAt: pool.upAt }))
+            export default rpc(() => ({ upAt: pool.upAt }))
         `} />
         <p>The CRM's pool, asked when this page loaded. It connected before the app came
             up:</p>

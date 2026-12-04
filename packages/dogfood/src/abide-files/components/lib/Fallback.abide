@@ -1,0 +1,6 @@
+<script>
+import Panel from './Panel.abide'
+</script>
+
+<Panel />
+<Panel><p>Filled</p></Panel>

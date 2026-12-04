@@ -1,0 +1,19 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let open = reactive(false)
+const later = () =>
+    new Promise<string>((settle) => setTimeout(() => settle('Ada'), 1000))
+</script>
+
+<button onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
+{#if open}
+    <script>
+    const value = reactive(later())
+    </script>
+    {#try}
+        <p>Value: {value}</p>
+    {:pending}
+        <p aria-busy="true">Loading</p>
+    {/try}
+{/if}

@@ -1,0 +1,19 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let open = reactive(false)
+const fail = () =>
+    new Promise<string>((_, refuse) => refuse(new Error('Refused')))
+</script>
+
+<button onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
+{#if open}
+    <script>
+    const value = reactive(fail())
+    </script>
+    {#try}
+        <p>Value: {value}</p>
+    {:catch error}
+        <p>Error: {error.message}</p>
+    {/try}
+{/if}

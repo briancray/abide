@@ -1,29 +1,25 @@
 <script>
-import { reactive } from '@abide/abide'
-
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ActionButton from './lib/ActionButton.abide'
-import actionButton from './lib/ActionButton.abide' with { type: 'text' }
-import Amount from './lib/Amount.abide'
-import amount from './lib/Amount.abide' with { type: 'text' }
-import DraftName from './lib/DraftName.abide'
-import draftName from './lib/DraftName.abide' with { type: 'text' }
-import EmailField from './lib/EmailField.abide'
-import emailField from './lib/EmailField.abide' with { type: 'text' }
-
-// What the frames' callers hold, so a bound write and a changed prop show in them.
-let email = reactive('  Ada@Example.com ')
-let contactName = reactive('Ada Lovelace')
+import BindProp from './lib/BindProp.abide'
+import bindPropSource from './lib/BindProp.abide' with { type: 'text' }
+import Default from './lib/Default.abide'
+import defaultSource from './lib/Default.abide' with { type: 'text' }
+import PassARow from './lib/PassARow.abide'
+import passARowSource from './lib/PassARow.abide' with { type: 'text' }
+import PassAttributes from './lib/PassAttributes.abide'
+import passAttributesSource from './lib/PassAttributes.abide' with { type: 'text' }
+import PassAValue from './lib/PassAValue.abide'
+import passAValueSource from './lib/PassAValue.abide' with { type: 'text' }
 </script>
 
 <Doc
     seeAlso={[
         '/abide-files/components',
+        '/abide-files/binding',
         '/abide-files/expressions',
-        '/reactive/reactive',
     ]}
     tests={[
         {
@@ -40,37 +36,36 @@ let contactName = reactive('Ada Lovelace')
             path: 'packages/abide/tests/spread.test.ts',
             from: ['test("bind:prop hands the child'],
         },
+        {
+            path: 'packages/abide/tests/inlineComponent.test.ts',
+            from: [
+                "test('an inline component written between the tags is passed as a prop",
+            ],
+        },
     ]}
 >
-    <Section level={3} title="Take values with `props`">
-        <p>The second amount is passed <code>currency</code>; the first takes the default.</p>
-        <Example code={amount}>
-            <Amount amount={4200} />
-            <Amount amount={4200} currency="EUR" />
-        </Example>
+    <Section level={3} title="Take a value with `props`">
+        <p>Press <code>count += 1</code>: the child’s Count follows.</p>
+        <Example code={passAValueSource}><PassAValue /></Example>
+    </Section>
+
+    <Section level={3} title="Default a prop the caller leaves out">
+        <p>The first label is passed nothing and reads none; the second reads set.</p>
+        <Example code={defaultSource}><Default /></Example>
     </Section>
 
     <Section level={3} title="Write back to the caller with `bind:`">
-        <p>Press Tidy: the child writes its prop, and the line under it, which the caller holds, follows.</p>
-        <Example code={emailField}>
-            <EmailField bind:value={email} />
-            <p>The caller holds: {email}</p>
-        </Example>
-    </Section>
-
-    <Section level={3} title="Edit a copy that starts over with the prop">
-        <p>Type in the field, then press Grace: the draft is the new name.</p>
-        <Example code={draftName}>
-            <button onclick={() => (contactName = 'Ada Lovelace')}>Ada</button>
-            <button onclick={() => (contactName = 'Grace Hopper')}>Grace</button>
-            <DraftName name={contactName} />
-        </Example>
+        <p>Press the child’s <code>count += 1</code>: the caller’s Count follows.</p>
+        <Example code={bindPropSource}><BindProp /></Example>
     </Section>
 
     <Section level={3} title="Pass attributes through with `Attributes`">
-        <p>Point at the button: its <code>title</code> was passed through to the element.</p>
-        <Example code={actionButton}>
-            <ActionButton label="Log a call" title="Logs a call against Ada" />
-        </Example>
+        <p>The button arrives turned off: <code>disabled</code> went through to the element.</p>
+        <Example code={passAttributesSource}><PassAttributes /></Example>
+    </Section>
+
+    <Section level={3} title="Pass markup for each row as a component">
+        <p>The list places each row, and the file using it says what a row holds.</p>
+        <Example code={passARowSource}><PassARow /></Example>
     </Section>
 </Doc>

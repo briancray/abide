@@ -1,0 +1,9 @@
+<script server>
+import { refuse } from '@abide/abide'
+import { middleware } from '@abide/abide/server'
+
+// Over every page and handler under admin, and nothing else.
+middleware(() => refuse(403, 'Admins only.'))
+</script>
+
+<slot />

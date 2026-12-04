@@ -1,0 +1,7 @@
+<script>
+import { navigate, url } from '@abide/abide'
+</script>
+
+<button onclick={() => navigate(url('/pages/url'))}>
+    <code>{"navigate(url('/pages/url'))"}</code>
+</button>

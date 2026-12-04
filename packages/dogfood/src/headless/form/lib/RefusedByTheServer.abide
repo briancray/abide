@@ -1,9 +1,9 @@
 <script>
 import { form } from '@abide/abide'
 
-import { addDeal } from './RefusedByTheServer.server.ts'
+import claimDealName from '../claimDealName.rpc.ts'
 
-const deal = form(addDeal)
+const deal = form(claimDealName)
 </script>
 
 <form {...deal.form} class="flex flex-col items-start gap-2">

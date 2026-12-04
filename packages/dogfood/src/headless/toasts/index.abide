@@ -83,13 +83,13 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
         <p>Press Save for a success notice, or save fewer than seven digits for an error one.
             An error's notice stays ten seconds rather than three, long enough to reach its
             action.</p>
-        <Example code={savePhone} server="headless/toasts/lib/SavePhone.server.ts"><SavePhone /></Example>
+        <Example code={savePhone}><SavePhone /></Example>
     </Section>
 
     <Section level={3} title="Offer a report of a failed call with `onRefusal`">
         <p>Press the button, and the call is refused: Report on its notice opens a report
             holding the server's lines for that call.</p>
-        <Example code={reportRefused} server="headless/toasts/lib/ReportRefused.server.ts"><ReportRefused /></Example>
+        <Example code={reportRefused}><ReportRefused /></Example>
     </Section>
 
     <Section level={3} title="Show a repeated notice once">
@@ -103,7 +103,7 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
             is pressed or you pass its id to <code>toasts.dismiss</code>.</p>
         <Code language="ts" caption="browser" code={`
             import { toasts } from '@abide/abide'
-            import { sendDigest } from '../sendDigest.server.ts'
+            import sendDigest from '../sendDigest.rpc.ts'
 
             const id = toasts.notify('Sending the digest…', { timeout: Infinity })
             await sendDigest()
@@ -118,7 +118,7 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
             down.</p>
         <Code language="ts" caption="browser" code={`
             import { reactive, toasts } from '@abide/abide'
-            import { reopenDeal } from '../archive/reopenDeal.server.ts'
+            import reopenDeal from '../archive/reopenDeal.rpc.ts'
 
             const undos = reactive(0)
 

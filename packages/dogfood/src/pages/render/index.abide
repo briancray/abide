@@ -1,8 +1,8 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
-import Exchange from '#src/lib/Exchange.abide'
 import Section from '#src/lib/Section.abide'
+import SiteCard from '#src/lib/SiteCard.abide'
 </script>
 
 <Doc
@@ -10,7 +10,7 @@ import Section from '#src/lib/Section.abide'
         '/ambients/response',
         '/handlers/rpc',
         '/abide-files/props',
-        '/pages/pages',
+        '/abide-files/head',
     ]}
     tests={[
         {
@@ -29,43 +29,25 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Answer a handler with a company's account sheet">
-        <p>Call the component with its props to bind them, then <code>render</code> it to the
-            document's bytes and answer with them as HTML.</p>
-        <Code language="ts" caption="server" code={`
-            import { refuse } from '@abide/abide'
-            import { render, response, rpc } from '@abide/abide/server'
-            import { COMPANIES } from './lib/COMPANIES.server.ts'
-            import CompanySheet from './lib/CompanySheet.abide'
-
-            export const previewCompany = rpc(async ({ id }: { id: string }) => {
-                const company = COMPANIES.find((one) => one.id === id)
-                if (company === undefined) return refuse.notFound()
-                return response.page(await render(CompanySheet({ company })))
-            })
-        `} />
-        <p>The CRM's handler, asked for one company's sheet when this page loaded:</p>
-        <Exchange path="/companies/previewCompany?id=hopper-and-co" />
+    <Section level={3} title="Answer a request with a component's document">
+        <p>Press <code>/pages/render/sheet?name=A%20%26%20B</code>: the document comes back whole, its <code>&lt;h1&gt;</code> reading <code>A &amp;amp; B</code>.</p>
+        <SiteCard
+            site="render"
+            show="bytes"
+            files={[
+                {
+                    name: 'sheet.rpc.ts',
+                    addresses: [
+                        '/pages/render/sheet?name=Ada',
+                        '/pages/render/sheet?name=A%20%26%20B',
+                    ],
+                },
+                { name: 'lib/Sheet.abide', addresses: [] },
+            ]}
+         />
     </Section>
 
-    <Section level={3} title="Write the whole document, styles and all, from the component">
-        <p>A component written inside <code>&lt;html&gt;</code> is the document, so the sheet
-            carries its own styles and ships no bundle.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { props } from '@abide/abide'
-            const { company } = props<{ company: { name: string } }>()
-            </script>
-
-            <html lang="en">
-                <body style="font: 14px/1.5 system-ui">
-                    <h1>{company.name}</h1>
-                </body>
-            </html>
-        `} />
-    </Section>
-
-    <Section level={3} title="Check a sheet's bytes from a test">
+    <Section level={3} title="Check a component's bytes from a test">
         <p><code>render</code> needs no request and no running app, so a test can render the
             component and read the document it makes.</p>
         <Code language="ts" caption="server" code={`
@@ -74,7 +56,7 @@ import Section from '#src/lib/Section.abide'
             import CompanySheet from './CompanySheet.abide'
 
             test('the sheet names the company', async () => {
-                const company = { name: 'Hopper & Co' }
+                const company = { name: 'Hopper & Co', contact: 'Grace', pipeline: '$40k' }
                 const page = await render(CompanySheet({ company }))
                 const html = new TextDecoder().decode(page)
                 expect(html).toContain('Hopper &amp; Co')
@@ -82,16 +64,16 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Save each company's sheet from a script">
+    <Section level={3} title="Save a document from a script">
         <p>Under <code>abide run</code> a script imports a <code>.abide</code> as the app
-            compiles it, so <code>render</code> writes the sheets to disk.</p>
+            compiles it, so <code>render</code> writes the document to disk.</p>
         <Code language="ts" caption="server" code={`
             import { render } from '@abide/abide/server'
             import CompanySheet from './src/companies/lib/CompanySheet.abide'
 
-            const company = { name: 'Hopper & Co' }
+            const company = { name: 'Hopper & Co', contact: 'Grace', pipeline: '$40k' }
             await Bun.write('hopper.html', await render(CompanySheet({ company })))
         `} />
-        <Code code={`abide run scripts/sheets.ts`} />
+        <Code code={`abide run scripts/sheet.ts`} />
     </Section>
 </Doc>

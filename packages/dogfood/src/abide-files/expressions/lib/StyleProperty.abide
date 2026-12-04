@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let size = reactive(16)
+</script>
+
+<button onclick={() => (size += 8)}><code>size += 8</code></button>
+<p style:font-size="{size}px">Size: {size}</p>

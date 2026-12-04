@@ -9,14 +9,14 @@ import Section from '#src/lib/Section.abide'
     seeAlso={[
         '/handlers/rpc',
         '/abide-files/blocks',
-        '/pages/pages',
+        '/pages/routes',
         '/pages/url',
     ]}
     tests={[
         {
             path: 'packages/abide/tests/appAddresses.test.ts',
             from: [
-                "test('a handler file answers at its path, and a private handler below /__abide/handlers — 16.2, 16.70, 23.3, 23.14'",
+                "test('an rpc file answers at its path, and a private handler below /__abide/handlers — 16.2, 16.70, 23.3, 23.14'",
             ],
         },
         {
@@ -32,15 +32,15 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Find a handler's address from its file">
-        <p>Export an <code>rpc</code> from a file named <code>&lt;name&gt;.server.ts</code> anywhere
-            under <code>src</code>. Its path, less the suffix, is the address the one named for the
-            file answers at, and any other one answers below it by its name.</p>
+        <p>Export an <code>rpc</code> as the default of a file named <code>&lt;name&gt;.rpc.ts</code>
+            in any directory under <code>src</code> but a <code>lib</code>. Its path, less the
+            suffix, is its address.</p>
         <Code code={`
             src/
-              health.server.ts           GET  /health
+              health.rpc.ts           GET  /health
               deals/
-                getDeal.server.ts        GET  /deals/getDeal
-                createDeal.server.ts     POST /deals/createDeal
+                getDeal.rpc.ts        GET  /deals/getDeal
+                createDeal.rpc.ts     POST /deals/createDeal
         `} />
     </Section>
 
@@ -49,11 +49,11 @@ import Section from '#src/lib/Section.abide'
             handler's <code>Args</code>. A call with <code>&#123; id: 'd2' &#125;</code> goes to
             <code>/deals/d2/close</code>.</p>
         <Code language="ts" caption="server" code={`
-            // src/deals/[id]/close.server.ts
+            // src/deals/[id]/close.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { DEALS } from '../../lib/DEALS.server.ts'
 
-            export const close = rpc.POST(({ id }: { id: string }) => {
+            export default rpc.POST(({ id }: { id: string }) => {
                 const deal = DEALS.find((each) => each.id === id)
                 if (deal) deal.stage = 'won'
                 return deal ?? null

@@ -1,5 +1,13 @@
 <script>
-import { navigate } from '@abide/abide'
+import { navigate, reactive, route, url } from '@abide/abide'
+
+let step = reactive(0)
+const push = () => {
+    step += 1
+    navigate(url('/pages/navigate', {}, { back: step }), { keepScroll: true })
+}
 </script>
 
-<button onclick={() => navigate(-1)}>Back</button>
+<button onclick={push}>Push</button>
+<button onclick={() => navigate(-1)}><code>navigate(-1)</code></button>
+<p>Index: {route.index}</p>

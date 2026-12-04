@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+const field = reactive<HTMLInputElement>()
+</script>
+
+<button onclick={() => field?.focus()}><code>field?.focus()</code></button>
+<input aria-label="Field" bind:element={field}>

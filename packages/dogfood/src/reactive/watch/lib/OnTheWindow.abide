@@ -2,13 +2,20 @@
 import { reactive, watch } from '@abide/abide'
 
 let keys = reactive(0)
-watch(() => {
-    const press = () => {
-        keys += 1
-    }
-    window.addEventListener('keydown', press)
-    return () => window.removeEventListener('keydown', press)
-})
+let shown = reactive(true)
 </script>
 
+<button onclick={() => (shown = !shown)}>{shown ? 'Hide' : 'Show'}</button>
+{#if shown}
+    <script>
+    watch(() => {
+        const press = () => {
+            keys += 1
+        }
+        window.addEventListener('keydown', press)
+        return () => window.removeEventListener('keydown', press)
+    })
+    </script>
+    <p>Listening</p>
+{/if}
 <p>Keys: {keys}</p>

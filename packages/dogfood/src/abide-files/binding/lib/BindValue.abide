@@ -1,0 +1,9 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let text = reactive('Ada')
+</script>
+
+<input aria-label="Field" bind:value={text}>
+<button onclick={() => (text = '')}><code>text = ''</code></button>
+<p>Value: {text}</p>

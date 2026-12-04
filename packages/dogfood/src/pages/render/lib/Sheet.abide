@@ -1,0 +1,11 @@
+<script>
+import { props } from '@abide/abide'
+
+const { name } = props<{ name: string }>()
+</script>
+
+<html lang="en">
+    <body style="font: 14px/1.5 system-ui">
+        <h1>{name}</h1>
+    </body>
+</html>

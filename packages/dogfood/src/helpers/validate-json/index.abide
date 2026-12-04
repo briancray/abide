@@ -38,11 +38,11 @@ import pastedContact from './lib/PastedContact.abide' with { type: 'text' }
 
     <Section level={3} title="Show what was wrong beside its field">
         <p>Press Add: the server refuses one letter, and <code>issues()</code> is keyed by the field.</p>
-        <Example code={fieldIssues} server="helpers/validate-json/lib/FieldIssues.server.ts"><FieldIssues /></Example>
+        <Example code={fieldIssues}><FieldIssues /></Example>
     </Section>
 
     <Section level={3} title="Check with a function">
         <p>Press Set -1: the function throws, so the call is refused.</p>
-        <Example code={gatedTarget} server="helpers/validate-json/lib/GatedTarget.server.ts"><GatedTarget /></Example>
+        <Example code={gatedTarget}><GatedTarget /></Example>
     </Section>
 </Doc>

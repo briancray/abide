@@ -1,0 +1,10 @@
+<script module>
+import { reactive } from '@abide/abide'
+
+let total = reactive(0)
+</script>
+
+<p class="row">
+    <button onclick={() => (total += 1)}><code>total += 1</code></button>
+    Total: {total}
+</p>

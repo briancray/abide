@@ -1,0 +1,6 @@
+<script>
+import Label from './Label.abide'
+</script>
+
+<Label />
+<Label text="set" />

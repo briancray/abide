@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let checked = reactive(false)
+</script>
+
+<label><input type="checkbox" bind:checked={checked}> Box</label>
+<p>Checked: {checked ? 'yes' : 'no'}</p>

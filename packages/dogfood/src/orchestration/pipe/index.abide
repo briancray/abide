@@ -69,8 +69,8 @@ import Section from '#src/lib/Section.abide'
             the refusal a step answered, as a handler's call does.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
-            import { getDeal } from './getDeal.server.ts'
-            import { saveDeal } from './saveDeal.server.ts'
+            import getDeal from './getDeal.rpc.ts'
+            import saveDeal from './saveDeal.rpc.ts'
 
             const rename = pipe([
                 (id: string) => getDeal({ id }),
@@ -88,7 +88,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { pipe, reactive } from '@abide/abide'
-            import { saveDeal } from './saveDeal.server.ts'
+            import saveDeal from './saveDeal.rpc.ts'
 
             const save = pipe([saveDeal], { retries: 2 })
             const saved = reactive(() =>
@@ -106,9 +106,9 @@ import Section from '#src/lib/Section.abide'
             step is handed their answers in the list's order.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
-            import { getDeal } from '../deals/getDeal.server.ts'
-            import { getDealAmount } from '../deals/getDealAmount.server.ts'
-            import { getStage } from './getStage.server.ts'
+            import getDeal from '../deals/getDeal.rpc.ts'
+            import getDealAmount from '../deals/getDealAmount.rpc.ts'
+            import getStage from './getStage.rpc.ts'
 
             const brief = pipe([
                 (id: string) => getDeal({ id }),
@@ -127,7 +127,7 @@ import Section from '#src/lib/Section.abide'
             contact's do not.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
-            import { syncContact } from './syncContact.server.ts'
+            import syncContact from './syncContact.rpc.ts'
 
             export const syncs = pipe([syncContact], {
                 concurrency: 4,
@@ -142,8 +142,8 @@ import Section from '#src/lib/Section.abide'
             pipe around it allows — so give it the same.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
-            import { getDeal } from './getDeal.server.ts'
-            import { saveDeal } from './saveDeal.server.ts'
+            import getDeal from './getDeal.rpc.ts'
+            import saveDeal from './saveDeal.rpc.ts'
 
             const byId = (id: string) => getDeal({ id })
             export const fetched = pipe([byId], { concurrency: 4 })
@@ -219,10 +219,11 @@ import Section from '#src/lib/Section.abide'
             that asked hangs up, the item ends and its step's fetch is aborted. Call it with
             <code>{'{ signal }'}</code> and the item ends on that one instead.</p>
         <Code language="ts" caption="server" code={`
+            // getRegistration.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { askRegistry } from './askRegistry.server.ts'
+            import { askRegistry } from './lib/askRegistry.server.ts'
 
-            export const getRegistration = rpc(({ id }: { id: string }) =>
+            export default rpc(({ id }: { id: string }) =>
                 askRegistry(id),
             )
         `} />
@@ -261,7 +262,7 @@ import Section from '#src/lib/Section.abide'
             does.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe } from '@abide/abide'
-            import { syncContact } from './syncContact.server.ts'
+            import syncContact from './syncContact.rpc.ts'
 
             const syncs = pipe([syncContact], { concurrency: 4 })
             await syncs.stop()
@@ -273,7 +274,7 @@ import Section from '#src/lib/Section.abide'
             ones running finish.</p>
         <Code language="ts" caption="shared" code={`
             import { pipe, reactive } from '@abide/abide'
-            import { logToFeed } from './logToFeed.server.ts'
+            import logToFeed from './logToFeed.rpc.ts'
 
             const onCall = reactive(false)
             const activity = pipe([logToFeed], { paused: onCall })

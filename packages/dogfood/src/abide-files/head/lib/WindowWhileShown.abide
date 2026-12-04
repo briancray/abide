@@ -1,0 +1,14 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import Keys from './Keys.abide'
+
+let count = reactive(0)
+let shown = reactive(true)
+</script>
+
+<button onclick={() => (shown = !shown)}>{shown ? 'Hide' : 'Show'}</button>
+{#if shown}
+    <Keys bind:count={count} />
+{/if}
+<p>Keys: {count}</p>

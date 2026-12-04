@@ -88,12 +88,13 @@ import Section from '#src/lib/Section.abide'
             else as a <code>Blob</code>. A refusal rejects with a <code>FetchFailed</code> at
             502, and a handler that lets it reject refuses with it.</p>
         <Code language="ts" caption="server" code={`
+            // getRegistration.rpc.ts
             import { fetchAndHandle } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
 
             type Registration = { founded: number; employees: number }
 
-            export const getRegistration = rpc(({ id }: { id: string }) =>
+            export default rpc(({ id }: { id: string }) =>
                 fetchAndHandle<Registration>(
                     \`https://registry.example/companies/\${id}\`,
                 ),
@@ -128,9 +129,10 @@ import Section from '#src/lib/Section.abide'
             <code>'text'</code> or <code>'blob'</code>. A registry that labels its filings
             <code>application/octet-stream</code> is still read as a string.</p>
         <Code language="ts" caption="server" code={`
+            // getFilings.rpc.ts
             import { fetchAndHandle, rpc } from '@abide/abide/server'
 
-            export const getFilings = rpc(({ id }: { id: string }) =>
+            export default rpc(({ id }: { id: string }) =>
                 fetchAndHandle(\`https://registry.example/filings/\${id}.txt\`, {
                     as: 'text',
                 }),
@@ -143,9 +145,10 @@ import Section from '#src/lib/Section.abide'
             2xx, its body unread, for what it carries beside the body. A status outside 2xx still
             rejects with its <code>FetchFailed</code>.</p>
         <Code language="ts" caption="server" code={`
+            // getRegistration.rpc.ts
             import { fetchAndHandle, rpc } from '@abide/abide/server'
 
-            export const getRegistration = rpc(async ({ id }: { id: string }) => {
+            export default rpc(async ({ id }: { id: string }) => {
                 const answer = await fetchAndHandle(
                     \`https://registry.example/companies/\${id}\`,
                     { method: 'HEAD', as: 'response' },
@@ -213,10 +216,11 @@ import Section from '#src/lib/Section.abide'
             as its type says: a JSON body as its value, text as a string. Like a thrown
             <code>cause</code>, it never leaves the server unless you hand it on.</p>
         <Code language="ts" caption="server" code={`
+            // getRegistration.rpc.ts
             import { refuse } from '@abide/abide'
             import { fetchAndHandle, rpc } from '@abide/abide/server'
 
-            export const getRegistration = rpc(async ({ id }: { id: string }) => {
+            export default rpc(async ({ id }: { id: string }) => {
                 try {
                     return await fetchAndHandle(\`https://registry.example/companies/\${id}\`)
                 } catch (failed) {
@@ -233,10 +237,11 @@ import Section from '#src/lib/Section.abide'
             <code>data.status</code>, or <code>data.reason</code>, to answer your caller in its
             own terms.</p>
         <Code language="ts" caption="server" code={`
+            // getRegistration.rpc.ts
             import { refuse } from '@abide/abide'
             import { fetchAndHandle, rpc } from '@abide/abide/server'
 
-            export const getRegistration = rpc(async ({ id }: { id: string }) => {
+            export default rpc(async ({ id }: { id: string }) => {
                 try {
                     return await fetchAndHandle<Registration>(
                         \`https://registry.example/companies/\${id}\`,
@@ -255,9 +260,10 @@ import Section from '#src/lib/Section.abide'
             <code>AbortSignal.timeout</code> as its <code>signal</code>, with a fallback for
             what it rejects with.</p>
         <Code language="ts" caption="server" code={`
+            // getHeadcount.rpc.ts
             import { fetchAndHandle, rpc } from '@abide/abide/server'
 
-            export const getHeadcount = rpc(({ id }: { id: string }) =>
+            export default rpc(({ id }: { id: string }) =>
                 fetchAndHandle<{ employees: number }>(
                     \`https://registry.example/companies/\${id}\`,
                     { signal: AbortSignal.timeout(500) },
@@ -276,7 +282,7 @@ import Section from '#src/lib/Section.abide'
             <code>error</code> beside it.</p>
         <Code language="ts" caption="server" code={`
             import { memo } from '@abide/abide'
-            import { askRegistry } from './askRegistry.server.ts'
+            import { askRegistry } from './lib/askRegistry.server.ts'
 
             export const registrations = memo(
                 ({ id }: { id: string }) => askRegistry(id),

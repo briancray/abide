@@ -49,8 +49,8 @@ import stopSource from './lib/Stop.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Listen while a component is on the page">
-        <p>Press any key: Keys goes up.</p>
+    <Section level={3} title="Listen only while the markup is shown">
+        <p>Press any key: Keys goes up. Press Hide, then any key: Keys stays.</p>
         <Example code={onTheWindowSource}><OnTheWindow /></Example>
     </Section>
 

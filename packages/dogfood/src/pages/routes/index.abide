@@ -1,0 +1,66 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+import SiteCard from '#src/lib/SiteCard.abide'
+</script>
+
+<Doc
+    seeAlso={['/pages/route', '/pages/url', '/pages/files', '/abide-files/head']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/CompanyPage.test.ts',
+            from: ["test('one file answers for every company, reading its id'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/Matcher.test.ts',
+            from: [
+                "test('the company page takes every id the CRM has, and no name'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Answer many addresses with one file with `[name]`">
+        <p>Press <code>/pages/routes/items/1</code>: the one file answers, and reads <code>id</code> as 1.</p>
+        <SiteCard
+            site="routes" files={[
+                {
+                    name: 'items/[id].abide',
+                    addresses: ['/pages/routes/items/1', '/pages/routes/items/42'],
+                },
+            ]} />
+    </Section>
+
+    <Section level={3} title="Make a segment optional with `[[name]]`">
+        <p>Press <code>/pages/routes/reports</code>: the same file answers, and <code>year</code> is none.</p>
+        <SiteCard
+            site="routes" files={[
+                {
+                    name: 'reports/[[year]].abide',
+                    addresses: ['/pages/routes/reports/2026', '/pages/routes/reports'],
+                },
+            ]} />
+    </Section>
+
+    <Section level={3} title="Take every remaining segment with `[...name]`">
+        <p>Press <code>/pages/routes/files/a/b/c</code>: <code>path</code> holds every part.</p>
+        <SiteCard
+            site="routes" files={[
+                {
+                    name: 'files/[...path].abide',
+                    addresses: ['/pages/routes/files/a', '/pages/routes/files/a/b/c'],
+                },
+            ]} />
+    </Section>
+
+    <Section level={3} title="Turn a segment away with a matcher">
+        <p>Press <code>/pages/routes/numbered/a</code>: <code>ID</code> refuses it, and no file answers.</p>
+        <SiteCard
+            site="routes" files={[
+                {
+                    name: 'numbered/[id=ID].abide',
+                    addresses: ['/pages/routes/numbered/7', '/pages/routes/numbered/a'],
+                },
+                { name: 'numbered/ID.param.ts', addresses: [] },
+            ]} />
+    </Section>
+</Doc>

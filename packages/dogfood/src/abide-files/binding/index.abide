@@ -1,0 +1,61 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import BindChecked from './lib/BindChecked.abide'
+import bindCheckedSource from './lib/BindChecked.abide' with { type: 'text' }
+import BindGetSet from './lib/BindGetSet.abide'
+import bindGetSetSource from './lib/BindGetSet.abide' with { type: 'text' }
+import BindGroup from './lib/BindGroup.abide'
+import bindGroupSource from './lib/BindGroup.abide' with { type: 'text' }
+import BindNumber from './lib/BindNumber.abide'
+import bindNumberSource from './lib/BindNumber.abide' with { type: 'text' }
+import BindValue from './lib/BindValue.abide'
+import bindValueSource from './lib/BindValue.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/abide-files/expressions',
+        '/abide-files/props',
+        '/reactive/reactive',
+    ]}
+    tests={[
+        {
+            path: 'packages/abide/tests/bind.test.ts',
+            from: [
+                "test('bind:value reads the property and writes it back on input",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/bind.test.ts',
+            from: ["test('bind:group holds the radio chosen, or the boxes checked"],
+        },
+    ]}
+>
+    <Section level={3} title="Keep a field and a value in step with `bind:value`">
+        <p>Type: Value follows. Press <code>text = ''</code>: the field empties.</p>
+        <Example code={bindValueSource}><BindValue /></Example>
+    </Section>
+
+    <Section level={3} title="Bind a box with `bind:checked`">
+        <p>Tick Box: Checked is yes.</p>
+        <Example code={bindCheckedSource}><BindChecked /></Example>
+    </Section>
+
+    <Section level={3} title="Bind a number">
+        <p>Press the field’s up arrow: Double goes up by 2. Empty the field: Double is none.</p>
+        <Example code={bindNumberSource}><BindNumber /></Example>
+    </Section>
+
+    <Section level={3} title="Bind a set of boxes with `bind:group`">
+        <p>Tick C: Picked is a, c.</p>
+        <Example code={bindGroupSource}><BindGroup /></Example>
+    </Section>
+
+    <Section level={3} title="Bind through a `get` and a `set`">
+        <p>Type ADA: the field and Value read ada.</p>
+        <Example code={bindGetSetSource}><BindGetSet /></Example>
+    </Section>
+</Doc>

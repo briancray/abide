@@ -24,7 +24,8 @@ export const WHERE: Readonly<
     },
     server: {
         runs: 'on the server',
-        written: 'a `<script server>` block, a handler or a `.server.ts` file',
+        written:
+            'a `<script server>` block, a `.rpc.ts` or a `.server.ts` file',
         mark: 'server',
     },
     anywhere: {
@@ -264,9 +265,20 @@ const WRITTEN: readonly {
                 title: 'Expressions and attributes',
                 nav: 'Expressions',
                 description:
-                    'Put live values into text, attributes, listeners, classes and styles, and bind form fields both ways.',
+                    'Put live values into text, attributes, classes and styles, listen for events, and reach an element.',
                 registry: 'Expressions',
-                tagline: 'Live values in text, attributes and fields.',
+                tagline: 'Live values in text and attributes.',
+                where: 'component',
+                subgroup: 'Markup',
+            },
+            {
+                route: '/abide-files/binding',
+                title: 'Two-way binding with `bind:`',
+                nav: 'Two-way binding',
+                description:
+                    'Keep a form field and a value in step both ways: text, numbers, boxes, choices, files and open details.',
+                registry: 'Two-way binding',
+                tagline: 'A field and a value, kept in step.',
                 where: 'component',
                 subgroup: 'Markup',
             },
@@ -320,10 +332,21 @@ const WRITTEN: readonly {
                 subgroup: 'Components',
             },
             {
-                route: '/pages/pages',
-                title: 'Pages',
+                route: '/abide-files/head',
+                title: '`<head>`, `<window>` and `<document>`',
+                nav: 'Head and window',
                 description:
-                    'Route pages by file path and dynamic segments, add to the document head, listen on the window, and animate between pages.',
+                    "Add to the document's head from any page or component, and listen on the window or the document while it is shown.",
+                registry: 'Head, window and document',
+                tagline: 'The head, the window and the document.',
+                where: 'component',
+                subgroup: 'Components',
+            },
+            {
+                route: '/pages/routes',
+                title: 'Routes',
+                description:
+                    'Answer many addresses with one page through dynamic, optional and rest segments, and turn away a segment a matcher refuses.',
                 tagline: 'A file at the address its path spells.',
                 where: 'component',
                 subgroup: 'Pages',
@@ -349,15 +372,6 @@ const WRITTEN: readonly {
                 subgroup: 'Pages',
             },
             {
-                route: '/pages/sinks',
-                title: 'Sinks',
-                description:
-                    'Send a page before its data lands, leaving holes in text, attributes, titles and textareas that fill as each value arrives.',
-                tagline: 'Send the page now, fill it as data lands.',
-                where: 'component',
-                subgroup: 'Pages',
-            },
-            {
                 route: '/pages',
                 title: 'Organizing a site by its files',
                 nav: 'Organizing a site',
@@ -369,15 +383,6 @@ const WRITTEN: readonly {
                 subgroup: 'Pages',
             },
             {
-                route: '/pages/route',
-                title: '`route`',
-                description:
-                    "Read the page's address, its params and its query as reactive values, and keep page state in the address.",
-                tagline: 'The address, its params and its query.',
-                where: 'anywhere',
-                subgroup: 'Navigation',
-            },
-            {
                 route: '/pages/url',
                 title: '`url`',
                 description:
@@ -387,10 +392,19 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
+                route: '/pages/route',
+                title: '`route`',
+                description:
+                    "Read the page's address, its params and its query as reactive values, and keep page state in the address.",
+                tagline: 'The address, its params and its query.',
+                where: 'anywhere',
+                subgroup: 'Navigation',
+            },
+            {
                 route: '/pages/navigate',
                 title: '`navigate`',
                 description:
-                    'Go to another page from script without reloading, or step back and forward through the history.',
+                    'Go to another page from script without reloading, step back and forward through the history, and animate one page into the next.',
                 tagline: 'Go to a page from script, or step back.',
                 where: 'browser',
                 subgroup: 'Navigation',

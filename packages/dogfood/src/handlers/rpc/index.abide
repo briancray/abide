@@ -102,24 +102,25 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/appAddresses.test.ts',
             from: [
-                "test('a server file answers its default at its route, each named rpc below it, and an address where it says — 16.2, 16.113'",
-                "test('the rpc named for its file answers at the file’s route, a sibling below it — 16.2'",
-                "test('a file exporting a default rpc and one named for it is refused — 16.2'",
+                "test('an rpc file answers its default at its route, or at the address it declares — 16.2, 16.113'",
+                "test('an rpc file exporting a value beside its default rpc is refused — 16.2'",
             ],
         },
     ]}
 >
     <Section level={3} title="Read one deal by its id">
-        <p>Write the read in a handler file. The parameter's annotation is its <code>Args</code>,
+        <p>Write the read as the default export of an rpc file, <code>&lt;name&gt;.rpc.ts</code>.
+            The parameter's annotation is its <code>Args</code>,
             checked on every call, and <code>description</code> is the sentence every surface
             shows. A <code>Date</code> there crosses as ISO text and the handler is handed a
             <code>Date</code>, save where the type there takes that text too.</p>
         <Code language="ts" caption="server" code={`
+            // src/deals/getDeal.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
             import { DEALS } from '../pipeline/lib/DEALS.server.ts'
 
-            export const getDeal = rpc(
+            export default rpc(
                 ({ id }: { id: string }) =>
                     DEALS.find((deal) => deal.id === id) ?? refuse(404),
                 { description: 'One deal, by id.' },
@@ -131,13 +132,14 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section level={3} title="Show the deal a page picks">
-        <p>Import the handler file and call it inside a <code>reactive</code>. The call answers a
+        <p>Import the rpc file's default, named for the file, and call it inside a
+            <code>reactive</code>. The call answers a
             promise, and the <code>reactive</code> makes it live: the page reads
             <code>deal.name</code> by name and loads again when <code>id</code> changes.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import { getDeal } from './getDeal.server.ts'
+            import getDeal from './getDeal.rpc.ts'
 
             let id = reactive('d1')
             const deal = reactive(() => getDeal({ id }))
@@ -153,6 +155,7 @@ import Section from '#src/lib/Section.abide'
             reading it holds every entry that has arrived, and its <code>busy()</code> stays true
             until the stream closes.</p>
         <Code language="ts" caption="server" code={`
+            // olderActivity.rpc.ts
             import { rpc } from '@abide/abide/server'
 
             const OLDER = [
@@ -161,7 +164,7 @@ import Section from '#src/lib/Section.abide'
                 { on: '2026-10-01', note: 'Signed for 40 seats' },
             ]
 
-            export const olderActivity = rpc(async function* () {
+            export default rpc(async function* () {
                 for (const entry of OLDER) {
                     await Bun.sleep(600) // a slow archive
                     yield entry
@@ -176,7 +179,7 @@ import Section from '#src/lib/Section.abide'
             blob's own type.</p>
         <Code language="abide" caption="abide" code={`
             <script>
-            import { exportDeals } from './exportDeals.server.ts'
+            import exportDeals from './exportDeals.rpc.ts'
             </script>
 
             <a href={exportDeals.url()} download="deals.csv">Download deals</a>
@@ -190,11 +193,13 @@ import Section from '#src/lib/Section.abide'
             sorted, so one filter is one address. A list of plain values repeats its name. The
             handler reads both back as its <code>Args</code> declares them.</p>
         <Code language="ts" caption="server" code={`
+            // src/deals/findDeals.rpc.ts
             import { rpc } from '@abide/abide/server'
 
             type Asked = { filter: Record<string, string>; ids: number[] }
 
-            export const findDeals = rpc(({ filter, ids }: Asked) => ({ filter, ids }))
+            const findDeals = rpc(({ filter, ids }: Asked) => ({ filter, ids }))
+            export default findDeals
 
             const address = findDeals.url({
                 filter: { stage: 'won', owner: 'ada' },
@@ -210,7 +215,7 @@ import Section from '#src/lib/Section.abide'
             <code>tool_use</code> carries. It is read off the route, so it stays the same under a
             sub-path.</p>
         <Code language="ts" caption="browser" code={`
-            import { draftReport } from './draftReport.server.ts'
+            import draftReport from './draftReport.rpc.ts'
 
             // 'post_ops_draftReport'
             const drafting = (block: { type: string; name?: string }) =>
@@ -222,8 +227,8 @@ import Section from '#src/lib/Section.abide'
         <p>Pass the handler's <code>refresh</code> a pattern of its args, and the entries matching
             it load again while every other stage stays as it is.</p>
         <Code language="ts" caption="browser" code={`
-            import { getStage } from './getStage.server.ts'
-            import { winDeal } from './winDeal.server.ts'
+            import getStage from './getStage.rpc.ts'
+            import winDeal from './winDeal.rpc.ts'
 
             await winDeal()
             getStage.refresh({ stage: 'lead' })
@@ -237,10 +242,11 @@ import Section from '#src/lib/Section.abide'
             the JSON Patch from the value it replaced, so a logged call is one row on the wire
             rather than the list again. <code>key</code> says which row is which.</p>
         <Code language="ts" caption="server" code={`
+            // logCall.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { listCalls, type Call } from './listCalls.server.ts'
+            import listCalls, { type Call } from './listCalls.rpc.ts'
 
-            export const logCall = rpc.POST(({ id, note }: Call) => {
+            export default rpc.POST(({ id, note }: Call) => {
                 listCalls.patch((held) => {
                     if (!held.some((call) => call.id === id)) held.push({ id, note })
                 })
@@ -253,10 +259,11 @@ import Section from '#src/lib/Section.abide'
             query is searched at once, and one typed after it once the typing pauses rather than
             once per keystroke. The page reads the handler as it would any other.</p>
         <Code language="ts" caption="server" code={`
+            // searchDeals.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const searchDeals = rpc(
+            export default rpc(
                 ({ q }: { q: string }) => {
                     const names: string[] = []
                     for (const deal of DEALS)
@@ -270,7 +277,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import { searchDeals } from '../searchDeals.server.ts'
+            import searchDeals from '../searchDeals.rpc.ts'
 
             let q = reactive('')
             const found = reactive(() => searchDeals({ q }))
@@ -288,12 +295,13 @@ import Section from '#src/lib/Section.abide'
             it missed. A second server on the same store applies the first one's records and sends
             them to its own followers.</p>
         <Code language="ts" caption="server" code={`
+            // listCalls.rpc.ts
             import { rpc, store } from '@abide/abide/server'
             import { crmDatabase } from '../pipeline/lib/crmDatabase.server.ts'
 
             export type Call = { id: string; note: string }
 
-            export const listCalls = rpc((): Call[] => [], {
+            export default rpc((): Call[] => [], {
                 global: true,
                 key: 'id',
                 store: store.database<Call[]>(crmDatabase, 'calls'),
@@ -305,11 +313,12 @@ import Section from '#src/lib/Section.abide'
             <code>rpc.PATCH</code> or <code>rpc.DELETE</code>. It takes what a read takes, and the
             page never names the method.</p>
         <Code language="ts" caption="server" code={`
+            // moveDeal.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
             import { DEALS } from '../pipeline/lib/DEALS.server.ts'
 
-            export const moveDeal = rpc.PATCH(
+            export default rpc.PATCH(
                 ({ id, stage }: { id: string; stage: string }) => {
                     const deal = DEALS.find((each) => each.id === id)
                     if (deal === undefined) return refuse(404)
@@ -330,7 +339,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import { moveDeal } from './moveDeal.server.ts'
+            import moveDeal from './moveDeal.rpc.ts'
 
             let stage = reactive('proposal')
             async function win() {
@@ -346,10 +355,11 @@ import Section from '#src/lib/Section.abide'
         <p>List the tags the write changes in <code>refreshes</code>. Before the write answers,
             the server reloads the entries carrying them, in every tab following them.</p>
         <Code language="ts" caption="server" code={`
+            // qualifyLead.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const qualifyLead = rpc.POST(
+            export default rpc.POST(
                 () => {
                     const deal = DEALS.find((each) => each.stage === 'lead')
                     if (deal) deal.stage = 'qualified'
@@ -364,8 +374,8 @@ import Section from '#src/lib/Section.abide'
         <p>Give the call <code>offline</code>. Where the network fails, the call settles to what
             it returns and the write waits in <code>outbox</code> to be sent.</p>
         <Code language="ts" caption="browser" code={`
-            import { listCalls } from './listCalls.server.ts'
-            import { logCall } from './logCall.server.ts'
+            import listCalls from './listCalls.rpc.ts'
+            import logCall from './logCall.rpc.ts'
 
             const call = { id: crypto.randomUUID(), note: 'Wants a demo' }
             logCall(call, {
@@ -380,9 +390,10 @@ import Section from '#src/lib/Section.abide'
             page. It is the server's one value: a page's <code>set</code> or <code>patch</code>
             shows at once, is sent, and the copy then holds what the server answered.</p>
         <Code language="ts" caption="server" code={`
+            // seats.rpc.ts
             import { rpc } from '@abide/abide/server'
 
-            export const seats = rpc(
+            export default rpc(
                 { seats: 40 },
                 {
                     methods: ['GET', 'PUT', 'PATCH'],
@@ -391,7 +402,7 @@ import Section from '#src/lib/Section.abide'
             )
         `} />
         <Code language="ts" caption="browser" code={`
-            import { seats } from './seats.server.ts'
+            import seats from './seats.rpc.ts'
 
             seats.patch((held) => {
                 held.seats += 1
@@ -399,26 +410,37 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Answer the pipeline's reads from one server file">
-        <p>Export as many as the file needs. The one named for the file answers at its route, each
-            other one below it by its name, and anything else it exports stays on the server.</p>
+    <Section level={3} title="Share the pipeline's records between its handlers through lib">
+        <p>An rpc file is one address. What two of them read lives in a server file under
+            <code>lib</code>, which runs on the server alone and answers nowhere.</p>
         <Code language="ts" caption="server" code={`
-            // src/pipeline/listDeals.server.ts
+            // src/pipeline/lib/DEALS.server.ts — no address
+            export const DEALS = [{ id: 'd1', name: 'Acme renewal', stage: 'lead' }]
+        `} />
+        <Code language="ts" caption="server" code={`
+            // src/pipeline/listDeals.rpc.ts — /pipeline/listDeals
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const listDeals = rpc(() => DEALS) // /pipeline/listDeals
-            export const stages = rpc(() => ['lead', 'won']) // /pipeline/listDeals/stages
+            export default rpc(() => DEALS)
+        `} />
+        <Code language="ts" caption="server" code={`
+            // src/pipeline/listStages.rpc.ts — /pipeline/listStages
+            import { rpc } from '@abide/abide/server'
+            import { DEALS } from './lib/DEALS.server.ts'
+
+            export default rpc(() => [...new Set(DEALS.map((deal) => deal.stage))])
         `} />
     </Section>
 
     <Section level={3} title="Publish the deals at an API path of their own">
         <p>Give it an <code>address</code>, and it answers there in place of its file's route.</p>
         <Code language="ts" caption="server" code={`
+            // v1.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { DEALS } from './lib/DEALS.server.ts'
 
-            export const v1 = rpc(() => DEALS, { address: '/api/v1/deals' })
+            export default rpc(() => DEALS, { address: '/api/v1/deals' })
         `} />
     </Section>
 

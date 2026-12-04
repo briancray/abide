@@ -3,21 +3,14 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import MarkdownNote from './lib/MarkdownNote.abide'
-import markdownNote from './lib/MarkdownNote.abide' with { type: 'text' }
-import ReplyAsText from './lib/ReplyAsText.abide'
-import replyAsText from './lib/ReplyAsText.abide' with { type: 'text' }
+import Markup from './lib/Markup.abide'
+import markupSource from './lib/Markup.abide' with { type: 'text' }
 import StarIcon from './lib/StarIcon.abide'
-import starIcon from './lib/StarIcon.abide' with { type: 'text' }
+import starIconSource from './lib/StarIcon.abide' with { type: 'text' }
 </script>
 
 <Doc
-    seeAlso={[
-        '/helpers/markdown',
-        '/abide-files/expressions',
-        '/middleware/csp',
-        '/pages/sinks',
-    ]}
+    seeAlso={['/helpers/markdown', '/abide-files/expressions', '/middleware/csp']}
     tests={[
         {
             path: 'packages/abide/tests/raw.test.ts',
@@ -31,18 +24,13 @@ import starIcon from './lib/StarIcon.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Render HTML with `raw`">
-        <p>The note is markdown: <code>raw</code> renders the HTML it became, where braces alone would show its tags.</p>
-        <Example code={markdownNote}><MarkdownNote /></Example>
+    <Section level={3} title="Render a string as markup with `raw`">
+        <p>The same string twice: Text shows its tags, and Markup is bold.</p>
+        <Example code={markupSource}><Markup /></Example>
     </Section>
 
-    <Section level={3} title="Hold an icon with `raw`">
-        <p>The star is markup kept in a constant, rendered wherever its name is.</p>
-        <Example code={starIcon}><StarIcon /></Example>
-    </Section>
-
-    <Section level={3} title="Show a string you do not trust as text">
-        <p>The reply holds a <code>&lt;b&gt;</code>: in braces alone, it is shown as written.</p>
-        <Example code={replyAsText}><ReplyAsText /></Example>
+    <Section level={3} title="Keep markup in a constant with `raw`">
+        <p>The star is markup held by name, and drawn wherever the name is.</p>
+        <Example code={starIconSource}><StarIcon /></Example>
     </Section>
 </Doc>

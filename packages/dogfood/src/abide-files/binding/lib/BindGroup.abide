@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let picked = reactive(['a'])
+</script>
+
+<label><input type="checkbox" value="a" bind:group={picked}> A</label>
+<label><input type="checkbox" value="b" bind:group={picked}> B</label>
+<label><input type="checkbox" value="c" bind:group={picked}> C</label>
+<p>Picked: {picked.join(', ')}</p>

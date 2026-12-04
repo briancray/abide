@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let list = reactive(['A', 'B', 'C'])
+</script>
+
+<button onclick={() => list.shift()}><code>list.shift()</code></button>
+{#for item of list key item}
+    <label class="row">{item} <input aria-label={item}></label>
+{/for}

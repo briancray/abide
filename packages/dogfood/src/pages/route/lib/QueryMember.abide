@@ -1,0 +1,13 @@
+<script>
+import { route, tabs } from '@abide/abide'
+
+const ITEMS = ['a', 'b']
+const view = tabs({ items: ITEMS, selected: route.query('view', 'a') })
+</script>
+
+<div class="tabs" {...view.list}>
+    {#for item of ITEMS}
+        <button {...view.tab(item).button}>{item}</button>
+    {/for}
+</div>
+<p>Address: {route.url.search || 'none'}</p>

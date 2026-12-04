@@ -87,10 +87,11 @@ import Section from '#src/lib/Section.abide'
             tag, and the rpc that sets a target refreshes it with <code>refreshes</code> — which
             sends a browser showing this list the new rows.</p>
         <Code language="ts" caption="server" code={`
+            // listTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { crmDatabase } from './lib/crmDatabase.server.ts'
 
-            export const listTargets = rpc(
+            export default rpc(
                 () => crmDatabase.sql\`SELECT id, target, setAt FROM targets
                     ORDER BY id DESC LIMIT 5\`,
                 { tags: ['targets'] },
@@ -102,10 +103,11 @@ import Section from '#src/lib/Section.abide'
         <p>Every value written into the template is a bound parameter, never text, so a value
             from a request cannot change the statement. Each call site prepares its statement once.</p>
         <Code language="ts" caption="server" code={`
+            // setTarget.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { crmDatabase } from './lib/crmDatabase.server.ts'
 
-            export const setTarget = rpc.POST(
+            export default rpc.POST(
                 ({ target }: { target: number }) => {
                     crmDatabase.sql\`INSERT INTO targets (target) VALUES (\${target})\`
                 },

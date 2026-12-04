@@ -1,0 +1,8 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let count = reactive<number | undefined>(2)
+</script>
+
+<input aria-label="Count" type="number" bind:value={count}>
+<p>Double: {count === undefined ? 'none' : count * 2}</p>
