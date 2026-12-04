@@ -6,6 +6,7 @@
 import { isRecord } from './isRecord.ts'
 import type { JsonValue } from './JsonValue.ts'
 import { putOwn } from './putOwn.ts'
+import { addArms, admits, fits, isDateTo } from './unionArms.ts'
 
 /** Whether `document` types anything as a `Date`. */
 export function holdsDates(document: JsonValue): boolean {
@@ -58,13 +59,6 @@ function dated(nodes: readonly unknown[], value: unknown): unknown {
     return made ?? value
 }
 
-/** Adds to `arms` what `node` is: each arm of a union, at any depth of one, or the node. */
-function addArms(arms: unknown[], node: unknown): void {
-    if (isRecord(node) && Array.isArray(node.anyOf))
-        for (const arm of node.anyOf) addArms(arms, arm)
-    else if (node !== false) arms.push(node)
-}
-
 /** What each arm a record may be types the member `name` as; `true` where it takes anything there. */
 function membersOf(
     arms: readonly unknown[],
@@ -85,48 +79,4 @@ function membersOf(
         )
     }
     return members
-}
-
-/** Whether the record could be `arm`, by its `const` and `enum` members: a union is told apart by them. */
-function fits(arm: unknown, value: Record<string, unknown>): boolean {
-    if (!isRecord(arm) || !isRecord(arm.properties)) return true
-    for (const [name, member] of Object.entries(arm.properties))
-        if (
-            isRecord(member) &&
-            Object.hasOwn(value, name) &&
-            ((member.const !== undefined && member.const !== value[name]) ||
-                (Array.isArray(member.enum) &&
-                    !member.enum.includes(value[name] as JsonValue)))
-        )
-            return false
-    return true
-}
-
-/** Whether `arm` takes a value of `type`: one that declares no type takes any. */
-function admits(arm: unknown, type: string): boolean {
-    if (!isRecord(arm) || arm.type === undefined) return true
-    return Array.isArray(arm.type) ? arm.type.includes(type) : arm.type === type
-}
-
-/** Whether `arms` type `text` a `Date`: one is, and no other takes that text. */
-function isDateTo(arms: readonly unknown[], text: string): boolean {
-    let found = false
-    for (const arm of arms) {
-        if (!admits(arm, 'string')) continue
-        if (!isRecord(arm)) return false
-        const {
-            format,
-            enum: texts,
-            const: only,
-        } = arm as {
-            format?: unknown
-            enum?: unknown
-            const?: unknown
-        }
-        if (format === 'date-time') found = true
-        else if (only !== undefined) {
-            if (only === text) return false
-        } else if (!Array.isArray(texts) || texts.includes(text)) return false
-    }
-    return found
 }

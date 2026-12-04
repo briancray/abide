@@ -441,3 +441,28 @@ test('a Date is made by the arm the record is, told by its enum members too — 
     ) as { at: unknown }
     expect(made.at instanceof Date).toBe(true)
 })
+
+// 19.30, 19.32 — A BLANK IS NO DATE wherever the `Date` is the one arm taking that text, read by the arms `datedArgs`
+// reads. THE REVERT: know a `Date` only alone or beside `null` and nothing else; `when` and `at` keep `''`, refused.
+test('a blank beside a Date is absent, or null, whatever else the union holds — 19.30, 19.32', () => {
+    const date = { type: 'string', format: 'date-time' }
+    const document = {
+        properties: {
+            when: {
+                anyOf: [
+                    { type: 'string', const: 'now' },
+                    date,
+                    { type: 'null' },
+                ],
+            },
+            at: { anyOf: [{ anyOf: [date, { type: 'number' }] }] },
+            note: { anyOf: [date, { type: 'string' }] },
+        },
+    }
+    expect(
+        coerceArgs({ when: '', at: '', note: '' }, document as never, '?'),
+    ).toEqual({ when: null, note: '' })
+    expect(
+        coerceArgs({ when: 'now', at: '5' }, document as never, '?'),
+    ).toEqual({ when: 'now', at: 5 })
+})
