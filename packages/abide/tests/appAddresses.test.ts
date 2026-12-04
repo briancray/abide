@@ -477,7 +477,11 @@ export const count = rpc.POST(() => 1)
 // wrappers carry every verb. Skip `servedExports` in `projectShadow`'s `script`; the block's export
 // is the memo itself and answers at no address.
 test('a memo or a value answers its read alone until methods names its writes — 16.70, 16.111, 16.117', async () => {
-    const { mounts, files, handlers } = await compileApp(
+    const {
+        mounts,
+        files,
+        rpcFiles: handlers,
+    } = await compileApp(
         appFixture({
             'index.abide': `<script>\nimport Counter from './lib/Counter.abide'\n</script>\n\n<Counter/>`,
             'lib/Counter.abide': `<script server>
@@ -1110,7 +1114,7 @@ test('a private handler is on neither the OpenAPI document nor the MCP listing �
 // checks a submit against before the call (56.2). A `GET`'s copy holds none. THE REVERT: drop
 // `declaredDocument` from the build's args; the copy holds the type's document, with no `minLength`.
 test("a mutation's browser copy holds its declared literal document, and a GET's holds none — 19.28, 19.29", async () => {
-    const { handlers } = await compileApp(
+    const { rpcFiles: handlers } = await compileApp(
         appFixture({
             'deals/createDeal.rpc.ts': `import { jsonSchema } from '@abide/abide'
 import { rpc } from '@abide/abide/server'

@@ -152,7 +152,7 @@ export async function serveDev(
             return {
                 compilation: {
                     files: {},
-                    handlers: {},
+                    rpcFiles: {},
                     tables: {},
                     workers: {},
                     classes: [],

@@ -75,7 +75,7 @@ async function wrappersOf(
     app: string,
     directory: string,
 ): Promise<(name: string) => string> {
-    const { handlers } = await builtCompilation(app)
+    const { rpcFiles: handlers } = await builtCompilation(app)
     return (name) => handlers[`${directory}/${name}.rpc.ts`]?.client ?? ''
 }
 

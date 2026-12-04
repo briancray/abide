@@ -158,7 +158,7 @@ function projectFiles(root: string): string {
 export function compilationOf(app: CompiledApp): Compilation {
     return {
         files: app.files,
-        handlers: app.handlers,
+        rpcFiles: app.rpcFiles,
         tables: app.tables,
         workers: app.workers,
         classes: app.classes,
@@ -199,7 +199,7 @@ export async function compiled(
     const app: CompiledApp = {
         files: {},
         tables: {},
-        handlers: {},
+        rpcFiles: {},
         workers: layout.workers,
         classes: [],
         routes: [],
@@ -325,7 +325,7 @@ async function emitApp(
 ): Promise<
     Pick<
         CompiledApp,
-        'files' | 'tables' | 'handlers' | 'routes' | 'mounts' | 'classes'
+        'files' | 'tables' | 'rpcFiles' | 'routes' | 'mounts' | 'classes'
     >
 > {
     const { root, routes, errors } = layout
@@ -391,11 +391,11 @@ async function emitApp(
     tables[SERVER_TABLE] = serverTable(routes, errors, servers, mounts)
     // 16.74 — what the browser holds of each rpc file, and the route its hooks are filed at:
     // read by the module's load, which runs before the server table is imported.
-    const handlers: Compilation['handlers'] = {}
+    const rpcFiles: Compilation['rpcFiles'] = {}
     for (const mount of mounts)
         // One per file, off the row of the verb its call sends: the one the build read its args off.
         if (!mount.private && mount.method === mount.methods[0])
-            handlers[mount.source] = {
+            rpcFiles[mount.source] = {
                 scope: mount.scope,
                 client: standIns.get(mount.source) ?? '',
                 address: mount.address,
@@ -411,7 +411,7 @@ async function emitApp(
     return {
         files,
         tables,
-        handlers,
+        rpcFiles,
         routes,
         mounts,
         classes: classDirectiveNames(sources),

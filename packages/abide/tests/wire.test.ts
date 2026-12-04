@@ -331,7 +331,7 @@ test('the browser bundle carries the address and none of the server module — 1
 // `onLoad`; the rpc file is bundled as written, and its import of a server file fails the build that
 // every test here is served from (16.29).
 test('a page importing an rpc file holds its wrapper, and the call answers — 16.74', async () => {
-    const { handlers } = await builtCompilation(app)
+    const { rpcFiles: handlers } = await builtCompilation(app)
     const face = handlers['invoices/getInvoice.rpc.ts']?.client ?? ''
     expect(face).toContain('export default __wire("GET"')
     expect(face).not.toContain('refuse')
@@ -961,7 +961,7 @@ test('a streaming mutation coalesces until its stream closes, then calls again �
 // `isGenerator` in `declaredExports`; no wrapper carries `stream` and every copy collects. Mark a
 // `GET`'s alone and `postLines` loses it; drop the `Promise` unwrap and `awaitedLines` does.
 test('the build marks a handler returning an async generator as a stream in its wrapper — 16.32', async () => {
-    const { handlers } = await builtCompilation(app)
+    const { rpcFiles: handlers } = await builtCompilation(app)
     const lineOf = (name: string): string =>
         handlers[`invoices/${name}.rpc.ts`]?.client
             .split('\n')

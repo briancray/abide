@@ -136,7 +136,7 @@ const dir = temporaryModule({
 })
 serveCompilation(dir, {
     files: {},
-    handlers: {},
+    rpcFiles: {},
     tables: {},
     classes: [],
     workers: {

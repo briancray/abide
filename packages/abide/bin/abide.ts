@@ -131,9 +131,9 @@ async function writeBuild(
     printDiagnoses(app.warnings, console.warn)
     if (
         Object.keys(app.files).length === 0 &&
-        Object.keys(app.handlers).length === 0
+        Object.keys(app.rpcFiles).length === 0
     ) {
-        say(`abide build: no .abide sources or handlers under ${root}`)
+        say(`abide build: no .abide sources or rpc files under ${root}`)
         return undefined
     }
     // 38.6 — THE COMPILATION, KEPT WHOLE: `abide start` serves every `.abide` out of it at the

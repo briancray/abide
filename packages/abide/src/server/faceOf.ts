@@ -42,7 +42,7 @@ export type Asked =
     'text' | 'style' | 'component' | 'client' | 'server' | 'abide' | 'rpc'
 
 /**
- * One rpc file answering at its route, as `Compilation.handlers` holds it: the route its hooks are
+ * One rpc file answering at its route, as `Compilation.rpcFiles` holds it: the route its hooks are
  * filed at, the module a browser is handed in its place, `''` where it is handed none (16.74), the
  * address its default is stamped with on load (16.2), 19.9's schema its annotation derives, which
  * the module at the file's path holds it to (`derivedArgs`), and 11.86's `takesRecord` (`recordArgs`).

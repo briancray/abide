@@ -117,7 +117,7 @@ async function appTree(session: TypeSession): Promise<{
     const { answers } = await session.readsFor(files)
     const compilation: Compilation = {
         files: {},
-        handlers: {},
+        rpcFiles: {},
         tables: {},
         workers: {},
         classes: [],

@@ -82,7 +82,7 @@ export type Compilation = {
      * Every rpc file, by its path below the root: the route its hooks are filed at (37.1), and
      * the module a browser is handed in its place (16.74), `''` where the browser is handed none.
      */
-    handlers: Record<string, RpcFileFace>
+    rpcFiles: Record<string, RpcFileFace>
     /** The build's own modules, by name below `__abide`. */
     tables: Record<string, string>
     /** 55.1 — every worker file, by its path below the root, to how each export answers. */
@@ -338,7 +338,7 @@ function addCompilation(
             held.pages.set(path, placed.route as string)
     }
     const rpcFiles: string[] = []
-    for (const [relative, face] of Object.entries(compilation.handlers)) {
+    for (const [relative, face] of Object.entries(compilation.rpcFiles)) {
         const path = resolve(root, relative)
         held.rpcFiles.set(path, face)
         rpcFiles.push(path)

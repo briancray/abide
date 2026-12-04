@@ -39,7 +39,7 @@ export { relative, withExtension, withoutExtension }
     })
     serveCompilation(dir, {
         files: {},
-        handlers: {
+        rpcFiles: {
             'media/getGrid.rpc.ts': {
                 scope: '/media',
                 client: '',

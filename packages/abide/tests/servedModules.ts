@@ -22,7 +22,7 @@ export function servedModules(
     const dir = temporaryModule(written)
     const compilation: Parameters<typeof serveCompilation>[1] = {
         files: {},
-        handlers: {},
+        rpcFiles: {},
         tables: {},
         workers: {},
         classes: [],
