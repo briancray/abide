@@ -323,7 +323,7 @@ test('the browser bundle carries the address and none of the server module — 1
     expect(bundle).toContain('../../invoices/getInvoice')
 })
 
-// 16.74 — A PAGE IMPORTING A HANDLER FILE IS HANDED THE WRAPPER AS THAT FILE'S DEFAULT: the face the
+// 16.74 — A PAGE IMPORTING AN RPC FILE IS HANDED THE WRAPPER AS THAT FILE'S DEFAULT: the face the
 // build wrote for `invoices/getInvoice.rpc.ts` is one `export default __wire(…)` and none of the file —
 // not its secret, not the refusal its body names — the bundle carries the same, the server's render
 // ran the handler itself, and the wrapper's call answers over the wire. THE REVERT: return the

@@ -120,7 +120,7 @@ test('two layouts at one route are refused, naming both — 35.12', async () => 
     expect(refused).toContain('media/[slug]/layout.abide')
 })
 
-// 16.2, 16.70, 23.14 — A HANDLER FILE ANSWERS AT ITS OWN PATH, and a private handler below
+// 16.2, 16.70, 23.14 — AN RPC FILE ANSWERS AT ITS OWN PATH, and a private handler below
 // `/__abide/handlers/` at its file's path, brackets dropped, and its binding's name — taking no
 // parameter from the path, and filed at its file's route, or for one under a `lib`, at the route
 // holding it (37.1); 23.3 — a page with nothing to paint is no page. THE REVERTS: route a handler
@@ -319,7 +319,7 @@ test('a page importing a server file under a nested lib fails the build — 16.2
     expect(built.stderr).not.toContain('media/lib/format.ts')
 })
 
-// 16.74 — A HANDLER FILE CROSSES AS ITS DEFAULT `rpc` ALONE, and a page importing it by any other
+// 16.74 — AN RPC FILE CROSSES AS ITS DEFAULT `rpc` ALONE, and a page importing it by any other
 // name is refused in abide's words. THE REVERT: drop `serverExportImported` from `clientBundle`; the
 // build still fails, in the bundler's words, with no `16.29` in them.
 test('a page importing an rpc file by a name, not its default, fails the build — 16.29, 16.74', async () => {
@@ -747,7 +747,7 @@ import X from './lib/x.ts'
     expect(server).toMatch(/import \{ y \} from '\.\/lib\/x\.ts'/)
 })
 
-// 16.74 — A HANDLER IMPORTED FROM A HANDLER FILE IS TYPED, so what its call answers reads by name as
+// 16.74 — A HANDLER IMPORTED FROM AN RPC FILE IS TYPED, so what its call answers reads by name as
 // any `.ts` module's would. THE REVERT: type an rpc file's import through the wildcard
 // declaration rather than the file itself; the read is refused.
 test("a page reads an rpc file's answer by name, typed — 16.74", async () => {
@@ -1145,13 +1145,13 @@ export default rpc(({ id }: { id: string }) => id)
             amount: { type: 'number', minimum: 1000 },
         },
     }
-    expect(face('createDeal')?.exports.default?.args).toEqual(declared)
+    expect(face('createDeal')?.args).toEqual(declared)
     expect(face('createDeal')?.client).toContain(JSON.stringify(declared))
-    expect(face('getDeal')?.exports.default?.args).toBeDefined()
+    expect(face('getDeal')?.args).toBeDefined()
     expect(face('getDeal')?.client).not.toContain('"properties"')
 })
 
-// 16.2, 16.113 — A HANDLER FILE ANSWERS ITS DEFAULT AT ITS ROUTE, or wherever its `address` says.
+// 16.2, 16.113 — AN RPC FILE ANSWERS ITS DEFAULT AT ITS ROUTE, or wherever its `address` says.
 // THE REVERT: drop `declaredAddress` from `declaredExports`; `v1` answers at `/media/v1`.
 test('an rpc file answers its default at its route, or at the address it declares — 16.2, 16.113', async () => {
     const { mounts } = await compileApp(
@@ -1305,7 +1305,7 @@ export function either(id: string | number): string | number {
     expect(two).toContain('34.17')
 }, 60_000)
 
-// 16.2 — A HANDLER FILE IS ONE ADDRESS: its default `rpc`, and no other value beside it. THE REVERT:
+// 16.2 — AN RPC FILE IS ONE ADDRESS: its default `rpc`, and no other value beside it. THE REVERT:
 // drop the `each.name !== 'default'` refusal in `handlersUnder`; the build succeeds.
 test('an rpc file exporting a value beside its default rpc is refused — 16.2', async () => {
     const refused = await refusal(
@@ -1320,7 +1320,7 @@ test('an rpc file exporting a value beside its default rpc is refused — 16.2',
     expect(refused).toContain('`stages`')
 })
 
-// 16.73 — AN `rpc` ANSWERS ONLY FROM A HANDLER FILE, so a server file exporting one would answer
+// 16.73 — AN `rpc` ANSWERS ONLY FROM AN RPC FILE, so a server file exporting one would answer
 // nowhere. THE REVERT: drop the `EXPORTED_RPC` refusal in `appLayout`'s `readModules`; the build
 // succeeds.
 test('a server file exporting an rpc is refused — 16.73', async () => {

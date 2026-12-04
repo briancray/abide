@@ -72,7 +72,7 @@ export async function appMap(
         if (source.place !== 'dependency')
             for (const hook of source.hooks)
                 hooks.push({ hook, route: source.scope, file: source.relative })
-    for (const file of layout.handlers)
+    for (const file of layout.rpcFiles)
         for (const hook of file.hooks)
             hooks.push({ hook, route: file.scope, file: file.relative })
     return { routes, hooks }

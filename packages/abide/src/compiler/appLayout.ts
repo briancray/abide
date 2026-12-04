@@ -58,7 +58,7 @@ export type PlacedSource = ParsedSource &
     }
 
 /** One rpc file in the app, read and placed. */
-export type PlacedHandler = RpcFile & {
+export type PlacedRpcFile = RpcFile & {
     /** 23.14 — the address its default answers at. */
     route: string
     /** 37.1 — the route its hooks are filed at. */
@@ -95,7 +95,7 @@ export type AppLayout = {
     /** How many of `sources` are the app's own, which is what the commands report. */
     own: number
     /** The rpc files, the app's own and each mounted one, at the position each answers by. */
-    handlers: PlacedHandler[]
+    rpcFiles: PlacedRpcFile[]
     /** 23.3 — the painting pages, each with the layouts around it. */
     routes: AppRoute[]
     /** 35.2 — the painting error pages, each with the layouts around it. */
@@ -127,7 +127,7 @@ export async function appLayout(root: string): Promise<AppLayout> {
     // COLLECTED, whoever asks: a layout is kept across checks (`AppChecker`), and a build adopts
     // what it found (`Diagnostics.adopt`).
     const refusals = new Diagnostics(root, true)
-    const { abide, handlers, params, modules, published } = appFiles(
+    const { abide, rpcFiles, params, modules, published } = appFiles(
         root,
         refusals,
     )
@@ -141,7 +141,7 @@ export async function appLayout(root: string): Promise<AppLayout> {
     const found = await withDependencies(
         root,
         own,
-        handlers,
+        rpcFiles,
         resolve,
         refusals,
         unparsed,
@@ -169,14 +169,14 @@ export async function appLayout(root: string): Promise<AppLayout> {
             placedSource(source, placed, found.invoked.has(source.path)),
         )
     }
-    const texts = await textsAt(found.handlers.map((file) => file.path))
-    const placedHandlers: PlacedHandler[] = []
-    for (let at = 0; at < found.handlers.length; at += 1) {
-        const file = found.handlers[at] as RpcFile
+    const texts = await textsAt(found.rpcFiles.map((file) => file.path))
+    const placedRpcFiles: PlacedRpcFile[] = []
+    for (let at = 0; at < found.rpcFiles.length; at += 1) {
+        const file = found.rpcFiles[at] as RpcFile
         const { text } = texts[at] as { text: string }
         const route = routeOf(file.position)
         refuseFrameworkRoute(route, file.relative, refusals)
-        placedHandlers.push({
+        placedRpcFiles.push({
             ...file,
             route,
             scope: placement(file.relative, file.position).scope,
@@ -185,7 +185,7 @@ export async function appLayout(root: string): Promise<AppLayout> {
             matchers: {},
         })
     }
-    refuseStrayLauncher(sources, placedHandlers, refusals)
+    refuseStrayLauncher(sources, placedRpcFiles, refusals)
     const { routes, errors } = routesOf(sources, refusals)
     // 23.26 — every routed file's matchers, a layout's among them for 23.27's sake though no table
     // carries a layout's own.
@@ -201,7 +201,7 @@ export async function appLayout(root: string): Promise<AppLayout> {
             route: source.route,
         })
     }
-    for (const handler of placedHandlers) routed.push(handler)
+    for (const file of placedRpcFiles) routed.push(file)
     const matchers = await matchersOf(
         root,
         routed,
@@ -209,8 +209,8 @@ export async function appLayout(root: string): Promise<AppLayout> {
         found.trees,
         refusals,
     )
-    for (const handler of placedHandlers)
-        handler.matchers = matchers.get(handler.path) ?? {}
+    for (const file of placedRpcFiles)
+        file.matchers = matchers.get(file.path) ?? {}
     for (const route of [...routes, ...errors])
         route.matchers =
             matchers.get(relativeToPath.get(route.source) ?? '') ?? {}
@@ -222,7 +222,7 @@ export async function appLayout(root: string): Promise<AppLayout> {
         root,
         sources,
         own: own.length,
-        handlers: placedHandlers,
+        rpcFiles: placedRpcFiles,
         routes,
         errors,
         published,
@@ -274,7 +274,7 @@ async function withDependencies(
     unparsed: Diagnostics,
 ): Promise<{
     sources: ParsedSource[]
-    handlers: RpcFile[]
+    rpcFiles: RpcFile[]
     /** 23.19 — each mounted `.abide`'s position, by its path; one at its own path is not here. */
     positions: Map<string, string>
     /** 23.26 — each mounted directory, where it mounts, and the param files under it. */
@@ -286,15 +286,15 @@ async function withDependencies(
 }> {
     const all = [...parsed]
     const invoked = new Set<string>()
-    const handlers: RpcFile[] = []
+    const rpcFiles: RpcFile[] = []
     for (const relative of own)
-        handlers.push({
+        rpcFiles.push({
             path: `${root}/${relative}`,
             relative,
             position: relative,
         })
     // The mounted rpc files placed so far; the app's own is never mounted (23.20).
-    const handled = new Set<string>()
+    const placedOnce = new Set<string>()
     const byPath = new Map<string, ParsedSource>()
     for (const source of all) byPath.set(source.path, source)
     const positions = new Map<string, string>()
@@ -346,11 +346,11 @@ async function withDependencies(
             })
             for (const worker of mount.workers)
                 if (!workers.includes(worker)) workers.push(worker)
-            for (const placed of mount.handlers) {
+            for (const placed of mount.rpcFiles) {
                 // Two mounts can overlap, one directory inside the other; a file is placed once.
-                if (handled.has(placed.path)) continue
-                handled.add(placed.path)
-                handlers.push({
+                if (placedOnce.has(placed.path)) continue
+                placedOnce.add(placed.path)
+                rpcFiles.push({
                     path: placed.path,
                     relative: relativeTo(root, placed.path),
                     position: placed.position,
@@ -371,7 +371,7 @@ async function withDependencies(
             if (byPath.has(target)) invoked.add(target)
         }
     }
-    return { sources: all, handlers, positions, trees, invoked, workers }
+    return { sources: all, rpcFiles, positions, trees, invoked, workers }
 }
 
 /** `source` at `placed`, with what its own text says it paints and calls. */
@@ -510,7 +510,7 @@ const EXPORTED_RPC = /^export\s+(?:const\s+\w+\s*=\s*|default\s+)rpc\b/m
  */
 function refuseStrayLauncher(
     sources: readonly PlacedSource[],
-    handlers: readonly PlacedHandler[],
+    rpcFiles: readonly PlacedRpcFile[],
     refusals: Diagnostics,
 ): void {
     const stray = (relative: string): void =>
@@ -526,7 +526,7 @@ function refuseStrayLauncher(
             source.hooks.includes('onLauncher')
         )
             stray(source.relative)
-    for (const file of handlers)
+    for (const file of rpcFiles)
         if (file.hooks.includes('onLauncher')) stray(file.relative)
 }
 

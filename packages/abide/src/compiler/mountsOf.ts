@@ -32,7 +32,7 @@ type DirectoryMount = {
     /** The position its files take below the root: the mounting file's directory, `/`-ended. */
     at: string
     files: Placed[]
-    handlers: Placed[]
+    rpcFiles: Placed[]
     /** 23.26 — the param files under it, by path: what its own segments' matchers resolve in. */
     params: string[]
     /** 55.1 — the worker files under it, by path. */
@@ -90,7 +90,7 @@ export function mountsOf(
                 directory,
                 at,
                 files: found.abide.map(placed),
-                handlers: found.handlers.map(placed),
+                rpcFiles: found.rpcFiles.map(placed),
                 params: found.params.map((below) => `${directory}/${below}`),
                 workers: found.modules
                     .filter(isWorkerFile)

@@ -17,7 +17,7 @@ import { parseRoutePattern } from '#shared/routePattern.ts'
 import { surfaceName } from '#shared/surfaceName.ts'
 
 import {
-    type PlacedHandler,
+    type PlacedRpcFile,
     type PlacedSource,
     strayHook,
 } from './appLayout.ts'
@@ -49,7 +49,7 @@ export async function handlersUnder(
     session: TypeSession,
     sources: readonly Source[],
     files: readonly Pick<
-        PlacedHandler,
+        PlacedRpcFile,
         'path' | 'relative' | 'route' | 'scope' | 'matchers' | 'hooks'
     >[],
     diagnostics: Diagnostics,

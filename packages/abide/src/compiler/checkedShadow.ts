@@ -248,7 +248,7 @@ ${aliases}declare module '${SERVER_SPECIFIER}' {
 }
 
 /**
- * 27.13 FOR A HANDLER FILE, the one module that is no `.abide` and may call a hook (37.13): its
+ * 27.13 FOR AN RPC FILE, the one module that is no `.abide` and may call a hook (37.13): its
  * text with each `onConfig(…)` standing as a statement at its top level bound as the lowering binds
  * a server block's, and `Config` extended by each, or `undefined` where it files none.
  *

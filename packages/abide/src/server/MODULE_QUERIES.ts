@@ -1,4 +1,4 @@
-// WHAT AN IMPORT OF A `.abide` OR A HANDLER FILE ASKS FOR, spelled on the specifier: bun hands a
+// WHAT AN IMPORT OF A `.abide` OR AN RPC FILE ASKS FOR, spelled on the specifier: bun hands a
 // plugin no import attributes, so the compiler writes the face it wants where the plugin can read it
 // (`abideModules`). A `.abide` named with none is the face a module abide did not compile gets.
 
@@ -32,6 +32,6 @@ export const SERVER_QUERY = '?server'
  * between the calls that file its hooks (37.1) and a browser its wrapper (16.74). A stack frame names
  * the file without it (38.97).
  */
-export const HANDLER_SUFFIX = '.abide-handler'
+export const RPC_FILE_SUFFIX = '.abide-rpc'
 /** A path that is an rpc file's face. */
-export const HANDLER_FACE = new RegExp(`${RegExp.escape(HANDLER_SUFFIX)}$`)
+export const RPC_FILE_FACE = new RegExp(`${RegExp.escape(RPC_FILE_SUFFIX)}$`)

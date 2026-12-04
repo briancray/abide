@@ -34,9 +34,9 @@ import {
     componentNamespaceOf,
     type Face,
     faceOf,
-    type HandlerFace,
     type Lane,
     realFileOf,
+    type RpcFileFace,
     STYLE_NAMESPACE,
     TEXT_NAMESPACE,
 } from './faceOf.ts'
@@ -44,8 +44,8 @@ import { installSourceMaps, type SourceMaps } from './installSourceMaps.ts'
 import {
     CLIENT_QUERY,
     COMPONENT_QUERY,
-    HANDLER_FACE,
-    HANDLER_SUFFIX,
+    RPC_FILE_FACE,
+    RPC_FILE_SUFFIX,
     SERVER_QUERY,
     STYLE_QUERY,
     TEXT_SUFFIX,
@@ -82,7 +82,7 @@ export type Compilation = {
      * Every rpc file, by its path below the root: the route its hooks are filed at (37.1), and
      * the module a browser is handed in its place (16.74), `''` where the browser is handed none.
      */
-    handlers: Record<string, HandlerFace>
+    handlers: Record<string, RpcFileFace>
     /** The build's own modules, by name below `__abide`. */
     tables: Record<string, string>
     /** 55.1 — every worker file, by its path below the root, to how each export answers. */
@@ -100,7 +100,7 @@ export function abideModules(
 ): Bun.BunPlugin {
     const held: Held = {
         files: new Map(),
-        handlers: new Map(),
+        rpcFiles: new Map(),
         tables: new Map(),
         pages: new Map(),
     }
@@ -114,7 +114,7 @@ export function abideModules(
  */
 type Held = {
     files: Map<string, CompiledFile>
-    handlers: Map<string, HandlerFace>
+    rpcFiles: Map<string, RpcFileFace>
     tables: Map<string, string>
     /** 38.211 — each page's route, by its path: what `mount` resolves the address against. */
     pages: Map<string, string>
@@ -122,14 +122,14 @@ type Held = {
 
 const RUNTIME: Held = {
     files: new Map(),
-    handlers: new Map(),
+    rpcFiles: new Map(),
     tables: new Map(),
     pages: new Map(),
 }
 let registered = false
 // The rpc files a registered `rpcFilesPlugin` already answers, by path: its filter is fixed,
 // but it reads each face from `RUNTIME`, so a later compilation of the same file needs no second one.
-const HANDLER_FILES_SERVED = new Set<string>()
+const RPC_FILES_SERVED = new Set<string>()
 // The worker files a registered `workerFilesPlugin` already answers, by path.
 const WORKER_FILES_SERVED = new Set<string>()
 
@@ -143,12 +143,12 @@ export function serveCompilation(root: string, compilation: Compilation): void {
     installSourceMaps(serverMapsOf(compilation, real), real)
     const unserved: string[] = []
     for (const path of rpcFiles)
-        if (!HANDLER_FILES_SERVED.has(path)) {
-            HANDLER_FILES_SERVED.add(path)
+        if (!RPC_FILES_SERVED.has(path)) {
+            RPC_FILES_SERVED.add(path)
             unserved.push(path)
         }
     if (unserved.length !== 0)
-        Bun.plugin(rpcFilesPlugin(unserved, RUNTIME.handlers))
+        Bun.plugin(rpcFilesPlugin(unserved, RUNTIME.rpcFiles))
     const workers = new Map<string, Record<string, WorkerExport>>()
     for (const [path, kinds] of workerFilesOf(root, compilation))
         if (!WORKER_FILES_SERVED.has(path)) {
@@ -162,24 +162,24 @@ export function serveCompilation(root: string, compilation: Compilation): void {
     Bun.plugin(modulesPlugin(RUNTIME))
 }
 
-// 16.2 — A HANDLER FILE LOADED AT ITS OWN PATH RE-EXPORTS ITS FACE, so every spelling of its import
+// 16.2 — AN RPC FILE LOADED AT ITS OWN PATH RE-EXPORTS ITS FACE, so every spelling of its import
 // is the module the server mounted. The runtime asks `onResolve` only for a specifier with an
 // extension, while `onLoad` is asked by the path the file resolved to, however it was spelled. One
 // plugin per compilation that brings files no earlier one named, because the filter is fixed at
-// registration, and the runtime's `onLoad` cannot fall through, so the filter names the handler
+// registration, and the runtime's `onLoad` cannot fall through, so the filter names the rpc
 // files and nothing else. The face it names
 // is resolved by `modulesPlugin`, registered once.
 // 16.88 — AND GIVES IT ITS ADDRESS, so a test importing the file calls, links and matches it (44.51)
 // with no app booted.
-// 15.8, 19.9 — AND HOLDS ITS HANDLER TO THE SCHEMA ITS ANNOTATION DERIVES, once the face has built it:
+// 15.8, 19.9 — AND HOLDS ITS DEFAULT TO THE SCHEMA ITS ANNOTATION DERIVES, once the face has built it:
 // this module is what every import of the file is answered with — the server's mount, a test's own
 // import, a component's under `mount` — so a call is held to it whoever makes it.
 function rpcFilesPlugin(
     paths: string[],
-    faces: ReadonlyMap<string, HandlerFace>,
+    faces: ReadonlyMap<string, RpcFileFace>,
 ): Bun.BunPlugin {
     return {
-        name: 'abide-handler-files',
+        name: 'abide-rpc-files',
         setup(build) {
             build.onLoad(
                 {
@@ -188,29 +188,25 @@ function rpcFilesPlugin(
                     ),
                 },
                 (args) => {
-                    const face = JSON.stringify(`${args.path}${HANDLER_SUFFIX}`)
-                    const { exports } = faces.get(args.path) as HandlerFace
+                    const face = JSON.stringify(
+                        `${args.path}${RPC_FILE_SUFFIX}`,
+                    )
+                    const {
+                        address,
+                        args: schema,
+                        takesRecord,
+                    } = faces.get(args.path) as RpcFileFace
                     const lines = [
-                        `export * from ${face}`,
-                        `import * as __module from ${face}`,
+                        `export { default } from ${face}`,
+                        `import __default from ${face}`,
                         `import { addressed as __addressed, derivedArgs as __derivedArgs, recordArgs as __recordArgs } from '${SERVER_RUNTIME_SPECIFIER}'`,
+                        `__addressed(__default, ${JSON.stringify(address)})`,
                     ]
-                    for (const [
-                        name,
-                        { address, args: schema, takesRecord },
-                    ] of Object.entries(exports)) {
-                        const handler = `__module[${JSON.stringify(name)}]`
-                        if (name === 'default')
-                            lines.push(`export { default } from ${face}`)
+                    if (schema !== undefined)
                         lines.push(
-                            `__addressed(${handler}, ${JSON.stringify(address)})`,
+                            `__derivedArgs(__default, ${JSON.stringify(schema)})`,
                         )
-                        if (schema !== undefined)
-                            lines.push(
-                                `__derivedArgs(${handler}, ${JSON.stringify(schema)})`,
-                            )
-                        if (takesRecord) lines.push(`__recordArgs(${handler})`)
-                    }
+                    if (takesRecord) lines.push('__recordArgs(__default)')
                     return { contents: `${lines.join('\n')}\n`, loader: 'js' }
                 },
             )
@@ -344,7 +340,7 @@ function addCompilation(
     const rpcFiles: string[] = []
     for (const [relative, face] of Object.entries(compilation.handlers)) {
         const path = resolve(root, relative)
-        held.handlers.set(path, face)
+        held.rpcFiles.set(path, face)
         rpcFiles.push(path)
     }
     for (const [name, text] of Object.entries(compilation.tables))
@@ -399,7 +395,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     file,
                     pathOf(importer),
                     lane,
-                    served.handlers,
+                    served.rpcFiles,
                 )
                 if (face instanceof Error) throw face
                 return face
@@ -447,10 +443,10 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                 },
             )
 
-            // A HANDLER FILE IS FOUND BY WHERE ITS IMPORT RESOLVES, however the import spells it — the
+            // AN RPC FILE IS FOUND BY WHERE ITS IMPORT RESOLVES, however the import spells it — the
             // app's own, a mounted package's own page importing an rpc file of its (23.19), or the
             // app importing a mounted one by its package's name: relative, `#` and bare alike.
-            // THE FILTER IS THE HANDLER FILES' NAMES: a hook matching every relative import costs the
+            // THE FILTER IS THE RPC FILES' NAMES: a hook matching every relative import costs the
             // bundle abide's own `sideEffects`, and the barrel's rest — the validator, the csp — moved
             // into the chunk every page loads (38.94); and since only an import ending in one of those
             // names is resolved again, a package's other imports cost nothing, so a package's are not
@@ -460,7 +456,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             // Each rpc file's name without `.ts` — what an import of one ends in.
             const stems = new Set<string>()
             if (bundling)
-                for (const path of served.handlers.keys())
+                for (const path of served.rpcFiles.keys())
                     stems.add(basename(path, '.ts'))
             if (stems.size !== 0)
                 build.onResolve(
@@ -477,7 +473,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                         } catch {
                             return undefined
                         }
-                        return answer('handler', file, args.importer)
+                        return answer('rpc', file, args.importer)
                     },
                 )
 
@@ -492,7 +488,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             if (!bundling) {
                 // A face `rpcFilesPlugin` re-exports, named by its absolute path, which no file
                 // is at.
-                build.onResolve({ filter: HANDLER_FACE }, (args) => ({
+                build.onResolve({ filter: RPC_FILE_FACE }, (args) => ({
                     path: args.path,
                 }))
                 build.onResolve({ filter: RELATIVE_OR_SUBPATH }, (args) =>
@@ -514,15 +510,15 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     }
                 },
             )
-            // 16.74, 37.1 — A HANDLER FILE: the browser's is its wrapper, and the server's is the file
+            // 16.74, 37.1 — AN RPC FILE: the browser's is its wrapper, and the server's is the file
             // as written, between the two calls that file its hooks at its route — on its first
             // line, so every line of the file stays where its frames name it. ITS FACE is its path
             // with a suffix, in bun's own namespace — so what it imports, relative, `#` or bare,
             // resolves from its directory as the file's own imports do. A namespace of abide's own
             // had bun resolve a bare one from the working directory: a second abide, run from `/`.
-            build.onLoad({ filter: HANDLER_FACE }, async (args) => {
+            build.onLoad({ filter: RPC_FILE_FACE }, async (args) => {
                 const path = realFileOf(args.path)
-                const face = served.handlers.get(path) as HandlerFace
+                const face = served.rpcFiles.get(path) as RpcFileFace
                 if (lane.browser) return { contents: face.client, loader: 'js' }
                 const text = await Bun.file(path).text()
                 return {

@@ -5,7 +5,7 @@
 
 import type { JsonValue } from '#shared/JsonValue.ts'
 
-import { HANDLER_SUFFIX, SERVER_QUERY } from './MODULE_QUERIES.ts'
+import { RPC_FILE_SUFFIX, SERVER_QUERY } from './MODULE_QUERIES.ts'
 
 // A VIRTUAL FACE'S PATH: its file's, with a suffix that is not a query. Both registries key a module
 // by its path whatever its namespace, and the runtime's drops a query from it — so a file's text, its
@@ -39,20 +39,20 @@ export type Face = { path: string; namespace: string }
  * module (`?server`), a `.abide` named bare, or a module that may be an rpc file.
  */
 export type Asked =
-    'text' | 'style' | 'component' | 'client' | 'server' | 'abide' | 'handler'
+    'text' | 'style' | 'component' | 'client' | 'server' | 'abide' | 'rpc'
 
 /**
- * One server file answering at its route, as `Compilation.handlers` holds it: per `rpc` it exports,
- * the address it is stamped with on load (16.2), 19.9's schema its annotation derives, which the
- * module at the file's path holds it to (`derivedArgs`), and 11.86's `takesRecord` (`recordArgs`).
+ * One rpc file answering at its route, as `Compilation.handlers` holds it: the route its hooks are
+ * filed at, the module a browser is handed in its place, `''` where it is handed none (16.74), the
+ * address its default is stamped with on load (16.2), 19.9's schema its annotation derives, which
+ * the module at the file's path holds it to (`derivedArgs`), and 11.86's `takesRecord` (`recordArgs`).
  */
-export type HandlerFace = {
+export type RpcFileFace = {
     scope: string
     client: string
-    exports: Record<
-        string,
-        { address: string; args: JsonValue | undefined; takesRecord: boolean }
-    >
+    address: string
+    args: JsonValue | undefined
+    takesRecord: boolean
 }
 
 /**
@@ -81,7 +81,7 @@ export function faceOf(
     file: string,
     importer: string,
     lane: Lane,
-    handlers: ReadonlyMap<string, HandlerFace>,
+    rpcFiles: ReadonlyMap<string, RpcFileFace>,
 ): Face | Error | undefined {
     const inBrowser = lane.browser || importer.endsWith(CLIENT)
     const component = (): Face =>
@@ -109,14 +109,14 @@ export function faceOf(
             return inBrowser || importer === `${file}${BOUND}`
                 ? component()
                 : { path: `${file}${BOUND}`, namespace: BOUND_NAMESPACE }
-        case 'handler': {
-            const face = handlers.get(file)
+        case 'rpc': {
+            const face = rpcFiles.get(file)
             if (face === undefined) return undefined
             if (inBrowser && face.client === '')
                 return new Error(
-                    `abide: ${realFileOf(importer)} imports ${file}, whose handler withholds itself from the browser (\`clients: { ui: false }\`). Call it from a <script server>, or let the browser have it. RULEBOOK 20.4.`,
+                    `abide: ${realFileOf(importer)} imports ${file}, whose rpc withholds itself from the browser (\`clients: { ui: false }\`). Call it from a <script server>, or let the browser have it. RULEBOOK 20.4.`,
                 )
-            return { path: `${file}${HANDLER_SUFFIX}`, namespace: 'file' }
+            return { path: `${file}${RPC_FILE_SUFFIX}`, namespace: 'file' }
         }
     }
 }
@@ -133,4 +133,4 @@ export function realFileOf(path: string): string {
     return path
 }
 
-const FACE_SUFFIXES = [BOUND, CLIENT, TEXT, STYLE, HANDLER_SUFFIX]
+const FACE_SUFFIXES = [BOUND, CLIENT, TEXT, STYLE, RPC_FILE_SUFFIX]

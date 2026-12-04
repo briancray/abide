@@ -10,7 +10,7 @@ import { applyPatch } from '#shared/applyPatch.ts'
 import { addressOf, BIN, lastLinePrinted } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
-// ONE HANDLER FILE A HANDLER (16.73), and what two of them share in a module under `lib` beside them.
+// ONE RPC FILE PER HANDLER (16.73), and what two of them share in a module under `lib` beside them.
 const HANDLERS: Record<string, string> = {
     'library/lib/state.ts': `// Held after its first line until \`release\` is called, so a client that reads the first line before
 // releasing it proves the line was sent before the body was done.

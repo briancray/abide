@@ -225,7 +225,7 @@ const inner = reactive('s')
             {
                 root: `${TYPED_ROOT}src`,
                 addresses: [],
-                handlers: [],
+                rpcFiles: [],
                 routes: [],
             },
             false,

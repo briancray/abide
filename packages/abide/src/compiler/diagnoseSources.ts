@@ -39,7 +39,7 @@ export type DiagnosedSource = Omit<ReadSource, 'quiet'> &
 export async function diagnoseSources(
     host: ShadowHost,
     sources: readonly DiagnosedSource[],
-    app: Pick<AppLayout, 'root' | 'addresses' | 'handlers' | 'routes'>,
+    app: Pick<AppLayout, 'root' | 'addresses' | 'rpcFiles' | 'routes'>,
     scripts: boolean,
 ): Promise<{
     diagnoses: Diagnosis[]
@@ -81,10 +81,10 @@ export async function diagnoseSources(
         edit,
     )
     // 27.13 — what an rpc file defaults, beside it.
-    for (const handler of app.handlers) {
-        const at = `${host.canonical(handler.path)}${CONFIG_SUFFIX}`
-        const shadow = handler.hooks.includes('onConfig')
-            ? moduleConfigShadow(handler.text)
+    for (const file of app.rpcFiles) {
+        const at = `${host.canonical(file.path)}${CONFIG_SUFFIX}`
+        const shadow = file.hooks.includes('onConfig')
+            ? moduleConfigShadow(file.text)
             : undefined
         // One that stops filing keeps its place and declares nothing, so the next snapshot is
         // told it moved.

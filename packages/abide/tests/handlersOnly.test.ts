@@ -50,7 +50,7 @@ test('abide dev answers an app of handlers alone — 16.2', async () => {
     }
 }, 30_000)
 
-// 16.73 — WHAT AN APP'S OWN HANDLER FILE EXPORTS IS ASKED OF THE SNAPSHOT ITS READS TOOK: its file is
+// 16.73 — WHAT AN APP'S OWN RPC FILE EXPORTS IS ASKED OF THE SNAPSHOT ITS READS TOOK: its file is
 // a root of the project already, so asking it moves nothing. Asserted on the WORK, the snapshots
 // taken, because the answer is the same either way. THE REVERT: drop the `dependency` guard in
 // `ShadowHost.openOutside`; every own rpc file is told to the config as moved, and the

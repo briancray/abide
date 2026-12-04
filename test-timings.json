@@ -178,7 +178,7 @@
     "packages/abide/tests/earlyCallRunner.test.ts": 74,
     "packages/abide/tests/parameterDefaults.test.ts": 74,
     "packages/dogfood/tests/fences.test.ts": 74,
-    "packages/abide/tests/handlerImports.test.ts": 72,
+    "packages/abide/tests/rpcFileImports.test.ts": 72,
     "packages/abide/tests/serveLanguageChunks.test.ts": 71,
     "packages/abide/tests/spans.test.ts": 71,
     "packages/abide/tests/keptChecker.test.ts": 70,

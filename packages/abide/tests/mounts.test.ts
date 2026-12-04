@@ -207,7 +207,7 @@ import { SECRET } from './lib/secret.server.ts'
     expect(built.stderr).toContain('RULEBOOK 16.29')
 }, 30_000)
 
-// 16.74, 23.19 — A MOUNTED PAGE IMPORTING ITS OWN HANDLER FILE IS HANDED THE WRAPPER, as an app's own
+// 16.74, 23.19 — A MOUNTED PAGE IMPORTING ITS OWN RPC FILE IS HANDED THE WRAPPER, as an app's own
 // page is: the rpc file is the app's at its mount, wherever the package lies, so the browser's
 // bundle holds the call over the wire and never the file. THE REVERT: pass over an importer under
 // `node_modules` in `abideModules`' handler hook, as it once did; the browser's bundle takes the
@@ -242,7 +242,7 @@ const names = list()
     expect(bundle.split('handler-body-marker').length - 1).toBe(0)
 }, 30_000)
 
-// 16.74, 23.19 — AND THE APP'S OWN PAGE IMPORTING A MOUNTED HANDLER FILE BY ITS PACKAGE'S NAME is handed
+// 16.74, 23.19 — AND THE APP'S OWN PAGE IMPORTING A MOUNTED RPC FILE BY ITS PACKAGE'S NAME is handed
 // the wrapper too: the hook finds an rpc file by where the import resolves, and a bare specifier
 // resolves as a relative one does. THE REVERT: pass over a specifier that is neither relative nor `#`
 // in `abideModules`' handler hook, as it once did; the bundle takes the file raw, abide's server

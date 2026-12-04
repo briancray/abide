@@ -256,16 +256,12 @@ test('every example renders on the server and mounts on the client', async () =>
         for (const belowRoot of appFiles(
             `${APP}${CRM}`,
             new Diagnostics(APP, true),
-        ).handlers) {
-            const module = await import(`${dir}/${CRM}/${belowRoot}`)
-            const route = routeOf(belowRoot)
-            const stem = route.slice(route.lastIndexOf('/') + 1)
-            for (const [name, handler] of Object.entries(module))
-                if (typeof handler === 'function' && 'method' in handler)
-                    (handler as { address?: string }).address =
-                        name === 'default' || name === stem
-                            ? route
-                            : `${route}/${name}`
+        ).rpcFiles) {
+            // 16.2 — an rpc file's one export is its default, answering at its route.
+            const { default: answering } = (await import(
+                `${dir}/${CRM}/${belowRoot}`
+            )) as { default: { address?: string } }
+            answering.address = routeOf(belowRoot)
         }
         // A `raw` CALL GOES OVER THE WIRE, and there is no server here: it is answered `null`, which
         // is what is under test — the card paints and adopts — and not what the handler says.

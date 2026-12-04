@@ -39,7 +39,7 @@ type AppFiles = {
     /** Every `.abide`, in path order. */
     abide: string[]
     /** Every rpc file, in path order. */
-    handlers: string[]
+    rpcFiles: string[]
     /** 23.24 — every param file directly in an address directory, in path order. */
     params: string[]
     /** Every module under a `lib` directory, in path order — read for 37.13. */
@@ -57,7 +57,7 @@ type AppFiles = {
 export function appFiles(root: string, refusals: Diagnostics): AppFiles {
     const files: AppFiles = {
         abide: [],
-        handlers: [],
+        rpcFiles: [],
         params: [],
         modules: [],
         published: new Map(),
@@ -67,7 +67,7 @@ export function appFiles(root: string, refusals: Diagnostics): AppFiles {
     const packaged = packageDirectory(root) === root
     walk(root, '', undefined, files, refusals, packaged)
     files.abide.sort()
-    files.handlers.sort()
+    files.rpcFiles.sort()
     files.params.sort()
     files.modules.sort()
     return files
@@ -164,7 +164,7 @@ function walk(
                 )
                 continue
             }
-            if (!abide) files.handlers.push(path)
+            if (!abide) files.rpcFiles.push(path)
             continue
         }
         // Any other place is a fence's, and the walk passed through it.

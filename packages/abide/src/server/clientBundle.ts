@@ -21,7 +21,7 @@ import { buildDirectory } from './buildDirectory.ts'
 import { CLIENT_ENTRY } from './CLIENT_BUILD.ts'
 import { fenceServer } from './fenceServer.ts'
 import { type Manifest, manifestOf, NO_MANIFEST } from './manifestOf.ts'
-import { HANDLER_SUFFIX } from './MODULE_QUERIES.ts'
+import { RPC_FILE_SUFFIX } from './MODULE_QUERIES.ts'
 import { type Encoding, negotiateEncoding } from './negotiateEncoding.ts'
 import { workerBundles } from './workerBundles.ts'
 
@@ -274,7 +274,7 @@ function serverExportImported(
 
 /** The bundler's word for an import its face does not export: the file, and the name asked. */
 const SERVER_EXPORT_MISSING = new RegExp(
-    `No matching export in "([^"]*\\.(?:server|rpc)\\.[^"/]*?)(?:${RegExp.escape(HANDLER_SUFFIX)})?" for import "([^"]+)"`,
+    `No matching export in "([^"]*\\.(?:server|rpc)\\.[^"/]*?)(?:${RegExp.escape(RPC_FILE_SUFFIX)})?" for import "([^"]+)"`,
 )
 
 /**

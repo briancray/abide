@@ -1,6 +1,6 @@
 // 16.2, 16.74, 20.4, 32.17, 34.4, 34.16, 34.21, 38.121 — WHICH FACE AN IMPORT IS ANSWERED WITH, as one table of
 // lane by ask by importer against the one function that decides it (`faceOf`), with no bundle built:
-// `handlerImports.test.ts` and `mounts.test.ts` are where bun's hooks are seen to hand it the ask.
+// `rpcFileImports.test.ts` and `mounts.test.ts` are where bun's hooks are seen to hand it the ask.
 
 import { expect, test } from 'bun:test'
 
@@ -19,7 +19,7 @@ import {
     TEXT,
     TEXT_NAMESPACE,
 } from '#server/faceOf.ts'
-import { HANDLER_SUFFIX } from '#server/MODULE_QUERIES.ts'
+import { RPC_FILE_SUFFIX } from '#server/MODULE_QUERIES.ts'
 
 const RUNTIME: Lane = { bundling: false, browser: false }
 const SERVER_BUNDLE: Lane = { bundling: true, browser: false }
@@ -30,19 +30,15 @@ const PAGE = '/app/index.abide'
 const GRID = '/app/media/getGrid.ts'
 const STAFF = '/app/staff/internal.ts'
 const MOUNTED = '/app/node_modules/kit/admin/users/list.ts'
-const HANDLERS = new Map([
+const RPC_FILES = new Map([
     [
         GRID,
         {
             scope: '/media/getGrid',
             client: 'export default __wire()',
-            exports: {
-                default: {
-                    address: '/media/getGrid',
-                    args: undefined,
-                    takesRecord: false,
-                },
-            },
+            address: '/media/getGrid',
+            args: undefined,
+            takesRecord: false,
         },
     ],
     [
@@ -50,13 +46,9 @@ const HANDLERS = new Map([
         {
             scope: '/staff/internal',
             client: '',
-            exports: {
-                default: {
-                    address: '/staff/internal',
-                    args: undefined,
-                    takesRecord: false,
-                },
-            },
+            address: '/staff/internal',
+            args: undefined,
+            takesRecord: false,
         },
     ],
     [
@@ -64,13 +56,9 @@ const HANDLERS = new Map([
         {
             scope: '/tools/users/list',
             client: 'export default __wire()',
-            exports: {
-                default: {
-                    address: '/tools/users/list',
-                    args: undefined,
-                    takesRecord: false,
-                },
-            },
+            address: '/tools/users/list',
+            args: undefined,
+            takesRecord: false,
         },
     ],
 ])
@@ -81,7 +69,7 @@ function face(
     importer: string,
     lane: Lane,
 ): Face | string | undefined {
-    const answered = faceOf(asked, file, importer, lane, HANDLERS)
+    const answered = faceOf(asked, file, importer, lane, RPC_FILES)
     return answered instanceof Error ? answered.message : answered
 }
 
@@ -169,29 +157,27 @@ test('an rpc file is its face whoever imports it, and no browser import where wi
             '/app/lib/spellings.ts',
             '/app/node_modules/kit/admin/index.abide',
         ])
-            expect(face('handler', MOUNTED, importer, lane)).toEqual({
-                path: `${MOUNTED}${HANDLER_SUFFIX}`,
+            expect(face('rpc', MOUNTED, importer, lane)).toEqual({
+                path: `${MOUNTED}${RPC_FILE_SUFFIX}`,
                 namespace: 'file',
             })
-    expect(face('handler', '/app/lib/plain.ts', PAGE, BROWSER_BUNDLE)).toBe(
+    expect(face('rpc', '/app/lib/plain.ts', PAGE, BROWSER_BUNDLE)).toBe(
         undefined,
     )
-    expect(face('handler', STAFF, PAGE, SERVER_BUNDLE)).toEqual({
-        path: `${STAFF}${HANDLER_SUFFIX}`,
+    expect(face('rpc', STAFF, PAGE, SERVER_BUNDLE)).toEqual({
+        path: `${STAFF}${RPC_FILE_SUFFIX}`,
         namespace: 'file',
     })
-    expect(face('handler', STAFF, PAGE, BROWSER_BUNDLE)).toContain(
-        'RULEBOOK 20.4',
-    )
-    expect(face('handler', STAFF, `${PAGE}${CLIENT}`, RUNTIME)).toContain(
+    expect(face('rpc', STAFF, PAGE, BROWSER_BUNDLE)).toContain('RULEBOOK 20.4')
+    expect(face('rpc', STAFF, `${PAGE}${CLIENT}`, RUNTIME)).toContain(
         'RULEBOOK 20.4',
     )
 })
 
-// 16.29 — THE REVERT: drop `HANDLER_SUFFIX` from the suffixes `realFileOf` takes off; the fence reads a
+// 16.29 — THE REVERT: drop `RPC_FILE_SUFFIX` from the suffixes `realFileOf` takes off; the fence reads a
 // handler face's path as a file of that name, and the row keeps the suffix.
 test('a face’s path names the file it stands for — 16.29', () => {
-    for (const suffix of [BOUND, CLIENT, TEXT, STYLE, HANDLER_SUFFIX])
+    for (const suffix of [BOUND, CLIENT, TEXT, STYLE, RPC_FILE_SUFFIX])
         expect(realFileOf(`${CARD}${suffix}`)).toBe(CARD)
     expect(realFileOf(CARD)).toBe(CARD)
 })

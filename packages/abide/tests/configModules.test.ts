@@ -1,4 +1,4 @@
-// 27.13 — `Config` IS TYPED BY AN `onConfig` IN A HANDLER FILE, the one module that is no `.abide`
+// 27.13 — `Config` IS TYPED BY AN `onConfig` IN AN RPC FILE, the one module that is no `.abide`
 // and may call a hook (37.13): each is typed beside the file (`moduleConfigShadow`), and a page that
 // only reads `config` is held to what they default.
 //

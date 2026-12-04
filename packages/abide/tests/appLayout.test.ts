@@ -122,7 +122,7 @@ export default rpc(() => [1, 2])
     expect(hooks).toEqual([])
 }, 60_000)
 
-// 27.13 — AN `onConfig` STANDING AT A HANDLER FILE'S TOP LEVEL TYPES `Config`, however it is
+// 27.13 — AN `onConfig` STANDING AT AN RPC FILE'S TOP LEVEL TYPES `Config`, however it is
 // indented: the statement is read off the tokens, as the checker reads it, not off the start of a
 // line. THE REVERT: bind only calls written at a line's first column in `moduleConfigShadow`, as its
 // regex once did; `RETRIES` reads `unknown`, TS2322, 1 finding where 0 are due.

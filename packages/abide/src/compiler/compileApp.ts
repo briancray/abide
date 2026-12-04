@@ -213,7 +213,7 @@ export async function compiled(
     if (
         !checking &&
         layout.sources.length === 0 &&
-        layout.handlers.length === 0
+        layout.rpcFiles.length === 0
     )
         return { app, findings: [] }
 
@@ -302,7 +302,7 @@ export async function compiledSources(
     // is refused at it.
     try {
         return await emitApp(
-            scripts ? layout : { ...layout, handlers: [] },
+            scripts ? layout : { ...layout, rpcFiles: [] },
             session,
             placed,
             diagnostics,
@@ -317,7 +317,7 @@ export async function compiledSources(
 async function emitApp(
     layout: Pick<
         AppLayout,
-        'root' | 'handlers' | 'routes' | 'errors' | 'published'
+        'root' | 'rpcFiles' | 'routes' | 'errors' | 'published'
     >,
     session: TypeSession,
     sources: readonly ReadSource<PlacedSource>[],
@@ -338,7 +338,7 @@ async function emitApp(
     const mounts = await handlersUnder(
         session,
         sources,
-        layout.handlers,
+        layout.rpcFiles,
         refusals,
     )
     refuseSharedRoutes(routes, mounts, refusals)
@@ -348,7 +348,7 @@ async function emitApp(
     // 37.1 — every module a server block or an rpc file runs in, for the boot to import before
     // `onStart`.
     const servers: string[] = []
-    for (const file of layout.handlers) servers.push(file.relative)
+    for (const file of layout.rpcFiles) servers.push(file.relative)
     let transitions = false
     for (const entry of sources) {
         let emitted: ReturnType<typeof emitSource>
@@ -392,21 +392,16 @@ async function emitApp(
     // 16.74 — what the browser holds of each rpc file, and the route its hooks are filed at:
     // read by the module's load, which runs before the server table is imported.
     const handlers: Compilation['handlers'] = {}
-    for (const mount of mounts) {
-        if (mount.private) continue
-        const face = (handlers[mount.source] ??= {
-            scope: mount.scope,
-            client: standIns.get(mount.source) ?? '',
-            exports: {},
-        })
-        // One per export, whichever verb's row: its call's is the one the build read its args off.
-        if (mount.method === mount.methods[0])
-            face.exports[mount.export] = {
+    for (const mount of mounts)
+        // One per file, off the row of the verb its call sends: the one the build read its args off.
+        if (!mount.private && mount.method === mount.methods[0])
+            handlers[mount.source] = {
+                scope: mount.scope,
+                client: standIns.get(mount.source) ?? '',
                 address: mount.address,
                 args: mount.args,
                 takesRecord: mount.takesRecord,
             }
-    }
     if (routes.length > 0) {
         tables[ROUTES_TABLE] = clientTable(routes, transitions)
         // The entry's SOURCE carries the name the bundle is written under — `entry-<hash>.js`
@@ -647,17 +642,13 @@ function standInsOf(mounts: Mount[]): Map<string, string> {
     const lines = new Map<string, string[]>()
     for (const mount of mounts) {
         // 20.4 — withheld from the browser: no wrapper, so a call of it there names nothing. 16.111 —
-        // one wrapper per export, written off the row of the verb its call sends.
+        // one wrapper per `rpc`, written off the row of the verb its call sends.
         if (!mount.ui || mount.method !== mount.methods[0]) continue
         const held = lines.get(mount.source) ?? []
         held.push(
             wireLine(
                 mount,
-                mount.private
-                    ? `const ${mount.name} =`
-                    : mount.export === 'default'
-                      ? 'export default'
-                      : `export const ${mount.export} =`,
+                mount.private ? `const ${mount.name} =` : 'export default',
             ),
         )
         lines.set(mount.source, held)
@@ -669,7 +660,7 @@ function standInsOf(mounts: Mount[]): Map<string, string> {
 
 /**
  * 19.9, 11.86 — what each private handler's annotation derives, by its binding, by source: what its
- * server module holds it to (15.8). An rpc file's is its face's (`HandlerFace`).
+ * server module holds it to (15.8). An rpc file's is its face's (`RpcFileFace`).
  */
 function derivedOf(mounts: Mount[]): Map<string, DerivedHandlers> {
     const derived = new Map<string, Record<string, DerivedHandlers[string]>>()
