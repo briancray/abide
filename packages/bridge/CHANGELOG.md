@@ -1,5 +1,11 @@
 # @abide/bridge
 
+## 0.10.4
+
+### Patch Changes
+
+- 5b05b04: run claude with the app's responsibility disclaimed (44.125) ([`7496e69`](https://github.com/briancray/abide/commit/7496e69383e40a3d5730a5141f2cce520d2464fe))
+
 ## 0.10.3
 
 ### Patch Changes
