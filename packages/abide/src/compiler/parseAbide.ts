@@ -6,6 +6,7 @@ import { isEventName } from '#shared/isEventName.ts'
 import { URL_ATTRIBUTES } from '#shared/URL_ATTRIBUTES.ts'
 
 import {
+    foldedTag,
     isComponentTag,
     isSlot,
     propKeyOf,
@@ -366,7 +367,7 @@ export function parseAbide(source: string): AbideFile {
             // LOWERCASED, for the reason the close tag above is: `<SCRIPT>let z = 1</SCRIPT>` was
             // not lifted, so the author's component setup was emitted into the served document as
             // a live inline script.
-            const lowerTag = tag.name.toLowerCase()
+            const lowerTag = foldedTag(tag.name)
             // 34.1 AND 34.2 ARE THE TWO FORMS A `<script>` BLOCK TAKES, AND EVERY OTHER `<script>`
             // IS MARKUP. `<script src="/a.js">` and `<script type="application/ld+json">` are
             // neither per-instance setup nor a module block — lifted into the component anyway,

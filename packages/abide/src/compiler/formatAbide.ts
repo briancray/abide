@@ -2,6 +2,7 @@ import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { SyntaxKind } from 'typescript/unstable/ast'
 
+import { foldedTag } from './classifyTemplate.ts'
 import { type Diagnosis, diagnosisAt } from './Diagnostics.ts'
 import { offsetOf } from './lineOf.ts'
 import { nearest } from './nearest.ts'
@@ -240,10 +241,8 @@ function piecesOf(source: string, codeBlocks: Set<number>): Piece[] {
             const close = source.indexOf('>', at)
             if (close === -1) break
             flushText(at)
-            const name = source
-                .slice(at + 2, close)
-                .trim()
-                .toLowerCase()
+            // Folded as the open tag was, so `</Section>` closes `<Section>` and `</DIV>` closes `<div>`.
+            const name = foldedTag(source.slice(at + 2, close).trim())
             if (open[open.length - 1] === name) {
                 open.pop()
                 pieces.push({ kind: 'close' })
@@ -257,7 +256,7 @@ function piecesOf(source: string, codeBlocks: Set<number>): Piece[] {
             const tag = tagPieces(source, at)
             pieces.push(...tag.pieces)
             at = textFrom = tag.end
-            const lower = tag.name.toLowerCase()
+            const lower = foldedTag(tag.name)
             if (KEPT_BODY.has(lower)) {
                 if (tag.selfClosing) continue
                 const close = closeTagAt(source, lower, tag.end)

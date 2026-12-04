@@ -434,16 +434,28 @@ export function attributeOf(
 }
 
 /**
- * Whether a tag names a component: it starts with an uppercase ASCII letter.
+ * Whether a tag names a component: it starts with an uppercase ASCII letter and is not spelled in
+ * capitals alone.
  *
- * 32.17 — `<Row/>` is a component and `<row/>` is the element. An HTML tag is matched
- * case-insensitively everywhere else (`lowerTag`), and this is the one comparison where the
- * author's own spelling decides. Here rather than beside the emitter that calls it most, because
- * this is what both emitters read and the edge the other way round is a cycle.
+ * 32.17 — `<Row/>` is a component and `<row/>` is the element. A name in capitals alone is HTML
+ * written upper case — `<HEAD>`, `<BR>`, `<SCRIPT>` — since an HTML tag name is case-insensitive.
+ * This is the one comparison where the author's own spelling decides. Here rather than beside the
+ * emitter that calls it most, because this is what both emitters read and the edge the other way
+ * round is a cycle.
  */
 export function isComponentTag(tag: string): boolean {
     const first = tag.charCodeAt(0)
-    return first >= 65 && first <= 90
+    return first >= 65 && first <= 90 && tag !== tag.toUpperCase()
+}
+
+/**
+ * The name every special-element comparison reads: an element's folded to lower case, a
+ * component's as written. Folded alike, a component named `Slot`, `Window` or `Title` was taken
+ * for `<slot>`, `<window>` or `<title>` — rendered as the caller's children, refused as a listener
+ * target, or read as RCDATA.
+ */
+export function foldedTag(tag: string): string {
+    return isComponentTag(tag) ? tag : tag.toLowerCase()
 }
 
 /**

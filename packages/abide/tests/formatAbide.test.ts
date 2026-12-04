@@ -497,3 +497,13 @@ test('a lone / in a tag ends no tag', async () => {
     expect(after.findings).toEqual([])
     expect(after.text).toBe('<p a b>x</p>\n')
 })
+
+// 32.17 — A COMPONENT'S CLOSE TAG CLOSES IT. The open tag keeps a component's own spelling
+// (`foldedTag`) and the close was folded to lower case, so `</Section>` closed nothing and every
+// sibling after it was indented one level deeper than the last. THE REVERT: fold the close tag with
+// `toLowerCase()` in `formatAbide`, and the second `<Section>` is indented under the first.
+test('a component closed by its own tag leaves its siblings where they stand — 32.17', async () => {
+    const source =
+        '<Section>\n    <p>a</p>\n</Section>\n\n<Section>\n    <p>b</p>\n</Section>\n'
+    expect((await formatted(source)).text).toBe(source)
+})
