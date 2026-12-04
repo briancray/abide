@@ -5,7 +5,7 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
-import { handlerFiles, serveApp } from './builtApp.ts'
+import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 // `getTick` needs one microtask, which a component built where it is called never gives it;
@@ -25,7 +25,7 @@ export const getSlow = rpc(async ({ id }: { id: string }) => {
 
 const child = (call: string, title: string): string => `<script>
 import { memo, reactive } from '@abide/abide'
-import call from '#src/totals/${call}.server.ts'
+import call from '#src/totals/${call}.rpc.ts'
 import Grand from './Grand.abide'
 
 const total = reactive(() => call({ id: '${call}' }))
@@ -36,7 +36,7 @@ const total = reactive(() => call({ id: '${call}' }))
 
 const GRAND = `<script>
 import { reactive } from '@abide/abide'
-import getTick from '#src/totals/getTick.server.ts'
+import getTick from '#src/totals/getTick.rpc.ts'
 
 const total = reactive(() => getTick({ id: 'grand' }))
 </script>
@@ -55,7 +55,7 @@ import Tick from './lib/Tick.abide'
 // flight and answers a microtask after.
 const INLINE = `<script>
 import { reactive } from '@abide/abide'
-import getTick from '#src/totals/getTick.server.ts'
+import getTick from '#src/totals/getTick.rpc.ts'
 </script>
 
 <main><p>{reactive(() => getTick({ id: 'inline' })).busy() ? 'loading' : 'done'}</p></main>`
@@ -82,6 +82,22 @@ import { busy as $busy } from '@abide/abide'
 
 <p id="flag">{#if $busy()}busy{:else}idle{/if}</p>`
 
+// 39.5 — A DEFERRED COMPONENT'S SLOT holds the page's markup, so a head in it is the page's to push.
+const OUTER = `<script>
+import { busy } from '@abide/abide'
+</script>
+
+<head><title>outer</title></head>
+<section><slot /></section>
+<p>{busy() ? 'busy' : 'idle'}</p>`
+
+const TITLED = `<script>
+import Inner from '../lib/Inner.abide'
+import Outer from '../lib/Outer.abide'
+</script>
+
+<Outer><Inner /></Outer>`
+
 let stop = (): void => {}
 let base = ''
 
@@ -101,7 +117,10 @@ beforeAll(async () => {
         'lib/Grand.abide': GRAND,
         // No setup, so nothing to defer: built where it stands, after two children that were not.
         'lib/Plain.abide': '<head><title>plain</title></head><i>plain</i>',
-        ...handlerFiles('totals', TOTALS),
+        'titled/index.abide': TITLED,
+        'lib/Outer.abide': OUTER,
+        'lib/Inner.abide': '<head><title>inner</title></head><i>inner</i>',
+        ...rpcFiles('totals', TOTALS),
     }))
 }, 30_000)
 
@@ -180,4 +199,17 @@ test('a bare busy under a local name holding a $ is deferred the same — 41.28'
     expect(await page('/dollarflag')).toContain(
         '<p id="flag"><!--[0-->busy<!--]--></p>',
     )
+})
+
+// 39.4, 39.5 — A COMPONENT IN A DEFERRED COMPONENT'S SLOT STILL CONTRIBUTES ITS HEAD, after the one
+// holding it. Built after the page's turn, the slot pushed its heads onto the page's array once the
+// page's head had been read, and they were lost: the document carried the outer `<title>`, and the
+// browser wrote the inner one on its first change. THE REVERT: drop the heads a deferred fill
+// collects in `filled`, and the title is `outer`.
+test('a head in a deferred component’s slot reaches the document after its own — 39.4, 39.5', async () => {
+    const html = await page('/titled')
+    expect(html).toContain('<i>inner</i>')
+    expect(html.match(/<title>[^<]*<\/title>/g)).toEqual([
+        '<title>inner</title>',
+    ])
 })

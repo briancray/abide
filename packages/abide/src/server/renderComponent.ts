@@ -29,6 +29,12 @@ export function renderComponent(
 ): string {
     if (component == null || props === undefined) return regionMarkup('')
     const callsFrom = callsMadeSoFar()
+    // 39.5 — THE HEAD'S SLOT IS TAKEN BEFORE THE CHILD IS SET UP, as `render` takes a level's: setting
+    // it up renders what it holds between its tags, which pushes those heads as it goes. Pushed
+    // after, the child's head landed behind theirs, so the server ranked a component under the ones
+    // it holds and painted the outer `<title>`, where the browser, ranking by mount order, wrote the
+    // inner one on the first change.
+    const slot = heads.push('') - 1
     const rendered = setUpComponent(
         component as (props: Record<string, () => unknown>) => Rendered,
         props,
@@ -37,10 +43,13 @@ export function renderComponent(
     // DOES, with a `scope` and its build left for the first read, and is built after the turn where a
     // page is being built.
     if ('scope' in rendered) {
-        const marker = deferBuild(rendered, heads, callsFrom)
-        if (marker !== undefined) return marker
+        const deferred = deferBuild(rendered, heads, callsFrom)
+        if (deferred !== undefined) {
+            heads[slot] = deferred.head
+            return deferred.body
+        }
     }
     refuseDocument(rendered)
-    if (rendered.head !== '') heads.push(rendered.head)
+    heads[slot] = rendered.head
     return regionMarkup(rendered.body)
 }

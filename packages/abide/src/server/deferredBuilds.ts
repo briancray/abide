@@ -16,7 +16,16 @@ import type { PageCall } from './PageRender.ts'
 import type { Rendered } from './render.ts'
 
 /** A deferred child: its record, and the page's calls its setup made, marked with its build. */
-type Deferred = { rendered: Rendered; callsFrom: number; callsTo: number }
+/**
+ * A child whose build waits for the turn after its page's. `heads` is its caller's, which what the
+ * child renders between its tags pushes onto as it is built (`filled`).
+ */
+type Deferred = {
+    rendered: Rendered
+    heads: string[]
+    callsFrom: number
+    callsTo: number
+}
 
 type Build = { deferred: Deferred[]; calls: PageCall[] }
 
@@ -35,23 +44,26 @@ export function callsMadeSoFar(): number {
 }
 
 /**
- * Where a child that deferred stands in its parent's markup: a marker in the head and in the body,
- * or `undefined` where no page is being built and the child builds where it stands.
+ * Where a child that deferred stands in its parent: a marker for its head and one for its body, or
+ * `undefined` where no page is being built and the child builds where it stands.
  */
 export function deferBuild(
     rendered: Rendered,
     heads: string[],
     callsFrom: number,
-): string | undefined {
+): { head: string; body: string } | undefined {
     if (building === undefined) return undefined
     const at = building.deferred.length
     building.deferred.push({
         rendered,
+        heads,
         callsFrom,
         callsTo: building.calls.length,
     })
-    heads.push(`\u0000${NONCE}h${at}\u0000`)
-    return regionMarkup(`\u0000${NONCE}b${at}\u0000`)
+    return {
+        head: `\u0000${NONCE}h${at}\u0000`,
+        body: regionMarkup(`\u0000${NONCE}b${at}\u0000`),
+    }
 }
 
 /**
@@ -75,7 +87,7 @@ export async function buildDeferred(
         const to = state.deferred.length
         pass(state, () => {
             for (let at = from; at < to; at++)
-                fills.push(filled((state.deferred[at] as Deferred).rendered))
+                fills.push(filled(state.deferred[at] as Deferred))
         })
         from = to
     }
@@ -150,9 +162,16 @@ export function refuseDocument(rendered: Rendered): void {
         )
 }
 
-function filled(rendered: Rendered): { head: string; body: string } {
+// 39.5 — WHAT THE CHILD HOLDS BETWEEN ITS TAGS IS ITS CALLER'S MARKUP, and pushes its heads onto the
+// caller's array as the child is built. Built after the turn, that array has been read already, so
+// those heads are taken back out and stand after the child's own, where the tree puts them.
+function filled({ rendered, heads }: Deferred): { head: string; body: string } {
+    // Counted before anything of the child is read: reading any of it builds it.
+    const from = heads.length
     refuseDocument(rendered)
-    return { head: rendered.head, body: rendered.body }
+    const body = rendered.body
+    const head = rendered.head + heads.splice(from).join('')
+    return { head, body }
 }
 
 function expanded(

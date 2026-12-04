@@ -145,3 +145,52 @@ let rows = reactive<string[]>([])
     // slot's contents dropped into an empty region.
     expect(document.querySelector('.card h2')?.textContent).toBe('Row')
 })
+
+// 32.17 — A COMPONENT NAMED FOR A SPECIAL ELEMENT IS STILL A COMPONENT. Every tag was folded to lower
+// case for the special-element checks, so `<Slot/>` rendered the caller's children in place of the
+// component, `<Window/>` was taken for a listener target and drew nothing, and `<Title/>` read its
+// children as text. THE REVERT: fold every tag in `parseAbide` (`tag.name.toLowerCase()` for
+// `foldedTag`), and none of the three paragraphs is in the page.
+test('a component named Slot, Window or Title is the component, not the element — 32.17', async () => {
+    const { html } = await renderPage(
+        `<script>
+import Slot from './Slot.abide'
+import Title from './Title.abide'
+import Window from './Window.abide'
+</script>
+
+<Slot />
+<Window />
+<Title />`,
+        {
+            Slot: '<p id="slot">slot</p>',
+            Title: '<p id="title">title</p>',
+            Window: '<p id="window">window</p>',
+        },
+    )
+    expect(html).toContain('<p id="slot">slot</p>')
+    expect(html).toContain('<p id="window">window</p>')
+    expect(html).toContain('<p id="title">title</p>')
+})
+
+// 39.4, 39.5 — A COMPONENT IN ANOTHER'S SLOT MOUNTS AFTER IT, so its keyed head wins on the server as
+// it does in the browser. The child's head was pushed once its whole body had rendered, by which time
+// what it held between its tags had pushed theirs: the server painted the outer `<title>` and the
+// browser wrote the inner one on its first change. THE REVERT: take `renderComponent`'s head slot
+// after `setUpComponent` rather than before, and the title is Outer.
+test('a component in another one’s slot wins the title on the server too — 39.4, 39.5', async () => {
+    const { html } = await renderPage(
+        `<script>
+import Inner from './Inner.abide'
+import Outer from './Outer.abide'
+</script>
+
+<Outer><Inner /></Outer>`,
+        {
+            Inner: '<head><title>Inner</title></head><p>inner</p>',
+            Outer: '<head><title>Outer</title></head><section><slot /></section>',
+        },
+    )
+    expect(html).toContain('<title>Inner</title>')
+    expect(html).not.toContain('<title>Outer</title>')
+})
