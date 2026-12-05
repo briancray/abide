@@ -862,14 +862,14 @@ test("an object a page's call takes is spelled out beneath its syntax", async ()
     const expected: [string, string, string[]][] = [
         [
             '/behaviors/dialog',
-            '`options?: DialogOptions`',
+            '`options`',
             ['`open?`', '`modal?`', '`dismissible?`', '`onclose?`'],
         ],
-        ['/behaviors/tree', '`options: TreeOptions`', ['`children`', '`key?`']],
+        ['/behaviors/tree', '`options`', ['`children`', '`key?`']],
         // An intersection: `Omit<PopoverOptions, 'side'> & { side?; delay? }`, a row of another section.
         [
             '/behaviors/tooltip',
-            '`options?: TooltipOptions`',
+            '`options`',
             ['`margin?`', '`side?`', '`delay?`'],
         ],
     ]

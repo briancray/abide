@@ -107,9 +107,11 @@ export function optionsOf(
                         const key = `${parameter}: ${type}`
                         if (members === undefined || listed.has(key)) continue
                         listed.add(key)
+                        // The signature above says whether it is optional; the heading is its name.
+                        const name = parameter.replace(/\?$/, '')
                         options.push({
-                            id: slugify(key),
-                            title: `\`${key}\``,
+                            id: slugify(name),
+                            title: `\`${name}\``,
                             type,
                             members,
                         })
