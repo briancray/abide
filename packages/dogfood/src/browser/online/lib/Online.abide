@@ -1,7 +1,8 @@
 <script>
 import { online } from '@abide/abide'
 
-// Stands in for the network going: the browser's own `offline` and `online` events.
+// Stands in for the network going: the browser's own `offline` and `online`
+// events.
 const toggle = () =>
     window.dispatchEvent(new Event(online ? 'offline' : 'online'))
 </script>

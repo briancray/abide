@@ -6,15 +6,16 @@ const PEOPLE = [
     { name: 'Grace', age: 85 },
     { name: 'Ada', age: 36 },
 ]
+type Person = (typeof PEOPLE)[number]
+const age = (person: Person) => person.age
+const shown = (person: Person) => `${person.name} ${person.age ?? '–'}`
 let list = reactive(PEOPLE)
 </script>
 
-<button onclick={() => (list = sortBy(PEOPLE, (person) => person.age))}>
-    <code>sortBy(PEOPLE, …)</code>
+<button onclick={() => (list = sortBy(PEOPLE, age))}>
+    <code>sortBy(PEOPLE, age)</code>
 </button>
-<button
-    onclick={() => (list = sortBy(PEOPLE, (person) => person.age, 'descending'))}
->
-    <code>sortBy(PEOPLE, …, 'descending')</code>
+<button onclick={() => (list = sortBy(PEOPLE, age, 'descending'))}>
+    <code>sortBy(PEOPLE, age, 'descending')</code>
 </button>
-<p>List: {list.map((person) => `${person.name} ${person.age ?? '–'}`).join(', ')}</p>
+<p>List: {list.map(shown).join(', ')}</p>

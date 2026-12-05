@@ -6,5 +6,7 @@ let style = reactive<'long' | 'short' | 'narrow'>('long')
 </script>
 
 <button onclick={() => (style = 'short')}><code>style = 'short'</code></button>
-<button onclick={() => (style = 'narrow')}><code>style = 'narrow'</code></button>
+<button onclick={() => (style = 'narrow')}>
+    <code>style = 'narrow'</code>
+</button>
 <p>Ago: {format.relative(AT, { style })}</p>

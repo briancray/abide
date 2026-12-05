@@ -47,7 +47,7 @@ import sortByValue from './lib/SortByValue.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Sort largest first with `'descending'`">
-        <p>Press <code>sortBy(PEOPLE, …, 'descending')</code>: List reads Grace 85 first.</p>
+        <p>Press <code>sortBy(PEOPLE, age, 'descending')</code>: List reads Grace 85 first.</p>
         <Example code={descending}><Descending /></Example>
     </Section>
 
@@ -56,7 +56,7 @@ import sortByValue from './lib/SortByValue.abide' with { type: 'text' }
         <Example code={blanksLast}><BlanksLast /></Example>
     </Section>
 
-    <Section level={3} title="Sort text by the numbers in it">
+    <Section level={3} title="Sort text by the numbers inside the text">
         <p>Press <code>sortBy(ITEMS, (item) =&gt; item)</code>: Item 9 comes before Item 10.</p>
         <Example code={numbersInText}><NumbersInText /></Example>
     </Section>

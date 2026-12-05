@@ -32,7 +32,7 @@ import shortcutLabelSource from './lib/ShortcutLabel.abide' with { type: 'text' 
         },
     ]}
 >
-    <Section level={3} title="Show a shortcut as the platform writes it">
+    <Section level={3} title="Show a shortcut in the platform's own keys">
         <p>In the field, press the keys Shortcut names: Count goes up.</p>
         <Example code={shortcutLabelSource}><ShortcutLabel /></Example>
     </Section>

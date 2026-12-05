@@ -1,7 +1,8 @@
 import { refuse } from '@abide/abide'
 import { request, rpc } from '@abide/abide/server'
 
-// Stands in for a server that is down: a call's first send is answered 503, and its next is taken.
+// Stands in for a server that is down: a call's first send is answered 503,
+// and its next is taken.
 const answered = new Set<string>()
 
 export default rpc.POST((_note: { note: string }) => {

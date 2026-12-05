@@ -1,8 +1,7 @@
 <script server>
 export const write = async function* () {
-    for (const word of 'One two three.\n\nFour five six.\n\nSeven eight nine.'.split(
-        ' ',
-    )) {
+    const text = 'One two three.\n\nFour five six.\n\nSeven eight nine.'
+    for (const word of text.split(' ')) {
         await Bun.sleep(200)
         yield `${word} `
     }

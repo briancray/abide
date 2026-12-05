@@ -10,7 +10,11 @@ let query = reactive('')
     {#for name of NAMES key name}
         <li>
             {#for run of highlight(name, query, { words: true })}
-                {#if run.match}<mark {...run.match}>{run.text}</mark>{:else}{run.text}{/if}
+                {#if run.match}
+                    <mark {...run.match}>{run.text}</mark>
+                {:else}
+                    {run.text}
+                {/if}
             {/for}
         </li>
     {/for}

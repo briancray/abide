@@ -1,8 +1,8 @@
 import { refuse } from '@abide/abide'
 import { request, rpc } from '@abide/abide/server'
 
-// Stands in for a server that is down, then busy: a call's first send is answered 503, its second
-// refused, and its third taken.
+// Stands in for a server that is down, then busy: a call's first send is
+// answered 503, its second refused, and its third taken.
 const sends = new Map<string, number>()
 
 export default rpc.POST(({ note }: { note: string }) => {

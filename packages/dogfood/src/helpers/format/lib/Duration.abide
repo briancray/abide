@@ -4,5 +4,7 @@ import { format, reactive } from '@abide/abide'
 let length = reactive(0)
 </script>
 
-<button onclick={() => (length += 90_000)}><code>length += 90_000</code></button>
+<button onclick={() => (length += 90_000)}>
+    <code>length += 90_000</code>
+</button>
 <p>Length: {format.duration(length)}</p>
