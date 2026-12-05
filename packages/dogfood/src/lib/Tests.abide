@@ -2,19 +2,45 @@
 // `node:fs` for its synchronous read, which bun has no api for: `Bun.file().text()` is a promise, and
 // a render sends its first byte once the microtasks of setup have run (41.19) — an async read here
 // would stream in after it, and miss the page's markdown twin, which reads that first answer.
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
+import type { CitedResults } from './CitedResults.ts'
 import { workspaceDirectory } from './exampleDirectory.server.ts'
 import { slice } from './slice.ts'
 
 // A test file of the workspace, by its path from the repo's root — never a path off it.
 const TEST_FILE = /^packages\/(?:[\w.-]+\/)*[\w.-]+\.(?:test|spec|bench)\.ts$/
+// The title a case is called by: the string its `test(` or `gate(` opens with, to its end or to
+// where the `from` prefix stops.
+const TITLE = /^\s*\w+\(\s*(['"`])((?:\\.|(?!\1).)*)/
+
+let kept: CitedResults | null | undefined
+
+/** What `bun run docs:tests` last kept, or `null` where this checkout never ran it. */
+function results(root: string): CitedResults | null {
+    if (kept === undefined) {
+        const path = `${root}/packages/dogfood/.abide/tests.json`
+        kept = existsSync(path)
+            ? (JSON.parse(readFileSync(path, 'utf8')) as CitedResults)
+            : null
+    }
+    return kept
+}
 
 // Read on the server (40.15): a test file is hundreds of lines, and a page shows a case or two of it.
-// Each entry is one JSON string: a GET's args ride the query, which holds a list of strings.
+// Each entry is one JSON string: a GET's args ride the query, which holds a list of strings. A case is
+// a row: its title, the file it is in, and what the file's last run reported for it.
 export const testCases = ({ tests }: { tests: string[] }) => {
     const root = workspaceDirectory()
-    const sliced: { path: string; code: string }[] = []
+    const ran = results(root)
+    const cases: {
+        id: string
+        path: string
+        title: string
+        code: string
+        status: 'passed' | 'failed' | 'skipped' | 'not run'
+        milliseconds: number | undefined
+    }[] = []
     for (const entry of tests) {
         const { path, from } = JSON.parse(entry) as {
             path: string
@@ -23,20 +49,45 @@ export const testCases = ({ tests }: { tests: string[] }) => {
         if (!TEST_FILE.test(path) || path.includes('..'))
             throw new Error(`docs: ${path} is not a test file of the workspace`)
         const source = readFileSync(`${root}/${path}`, 'utf8')
-        sliced.push({ path, code: slice(source, from, `tests ${path}`) })
+        for (const prefix of from) {
+            const title = (TITLE.exec(prefix)?.[2] ?? prefix).replace(
+                /\\(.)/g,
+                '$1',
+            )
+            const reported = ran?.files[path]?.cases.find((one) =>
+                one.name.startsWith(title),
+            )
+            cases.push({
+                id: `${path}#${title}`,
+                path,
+                title,
+                code: slice(source, [prefix], `tests ${path}`),
+                status:
+                    reported === undefined
+                        ? 'not run'
+                        : reported.skipped
+                          ? 'skipped'
+                          : reported.failure === null
+                            ? 'passed'
+                            : 'failed',
+                milliseconds: reported?.milliseconds,
+            })
+        }
     }
-    return sliced
+    return cases
 }
 </script>
 
 <script>
 // A PAGE'S TESTS: the cases of the workspace's own test files that exercise what the page documents,
 // each sliced by the line prefix its `from` names (40.15), and failing the page where one matches
-// none or two (40.18).
-import { props, reactive } from '@abide/abide'
+// none or two (40.18) — a row per case, with what its file's last run reported, and its code under
+// a disclosure on its title.
+import { accordion, format, props, raw, reactive } from '@abide/abide'
 
 import Code from './Code.abide'
 import { EXCERPT, languageOf } from './highlight.ts'
+import { inline } from './inline.ts'
 import Section from './Section.abide'
 
 const { tests } = props<{
@@ -47,12 +98,32 @@ const cases = reactive(() =>
         tests: tests.map((one) => JSON.stringify(one)),
     }),
 )
+const rows = accordion({ multiple: true })
 </script>
 
 {#if tests.length > 0}
     <Section title="Tests" filed={false}>
-        {#for one of cases key one.code}
-            <Code code={one.code} language={languageOf(one.path)} caption="{one.path}{EXCERPT}" />
-        {/for}
+        <table class="reference tests">
+            <thead><tr><th>Test</th><th>File</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody>
+                {#for one of cases key one.id}
+                    <tr data-status={one.status}>
+                        <td><button {...rows.item(one.id).button}>{raw(inline(one.title))}</button></td>
+                        <td><code title={one.path}>{one.path.slice(one.path.lastIndexOf('/') + 1)}</code></td>
+                        <td>{one.status}</td>
+                        <td>{one.milliseconds === undefined
+                            ? ''
+                            : `${format.number(one.milliseconds, { maximumFractionDigits: 1 })} ms`}</td>
+                    </tr>
+                    <tr data-detail>
+                        <td colspan="4">
+                            <div {...rows.item(one.id).region}>
+                                <Code code={one.code} language={languageOf(one.path)} caption="{one.path}{EXCERPT}" />
+                            </div>
+                        </td>
+                    </tr>
+                {/for}
+            </tbody>
+        </table>
     </Section>
 {/if}

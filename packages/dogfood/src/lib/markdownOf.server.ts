@@ -195,10 +195,18 @@ function blocks(element: Element, out: string[], mount: string): void {
             }
             case 'table': {
                 const rows: string[][] = []
+                // A row of detail — a case's code under its title — is not a row of the table: what
+                // it holds follows the table, a block of its own.
+                const details: Element[] = []
                 const walk = (node: Element): void => {
                     for (const part of node.children) {
                         if (typeof part === 'string') continue
-                        if (part.tag === 'tr') {
+                        if (
+                            part.tag === 'tr' &&
+                            part.attributes['data-detail'] !== undefined
+                        )
+                            details.push(part)
+                        else if (part.tag === 'tr') {
                             const cells: string[] = []
                             for (const cell of part.children)
                                 if (typeof cell !== 'string')
@@ -217,6 +225,7 @@ function blocks(element: Element, out: string[], mount: string): void {
                 let table = `| ${head.join(' | ')} |\n|${' --- |'.repeat(head.length)}`
                 for (const row of body) table += `\n| ${row.join(' | ')} |`
                 out.push(table)
+                for (const detail of details) blocks(detail, out, mount)
                 break
             }
             case 'blockquote':

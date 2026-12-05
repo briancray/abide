@@ -446,6 +446,52 @@
         @apply min-w-64;
     }
 
+    /* A PAGE'S TESTS: a case a row, its title the disclosure over its code, which opens as the row
+       under it at the table's full width. The status is a word in its own color; "not run" is muted,
+       the absence of a result rather than a result. */
+    .reference.tests :is(th, td):first-child {
+        @apply w-auto whitespace-normal;
+    }
+
+    .reference.tests :is(th, td):nth-child(n + 2) {
+        @apply w-px whitespace-nowrap;
+    }
+
+    .reference.tests td > button {
+        @apply flex items-baseline gap-tight border-0 bg-transparent p-0 text-left font-sans text-prose/6 text-ink shadow-none;
+    }
+
+    .reference.tests td > button::before {
+        content: '▸';
+        @apply text-chrome text-muted transition-transform;
+    }
+
+    .reference.tests td > button[aria-expanded='true']::before {
+        @apply rotate-90;
+    }
+
+    .reference.tests tr[data-status='passed'] td:nth-child(3) {
+        @apply text-good;
+    }
+
+    .reference.tests tr[data-status='failed'] td:nth-child(3) {
+        @apply text-bad;
+    }
+
+    .reference.tests tr:is([data-status='not run'], [data-status='skipped']) td:nth-child(3) {
+        @apply text-muted;
+    }
+
+    .reference.tests tr[data-detail] > td {
+        @apply bg-transparent px-0 pt-0;
+    }
+
+    /* `hidden="until-found"` keeps a box, and a table row ignores the containment it hides with, so
+       the region is a block in the row's cell and the row goes while it is shut. */
+    .reference.tests tr[data-detail]:has(> td > [hidden]) {
+        @apply hidden;
+    }
+
     /* A WIDE PAGE'S PROSE keeps the measure a narrow page's has; its examples take the width. */
     main.wide :is(header, .flow) > p {
         @apply max-w-176;
