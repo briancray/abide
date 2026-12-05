@@ -292,6 +292,21 @@ export function parametersNamed(
 }
 
 /**
+ * The type a call's signature cell returns, by its bare name — `Tabs` of `(…) => Tabs<Item>` — or
+ * `undefined` where the cell is not a call or returns no named type.
+ */
+export function returnNamed(signature: string): string | undefined {
+    let callable = /`([^`]+)`/.exec(signature)?.[1]?.trim()
+    if (callable === undefined) return undefined
+    if (callable.startsWith('<'))
+        callable = callable.slice(closing(callable, 0) + 1).trim()
+    if (!callable.startsWith('(')) return undefined
+    const after = callable.slice(closing(callable, 0) + 1).trim()
+    if (!after.startsWith('=>')) return undefined
+    return /^(\w+)(?:<.*>)?$/s.exec(after.slice(2).trim())?.[1]
+}
+
+/**
  * The members of the object type a signature cell spells — `{ a: A; b?(x: X): B }`, behind a generic's
  * parameters or `Name<…> =` where it has them — each by its key and its type in full, a method's as an
  * arrow. `undefined` for a cell spelling anything else.
@@ -328,9 +343,19 @@ export function membersOf(
     const members: { name: string; type: string }[] = []
     for (const member of splitTop(code.slice(1, -1), ';')) {
         const colon = topLevel(member, ':')[0]
-        const head = (
-            colon === undefined ? member : member.slice(0, colon)
-        ).trim()
+        // A member is read by its key: `readonly` is the Types' to say, and a getter reads as the
+        // property it is.
+        const head = (colon === undefined ? member : member.slice(0, colon))
+            .trim()
+            .replace(/^readonly\s+/, '')
+        const getter = /^get\s+(\w+)\(\)$/.exec(head)?.[1]
+        if (getter !== undefined) {
+            members.push({
+                name: getter,
+                type: colon === undefined ? '' : member.slice(colon + 1).trim(),
+            })
+            continue
+        }
         if (!head.endsWith(')')) {
             members.push({
                 name: head,
@@ -339,6 +364,8 @@ export function membersOf(
             continue
         }
         const open = opening(head)
+        // A call signature has no key, and a type that is called is its signature, not a member.
+        if (open === 0) continue
         const returned =
             colon === undefined ? 'void' : member.slice(colon + 1).trim()
         members.push({

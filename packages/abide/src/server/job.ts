@@ -43,8 +43,11 @@ type Ran = { status: JobStatus; failure: unknown }
 
 /** 54.11 — a job's status beside the ways to run it ahead of its schedule and to end it. */
 export type Job<Input = undefined> = {
+    /** 54.15 — whether a run is in flight, when the last one ran, and how it ended. */
     status: Memo<JobStatus>
+    /** 54.19 — runs it now, ahead of its schedule, handing the work `input`; settles to the status it wrote. */
     run: (input?: Input) => Promise<JobStatus>
+    /** 54.20 — ends the schedule and settles once a run in flight has ended. */
     stop: () => Promise<JobStatus>
 }
 

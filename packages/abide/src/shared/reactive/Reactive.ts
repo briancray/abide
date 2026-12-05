@@ -112,8 +112,11 @@ export type Transformer<Accepted, Stored, Failures = never> = (
  * is typed by what the body produces, and a `Store<T | undefined>` there could not be written.
  */
 export type Store<Stored> = {
+    /** 8.17 — the value kept, or `undefined` where none is. */
     get: () => Stored | undefined | Promise<Stored | undefined>
+    /** 8.13 — keeps `value`, for the `ttl` of the entry it keeps where a `memo`'s. */
     set: (value: Stored, retention: { ttl: number }) => void | Promise<void>
+    /** 8.20, 8.21 — calls `changed` when the value is written elsewhere; the function it returns stops listening. */
     watch?: ((changed: () => void) => () => void) | undefined
 }
 

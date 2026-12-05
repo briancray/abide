@@ -23,9 +23,13 @@ export type SharesSpec = {
 
 /** The fraction of an op one layer took, and whether that can matter to a user. */
 export type Shares = {
+    /** The op's measure name, as `of` named it. */
     op: string
+    /** The layer's measure name, as `layer` named it. */
     layer: string
+    /** How long the layer took, in nanoseconds. */
     layerNanoseconds: number
+    /** How long the whole op took, in nanoseconds. */
     opNanoseconds: number
     /**
      * The share, which is also the CPU ceiling.
@@ -41,8 +45,11 @@ export type Shares = {
      * way the headroom runs and is never quoted as latency.
      */
     ceilingObserved: number
+    /** The threshold the op was judged against, as `threshold` named it. */
     threshold: keyof typeof THRESHOLDS
+    /** Whether the op took less than one frame (16.7 ms). */
     underOneFrame: boolean
+    /** Whether the op took as long as its threshold or longer. */
     overTheThreshold: boolean
 }
 

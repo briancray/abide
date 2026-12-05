@@ -5,11 +5,16 @@
 import { slugify } from './inline.ts'
 import type { RegistryRow, RegistrySection } from './registryRows.ts'
 import { sectionsOf } from './registryRows.ts'
-import { inSyntax, membersOf, parametersNamed } from './shortSignature.ts'
+import {
+    inSyntax,
+    membersOf,
+    parametersNamed,
+    returnNamed,
+} from './shortSignature.ts'
 
 export const SIGNATURE = 'Signature'
 
-/** An object a row's parameter is typed by, spelled out beneath its table (40.33). */
+/** An object a row's parameter is typed by, or its call returns, spelled out beneath its table (40.33). */
 export type PageOption = {
     id: string
     title: string
@@ -105,7 +110,12 @@ export function optionsOf(
                             (name) => every.get(name),
                         )
                         const key = `${parameter}: ${type}`
-                        if (members === undefined || listed.has(key)) continue
+                        if (
+                            members === undefined ||
+                            members.length === 0 ||
+                            listed.has(key)
+                        )
+                            continue
                         listed.add(key)
                         // The signature above says whether it is optional; the heading is its name.
                         const name = parameter.replace(/\?$/, '')
@@ -116,6 +126,29 @@ export function optionsOf(
                             members,
                         })
                     }
+            // What the call hands back, where its section spells it: a behavior's parts, a memo's face.
+            if (at >= 0)
+                for (const row of table.rows) {
+                    const type = returnNamed(row.cells[at] ?? '')
+                    if (type === undefined) continue
+                    const members = membersOf(spelled.get(type) ?? '', (name) =>
+                        every.get(name),
+                    )
+                    const key = `=> ${type}`
+                    if (
+                        members === undefined ||
+                        members.length === 0 ||
+                        listed.has(key)
+                    )
+                        continue
+                    listed.add(key)
+                    options.push({
+                        id: 'returns',
+                        title: 'Returns',
+                        type,
+                        members,
+                    })
+                }
             optioned.set(table, options)
         }
     return optioned

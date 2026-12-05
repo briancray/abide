@@ -225,6 +225,22 @@ function stateNames(code: string): Set<string> {
     return names
 }
 
+// Whether the call opening at `from` — just past its `(` — passes more than one argument: a keyed
+// value's `set(args, value)`, which has no by-name spelling.
+function passesSeveral(code: string, from: number): boolean {
+    let depth = 0
+    for (let at = from; at < code.length; at += 1) {
+        const character = code[at]
+        if (character === '(' || character === '{' || character === '[')
+            depth += 1
+        else if (character === ')' || character === '}' || character === ']') {
+            if (depth === 0) return false
+            depth -= 1
+        } else if (character === ',' && depth === 0) return true
+    }
+    return false
+}
+
 test('an abide snippet reads and writes state by name, not through the explicit forms', async () => {
     const offenders: string[] = []
     for (const { where, code } of await abideSources()) {
@@ -233,6 +249,8 @@ test('an abide snippet reads and writes state by name, not through the explicit 
             /(?<![.\w$])([A-Za-z_$][\w$]*)\.set\(/g,
         )) {
             const name = match[1] ?? ''
+            if (passesSeveral(code, (match.index ?? 0) + match[0].length))
+                continue
             if (!NAMESPACES.has(name))
                 offenders.push(
                     `${where}: ${name}.set(v) — write \`${name} = v\``,
@@ -795,7 +813,12 @@ test('a signature is short above the examples and whole in Types', async () => {
     for (const [route, body] of await renderedMarkdown()) {
         const signatures = full.get(sitePageAt(route)?.registry ?? '')
         if (signatures === undefined) continue
-        const above = syntaxOf(body)
+        // A member table (40.33) gives each member's type in full by design, so only the rows'
+        // own tables are held to the short form.
+        const above = syntaxOf(body).replace(
+            /\| Name \| Type \| Description \|\n[^]*?(?=\n\n|$)/g,
+            '',
+        )
         const types = body.split('\n## Types\n')[1]?.split('\n## ')[0] ?? ''
         for (const signature of signatures) {
             const written = signature.replaceAll('|', '\\|')

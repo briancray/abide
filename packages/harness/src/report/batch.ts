@@ -75,10 +75,15 @@ const WORKER_ID = (
 
 /** What `batch()` returns: one `Sample` per arm, and the A/A floor they were measured against. */
 export type Batched = {
+    /** The case's name, as `case` named it. */
     case: string
+    /** How many ops each sample batched. */
     n: number
+    /** How many timed batches each arm ran. */
     reps: number
+    /** How many batches each arm ran first and discarded. */
     warmup: number
+    /** The engine it ran on. */
     substrate: Sample['substrate']
     /**
      * |control ratio − 1|.
@@ -86,6 +91,7 @@ export type Batched = {
      * The A/A spread, measured, and what `underTheFloor` is compared against.
      */
     floor: number
+    /** One sample per arm, by the arm's name. */
     samples: Record<string, Sample>
 }
 

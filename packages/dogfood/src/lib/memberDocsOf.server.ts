@@ -16,8 +16,10 @@ type Declared = { docs: Map<string, string>; builtOn: string[] }
 const declared = new Map<string, Map<string, Declared>>()
 
 const HEAD = /^(?:export )?type (\w+)\b/
-// A member by its name, or an index signature by itself: `[field: string]`.
-const MEMBER = /^\s*(?:readonly )?(?:get )?(\w+|\[\w+: \w+\])\??[:(<]/
+// A member by its name, an index signature by itself — `[field: string]` — or a symbol's key:
+// `[Symbol.asyncDispose]`.
+const MEMBER =
+    /^\s*(?:readonly )?(?:get )?(\w+|\[\w+: \w+\]|\[Symbol\.\w+\])\??[:(<]/
 const BUILT_ON = /\b([A-Z]\w*)\b/g
 
 // A TYPE IS READ BY ITS BRACES: a member is a line standing at the depth of the type's own object,

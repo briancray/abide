@@ -494,6 +494,7 @@ export type ToolConnection = {
         input: unknown,
         options?: CallOptions,
     ): Promise<ToolAnswer>
+    /** Closes the connection, as `await using` does when its holder ends. */
     [Symbol.asyncDispose](): Promise<void>
 }
 
