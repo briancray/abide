@@ -153,7 +153,7 @@ export type ChatParts = {
     /** 53.110 — a thinking block's element, with `data-status`: `running` until the block is signed. */
     thinking(block: Thinking): {
         readonly thinking: Record<string, unknown>
-        readonly status: 'running' | 'done'
+        get status(): 'running' | 'done'
     }
     /** 53.109 — every call in the conversation to `handler`, in order, each typed by the handler: live while it streams. */
     calls<Input, Value>(

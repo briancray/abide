@@ -201,6 +201,10 @@ const area = reactive(() => {
 // 32.110 — GIVEN NO TARGET, THE PART IS `host` AND EACH FIELD IS READ BY NAME, a value apiece, so a
 // height that moves wakes no reader of the width. THE REVERT: back `size`'s two getters with one
 // `reactive<Size>` — the width computed 1 time for a change of the height alone.
+// EACH FIELD IS READ IN A TEXT RUN OF ITS OWN, since a run is bound whole once any part of it moves:
+// beside `{wide}`, a field the checker proved static still moved. THE REVERT: declare
+// `SizeObserved`'s `height` or `VisibleObserved`'s `visible` `readonly` rather than `get` — the
+// checker takes a plain property for one that runs no code, and its run reads `none` for good.
 test('given no target, host is spread and each field is a value of its own — 32.110', async () => {
     ;(globalThis as { __WIDTHS__?: number }).__WIDTHS__ = 0
     const { html } = await mountPage(`<script>
@@ -215,18 +219,24 @@ const wide = reactive(() => {
 </script>
 
 <div id="bare" {...size.host} {...seen.host}></div>
-<p id="read">{wide}x{size.height ?? 'none'} {seen.visible ?? 'none'}</p>`)
-    expect(html).toContain('<p id="read">nonexnone none</p>')
+<p id="read">{wide}</p>
+<p id="height">{size.height ?? 'none'}</p>
+<p id="seen">{seen.visible ?? 'none'}</p>`)
+    expect(html).toContain('<p id="read">none</p>')
+    const read = () =>
+        ['read', 'height', 'seen']
+            .map((id) => document.getElementById(id)?.textContent)
+            .join(' ')
     const bare = document.getElementById('bare') as Element
     expect(bare.hasAttribute('width')).toBe(false)
     resize.counts.deliver?.([sizeOf(bare, 320, 180)])
     intersect.counts.deliver?.([{ target: bare, isIntersecting: true }])
     flushSync()
-    expect(document.getElementById('read')?.textContent).toBe('320x180 true')
+    expect(read()).toBe('320 180 true')
     const widthsBefore = (globalThis as { __WIDTHS__?: number }).__WIDTHS__ ?? 0
     resize.counts.deliver?.([sizeOf(bare, 320, 240)])
     flushSync()
-    expect(document.getElementById('read')?.textContent).toBe('320x240 true')
+    expect(read()).toBe('320 240 true')
     expect(
         `width computed ${((globalThis as { __WIDTHS__?: number }).__WIDTHS__ ?? 0) - widthsBefore} times`,
     ).toBe('width computed 0 times')

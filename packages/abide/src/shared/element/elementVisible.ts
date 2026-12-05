@@ -8,7 +8,7 @@ import { observedTwice } from './observedTwice.ts'
 type Root = Element | Document
 type VisibleObserved = {
     readonly host: Record<string, unknown>
-    readonly visible: boolean | undefined
+    get visible(): boolean | undefined
 }
 /** `IntersectionObserver`'s own options beside `root`, under its own names. */
 type Margins = {

@@ -180,7 +180,7 @@ export type ChartParts = {
     /** The root, an `<svg>` or any element: its size, measured (52.24), its name, focus, and the pointer and keys that move the crosshair (52.26, 52.69). */
     readonly root: Record<string, unknown>
     /** Whether the root has been measured — false on a server-rendered page until it hydrates (52.123). */
-    readonly measured: boolean
+    get measured(): boolean
     /** The x of `value`, in the units of the `x` option: a time between two positions, say (52.78). */
     x(value: number): number
     /** The y of `value`. */

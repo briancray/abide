@@ -35,7 +35,7 @@ export type DropzoneParts = {
     /** The files the last drop, paste or pick took. */
     readonly files: Reactive<readonly File[]>
     /** The files the last drop, paste or pick turned away. */
-    readonly rejected: readonly File[]
+    get rejected(): readonly File[]
 }
 
 /**

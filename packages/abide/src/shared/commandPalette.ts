@@ -48,7 +48,7 @@ export type CommandParts = {
     /** The element holding the command's label. */
     readonly label: Record<string, unknown>
     /** The command's label in runs, each run of it a word typed is found in carrying the `match` part (51.107). */
-    readonly runs: readonly LabelRun[]
+    get runs(): readonly LabelRun[]
     /** The element showing the command's key. */
     readonly key: Record<string, unknown>
 }

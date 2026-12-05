@@ -17,14 +17,14 @@ type Rect = {
 }
 type RectObserved = {
     readonly host: Record<string, unknown>
-    readonly x: number | undefined
-    readonly y: number | undefined
-    readonly top: number | undefined
-    readonly left: number | undefined
-    readonly right: number | undefined
-    readonly bottom: number | undefined
-    readonly width: number | undefined
-    readonly height: number | undefined
+    get x(): number | undefined
+    get y(): number | undefined
+    get top(): number | undefined
+    get left(): number | undefined
+    get right(): number | undefined
+    get bottom(): number | undefined
+    get width(): number | undefined
+    get height(): number | undefined
 }
 
 // 32.86 — ONE LISTENER SET FOR EVERY `elementRect` IN THE DOCUMENT, added with the first and removed

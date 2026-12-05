@@ -9,8 +9,8 @@ import { resized } from './resized.ts'
 type Size = { width: number; height: number }
 type SizeObserved = {
     readonly host: Record<string, unknown>
-    readonly width: number | undefined
-    readonly height: number | undefined
+    get width(): number | undefined
+    get height(): number | undefined
 }
 
 // 32.92 — the elements an `elementSize` is bound to, so a second one throws.
