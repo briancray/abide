@@ -1,17 +1,17 @@
 <script>
 import { reactive, select } from '@abide/abide'
 
-let sent = reactive('nothing yet')
+let submitted = reactive('none')
 const choose = select({
     id: 'submitted-fruit',
-    items: ['Apple', 'Banana', 'Cherry', 'Grape'],
+    items: ['Apple', 'Banana', 'Cherry'],
     name: 'fruit',
 })
 
 function submit(event: SubmitEvent) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget as HTMLFormElement)
-    sent = `fruit=${fields.get('fruit')}`
+    submitted = `fruit=${fields.get('fruit')}`
 }
 </script>
 
@@ -19,7 +19,7 @@ function submit(event: SubmitEvent) {
     <div {...choose.root} class="picker">
         <span id="submitted-fruit-label">Fruit</span>
         <div {...choose.trigger} aria-labelledby="submitted-fruit-label">
-            {choose.value ?? 'Pick a fruit'}
+            {choose.value ?? 'none'}
         </div>
         <input {...choose.input}>
         {#if choose.open}
@@ -33,5 +33,5 @@ function submit(event: SubmitEvent) {
         {/if}
     </div>
     <button>Submit</button>
-    <p class="status">Submitted: {sent}</p>
+    <p>Submitted: {submitted}</p>
 </form>

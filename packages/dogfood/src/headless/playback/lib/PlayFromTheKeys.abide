@@ -1,0 +1,9 @@
+<script>
+import { playback } from '@abide/abide'
+
+const clock = playback({ duration: 12_000 })
+</script>
+
+<div {...clock.root} tabindex="0" aria-label="Player">
+    <p>At: {(clock.at / 1000).toFixed(1)} s</p>
+</div>

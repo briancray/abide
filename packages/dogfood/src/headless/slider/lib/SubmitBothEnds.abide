@@ -1,24 +1,24 @@
 <script>
 import { reactive, slider } from '@abide/abide'
 
-let band = reactive<readonly [number, number]>([10, 40])
+let band = reactive<readonly [number, number]>([20, 80])
 const control = slider({
     range: true,
     value: band,
     label: 'Range',
     name: 'amount',
 })
-let sent = reactive('')
+let submitted = reactive('none')
+
+function submit(event: SubmitEvent) {
+    event.preventDefault()
+    const fields = new FormData(event.currentTarget as HTMLFormElement)
+    submitted = `amount=${fields.getAll('amount').join(', ')}`
+}
 </script>
 
-<form
-    onsubmit={(event) => {
-        event.preventDefault()
-        const fields = new FormData(event.currentTarget as HTMLFormElement)
-        sent = fields.getAll('amount').join(', ')
-    }}
->
-    <div class="slider" {...control.root}>
+<form class="fields stacked" onsubmit={submit}>
+    <div {...control.root} class="slider">
         <div {...control.track}>
             <div {...control.fill} />
             <span {...control.end(0).thumb} />
@@ -28,5 +28,5 @@ let sent = reactive('')
         <input {...control.end(1).input}>
     </div>
     <button>Submit</button>
+    <p>Submitted: {submitted}</p>
 </form>
-<p>Submitted amount: {sent === '' ? 'nothing yet' : sent}</p>

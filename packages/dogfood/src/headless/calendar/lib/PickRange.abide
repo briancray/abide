@@ -7,12 +7,7 @@ let picked = reactive<readonly [string, string | undefined] | undefined>(
 const dates = calendar({ range: true, selected: picked })
 </script>
 
-<p>Selected: {picked?.[0] ?? '…'} to {picked?.[1] ?? '…'}</p>
 <div class="calendar">
-    <div data-bar>
-        <button {...dates.previous}>‹</button>
-        <button {...dates.next}>›</button>
-    </div>
     <div data-months>
         {#for shown of dates.months key shown.month}
             <section>
@@ -35,3 +30,4 @@ const dates = calendar({ range: true, selected: picked })
         {/for}
     </div>
 </div>
+<p>Selected: {picked ? `${picked[0]} to ${picked[1] ?? '…'}` : 'none'}</p>

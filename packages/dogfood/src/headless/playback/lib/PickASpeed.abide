@@ -1,0 +1,15 @@
+<script>
+import { playback } from '@abide/abide'
+
+const clock = playback({ duration: 12_000 })
+</script>
+
+<div class="row">
+    <button {...clock.play}>{clock.playing ? '❚❚' : '▶'}</button>
+    <div {...clock.toggleGroup.group}>
+        {#for rate of [0.5, 1, 2] key rate}
+            <button {...clock.toggleGroup.item(rate)}>{rate}×</button>
+        {/for}
+    </div>
+</div>
+<p>At: {(clock.at / 1000).toFixed(1)} s</p>

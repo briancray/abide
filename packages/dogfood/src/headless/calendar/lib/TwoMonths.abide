@@ -1,16 +1,11 @@
 <script>
 import { calendar, reactive } from '@abide/abide'
 
-let picked = reactive<string | undefined>('2026-12-15')
-const dates = calendar({ selected: picked, months: 2 })
+let month = reactive<string | undefined>('2026-12')
+const dates = calendar({ month, months: 2 })
 </script>
 
-<p>Selected: {picked ?? 'none'}</p>
 <div class="calendar">
-    <div data-bar>
-        <button {...dates.previous}>‹</button>
-        <button {...dates.next}>›</button>
-    </div>
     <div data-months>
         {#for shown of dates.months key shown.month}
             <section>

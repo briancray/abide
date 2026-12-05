@@ -1,25 +1,23 @@
 <script>
 import { listbox, reactive } from '@abide/abide'
 
-type Fruit = { id: string; name: string }
-const fruits: Fruit[] = [
-    { id: 'apple', name: 'Apple' },
-    { id: 'banana', name: 'Banana' },
-    { id: 'cherry', name: 'Cherry' },
-]
-let picked = reactive('nothing yet')
-const fruit = listbox({
-    id: 'fruits',
-    items: () => fruits,
-    onpick: (option) => (picked = option.name),
+const FRUITS = ['Apple', 'Banana', 'Cherry']
+let picked = reactive('none')
+const fruits = listbox({
+    items: FRUITS,
+    onpick: (fruit) => (picked = fruit),
 })
 </script>
 
-<ul {...fruit.listbox} tabindex="0" onkeydown={fruit.onkeydown}
-    aria-label="Fruits" aria-activedescendant={fruit.activeId}
-    class="[&_[data-active]]:bg-signal/10">
-    {#for option of fruits key option.id}
-        <li {...fruit.option(option)}>{option.name}</li>
+<ul
+    {...fruits.listbox}
+    tabindex="0"
+    onkeydown={fruits.onkeydown}
+    aria-label="Fruits"
+    aria-activedescendant={fruits.activeId}
+>
+    {#for fruit of FRUITS key fruit}
+        <li {...fruits.option(fruit)}>{fruit}</li>
     {/for}
 </ul>
 <p>Picked: {picked}</p>

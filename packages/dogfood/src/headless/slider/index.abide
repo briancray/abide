@@ -3,8 +3,6 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import LabelledThumbs from './lib/LabelledThumbs.abide'
-import labelledThumbs from './lib/LabelledThumbs.abide' with { type: 'text' }
 import OneValue from './lib/OneValue.abide'
 import oneValue from './lib/OneValue.abide' with { type: 'text' }
 import StepBy5 from './lib/StepBy5.abide'
@@ -71,31 +69,22 @@ import twoThumbs from './lib/TwoThumbs.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Pick one value with a thumb">
-        <p>Drag the thumb, press the track, or focus the thumb and press the arrow keys, and Value
-            follows.</p>
+        <p>Drag the thumb: Value follows it.</p>
         <Example code={oneValue}><OneValue /></Example>
     </Section>
 
     <Section level={3} title="Move in steps with `step`">
-        <p>With <code>step: 5</code>, the thumb moves in fives, by the keys, a drag or a press on
-            the track.</p>
+        <p>Drag the thumb: Value moves in fives.</p>
         <Example code={stepBy5}><StepBy5 /></Example>
     </Section>
 
     <Section level={3} title="Pick a low and a high value with `range`">
-        <p>With <code>range: true</code>, two thumbs pick a low and a high value. Neither passes the
-            other.</p>
+        <p>Drag either thumb: Value reads the low to the high.</p>
         <Example code={twoThumbs}><TwoThumbs /></Example>
     </Section>
 
-    <Section level={3} title="Write each thumb as a tag showing its value">
-        <p>Each thumb is a tag showing the value it stands at. Drag either one, and its tag follows.</p>
-        <Example code={labelledThumbs}><LabelledThumbs /></Example>
-    </Section>
-
     <Section level={3} title="Submit both ends with `name`">
-        <p>With <code>name: 'amount'</code>, both ends submit as fields: move a thumb and press
-            Submit.</p>
+        <p>Press Submit: Submitted reads amount=20, 80.</p>
         <Example code={submitBothEnds}><SubmitBothEnds /></Example>
     </Section>
 </Doc>

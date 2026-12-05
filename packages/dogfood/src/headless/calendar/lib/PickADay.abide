@@ -5,31 +5,23 @@ let picked = reactive<string | undefined>('2026-12-15')
 const dates = calendar({ selected: picked })
 </script>
 
-<p>Selected: {picked ?? 'none'}</p>
 <div class="calendar">
-    <div data-bar>
-        <button {...dates.previous}>‹</button>
-        <button {...dates.next}>›</button>
-    </div>
-    <div data-months>
-        {#for shown of dates.months key shown.month}
-            <section>
-                <h3 {...shown.heading}>{shown.label}</h3>
-                <div {...shown.grid}>
-                    <div {...dates.header}>
-                        {#for weekday of dates.weekdays key weekday.day}
-                            <div {...weekday.header}>{weekday.short}</div>
-                        {/for}
-                    </div>
-                    {#for week of shown.weeks key week[0]?.date}
-                        <div {...dates.week}>
-                            {#for day of week key day.date}
-                                <div {...day.cell}>{day.day}</div>
-                            {/for}
-                        </div>
+    {#for shown of dates.months key shown.month}
+        <h3 {...shown.heading}>{shown.label}</h3>
+        <div {...shown.grid}>
+            <div {...dates.header}>
+                {#for weekday of dates.weekdays key weekday.day}
+                    <div {...weekday.header}>{weekday.short}</div>
+                {/for}
+            </div>
+            {#for week of shown.weeks key week[0]?.date}
+                <div {...dates.week}>
+                    {#for day of week key day.date}
+                        <div {...day.cell}>{day.day}</div>
                     {/for}
                 </div>
-            </section>
-        {/for}
-    </div>
+            {/for}
+        </div>
+    {/for}
 </div>
+<p>Selected: {picked ?? 'none'}</p>

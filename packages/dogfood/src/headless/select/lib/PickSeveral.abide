@@ -3,7 +3,7 @@ import { select } from '@abide/abide'
 
 const choose = select({
     id: 'fruits',
-    items: ['Apple', 'Banana', 'Cherry', 'Grape'],
+    items: ['Apple', 'Banana', 'Cherry'],
     multiple: true,
 })
 </script>
@@ -11,7 +11,7 @@ const choose = select({
 <div {...choose.root} class="picker">
     <span id="fruits-label">Fruits</span>
     <div {...choose.trigger} aria-labelledby="fruits-label">
-        {choose.value.length === 0 ? 'Pick fruits' : choose.value.join(', ')}
+        {choose.value.join(', ') || 'none'}
     </div>
     {#if choose.open}
         <div {...choose.popup}>
@@ -23,4 +23,3 @@ const choose = select({
         </div>
     {/if}
 </div>
-<p>Selected: {choose.value.join(', ') || 'nothing'}</p>

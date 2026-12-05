@@ -1,0 +1,22 @@
+<script>
+import { listbox, reactive } from '@abide/abide'
+
+let fruits = reactive(['Apple', 'Banana', 'Cherry'])
+const list = listbox({ items: fruits })
+</script>
+
+<button onclick={() => (fruits = ['Banana', 'Cherry'])}>
+    <code>fruits = ['Banana', 'Cherry']</code>
+</button>
+<ul
+    {...list.listbox}
+    tabindex="0"
+    onkeydown={list.onkeydown}
+    aria-label="Fruits"
+    aria-activedescendant={list.activeId}
+>
+    {#for fruit of fruits key fruit}
+        <li {...list.option(fruit)}>{fruit}</li>
+    {/for}
+</ul>
+<p>Active: {list.active}</p>

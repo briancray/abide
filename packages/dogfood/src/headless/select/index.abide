@@ -3,8 +3,6 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import MarkPlaceholder from './lib/MarkPlaceholder.abide'
-import markPlaceholder from './lib/MarkPlaceholder.abide' with { type: 'text' }
 import PickAFruit from './lib/PickAFruit.abide'
 import pickAFruit from './lib/PickAFruit.abide' with { type: 'text' }
 import PickSeveral from './lib/PickSeveral.abide'
@@ -78,33 +76,23 @@ import submitWithAForm from './lib/SubmitWithAForm.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Pick from a list nobody types in">
-        <p>Press Fruit and pick one, or focus it and use the arrows, Enter or a letter. Escape shuts
-            the list with the pick as it was.</p>
+    <Section level={3} title="Pick one option from a list">
+        <p>Press Fruit and pick Cherry: the field reads Cherry.</p>
         <Example code={pickAFruit}><PickAFruit /></Example>
     </Section>
 
     <Section level={3} title="Show more in an option than its `label`">
-        <p>Each option is a person showing a name and a role. <code>label</code> names it, so a
-            letter jumps to the name it starts.</p>
+        <p>Focus Fruit and type c: the list opens with Cherry $3 active.</p>
         <Example code={showMoreThanALabel}><ShowMoreThanALabel /></Example>
     </Section>
 
     <Section level={3} title="Pick several options with `multiple`">
-        <p>This select has <code>multiple: true</code>: the list stays open while you pick, and
-            picking a fruit again takes it out.</p>
+        <p>Press Fruits and pick Apple, then Cherry: the field reads Apple, Cherry.</p>
         <Example code={pickSeveral}><PickSeveral /></Example>
     </Section>
 
     <Section level={3} title="Submit the pick with `name`">
-        <p>This select has <code>name: 'fruit'</code>: pick a fruit and press Submit, and the pick
-            is sent with the form. With <code>multiple</code>, spread <code>input(item)</code>
-            for each item picked: one hidden field each.</p>
+        <p>Pick Cherry and press Submit: Submitted reads fruit=Cherry.</p>
         <Example code={submitWithAForm}><SubmitWithAForm /></Example>
-    </Section>
-
-    <Section level={3} title="Style an empty field with `data-placeholder`">
-        <p>The field is italic until something is picked, by <code>data-placeholder</code>.</p>
-        <Example code={markPlaceholder}><MarkPlaceholder /></Example>
     </Section>
 </Doc>

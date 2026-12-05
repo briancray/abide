@@ -1,9 +1,13 @@
 <script>
-import { calendar } from '@abide/abide'
+import { calendar, reactive } from '@abide/abide'
 
-const dates = calendar({ locale: 'en-GB' })
+let locale = reactive('en-US')
+const dates = calendar({ locale: () => locale })
 </script>
 
+<button onclick={() => (locale = 'en-GB')}>
+    <code>locale = 'en-GB'</code>
+</button>
 <div class="calendar">
     {#for shown of dates.months key shown.month}
         <h3 {...shown.heading}>{shown.label}</h3>

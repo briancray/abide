@@ -5,4 +5,4 @@ const bold = toggle()
 </script>
 
 <button {...bold.button}>Bold</button>
-<p>Pressed: {bold.pressed ? 'yes' : 'no'}</p>
+<p>Pressed: {bold.pressed}</p>

@@ -1,18 +1,12 @@
 <script>
-import { calendar, reactive } from '@abide/abide'
+import { calendar } from '@abide/abide'
 
-const MARKED = new Set(['2026-12-02', '2026-12-15'])
-let month = reactive<string | undefined>('2026-12')
-const dates = calendar({ month })
+const dates = calendar()
 </script>
 
 {#for shown of dates.months key shown.month}
-    <div class="row">
-        <button {...dates.previous} aria-controls="read-only-month">‹</button>
-        <h3>{shown.label}</h3>
-        <button {...dates.next} aria-controls="read-only-month">›</button>
-    </div>
-    <table id="read-only-month">
+    <h3>{shown.label}</h3>
+    <table>
         <thead>
             <tr>
                 {#for weekday of dates.weekdays key weekday.day}
@@ -24,7 +18,7 @@ const dates = calendar({ month })
             {#for week of shown.weeks key week[0]?.date}
                 <tr>
                     {#for day of week key day.date}
-                        <td>{day.day}{MARKED.has(day.date) ? ' ●' : ''}</td>
+                        <td>{day.day}</td>
                     {/for}
                 </tr>
             {/for}

@@ -35,19 +35,16 @@ import unpickWithASecondPress from './lib/UnpickWithASecondPress.abide' with { t
         },
     ]}
 >
-    <Section level={3} title="Pick one view from a segmented control">
-        <p>Press Board, or focus the group and press ← or →: the pick and focus move together,
-            as in a radio group.</p>
+    <Section level={3} title="Pick one from a segmented control">
+        <p>Press Board: Value reads Board, and List lets go.</p>
         <Example code={pickOne}><PickOne /></Example>
     </Section>
     <Section level={3} title="Unpick on a second press with `deselectable`">
-        <p>This group has <code>deselectable: true</code>: press the picked size again to unpick
-            it.</p>
+        <p>Press Medium twice: Value reads Medium, then none.</p>
         <Example code={unpickWithASecondPress}><UnpickWithASecondPress /></Example>
     </Section>
     <Section level={3} title="Pick several with `multiple`">
-        <p>This group has <code>multiple: true</code>: each button is a toggle and a tab stop of
-            its own, and Selected lists every style pressed.</p>
+        <p>Press Bold, then Italic: Value reads Bold, Italic.</p>
         <Example code={pickSeveral}><PickSeveral /></Example>
     </Section>
 </Doc>

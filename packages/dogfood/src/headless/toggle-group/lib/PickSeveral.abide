@@ -3,12 +3,17 @@ import { reactive, toggleGroup } from '@abide/abide'
 
 const STYLES = ['Bold', 'Italic', 'Underline']
 let styles = reactive<readonly string[]>([])
-const chips = toggleGroup({ items: STYLES, multiple: true, value: styles })
+const chips = toggleGroup({
+    items: STYLES,
+    value: styles,
+    label: 'Style',
+    multiple: true,
+})
 </script>
 
 <div class="tabs" {...chips.group}>
-    {#for style of STYLES key style}
-        <button {...chips.item(style)}>{style}</button>
+    {#for each of STYLES key each}
+        <button {...chips.item(each)}>{each}</button>
     {/for}
 </div>
-<p>Selected: {styles.join(', ') || 'none'}</p>
+<p>Value: {styles.join(', ') || 'none'}</p>

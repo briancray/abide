@@ -2,29 +2,20 @@
 import { calendar, popover, reactive, watch } from '@abide/abide'
 
 let picked = reactive<string | undefined>('2026-12-15')
-const picker = popover({ align: 'start' })
+const picker = popover()
 const dates = calendar({ selected: picked })
-// Opening puts focus on the day the keys move from; a pick closes it.
-watch(picker.open, () => {
-    if (picker.open) document.getElementById(dates.idOf(dates.active))?.focus()
-})
 watch(dates.selected, () => {
     picker.open = false
 })
 </script>
 
-<button {...picker.trigger}>Open the calendar</button>
-<p>Selected: {picked ?? 'none'}</p>
+<button {...picker.trigger}>Open</button>
 <div
-    class="calendar m-0 rounded-md border border-rule bg-raised p-3"
     {...picker.popover}
+    class="calendar m-0 rounded-md border border-rule bg-raised p-3"
 >
     {#for shown of dates.months key shown.month}
-        <div data-bar>
-            <button {...dates.previous}>‹</button>
-            <h3 {...shown.heading}>{shown.label}</h3>
-            <button {...dates.next}>›</button>
-        </div>
+        <h3 {...shown.heading}>{shown.label}</h3>
         <div {...shown.grid}>
             <div {...dates.header}>
                 {#for weekday of dates.weekdays key weekday.day}
@@ -41,3 +32,4 @@ watch(dates.selected, () => {
         </div>
     {/for}
 </div>
+<p>Selected: {picked ?? 'none'}</p>

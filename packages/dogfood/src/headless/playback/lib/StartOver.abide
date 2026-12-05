@@ -1,0 +1,8 @@
+<script>
+import { playback } from '@abide/abide'
+
+const clock = playback({ duration: 2000, loop: true })
+</script>
+
+<button {...clock.play}>{clock.playing ? '❚❚' : '▶'}</button>
+<p>At: {(clock.at / 1000).toFixed(1)} s</p>

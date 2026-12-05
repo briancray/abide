@@ -1,33 +1,27 @@
 <script>
 import { select } from '@abide/abide'
 
-type Person = { id: string; name: string; role: string }
-
-const PEOPLE: Person[] = [
-    { id: 'ada', name: 'Ada Lovelace', role: 'Mathematician' },
-    { id: 'grace', name: 'Grace Hopper', role: 'Admiral' },
-    { id: 'katherine', name: 'Katherine Johnson', role: 'Physicist' },
-]
 const choose = select({
-    id: 'person',
-    items: PEOPLE,
-    label: (person) => person.name,
+    id: 'priced-fruit',
+    items: [
+        { id: 'apple', name: 'Apple', price: '$1' },
+        { id: 'banana', name: 'Banana', price: '$2' },
+        { id: 'cherry', name: 'Cherry', price: '$3' },
+    ],
+    label: (fruit) => fruit.name,
 })
 </script>
 
 <div {...choose.root} class="picker">
-    <span id="person-label">Person</span>
-    <div {...choose.trigger} aria-labelledby="person-label">
-        {choose.value?.name ?? 'Pick a person'}
+    <span id="priced-fruit-label">Fruit</span>
+    <div {...choose.trigger} aria-labelledby="priced-fruit-label">
+        {choose.value?.name ?? 'none'}
     </div>
     {#if choose.open}
         <div {...choose.popup}>
             <ul {...choose.listbox}>
-                {#for person of choose.items key person.id}
-                    <li {...choose.option(person)}>
-                        {person.name}
-                        <small class="text-muted">{person.role}</small>
-                    </li>
+                {#for fruit of choose.items key fruit.id}
+                    <li {...choose.option(fruit)}>{fruit.name} {fruit.price}</li>
                 {/for}
             </ul>
         </div>

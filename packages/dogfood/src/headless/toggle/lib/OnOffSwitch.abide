@@ -5,4 +5,3 @@ const notifications = toggle({ role: 'switch' })
 </script>
 
 <button {...notifications.button}>Notifications</button>
-<p>Switch is {notifications.pressed ? 'on' : 'off'}.</p>
