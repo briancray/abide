@@ -20,7 +20,19 @@ const WRITES_NONE = new Set([
     '/behaviors/is-editable-target',
 ])
 const DATA_LITERAL = /['"`](data-[a-z-]+)['"`]/g
+// A name built from a template, `data-pagination-${part}`: every name it can make is written, so
+// it stands as a pattern with each substitution any run of a name's letters.
+const DATA_TEMPLATE = /`(data-[a-z-]*\$\{[^`]*)`/g
 const DATA_IN_SELECTOR = /data-[a-z-]+/g
+
+/** The source without its comments, which name attributes they explain rather than write. */
+function code(text: string): string {
+    return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+}
+
+function templatePattern(template: string): RegExp {
+    return new RegExp(`^${template.split(/\$\{[^}]*\}/).join('[a-z-]+')}$`)
+}
 
 const pages: string[] = []
 for (const group of SITE)
@@ -40,14 +52,18 @@ test('a Styling table names every data- attribute its source writes, and no othe
     const offenders: string[] = []
     for (const [route, { sources, rows }] of Object.entries(STYLING)) {
         const written = new Set<string>()
+        const built: RegExp[] = []
         for (const source of sources) {
             const file = Bun.file(new URL(source, SOURCE))
             if (!(await file.exists())) {
                 offenders.push(`${route}: ${source} does not exist`)
                 continue
             }
-            for (const match of (await file.text()).matchAll(DATA_LITERAL))
+            const text = code(await file.text())
+            for (const match of text.matchAll(DATA_LITERAL))
                 written.add(match[1] as string)
+            for (const match of text.matchAll(DATA_TEMPLATE))
+                built.push(templatePattern(match[1] as string))
         }
         const named = new Set<string>()
         for (const row of rows)
@@ -57,7 +73,7 @@ test('a Styling table names every data- attribute its source writes, and no othe
             if (!named.has(attribute))
                 offenders.push(`${route}: ${attribute} has no row`)
         for (const attribute of named)
-            if (!written.has(attribute))
+            if (!written.has(attribute) && !built.some((one) => one.test(attribute)))
                 offenders.push(
                     `${route}: ${attribute} is not written by ${sources.join(', ')}`,
                 )
