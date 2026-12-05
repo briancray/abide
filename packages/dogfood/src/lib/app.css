@@ -127,16 +127,6 @@
         font-size: inherit;
     }
 
-    footer {
-        display: flex;
-        gap: var(--spacing-flow);
-        font-size: 1rem;
-    }
-
-    footer .next {
-        margin-left: auto;
-        text-align: right;
-    }
 }
 
 /* THE DOCS MARKUP — what `Doc` and its parts write, under a class because the words arrive as markup
@@ -196,6 +186,45 @@
 
     .toc code {
         @apply bg-transparent p-0;
+    }
+
+    /* THE END OF A PAGE: where to go next, as two cards a reader can hit anywhere on, and the
+       Markdown downloads under a rule, set as chrome so they read as the page's, not its content. */
+    .pager {
+        @apply mt-page flex flex-col gap-section border-t border-rule pt-section;
+    }
+
+    .pager nav {
+        @apply grid grid-cols-2 gap-flow;
+    }
+
+    .pager nav a {
+        @apply flex flex-col gap-tight rounded-md border border-rule bg-raised px-5 py-4 text-title/6 font-semibold text-ink no-underline;
+        transition: border-color .12s ease;
+    }
+
+    .pager nav a:hover {
+        @apply border-signal;
+    }
+
+    .pager nav a span {
+        @apply font-mono text-chrome/4 font-normal tracking-caps text-muted uppercase;
+    }
+
+    .pager nav .next {
+        @apply col-start-2 items-end text-right;
+    }
+
+    .pager nav code {
+        @apply bg-transparent p-0 text-[length:inherit];
+    }
+
+    .pager p {
+        @apply flex justify-between text-chrome text-muted;
+    }
+
+    .pager p a {
+        @apply text-muted no-underline hover:text-ink hover:underline;
     }
 
     .intent {

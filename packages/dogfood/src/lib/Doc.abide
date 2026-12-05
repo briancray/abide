@@ -145,20 +145,30 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
         </div>
     {/if}
     {#if previous || next || (wide && markdown)}
-        <footer>
-            {#if previous}
-                <a href={url(previous.route as RouteLiteral)}>&larr; {raw(inline(previous.nav))}</a>
+        <footer class="pager">
+            {#if previous || next}
+                <nav aria-label="Pages">
+                    {#if previous}
+                        <a href={url(previous.route as RouteLiteral)}>
+                            <span>&larr; Previous</span>
+                            {raw(inline(previous.label))}
+                        </a>
+                    {/if}
+                    {#if next}
+                        <a class="next" href={url(next.route as RouteLiteral)}>
+                            <span>Next &rarr;</span>
+                            {raw(inline(next.label))}
+                        </a>
+                    {/if}
+                </nav>
             {/if}
-            {#if next}
-                <a class="next" href={url(next.route as RouteLiteral)}>{raw(inline(next.nav))} &rarr;</a>
+            {#if wide && markdown}
+                <p>
+                    <a href={markdown} download>Download this page</a>
+                    <a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a>
+                </p>
             {/if}
         </footer>
-        {#if wide && markdown}
-            <footer class="text-chrome">
-                <a href={markdown} download>Download this page</a>
-                <span class="next"><a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a></span>
-            </footer>
-        {/if}
     {/if}
 </main>
 {#if !wide}

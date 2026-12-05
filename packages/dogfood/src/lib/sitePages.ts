@@ -1,4 +1,10 @@
-import { type Section, SITE, type SiteGroup, type SitePage } from './SITE.ts'
+import {
+    type Section,
+    SECTIONS,
+    SITE,
+    type SiteGroup,
+    type SitePage,
+} from './SITE.ts'
 
 /** The home page: the index of every group, under the prompt. Not a primitive, so not in `SITE`. */
 const HOME: SitePage = {
@@ -82,14 +88,42 @@ export function landingOf(section: Section): string {
     return LANDING_OF.get(section) ?? '/'
 }
 
-/** The pages before and after `route` in reading order. */
+/**
+ * The pages a reader goes to either side of `route`, each with what its link says (40.56): the
+ * pages before and after it in reading order, or, from a section's first page, the first pages of
+ * the sections either side — the home page before the first.
+ */
 export function neighborsOf(route: string): {
-    previous: SitePage | undefined
-    next: SitePage | undefined
+    previous: Neighbor | undefined
+    next: Neighbor | undefined
 } {
     const at = INDEX_OF.get(route)
     if (at === undefined) throw new Error(`docs: ${route} is not in SITE`)
-    return { previous: ORDER[at - 1], next: ORDER[at + 1] }
+    const section = sectionOf(route)
+    if (section !== undefined && LANDING_OF.get(section) === route) {
+        const position = SECTIONS.indexOf(section)
+        const before = SECTIONS[position - 1]
+        const after = SECTIONS[position + 1]
+        return {
+            previous:
+                before === undefined
+                    ? { route: HOME.route, label: HOME.nav }
+                    : { route: landingOf(before), label: before },
+            next:
+                after === undefined
+                    ? undefined
+                    : { route: landingOf(after), label: after },
+        }
+    }
+    return { previous: neighbor(ORDER[at - 1]), next: neighbor(ORDER[at + 1]) }
+}
+
+type Neighbor = { route: string; label: string }
+
+function neighbor(page: SitePage | undefined): Neighbor | undefined {
+    return page === undefined
+        ? undefined
+        : { route: page.route, label: page.nav }
 }
 
 /**

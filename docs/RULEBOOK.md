@@ -4417,6 +4417,10 @@ nav MUST list only the groups of that section, or every group on a page in none,
 its `SITE` entry's `tagline`. The guides the groups `Reactivity`, `` `.abide` files ``, `Headless components`
 and `Helpers` open with MUST each be a gallery of their group, and MUST show nothing else.
 
+40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the first
+page of a section, which MUST link the first page of the section before it, or the home page where
+none is, and the first page of the section after it, labeled each with its section.
+
 # 41. Rendering and hydration
 
 41.1 `render` MUST send nothing until the page and every layout around it are set up and built, and a

@@ -23,7 +23,7 @@ const filters = drawer({ side: 'start', min: 280, max: 480 })
         </label>
         <label>Worth at least <input type="number" value="5000" /></label>
         <label><input type="checkbox" checked /> Closing this month</label>
-        <footer>
+        <footer class="row">
             <button type="reset">Reset</button>
             <button type="submit">Show deals</button>
         </footer>
