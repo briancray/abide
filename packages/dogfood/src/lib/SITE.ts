@@ -55,8 +55,8 @@ export type SitePage = {
 }
 
 /**
- * What a group's examples prove, which decides what a page shows beside each example and the order
- * of its parts (40.9, 40.40-40.45): a pure function by its call, a construct by being written, a
+ * What a group's examples prove, which decides what a page shows beside each example
+ * (40.40-40.45): a pure function by its call, a construct by being written, a
  * behavior by the markup it makes and the rules that style it, a server name by a real request and its answer, and a command by what it printed.
  */
 export type Form =

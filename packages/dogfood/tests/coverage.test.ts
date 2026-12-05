@@ -15,7 +15,7 @@ import {
     shortSignature,
 } from '../src/lib/shortSignature.ts'
 import { SECTIONS, SITE } from '../src/lib/SITE.ts'
-import { groupOf, isPlayground, sitePageAt } from '../src/lib/sitePages.ts'
+import { sitePageAt } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
 import { declaredExports, scopeOf } from './declaredExports.ts'
 import { docsPages, DOGFOOD, renderedMarkdown, written } from './docsPages.ts'
@@ -678,8 +678,7 @@ test('every registry row is on exactly one page', async () => {
 })
 
 /**
- * What a page shows above its Types, its Examples cut out: the Syntax and the headings under it,
- * wherever its form puts the Examples (40.9).
+ * What a page shows above its Types, its Examples cut out: the Syntax and the headings under it (40.9).
  */
 function syntaxOf(body: string): string {
     const above = body.split('\n## Types\n')[0] ?? ''
@@ -741,36 +740,22 @@ test('a page documenting an export is titled with its name', () => {
     expect(mistitled).toEqual([])
 })
 
-// 40.9 — EVERY PAGE IN ITS GROUP'S ORDER, read off its markdown: a reader who has found Tests on one
-// page finds it in the same place on the next, and a construct's page opens on how it is written.
-// THE REVERT: render `<SeeAlso>` after `<Tests>` in `Doc`, and every page with both is named; render
-// the Examples after the Syntax on every form, and every page of an `authoring` or an `anatomy` group
-// is named.
+// 40.9 — EVERY PAGE IN ONE ORDER, read off its markdown: a reader who has found Tests on one page
+// finds it in the same place on the next, whatever the group. THE REVERT: render `<SeeAlso>` after
+// `<Tests>` in `Doc`, and every page with both is named; render the Examples before the Syntax, and
+// every page with both is named.
 const ORDER = ['Syntax', 'Examples', 'Types', 'See also', 'Tests', 'Rules']
-const EXAMPLES_FIRST = [
-    'Examples',
-    'Syntax',
-    'Types',
-    'See also',
-    'Tests',
-    'Rules',
-]
 
-test("every page renders its parts in its group's order", async () => {
+test('every page renders its parts in one order', async () => {
     const disordered: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         if (route === '/') continue
-        const group = groupOf(route)
-        const order =
-            group?.form === 'authoring' || isPlayground(group)
-                ? EXAMPLES_FIRST
-                : ORDER
         const fixed: string[] = []
         for (const part of partsOf(body))
-            if (order.includes(part)) fixed.push(part)
+            if (ORDER.includes(part)) fixed.push(part)
         let last = -1
         for (const part of fixed) {
-            const at = order.indexOf(part)
+            const at = ORDER.indexOf(part)
             if (at <= last) disordered.push(`${route}: ${fixed.join(', ')}`)
             last = at
         }
