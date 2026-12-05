@@ -1,0 +1,22 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+const wait = () => new Promise((done) => setTimeout(done, 1000))
+let started = reactive(0)
+let took = reactive('–')
+const look = pipe([
+    [
+        async (name: string) => (await wait(), name),
+        async (name: string) => (await wait(), name.length * 12),
+    ],
+    ([name, age]: [string, number]) => {
+        took = `${Math.round((Date.now() - started) / 100) / 10} s`
+        return `${name}, ${age}`
+    },
+])
+const value = reactive(() => (started ? look('Ada') : 'none'))
+</script>
+
+<button onclick={() => (started = Date.now())}>Load</button>
+<p aria-busy={value.busy()}>Value: {value}</p>
+<p>Took: {took}</p>

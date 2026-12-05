@@ -1,0 +1,23 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { countPrimes } from './countPrimes.worker.ts'
+
+let controller = new AbortController()
+let primes = reactive('none')
+const start = async () => {
+    controller = new AbortController()
+    primes = 'counting'
+    try {
+        primes = String(await countPrimes(50_000_000, controller.signal))
+    } catch (error) {
+        primes = String(error)
+    }
+}
+</script>
+
+<button onclick={start}><code>countPrimes(50_000_000, signal)</code></button>
+<button onclick={() => controller.abort()}>
+    <code>controller.abort()</code>
+</button>
+<p aria-busy={primes === 'counting'}>Primes: {primes}</p>

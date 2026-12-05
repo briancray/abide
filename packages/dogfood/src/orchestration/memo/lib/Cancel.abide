@@ -1,0 +1,25 @@
+<script>
+import { memo, reactive } from '@abide/abide'
+
+const slow = memo(async () => {
+    await new Promise((done) => setTimeout(done, 2000))
+    return 'Done'
+})
+let value = reactive('none')
+let controller = new AbortController()
+async function load() {
+    controller = new AbortController()
+    value = 'loading'
+    try {
+        value = await slow(undefined, { signal: controller.signal })
+    } catch (failed) {
+        value = (failed as Error).name
+    }
+}
+</script>
+
+<button onclick={load}>Load</button>
+<button onclick={() => controller.abort()}>
+    <code>controller.abort()</code>
+</button>
+<p>Value: {value}</p>

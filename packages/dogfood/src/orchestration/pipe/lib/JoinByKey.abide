@@ -1,0 +1,18 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+let runs = reactive(0)
+const lookup = pipe(
+    [
+        async (name: string) => {
+            runs += 1
+            await new Promise((done) => setTimeout(done, 1000))
+            return name
+        },
+    ],
+    { key: (name) => name },
+)
+</script>
+
+<button onclick={() => lookup('Ada')}><code>lookup('Ada')</code></button>
+<p>Runs: {runs}</p>

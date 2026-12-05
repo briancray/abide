@@ -1,0 +1,14 @@
+<script>
+import { memo, reactive } from '@abide/abide'
+
+const square = memo(async ({ n }: { n: number }) => {
+    await new Promise((done) => setTimeout(done, 1000))
+    return n * n
+})
+let n = reactive<number | undefined>(undefined)
+const value = reactive(() => (n === undefined ? 'none' : square({ n })))
+</script>
+
+<button onclick={() => (n = 2)}><code>n = 2</code></button>
+<button onclick={() => (n = 3)}><code>n = 3</code></button>
+<p aria-busy={value.busy()}>Square: {value}</p>

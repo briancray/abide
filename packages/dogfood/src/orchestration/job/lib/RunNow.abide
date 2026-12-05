@@ -1,0 +1,23 @@
+<script server>
+import { job } from '@abide/abide/server'
+
+let runs = 0
+export const count = job(
+    async () => {
+        await Bun.sleep(1000)
+        runs += 1
+        return runs
+    },
+    { every: 0 },
+)
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const status = reactive(() => count())
+</script>
+
+<button onclick={() => count.run()}><code>count.run()</code></button>
+<p>Running: {status.running ? 'yes' : 'no'}</p>
+<p>Runs: {status.lastResult ?? 0}</p>

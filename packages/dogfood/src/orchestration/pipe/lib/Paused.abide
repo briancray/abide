@@ -1,0 +1,25 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+let paused = reactive(false)
+let saved = reactive<number[]>([])
+let count = reactive(0)
+const save = pipe(
+    [
+        async (item: number) => {
+            await new Promise((done) => setTimeout(done, 1000))
+            saved = [...saved, item]
+        },
+    ],
+    { paused: () => paused },
+)
+</script>
+
+<button onclick={() => (paused = !paused)}>
+    <code>paused = !paused</code>
+</button>
+<button onclick={() => save((count += 1))}>
+    <code>save((count += 1))</code>
+</button>
+<p>Paused: {paused ? 'yes' : 'no'}</p>
+<p>Saved: {saved.join(', ') || 'none'}</p>

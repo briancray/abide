@@ -1,0 +1,13 @@
+export async function countPrimes(limit: number, _signal?: AbortSignal) {
+    let count = 0
+    for (let number = 2; number < limit; number += 1) {
+        let prime = true
+        for (let divisor = 2; divisor * divisor <= number; divisor += 1)
+            if (number % divisor === 0) {
+                prime = false
+                break
+            }
+        if (prime) count += 1
+    }
+    return count
+}

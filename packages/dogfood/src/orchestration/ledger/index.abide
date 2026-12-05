@@ -4,8 +4,16 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import CallLog from './lib/CallLog.abide'
-import callLog from './lib/CallLog.abide' with { type: 'text' }
+import AppendOnce from './lib/AppendOnce.abide'
+import appendOnce from './lib/AppendOnce.abide' with { type: 'text' }
+import AsItStands from './lib/AsItStands.abide'
+import asItStands from './lib/AsItStands.abide' with { type: 'text' }
+import Cursor from './lib/Cursor.abide'
+import cursor from './lib/Cursor.abide' with { type: 'text' }
+import ReadEntries from './lib/ReadEntries.abide'
+import readEntries from './lib/ReadEntries.abide' with { type: 'text' }
+import Retain from './lib/Retain.abide'
+import retain from './lib/Retain.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -62,192 +70,40 @@ import callLog from './lib/CallLog.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Log every call a rep makes">
-        <p>An entry appended is kept after every one before it and numbered one past the last.
-            Nothing is coalesced: two calls logged are two entries. A ledger is shared by importing
-            it, like any other binding.</p>
-        <Code language="ts" caption="shared" code={`
-            import { ledger } from '@abide/abide'
-
-            export const calls = ledger<{ contact: string; minutes: number }>()
-            await calls.append({ contact: 'c1', minutes: 12 }) // 1
-        `} />
+    <Section level={3} title="Read every entry, then each one appended">
+        <p>Press <code>calls.append('Ada')</code> twice: List reads 1 Ada, 2 Ada.</p>
+        <Example code={readEntries}><ReadEntries /></Example>
     </Section>
 
-    <Section level={3} title="List the calls in a page">
-        <p>Calling a ledger reads it: every entry kept, oldest first, then each one appended. Read
-            it inside a <code>reactive</code>, and the page holds the entries as a value that each
-            call appended adds one row to. The ledger holds no copy of its own, so one only
-            appended to costs nothing for the entries it keeps.</p>
-        <Example code={callLog}><CallLog /></Example>
+    <Section level={3} title="Keep a resent entry once with `key`">
+        <p>Press <code>calls.append('Ada', &#123; key: 'call-1' &#125;)</code> twice:
+            List stays 1 Ada.</p>
+        <Example code={appendOnce}><AppendOnce /></Example>
     </Section>
 
-    <Section level={3} title="Log a resent call once">
-        <p>Hand <code>append</code> a <code>key</code>, and a second append under it keeps nothing
-            and answers the first entry's number.</p>
-        <Code language="ts" caption="shared" code={`
-            import { ledger } from '@abide/abide'
-
-            const calls = ledger<{ contact: string }>()
-            await calls.append({ contact: 'c1' }, { key: 'call-81' })
-            await calls.append({ contact: 'c1' }, { key: 'call-81' }) // the same number
-        `} />
+    <Section level={3} title="Read the entries as they stand with `live: false`">
+        <p>Press Append twice, then <code>calls(&#123; live: false &#125;)</code>, then
+            Append: List reads 3, and Read stays 2.</p>
+        <Example code={asItStands}><AsItStands /></Example>
     </Section>
 
-    <Section level={3} title="Score each call where the scorer left off">
-        <p>Called with a <code>cursor</code>, a read starts past where that cursor's reader finished, and
-            waits for the next entry rather than ending. An entry is finished once its reader asks
-            for the next.</p>
-        <Code language="ts" caption="server" code={`
-            import { ledger, pipe } from '@abide/abide/server'
-
-            const calls = ledger<{ minutes: number }>()
-            const score = pipe([(logged) => logged.entry.minutes / 60])
-
-            await calls({ cursor: 'scorer' }).pipeThrough(score).pipeTo(scores)
-        `} />
+    <Section level={3} title="Read only what is new with `cursor`">
+        <p>Press Append twice, then <code>calls(…)</code>: New reads Call 1, Call 2.
+            Press <code>calls(…)</code> again: New reads none.</p>
+        <Example code={cursor}><Cursor /></Example>
     </Section>
 
-    <Section level={3} title="Read the call log as it stands, and stop">
-        <p>Called with <code>live: false</code>, a read ends at the last entry kept as it was first
-            read, rather than waiting for the next. A call appended after is not handed on, so the
-            read is the whole log as it stood.</p>
-        <Code language="ts" caption="shared" code={`
-            import { ledger } from '@abide/abide'
-
-            const calls = ledger<{ contact: string; minutes: number }>()
-
-            const logged = await Array.fromAsync(calls({ live: false }))
-        `} />
+    <Section level={3} title="Keep only the last entries with `retain`">
+        <p>Press Append five times, then Read: Kept reads 3, 4, 5.</p>
+        <Example code={retain}><Retain /></Example>
     </Section>
 
-    <Section level={3} title="Count the calls since the last digest">
-        <p>A cursor read with <code>live: false</code> moves the cursor as any read does, so read to
-            its end it stands past the last entry, and the next digest is handed only the calls
-            appended since.</p>
-        <Code language="ts" caption="server" code={`
-            import { job, ledger } from '@abide/abide/server'
-
-            const calls = ledger<{ contact: string; minutes: number }>()
-
-            job(
-                async () => {
-                    const since = calls({ cursor: 'digest', live: false })
-                    return (await Array.fromAsync(since)).length
-                },
-                { name: 'callDigest', cron: '0 8 * * 1-5' },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="End a waiting read with the job that started the read">
-        <p>A read waiting for its next entry ends with the job's run, request or pipe step that
-            made it, rejecting with the stop. Hand it a <code>signal</code>, and it ends on
-            that one instead, wherever it stands.</p>
-        <Code language="ts" caption="server" code={`
-            import { ledger } from '@abide/abide/server'
-
-            const calls = ledger<{ contact: string; minutes: number }>()
-
-            // Follow the log for a minute.
-            const minute = calls({ signal: AbortSignal.timeout(60_000) })
-        `} />
-    </Section>
-
-    <Section level={3} title="Follow the call log from a page">
-        <p>Hand the ledger to <code>rpc</code>. Its <code>GET</code> streams the read, so a page
-            reading it is handed every entry kept, then each one appended, and its
-            <code>append</code> is a <code>POST</code> whose <code>key</code> the page makes, so an
-            outbox resend keeps one entry.</p>
-        <Code language="ts" caption="server" code={`
-            // calls.rpc.ts
-            import { ledger, rpc } from '@abide/abide/server'
-
-            const calls = ledger<{ contact: string; minutes: number }>()
-
-            export default rpc(calls)
-        `} />
-    </Section>
-
-    <Section level={3} title="Resume a reader across the wire">
-        <p>A reader that resumes from a position reads a streaming <code>GET</code>: it is handed
-            every entry past <code>after</code>, then each one appended after.</p>
-        <Code language="ts" caption="server" code={`
-            // callsAfter.rpc.ts
-            import { ledger, rpc } from '@abide/abide/server'
-
-            const calls = ledger<{ contact: string; minutes: number }>()
-
-            export default rpc(async function* ({ after }: { after: number }) {
-                yield* calls(after)
-            })
-        `} />
-    </Section>
-
-    <Section level={3} title="Keep the call log in SQLite">
-        <p>Hand it <code>store.database</code>, and each entry is one row, and each cursor another:
-            an append costs one row however long the log grows.</p>
-        <Code language="ts" caption="server" code={`
-            import { database, ledger, store } from '@abide/abide/server'
-
-            const crm = database('crm')
-            const calls = ledger({ store: store.database(crm, 'calls') })
-        `} />
-    </Section>
-
-    <Section level={3} title="Share one call log across every server process">
-        <p>Hand it <code>store.redis</code>, and the entries are a Redis Stream every process
-            appends to. An append is one script on the server, so two processes appending at once
-            never take one number or keep one key twice, and a ledger in another process hears
-            it.</p>
+    <Section level={3} title="Keep the entries in SQLite with `store`">
+        <p>Each entry is a row of the app's database, and outlives the process.</p>
         <Code language="ts" caption="server" code={`
             import { ledger, store } from '@abide/abide/server'
 
-            const shared = store.redis('redis://localhost:6379', 'calls')
-            const calls = ledger({ store: shared })
-        `} />
-    </Section>
-
-    <Section level={3} title="Keep a rep's offline notes in the browser">
-        <p>Hand it <code>store.indexedDB</code>, and the entries outlive a reload. An append in
-            another tab reaches this tab's value and wakes its reads.</p>
-        <Code language="ts" caption="browser" code={`
-            import { ledger, store } from '@abide/abide'
-
-            const notes = ledger<string>({ store: store.indexedDB('notes') })
-        `} />
-    </Section>
-
-    <Section level={3} title="Keep a day of presence pings">
-        <p><code>ttl</code> is an entry's life from its append, in milliseconds: past it the entry
-            is let go, and no read hands it on.</p>
-        <Code language="ts" caption="shared" code={`
-            import { ledger } from '@abide/abide'
-
-            const pings = ledger<string>({ ttl: 86_400_000 })
-        `} />
-    </Section>
-
-    <Section level={3} title="Hear that a slow reader missed entries">
-        <p>A read whose next entry was let go before it got there errors with a refusal at status
-            410 naming what it missed, rather than stepping over it. A read from 0 starts at the
-            oldest entry kept.</p>
-        <Code language="ts" caption="shared" code={`
-            import { ledger } from '@abide/abide'
-
-            const pings = ledger<string>({ retain: 1_000 })
-            const seen: string[] = []
-            // Errors with a 410 where the read fell behind what was kept.
-            for await (const ping of pings(seen.length)) seen.push(ping.entry)
-        `} />
-    </Section>
-
-    <Section level={3} title="Keep only the last thousand events">
-        <p><code>retain</code> lets go of every entry but the last ones as each is appended.</p>
-        <Code language="ts" caption="shared" code={`
-            import { ledger } from '@abide/abide'
-
-            const presence = ledger<string>({ retain: 1_000 })
+            const calls = ledger<string>({ store: store.database('crm', 'calls') })
         `} />
     </Section>
 </Doc>

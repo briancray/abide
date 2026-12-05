@@ -1,0 +1,27 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+let finished = reactive<number[]>([])
+let out = reactive<unknown[]>([])
+const wait = pipe(
+    [
+        async (seconds: number) => {
+            await new Promise((done) => setTimeout(done, seconds * 1000))
+            finished = [...finished, seconds]
+            return seconds
+        },
+    ],
+    { concurrency: 3 },
+)
+const writer = wait.writable.getWriter()
+void wait.readable.pipeTo(
+    new WritableStream({ write: (seconds) => void (out = [...out, seconds]) }),
+)
+const write = () => {
+    for (const seconds of [3, 1, 2]) void writer.write(seconds)
+}
+</script>
+
+<button onclick={write}><code>writer.write(…)</code></button>
+<p>Finished: {finished.join(', ') || 'none'}</p>
+<p>Out: {out.join(', ') || 'none'}</p>

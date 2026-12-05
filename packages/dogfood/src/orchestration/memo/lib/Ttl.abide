@@ -1,0 +1,12 @@
+<script>
+import { memo, reactive } from '@abide/abide'
+
+const clock = memo(() => new Date().toLocaleTimeString('en-GB'), {
+    ttl: 2000,
+})
+let shown = reactive(false)
+const time = reactive(() => (shown ? clock() : 'none'))
+</script>
+
+<button onclick={() => (shown = !shown)}>{shown ? 'Hide' : 'Show'}</button>
+<p>Loaded at: {time}</p>

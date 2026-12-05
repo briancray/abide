@@ -1,9 +1,28 @@
 <script>
-import { url } from '@abide/abide'
-
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import AtOnce from './lib/AtOnce.abide'
+import atOnce from './lib/AtOnce.abide' with { type: 'text' }
+import ByGroup from './lib/ByGroup.abide'
+import byGroup from './lib/ByGroup.abide' with { type: 'text' }
+import InOrder from './lib/InOrder.abide'
+import inOrder from './lib/InOrder.abide' with { type: 'text' }
+import JoinByKey from './lib/JoinByKey.abide'
+import joinByKey from './lib/JoinByKey.abide' with { type: 'text' }
+import ListStep from './lib/ListStep.abide'
+import listStep from './lib/ListStep.abide' with { type: 'text' }
+import OneAtATime from './lib/OneAtATime.abide'
+import oneAtATime from './lib/OneAtATime.abide' with { type: 'text' }
+import Paused from './lib/Paused.abide'
+import paused from './lib/Paused.abide' with { type: 'text' }
+import Retries from './lib/Retries.abide'
+import retries from './lib/Retries.abide' with { type: 'text' }
+import StopPipe from './lib/StopPipe.abide'
+import stopPipe from './lib/StopPipe.abide' with { type: 'text' }
+import Timeout from './lib/Timeout.abide'
+import timeout from './lib/Timeout.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -63,221 +82,60 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Tidy a deal's name and save the deal">
-        <p>Each step is handed what the one before it answered. A pipe is an async function:
-            call it with a deal, and it resolves to what the last step answered, and rejects with
-            the refusal a step answered, as a handler's call does.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-            import getDeal from './getDeal.rpc.ts'
-            import saveDeal from './saveDeal.rpc.ts'
-
-            const rename = pipe([
-                (id: string) => getDeal({ id }),
-                (deal) => ({ ...deal, name: deal.name.trim() }),
-                (deal) => saveDeal(deal),
-            ])
-            await rename('d2')
-        `} />
+    <Section level={3} title="Run items one at a time">
+        <p>Press <code>save((count += 1))</code> three times: Saved fills in one a
+            second, and Waiting counts down.</p>
+        <Example code={oneAtATime}><OneAtATime /></Example>
     </Section>
 
-    <Section level={3} title="Show a save in progress">
-        <p>Call the pipe in a <a href={url('/reactive/reactive')}><code>reactive</code></a> to
-            hold its answer as a value: it is <code>busy()</code> while the item runs, and a refusal
-            is its <code>error()</code>. A run the derived value replaces aborts its item.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { pipe, reactive } from '@abide/abide'
-            import saveDeal from './saveDeal.rpc.ts'
-
-            const save = pipe([saveDeal], { retries: 2 })
-            const saved = reactive(() =>
-                save({ id: 'd2', name: 'Acme', company: 'Acme', amount: 9 }),
-            )
-            </script>
-
-            {#if saved.busy()}<p>Saving…</p>{/if}
-            {#if saved.error()}<p>{saved.error().message}</p>{/if}
-        `} />
+    <Section level={3} title="Run several items at once with `concurrency`">
+        <p>Press <code>save((count += 1))</code> three times: all three are saved a
+            second later.</p>
+        <Example code={atOnce}><AtOnce /></Example>
     </Section>
 
-    <Section level={3} title="Look a deal's stage and its amount up at once">
-        <p>A list is one step: each member is handed the same input, they run at once, and the next
-            step is handed their answers in the list's order.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-            import getDeal from '../deals/getDeal.rpc.ts'
-            import getDealAmount from '../deals/getDealAmount.rpc.ts'
-            import getStage from './getStage.rpc.ts'
-
-            const brief = pipe([
-                (id: string) => getDeal({ id }),
-                [
-                    (deal) => getStage({ stage: deal.stage }),
-                    (deal) => getDealAmount({ id: deal.id }),
-                ],
-                ([stage, amount]) => \`\${amount}, one of \${stage.count} deals\`,
-            ])
-        `} />
+    <Section level={3} title="Keep one name's items in line with `group`">
+        <p>Press <code>save('Ada')</code> twice, then <code>save('Grace')</code>: Grace
+            is saved beside the first Ada, and the second Ada a second later.</p>
+        <Example code={byGroup}><ByGroup /></Example>
     </Section>
 
-    <Section level={3} title="Sync one contact at a time, four contacts at once">
-        <p><code>concurrency</code> caps how many items run, one where none is given, and
-            <code>group</code> counts it per group: one contact's syncs wait on each other, and another
-            contact's do not.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-            import syncContact from './syncContact.rpc.ts'
-
-            export const syncs = pipe([syncContact], {
-                concurrency: 4,
-                group: (contact: { id: string }) => contact.id,
-            })
-        `} />
+    <Section level={3} title="Run two steps at once in a list">
+        <p>Press Load: Value reads Ada, 36, and Took reads 1 s, not 2.</p>
+        <Example code={listStep}><ListStep /></Example>
     </Section>
 
-    <Section level={3} title="Watch one step of a pipe">
-        <p>A step can be a pipe, with a <code>status</code> of its own to read. It counts its own
-            items, one at a time where it is given no <code>concurrency</code> — whatever the
-            pipe around it allows — so give it the same.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-            import getDeal from './getDeal.rpc.ts'
-            import saveDeal from './saveDeal.rpc.ts'
-
-            const byId = (id: string) => getDeal({ id })
-            export const fetched = pipe([byId], { concurrency: 4 })
-            export const sync = pipe([fetched, saveDeal], { concurrency: 4 })
-            const { running } = await fetched.status() // deals being fetched
-        `} />
+    <Section level={3} title="Try a failing step again with `retries`">
+        <p>Press Load: Attempts reads 3, and Value reads Ada.</p>
+        <Example code={retries}><Retries /></Example>
     </Section>
 
-    <Section level={3} title="Ask a rate-limited service again, later">
-        <p>A step that throws, or answers a refusal worth asking again, is retried up to
-            <code>retries</code>, waiting <code>backoff</code> doubled. A
-            <code>Retry-After</code> holds the step for every item until the time it names. A
-            step's signal aborts at its <code>timeout</code>; hand it to the fetch.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, pipe } from '@abide/abide/server'
-
-            const lookup = (domain: string, { signal }: { signal: AbortSignal }) =>
-                fetchAndHandle(\`https://enrich.example/\${domain}\`, { signal })
-
-            export const enrich = pipe([lookup], {
-                concurrency: 4,
-                retries: 3,
-                backoff: 1_000,
-                timeout: 10_000,
-            })
-        `} />
+    <Section level={3} title="Give up on a slow step with `timeout`">
+        <p>Press Load: half a second on, Error reads TimeoutError, and Value stays none.</p>
+        <Example code={timeout}><Timeout /></Example>
     </Section>
 
-    <Section level={3} title="Ask a busy service again, and a broken one never">
-        <p><code>retries</code> can be a function instead of a count. It is handed the retry's
-            number, from 1, and what the attempt before it failed with, and answers whether to
-            ask again. Here a busy registry is asked up to three more times, and anything the
-            step throws is not asked again.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, pipe } from '@abide/abide/server'
-            import { registryOrigin } from './registryOrigin.server.ts'
-
-            const lookup = (id: string, { signal }: { signal: AbortSignal }) =>
-                fetchAndHandle(\`\${registryOrigin()}/companies/\${id}\`, { signal })
-
-            export const askRegistry = pipe([lookup], {
-                retries: (retry, failure) =>
-                    fetchAndHandle.isError(failure, 'FetchFailed') && retry <= 3,
-            })
-        `} />
+    <Section level={3} title="Run one item for every call with the same `key`">
+        <p>Press <code>lookup('Ada')</code> twice within a second: Runs reads 1.</p>
+        <Example code={joinByKey}><JoinByKey /></Example>
     </Section>
 
-    <Section level={3} title="Ask the registry once, however many ask">
-        <p>Where <code>key</code> is given, a call whose key matches an item still waiting or
-            running joins that item: the step runs once, every caller gets its answer, and
-            <code>status</code> counts one item. Once the item ends, the next call starts a new
-            one. A caller whose signal aborts stops waiting on its own, and the item ends only
-            once every caller has left.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, pipe } from '@abide/abide/server'
-            import { registryOrigin } from './registryOrigin.server.ts'
-
-            const lookup = (id: string, { signal }: { signal: AbortSignal }) =>
-                fetchAndHandle(\`\${registryOrigin()}/companies/\${id}\`, { signal })
-
-            export const askRegistry = pipe([lookup], {
-                concurrency: 4,
-                key: (id: string) => id,
-            })
-            const twice = [askRegistry('hopper-and-co'), askRegistry('hopper-and-co')]
-            await Promise.all(twice) // one request to the registry
-        `} />
+    <Section level={3} title="Stop a pipe with `stop`">
+        <p>Press <code>save()</code> twice, then <code>save.stop()</code>: Saved stays 0,
+            and Refused reads 2.</p>
+        <Example code={stopPipe}><StopPipe /></Example>
     </Section>
 
-    <Section level={3} title="Stop asking once the tab hangs up">
-        <p>A pipe called inside a request with no signal of its own takes that request's
-            <a href={url('/ambients/abort-signal')}><code>abortSignal</code></a>: when the tab
-            that asked hangs up, the item ends and its step's fetch is aborted. Call it with
-            <code>{'{ signal }'}</code> and the item ends on that one instead.</p>
-        <Code language="ts" caption="server" code={`
-            // getRegistration.rpc.ts
-            import { rpc } from '@abide/abide/server'
-            import { askRegistry } from './lib/askRegistry.server.ts'
-
-            export default rpc(({ id }: { id: string }) =>
-                askRegistry(id),
-            )
-        `} />
+    <Section level={3} title="Hold the items waiting with `paused`">
+        <p>Press <code>paused = !paused</code>, then <code>save((count += 1))</code>
+            twice: nothing is saved. Press <code>paused = !paused</code> again: Saved reads 1,
+            then 1, 2.</p>
+        <Example code={paused}><Paused /></Example>
     </Section>
 
-    <Section level={3} title="Pipe a stream of deals through a pipe">
-        <p>A pipe is a stream pair too. Items leave in the order they went in, and one that fails
-            leaves as a refusal while the rest run on.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-
-            const scored = pipe([(deal: { value: number }) => deal.value / 1000], {
-                concurrency: 8,
-            })
-            await ReadableStream.from(deals).pipeThrough(scored).pipeTo(report)
-        `} />
-    </Section>
-
-    <Section level={3} title="Finish what was queued, then close">
-        <p>Close the pipe's <code>writable</code> and its <code>readable</code> closes once every
-            item written has left: nothing queued is dropped.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-
-            const scored = pipe([(deal: { value: number }) => deal.value / 1000])
-            const writer = scored.writable.getWriter()
-            for (const deal of deals) await writer.write(deal)
-            await writer.close() // scored.readable ends after the last deal
-        `} />
-    </Section>
-
-    <Section level={3} title="Stop a pipe for good">
-        <p><code>stop()</code> aborts every attempt in flight through its signal and refuses
-            every call after. It settles once nothing runs. Cancelling <code>readable</code>
-            stops the pipe the same way, as a <code>pipeTo</code> whose destination fails
-            does.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe } from '@abide/abide'
-            import syncContact from './syncContact.rpc.ts'
-
-            const syncs = pipe([syncContact], { concurrency: 4 })
-            await syncs.stop()
-        `} />
-    </Section>
-
-    <Section level={3} title="Hold the queue while a call is on">
-        <p><code>paused</code> is read as state: while it reads true no attempt starts, and the
-            ones running finish.</p>
-        <Code language="ts" caption="shared" code={`
-            import { pipe, reactive } from '@abide/abide'
-            import logToFeed from './logToFeed.rpc.ts'
-
-            const onCall = reactive(false)
-            const activity = pipe([logToFeed], { paused: onCall })
-        `} />
+    <Section level={3} title="Write items to a pipe as a stream">
+        <p>Press <code>writer.write(…)</code>: Finished reads 1, 2, 3, and Out keeps the
+            order written, 3, 1, 2.</p>
+        <Example code={inOrder}><InOrder /></Example>
     </Section>
 </Doc>

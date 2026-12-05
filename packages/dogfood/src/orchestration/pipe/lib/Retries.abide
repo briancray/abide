@@ -1,0 +1,22 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+let tries = 0
+let attempts = reactive(0)
+const load = pipe(
+    [
+        (name: string) => {
+            attempts = tries += 1
+            if (tries < 3) throw new Error('Not yet')
+            return name
+        },
+    ],
+    { retries: 2 },
+)
+let asked = reactive(false)
+const value = reactive(() => (asked ? load('Ada') : 'none'))
+</script>
+
+<button onclick={() => (asked = true)}>Load</button>
+<p>Attempts: {attempts}</p>
+<p aria-busy={value.busy()}>Value: {value}</p>

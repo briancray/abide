@@ -1,0 +1,13 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { primeCounts } from './primeCounts.worker.ts'
+
+let limit = reactive(0)
+const counts = reactive(() => (limit ? primeCounts(limit, 4_000_000) : []))
+</script>
+
+<button onclick={() => (limit = 20_000_000)}>
+    <code>primeCounts(20_000_000, 4_000_000)</code>
+</button>
+<p aria-busy={counts.busy()}>Counts: {counts.join(', ') || 'none'}</p>

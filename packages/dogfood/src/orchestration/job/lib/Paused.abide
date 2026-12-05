@@ -1,0 +1,26 @@
+<script server>
+import { job } from '@abide/abide/server'
+
+let holding = false
+export const tick = job(() => new Date().toLocaleTimeString('en-GB'), {
+    every: 2000,
+    paused: () => holding,
+})
+export const hold = ({ now }: { now: boolean }) => {
+    holding = now
+    return holding
+}
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const status = reactive(() => tick())
+let held = reactive(false)
+</script>
+
+<button onclick={async () => (held = await hold({ now: !held }))}>
+    <code>{'hold({ now: !held })'}</code>
+</button>
+<p>Held: {held ? 'yes' : 'no'}</p>
+<p>Last run: {status.lastResult ?? 'none'}</p>

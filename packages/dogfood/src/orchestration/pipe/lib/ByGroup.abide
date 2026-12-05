@@ -1,0 +1,18 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+let saved = reactive<string[]>([])
+const save = pipe(
+    [
+        async (name: string) => {
+            await new Promise((done) => setTimeout(done, 1000))
+            saved = [...saved, name]
+        },
+    ],
+    { group: (name) => name },
+)
+</script>
+
+<button onclick={() => save('Ada')}><code>save('Ada')</code></button>
+<button onclick={() => save('Grace')}><code>save('Grace')</code></button>
+<p>Saved: {saved.join(', ') || 'none'}</p>

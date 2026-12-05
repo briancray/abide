@@ -1,0 +1,16 @@
+<script>
+import { ledger, reactive } from '@abide/abide'
+
+const calls = ledger<string>()
+let count = reactive(0)
+let reads = reactive(0)
+const fresh = reactive(() =>
+    reads ? calls({ cursor: 'digest', live: false }) : [],
+)
+</script>
+
+<button onclick={() => calls.append(`Call ${(count += 1)}`)}>Append</button>
+<button onclick={() => (reads += 1)}>
+    <code>{"calls({ cursor: 'digest', live: false })"}</code>
+</button>
+<p>New: {fresh.map((call) => call.entry).join(', ') || 'none'}</p>

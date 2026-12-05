@@ -1,0 +1,21 @@
+<script server>
+import { job } from '@abide/abide/server'
+
+export const print = job(
+    () => {
+        throw new Error('Out of paper')
+    },
+    { every: 0 },
+)
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const status = reactive(() => print())
+</script>
+
+<button onclick={() => print.run().catch(() => {})}>
+    <code>print.run()</code>
+</button>
+<p>Error: {status.lastError ?? 'none'}</p>

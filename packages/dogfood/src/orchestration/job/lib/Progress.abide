@@ -1,0 +1,22 @@
+<script server>
+import { job } from '@abide/abide/server'
+
+export const steps = job(
+    async (_input, { progress }) => {
+        for (let step = 1; step <= 5; step += 1) {
+            progress(step)
+            await Bun.sleep(400)
+        }
+    },
+    { every: 0 },
+)
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const status = reactive(() => steps())
+</script>
+
+<button onclick={() => steps.run()}><code>steps.run()</code></button>
+<p>Progress: {status.progress ?? 'none'}</p>

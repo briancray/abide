@@ -1,0 +1,24 @@
+<script>
+import { memo, reactive } from '@abide/abide'
+
+let down = reactive(false)
+const clock = memo(
+    () => {
+        if (down.peek()) throw new Error('Down')
+        return new Date().toLocaleTimeString('en-GB')
+    },
+    { ttl: 1000, staleIfError: Infinity },
+)
+let value = reactive('none')
+async function call() {
+    try {
+        value = await clock()
+    } catch (failed) {
+        value = (failed as Error).message
+    }
+}
+</script>
+
+<button onclick={call}>Call</button>
+<button onclick={() => (down = true)}><code>down = true</code></button>
+<p>Value: {value}</p>

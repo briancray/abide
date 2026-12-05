@@ -1,7 +1,14 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import InThread from './lib/InThread.abide'
+import inThread from './lib/InThread.abide' with { type: 'text' }
+import StopThread from './lib/StopThread.abide'
+import stopThread from './lib/StopThread.abide' with { type: 'text' }
+import StreamOut from './lib/StreamOut.abide'
+import streamOut from './lib/StreamOut.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -34,114 +41,21 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Score every deal without blocking the server">
-        <p>A file named <code>&lt;name&gt;.worker.ts</code> under <code>lib</code> runs its
-            exports in a thread of their own. Each export is an <code>async function</code> or an
-            <code>async function*</code>, and each call starts its own thread, which ends once the
-            call is done.</p>
-        <Code language="ts" caption="server" code={`
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
-
-            export async function* scoreDeals(): AsyncGenerator<{
-                name: string
-                score: number
-            }> {
-                for (const deal of DEALS) {
-                    let score = 0
-                    for (let round = 0; round < 5_000_000; round += 1)
-                        score = (score * 31 + deal.amount + round) % 100
-                    yield { name: deal.name, score }
-                }
-            }
-        `} />
+    <Section level={3} title="Run slow work in a thread of its own">
+        <p>Press <code>countPrimes(20_000_000)</code>: Ticks keeps counting while Primes
+            loads.</p>
+        <Example code={inThread}><InThread /></Example>
     </Section>
 
-    <Section level={3} title="Stream deal scores out of the thread as they land">
-        <p>Importing the file gives you a function for each export, and you call it as you would
-            call the export. A generator export streams: the thread runs one chunk for each
-            chunk you read, so a slow reader never piles up unread scores.</p>
-        <Code language="ts" caption="server" code={`
-            import { log } from '@abide/abide/server'
-            import { scoreDeals } from './scoreDeals.worker.ts'
-
-            for await (const { name, score } of scoreDeals())
-                log.info(\`\${name} scored \${score}\`)
-        `} />
+    <Section level={3} title="Stream answers out of a thread from an `async function*`">
+        <p>Press <code>primeCounts(…)</code>: Counts grows by one as each four million is
+            counted.</p>
+        <Example code={streamOut}><StreamOut /></Example>
     </Section>
 
-    <Section level={3} title="Stop scoring once a hot deal turns up">
-        <p>Leaving the loop early ends the export's generator, running its <code>finally</code>,
-            and the thread ends with it.</p>
-        <Code language="ts" caption="server" code={`
-            import { scoreDeals } from './scoreDeals.worker.ts'
-
-            let hottest: string | undefined
-            for await (const { name, score } of scoreDeals()) {
-                if (score < 90) continue
-                hottest = name
-                break
-            }
-        `} />
-    </Section>
-
-    <Section level={3} title="Rescore the pipeline every hour from a job">
-        <p>An export is an async function, so anything that takes one can take it. A
-            <code>memo</code> over it keeps the last scoring for every page to read, and a
-            <code>job</code> runs the next scoring in a fresh thread an hour after the last one
-            ends, whether or not a page is reading.</p>
-        <Code language="ts" caption="server" code={`
-            import { memo } from '@abide/abide'
-            import { job } from '@abide/abide/server'
-            import { scoreDeals } from './scoreDeals.worker.ts'
-
-            export const dealScores = memo(scoreDeals, { global: true, tags: ['scores'] })
-
-            export const rescoreDeals = job(
-                async () => {
-                    dealScores.refresh()
-                    for await (const _ of dealScores());
-                },
-                {
-                    name: 'rescoreDeals',
-                    every: 3_600_000,
-                    delay: 60_000,
-                },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="Give up on a slow forecast after five seconds">
-        <p>An <code>AbortSignal</code> passed to a call ends the call's thread the moment it
-            aborts, and the call rejects with the signal's reason — a loop that never yields stops
-            all the same. Passed no signal, a call made while a request is being answered ends
-            when that request's <code>abortSignal</code> aborts; a signal you pass replaces it, so
-            work many requests wait on is not the first one's to end.</p>
-        <Code language="ts" caption="server" code={`
-            export async function forecast(
-                amounts: number[],
-                _signal?: AbortSignal,
-            ): Promise<number> {
-                let total = 0
-                for (const amount of amounts) total += amount * 0.4
-                return total
-            }
-
-            // called as forecast(amounts, AbortSignal.timeout(5_000))
-        `} />
-    </Section>
-
-    <Section level={3} title="Export only async functions from a worker file">
-        <p>A call crosses to another thread, so every export must be awaited. An arrow, a plain
-            function, a constant or a default export fails the build, naming the file and the
-            export. A type is exported as usual.</p>
-        <Code language="ts" caption="server" code={`
-            export type Score = { name: string; score: number }
-
-            export async function topScore(scores: Score[]): Promise<Score> {
-                return scores.reduce((top, next) => (next.score > top.score ? next : top))
-            }
-
-            export const WEIGHT = 31 // fails the build: not an async function
-        `} />
+    <Section level={3} title="End a thread with an `AbortSignal`">
+        <p>Press <code>countPrimes(…, signal)</code>, then <code>controller.abort()</code>:
+            Primes reads AbortError at once.</p>
+        <Example code={stopThread}><StopThread /></Example>
     </Section>
 </Doc>

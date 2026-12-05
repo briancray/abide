@@ -1,15 +1,20 @@
 <script>
-import { url } from '@abide/abide'
-
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import DealSearch from './lib/DealSearch.abide'
-import dealSearch from './lib/DealSearch.abide' with { type: 'text' }
-import StageEntries from './lib/StageEntries.abide'
-import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
+import Cancel from './lib/Cancel.abide'
+import cancel from './lib/Cancel.abide' with { type: 'text' }
+import Debounce from './lib/Debounce.abide'
+import debounce from './lib/Debounce.abide' with { type: 'text' }
+import PerArgs from './lib/PerArgs.abide'
+import perArgs from './lib/PerArgs.abide' with { type: 'text' }
+import SetEntry from './lib/SetEntry.abide'
+import setEntry from './lib/SetEntry.abide' with { type: 'text' }
+import StaleIfError from './lib/StaleIfError.abide'
+import staleIfError from './lib/StaleIfError.abide' with { type: 'text' }
+import Ttl from './lib/Ttl.abide'
+import ttl from './lib/Ttl.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -17,7 +22,7 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
         '/reactive/reactive',
         '/reactive/refresh',
         '/handlers/rpc',
-        '/ambients/abort-signal',
+        '/orchestration/job',
     ]}
     tests={[
         {
@@ -46,119 +51,37 @@ import stageEntries from './lib/StageEntries.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Keep one entry per stage">
-        <p>A <code>memo</code> holds one entry per set of args, each held and reloaded on its own,
-            so going back to a stage shows its count without loading it again. Read an entry by
-            calling the <code>memo</code> inside a <code>reactive</code>, which follows the
-            stage as it changes.</p>
-        <Example code={stageEntries}><StageEntries /></Example>
+    <Section level={3} title="Run a function once per set of args">
+        <p>Press <code>n = 2</code>, <code>n = 3</code>, then <code>n = 2</code> again: the
+            last answers at once.</p>
+        <Example code={perArgs}><PerArgs /></Example>
     </Section>
 
-    <Section level={3} title="Search once the typing stops, on this page alone">
-        <p>Where the handler declares no pace, or one this page does not want, read it through a
-            <code>memo</code> with a <code>debounce</code>, and a new query is searched once the
-            typing pauses rather than once per keystroke. A pace every page should keep goes on the
-            <a href={url('/handlers/rpc')}><code>rpc</code></a> itself.</p>
-        <Example code={dealSearch}><DealSearch /></Example>
+    <Section level={3} title="Write an entry without running the function with `set`">
+        <p>Press Load: Name reads Ada 1 a second later. Press <code>names.set</code>: Name
+            reads Grace at once.</p>
+        <Example code={setEntry}><SetEntry /></Example>
     </Section>
 
-    <Section level={3} title="Look again five minutes after the last look, while the panel is open">
-        <p>Give the <code>memo</code> a <code>ttl</code>. An entry a page reads is looked at again
-            that long after its last answer landed, and the old answer stays up meanwhile; one
-            nothing reads is let go, and the next read looks afresh. Work that has to run whether or
-            not anything reads it is a <a href={url('/orchestration/job')}><code>job</code></a>
-            writing the memo.</p>
-        <Code language="ts" caption="server" code={`
-            import { memo } from '@abide/abide'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
-
-            export const followUps = memo(
-                async function* () {
-                    for (const deal of DEALS)
-                        if (deal.stage === 'lead') yield deal.name
-                },
-                { global: true, tags: ['follow-ups'], ttl: 300_000 },
-            )
-        `} />
+    <Section level={3} title="Wait for the typing to stop with `debounce`">
+        <p>Type grace: Searches reads 2, the first letter and then the word once the typing
+            stops.</p>
+        <Example code={debounce}><Debounce /></Example>
     </Section>
 
-    <Section level={3} title="Answer the last good entry while the registry is down">
-        <p>Give the <code>memo</code> a <code>staleIfError</code> beside its <code>ttl</code>. An
-            entry nothing reads is kept that much longer once its <code>ttl</code> runs out, and the
-            next call looks again in place: it answers what the registry answers, or, where the
-            registry fails, what the entry held. A server's call reads nothing, so without it the
-            entry is let go and a failed look has nothing to answer with.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, memo } from '@abide/abide'
-            import type { Registration } from './lib/askRegistry.server.ts'
-            import { registryOrigin } from './registryOrigin.server.ts'
-
-            export const registration = memo(
-                ({ id }: { id: string }) =>
-                    fetchAndHandle<Registration>(\`\${registryOrigin()}/companies/\${id}\`),
-                { global: true, ttl: 600_000, staleIfError: Infinity },
-            )
-        `} />
+    <Section level={3} title="Look again after a time with `ttl`">
+        <p>Press Show: Loaded at moves every two seconds.</p>
+        <Example code={ttl}><Ttl /></Example>
     </Section>
 
-    <Section level={3} title="Stop asking the registry once every request waiting has gone">
-        <p>Hand each call a <code>signal</code>, as an <a href={url('/handlers/rpc')}><code>rpc</code></a>
-            call takes one. Calls with the same args share one run, and the run is ended, its
-            <a href={url('/ambients/abort-signal')}><code>abortSignal</code></a> with it, once every
-            call waiting on it handed a signal and every one has aborted. A call whose signal
-            aborts is refused <code>Aborted</code> at once, and a call with no signal keeps the run
-            going.</p>
-        <Code language="ts" caption="server" code={`
-            import { abortSignal, memo } from '@abide/abide'
-            import { askRegistry } from './lib/askRegistry.server.ts'
-
-            const registrations = memo(
-                ({ id }: { id: string }) => askRegistry(id, { signal: abortSignal() }),
-                { global: true, ttl: 0 },
-            )
-
-            export const registrationFor = (
-                id: string,
-                { signal }: { signal: AbortSignal },
-            ) =>
-                registrations({ id }, { signal })
-        `} />
+    <Section level={3} title="Answer the last good value with `staleIfError`">
+        <p>Press Call, then <code>down = true</code>, then Call a second later: Value keeps
+            the first time.</p>
+        <Example code={staleIfError}><StaleIfError /></Example>
     </Section>
 
-    <Section level={3} title="Keep only the headcount from each registry entry">
-        <p>Give the <code>memo</code> a <code>transform</code>, and each entry keeps what it hands
-            back, so a call answers the headcount rather than the whole record. A
-            <code>schema</code> checks what the function settles to before that, and an
-            <code>identity</code> says when a new value is the same one, as they do on a
-            <a href={url('/reactive/reactive')}><code>reactive</code></a>.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, memo } from '@abide/abide'
-            import { registryOrigin } from './registryOrigin.server.ts'
-
-            type Registration = { founded: number; employees: number }
-
-            export const headcounts = memo(
-                ({ id }: { id: string }) =>
-                    fetchAndHandle<Registration>(\`\${registryOrigin()}/companies/\${id}\`),
-                { global: true, transform: (entry) => entry.employees },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="Stream a stage's count each time the stage is counted again">
-        <p>A <code>memo</code>'s <code>readable</code> hands on an entry's value now, and again
-            each time the entry is made. A <code>refresh</code> makes it again at once, so the
-            stream hands that on. An <code>invalidate</code> only marks the entry stale and makes
-            nothing until something reads it, so a stream with no other reader hears nothing
-            from one.</p>
-        <Code language="ts" caption="server" code={`
-            import { memo } from '@abide/abide'
-            import getStage from './getStage.rpc.ts'
-
-            const stageCounts = memo(({ stage }: { stage: string }) => getStage({ stage }))
-
-            export const countsOf = (stage: string) => stageCounts.readable({ stage })
-            export const recount = (stage: string) => stageCounts.refresh({ stage })
-        `} />
+    <Section level={3} title="Stop waiting on a call with `signal`">
+        <p>Press Load, then <code>controller.abort()</code>: Value reads Aborted at once.</p>
+        <Example code={cancel}><Cancel /></Example>
     </Section>
 </Doc>

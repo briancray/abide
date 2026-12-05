@@ -1,0 +1,13 @@
+<script>
+import { ledger, type Logged, reactive } from '@abide/abide'
+
+const calls = ledger<string>()
+const list = reactive(() => calls())
+const append = () => calls.append('Ada', { key: 'call-1' })
+const shown = (call: Logged<string>) => `${call.seq} ${call.entry}`
+</script>
+
+<button onclick={append}>
+    <code>{"calls.append('Ada', { key: 'call-1' })"}</code>
+</button>
+<p>List: {list.map(shown).join(', ') || 'none'}</p>

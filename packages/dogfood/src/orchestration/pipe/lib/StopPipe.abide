@@ -1,0 +1,24 @@
+<script>
+import { pipe, reactive } from '@abide/abide'
+
+let saved = reactive(0)
+let refused = reactive(0)
+const save = pipe([
+    async (_item: number, { signal }: { signal: AbortSignal }) => {
+        await new Promise((done, fail) => {
+            const timer = setTimeout(done, 1000)
+            signal.onabort = () => {
+                clearTimeout(timer)
+                fail(signal.reason)
+            }
+        })
+        saved += 1
+    },
+])
+const send = () => save(saved).catch(() => (refused += 1))
+</script>
+
+<button onclick={send}><code>save()</code></button>
+<button onclick={() => save.stop()}><code>save.stop()</code></button>
+<p>Saved: {saved}</p>
+<p>Refused: {refused}</p>

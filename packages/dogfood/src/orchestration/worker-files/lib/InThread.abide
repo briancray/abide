@@ -1,0 +1,19 @@
+<script>
+import { reactive, watch } from '@abide/abide'
+
+import { countPrimes } from './countPrimes.worker.ts'
+
+let ticks = reactive(0)
+let limit = reactive(0)
+const primes = reactive(() => (limit ? countPrimes(limit) : 'none'))
+watch(() => {
+    const timer = setInterval(() => (ticks += 1), 100)
+    return () => clearInterval(timer)
+})
+</script>
+
+<button onclick={() => (limit = 20_000_000)}>
+    <code>countPrimes(20_000_000)</code>
+</button>
+<p>Ticks: {ticks}</p>
+<p aria-busy={primes.busy()}>Primes: {primes}</p>

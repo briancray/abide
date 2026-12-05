@@ -1,0 +1,16 @@
+<script>
+import { memo, reactive } from '@abide/abide'
+
+const names = memo(async ({ id }: { id: number }) => {
+    await new Promise((done) => setTimeout(done, 1000))
+    return `Ada ${id}`
+})
+let open = reactive(false)
+const name = reactive(() => (open ? names({ id: 1 }) : 'none'))
+</script>
+
+<button onclick={() => (open = true)}>Load</button>
+<button onclick={() => names.set({ id: 1 }, 'Grace')}>
+    <code>{"names.set({ id: 1 }, 'Grace')"}</code>
+</button>
+<p aria-busy={name.busy()}>Name: {name}</p>

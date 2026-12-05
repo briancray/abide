@@ -1,0 +1,19 @@
+<script>
+import { memo, reactive } from '@abide/abide'
+
+const NAMES = ['Ada', 'Grace', 'Linus']
+let searches = reactive(0)
+const search = memo(
+    ({ q }: { q: string }) => {
+        searches += 1
+        return NAMES.filter((name) => name.toLowerCase().includes(q))
+    },
+    { debounce: 300 },
+)
+let q = reactive('')
+const found = reactive(() => (q === '' ? [] : search({ q })))
+</script>
+
+<input aria-label="Search" bind:value={q}>
+<p>Found: {found.join(', ') || 'none'}</p>
+<p>Searches: {searches}</p>

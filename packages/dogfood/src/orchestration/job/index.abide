@@ -1,7 +1,23 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import Cron from './lib/Cron.abide'
+import cron from './lib/Cron.abide' with { type: 'text' }
+import Every from './lib/Every.abide'
+import every from './lib/Every.abide' with { type: 'text' }
+import Failed from './lib/Failed.abide'
+import failed from './lib/Failed.abide' with { type: 'text' }
+import Input from './lib/Input.abide'
+import input from './lib/Input.abide' with { type: 'text' }
+import Paused from './lib/Paused.abide'
+import paused from './lib/Paused.abide' with { type: 'text' }
+import Progress from './lib/Progress.abide'
+import progress from './lib/Progress.abide' with { type: 'text' }
+import RunNow from './lib/RunNow.abide'
+import runNow from './lib/RunNow.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -94,222 +110,55 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Mail the team a follow-up digest at eight on weekday mornings">
-        <p>Declare the job at the top of a server file. <code>cron</code> names the times a run
-            is due, and <code>timeZone</code> the clock they are read on. Nothing runs as the
-            file loads: the first run waits for its time, and the app's stop ends the schedule.</p>
-        <Code language="ts" caption="server" code={`
-            import { log } from '@abide/abide'
-            import { job } from '@abide/abide/server'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
-
-            export const digest = job(
-                async () => {
-                    const leads = DEALS.filter((deal) => deal.stage === 'lead')
-                    await Bun.sleep(300) // the mail going out
-                    log.info(\`digest sent: \${leads.length} leads to follow up\`)
-                },
-                {
-                    name: 'digest',
-                    cron: '0 8 * * 1-5',
-                    timeZone: 'America/New_York',
-                },
-            )
-        `} />
+    <Section level={3} title="Run work on a schedule with `every`">
+        <p>Last run moves every two seconds.</p>
+        <Example code={every}><Every /></Example>
     </Section>
 
-    <Section level={3} title="Serve the digest's status to every page">
-        <p><code>status</code> is one value for every caller, written as each run starts and
-            ends, so a handler serves it as it is.</p>
-        <Code language="ts" caption="server" code={`
-            // getDigest.rpc.ts
-            import { rpc } from '@abide/abide/server'
-            import { digest } from './lib/digest.server.ts'
-
-            export default rpc(digest.status)
-        `} />
+    <Section level={3} title="Hold the schedule with `paused`">
+        <p>Press <code>hold(&#123; now: !held &#125;)</code>: Last run stops moving. Press again:
+            Last run moves.</p>
+        <Example code={paused}><Paused /></Example>
     </Section>
 
-    <Section level={3} title="Send the digest now without sending it twice">
-        <p><code>Job.run</code> joins a run in flight rather than start a second, so pressing Send
-            twice mails the team once. It rejects with what a failed run threw or refused, so the
-            press is refused with it; <code>status</code> keeps it as <code>lastError</code>.</p>
-        <Code language="ts" caption="server" code={`
-            // sendDigest.rpc.ts
-            import { rpc } from '@abide/abide/server'
-            import { digest } from './lib/digest.server.ts'
-
-            export default rpc.POST(() => digest.run())
-        `} />
+    <Section level={3} title="Run at the times a clock names with `cron`">
+        <p>Next run reads the start of the next minute.</p>
+        <Example code={cron}><Cron /></Example>
     </Section>
 
-    <Section level={3} title="Start an import by hand, and refuse a second press while it runs">
-        <p>A job whose <code>every</code> is 0 never runs on its own, so <code>Job.run</code> from a
-            handler is the only start. Leave the run in flight and answer with
-            <code>status</code>; a press while <code>running</code> reads true is refused 409.</p>
-        <Code language="ts" caption="server" code={`
-            // importDeals.rpc.ts
-            import { refuse } from '@abide/abide'
-            import { job, rpc } from '@abide/abide/server'
-
-            export const dealImport = job(
-                () => Bun.sleep(300), // the old CRM paging out its deals
-                { name: 'dealImport', every: 0 },
-            )
-
-            const importRunning = refuse.named('ImportRunning', {
-                status: 409,
-                message: 'An import is already running.',
-            })
-
-            export default rpc.POST(
-                async () => {
-                    if ((await dealImport.status()).running) return importRunning()
-                    void dealImport.run()
-                    return dealImport.status()
-                },
-            )
-        `} />
+    <Section level={3} title="Run a job now with `run`">
+        <p>Press <code>count.run()</code> twice: Running reads yes, and a second later Runs goes up by 1.</p>
+        <Example code={runNow}><RunNow /></Example>
     </Section>
 
-    <Section level={3} title="Import only the deals at one stage">
-        <p>What <code>Job.run</code> is given is what the work is handed, so a press can say
-            what to import. A run the schedule starts is handed <code>undefined</code>, and the input
-            of a <code>Job.run</code> that joins a run in flight is never read.</p>
-        <Code language="ts" caption="server" code={`
-            // importDeals.rpc.ts
-            import { log } from '@abide/abide'
-            import { job, rpc } from '@abide/abide/server'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
-
-            export const dealImport = job(
-                async (options?: { stage?: string }) => {
-                    const deals = DEALS.filter(
-                        (deal) =>
-                            options?.stage === undefined ||
-                            deal.stage === options.stage,
-                    )
-                    await Bun.sleep(300) // the old CRM paging out its deals
-                    log.info(\`imported: \${deals.length} deals\`)
-                },
-                { name: 'dealImport', every: 0 },
-            )
-
-            export default rpc.POST((options: { stage?: string } = {}) =>
-                dealImport.run(options),)
-        `} />
+    <Section level={3} title="Hand a run what to work on">
+        <p>Press <code>greet.run('Ada')</code>: Result reads Hello, Ada.</p>
+        <Example code={input}><Input /></Example>
     </Section>
 
-    <Section level={3} title="Send the digest to the rep who pressed Send">
-        <p>A run is outside every request, even one <code>Job.run</code> is called from, so it has
-            no signed-in rep: <code>principal</code> reads no one and <code>cookies()</code> throws.
-            The handler is in the request, so it reads who pressed and the density they keep in a
-            cookie, and hands both to the run as its input. The morning's run is handed
-            <code>undefined</code>, and mails the team.</p>
-        <Code language="ts" caption="server" code={`
-            // sendMyDigest.rpc.ts
-            import { log, principal } from '@abide/abide'
-            import { cookies, job, rpc } from '@abide/abide/server'
-
-            export const digest = job(
-                (asked?: { to: string; density: string }) => {
-                    const to = asked?.to ?? 'the team'
-                    log.info(\`digest to \${to}, \${asked?.density ?? 'comfortable'}\`)
-                },
-                { name: 'digest', cron: '0 8 * * 1-5' },
-            )
-
-            export default rpc.POST(() =>
-                digest.run({
-                    to: String(principal.resolved.get().id),
-                    density: cookies().get('density') ?? 'comfortable',
-                }),
-            )
-        `} />
+    <Section level={3} title="Report how far a run has got with `progress`">
+        <p>Press <code>steps.run()</code>: Progress counts 1 to 5.</p>
+        <Example code={progress}><Progress /></Example>
     </Section>
 
-    <Section level={3} title="Keep a restart from sending the digest again">
-        <p>A job that has not run waits for its next time, so a morning missed while the server
-            was down is lost. Give it a <code>store</code>, and its status is kept there: a restart
-            reads when the last run ended, sends a missed morning once however many it missed,
-            waits for the next where it missed none, and keeps the last run's result.</p>
+    <Section level={3} title="Keep a failed run's message as `lastError`">
+        <p>Press <code>print.run()</code>: Error reads Out of paper.</p>
+        <Example code={failed}><Failed /></Example>
+    </Section>
+
+    <Section level={3} title="Keep the schedule across a restart with `store`">
+        <p>A restart reads when the last run ended, so a morning missed while the server was
+            down is sent once, and one already sent is not sent again.</p>
         <Code language="ts" caption="server" code={`
             import { job, store } from '@abide/abide/server'
             import { crmDatabase } from '../../pipeline/lib/crmDatabase.server.ts'
 
-            job(
-                mailDigest,
+            export const digest = job(
+                () => {},
                 {
-                    name: 'digest',
                     cron: '0 8 * * 1-5',
-                    timeZone: 'America/New_York',
                     store: store.database(crmDatabase, 'digest'),
                 },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="Score deals every five minutes from the start of each run">
-        <p><code>from: 'start'</code> measures <code>every</code> from when the last run
-            started. A run due while the last one overran starts at the look after it ends.</p>
-        <Code language="ts" caption="server" code={`
-            import { job } from '@abide/abide/server'
-
-            job(scoreAll, { name: 'score', every: 300_000, from: 'start' })
-        `} />
-    </Section>
-
-    <Section level={3} title="Start scoring a minute after the server opens">
-        <p><code>delay</code> holds the first look back that many milliseconds after the app
-            opens, so a server that has just started answers its first requests before the work
-            begins. The looks after it keep the schedule.</p>
-        <Code language="ts" caption="server" code={`
-            import { job } from '@abide/abide/server'
-
-            job(scoreAll, { name: 'score', every: 3_600_000, delay: 60_000 })
-        `} />
-    </Section>
-
-    <Section level={3} title="Run the scoring in a thread of its own">
-        <p>Call a worker file's export in the run: each call is a thread of its own, and answers
-            the run's <code>abortSignal()</code>, so stopping the job ends the thread.</p>
-        <Code language="ts" caption="server" code={`
-            import { job } from '@abide/abide/server'
-
-            import { scoreDeals } from './scoreDeals.worker.ts'
-
-            job(
-                async () => {
-                    for await (const _ of scoreDeals());
-                },
-                { name: 'score', every: 300_000 },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="Hold the scoring while a migration runs">
-        <p><code>paused</code> is read as state: while it reads true no look starts a run, and the
-            look its turning false makes runs one that is due. <code>Job.run</code> still runs.</p>
-        <Code language="ts" caption="server" code={`
-            import { job, reactive } from '@abide/abide/server'
-
-            export const migrating = reactive(false)
-            job(scoreAll, { name: 'score', every: 300_000, paused: migrating })
-        `} />
-    </Section>
-
-    <Section level={3} title="Run a pipe of steps on a schedule">
-        <p>A <code>pipe</code> called in a run reads the run's <code>abortSignal()</code>, so the
-            job's stop ends the steps in flight with no signal handed to it. A run is handed the same
-            signal beside its input, as <code>{'{ signal, progress }'}</code>.</p>
-        <Code language="ts" caption="server" code={`
-            import { job, pipe } from '@abide/abide/server'
-            import getDeal from '../deals/getDeal.rpc.ts'
-
-            const nightly = pipe([() => getDeal({ id: 'd2' }), (deal) => deal.name])
-            job(
-                () => nightly(undefined),
-                { name: 'nightly', every: 86_400_000 },
             )
         `} />
     </Section>
