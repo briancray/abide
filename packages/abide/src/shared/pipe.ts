@@ -674,18 +674,29 @@ class Runner {
                 continue
             }
             if (this.pausedBy?.() === true) {
-                await new Promise<void>((resumed, refused) => {
-                    const leave = (): void => {
-                        this.resumers.delete(resumer)
-                        refused(ended.reason)
-                    }
-                    const resumer = (): void => {
-                        ended.removeEventListener('abort', leave)
-                        resumed()
-                    }
-                    ended.addEventListener('abort', leave, { once: true })
-                    this.resumers.add(resumer)
-                })
+                // 57.21 — an item the pause holds starts no attempt (57.17), so it is counted
+                // waiting until the pause lifts, its slot kept.
+                this.counts.running -= 1
+                this.counts.waiting += 1
+                this.publish()
+                try {
+                    await new Promise<void>((resumed, refused) => {
+                        const leave = (): void => {
+                            this.resumers.delete(resumer)
+                            refused(ended.reason)
+                        }
+                        const resumer = (): void => {
+                            ended.removeEventListener('abort', leave)
+                            resumed()
+                        }
+                        ended.addEventListener('abort', leave, { once: true })
+                        this.resumers.add(resumer)
+                    })
+                } finally {
+                    this.counts.waiting -= 1
+                    this.counts.running += 1
+                    this.publish()
+                }
                 continue
             }
             return

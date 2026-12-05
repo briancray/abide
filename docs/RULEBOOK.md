@@ -7918,7 +7918,8 @@ and settle once the attempts in flight have ended.
 57.20 A write to a `Pipe`'s `writable` MUST settle only once the item has started under 57.6.
 
 57.21 `status` MUST be one `global` `memo` entry counting the items waiting, running, done and failed, and
-whether `paused` reads true.
+whether `paused` reads true; an item 57.17 holds from its next attempt MUST be counted waiting while
+it is held.
 
 57.22 Where `key` is given, a call or a write whose input's key matches that of an item waiting or
 running MUST join that item, and MUST NOT start an item of its own.

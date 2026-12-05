@@ -13,6 +13,7 @@ const save = pipe(
     ],
     { paused: () => paused },
 )
+const status = reactive(() => save.status())
 </script>
 
 <button onclick={() => (paused = !paused)}>
@@ -21,5 +22,5 @@ const save = pipe(
 <button onclick={() => save((count += 1))}>
     <code>save((count += 1))</code>
 </button>
-<p>Paused: {paused ? 'yes' : 'no'}</p>
+<p>Waiting: {status.waiting}</p>
 <p>Saved: {saved.join(', ') || 'none'}</p>

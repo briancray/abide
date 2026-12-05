@@ -519,6 +519,29 @@ test('status counts what waits, runs, is done and failed — 57.21', async () =>
     )
 })
 
+// 57.21, 57.17 — AN ITEM THE PAUSE HOLDS IS WAITING, NOT RUNNING: it has started no attempt, so a
+// page reading `waiting` sees it queued. THE REVERT: drop the count's move in `ready`, and
+// `0 waiting, 1 running` while paused.
+test('an item a pause holds is counted waiting until the pause lifts — 57.21, 57.17', async () => {
+    const paused = reactive(true)
+    const held = pipe([(n: number) => n], { paused })
+    const answer = held(9)
+    await turn()
+    await turn()
+    const during = await held.status()
+    paused.set(false)
+    flushSync()
+    await answer
+    await turn()
+    const after = await held.status()
+    expect(`${during.waiting} waiting, ${during.running} running`).toBe(
+        '1 waiting, 0 running',
+    )
+    expect(
+        `${after.waiting} waiting, ${after.running} running, ${after.done} done`,
+    ).toBe('0 waiting, 0 running, 1 done')
+})
+
 // 57.6, 57.18 — A LONG QUEUE ADDS NO LISTENER PER ITEM. Items called outside a body with no signal
 // of their own end on one signal, and a listener per waiting item on it made each admission scan
 // every other: 20,000 queued items took 41 µs apiece where 0.8 is due. Counted, not timed. THE

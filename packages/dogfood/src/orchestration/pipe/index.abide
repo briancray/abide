@@ -128,8 +128,8 @@ import timeout from './lib/Timeout.abide' with { type: 'text' }
 
     <Section level={3} title="Hold the items waiting with `paused`">
         <p>Press <code>paused = !paused</code>, then <code>save((count += 1))</code>
-            twice: nothing is saved. Press <code>paused = !paused</code> again: Saved reads 1,
-            then 1, 2.</p>
+            twice: Waiting reads 2, and nothing is saved. Press <code>paused = !paused</code>
+            again: Saved reads 1, then 1, 2.</p>
         <Example code={paused}><Paused /></Example>
     </Section>
 
