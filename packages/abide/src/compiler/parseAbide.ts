@@ -986,16 +986,21 @@ function isListenerTarget(node: TemplateNode): node is ElementNode {
 }
 
 /**
- * A top-level `<window>` or `<document>`, refused where it holds anything but `on<event>` listeners.
+ * A top-level `<window>` or `<document>`, refused where it holds anything but `on<event>` listeners
+ * and spreads.
  *
  * 39.22 — a listener is all it is: a static `on<event>` value would be script compiled from text, and
- * an attribute, a directive, a spread or a child has no element to land on.
+ * an attribute, a directive or a child has no element to land on. A spread is a part's, whose
+ * `on<event>` members it listens with and whose others it has nowhere to put (39.23).
  */
 function listenerTarget(node: ElementNode): ElementNode {
     for (const attribute of node.attributes)
-        if (!attribute.expression || !isEventName(attribute.lowerName))
+        if (
+            !attribute.expression ||
+            (attribute.name !== '...' && !isEventName(attribute.lowerName))
+        )
             throw new Error(
-                `abide: <${node.tag}> takes \`on<event>={listener}\` and nothing else, and ${attribute.name === '...' ? 'a spread' : attribute.name} is not one. Put it on an element. RULEBOOK 39.22.`,
+                `abide: <${node.tag}> takes \`on<event>={listener}\` and \`{...part}\` and nothing else, and ${attribute.name} is not one. Put it on an element. RULEBOOK 39.22.`,
             )
     for (const child of node.children)
         if (!(child.kind === 'text' && isBlank(child.text)))

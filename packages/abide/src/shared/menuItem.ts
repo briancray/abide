@@ -7,7 +7,7 @@
 // bar runs the item on the same key.
 
 import { hotkeyBinding } from './hotkeyBinding.ts'
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import { isServer } from './isServer.ts'
 import { native } from './native.ts'
 import { owned } from './reactive/watch.ts'
@@ -106,7 +106,7 @@ export class MenuEntry {
         if (isServer() || native() !== undefined) return
         const written = this.key.replace(/\b(?:cmd|command)\b/gi, 'mod')
         const { ctrl, meta, alt, mod } = hotkeyBinding(written)
-        this.listener = hotkeys({
+        this.listener = hotkeyListener({
             [written]: {
                 run: () => this.pick(),
                 editable: ctrl || meta || alt || mod,

@@ -5,5 +5,5 @@ let count = reactive(0)
 const keys = hotkeys({ 'control+k': () => (count += 1) })
 </script>
 
-<window onkeydown={keys} />
+<window {...keys} />
 <p>Count: {count}</p>

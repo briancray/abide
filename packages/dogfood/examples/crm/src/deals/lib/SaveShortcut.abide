@@ -18,7 +18,7 @@ const keys = hotkeys({ 'mod+Enter': { run: save, editable: true } })
     save()
 }}>
     <label>note on Ledger audit
-        <textarea bind:value={note} onkeydown={keys}></textarea></label>
+        <textarea bind:value={note} {...keys}></textarea></label>
     <div class="row">
         <button type="submit">Save</button>
         <kbd class="status">{keyLabel('mod+Enter')}</kbd>

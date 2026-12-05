@@ -8,5 +8,5 @@ const keys = hotkeys({
 })
 </script>
 
-<window onkeydown={keys} />
+<window {...keys} />
 <p>Picked: {picked}</p>

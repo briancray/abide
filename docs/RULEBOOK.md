@@ -4222,12 +4222,14 @@ leaves, and MUST NOT keep the rest of the head from being reconciled.
 39.21 A `<window>` or a `<document>` MUST stand at the top level of a `.abide` file as 39.2 has a
 `<head>` stand, and MUST render nothing on the server or in a browser.
 
-39.22 A `<window>` or a `<document>` holding anything but `on<event>={listener}` attributes MUST be
-a build error.
+39.22 A `<window>` or a `<document>` holding anything but `on<event>={listener}` attributes and
+spreads MUST be a build error.
 
 39.23 In a browser, each `on<event>` on a `<window>` or a `<document>` MUST be added to the window or
 the document as 32.4 and 32.95 add one to an element when the page, layout or component it is
-written in mounts, and MUST be removed when that page, layout or component leaves.
+written in mounts, and MUST be removed when that page, layout or component leaves; a spread there
+MUST be read once, at that mount, each of its `on<event>` members added so, and its other members
+MUST be left, there being no element for them to land on.
 
 # 40. Documentation
 
@@ -7560,6 +7562,9 @@ block has no signature and `done` once it has one, and for a redacted thinking b
 53.111 The element of the item `carousel` rests on being bound MUST NOT scroll the `host` where that
 item has been aligned since the carousel came to rest on it, and MUST align it as 53.62 does where it
 has not.
+
+53.112 `hotkeys` MUST hand back a part carrying `data-hotkeys-host` and an `onkeydown` running the
+binding 53.1-53.9 match, and a behavior of abide's own MUST take that listener alone.
 
 # 54. Guards, fetches and jobs
 

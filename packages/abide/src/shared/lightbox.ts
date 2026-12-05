@@ -5,7 +5,7 @@
 
 import { type Carousel, carousel, type CarouselOptions } from './carousel.ts'
 import { dialog } from './dialog.ts'
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import type { ItemKey, KeyOf } from './itemKey.ts'
 import type { Bindable } from './reactive/bindable.ts'
 import type { Reactive } from './reactive/index.ts'
@@ -44,7 +44,7 @@ export function lightbox<Item, Key extends ItemKey = KeyOf<Item>>(
     const press = (part: Record<string, unknown>) => () => {
         if (part.disabled !== true) (part.onclick as () => void)()
     }
-    const keys = hotkeys({
+    const keys = hotkeyListener({
         arrowleft: press(pictures.previous),
         arrowright: press(pictures.next),
     })

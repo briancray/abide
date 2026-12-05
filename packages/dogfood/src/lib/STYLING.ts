@@ -2645,6 +2645,17 @@ export const STYLING: Readonly<
             },
         ],
     },
+    '/behaviors/hotkeys': {
+        sources: ['shared/hotkeys.ts'],
+        absent: [],
+        rows: [
+            {
+                selector: '`[data-hotkeys-host]`',
+                marks: 'The element whose key presses run the bindings; on `<window>` there is no element, and it marks nothing.',
+                styled: 'Nothing: the shortcut is what it adds, and a `<kbd>` beside it, as `keyLabel` writes it, is what shows.',
+            },
+        ],
+    },
     '/behaviors/scroll-edges': {
         sources: ['shared/scrollEdges.ts'],
         absent: [],

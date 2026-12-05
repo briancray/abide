@@ -13,7 +13,7 @@ const keys = hotkeys({
 })
 </script>
 
-<window onkeydown={keys} />
+<window {...keys} />
 <div class="tabs">
     {#for each, at of STAGES}
         <button aria-pressed={stage === each} onclick={() => (stage = each)}>

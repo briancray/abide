@@ -33,3 +33,24 @@ export function unlisten(
     const added = listener as EventListenerObject
     target.removeEventListener(type, added, added as EventListenerOptions)
 }
+
+/**
+ * 39.23 — a part spread on a `<window>` or a `<document>`: each `on<event>` member added as
+ * `listen` adds one, removed when `scope` stops. Its other members — the `data-` attribute naming
+ * the element it is spread on (49.3) — have no element to land on, and are left.
+ */
+export function listenParts(
+    target: EventTarget,
+    part: unknown,
+    scope: Scope,
+): void {
+    if (part === null || typeof part !== 'object') return
+    for (const name in part)
+        if (name.length > 2 && name.startsWith('on'))
+            listen(
+                target,
+                name.slice(2).toLowerCase(),
+                (part as Record<string, unknown>)[name],
+                scope,
+            )
+}

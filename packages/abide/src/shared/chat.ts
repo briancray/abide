@@ -15,7 +15,7 @@ import { type Autoscroll, autoscroll } from './autoscroll.ts'
 import { callsOf, type ChatCall } from './callsOf.ts'
 import { dropzone, type DropzoneParts } from './dropzone.ts'
 import type { Failed } from './Failed.ts'
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import { isSendable } from './isSendable.ts'
 import { type Live, live } from './live.ts'
 import { answersCall, MessageAccumulator } from './MessageAccumulator.ts'
@@ -490,7 +490,7 @@ export function chat(options: ChatOptions): ChatParts {
     }
 
     // 53.33 — Enter sends and Shift+Enter breaks the line; `hotkeys` leaves an input method's Enter be.
-    const keys = hotkeys({ Enter: { run: () => submit(), editable: true } })
+    const keys = hotkeyListener({ Enter: { run: () => submit(), editable: true } })
     // 53.39 — files dropped, pasted or picked, and the transcript kept at its bottom.
     const drop = dropzone({
         accept: options.accept ?? ATTACHABLE,

@@ -81,11 +81,37 @@ test('a <window> anywhere but the top level, or holding anything but listeners, 
     ).toContain('RULEBOOK 39.21')
     expect(refused('<window class="x"/>')).toContain('RULEBOOK 39.22')
     expect(refused('<window onkeydown="go()"/>')).toContain('RULEBOOK 39.22')
-    expect(refused('<window {...handlers}/>')).toContain('RULEBOOK 39.22')
+    expect(refused('<window {...handlers}/>')).toBe('')
     expect(refused('<document>text</document>')).toContain('RULEBOOK 39.22')
     expect(
         refused('<html><body><window onkeydown={() => {}}/></body></html>'),
     ).toBe('')
+})
+
+// 39.22, 39.23 — A PART SPREAD ON `<window>` LISTENS WITH ITS `on<event>` MEMBERS, and its others —
+// the `data-` attribute naming the element it would be spread on — have nowhere to land and are
+// left. Read once at mount, and removed with the component as a written listener is. THE REVERT:
+// drop the spread arm of the targets' loop in `emitClient`, and nothing listens — `0` where `1` is.
+test('a part spread on <window> listens with its on<event> members, left when the component leaves — 39.22, 39.23', async () => {
+    const { scope } = await mountPage(`<script>
+const part = {
+    'data-keys-host': '',
+    onkeydown() {
+        const counted = globalThis as { spreadHeard?: number }
+        counted.spreadHeard = (counted.spreadHeard ?? 0) + 1
+    },
+}
+</script>
+
+<window {...part}/>
+<p>spread</p>`)
+    const spreadHeard = () =>
+        (globalThis as { spreadHeard?: number }).spreadHeard ?? 0
+    dispatchEvent(new KeyboardEvent('keydown'))
+    expect(spreadHeard()).toBe(1)
+    scope.stop()
+    dispatchEvent(new KeyboardEvent('keydown'))
+    expect(spreadHeard()).toBe(1)
 })
 
 const OPTIONED = `<script>

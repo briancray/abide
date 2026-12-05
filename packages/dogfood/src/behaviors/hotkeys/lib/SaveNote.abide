@@ -8,5 +8,5 @@ const keys = hotkeys({
 })
 </script>
 
-<textarea aria-label="Note" bind:value={note} onkeydown={keys}></textarea>
+<textarea aria-label="Note" bind:value={note} {...keys}></textarea>
 <p>Saved: {saved}</p>

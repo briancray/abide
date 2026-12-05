@@ -200,13 +200,15 @@ export function emitClient(
     for (const target of file.listeners)
         for (const attribute of target.attributes)
             lines.push(
-                listenerCall(
-                    target.lowerTag,
-                    attribute.lowerName.slice(2),
-                    attribute,
-                    lowering,
-                    true,
-                ),
+                attribute.name === '...'
+                    ? `${lowering.use('listenParts')}(${target.lowerTag}, (${lowering.expression(attribute)}), ${SCOPE})`
+                    : listenerCall(
+                          target.lowerTag,
+                          attribute.lowerName.slice(2),
+                          attribute,
+                          lowering,
+                          true,
+                      ),
             )
 
     // 34.2 — A `<script module>` IS PROCESS-WIDE IN A BROWSER, which is MODULE SCOPE: it is

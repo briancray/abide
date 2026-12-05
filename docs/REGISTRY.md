@@ -891,7 +891,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `hotkeys` | `(bindings: Record<string, Hotkey>) => (event: KeyboardEvent) => void` | A `keydown` listener running the binding a key press matches, each binding written as its modifiers and its key — what it types, or its `code` for where it sits — joined by `+`. | 53.1, 53.2, 53.3, 53.4, 53.5, 53.6, 53.7, 53.8, 53.9 |
+| `hotkeys` | `(bindings: Record<string, Hotkey>) => { readonly 'data-hotkeys-host': ''; readonly onkeydown: (event: KeyboardEvent) => void }` | Keyboard shortcuts as a part an app spreads on `<window>` or an element of its own, its `onkeydown` running the binding a key press matches, each binding written as its modifiers and its key — what it types, or its `code` for where it sits — joined by `+`. | 53.1, 53.2, 53.3, 53.4, 53.5, 53.6, 53.7, 53.8, 53.9, 53.112, 49.3 |
 | `Hotkey` | `((event: KeyboardEvent) => void) \| { run: (event: KeyboardEvent) => void; editable?: boolean; prevent?: boolean }` | What a binding runs, alone or with whether it also runs while the visitor types and whether it takes the key's default. | 53.2, 53.7 |
 
 ## `isEditableTarget`

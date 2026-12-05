@@ -6,7 +6,7 @@
 
 import { checkParts } from './checkParts.ts'
 import { dialog } from './dialog.ts'
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
 import { listbox } from './listbox.ts'
 import { type Live, live } from './live.ts'
@@ -129,7 +129,7 @@ export function commandPalette(
     // Bound again where the hotkey handed in changes.
     watch(() => {
         if (typeof window === 'undefined') return
-        const keys = hotkeys({
+        const keys = hotkeyListener({
             [live(options.hotkey) ?? 'mod+k']: {
                 run: () => open.set(!open.peek()),
                 editable: true,

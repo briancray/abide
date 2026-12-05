@@ -4,7 +4,7 @@
 // tree as it stands before it hydrates.
 
 import { checkParts } from './checkParts.ts'
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
     type KeyOf,
@@ -167,7 +167,7 @@ export function tree<
     const shownKeys = () => walked.get().shown
     // 51.101 — every node, where it selects many.
     const selectAll = many
-        ? hotkeys({
+        ? hotkeyListener({
               'mod+a': () =>
                   selection.all(() => [...walked.get().placed.keys()]),
           })

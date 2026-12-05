@@ -7,5 +7,5 @@ const keys = hotkeys({
 })
 </script>
 
-<input aria-label="Text" onkeydown={keys}>
+<input aria-label="Text" {...keys}>
 <p>Count: {count}</p>

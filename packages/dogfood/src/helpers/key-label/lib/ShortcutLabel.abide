@@ -8,6 +8,6 @@ const keys = hotkeys({
 })
 </script>
 
-<input aria-label="Field" onkeydown={keys}>
+<input aria-label="Field" {...keys}>
 <p>Shortcut: <kbd>{keyLabel(SHORTCUT)}</kbd></p>
 <p>Count: {count}</p>

@@ -7,7 +7,7 @@ const search = reactive<HTMLInputElement | undefined>(undefined)
 const keys = hotkeys({ '/': () => search?.focus() })
 </script>
 
-<window onkeydown={keys} />
+<window {...keys} />
 
 <label>
     Find a contact

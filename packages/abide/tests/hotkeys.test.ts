@@ -34,7 +34,7 @@ function pressed(
     const ran: string[] = []
     const table: Record<string, () => void> = {}
     for (const binding of bindings) table[binding] = () => ran.push(binding)
-    const listener = hotkeys(table)
+    const listener = hotkeys(table).onkeydown
     const event = new KeyboardEvent('keydown', {
         bubbles: true,
         cancelable: true,
@@ -79,7 +79,7 @@ test('a binding whose prevent is false runs and leaves the key its default — 5
             },
             prevent: false,
         },
-    })
+    }).onkeydown
     const event = new KeyboardEvent('keydown', {
         key: 'Escape',
         bubbles: true,
@@ -169,7 +169,7 @@ test('a press an inner handler took, or one an input method is composing, is not
     })
     taken.preventDefault()
     const ran: string[] = []
-    hotkeys({ Escape: () => ran.push('Escape') })(taken)
+    hotkeys({ Escape: () => ran.push('Escape') }).onkeydown(taken)
     expect(ran).toEqual([])
     expect(pressed(['n'], { key: 'n', isComposing: true }).ran).toEqual([])
     expect(pressed(['n'], { key: 'n', keyCode: 229 }).ran).toEqual([])
@@ -199,7 +199,7 @@ test('a field is the visitor’s: a bare key stands aside there unless it says e
     const ran: string[] = []
     const listener = hotkeys({
         n: { run: () => ran.push('n'), editable: true },
-    })
+    }).onkeydown
     field.addEventListener('keydown', listener as EventListener)
     field.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'n', bubbles: true }),

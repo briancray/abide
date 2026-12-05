@@ -4,7 +4,7 @@
 // handed back whole under its name (49.18), and the keys `hotkeys`. The clock is one
 // `requestAnimationFrame` loop, running only while it plays.
 
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
@@ -127,7 +127,7 @@ export function playback(options: PlaybackOptions): Playback {
     })
 
     // 51.135
-    const keys = hotkeys({
+    const keys = hotkeyListener({
         space: () => pressed.set(!playing.peek()),
         arrowleft: () => move((at.peek() ?? 0) - (live(options.step) ?? 5000)),
         arrowright: () => move((at.peek() ?? 0) + (live(options.step) ?? 5000)),

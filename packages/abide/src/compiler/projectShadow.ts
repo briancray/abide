@@ -604,12 +604,19 @@ function project(file: AbideFile): Projection {
         for (const attribute of target.attributes)
             slots.set(
                 attribute,
-                expression(
-                    attribute.value,
-                    file.origins.holders.get(attribute),
-                    'listener',
-                    `${ON_TARGET}(${target.lowerTag === 'window' ? WINDOW_EVENTS : DOCUMENT_EVENTS}, ${JSON.stringify(attribute.lowerName.slice(2))}, `,
-                ),
+                attribute.name === '...'
+                    ? expression(
+                          attribute.value,
+                          file.origins.holders.get(attribute),
+                          'attribute',
+                          `${ON_TARGET_PARTS}(`,
+                      )
+                    : expression(
+                          attribute.value,
+                          file.origins.holders.get(attribute),
+                          'listener',
+                          `${ON_TARGET}(${target.lowerTag === 'window' ? WINDOW_EVENTS : DOCUMENT_EVENTS}, ${JSON.stringify(attribute.lowerName.slice(2))}, `,
+                      ),
             )
     walk(file.template)
     if (subjects > 0) text += ROWS_OF_DECLARATION
@@ -723,6 +730,7 @@ import { props as ${INLINE_PROPS} } from ${JSON.stringify(FRAMEWORK_SOURCES.prop
 export const NO_PROPS = '{ [key: string]: never }'
 const ON = '__on'
 const ON_TARGET = '__onTarget'
+const ON_TARGET_PARTS = '__onTargetParts'
 const WINDOW_EVENTS = '__windowEvents'
 const DOCUMENT_EVENTS = '__documentEvents'
 const ANY = '__any'
@@ -749,6 +757,7 @@ const POSITION_DECLARATIONS = `
 type __Listener<Event> = ((event: Event) => unknown) | { handleEvent(event: Event): unknown; capture?: boolean; once?: boolean; passive?: boolean; signal?: AbortSignal } | null | undefined | false
 declare function ${ON}<Name extends string>(name: Name, handler: __Listener<Name extends keyof HTMLElementEventMap ? HTMLElementEventMap[Name] : Event>): void
 declare function ${ON_TARGET}<Events, Name extends string>(events: Events, name: Name, handler: __Listener<Name extends keyof Events ? Events[Name] : Event>): void
+declare function ${ON_TARGET_PARTS}(part: object | null | undefined | false): void
 declare const ${WINDOW_EVENTS}: WindowEventMap
 declare const ${DOCUMENT_EVENTS}: DocumentEventMap
 declare function ${ANY}(value: any): void

@@ -1,5 +1,5 @@
 import { checkParts } from './checkParts.ts'
-import { hotkeys } from './hotkeys.ts'
+import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
     type KeyOf,
@@ -107,7 +107,7 @@ export function listbox<
     const orderOf = () => order.get()
     // 51.101 — `mod+a` as `hotkeys` reads it, only where it selects many.
     const selectAll = many
-        ? hotkeys({ 'mod+a': () => selection.all(orderOf) })
+        ? hotkeyListener({ 'mod+a': () => selection.all(orderOf) })
         : undefined
     // 51.94 — the key a pointer last moved over, and the key moved to when it did: a pointer
     // activates without moving, so it holds only until a move or a write to `selected` changes that key.

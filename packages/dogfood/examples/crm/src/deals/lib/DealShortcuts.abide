@@ -19,7 +19,7 @@ const keys = hotkeys({
 })
 </script>
 
-<window onkeydown={keys} />
+<window {...keys} />
 
 {#if adding}
     <label>new deal

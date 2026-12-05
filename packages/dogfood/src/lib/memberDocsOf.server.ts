@@ -22,7 +22,7 @@ const HEAD = /^(?:export )?type (\w+)\b/
 // A member by its name, an index signature by itself — `[field: string]` — or a symbol's key:
 // `[Symbol.asyncDispose]`.
 const MEMBER =
-    /^\s*(?:readonly )?(?:get )?['"]?(\w+|\[\w+: \w+\]|\[Symbol\.\w+\])['"]?\??[:(<]/
+    /^\s*(?:readonly )?(?:get )?['"]?([\w-]+|\[\w+: \w+\]|\[Symbol\.\w+\])['"]?\??[:(<]/
 const BUILT_ON = /\b([A-Z]\w*)\b/g
 
 // A TYPE IS READ BY ITS BRACES: a member is a line standing at the depth of the type's own object,
@@ -105,7 +105,7 @@ function index(source: string): Map<string, Declared> {
 // A member DECLARED, as an object type spells one — `name?: T`, `name<T>(…): R`, `name(…): R` — and
 // not a call or an assignment in a function body: `replace()` alone on a line is no `{ replace }`.
 const DECLARED =
-    /^\s*(?:readonly )?(?:get )?['"]?(\w+|\[\w+: \w+\]|\[Symbol\.\w+\])['"]?\??(?::|<|\(.*\)\s*:)/
+    /^\s*(?:readonly )?(?:get )?['"]?([\w-]+|\[\w+: \w+\]|\[Symbol\.\w+\])['"]?\??(?::|<|\(.*\)\s*:)/
 
 /** A brace block of a package's source: the members declared at its own depth, and its file. */
 type InPlace = { members: Map<string, string>; file: string }
