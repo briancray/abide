@@ -3,10 +3,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import CardInBoard from './lib/CardInBoard.abide'
-import cardInBoard from './lib/CardInBoard.abide' with { type: 'text' }
-import CardRect from './lib/CardRect.abide'
-import cardRect from './lib/CardRect.abide' with { type: 'text' }
+import OffsetInBox from './lib/OffsetInBox.abide'
+import offsetInBox from './lib/OffsetInBox.abide' with { type: 'text' }
+import ReadRect from './lib/ReadRect.abide'
+import readRect from './lib/ReadRect.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -34,16 +34,13 @@ import cardRect from './lib/CardRect.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Measure the size and the position of one card">
-        <p>It reads the rectangle <code>getBoundingClientRect</code> reports, again at most
-            once a frame as the page scrolls or the card moves. Spread it beside
-            <code>elementSize</code> and each measures the element.</p>
-        <Example code={cardRect}><CardRect /></Example>
+    <Section level={3} title="Read where an element sits in the viewport">
+        <p>Scroll the page: Top follows the line.</p>
+        <Example code={readRect}><ReadRect /></Example>
     </Section>
 
-    <Section level={3} title="Measure a card from the top of its board, not the viewport">
-        <p>Every rectangle is in the viewport. Measure both elements and subtract one from the
-            other in a <code>reactive</code>, and the difference holds still as the page scrolls.</p>
-        <Example code={cardInBoard}><CardInBoard /></Example>
+    <Section level={3} title="Measure an element from the top of another">
+        <p>Scroll the page: Item top changes and Offset holds still.</p>
+        <Example code={offsetInBox}><OffsetInBox /></Example>
     </Section>
 </Doc>

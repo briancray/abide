@@ -1,20 +1,9 @@
 <script>
-import { dismissible, dropzone, reactive } from '@abide/abide'
+import { dismissible, reactive } from '@abide/abide'
 
-let open = reactive(true)
-let files = reactive<string[]>([])
-const close = () => (open = false)
-const panel = dismissible(close, { outside: false })
-const drop = dropzone({
-    onfiles: (dropped) =>
-        (files = [...files, ...dropped.map((file) => file.name)]),
-})
+let open = reactive(false)
+const panel = dismissible(() => (open = false), { outside: false })
 </script>
 
-{#if open}
-    <aside {...drop.host} {...panel.host}>
-        Drop files: {files.join(', ') || 'none'}
-    </aside>
-{:else}
-    <button onclick={() => (open = true)}>Open</button>
-{/if}
+<button onclick={() => (open = true)}><code>open = true</code></button>
+{#if open}<p {...panel.host}>Panel</p>{/if}

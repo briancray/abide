@@ -1,0 +1,10 @@
+<script>
+import { hotkeys, reactive } from '@abide/abide'
+
+let text = reactive('')
+const keys = hotkeys({
+    Escape: { run: () => (text = ''), editable: true },
+})
+</script>
+
+<input aria-label="Text" bind:value={text} onkeydown={keys}>

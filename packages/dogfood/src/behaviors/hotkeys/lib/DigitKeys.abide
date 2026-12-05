@@ -1,0 +1,12 @@
+<script>
+import { hotkeys, reactive } from '@abide/abide'
+
+let picked = reactive('none')
+const keys = hotkeys({
+    Digit1: () => (picked = 'Digit1'),
+    Digit2: () => (picked = 'Digit2'),
+})
+</script>
+
+<window onkeydown={keys} />
+<p>Picked: {picked}</p>

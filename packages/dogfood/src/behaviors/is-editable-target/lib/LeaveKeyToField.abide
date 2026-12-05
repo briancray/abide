@@ -1,0 +1,14 @@
+<script>
+import { isEditableTarget, reactive } from '@abide/abide'
+
+let count = reactive(0)
+
+function countJ(event: KeyboardEvent) {
+    if (isEditableTarget(event.target)) return
+    if (event.key === 'j') count += 1
+}
+</script>
+
+<window onkeydown={countJ} />
+<input aria-label="Text" placeholder="Text">
+<p>Count: {count}</p>

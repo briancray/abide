@@ -1,0 +1,6 @@
+<script>
+import { copy } from '@abide/abide'
+</script>
+
+<button {...copy({ value: 'hello@example.com' })}>Copy</button>
+<input aria-label="Paste here" placeholder="Paste here">

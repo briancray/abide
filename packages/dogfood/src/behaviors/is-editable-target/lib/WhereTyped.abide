@@ -1,0 +1,10 @@
+<script>
+import { isEditableTarget, reactive } from '@abide/abide'
+
+let editable = reactive<boolean | 'none'>('none')
+</script>
+
+<window onkeydown={(event) => (editable = isEditableTarget(event.target))} />
+<input aria-label="Text" placeholder="Text">
+<input type="checkbox" aria-label="Checkbox">
+<p>Editable: {editable}</p>

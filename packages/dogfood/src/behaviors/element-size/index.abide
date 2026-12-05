@@ -1,11 +1,12 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import SizeToPanel from './lib/SizeToPanel.abide'
-import sizeToPanel from './lib/SizeToPanel.abide' with { type: 'text' }
+import DevicePixels from './lib/DevicePixels.abide'
+import devicePixels from './lib/DevicePixels.abide' with { type: 'text' }
+import ReadSize from './lib/ReadSize.abide'
+import readSize from './lib/ReadSize.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -34,25 +35,14 @@ import sizeToPanel from './lib/SizeToPanel.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Size a chart to its panel">
-        <p>Call it with nothing and spread its <code>host</code> on the element, then read
-            <code>width</code> and <code>height</code> by name. The browser writes them after
-            each layout, and until the first one they are <code>undefined</code>.</p>
-        <Example code={sizeToPanel}><SizeToPanel /></Example>
+    <Section level={3} title="Read an element's size">
+        <p>Drag the box's corner: Size follows it.</p>
+        <Example code={readSize}><ReadSize /></Example>
     </Section>
 
-    <Section level={3} title="Draw a canvas at the screen's own pixels">
-        <p><code>box</code> takes the boxes <code>ResizeObserver</code> names.
-            <code>'device-pixel-content-box'</code> writes the size in device pixels, so a
-            canvas is as sharp as the screen.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { elementSize } from '@abide/abide'
-
-            const pixels = elementSize({ box: 'device-pixel-content-box' })
-            </script>
-
-            <canvas {...pixels.host} width={pixels.width} height={pixels.height}></canvas>
-        `} />
+    <Section level={3} title="Size a canvas in device pixels with `box`">
+        <p>Pixels reads the canvas's 192 × 64 times the screen's pixel ratio: 384 × 128 on a 2x
+            screen.</p>
+        <Example code={devicePixels}><DevicePixels /></Example>
     </Section>
 </Doc>

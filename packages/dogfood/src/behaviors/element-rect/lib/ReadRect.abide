@@ -1,0 +1,7 @@
+<script>
+import { elementRect, reactive } from '@abide/abide'
+
+let rect = reactive({ top: 0 })
+</script>
+
+<p {...elementRect(rect)}>Top: {rect.top}</p>

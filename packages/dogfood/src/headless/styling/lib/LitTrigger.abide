@@ -8,11 +8,6 @@ const lit = popover({ align: 'start' })
     class="aria-expanded:bg-ink aria-expanded:text-paper"
     {...lit.trigger}
 >
-    Open the popover
+    Popover
 </button>
-<div
-    class="m-0 rounded-md border border-rule bg-raised p-3"
-    {...lit.popover}
->
-    The button stays dark while this popover is open.
-</div>
+<div class="m-0 p-3" {...lit.popover}>Open</div>

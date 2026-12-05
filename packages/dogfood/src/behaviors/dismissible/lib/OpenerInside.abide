@@ -2,13 +2,10 @@
 import { dismissible, reactive } from '@abide/abide'
 
 let open = reactive(false)
-const edit = dismissible(() => (open = false))
+const panel = dismissible(() => (open = false))
 </script>
 
-<button {...edit.inside} onclick={() => (open = !open)}>
-    {open ? 'Done' : 'Quick edit'}</button>
-{#if open}
-    <form {...edit.host}>
-        <input value="Analytical Engines">
-    </form>
-{/if}
+<button {...panel.inside} onclick={() => (open = !open)}>
+    <code>open = !open</code>
+</button>
+{#if open}<p {...panel.host}>Panel</p>{/if}

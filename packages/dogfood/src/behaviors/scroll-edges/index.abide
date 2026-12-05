@@ -5,6 +5,8 @@ import Section from '#src/lib/Section.abide'
 
 import FadeEdges from './lib/FadeEdges.abide'
 import fadeEdges from './lib/FadeEdges.abide' with { type: 'text' }
+import MarkAgain from './lib/MarkAgain.abide'
+import markAgain from './lib/MarkAgain.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -27,11 +29,12 @@ import fadeEdges from './lib/FadeEdges.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Fade a list's edges while there is more to scroll to">
-        <p>Spread <code>scrollEdges()</code> on the scrolling element, and its
-            <code>data-scrollable</code> lists the edges with content beyond them:
-            <code>top</code>, <code>bottom</code>, <code>start</code> and <code>end</code>.
-            Style each one from your stylesheet. Deals landing, a row that changes and an image
-            loading inside all mark it again.</p>
+        <p>Scroll the list: an edge fades while there is more past it.</p>
         <Example code={fadeEdges}><FadeEdges /></Example>
+    </Section>
+
+    <Section level={3} title="Mark the edges again as the list grows">
+        <p>Press <code>items.push('Item')</code> until the list overflows: its bottom fades.</p>
+        <Example code={markAgain}><MarkAgain /></Example>
     </Section>
 </Doc>

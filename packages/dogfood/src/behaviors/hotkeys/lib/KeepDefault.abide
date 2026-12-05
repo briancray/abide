@@ -1,0 +1,11 @@
+<script>
+import { hotkeys, reactive } from '@abide/abide'
+
+let count = reactive(0)
+const keys = hotkeys({
+    a: { run: () => (count += 1), editable: true, prevent: false },
+})
+</script>
+
+<input aria-label="Text" onkeydown={keys}>
+<p>Count: {count}</p>

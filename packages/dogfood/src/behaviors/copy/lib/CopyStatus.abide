@@ -1,16 +1,12 @@
 <script>
 import { copy, reactive } from '@abide/abide'
 
-let landed = reactive<boolean | undefined>(undefined)
+let landed = reactive('none')
 const copyEmail = copy({
-    value: 'grace@hopper.example',
-    oncopied: (copied) => (landed = copied),
+    value: 'hello@example.com',
+    oncopied: (copied) => (landed = copied ? 'yes' : 'no'),
 })
 </script>
 
-<button {...copyEmail}>Copy email</button>
-{#if landed === true}
-    <p role="status">Copied grace@hopper.example</p>
-{:else if landed === false}
-    <p role="status">Copy blocked: select the address and copy it.</p>
-{/if}
+<button {...copyEmail}>Copy</button>
+<p>Landed: {landed}</p>

@@ -1,0 +1,9 @@
+<script>
+import { hotkeys, reactive } from '@abide/abide'
+
+let count = reactive(0)
+const keys = hotkeys({ n: () => (count += 1) })
+</script>
+
+<window onkeydown={keys} />
+<p>Count: {count}</p>

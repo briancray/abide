@@ -3,18 +3,20 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import CopiedMark from './lib/CopiedMark.abide'
+import copiedMark from './lib/CopiedMark.abide' with { type: 'text' }
+import CopyAtClick from './lib/CopyAtClick.abide'
+import copyAtClick from './lib/CopyAtClick.abide' with { type: 'text' }
 import CopyBlocks from './lib/CopyBlocks.abide'
 import copyBlocks from './lib/CopyBlocks.abide' with { type: 'text' }
-import CopyContact from './lib/CopyContact.abide'
-import copyContact from './lib/CopyContact.abide' with { type: 'text' }
-import CopyEmail from './lib/CopyEmail.abide'
-import copyEmail from './lib/CopyEmail.abide' with { type: 'text' }
-import CopyLink from './lib/CopyLink.abide'
-import copyLink from './lib/CopyLink.abide' with { type: 'text' }
+import CopyElement from './lib/CopyElement.abide'
+import copyElement from './lib/CopyElement.abide' with { type: 'text' }
 import CopyRecord from './lib/CopyRecord.abide'
 import copyRecord from './lib/CopyRecord.abide' with { type: 'text' }
 import CopyStatus from './lib/CopyStatus.abide'
 import copyStatus from './lib/CopyStatus.abide' with { type: 'text' }
+import CopyValue from './lib/CopyValue.abide'
+import copyValue from './lib/CopyValue.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -51,46 +53,41 @@ import copyStatus from './lib/CopyStatus.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Copy a contact card, text and formatting together">
-        <p>With no <code>value</code>, a click copies the element itself: its text as
-            <code>text/plain</code> and its markup as <code>text/html</code>. A doc keeps the bold
-            name and the link, and a plain field takes the text.</p>
-        <Example code={copyContact}><CopyContact /></Example>
+    <Section level={3} title="Copy an element, its text and its formatting together">
+        <p>Click Bold and italic, then paste in the box under it: it pastes bold and
+            italic.</p>
+        <Example code={copyElement}><CopyElement /></Example>
     </Section>
 
-    <Section level={3} title="Copy a contact's email, and show Copied once it lands">
-        <p>Hand <code>copy</code> a <code>value</code> to copy that instead. A click copies the
-            text and writes <code>data-copied</code> on the button for 1500
-            milliseconds. The button swaps its word by that attribute alone.</p>
-        <Example code={copyEmail}><CopyEmail /></Example>
+    <Section level={3} title="Copy a given text with `value`">
+        <p>Press Copy, then paste in Paste here: it pastes hello@example.com.</p>
+        <Example code={copyValue}><CopyValue /></Example>
     </Section>
 
-    <Section level={3} title="Say in the page whether the copy landed">
-        <p><code>copy</code> hands back attributes, and nothing a template reads. To say
-            something in the page, keep what <code>oncopied</code> hears in a
-            <code>reactive</code>: it is called once each copy lands or fails, so the template
-            can say so either way, where <code>data-copied</code> only marks a copy that landed.</p>
+    <Section level={3} title="Show that a copy landed with `data-copied`">
+        <p>Press Copy: it reads Copied, then Copy again.</p>
+        <Example code={copiedMark}><CopiedMark /></Example>
+    </Section>
+
+    <Section level={3} title="Say whether a copy landed with `oncopied`">
+        <p>Press Copy: Landed reads yes, or no where the browser refuses the copy.</p>
         <Example code={copyStatus}><CopyStatus /></Example>
     </Section>
 
-    <Section level={3} title="Copy text that changes, read at the click">
-        <p>Make <code>value</code> a function, and it reads what to copy when the button is
-            pressed. <code>copiedFor</code> sets how long the mark stays.</p>
-        <Example code={copyLink}><CopyLink /></Example>
+    <Section level={3} title="Copy what a field holds at the click with a function `value`">
+        <p>Change Text, press Copy, then paste in Paste here: it pastes what Text held.</p>
+        <Example code={copyAtClick}><CopyAtClick /></Example>
     </Section>
-    <Section level={3} title="Copy a link that pastes as the deal's name">
-        <p>Make <code>value</code> a record of MIME type to what it holds, and every type lands in
-            one clipboard item. Each place you paste takes the richest type it reads. A doc or a
-            chat takes <code>text/html</code> and shows a link named for the deal. An address
-            bar takes <code>text/plain</code>. A <code>Blob</code> copies an image the same way,
-            as <code>{"{ 'image/png': blob }"}</code>.</p>
+
+    <Section level={3} title="Copy a link that pastes as its name with a record `value`">
+        <p>Press Copy, then paste in the box and in Paste here too: the box takes a link named
+            Example, and the field takes https://example.com.</p>
         <Example code={copyRecord}><CopyRecord /></Example>
     </Section>
-    <Section level={3} title="Copy each code block of a rendered note from one binding">
-        <p>Spread <code>copy</code> on the element holding the buttons and give it a
-            <code>selector</code>: a click on a matching button copies, handed that button, and
-            only it is marked. Buttons in a <code>raw</code> block are reached the same way.
-            <code>oncopied</code> hears whether each copy landed.</p>
+
+    <Section level={3} title="Copy from every button inside an element with `selector`">
+        <p>Press the Copy beside <code>bun run dev</code>, then paste in Paste here: it pastes
+            bun run dev.</p>
         <Example code={copyBlocks}><CopyBlocks /></Example>
     </Section>
 </Doc>

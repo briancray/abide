@@ -1,0 +1,10 @@
+<script>
+import { reactive, scrollEdges } from '@abide/abide'
+
+let items = reactive(['Item', 'Item'])
+</script>
+
+<button onclick={() => items.push('Item')}><code>items.push('Item')</code></button>
+<ol class="h-24 overflow-y-auto data-[scrollable~=bottom]:mask-b-from-70%" {...scrollEdges()}>
+    {#for item of items}<li>{item}</li>{/for}
+</ol>

@@ -1,0 +1,6 @@
+<script>
+import { copy } from '@abide/abide'
+</script>
+
+<p {...copy()}><strong>Bold</strong> and <em>italic</em></p>
+<div contenteditable="true" aria-label="Paste here" class="min-h-8 border border-rule p-1"></div>

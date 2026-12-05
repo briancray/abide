@@ -1,15 +1,14 @@
 <script>
-import { copy, url } from '@abide/abide'
+import { copy } from '@abide/abide'
 
-const copyLink = copy({
-    value: () => {
-        const href = `${location.origin}${url('/pipeline')}#d1`
-        return {
-            'text/html': `<a href="${href}">Analytical Engines renewal</a>`,
-            'text/plain': href,
-        }
+const link = copy({
+    value: {
+        'text/html': '<a href="https://example.com">Example</a>',
+        'text/plain': 'https://example.com',
     },
 })
 </script>
 
-<button {...copyLink}>Copy link</button>
+<button {...link}>Copy</button>
+<div contenteditable="true" aria-label="Paste here" class="min-h-8 border border-rule p-1"></div>
+<input aria-label="Paste here too" placeholder="Paste here too">

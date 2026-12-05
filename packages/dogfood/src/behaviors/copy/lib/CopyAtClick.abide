@@ -1,0 +1,10 @@
+<script>
+import { copy, reactive } from '@abide/abide'
+
+let text = reactive('First')
+const copyText = copy({ value: () => text })
+</script>
+
+<input aria-label="Text" bind:value={text}>
+<button {...copyText}>Copy</button>
+<input aria-label="Paste here" placeholder="Paste here">

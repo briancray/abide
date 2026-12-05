@@ -1,15 +1,20 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import NewDealKey from './lib/NewDealKey.abide'
-import newDealKey from './lib/NewDealKey.abide' with { type: 'text' }
+import DigitKeys from './lib/DigitKeys.abide'
+import digitKeys from './lib/DigitKeys.abide' with { type: 'text' }
+import EscapeInField from './lib/EscapeInField.abide'
+import escapeInField from './lib/EscapeInField.abide' with { type: 'text' }
+import KeepDefault from './lib/KeepDefault.abide'
+import keepDefault from './lib/KeepDefault.abide' with { type: 'text' }
+import MenuSpelling from './lib/MenuSpelling.abide'
+import menuSpelling from './lib/MenuSpelling.abide' with { type: 'text' }
+import PageKey from './lib/PageKey.abide'
+import pageKey from './lib/PageKey.abide' with { type: 'text' }
 import SaveNote from './lib/SaveNote.abide'
 import saveNote from './lib/SaveNote.abide' with { type: 'text' }
-import StageKeys from './lib/StageKeys.abide'
-import stageKeys from './lib/StageKeys.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -56,68 +61,33 @@ import stageKeys from './lib/StageKeys.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Open a new deal with a key anywhere on the page">
-        <p>Put the listener on <code>&lt;window onkeydown&gt;</code> to hear the whole page. It
-            leaves with the component. A bare <code>n</code> stands aside while the visitor types
-            in a field.</p>
-        <Example code={newDealKey}><NewDealKey /></Example>
+    <Section level={3} title="Run a key pressed anywhere on the page">
+        <p>Press n: Count goes up.</p>
+        <Example code={pageKey}><PageKey /></Example>
     </Section>
 
-    <Section level={3} title="Close a form with Escape from inside its field">
-        <p>A binding written with <code>editable: true</code> also runs while the visitor types,
-            so Escape closes the field it was pressed in.</p>
-        <Code language="ts" caption="shared" code={`
-            import { hotkeys, reactive } from '@abide/abide'
-
-            const adding = reactive(true)
-            const keys = hotkeys({
-                Escape: {
-                    run: () => adding.set(false),
-                    editable: true,
-                },
-            })
-        `} />
+    <Section level={3} title="Run a key pressed in a field with `editable: true`">
+        <p>Type in Text and press Escape: Text empties.</p>
+        <Example code={escapeInField}><EscapeInField /></Example>
     </Section>
 
-    <Section level={3} title="Clear a search on Escape and still let the dialog close">
-        <p>A binding takes the key's default with <code>preventDefault</code>. Write
-            <code>prevent: false</code> and the press keeps it, so the dialog around the search
-            closes on the same Escape.</p>
-        <Code language="ts" caption="shared" code={`
-            import { hotkeys, reactive } from '@abide/abide'
-
-            const query = reactive('')
-            const keys = hotkeys({
-                Escape: {
-                    run: () => query.set(''),
-                    editable: true,
-                    prevent: false,
-                },
-            })
-        `} />
+    <Section level={3} title="Leave a key its default with `prevent: false`">
+        <p>Type a in Text: Count goes up, and the a stays in Text.</p>
+        <Example code={keepDefault}><KeepDefault /></Example>
     </Section>
 
-    <Section level={3} title="Bind the number row on any keyboard layout">
-        <p>Write a key as its <code>KeyboardEvent.code</code>, like <code>Digit1</code> or
-            <code>KeyQ</code>, and the binding matches where the key sits rather than what it
-            types. A French keyboard's <code>&amp;</code> still runs <code>Digit1</code>.
-            <code>keyLabel</code> writes the key a US layout types there.</p>
-        <Example code={stageKeys}><StageKeys /></Example>
-    </Section>
-
-    <Section level={3} title="Save a note with ⌘↩ on a Mac and Ctrl+Enter elsewhere">
-        <p><code>mod</code> is ⌘ on Apple platforms and Ctrl on any other. On an element, the
-            listener hears only the keys pressed inside it.</p>
+    <Section level={3} title="Bind ⌘ on a Mac and Ctrl elsewhere with `mod`">
+        <p>Type in Note and press ⌘↩, or Ctrl+Enter off a Mac: Saved reads the note.</p>
         <Example code={saveNote}><SaveNote /></Example>
     </Section>
-    <Section level={3} title="Bind the shortcut a native menu names">
-        <p>A binding reads <code>cmd</code> and <code>command</code> as <code>meta</code>,
-            <code>option</code> as <code>alt</code> and <code>control</code> as
-            <code>ctrl</code>, so a menu item's <code>key</code> binds as it is written.</p>
-        <Code language="ts" caption="browser" code={`
-            import { hotkeys } from '@abide/abide'
 
-            addEventListener('keydown', hotkeys({ 'cmd+shift+r': refreshPipeline }))
-        `} />
+    <Section level={3} title="Bind a key by where it sits with its `code`">
+        <p>Press 1 or 2 on the number row, on any layout: Picked reads its code.</p>
+        <Example code={digitKeys}><DigitKeys /></Example>
+    </Section>
+
+    <Section level={3} title="Bind a key as a native menu spells it, like `control+k`">
+        <p>Press Control+K: Count goes up.</p>
+        <Example code={menuSpelling}><MenuSpelling /></Example>
     </Section>
 </Doc>

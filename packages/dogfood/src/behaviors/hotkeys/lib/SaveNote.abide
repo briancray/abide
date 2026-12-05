@@ -2,11 +2,11 @@
 import { hotkeys, reactive } from '@abide/abide'
 
 let note = reactive('')
-let saved = reactive('')
-const save = () => (saved = note)
-
-const keys = hotkeys({ 'mod+Enter': { run: save, editable: true } })
+let saved = reactive('none')
+const keys = hotkeys({
+    'mod+Enter': { run: () => (saved = note), editable: true },
+})
 </script>
 
-<textarea bind:value={note} onkeydown={keys}></textarea>
-<p>Saved: {saved || 'nothing yet'}</p>
+<textarea aria-label="Note" bind:value={note} onkeydown={keys}></textarea>
+<p>Saved: {saved}</p>

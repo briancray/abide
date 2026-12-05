@@ -1,0 +1,13 @@
+<script>
+import { elementRect, reactive } from '@abide/abide'
+
+let box = reactive({ top: 0 })
+let item = reactive({ top: 0 })
+const offset = reactive(() => item.top - box.top)
+</script>
+
+<div {...elementRect(box)}>
+    <p>Box</p>
+    <p {...elementRect(item)}>Item top: {item.top}</p>
+</div>
+<p>Offset: {offset}</p>

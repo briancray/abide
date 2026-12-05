@@ -1,16 +1,16 @@
 <script>
 import { copy, raw } from '@abide/abide'
 
-const block = (command: string) =>
-    `<pre><code>${command}</code><button data-copy>Copy</button></pre>`
-const noteHtml = block('bun add @abide/abide') + block('bun run dev')
+const html = `
+    <pre><code>bun add @abide/abide</code><button>Copy</button></pre>
+    <pre><code>bun run dev</code><button>Copy</button></pre>`
 
 const copyBlock = copy({
     value: (button) =>
-        button.closest('pre')?.querySelector('code')?.textContent ?? '',
-    selector: '[data-copy]',
-    oncopied: (landed) => console.log(landed),
+        button.parentElement?.querySelector('code')?.textContent ?? '',
+    selector: 'button',
 })
 </script>
 
-<article {...copyBlock}>{raw(noteHtml)}</article>
+<article {...copyBlock}>{raw(html)}</article>
+<input aria-label="Paste here" placeholder="Paste here">

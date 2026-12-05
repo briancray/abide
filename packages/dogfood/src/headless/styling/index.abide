@@ -41,17 +41,17 @@ import turnChevronSource from './lib/TurnChevron.abide' with { type: 'text' }
     </Section>
 
     <Section title="Style a state by the ARIA attribute it carries">
-        <p>Press Open the popover: the button is dark while it is <code>aria-expanded</code>.</p>
+        <p>Press Popover: it is dark while it carries <code>aria-expanded</code>.</p>
         <Example code={litTriggerSource}><LitTrigger /></Example>
     </Section>
 
     <Section title="Style a part that cannot act">
-        <p>Press Add one until Count is 3: the button dims.</p>
+        <p>Press Increase twice: at 3 it dims.</p>
         <Example code={disabledSource}><Disabled /></Example>
     </Section>
 
     <Section title="Style every piece from the element around the pieces">
-        <p>Press an item: it is lit by a class on the list.</p>
+        <p>Press Second: it lights by a class on the list.</p>
         <Example code={fromTheListSource}><FromTheList /></Example>
     </Section>
 

@@ -1,14 +1,19 @@
 <script>
-import { dismissible, reactive, tooltip } from '@abide/abide'
+import { dismissible, reactive } from '@abide/abide'
 
 let open = reactive(false)
-const edit = dismissible(() => (open = false))
-const hint = tooltip.tip('Press Escape: this hint closes first', { delay: 0 })
+let innerOpen = reactive(false)
+const panel = dismissible(() => (open = false))
+const inner = dismissible(() => (innerOpen = false))
 </script>
 
-<button onclick={() => (open = true)}>Quick edit</button>
+<button onclick={() => (open = true)}><code>open = true</code></button>
 {#if open}
-    <form {...edit.host}>
-        <input value="Analytical Engines" {...hint}>
-    </form>
+    <div {...panel.host}>
+        Panel
+        <button onclick={() => (innerOpen = true)}>
+            <code>innerOpen = true</code>
+        </button>
+        {#if innerOpen}<p {...inner.host}>Inner</p>{/if}
+    </div>
 {/if}
