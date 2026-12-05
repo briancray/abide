@@ -4421,6 +4421,11 @@ and `Helpers` open with MUST each be a gallery of their group, and MUST show not
 page of a section, which MUST link the first page of the section before it, or the home page where
 none is, and the first page of the section after it, labeled each with its section.
 
+40.57 A page of the groups `Headless components` and `Element behaviors` whose name writes a `data-`
+attribute MUST render, after its Examples and before its Syntax, a Styling table: a row per selector
+a stylesheet names one of its parts or states by — every `data-` attribute it writes among them —
+with what the selector marks and how a stylesheet commonly draws it.
+
 # 41. Rendering and hydration
 
 41.1 `render` MUST send nothing until the page and every layout around it are set up and built, and a

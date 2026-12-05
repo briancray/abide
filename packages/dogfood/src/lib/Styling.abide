@@ -1,0 +1,29 @@
+<script>
+// 40.57 — a headless component's or a behavior's Styling: a row per attribute a stylesheet selects
+// on, read from `STYLING` by the page's route.
+import { props, raw } from '@abide/abide'
+
+import { inline } from './inline.ts'
+import Section from './Section.abide'
+import { STYLING } from './STYLING.ts'
+
+const { route } = props<{ route: string }>()
+const styling = STYLING[route]
+</script>
+
+{#if styling}
+    <Section title="Styling">
+        <table>
+            <thead><tr><th>Selector</th><th>Marks</th><th>Usually styled as</th></tr></thead>
+            <tbody>
+                {#for row of styling.rows key row.selector}
+                    <tr>
+                        <td>{raw(inline(row.selector))}</td>
+                        <td>{raw(inline(row.marks))}</td>
+                        <td>{raw(inline(row.styled))}</td>
+                    </tr>
+                {/for}
+            </tbody>
+        </table>
+    </Section>
+{/if}
