@@ -820,7 +820,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         keyCap(22, 35, 50) +
         stroke('M80 48h12M86 42v12', 'stroke-ink/50') +
         keyCap(100, 35, 38),
-    '/behaviors/is-editable-target':
+    '/helpers/is-editable-target':
         box(16, 34, 128, 28) +
         text(26, 46, 52) +
         on(82, 40, 2, 16, 1) +

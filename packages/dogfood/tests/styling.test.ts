@@ -20,11 +20,6 @@ import { STYLING } from '../src/lib/STYLING.ts'
 
 const SOURCE = resolve(import.meta.dir, '../../abide/src')
 const GROUPS = new Set(['Behaviors', 'Element behaviors'])
-// The behaviors that write no attribute: a key binding and a predicate.
-const WRITES_NONE = new Set([
-    '/behaviors/hotkeys',
-    '/behaviors/is-editable-target',
-])
 const DATA_LITERAL = /['"`](data-[a-z-]+)['"`]/g
 // A name built from a template, `data-pagination-${part}`: every name it can make is written, so
 // it stands as a pattern with each substitution any run of a name's letters.
@@ -66,9 +61,7 @@ async function builtOn(start: string): Promise<string[]> {
 const pages: string[] = []
 for (const group of SITE)
     if (GROUPS.has(group.group))
-        for (const page of group.pages)
-            if (!page.guide && !WRITES_NONE.has(page.route))
-                pages.push(page.route)
+        for (const page of group.pages) if (!page.guide) pages.push(page.route)
 
 test('every behavior and element behavior page has a Styling table — 40.57', () => {
     const missing: string[] = []

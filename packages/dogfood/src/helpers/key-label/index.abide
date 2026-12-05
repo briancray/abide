@@ -14,7 +14,7 @@ import shortcutLabelSource from './lib/ShortcutLabel.abide' with { type: 'text' 
 <Doc
     seeAlso={[
         '/behaviors/hotkeys',
-        '/behaviors/is-editable-target',
+        '/helpers/is-editable-target',
         '/behaviors/tooltip',
     ]}
     tests={[

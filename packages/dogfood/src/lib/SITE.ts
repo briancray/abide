@@ -918,14 +918,6 @@ const WRITTEN: readonly {
                 tagline: 'Keyboard shortcuts.',
             },
             {
-                route: '/behaviors/is-editable-target',
-                title: '`isEditableTarget`',
-                description:
-                    'Check whether a key event landed in a field the visitor types into, before a listener of your own acts on it.',
-                where: 'browser',
-                tagline: 'Whether a key went to a field.',
-            },
-            {
                 route: '/behaviors/scroll-edges',
                 title: '`scrollEdges`',
                 description:
@@ -1563,6 +1555,15 @@ const WRITTEN: readonly {
                     "Turn a JSON Schema document into a `Schema` that gates a handler's args and is published as written.",
                 tagline: 'A JSON Schema document as a Schema.',
                 where: 'anywhere',
+                subgroup: 'Comparing and checking',
+            },
+            {
+                route: '/helpers/is-editable-target',
+                title: '`isEditableTarget`',
+                description:
+                    'Check whether a key event landed in a field the visitor types into, before a listener of your own acts on it.',
+                tagline: 'Whether a key went to a field.',
+                where: 'browser',
                 subgroup: 'Comparing and checking',
             },
             {
