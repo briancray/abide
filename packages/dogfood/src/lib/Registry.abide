@@ -17,6 +17,7 @@ import REGISTRY from '../../../../docs/REGISTRY.md' with { type: 'text' }
 import { docHeadings } from './docHeadings.ts'
 import {
     optionsOf,
+    shownMemberType,
     type PageOption,
     SIGNATURE,
     syntaxSections,
@@ -174,7 +175,7 @@ headings = [...headings, ...filed]
                                 <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
                                 <tbody>
                                     {#for member of option.members}
-                                        <tr><td>{raw(inline(`\`${member.name}\``))}</td><td>{raw(inline(`\`${member.type}\``))}</td><td>{raw(inline(docs[option.type]?.[member.name.replace(/\?$/, '')] ?? ''))}</td></tr>
+                                        <tr><td>{raw(inline(`\`${member.name}\``))}</td><td>{raw(inline(`\`${shownMemberType(member.type)}\``))}</td><td>{raw(inline(docs[option.type]?.[member.name.replace(/\?$/, '')] ?? ''))}</td></tr>
                                     {/for}
                                 </tbody>
                             </table>

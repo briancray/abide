@@ -189,3 +189,11 @@ export function optionsOf(
     }
     return optioned
 }
+
+/**
+ * A member's type as its table shows it: a part's members without the `readonly` each is declared
+ * with, which the page's Types keeps. `readonly Item[]`, a list that cannot be written, stays.
+ */
+export function shownMemberType(type: string): string {
+    return type.replace(/\breadonly\s+(?=['"]?[\w-]+['"]?\??:)/g, '')
+}

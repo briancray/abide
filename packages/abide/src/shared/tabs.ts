@@ -31,9 +31,26 @@ export type TabsOptions<Item, Key extends ItemKey = KeyOf<Item>> = {
 /** One tab's parts: its button, and the panel kept for it alone, hidden while another is selected. */
 export type TabParts = {
     /** The tab's attributes and its click, on a `<button>`. */
-    readonly button: Record<string, unknown>
+    readonly button: {
+        readonly type: 'button'
+        readonly role: 'tab'
+        readonly 'data-tabs-tab': ''
+        readonly id: string
+        readonly 'aria-controls': string | undefined
+        readonly 'aria-selected': 'true' | 'false'
+        readonly tabindex: '0' | '-1'
+        readonly 'data-selected': '' | undefined
+        readonly onclick: () => void
+    }
     /** The attributes of a panel shown for this tab alone and kept, hidden, while another is selected. */
-    readonly panel: Record<string, unknown>
+    readonly panel: {
+        readonly role: 'tabpanel'
+        readonly 'data-tabs-panel': ''
+        readonly tabindex: '0'
+        readonly id: string
+        readonly 'aria-labelledby': string
+        readonly hidden: boolean
+    }
 }
 
 /** The parts `tabs` hands back, each spread onto an element: `<button {...view.tab('notes').button}>`. */
@@ -41,11 +58,21 @@ export type Tabs<Item, Key extends ItemKey = KeyOf<Item>> = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The tab list's attributes and its keyboard. */
-    readonly list: Record<string, unknown>
+    readonly list: {
+        readonly role: 'tablist'
+        readonly 'data-tabs-list': ''
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** One tab's parts. */
     tab(item: Item): TabParts
     /** The attributes of the one panel every tab shows in, holding whichever is selected. */
-    readonly panel: Record<string, unknown>
+    readonly panel: {
+        readonly role: 'tabpanel'
+        readonly 'data-tabs-panel': ''
+        readonly tabindex: '0'
+        readonly id: string | undefined
+        readonly 'aria-labelledby': string | undefined
+    }
     /** The key of the tab selected, the first tab's where none is picked; written, it picks one. */
     readonly selected: Reactive<Key | undefined>
 }
@@ -80,7 +107,7 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
             globalThis.document?.getElementById(tabId(key))?.focus()
     }
 
-    const list = {
+    const list: Tabs<Item, Key>['list'] = {
         role: 'tablist',
         'data-tabs-list': '',
         onkeydown: (event: KeyboardEvent) => {
@@ -138,7 +165,7 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
     }
 
     // 51.40 — the shared panel takes the selected tab's id, so that tab's `aria-controls` names it.
-    const panel = {
+    const panel: Tabs<Item, Key>['panel'] = {
         role: 'tabpanel',
         'data-tabs-panel': '',
         tabindex: '0',
