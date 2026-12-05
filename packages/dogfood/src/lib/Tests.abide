@@ -98,7 +98,11 @@ const cases = reactive(() =>
         tests: tests.map((one) => JSON.stringify(one)),
     }),
 )
-const rows = accordion({ multiple: true })
+const rows = accordion({
+    items: () => cases.peek() ?? [],
+    key: (one) => one.id,
+    multiple: true,
+})
 </script>
 
 {#if tests.length > 0}
@@ -108,7 +112,7 @@ const rows = accordion({ multiple: true })
             <tbody>
                 {#for one of cases key one.id}
                     <tr data-status={one.status}>
-                        <td><button {...rows.item(one.id).button}>{raw(inline(one.title))}</button></td>
+                        <td><button {...rows.item(one).button}>{raw(inline(one.title))}</button></td>
                         <td><code title={one.path}>{one.path.slice(one.path.lastIndexOf('/') + 1)}</code></td>
                         <td>{one.status}</td>
                         <td>{one.milliseconds === undefined
@@ -117,7 +121,7 @@ const rows = accordion({ multiple: true })
                     </tr>
                     <tr data-detail>
                         <td colspan="4">
-                            <div {...rows.item(one.id).region}>
+                            <div {...rows.item(one).region}>
                                 <Code code={one.code} language={languageOf(one.path)} caption="{one.path}{EXCERPT}" />
                             </div>
                         </td>

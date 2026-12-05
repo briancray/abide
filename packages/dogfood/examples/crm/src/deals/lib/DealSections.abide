@@ -2,7 +2,7 @@
 import { accordion, format, reactive } from '@abide/abide'
 
 let open = reactive<string | undefined>('details')
-const sections = accordion({ open })
+const sections = accordion({ items: ['details', 'contacts'], open })
 </script>
 
 <div class="flex flex-col gap-snug">

@@ -1,10 +1,14 @@
 <script>
 import { accordion } from '@abide/abide'
 
-const sections = accordion({ multiple: true })
+const SECTIONS = [
+    { id: 1, title: 'Section 1', text: 'Text 1' },
+    { id: 2, title: 'Section 2', text: 'Text 2' },
+]
+const sections = accordion({ items: SECTIONS, multiple: true })
 </script>
 
-<button {...sections.item('one').button}>Section 1</button>
-<p {...sections.item('one').region}>Text 1</p>
-<button {...sections.item('two').button}>Section 2</button>
-<p {...sections.item('two').region}>Text 2</p>
+{#for section of SECTIONS key section.id}
+    <button {...sections.item(section).button}>{section.title}</button>
+    <p {...sections.item(section).region}>{section.text}</p>
+{/for}

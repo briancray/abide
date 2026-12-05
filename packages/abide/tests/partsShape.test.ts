@@ -221,8 +221,8 @@ function elementParts(): Record<string, unknown> {
         attributes: {},
     } as unknown as Parameters<NoticesHost['notice']>[0]
     return {
-        'accordion.item.button': accordion().item('a').button,
-        'accordion.item.region': accordion().item('a').region,
+        'accordion.item.button': accordion({ items: ['a'] }).item('a').button,
+        'accordion.item.region': accordion({ items: ['a'] }).item('a').region,
         'listbox.listbox': keys.listbox,
         'listbox.option': keys.option('a'),
         'tabs.list': view.list,
@@ -729,7 +729,7 @@ test("a component built on another merges that one's part or hands its parts bac
         ['prompts.host.dialog', asked.dialog, ['dialog', 'prompts']],
         [
             'accordion.item.button',
-            accordion().item('a').button,
+            accordion({ items: ['a'] }).item('a').button,
             ['disclosure', 'accordion'],
         ],
         ['clamp.button', clamp().button, ['disclosure', 'clamp']],

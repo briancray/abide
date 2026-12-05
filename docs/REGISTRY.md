@@ -615,9 +615,9 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `accordion` | `<Multiple extends boolean = false>(options?: AccordionOptions<Multiple>) => Accordion<Multiple>` | WAI-ARIA's accordion as a `disclosure` per key an app spreads onto a button and a region of its own, at most one open unless `multiple`. | 51.120, 51.121, 49.2, 49.4, 49.5, 49.6 |
-| `AccordionOptions` | `<Multiple extends boolean = false, Key extends ItemKey = string>{ id?: string; multiple?: Multiple; open?: Bindable<Picked<Key, Multiple>> }` | The base of its ids, whether many may be open, and which are. | 51.121, 49.8, 49.19, 49.21 |
-| `Accordion` | `<Multiple extends boolean = false, Key extends ItemKey = string>{ readonly id: string; item(key: Key): Omit<Disclosure, 'button' \| 'region'> & { readonly button: Disclosure['button'] & { readonly 'data-accordion-button': '' }; readonly region: Disclosure['region'] & { readonly 'data-accordion-region': '' } }; readonly open: Reactive<Picked<Key, Multiple>> }` | The base of its ids, a key's disclosure, and which keys are open. | 32.11, 51.120, 49.3, 49.8, 49.9, 49.21 |
+| `accordion` | `<Item, Multiple extends boolean = false>(options: AccordionOptions<Item, Multiple>) => Accordion<Item, Multiple>` | WAI-ARIA's accordion as a `disclosure` per item an app spreads onto a button and a region of its own, at most one open unless `multiple`. | 51.120, 51.121, 51.219, 49.2, 49.4, 49.5, 49.6 |
+| `AccordionOptions` | `<Item, Multiple extends boolean = false, Key extends ItemKey = KeyOf<Item>>{ id?: string; items: readonly Item[] \| (() => readonly Item[]); key?: (item: Item) => Key; multiple?: Multiple; open?: Bindable<Picked<Key, Multiple>> }` | The base of its ids, the sections in order and how each is told apart, whether many may be open, and which are. | 51.121, 51.219, 49.8, 49.16, 49.19, 49.21, 49.22 |
+| `Accordion` | `<Item, Multiple extends boolean = false, Key extends ItemKey = KeyOf<Item>>{ readonly id: string; item(item: Item): Omit<Disclosure, 'button' \| 'region'> & { readonly button: Disclosure['button'] & { readonly 'data-accordion-button': ''; readonly id: string; readonly onkeydown: (event: KeyboardEvent) => void }; readonly region: Disclosure['region'] & { readonly 'data-accordion-region': '' } }; readonly open: Reactive<Picked<Key, Multiple>> }` | The base of its ids, an item's disclosure, and which keys are open. | 32.11, 51.120, 51.219, 49.3, 49.8, 49.9, 49.21 |
 
 ## `clamp`
 

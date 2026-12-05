@@ -63,7 +63,7 @@ test('find in page reaching a shut region opens it — 51.118', () => {
 // array where `undefined` is due; hand back the disclosure's parts bare, and no part carries
 // `data-accordion`.
 test('an accordion opens one key at a time, and closing it leaves none — 51.120, 51.121', () => {
-    const faq = accordion()
+    const faq = accordion({ items: ['pricing', 'billing'] })
     click(faq.item('pricing').button)
     expect(faq.open.get()).toBe('pricing')
     click(faq.item('billing').button)
@@ -81,6 +81,7 @@ test('an accordion opens one key at a time, and closing it leaves none — 51.12
         pricing.button['data-disclosure-button'],
     ]).toEqual(['', '', ''])
     const many = accordion({
+        items: ['a', 'b'],
         multiple: true,
         open: reactive<readonly string[]>([]),
     })
@@ -89,6 +90,38 @@ test('an accordion opens one key at a time, and closing it leaves none — 51.12
     expect(many.open.get()).toEqual(['a', 'b'])
     click(many.item('a').button)
     expect(many.open.get()).toEqual(['b'])
+})
+
+// 51.219 — THE ARROW KEYS MOVE THE FOCUS ALONG THE HEADERS, in the order the items list them, wrapping,
+// and Home and End reach the ends; nothing opens or closes. THE REVERT: drop the `onkeydown` from the
+// item's button, and the focus stays on the first header — `pricing` where `billing` is due.
+test("the arrow keys move the focus along an accordion's headers — 51.219", () => {
+    const faq = accordion({ items: ['pricing', 'billing', 'refunds'] })
+    const buttons: HTMLButtonElement[] = []
+    for (const key of ['pricing', 'billing', 'refunds']) {
+        const button = document.createElement('button')
+        button.id = faq.item(key).button.id
+        button.dataset.key = key
+        document.body.append(button)
+        buttons.push(button)
+    }
+    const press = (key: string, on: string): string | undefined => {
+        faq.item(on).button.onkeydown(
+            new KeyboardEvent('keydown', { key, cancelable: true }),
+        )
+        return (document.activeElement as HTMLElement | null)?.dataset.key
+    }
+    try {
+        expect([
+            press('ArrowDown', 'pricing'),
+            press('ArrowUp', 'pricing'),
+            press('End', 'pricing'),
+            press('Home', 'refunds'),
+        ]).toEqual(['billing', 'refunds', 'refunds', 'pricing'])
+        expect(faq.open.get()).toBeUndefined()
+    } finally {
+        for (const button of buttons) button.remove()
+    }
 })
 
 // THE REVERT: drop the measure from the text's binding, and `overflowing` stays false over text that

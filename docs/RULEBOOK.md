@@ -6428,8 +6428,8 @@ no `hidden` while it does.
 
 51.119 `disclosure`'s `button` and `region` parts MUST carry `data-open` while `open` holds.
 
-51.120 `accordion`'s `item` MUST answer each key with a `disclosure`'s parts whose `open` holds while
-the accordion's `open` holds the key, and whose flip opens or closes that key.
+51.120 `accordion`'s `item` MUST answer each of its `items` with a `disclosure`'s parts whose `open`
+holds while the accordion's `open` holds the item's key, and whose flip opens or closes that key.
 
 51.121 An `accordion` that is not `multiple` MUST hold at most one key open, opening one closing the
 one open, and closing it leaving `open` `undefined`.
@@ -6763,6 +6763,10 @@ item where it stands where no group is after it.
 item of the group of `groups` before the one holding the active item, or of the last group where
 `creating` is the active item, and MUST leave the active item where it stands where no group is before
 it.
+
+51.219 On an `accordion` item's `button`, ↓ and ↑ MUST move the focus to the button of the item after
+and before it in `items`' order, wrapping, and Home and End to the first and the last, opening and
+closing nothing.
 
 # 52. Formatting, markdown and charts
 

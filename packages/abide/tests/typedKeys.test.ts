@@ -75,6 +75,7 @@ test('every component picking by key is typed by its keys — 49.21', () => {
     // @ts-expect-error — a record with no `id` names its key.
     toggleGroup({ items: [{ name: 'x' }] })
     const open: Reactive<number | undefined> = accordion({
+        items: [{ id: 1 }],
         open: reactive<number | undefined>(1),
     }).open
     const rows: Reactive<readonly number[] | undefined> = sortableTable({
