@@ -1122,12 +1122,13 @@ let sizes = reactive<('s' | 'm')[]>([])
     ])
 }, 60_000)
 
-// 32.78 — A SPREAD'S `type` IS READ OFF ITS TYPE: a part that declares no `type` — `hotkeys`' —
-// leaves an `<input>`'s `bind:value` a text field's write, where a record that may hold one, or a
-// part declaring one, holds it to every input's. The two above the line check clean, written before
-// their spread and after it; the two below report the string a field that may be numeric cannot
-// hold. THE REVERT: hold every spread on a bound `<input>` to every input's write in `bindOpenerOf`,
-// as before — lines 9 and 10 report as well.
+// 32.78 — A SPREAD'S `type` IS READ OFF ITS TYPE: a part that declares no `type` — `hotkeys`' — or a
+// text one — `combobox`'s `'text'` — leaves an `<input>`'s `bind:value` a text field's write, where a
+// record that may hold any, or a part whose `type` may be numeric, holds it to every input's. The
+// three above the line check clean; the two below report the string a field that may be numeric
+// cannot hold. THE REVERT: hold every spread on a bound `<input>` to every input's write in
+// `bindOpenerOf`, as before — lines 10, 11 and 12 report as well; read only whether a `type` is
+// declared, and line 12 does.
 test("a spread's type decides whether a bound input may be numeric — 32.78", async () => {
     const bound = appFixture({
         'tsconfig.json': JSON.stringify({
@@ -1149,17 +1150,19 @@ let name = reactive('ada')
 const keys = hotkeys({ Escape: () => (name = '') })
 const loose: Record<string, unknown> = {}
 const typed = { type: 'number' as string }
+const text = { type: 'text' as const }
 </script>
 <input bind:value={name} {...keys} />
 <input {...keys} bind:value={name} />
+<input bind:value={name} {...text} />
 <input bind:value={name} {...loose} />
 <input bind:value={name} {...typed} />`,
     })
     expect(
         (await checkApp(bound)).map(({ line, code }) => ({ line, code })),
     ).toEqual([
-        { line: 11, code: 2345 },
-        { line: 12, code: 2345 },
+        { line: 13, code: 2345 },
+        { line: 14, code: 2345 },
     ])
 }, 60_000)
 

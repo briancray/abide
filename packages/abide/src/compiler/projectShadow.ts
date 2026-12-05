@@ -705,7 +705,8 @@ function bindOpenerOf(
     const kind = writesOf(node, lowerName)
     if (kind === undefined) return `${BIND}(`
     // A `type` or a `multiple` only a spread could write is read off the spread's type: a part that
-    // declares none — `hotkeys`' — writes none, and leaves the bind its plain write.
+    // declares none — `hotkeys`' — or declares one of the text types — `combobox`'s `'text'` — leaves
+    // the bind a text field's write; one that may be numeric, or any string, every input's.
     if ((kind === 'input' || kind === 'select') && parts.size > 0) {
         // Asked of the spreads' TYPES, which a bind written before them may name: their values are
         // assigned only where they stand.
@@ -824,7 +825,9 @@ type ${BIND_WRITES}Text<Value> = [Extract<Value, number>] extends [never] ? stri
 type ${BIND_WRITES}Option<Value> = [Extract<Value, string>] extends [never] ? ${BIND_WRITES}Text<Value> : Extract<Value, string> | ${BIND_WRITES}Number<Value>
 type ${BIND_WRITES}Options<Value> = Value extends readonly (infer Item)[] ? [Extract<Item, string>] extends [never] ? string[] : Extract<Item, string>[] : string[]
 type ${BIND_WRITES}Of<Kind, Value> = Kind extends 'boolean' ? boolean : Kind extends 'files' ? File[] : Kind extends 'number' ? number | undefined : Kind extends 'input' ? string | number | undefined : Kind extends 'option' ? ${BIND_WRITES}Option<Value> : Kind extends 'options' ? ${BIND_WRITES}Options<Value> : Kind extends 'select' ? ${BIND_WRITES}Option<Value> | ${BIND_WRITES}Options<Value> : ${BIND_WRITES}Text<Value>
-declare function ${SPREAD_WRITES}<Part, Named extends 'type' | 'multiple'>(): Named extends keyof Part ? (Named extends 'type' ? 'input' : 'select') : (Named extends 'type' ? 'text' : 'option')
+type ${SPREAD_WRITES}Type<Type> = string extends Type ? 'input' : [Extract<Type, 'number' | 'range'>] extends [never] ? 'text' : [Exclude<Type, 'number' | 'range' | undefined>] extends [never] ? 'number' : 'input'
+type ${SPREAD_WRITES}Multiple<Multiple> = [Multiple] extends [false | undefined] ? 'option' : [Multiple] extends [true] ? 'options' : 'select'
+declare function ${SPREAD_WRITES}<Part, Named extends 'type' | 'multiple'>(): Named extends keyof Part ? (Named extends 'type' ? ${SPREAD_WRITES}Type<Part[Named]> : ${SPREAD_WRITES}Multiple<Part[Named]>) : (Named extends 'type' ? 'text' : 'option')
 declare function ${BIND_WRITES}<Kind extends string>(kind: Kind): <Value>(value: { get(): Value; set: (value: ${BIND_WRITES}Of<Kind, Value>) => unknown }) => void
 declare function ${BOUND}<Value>(value: ${REACTIVE}<Value, any, any, any>): Value
 declare function ${BOUND}<Value>(value: { get(): Value; set(value: Value): unknown }): Value
