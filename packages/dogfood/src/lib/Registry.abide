@@ -151,34 +151,36 @@ headings = [...headings, ...filed]
             {/for}
         </div></section>
 {:else}
-    {#for section of shown}
-        <section><div class="flow">
-                {#if section.heading === page.registry}
-                    <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
-                {:else}
-                    <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
-                {/if}
-                {#for table of section.tables}
-                    <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
-                        <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
-                        <tbody>
-                            {#for row of table.rows}
-                                <tr>{#for cell of cellsShown(table.header, table.rows, row.cells)}<td>{raw(inline(cell))}</td>{/for}</tr>
-                            {/for}
-                        </tbody>
-                    </table>
-                    {#for option of optioned.get(table) ?? []}
-                        <h3 id={option.id}>{raw(inline(option.title))}</h3>
-                        <table class="reference members">
-                            <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
+    <div class="syntax-part">
+        {#for section of shown}
+            <section><div class="flow">
+                    {#if section.heading === page.registry}
+                        <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
+                    {:else}
+                        <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
+                    {/if}
+                    {#for table of section.tables}
+                        <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
+                            <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
                             <tbody>
-                                {#for member of option.members}
-                                    <tr><td>{raw(inline(`\`${member.name}\``))}</td><td>{raw(inline(`\`${member.type}\``))}</td><td>{raw(inline(docs[option.type]?.[member.name.replace(/\?$/, '')] ?? ''))}</td></tr>
+                                {#for row of table.rows}
+                                    <tr>{#for cell of cellsShown(table.header, table.rows, row.cells)}<td>{raw(inline(cell))}</td>{/for}</tr>
                                 {/for}
                             </tbody>
                         </table>
+                        {#for option of optioned.get(table) ?? []}
+                            <h3 id={option.id}>{raw(inline(option.title))}</h3>
+                            <table class="reference members">
+                                <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
+                                <tbody>
+                                    {#for member of option.members}
+                                        <tr><td>{raw(inline(`\`${member.name}\``))}</td><td>{raw(inline(`\`${member.type}\``))}</td><td>{raw(inline(docs[option.type]?.[member.name.replace(/\?$/, '')] ?? ''))}</td></tr>
+                                    {/for}
+                                </tbody>
+                            </table>
+                        {/for}
                     {/for}
-                {/for}
-            </div></section>
-    {/for}
+                </div></section>
+        {/for}
+    </div>
 {/if}

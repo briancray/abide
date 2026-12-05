@@ -453,6 +453,43 @@
         @apply min-w-56;
     }
 
+    /* A PAGE'S SYNTAX SHARES ITS COLUMNS: every table of it, a heading's and an option table's alike,
+       is a subgrid of one grid, so a name, a signature or type and a meaning stand at the same edges
+       down the whole part. Its sections and their rows are `contents`, so the spacing is the grid's
+       and a stripe is drawn on the cells. */
+    .syntax-part {
+        @apply grid grid-cols-[max-content_fit-content(min(28rem,40%))_minmax(14rem,1fr)] gap-y-flow;
+    }
+
+    .syntax-part > section,
+    .syntax-part > section > .flow {
+        @apply contents;
+    }
+
+    .syntax-part > section > .flow > * {
+        @apply col-span-full;
+    }
+
+    .syntax-part > section + section > .flow > :first-child {
+        margin-top: calc(var(--spacing-section) - var(--spacing-flow));
+    }
+
+    .syntax-part .reference {
+        @apply grid grid-cols-subgrid;
+    }
+
+    .syntax-part .reference :is(thead, tbody, tr) {
+        @apply contents;
+    }
+
+    .syntax-part .reference :is(th, td):first-child {
+        @apply w-auto;
+    }
+
+    .syntax-part .reference tbody tr:nth-child(even) > td {
+        background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+    }
+
     .reference.signatures td:nth-child(2) {
         @apply min-w-64;
     }
