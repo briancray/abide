@@ -4279,8 +4279,31 @@ test('a transform that refuses stores nothing and mints nothing', () => {
     // And `Failures` is inferred from the transform, so this needs no cast at all. The annotation is
     // the gate, and it is the typecheck's: THE REVERT is the `<Accepted, Stored, Failures>` overload,
     // under which `data` is `unknown` and this line does not compile.
-    const data: { n: number } | undefined = bounded.error()?.data
+    const failure = bounded.error()
+    const data: { n: number } | undefined = bounded.isError(failure, 'TooBig')
+        ? failure.data
+        : undefined
     expect(data).toEqual({ n: 99 })
+})
+
+// 3.19 — WHAT A BODY THREW STANDS ON `error()` AS IT WAS THROWN, and the type says it can: a throw
+// is typed nowhere, so `error()` answers `Error` beside the declared refusals, and the same object
+// reaches the reader, its stack with it. THE REVERT: store `refuse(500, messageOf(thrown))` in
+// `refused` for a throw that is not a `Failed`, and `same: false`.
+test('a body that throws leaves what it threw on error(), as it was thrown — 3.19', async () => {
+    const thrown = new TypeError('no such row')
+    const fail = reactive(false)
+    const row = reactive(() => {
+        if (fail.get()) throw thrown
+        return 1
+    })
+    await row
+    fail.set(true)
+    await row.catch(() => {})
+    const standing: Error | undefined = row.error()
+    expect(`same: ${standing === thrown}, served: ${row.get()}`).toBe(
+        'same: true, served: 1',
+    )
 })
 
 // 4.11. A standing refusal that survives the write which superseded it is a value

@@ -123,7 +123,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | --- | --- | --- | --- |
 | `s.busy` | `() => boolean` | Work is in flight for this value. | 3.1, 3.2, 3.3, 3.4, 3.7, 3.9, 3.14, 5.15, 7.5, 7.8, 11.19, 11.20, 11.21, 11.22, 11.49 |
 | `s.ready` | `() => boolean` | There is a value to serve. | 3.1, 3.2, 3.3, 3.5, 3.6, 3.8, 3.14, 7.8, 11.20, 11.53, 11.57 |
-| `s.error` | `() => Failures \| undefined` | The standing refusal. | 3.1, 3.2, 3.3, 3.5, 3.14, 4.10, 4.11, 4.12 |
+| `s.error` | `() => Failures \| Error \| undefined` | The standing refusal, or what a producer threw. | 3.1, 3.2, 3.3, 3.5, 3.14, 3.19, 4.10, 4.11, 4.12 |
 | `s.issues` | `() => Extract<Failures, { name: 'ValidationError'; data: unknown }>['data'] \| undefined` | The issues of the standing validation refusal. | 3.1, 3.2, 3.3, 3.15, 11.49 |
 | `s.synced` | `() => boolean` | What is held is what the producer made. | 3.1, 3.2, 3.3, 3.10, 3.11, 3.12, 3.13, 3.14 |
 | `s.stale` | `() => boolean` | An invalidate has marked the value, and its next read loads again. | 3.1, 3.16, 3.17, 3.18, 7.14 |

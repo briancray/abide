@@ -17,4 +17,4 @@ const value = reactive(() => (asked ? load('Ada') : 'none'))
 
 <button onclick={() => (asked = true)}>Load</button>
 <p aria-busy={value.busy()}>Value: {value}</p>
-<p>Error: {String(value.error() ?? 'none')}</p>
+<p>Error: {value.error()?.name ?? 'none'}</p>

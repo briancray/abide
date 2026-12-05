@@ -454,14 +454,14 @@ test('every rpc carries the transport refusal in its failures — 16.8', async (
     expect(message).toBe('Gateway Timeout')
     const error = events.error()
     expect(error).toMatchObject({ name: 'HttpError', status: 504 })
-    expect(error?.data).toBeUndefined()
     if (ask.isError(error, 'HttpError')) {
         const status: number = error.status
         const data: undefined = error.data
         expect([status, data]).toEqual([504, undefined])
     }
-    // @ts-expect-error no failure of this name is carried, declared or the transport's
-    expect(error?.name === 'NotFound').toBe(false)
+    // No failure of this name is carried, declared or the transport's: the guard narrows to nothing.
+    const notFound: never[] = ask.isError(error, 'NotFound') ? [error] : []
+    expect(notFound).toEqual([])
 
     const rebuilt = answered(
         {

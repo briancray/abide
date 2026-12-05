@@ -255,7 +255,12 @@ export type Reactive<
     peek(): Stored | undefined
     busy(): boolean
     ready(): boolean
-    error(): Failures | undefined
+    /**
+     * The standing refusal, or what a producer threw as it was thrown (3.19): a body's own
+     * `throw`, a timeout's `TimeoutError`. An `Error` beside `Failures` because a throw is typed
+     * nowhere, and `isError` tells a refusal by its name.
+     */
+    error(): Failures | Error | undefined
     /**
      * The issues of the standing `ValidationError`, or `undefined` (3.15).
      *

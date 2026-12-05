@@ -272,6 +272,9 @@ adopts, until a read or a probe runs the producer that mark owes.
 3.18 Reading `s.stale` MUST subscribe the reader to every move of the mark 3.16 reads, and to no
 other probe.
 
+3.19 `s.error` MUST answer what a producer threw, as it was thrown, where what it threw is not a
+`Failed`.
+
 # 4. Writes and gates
 
 4.1 `s.set` MUST accept a settled value or a load, and `reactive` MUST accept the same two.

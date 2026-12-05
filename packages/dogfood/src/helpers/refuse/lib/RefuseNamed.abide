@@ -5,8 +5,12 @@ const tooMany = refuse.named('TooMany')
 
 let count = reactive(1)
 const checked = reactive(() => (count > 2 ? tooMany() : count))
+const status = () => {
+    const failed = checked.error()
+    return checked.isError(failed, 'TooMany') ? failed.status : 'none'
+}
 </script>
 
 <button onclick={() => (count += 1)}>Add one</button>
 <p>Error: {checked.error()?.name ?? 'none'}</p>
-<p>Status: {checked.error()?.status ?? 'none'}</p>
+<p>Status: {status()}</p>

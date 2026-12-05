@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, jest, spyOn, test } from 'bun:test'
 
 import { onPairing, rpc } from '#server'
 import { config } from '#server/config.ts'
-import { flushSync } from '#shared'
+import { flushSync, isFailed } from '#shared'
 import { BRIDGE_ADDRESS, PAIRING_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { BridgeStatus } from '#shared/BridgeStatus.ts'
 import { MUX_FOLLOWS } from '#shared/MUX_FOLLOWS.ts'
@@ -16,6 +16,10 @@ import { principal } from '#shared/principal.ts'
 import { collectWatches } from '#shared/reactive/watch.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
+
+/** A failure's status where it is a refusal; `none` where there is none. */
+const statusOf = (failure: unknown): number | string =>
+    isFailed(failure) ? failure.status : 'none'
 
 const LINK = 'abide-bridge://pair?code=one'
 const UNPAIRED: BridgeStatus = {
@@ -179,7 +183,7 @@ test('a later read that fails keeps the status held, and the next answer clears 
             turn++
         )
             await Bun.sleep(0)
-        const failed = `held: ${pair.status.get()?.link}, failed: ${pair.status.error()?.status ?? 'none'}`
+        const failed = `held: ${pair.status.get()?.link}, failed: ${statusOf(pair.status.error())}`
         globalThis.fetch = (async () =>
             Response.json({
                 ...UNPAIRED,
@@ -193,7 +197,7 @@ test('a later read that fails keeps the status held, and the next answer clears 
         )
             await Bun.sleep(0)
         expect(
-            `${failed}; then paired: ${pair.status.get()?.paired}, failed: ${pair.status.error()?.status ?? 'none'}`,
+            `${failed}; then paired: ${pair.status.get()?.paired}, failed: ${statusOf(pair.status.error())}`,
         ).toBe(`held: ${LINK}, failed: 503; then paired: true, failed: none`)
     } finally {
         dispose()
@@ -216,7 +220,7 @@ test('awaiting status waits for the first read, settling undefined where it fail
     const failure = failing.pair.status.error()
     failing.dispose()
     expect(
-        `busy: ${busy}, first: ${first?.link}, failed: ${settled} ${failure?.name} ${failure?.status}`,
+        `busy: ${busy}, first: ${first?.link}, failed: ${settled} ${failure?.name} ${statusOf(failure)}`,
     ).toBe(`busy: true, first: ${LINK}, failed: undefined HttpError 503`)
 })
 

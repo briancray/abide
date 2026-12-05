@@ -573,7 +573,10 @@ test('a schema types its ValidationError into error(), and only a schema does', 
     }
     const email = reactive('ada@example.com', { schema: standard })
     email.set('ada')
-    const said: string | undefined = email.error()?.data[0]
+    const refused = email.error()
+    const said: string | undefined = email.isError(refused, 'ValidationError')
+        ? refused.data[0]
+        : undefined
     expect(said).toBe('not an email')
 
     const deal = reactive(
@@ -586,10 +589,12 @@ test('a schema types its ValidationError into error(), and only a schema does', 
         },
     )
     deal.set({ seats: 51 })
-    const seats: string[] | undefined = deal.error()?.data.seats
+    const over = deal.error()
+    if (!deal.isError(over, 'ValidationError')) throw new Error('not refused')
+    const seats: string[] | undefined = over.data.seats
     expect(seats).toEqual(['must be at most 50'])
     // @ts-expect-error — a path the gated shape does not have.
-    expect(deal.error()?.data.chairs).toBeUndefined()
+    expect(over.data.chairs).toBeUndefined()
 
     const plain = reactive(1)
     // @ts-expect-error — no schema declared, so no refusal to read.
@@ -609,7 +614,11 @@ test('an args gate types its ValidationError into a keyed error(), and only a ga
             properties: { id: { type: 'integer', minimum: 0 } },
         }),
     })
-    const ids: string[] | undefined = invoice({ id: -1 }).error()?.data.id
+    const call = invoice({ id: -1 })
+    const negative = call.error()
+    const ids: string[] | undefined = call.isError(negative, 'ValidationError')
+        ? negative.data.id
+        : undefined
     expect(ids).toEqual(['must be at least 0'])
 
     const plain = keyedValue((args: { id: number }) => args.id * 2)

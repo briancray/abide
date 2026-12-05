@@ -1,5 +1,5 @@
 <script>
-import { reactive, toggleGroup } from '@abide/abide'
+import { isFailed, reactive, toggleGroup } from '@abide/abide'
 
 import salesReport from '../salesReport.rpc.ts'
 
@@ -12,7 +12,10 @@ const rows = reactive(() => salesReport({ region }))
 
 function refusal() {
     const failed = rows.error()
-    return failed ? `${failed.status} ${failed.message}` : ''
+    if (failed === undefined) return ''
+    return isFailed(failed)
+        ? `${failed.status} ${failed.message}`
+        : failed.message
 }
 </script>
 

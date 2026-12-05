@@ -3,8 +3,12 @@ import { reactive, refuse } from '@abide/abide'
 
 let id = reactive(1)
 const item = reactive(() => (id > 2 ? refuse(404) : id))
+const status = () => {
+    const failed = item.error()
+    return item.isError(failed, 'HttpError') ? failed.status : 'none'
+}
 </script>
 
 <button onclick={() => (id += 1)}>Next</button>
 <p>Error: {item.error()?.name ?? 'none'}</p>
-<p>Status: {item.error()?.status ?? 'none'}</p>
+<p>Status: {status()}</p>
