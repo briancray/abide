@@ -13,13 +13,7 @@ const BESIDE = /from '(\.\/|\.\.\/)([\w-]+(?:\.[\w-]+)*\.(?:abide|ts))'/g
 // renders, the rpc file it calls — and theirs in turn. Read here, since the browser never imports
 // an rpc file's source (16.29), and found in the text the page hands over, so a page names nothing
 // twice.
-export const importedFiles = ({
-    route,
-    code,
-}: {
-    route: string
-    code: string
-}) => {
+function importedFiles(route: string, code: string) {
     const lib = libDirectory(route)
     const page = lib.slice(0, -'/lib'.length)
     const files: { name: string; code: string }[] = []
@@ -47,13 +41,7 @@ function libDirectory(route: string): string {
 // THE NAME OF THE FILE AN EXAMPLE SHOWS, for its tab: the page hands over the file's text alone
 // (34.21), so it is found by that text among the `.abide` files of the page's `lib`. `''` where none
 // matches, and the tab says `example.abide`.
-export const exampleFile = ({
-    route,
-    code,
-}: {
-    route: string
-    code: string
-}) => {
+function exampleFile(route: string, code: string) {
     const directory = libDirectory(route)
     let names: string[]
     try {
@@ -75,7 +63,7 @@ let stylesheet: string | undefined
 // THE CRM'S RULES FOR THE CLASSES AN EXAMPLE WRITES (40.41): each `@utility` block of its stylesheet
 // whose name the example's markup writes in a `class`, as written there with its comments dropped —
 // the rules that style the example and nothing else.
-export const utilitiesFor = ({ code }: { code: string }) => {
+function utilitiesFor(code: string) {
     const written = new Set<string>()
     for (const [, classes] of code.matchAll(/\bclass="([^"]*)"/g))
         for (const name of (classes as string).split(/\s+/)) written.add(name)
@@ -95,6 +83,23 @@ export const utilitiesFor = ({ code }: { code: string }) => {
     }
     return blocks
 }
+
+// WHAT THE FRAME READS OFF THE EXAMPLE'S SOURCE, as ONE call: three were three requests per example on
+// every navigation, and a `fetch` costs the page's main thread ~0.2 ms before anything is sent. The
+// file's name and its CRM rules are the playground's alone.
+export const exampleFacts = ({
+    route,
+    code,
+    playground,
+}: {
+    route: string
+    code: string
+    playground: boolean
+}) => ({
+    imported: importedFiles(route, code),
+    fileName: playground ? exampleFile(route, code) : '',
+    utilities: playground ? utilitiesFor(code) : [],
+})
 </script>
 
 <script>
@@ -128,9 +133,12 @@ import { type Work, workNow, workSince } from './work.ts'
 
 // `counts` shows what the reader's last interaction woke, where the work is what the example proves.
 const { code, counts = false } = props<{ code: string; counts?: boolean }>()
-const imported = reactive(() => importedFiles({ route: route.name, code }))
 const group = groupOf(route.name)
 const playground = isPlayground(group)
+const facts = reactive(() =>
+    exampleFacts({ route: route.name, code, playground }),
+)
+const imported = reactive(() => facts.imported)
 
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
@@ -140,9 +148,7 @@ let inspecting = reactive('html')
 const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
 
 // THE SOURCE PANE'S FILES as tabs: the example's own, then each file it imports from beside it.
-const fileName = reactive(() =>
-    playground ? exampleFile({ route: route.name, code }) : '',
-)
+const fileName = reactive(() => facts.fileName)
 let reading = reactive('abide')
 const files = tabs({
     items: () => ['abide', ...imported.map((file) => file.name)],
@@ -253,7 +259,7 @@ const shownMarkup = reactive(() => highlight(markup))
 // so a state the reader causes joins them, then the CRM's rules for the classes the file writes.
 // Tailwind's utilities on an element are in its fence already. One block rather than two captioned
 // ones, so the inspector has one header and nothing stacks under it as it scrolls.
-const utilities = reactive(() => (playground ? utilitiesFor({ code }) : []))
+const utilities = reactive(() => facts.utilities)
 const css = reactive(() => {
     const selectors =
         hooks.length === 0
