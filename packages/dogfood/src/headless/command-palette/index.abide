@@ -5,10 +5,16 @@ import Section from '#src/lib/Section.abide'
 
 import MarkWords from './lib/MarkWords.abide'
 import markWords from './lib/MarkWords.abide' with { type: 'text' }
-import ShowKeysAndEmpty from './lib/ShowKeysAndEmpty.abide'
-import showKeysAndEmpty from './lib/ShowKeysAndEmpty.abide' with { type: 'text' }
-import ShowKeywords from './lib/ShowKeywords.abide'
-import showKeywords from './lib/ShowKeywords.abide' with { type: 'text' }
+import MatchKeywords from './lib/MatchKeywords.abide'
+import matchKeywords from './lib/MatchKeywords.abide' with { type: 'text' }
+import OpenOnItsKey from './lib/OpenOnItsKey.abide'
+import openOnItsKey from './lib/OpenOnItsKey.abide' with { type: 'text' }
+import RunByName from './lib/RunByName.abide'
+import runByName from './lib/RunByName.abide' with { type: 'text' }
+import SayNothingMatches from './lib/SayNothingMatches.abide'
+import sayNothingMatches from './lib/SayNothingMatches.abide' with { type: 'text' }
+import ShowKeys from './lib/ShowKeys.abide'
+import showKeys from './lib/ShowKeys.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -54,20 +60,35 @@ import showKeywords from './lib/ShowKeywords.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Run a command by typing its name or a keyword">
-        <p>Press ⌘⇧Y or Open the palette, type a keyword such as “wave”, then Enter.</p>
-        <Example code={showKeywords}><ShowKeywords /></Example>
+    <Section level={3} title="Run a command by typing its name">
+        <p>Press <code>open = true</code>, type “good” and press Enter: Ran reads Say
+            goodbye.</p>
+        <Example code={runByName}><RunByName /></Example>
+    </Section>
+
+    <Section level={3} title="Open the palette from the keyboard with `hotkey`">
+        <p>Press ⌘J, type “good” and press Enter: Ran reads Say goodbye.</p>
+        <Example code={openOnItsKey}><OpenOnItsKey /></Example>
+    </Section>
+
+    <Section level={3} title="Find a command by a word it does not say with `keywords`">
+        <p>Press <code>open = true</code>, type “wave” and press Enter: Ran reads Say hello.</p>
+        <Example code={matchKeywords}><MatchKeywords /></Example>
     </Section>
 
     <Section level={3} title="Mark the words typed with `runs`">
-        <p>Open the palette and type “say he”: each word is marked in the labels it was found
-            in.</p>
+        <p>Press <code>open = true</code> and type “say he”: Say and he are marked in Say
+            hello.</p>
         <Example code={markWords}><MarkWords /></Example>
     </Section>
 
-    <Section level={3} title="Show a command's `key`, and an `empty` status">
-        <p>Press ⌘J, type “new”, then Enter; type “zz” and the palette says nothing matches. The
-            palette shows a <code>key</code> and does not bind it.</p>
-        <Example code={showKeysAndEmpty}><ShowKeysAndEmpty /></Example>
+    <Section level={3} title="Show a command's `key`">
+        <p>Press <code>open = true</code>: ⌘N shows beside Add an item.</p>
+        <Example code={showKeys}><ShowKeys /></Example>
+    </Section>
+
+    <Section level={3} title="Say nothing matches with `empty`">
+        <p>Press <code>open = true</code> and type “zz”: Nothing matches shows.</p>
+        <Example code={sayNothingMatches}><SayNothingMatches /></Example>
     </Section>
 </Doc>

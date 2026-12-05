@@ -1,0 +1,14 @@
+<script>
+import { prompts, reactive } from '@abide/abide'
+
+let closed = reactive('no')
+
+async function tell() {
+    closed = 'no'
+    await prompts.alert('Saved')
+    closed = 'yes'
+}
+</script>
+
+<button onclick={tell}><code>await prompts.alert('Saved')</code></button>
+<p>Closed: {closed}</p>

@@ -1,0 +1,14 @@
+<script>
+import { toasts } from '@abide/abide'
+
+let id = ''
+</script>
+
+<div class="row">
+    <button onclick={() => (id = toasts.notify('Sending', { timeout: Infinity }))}>
+        <code>{"id = toasts.notify('Sending', { timeout: Infinity })"}</code>
+    </button>
+    <button onclick={() => toasts.dismiss(id)}>
+        <code>toasts.dismiss(id)</code>
+    </button>
+</div>

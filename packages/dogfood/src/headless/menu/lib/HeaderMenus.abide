@@ -1,27 +1,19 @@
 <script>
 import { menu } from '@abide/abide'
 
-// One group: while one is open, the other's trigger switches to it.
-const HOVER = { group: 'header', openOnHover: 150, closeOnLeave: 300 }
-const file = menu(HOVER)
-const edit = menu(HOVER)
+const file = menu({ group: 'header' })
+const edit = menu({ group: 'header' })
 </script>
 
 <nav class="row">
     <button type="button" {...file.trigger}>File</button>
     <button type="button" {...edit.trigger}>Edit</button>
 </nav>
-<div {...file.menu}
-    class="transition-transform transition-discrete duration-150
-        data-[from=start]:starting:open:-translate-x-4
-        data-[from=end]:starting:open:translate-x-4">
+<div {...file.menu}>
     <button {...file.item}>New</button>
     <button {...file.item}>Open</button>
 </div>
-<div {...edit.menu}
-    class="transition-transform transition-discrete duration-150
-        data-[from=start]:starting:open:-translate-x-4
-        data-[from=end]:starting:open:translate-x-4">
+<div {...edit.menu}>
     <button {...edit.item}>Copy</button>
     <button {...edit.item}>Paste</button>
 </div>

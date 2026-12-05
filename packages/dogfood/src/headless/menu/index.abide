@@ -11,12 +11,12 @@ import IconMenu from './lib/IconMenu.abide'
 import iconMenu from './lib/IconMenu.abide' with { type: 'text' }
 import OpenElsewhere from './lib/OpenElsewhere.abide'
 import openElsewhere from './lib/OpenElsewhere.abide' with { type: 'text' }
-import OpenLayout from './lib/OpenLayout.abide'
-import openLayout from './lib/OpenLayout.abide' with { type: 'text' }
 import PickFromAMenu from './lib/PickFromAMenu.abide'
 import pickFromAMenu from './lib/PickFromAMenu.abide' with { type: 'text' }
 import Submenu from './lib/Submenu.abide'
 import submenu from './lib/Submenu.abide' with { type: 'text' }
+import TypeToJump from './lib/TypeToJump.abide'
+import typeToJump from './lib/TypeToJump.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -85,51 +85,38 @@ import submenu from './lib/Submenu.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Pick an item from a menu">
-        <p>Open the menu and pick a fruit: the one picked is disabled, and the arrow keys pass
-            over it.</p>
+        <p>Press Menu, then Item 2: Picked reads Item 2.</p>
         <Example code={pickFromAMenu}><PickFromAMenu /></Example>
     </Section>
 
     <Section level={3} title="Open a submenu from an item">
-        <p>Open the menu and press → on Submenu ▸; ← closes it again, and a pick in it closes
-            every menu.</p>
+        <p>Press Menu, focus Submenu ▸ and press →: Sub item 1 and Sub item 2 open beside it.</p>
         <Example code={submenu}><Submenu /></Example>
     </Section>
 
-    <Section level={3} title="Open a menu from an icon with `align`">
-        <p>This menu has <code>align: 'end'</code>: open ⋯ and the menu lines up with its
-            end.</p>
+    <Section level={3} title="Line a menu up with its trigger's end with `align`">
+        <p>Press ⋯: the menu's right edge lines up with ⋯'s.</p>
         <Example code={iconMenu}><IconMenu /></Example>
     </Section>
 
     <Section level={3} title="Keep a menu open with `menuitemcheckbox`">
-        <p>Open the menu and check the item: the menu stays open, as it does for a
-            <code>menuitemradio</code>.</p>
+        <p>Press Menu, then Item 1: Checked reads true, and the menu stays open.</p>
         <Example code={checkboxItem}><CheckboxItem /></Example>
     </Section>
 
     <Section level={3} title="Open a menu from somewhere else with `open`">
-        <p>Press Set open to true: the menu opens against its <code>anchor</code>, and every way
-            it closes writes Open back to false.</p>
+        <p>Press <code>showing = true</code>: the menu opens and Open reads true. Press Escape:
+            Open reads false.</p>
         <Example code={openElsewhere}><OpenElsewhere /></Example>
     </Section>
 
-    <Section level={3} title="Lay out an open menu with `open:`">
-        <p>This menu has <code>open:flex</code>: a <code>display</code> class set alone would show
-            the menu while it is closed.</p>
-        <Example code={openLayout}><OpenLayout /></Example>
-    </Section>
-
     <Section level={3} title="Switch between a header's menus with `group`">
-        <p>Rest on File and it opens (<code>openOnHover</code>), move to Edit and one
-            <code>group</code> switches them, ← → step between them, and leaving closes it
-            (<code>closeOnLeave</code>). For a site's navigation links, a <code>popover</code>
-            reads better to a screen reader than a menu, which announces commands.</p>
+        <p>Press File, then point at Edit: Edit's menu opens and File's closes.</p>
         <Example code={headerMenus}><HeaderMenus /></Example>
     </Section>
 
     <Section level={3} title="Jump to an item by typing">
-        <p>A letter typed in an open menu moves focus to the next item starting with it, and
-            letters typed together find the first item starting with the word.</p>
+        <p>Press Menu, then type c: focus moves to Cherry.</p>
+        <Example code={typeToJump}><TypeToJump /></Example>
     </Section>
 </Doc>

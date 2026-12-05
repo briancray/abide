@@ -2,9 +2,7 @@
 import { outlet } from '@abide/abide'
 </script>
 
-<div class="row">
-    <span {...outlet.host('side')}>First host:</span>
-    <span {...outlet.host('side')}>Last host:</span>
-</div>
+<p class="row" {...outlet.host('side')}>First host:</p>
+<p class="row" {...outlet.host('side')}>Last host:</p>
 
-<button {...outlet.into('side')}>Moved into the last host</button>
+<button {...outlet.into('side')}>Button</button>

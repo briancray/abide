@@ -1,7 +1,7 @@
 <script>
 import { toasts } from '@abide/abide'
-
-const show = () => toasts.notify('Pressed twice, this notice shows once')
 </script>
 
-<button onclick={show}>Show a notice</button>
+<button onclick={() => toasts.notify('Sent')}>
+    <code>toasts.notify('Sent')</code>
+</button>

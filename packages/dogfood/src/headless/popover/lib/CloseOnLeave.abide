@@ -1,0 +1,8 @@
+<script>
+import { popover } from '@abide/abide'
+
+const peek = popover({ openOnHover: 300, closeOnLeave: 200 })
+</script>
+
+<span {...peek.anchor}>Ada</span>
+<div class="m-0 p-3" {...peek.popover}>Card</div>

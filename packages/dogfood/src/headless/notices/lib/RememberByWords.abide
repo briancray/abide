@@ -1,0 +1,27 @@
+<script>
+import { notices, store } from '@abide/abide'
+
+const banner = notices({
+    store: store.cookies('docs-banner-words'),
+    ttl: 10_000,
+    key: (notice) => notice.text,
+})
+const shown = banner.host({ label: 'Announcements' })
+</script>
+
+<div class="row">
+    <button onclick={() => banner.notify('Item 1')}>
+        <code>banner.notify('Item 1')</code>
+    </button>
+    <button onclick={() => banner.notify('Item 1', { tone: 'error' })}>
+        <code>{"banner.notify('Item 1', { tone: 'error' })"}</code>
+    </button>
+</div>
+<ul {...shown.region}>
+    {#for notice of shown.notices key notice.id}
+        <li {...shown.notice(notice).notice} class="row">
+            <span {...shown.notice(notice).text}>{notice.text}</span>
+            <button {...shown.notice(notice).close}>Close</button>
+        </li>
+    {/for}
+</ul>

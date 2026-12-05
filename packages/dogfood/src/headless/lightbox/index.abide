@@ -5,10 +5,10 @@ import Section from '#src/lib/Section.abide'
 
 import ClickBesideToClose from './lib/ClickBesideToClose.abide'
 import clickBesideToClose from './lib/ClickBesideToClose.abide' with { type: 'text' }
-import DimLastArrow from './lib/DimLastArrow.abide'
-import dimLastArrow from './lib/DimLastArrow.abide' with { type: 'text' }
 import OpenOnThePicked from './lib/OpenOnThePicked.abide'
 import openOnThePicked from './lib/OpenOnThePicked.abide' with { type: 'text' }
+import StepWithArrowKeys from './lib/StepWithArrowKeys.abide'
+import stepWithArrowKeys from './lib/StepWithArrowKeys.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -31,20 +31,19 @@ import openOnThePicked from './lib/OpenOnThePicked.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Open a lightbox on the photo picked">
-        <p>Click a photo: the lightbox opens on it, the arrows and ← → step through, and Escape or
-            the backdrop closes it.</p>
+        <p>Press Canyon: the lightbox opens on Canyon.</p>
         <Example code={openOnThePicked}><OpenOnThePicked /></Example>
     </Section>
 
-    <Section level={3} title="Close a full-screen lightbox with `backdrop`">
-        <p>Open the photos and click beside the photo: a click on the element with
-            <code>backdrop</code>, and not on a photo, closes the lightbox.</p>
-        <Example code={clickBesideToClose}><ClickBesideToClose /></Example>
+    <Section level={3} title="Step through a lightbox with the arrow keys">
+        <p>Press <code>viewer.show('Harbor')</code>, then →: Canyon shows, and ← steps back to
+            Harbor.</p>
+        <Example code={stepWithArrowKeys}><StepWithArrowKeys /></Example>
     </Section>
 
-    <Section level={3} title="Dim the arrow that has no photo beyond">
-        <p>Open the photos and step to the last: <code>previous</code> is disabled on the first
-            photo and <code>next</code> on the last.</p>
-        <Example code={dimLastArrow}><DimLastArrow /></Example>
+    <Section level={3} title="Close a full-screen lightbox with `backdrop`">
+        <p>Press <code>viewer.show('Harbor')</code> and click beside the photo: the lightbox
+            closes. A click on the photo does not.</p>
+        <Example code={clickBesideToClose}><ClickBesideToClose /></Example>
     </Section>
 </Doc>

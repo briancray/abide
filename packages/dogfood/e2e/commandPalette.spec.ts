@@ -15,26 +15,29 @@ test('a key opens the palette, Enter runs a command, Escape shuts it, and focus 
         waitUntil: 'networkidle',
     })
     const mod = await modOf(page)
-    const opener = page.getByRole('button', { name: 'Open this palette' })
+    const opener = page.getByRole('button', { name: 'open = true' }).first()
     await opener.focus()
     await page.keyboard.press(`${mod}+j`)
     const dialog = page.locator('dialog[aria-label="Jump anywhere"]')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('combobox')).toBeFocused()
-    await page.keyboard.type('new')
-    await expect(
-        dialog.locator('[role=option] [data-command-palette-label]'),
-    ).toHaveText(['Add an item'])
+    await page.keyboard.type('good')
+    await expect(dialog.getByRole('option')).toHaveText(['Say goodbye'])
     await page.keyboard.press('Enter')
     await expect(dialog).toBeHidden()
     await expect(
-        page.locator('.result').getByText('Ran: Add an item.'),
+        page
+            .locator('section')
+            .filter({ has: dialog })
+            .last()
+            .getByRole('paragraph')
+            .filter({ hasText: /^Ran: Say goodbye$/ }),
     ).toBeVisible()
     await expect(opener).toBeFocused()
 
     await page.keyboard.press(`${mod}+j`)
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('option')).toHaveCount(3)
+    await expect(dialog.getByRole('option')).toHaveCount(2)
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(opener).toBeFocused()

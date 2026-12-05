@@ -1,26 +1,8 @@
 <script>
-import { popover, reactive, watch } from '@abide/abide'
+import { popover } from '@abide/abide'
 
-let typed = reactive('')
-const suggest = popover({ align: 'start', offset: 4 })
-
-watch(() => {
-    suggest.open = typed !== ''
-})
+const panel = popover({ align: 'start' })
 </script>
 
-<input
-    type="text"
-    bind:value={typed}
-    placeholder="Type to open the list"
-    {...suggest.anchor}
- />
-
-<ul
-    class="m-0 w-(--anchor-width) list-none rounded-md border border-rule
-    bg-raised p-2"
-    {...suggest.popover}
->
-    <li>Typed: {typed}</li>
-    <li>This list is as wide as the field.</li>
-</ul>
+<button class="w-64" {...panel.trigger}>Panel</button>
+<div class="m-0 w-(--anchor-width) p-3" {...panel.popover}>Panel</div>

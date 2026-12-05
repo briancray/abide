@@ -4,14 +4,18 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ReportRefused from './lib/ReportRefused.abide'
-import reportRefused from './lib/ReportRefused.abide' with { type: 'text' }
-import SavePhone from './lib/SavePhone.abide'
-import savePhone from './lib/SavePhone.abide' with { type: 'text' }
+import HearWhyItLeft from './lib/HearWhyItLeft.abide'
+import hearWhyItLeft from './lib/HearWhyItLeft.abide' with { type: 'text' }
+import KeepUntilDismissed from './lib/KeepUntilDismissed.abide'
+import keepUntilDismissed from './lib/KeepUntilDismissed.abide' with { type: 'text' }
+import ShowAToast from './lib/ShowAToast.abide'
+import showAToast from './lib/ShowAToast.abide' with { type: 'text' }
 import ShowOnce from './lib/ShowOnce.abide'
 import showOnce from './lib/ShowOnce.abide' with { type: 'text' }
 import ToneEdges from './lib/ToneEdges.abide'
 import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
+import UndoAction from './lib/UndoAction.abide'
+import undoAction from './lib/UndoAction.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -79,71 +83,42 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Say whether a save landed">
-        <p>Press Save for a success notice, or save fewer than seven digits for an error one.
-            An error's notice stays ten seconds rather than three, long enough to reach its
-            action.</p>
-        <Example code={savePhone}><SavePhone /></Example>
-    </Section>
-
-    <Section level={3} title="Offer a report of a failed call with `onRefusal`">
-        <p>Press the button, and the call is refused: Report on its notice opens a report
-            holding the server's lines for that call.</p>
-        <Example code={reportRefused}><ReportRefused /></Example>
+    <Section level={3} title="Show a notice with `toasts.notify`">
+        <p>Press <code>toasts.notify('Saved')</code>: Saved shows in the page's corner, and goes
+            after three seconds.</p>
+        <Example code={showAToast}><ShowAToast /></Example>
     </Section>
 
     <Section level={3} title="Show a repeated notice once">
-        <p>Press Show a notice twice, and one notice shows: the same words, tone and action make
-            the same notice. Pass an <code>id</code> per call to show each.</p>
+        <p>Press <code>toasts.notify('Sent')</code> twice: one Sent shows.</p>
         <Example code={showOnce}><ShowOnce /></Example>
     </Section>
 
-    <Section level={3} title="Keep a notice up until the digest is sent">
-        <p>A <code>timeout</code> of <code>Infinity</code> keeps the notice until its close button
-            is pressed or you pass its id to <code>toasts.dismiss</code>.</p>
-        <Code language="ts" caption="browser" code={`
-            import { toasts } from '@abide/abide'
-            import sendDigest from '../sendDigest.rpc.ts'
-
-            const id = toasts.notify('Sending the digest…', { timeout: Infinity })
-            await sendDigest()
-            toasts.dismiss(id)
-        `} />
+    <Section level={3} title="Keep a notice up with `timeout: Infinity`">
+        <p>Press <code>toasts.notify</code>: Sending stays until
+            <code>toasts.dismiss(id)</code>.</p>
+        <Example code={keepUntilDismissed}><KeepUntilDismissed /></Example>
     </Section>
 
-    <Section level={3} title="Count the undos people take">
-        <p><code>attributes</code> are written onto the notice, for a tag that reads them.
-            <code>onclose</code> is told whether the timeout (<code>'timeout'</code>), a dismissal
-            (<code>'dismissed'</code>) or the action (<code>'action'</code>) took the notice
-            down.</p>
-        <Code language="ts" caption="browser" code={`
-            import { reactive, toasts } from '@abide/abide'
-            import reopenDeal from '../archive/reopenDeal.rpc.ts'
+    <Section level={3} title="Offer one action on a notice with `action`">
+        <p>Press <code>toasts.notify</code>, then Undo on the notice: Undone reads yes.</p>
+        <Example code={undoAction}><UndoAction /></Example>
+    </Section>
 
-            const undos = reactive(0)
-
-            toasts.notify('Analytical Engines pilot archived', {
-                attributes: { 'data-track': 'deal-archived' },
-                action: { label: 'Undo', run: () => reopenDeal() },
-                onclose: (reason) => {
-                    if (reason === 'action') undos.set(undos.get() + 1)
-                },
-            })
-        `} />
+    <Section level={3} title="Hear why a notice left with `onclose`">
+        <p>Press <code>toasts.notify</code>, then close the notice or wait three seconds: Left by
+            reads dismissed or timeout.</p>
+        <Example code={hearWhyItLeft}><HearWhyItLeft /></Example>
     </Section>
 
     <Section level={3} title="Show every notice of the app in one corner">
-        <p>Call <code>toasts.host</code> from your root layout's script and spread its parts: the
-            live region, and for each of <code>notices</code> its <code>notice(toast)</code> parts:
-            the notice, its text, its action and its close button. Every
-            <code>toasts.notify</code> on every page lands there, read out by screen readers as it
-            arrives. The parts carry the role, the tone and the closing; the markup is yours, and
-            <code>data-tone</code> on each notice is there for its colors.</p>
+        <p>Spread <code>toasts.host</code>'s parts in the root layout: every
+            <code>toasts.notify</code> on every page lands there.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { toasts } from '@abide/abide'
 
-            const shown = toasts.host({ label: 'Stage changes' })
+            const shown = toasts.host({ label: 'Notices' })
             </script>
 
             <ol {...shown.region} class="fixed right-5 bottom-5 flex flex-col gap-2">
@@ -166,10 +141,8 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Fade a notice out as it leaves">
-        <p>An element in the notice whose <code>bind:element</code> hands back
-            <code>element.animate(…).finished</code> keeps the notice in the page until the
-            animation ends. <code>dismiss</code> closes it from markup that calls it rather than
-            spreading <code>close</code>.</p>
+        <p>Have <code>bind:element</code>'s cleanup return the fade's <code>finished</code>: a
+            closed notice stays in the page until its fade ends.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { toasts } from '@abide/abide'
@@ -183,7 +156,7 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
                 {#for toast of shown.notices key toast.id}
                     <div {...shown.notice(toast).notice}>
                         <p bind:element={fadeOut}>
-                            <strong>Won.</strong> {toast.text}
+                            {toast.text}
                             <button onclick={shown.notice(toast).dismiss}>Close</button>
                         </p>
                     </div>
@@ -192,9 +165,8 @@ import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Edge an error's notice in red with `data-tone`">
-        <p>Show a success or an error: each notice carries its tone as <code>data-tone</code>,
-            which colors its edge.</p>
+    <Section level={3} title="Edge an error's notice in red with `tone: 'error'`">
+        <p>Press each: Failed's notice is edged in red, and Saved's is not.</p>
         <Example code={toneEdges}><ToneEdges /></Example>
     </Section>
 </Doc>

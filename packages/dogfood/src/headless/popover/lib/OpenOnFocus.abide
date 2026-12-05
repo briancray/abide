@@ -4,8 +4,5 @@ import { popover } from '@abide/abide'
 const peek = popover({ openOnFocus: true })
 </script>
 
-<a href="#grace" {...peek.anchor}>Grace Hopper</a>
-<div class="m-0 w-64 rounded-md bg-raised p-3" {...peek.popover}>
-    <strong>Grace Hopper</strong>
-    <a href="mailto:grace@example.com">grace@example.com</a>
-</div>
+<button {...peek.anchor}>Ada</button>
+<div class="m-0 p-3" {...peek.popover}>Card</div>

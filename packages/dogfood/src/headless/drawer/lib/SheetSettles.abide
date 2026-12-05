@@ -1,26 +1,15 @@
 <script>
 import { drawer } from '@abide/abide'
 
-const sheet = drawer({ side: 'bottom', modal: false, stops: [0.5, 0.9] })
+const sheet = drawer({ side: 'bottom', stops: [0.5, 0.9] })
 </script>
 
-<button onclick={() => (sheet.open = true)}>Engine renewal</button>
+<button onclick={() => (sheet.open = true)}><code>sheet.open = true</code></button>
 <dialog
     class="drawer not-data-following:transition-transform
         not-data-following:duration-200"
-    aria-label="Engine renewal"
+    aria-label="Sheet"
     {...sheet.drawer}
 >
     <div {...sheet.handle}></div>
-    <header>
-        <h2>Engine renewal</h2>
-        <button aria-label="Close" onclick={() => (sheet.open = false)}>
-            ×
-        </button>
-    </header>
-    <ul class="fields">
-        <li><span>stage</span><strong>Proposal</strong></li>
-        <li><span>amount</span><strong>$12,000</strong></li>
-        <li><span>closes</span><strong>December 4</strong></li>
-    </ul>
 </dialog>

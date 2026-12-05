@@ -2,17 +2,9 @@
 import { prompts, reactive } from '@abide/abide'
 
 let name = reactive('Item 1')
-
-async function rename() {
-    const typed = await prompts.prompt({
-        title: 'Rename',
-        body: 'The input starts from value and has maxlength 60.',
-        value: name,
-        input: { maxlength: '60' },
-    })
-    if (typed?.trim()) name = typed.trim()
-}
 </script>
 
-<button onclick={rename}>Open the prompt</button>
+<button onclick={async () => (name = (await prompts.prompt('Name')) ?? name)}>
+    <code>prompts.prompt('Name')</code>
+</button>
 <p>Name: {name}</p>

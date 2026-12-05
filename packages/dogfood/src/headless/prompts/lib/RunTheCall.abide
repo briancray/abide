@@ -1,0 +1,19 @@
+<script>
+import { prompts, reactive } from '@abide/abide'
+
+import deleteItem from '../deleteItem.rpc.ts'
+
+let answer = reactive('none')
+
+async function ask() {
+    answer = String(
+        await prompts.confirm({
+            body: 'Delete Item 1?',
+            run: () => deleteItem({ id: 'Item 1' }),
+        }),
+    )
+}
+</script>
+
+<button onclick={ask}><code>{'prompts.confirm({ run })'}</code></button>
+<p>Answer: {answer}</p>

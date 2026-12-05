@@ -4,9 +4,9 @@ import { outlet, reactive } from '@abide/abide'
 let pressed = reactive(0)
 </script>
 
-<header class="row" {...outlet.host('actions')}></header>
+<p class="row" {...outlet.host('actions')}>Host:</p>
+<p>Pressed: {pressed}</p>
 
 <button {...outlet.into('actions')} onclick={() => (pressed += 1)}>
-    Count up from the host
+    <code>pressed += 1</code>
 </button>
-<p>Pressed {pressed} times.</p>

@@ -1,0 +1,12 @@
+<script>
+import { menu } from '@abide/abide'
+
+const fruit = menu()
+</script>
+
+<button type="button" {...fruit.trigger}>Menu</button>
+<div {...fruit.menu}>
+    <button {...fruit.item}>Apple</button>
+    <button {...fruit.item}>Banana</button>
+    <button {...fruit.item}>Cherry</button>
+</div>

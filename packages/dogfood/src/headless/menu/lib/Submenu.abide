@@ -6,12 +6,10 @@ const outer = menu()
 const inner = menu({ side: 'right' })
 </script>
 
-<button type="button" {...outer.trigger}>Open a menu with a submenu</button>
-<div {...outer.menu} class="m-0 flex-col rounded-lg border border-rule
-    bg-raised p-tight open:flex">
+<button type="button" {...outer.trigger}>Menu</button>
+<div {...outer.menu}>
     <button {...outer.item} {...inner.trigger}>Submenu ▸</button>
-    <div {...inner.menu} class="m-0 flex-col rounded-lg border border-rule
-        bg-raised p-tight open:flex">
+    <div {...inner.menu}>
         <button {...inner.item}>Sub item 1</button>
         <button {...inner.item}>Sub item 2</button>
     </div>

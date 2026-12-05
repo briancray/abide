@@ -47,9 +47,15 @@ test('a submenu opens on ArrowRight, and a pick in it closes every menu — 50.7
     page,
 }) => {
     await page.goto(underMount('/headless/menu'), { waitUntil: 'networkidle' })
-    const actions = page.getByRole('button', {
-        name: 'Open a menu with a submenu',
-    })
+    const actions = page
+        .locator('section')
+        .filter({
+            has: page.getByRole('heading', {
+                name: 'Open a submenu from an item',
+            }),
+        })
+        .last()
+        .getByRole('button', { name: 'Menu', exact: true })
     await actions.focus()
     await page.keyboard.press('ArrowDown')
     const opener = page.getByRole('menuitem', { name: 'Submenu' })

@@ -20,6 +20,4 @@ const viewer = lightbox({ items: PHOTOS })
             <li class="photo" {...viewer.carousel.item(photo)}>{photo}</li>
         {/for}
     </ul>
-    <button {...viewer.carousel.previous}>‹</button>
-    <button {...viewer.carousel.next}>›</button>
 </dialog>

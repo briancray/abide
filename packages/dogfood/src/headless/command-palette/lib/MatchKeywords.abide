@@ -2,35 +2,31 @@
 import { commandPalette, reactive } from '@abide/abide'
 
 let open = reactive(false)
-let ran = reactive('nothing yet')
+let ran = reactive('none')
 const palette = commandPalette({
     items: [
         {
             label: 'Say hello',
-            keywords: ['greet', 'wave'],
+            keywords: ['wave'],
             run: () => (ran = 'Say hello'),
         },
         {
             label: 'Say goodbye',
-            keywords: ['leave', 'bye'],
+            keywords: ['leave'],
             run: () => (ran = 'Say goodbye'),
         },
     ],
     open,
-    hotkey: 'mod+shift+y',
 })
 </script>
 
-<button onclick={() => (open = true)}>Open the palette</button>
-<p>Ran: {ran}.</p>
+<button onclick={() => (open = true)}><code>open = true</code></button>
+<p>Ran: {ran}</p>
 <dialog {...palette.dialog} class="palette">
-    <input {...palette.input} placeholder="Type a command or a keyword">
+    <input {...palette.input}>
     <ul {...palette.listbox}>
         {#for command of palette.items key command.label}
-            <li {...palette.command(command).option}>
-                {command.label}
-                <small class="text-muted">{command.keywords?.join(', ')}</small>
-            </li>
+            <li {...palette.command(command).option}>{command.label}</li>
         {/for}
     </ul>
 </dialog>

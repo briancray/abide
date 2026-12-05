@@ -4,7 +4,7 @@ import { menu } from '@abide/abide'
 const more = menu({ align: 'end' })
 </script>
 
-<button type="button" aria-label="More" {...more.trigger}>⋯</button>
+<button type="button" aria-label="More" class="mx-auto block" {...more.trigger}>⋯</button>
 <div {...more.menu}>
     <button {...more.item}>Item 1</button>
     <button {...more.item}>Item 2</button>

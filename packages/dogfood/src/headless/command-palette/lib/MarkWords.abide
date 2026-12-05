@@ -3,19 +3,17 @@ import { commandPalette, reactive } from '@abide/abide'
 
 let open = reactive(false)
 const palette = commandPalette({
-    id: 'marked-palette',
     items: [
         { label: 'Say hello', run: () => {} },
         { label: 'Say goodbye', run: () => {} },
     ],
     open,
-    hotkey: 'mod+shift+u',
 })
 </script>
 
-<button onclick={() => (open = true)}>Open the palette</button>
+<button onclick={() => (open = true)}><code>open = true</code></button>
 <dialog {...palette.dialog} class="palette">
-    <input {...palette.input} placeholder="Type “say he”">
+    <input {...palette.input}>
     <ul {...palette.listbox}>
         {#for command of palette.items key command.label}
             <li {...palette.command(command).option}>

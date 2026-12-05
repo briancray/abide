@@ -35,20 +35,18 @@ import writePageState from './lib/WritePageState.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Leave a place for the page to fill">
-        <p>Both buttons are written below the host and moved into it, in the order they were
-            written, after what it already holds.</p>
+        <p>Button 1 and Button 2 are written below Host and stand in it, in that order, after
+            what it holds.</p>
         <Example code={moveIntoTheHost}><MoveIntoTheHost /></Example>
     </Section>
 
-    <Section level={3} title="Act on the page's own state from the toolbar">
-        <p>Press the button the host now holds: it counts up the page's <code>pressed</code>,
-            and it leaves with the page.</p>
+    <Section level={3} title="Act on the page's own state from the host">
+        <p>Press <code>pressed += 1</code>, which stands in Host: Pressed counts up.</p>
         <Example code={writePageState}><WritePageState /></Example>
     </Section>
 
     <Section level={3} title="Fill the last of two hosts with one name">
-        <p>Both spans are hosts for <code>side</code>, and the button moves into the last, so a
-            nested layout can take over a place its parent leaves.</p>
+        <p>Both lines are hosts for <code>side</code>: Button stands in Last host.</p>
         <Example code={twoPlaces}><TwoPlaces /></Example>
     </Section>
 </Doc>

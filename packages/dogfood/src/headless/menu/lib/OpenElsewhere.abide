@@ -6,7 +6,7 @@ const elsewhere = menu({ open: showing })
 </script>
 
 <button {...elsewhere.anchor} onclick={() => (showing = true)}>
-    Set open to true
+    <code>showing = true</code>
 </button>
 <div {...elsewhere.menu}>
     <button {...elsewhere.item}>Item 1</button>

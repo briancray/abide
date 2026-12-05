@@ -1,0 +1,24 @@
+<script>
+import { commandPalette, reactive } from '@abide/abide'
+
+let open = reactive(false)
+let ran = reactive('none')
+const palette = commandPalette({
+    items: [
+        { label: 'Say hello', run: () => (ran = 'Say hello') },
+        { label: 'Say goodbye', run: () => (ran = 'Say goodbye') },
+    ],
+    open,
+})
+</script>
+
+<button onclick={() => (open = true)}><code>open = true</code></button>
+<p>Ran: {ran}</p>
+<dialog {...palette.dialog} class="palette">
+    <input {...palette.input}>
+    <ul {...palette.listbox}>
+        {#for command of palette.items key command.label}
+            <li {...palette.command(command).option}>{command.label}</li>
+        {/for}
+    </ul>
+</dialog>

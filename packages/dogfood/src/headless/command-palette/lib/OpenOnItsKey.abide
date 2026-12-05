@@ -1,0 +1,23 @@
+<script>
+import { commandPalette, reactive } from '@abide/abide'
+
+let ran = reactive('none')
+const palette = commandPalette({
+    label: 'Jump anywhere',
+    items: [
+        { label: 'Say hello', run: () => (ran = 'Say hello') },
+        { label: 'Say goodbye', run: () => (ran = 'Say goodbye') },
+    ],
+    hotkey: 'mod+j',
+})
+</script>
+
+<p>Ran: {ran}</p>
+<dialog {...palette.dialog} class="palette">
+    <input {...palette.input}>
+    <ul {...palette.listbox}>
+        {#for command of palette.items key command.label}
+            <li {...palette.command(command).option}>{command.label}</li>
+        {/for}
+    </ul>
+</dialog>

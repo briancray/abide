@@ -1,8 +1,8 @@
 <script>
 import { tooltip } from '@abide/abide'
 
-const hint = tooltip.tip(`### A heading
-This hint is written in **markdown**.`)
+const hint = tooltip.tip(`### Heading
+**Bold** text`)
 </script>
 
-<span tabindex="0" {...hint}>Hover or focus here for a markdown hint</span>
+<span tabindex="0" {...hint}>Item 1</span>

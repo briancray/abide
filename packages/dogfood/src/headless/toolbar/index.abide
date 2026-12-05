@@ -61,18 +61,16 @@ import verticalMenubar from './lib/VerticalMenubar.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Put a row of controls behind one tab stop">
-        <p>Tab into the toolbar and press ← or → between Bold, Italic and Link. Tab leaves it,
-            and Shift+Tab comes back to the control focused last.</p>
+        <p>Focus Bold and press →, then Tab: focus moves to Italic, then out of the toolbar.</p>
         <Example code={noteFormatting}><NoteFormatting /></Example>
     </Section>
     <Section level={3} title="Make a menubar with `role: 'menubar'`">
-        <p>This toolbar has <code>role: 'menubar'</code>: press ↓ on File to open it, ← or → to
-            switch menus, and Escape to go back to the bar.</p>
+        <p>Focus File and press ↓, then →: File's menu opens, then View's.</p>
         <Example code={menubar}><Menubar /></Example>
     </Section>
     <Section level={3} title="Run a menubar down the side with `orientation`">
-        <p>This menubar has <code>orientation: 'vertical'</code>: ↓ and ↑ walk it, → opens a menu
-            to the right of its item, and ← closes it.</p>
+        <p>Focus File and press ↓, then →: focus moves to View, and its menu opens to the
+            right.</p>
         <Example code={verticalMenubar}><VerticalMenubar /></Example>
     </Section>
 </Doc>

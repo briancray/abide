@@ -1,0 +1,22 @@
+<script>
+import { notices } from '@abide/abide'
+
+const list = notices({ timeout: Infinity })
+const shown = list.host({ label: 'Announcements' })
+function show() {
+    const expires = Date.now() + 5000
+    list.notify('Item 1', { expires })
+}
+</script>
+
+<button onclick={show}>
+    <code>{"list.notify('Item 1', { expires })"}</code>
+</button>
+<ul {...shown.region}>
+    {#for notice of shown.notices key notice.id}
+        <li {...shown.notice(notice).notice} class="row">
+            <span {...shown.notice(notice).text}>{notice.text}</span>
+            <button {...shown.notice(notice).close}>Close</button>
+        </li>
+    {/for}
+</ul>

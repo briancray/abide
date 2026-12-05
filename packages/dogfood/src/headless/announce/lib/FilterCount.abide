@@ -2,6 +2,7 @@
 import { announce, reactive } from '@abide/abide'
 
 const FRUITS = ['Apple', 'Banana', 'Cherry']
+const regions = announce.host()
 let query = reactive('')
 const found = reactive(() =>
     FRUITS.filter((fruit) => fruit.toLowerCase().includes(query.toLowerCase())),
@@ -9,7 +10,7 @@ const found = reactive(() =>
 
 function filter(text: string) {
     query = text
-    announce(`${found.length} of ${FRUITS.length} fruits match`)
+    announce(`${found.length} of ${FRUITS.length} match`)
 }
 </script>
 
@@ -23,3 +24,11 @@ function filter(text: string) {
         <li>{fruit}</li>
     {/for}
 </ul>
+<p>
+    Read out:
+    <span {...regions.polite}>
+        {#for message of regions.said('polite') key message.count}
+            {message.text}
+        {/for}
+    </span>
+</p>

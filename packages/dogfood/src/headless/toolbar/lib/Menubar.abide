@@ -10,13 +10,11 @@ const view = menu({ group: bar.id })
     <button type="button" {...file.trigger} {...bar.item}>File</button>
     <button type="button" {...view.trigger} {...bar.item}>View</button>
 </nav>
-<div {...file.menu} class="m-0 flex-col rounded-lg border border-rule
-    bg-raised p-tight open:flex">
+<div {...file.menu}>
     <button {...file.item}>New</button>
     <button {...file.item}>Open</button>
 </div>
-<div {...view.menu} class="m-0 flex-col rounded-lg border border-rule
-    bg-raised p-tight open:flex">
+<div {...view.menu}>
     <button {...view.item}>Zoom in</button>
     <button {...view.item}>Zoom out</button>
 </div>

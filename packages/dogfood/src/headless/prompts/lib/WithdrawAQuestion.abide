@@ -1,0 +1,19 @@
+<script>
+import { prompts, reactive } from '@abide/abide'
+
+let answer = reactive('none')
+
+async function ask() {
+    answer = String(
+        await prompts.confirm({
+            body: 'Keep editing?',
+            signal: AbortSignal.timeout(3_000),
+        }),
+    )
+}
+</script>
+
+<button onclick={ask}>
+    <code>{'prompts.confirm({ signal: AbortSignal.timeout(3_000) })'}</code>
+</button>
+<p>Answer: {answer}</p>

@@ -1,0 +1,11 @@
+<script>
+import { reactive, toasts } from '@abide/abide'
+
+let undone = reactive('no')
+const action = { label: 'Undo', run: () => (undone = 'yes') }
+</script>
+
+<button onclick={() => toasts.notify('Deleted', { action })}>
+    <code>{"toasts.notify('Deleted', { action })"}</code>
+</button>
+<p>Undone: {undone}</p>

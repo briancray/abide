@@ -1,0 +1,15 @@
+<script>
+import { prompts } from '@abide/abide'
+
+import deleteLockedItem from '../deleteLockedItem.rpc.ts'
+</script>
+
+<button
+    onclick={() =>
+        prompts.confirm({
+            body: 'Delete Item 2?',
+            run: () => deleteLockedItem({ id: 'Item 2' }),
+        }),}
+>
+    <code>{'prompts.confirm({ run })'}</code>
+</button>

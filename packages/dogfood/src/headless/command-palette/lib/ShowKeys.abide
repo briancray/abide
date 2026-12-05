@@ -2,29 +2,18 @@
 import { commandPalette, keyLabel, reactive } from '@abide/abide'
 
 let open = reactive(false)
-let ran = reactive('nothing yet')
 const palette = commandPalette({
-    id: 'jump-anywhere',
-    label: 'Jump anywhere',
     items: [
-        { label: 'Say hello', run: () => (ran = 'Say hello') },
-        { label: 'Say goodbye', run: () => (ran = 'Say goodbye') },
-        {
-            label: 'Add an item',
-            keywords: ['new', 'create'],
-            key: 'n',
-            run: () => (ran = 'Add an item'),
-        },
+        { label: 'Say hello', run: () => {} },
+        { label: 'Add an item', key: 'mod+n', run: () => {} },
     ],
     open,
-    hotkey: 'mod+j',
 })
 </script>
 
-<button onclick={() => (open = true)}>Open this palette</button>
-<p>Ran: {ran}.</p>
+<button onclick={() => (open = true)}><code>open = true</code></button>
 <dialog {...palette.dialog} class="palette">
-    <input {...palette.input} placeholder="Type “zz” for no match">
+    <input {...palette.input}>
     <ul {...palette.listbox}>
         {#for command of palette.items key command.label}
             <li {...palette.command(command).option}>
@@ -37,7 +26,4 @@ const palette = commandPalette({
             </li>
         {/for}
     </ul>
-    {#if palette.items.length === 0}
-        <p {...palette.empty}>Nothing matches.</p>
-    {/if}
 </dialog>

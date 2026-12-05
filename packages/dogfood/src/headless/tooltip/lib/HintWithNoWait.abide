@@ -1,7 +1,7 @@
 <script>
 import { tooltip } from '@abide/abide'
 
-const hint = tooltip.tip('This hint has `delay: 0`.', { delay: 0 })
+const hint = tooltip.tip('Hint', { delay: 0 })
 </script>
 
-<button aria-label="Star" {...hint}>★</button>
+<button {...hint}>Star</button>

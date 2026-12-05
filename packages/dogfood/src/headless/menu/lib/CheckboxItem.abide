@@ -5,12 +5,12 @@ let checked = reactive(false)
 const options = menu()
 </script>
 
-<button type="button" {...options.trigger}>Open the menu</button>
+<button type="button" {...options.trigger}>Menu</button>
 <div {...options.menu}>
     <button
         role="menuitemcheckbox"
         aria-checked={checked ? 'true' : 'false'}
         onclick={() => (checked = !checked)}
-    >Check me, and the menu stays open</button>
+    >Item 1</button>
 </div>
 <p>Checked: {checked}</p>

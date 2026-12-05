@@ -1,0 +1,10 @@
+<script>
+import { prompts, reactive } from '@abide/abide'
+
+let answer = reactive('none')
+</script>
+
+<button onclick={async () => (answer = String(await prompts.confirm('Delete Item 1?')))}>
+    <code>prompts.confirm('Delete Item 1?')</code>
+</button>
+<p>Answer: {answer}</p>

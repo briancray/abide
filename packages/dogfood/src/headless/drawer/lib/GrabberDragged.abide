@@ -1,25 +1,14 @@
 <script>
 import { drawer } from '@abide/abide'
 
-const sheet = drawer({ side: 'bottom', modal: false, stops: [0.25, 0.5] })
+const sheet = drawer({ side: 'bottom', stops: [0.25, 0.5] })
 </script>
 
-<button onclick={() => (sheet.open = true)}>Calls today</button>
-<dialog class="drawer" aria-label="Calls today" {...sheet.drawer}>
+<button onclick={() => (sheet.open = true)}><code>sheet.open = true</code></button>
+<dialog class="drawer" aria-label="Sheet" {...sheet.drawer}>
     <div
         class="before:transition-all data-dragging:before:w-16
             data-dragging:before:bg-signal"
         {...sheet.handle}
     ></div>
-    <header>
-        <h2>Calls today</h2>
-        <button aria-label="Close" onclick={() => (sheet.open = false)}>
-            ×
-        </button>
-    </header>
-    <ul>
-        <li>Ada Lovelace <span>9:30</span></li>
-        <li>Grace Hopper <span>11:00</span></li>
-        <li>Charles Babbage <span>14:15</span></li>
-    </ul>
 </dialog>

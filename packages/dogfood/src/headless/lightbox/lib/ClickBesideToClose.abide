@@ -5,7 +5,9 @@ const PHOTOS = ['Harbor', 'Canyon', 'Meadow']
 const viewer = lightbox({ items: PHOTOS })
 </script>
 
-<button onclick={() => viewer.show('Harbor')}>Open the photos</button>
+<button onclick={() => viewer.show('Harbor')}>
+    <code>viewer.show('Harbor')</code>
+</button>
 <dialog class="lightbox h-dvh w-dvw" aria-label="Photos" {...viewer.dialog}>
     <div class="grid h-full place-items-center" {...viewer.backdrop}>
         <ul {...viewer.carousel.host}>

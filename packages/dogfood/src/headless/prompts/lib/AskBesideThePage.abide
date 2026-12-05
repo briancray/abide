@@ -1,0 +1,13 @@
+<script>
+import { prompts, reactive } from '@abide/abide'
+
+let count = reactive(0)
+</script>
+
+<div class="row">
+    <button onclick={() => prompts.alert({ body: 'Saved', modal: false })}>
+        <code>{'prompts.alert({ modal: false })'}</code>
+    </button>
+    <button onclick={() => (count += 1)}><code>count += 1</code></button>
+</div>
+<p>Count: {count}</p>

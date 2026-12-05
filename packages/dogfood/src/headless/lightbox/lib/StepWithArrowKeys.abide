@@ -5,15 +5,15 @@ const PHOTOS = ['Harbor', 'Canyon', 'Meadow']
 const viewer = lightbox({ items: PHOTOS })
 </script>
 
-<button onclick={() => viewer.show('Harbor')}>Open the photos</button>
+<button onclick={() => viewer.show('Harbor')}>
+    <code>viewer.show('Harbor')</code>
+</button>
 <dialog class="lightbox" aria-label="Photos" {...viewer.dialog}>
     <ul {...viewer.carousel.host}>
         {#for photo of PHOTOS key photo}
             <li class="photo" {...viewer.carousel.item(photo)}>{photo}</li>
         {/for}
     </ul>
-    <button class="disabled:opacity-30" {...viewer.carousel.previous}>
-        ‹
-    </button>
-    <button class="disabled:opacity-30" {...viewer.carousel.next}>›</button>
+    <button {...viewer.carousel.previous}>‹</button>
+    <button {...viewer.carousel.next}>›</button>
 </dialog>

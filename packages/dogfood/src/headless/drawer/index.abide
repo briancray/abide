@@ -7,10 +7,12 @@ import BottomSheet from './lib/BottomSheet.abide'
 import bottomSheet from './lib/BottomSheet.abide' with { type: 'text' }
 import GrabberDragged from './lib/GrabberDragged.abide'
 import grabberDragged from './lib/GrabberDragged.abide' with { type: 'text' }
+import OpenADrawer from './lib/OpenADrawer.abide'
+import openADrawer from './lib/OpenADrawer.abide' with { type: 'text' }
 import SheetSettles from './lib/SheetSettles.abide'
 import sheetSettles from './lib/SheetSettles.abide' with { type: 'text' }
-import SideDrawer from './lib/SideDrawer.abide'
-import sideDrawer from './lib/SideDrawer.abide' with { type: 'text' }
+import SizeFromTheHandle from './lib/SizeFromTheHandle.abide'
+import sizeFromTheHandle from './lib/SizeFromTheHandle.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -42,26 +44,32 @@ import sideDrawer from './lib/SideDrawer.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Open a drawer from the side of the page">
-        <p>Open the filters and drag their edge to size them between 280 and 480 pixels.</p>
-        <Example code={sideDrawer}><SideDrawer /></Example>
+    <Section level={3} title="Open a drawer on the edge of the page">
+        <p>Press <code>panel.open = true</code>: the drawer slides in from the page's edge.</p>
+        <Example code={openADrawer}><OpenADrawer /></Example>
     </Section>
 
-    <Section level={3} title="Raise a sheet from the bottom with `stops`">
-        <p>Open the sheet, then drag or tap its handle: let go, it settles at the nearest stop, and
-            dragged below every stop, it closes. <code>modal: false</code> keeps the page behind
-            it usable.</p>
+    <Section level={3} title="Size a drawer from its handle with `min` and `max`">
+        <p>Press <code>panel.open = true</code> and drag the drawer's edge: Size follows, from 280
+            to 480.</p>
+        <Example code={sizeFromTheHandle}><SizeFromTheHandle /></Example>
+    </Section>
+
+    <Section level={3} title="Settle a sheet at its `stops`">
+        <p>Press <code>sheet.open = true</code>, drag the handle and let go: the sheet settles at 25%,
+            50% or 90% of the page's height, and Size reads it.</p>
         <Example code={bottomSheet}><BottomSheet /></Example>
     </Section>
 
-    <Section level={3} title="Settle the sheet with a transition">
-        <p>Open the sheet, drag the handle and let it go: the sheet eases to the nearest stop. Put
-            the transition outside <code>data-following</code>, or it lags the finger.</p>
+    <Section level={3} title="Ease the sheet to its stop outside `data-following`">
+        <p>Press <code>sheet.open = true</code>, drag the handle and let go: the sheet eases to its
+            stop.</p>
         <Example code={sheetSettles}><SheetSettles /></Example>
     </Section>
 
     <Section level={3} title="Widen the grabber with `data-dragging`">
-        <p>Open the sheet and press its handle: it widens from the press to the release.</p>
+        <p>Press <code>sheet.open = true</code> and hold the handle: it widens until you let
+            go.</p>
         <Example code={grabberDragged}><GrabberDragged /></Example>
     </Section>
 </Doc>

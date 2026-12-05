@@ -1,0 +1,14 @@
+<script>
+import { drawer } from '@abide/abide'
+
+const panel = drawer({ side: 'start', min: 280, max: 480 })
+</script>
+
+<button onclick={() => (panel.open = true)}><code>panel.open = true</code></button>
+<dialog class="drawer" aria-label="Drawer" {...panel.drawer}>
+    <form method="dialog">
+        <p>Size: {panel.size ?? 'its own'}</p>
+        <button>Close</button>
+    </form>
+    <div {...panel.handle}></div>
+</dialog>

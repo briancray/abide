@@ -7,6 +7,8 @@ import AnchorWidth from './lib/AnchorWidth.abide'
 import anchorWidth from './lib/AnchorWidth.abide' with { type: 'text' }
 import ArrowInset from './lib/ArrowInset.abide'
 import arrowInset from './lib/ArrowInset.abide' with { type: 'text' }
+import CloseOnLeave from './lib/CloseOnLeave.abide'
+import closeOnLeave from './lib/CloseOnLeave.abide' with { type: 'text' }
 import OpenOnFocus from './lib/OpenOnFocus.abide'
 import openOnFocus from './lib/OpenOnFocus.abide' with { type: 'text' }
 import OpenOnHover from './lib/OpenOnHover.abide'
@@ -74,33 +76,33 @@ import panelUnderItsButton from './lib/PanelUnderItsButton.abide' with { type: '
     ]}
 >
     <Section level={3} title="Open a panel under its button">
-        <p>Press Open the popover, then Escape, a press outside or the button again to close
-            it. Where its side has no room it takes another, and <code>data-side</code> says
-            which.</p>
+        <p>Press Panel: the panel opens under it. Press Escape: it closes.</p>
         <Example code={panelUnderItsButton}><PanelUnderItsButton /></Example>
     </Section>
 
-    <Section level={3} title="Match the field's width with `anchor`">
-        <p>Type in the field to open the list: it is as wide as the field, from
-            <code>--anchor-width</code>, kept current as the field resizes.</p>
+    <Section level={3} title="Match the button's width with `--anchor-width`">
+        <p>Press Panel: the panel opens as wide as Panel.</p>
         <Example code={anchorWidth}><AnchorWidth /></Example>
     </Section>
 
     <Section level={3} title="Show a card on hover with `openOnHover`">
-        <p>Rest the pointer on the name to open the card, and move onto the email: with
-            <code>closeOnLeave</code> it closes only once the pointer has left both. A touch
-            never opens it.</p>
+        <p>Rest the pointer on Ada: Card opens.</p>
         <Example code={openOnHover}><OpenOnHover /></Example>
     </Section>
 
+    <Section level={3} title="Close a hover card as the pointer leaves with `closeOnLeave`">
+        <p>Rest the pointer on Ada, then move it away from Ada and Card: Card closes.</p>
+        <Example code={closeOnLeave}><CloseOnLeave /></Example>
+    </Section>
+
     <Section level={3} title="Show a card on focus with `openOnFocus`">
-        <p>Tab to the name to open the card. It stays until focus leaves both.</p>
+        <p>Tab to Ada: Card opens.</p>
         <Example code={openOnFocus}><OpenOnFocus /></Example>
     </Section>
 
-    <Section level={3} title="Point an arrow at the button with `arrowInset`">
-        <p>Open the popover: its arrow stands at <code>--arrow-offset</code>, under the
-            button's middle and at least 12 pixels from each corner.</p>
+    <Section level={3} title="Keep an arrow off the corner with `arrowInset`">
+        <p>Press ★: the arrow stands 40 pixels in from the panel's corner, right of ★'s
+            middle.</p>
         <Example code={arrowInset}><ArrowInset /></Example>
     </Section>
 </Doc>

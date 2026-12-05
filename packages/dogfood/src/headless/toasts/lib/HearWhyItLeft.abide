@@ -1,0 +1,11 @@
+<script>
+import { type CloseReason, reactive, toasts } from '@abide/abide'
+
+let leftBy = reactive('none')
+const onclose = (reason: CloseReason) => (leftBy = reason)
+</script>
+
+<button onclick={() => toasts.notify('Saved', { onclose })}>
+    <code>{"toasts.notify('Saved', { onclose })"}</code>
+</button>
+<p>Left by: {leftBy}</p>

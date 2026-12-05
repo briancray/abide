@@ -1,14 +1,11 @@
 <script>
 import { tooltip } from '@abide/abide'
 
-const first = tooltip.tip('The first hint.')
-const second = tooltip.tip('The second hint.')
+const first = tooltip.tip('First hint')
+const second = tooltip.tip('Second hint')
 </script>
 
-<p
-    class="[&_[data-tooltip-anchor]]:underline
-    [&_[data-tooltip-anchor]]:decoration-dotted"
->
-    One rule underlines the <span tabindex="0" {...first}>first</span> and
-    the <span tabindex="0" {...second}>second</span> term with a hint.
+<p class="[&_[data-tooltip-anchor]]:underline">
+    <span tabindex="0" {...first}>First</span>,
+    <span tabindex="0" {...second}>Second</span>, Third
 </p>

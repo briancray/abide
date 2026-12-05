@@ -6,8 +6,6 @@ import Section from '#src/lib/Section.abide'
 
 import FilterCount from './lib/FilterCount.abide'
 import filterCount from './lib/FilterCount.abide' with { type: 'text' }
-import SeeTheMessage from './lib/SeeTheMessage.abide'
-import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -44,17 +42,13 @@ import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Say how many items a filter left">
-        <p>Type in the filter, and a screen reader hears how many fruits match once you
-            pause.</p>
+        <p>Type an a in Filter: Read out says 2 of 3 match.</p>
         <Example code={filterCount}><FilterCount /></Example>
     </Section>
 
     <Section level={3} title="Read every announcement out from one place">
-        <p>Call <code>announce.host</code> from your root layout's script and spread its
-            <code>polite</code> and <code>assertive</code> parts onto two elements there, each
-            holding what <code>said</code> hands back for it, keyed by its <code>count</code>. Hide
-            them with a class. Both regions stand empty from the first paint, which is what lets a
-            screen reader hear the first message that lands in them.</p>
+        <p>Spread <code>announce.host</code>'s two regions in the root layout, hidden with a class:
+            every <code>announce</code> on every page is read out from them.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { announce } from '@abide/abide'
@@ -82,25 +76,12 @@ import seeTheMessage from './lib/SeeTheMessage.abide' with { type: 'text' }
         `} />
     </Section>
 
-    <Section level={3} title="Interrupt for what cannot wait">
-        <p><code>politeness: 'assertive'</code> cuts in on whatever is being read. Keep it for what
-            the reader has to know now. The next example runs it.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
+    <Section level={3} title="Interrupt with `politeness: 'assertive'`">
+        <p>An assertive message is read out at once, cutting in on whatever is being read.</p>
+        <Code language="ts" caption="browser" code={`
             import { announce } from '@abide/abide'
-            </script>
 
-            <button
-                onclick={() =>
-                    announce('An assertive message', { politeness: 'assertive' })}
-            >Announce assertively</button>
+            announce('Connection lost', { politeness: 'assertive' })
         `} />
-    </Section>
-
-    <Section level={3} title="See the message while you build">
-        <p>Press either button, and the message shows in the region its politeness names,
-            replacing the one before it. A page shows its messages in the last host it renders, so
-            the filter's count above lands here too.</p>
-        <Example code={seeTheMessage}><SeeTheMessage /></Example>
     </Section>
 </Doc>

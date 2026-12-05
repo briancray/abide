@@ -47,36 +47,29 @@ import markHinted from './lib/MarkHinted.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Explain an element on hover and on focus">
-        <p>Hover or focus the text for its hint. Give an element that is not focusable a
-            <code>tabindex</code>, or a keyboard never reaches the hint.</p>
+    <Section level={3} title="Show a hint on hover and on focus">
+        <p>Hover or focus Item 1: Hint opens beside it.</p>
         <Example code={hintOnHover}><HintOnHover /></Example>
     </Section>
 
     <Section level={3} title="Write a hint in markdown">
-        <p>Hover or focus the text: the hint shows a heading and bold, and a screen reader hears
-            it with no <code>#</code> or <code>**</code>.</p>
+        <p>Hover or focus Item 1: the hint shows Heading as a heading and Bold in bold.</p>
         <Example code={markdownHint}><MarkdownHint /></Example>
     </Section>
 
     <Section level={3} title="Open a hint under its anchor with `side`">
-        <p>Hover the star, and the hint opens below it; with no room there, it takes another
-            side.</p>
+        <p>Hover Star: Hint opens below it.</p>
         <Example code={hintBelow}><HintBelow /></Example>
     </Section>
 
     <Section level={3} title="Open a hint at once with `delay`">
-        <p>Hover the star, and the hint opens at once. A click does not open it; a key that moves
-            focus to the star does, whatever the delay.</p>
+        <p>Hover Star: Hint opens at once.</p>
         <Example code={hintWithNoWait}><HintWithNoWait /></Example>
     </Section>
 
     <Section level={3} title="Show every hint of the app in one popover">
-        <p>Call <code>tooltip.host</code> from your root layout's script, spread its
-            <code>hint</code> part onto an element there, and write its <code>html</code> inside
-            with <code>raw</code>. Every <code>tooltip.tip</code> on every page opens in it, one
-            at a time, in the top layer, so no scroller clips it. The element and its classes are
-            yours. Write <code>text</code> instead for the hint as plain text.</p>
+        <p>Every <code>tooltip.tip</code> on every page opens in the element the root layout
+            spreads <code>hint</code> on.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { raw, tooltip } from '@abide/abide'
@@ -96,10 +89,8 @@ import markHinted from './lib/MarkHinted.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Draw an arrow pointing at the anchor">
-        <p>The popover carries the side it took as <code>data-side</code>, and
-            <code>--arrow-offset</code> is where along that edge the anchor's middle falls.
-            <code>arrowInset</code> on a <code>tooltip.tip</code> keeps the arrow off the rounded
-            corners.</p>
+        <p>The hint carries the side it took as <code>data-side</code>, and
+            <code>--arrow-offset</code> is where the anchor's middle falls along that edge.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { raw, tooltip } from '@abide/abide'
@@ -119,8 +110,8 @@ import markHinted from './lib/MarkHinted.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Underline every term that has a hint with `data-tooltip-anchor`">
-        <p>Each element a tip is spread on carries <code>data-tooltip-anchor</code>, so one
-            rule on the paragraph underlines both terms.</p>
+        <p>One rule on the paragraph underlines First and Second, which carry a tip, and not
+            Third.</p>
         <Example code={markHinted}><MarkHinted /></Example>
     </Section>
 </Doc>
