@@ -2,9 +2,11 @@
 // PAGES AS CARDS (40.55), a group's in its runs: each a drawing of what
 // the page documents, its name and what it is in a few words. The page the cards are on is not one.
 // The link is the name, stretched over the card, so the whole card is pressed and the twin reads it
-// as the name linked and the tagline after it.
+// as the name linked and the tagline after it. A run's label is a heading, filed in the rail as
+// `Section` files one.
 import { props, raw, route, type RouteLiteral, url } from '@abide/abide'
 
+import { docHeadings } from './docHeadings.ts'
 import { illustrationOf } from './illustrationOf.ts'
 import { inline, slugify } from './inline.ts'
 import { SITE, type SitePage } from './SITE.ts'
@@ -22,6 +24,13 @@ for (const written of SITE) {
     }
 }
 if (runs.length === 0) throw new Error(`docs: no pages in ${group}`)
+
+const headings = docHeadings()
+const filed = [...headings]
+for (const run of runs)
+    if (run.label)
+        filed.push({ id: slugify(run.label), title: run.label, level: 2 })
+headings = filed
 </script>
 
 {#for run of runs}
