@@ -27,11 +27,11 @@ type Migration = string | ((database: Database) => void)
 // `bun:sqlite`'s own three, spelled here so each says what it does to the opener (47.14).
 type Options = {
     /** 47.14 — opens the `Database` with bun's `strict`: bindings are named without their `$`, `:` or `@`, and a missing one throws. */
-    strict?: DatabaseOptions['strict']
+    strict?: DatabaseOptions['strict'] | undefined
     /** 47.14 — opens the `Database` read-only. */
-    readonly?: DatabaseOptions['readonly']
+    readonly?: DatabaseOptions['readonly'] | undefined
     /** 47.14 — reads integers past `Number.MAX_SAFE_INTEGER` as `bigint` rather than losing precision. */
-    safeIntegers?: DatabaseOptions['safeIntegers']
+    safeIntegers?: DatabaseOptions['safeIntegers'] | undefined
     /** 47.13 — opens a file migrated past this build's migrations rather than refusing it. */
     openNewer?: boolean | undefined
     /** 47.15 — called with the `Database` at each open, after the pragmas and the migrations. */

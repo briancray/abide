@@ -500,9 +500,11 @@ export function bytes(
     value: unknown,
     options: {
         /** The fewest digits after the point, as `Intl.NumberFormat` takes it. */
-        minimumFractionDigits?: Intl.NumberFormatOptions['minimumFractionDigits']
+        minimumFractionDigits?:
+            Intl.NumberFormatOptions['minimumFractionDigits'] | undefined
         /** The most digits after the point, as `Intl.NumberFormat` takes it. `1` by default. */
-        maximumFractionDigits?: Intl.NumberFormatOptions['maximumFractionDigits']
+        maximumFractionDigits?:
+            Intl.NumberFormatOptions['maximumFractionDigits'] | undefined
         /** The BCP 47 locale the size is written in. `'en-US'` by default. */
         locale?: string | undefined
     } = {},
