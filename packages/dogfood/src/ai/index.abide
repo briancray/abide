@@ -23,7 +23,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         '/ai/pairing',
         '/ai/results-of',
         '/ai/assistant-message',
-        '/headless/chat',
+        '/behaviors/chat',
         '/handlers/mcp',
         '/handlers/clients',
         '/app/on-pairing',
@@ -86,7 +86,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
     </Section>
 
     <Section title="Show the model's tool calls in the conversation">
-        <p>Hand the assistant handler to <a href={url('/headless/chat')}><code>chat</code></a>
+        <p>Hand the assistant handler to <a href={url('/behaviors/chat')}><code>chat</code></a>
             as <code>ask</code>. A tool part holds the call the model made and what your handler
             answered. Send the question to see the CRM's search run.</p>
         <Example code={askAboutAda}><AskAboutAda /></Example>
@@ -231,7 +231,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
     <Section title="Read what a tool answered as its handler's own value">
         <p>A tool's answer reaches the model as text. In a page,
-            <a href={url('/headless/chat')}><code>chat</code></a>'s <code>calls(handler)</code>
+            <a href={url('/behaviors/chat')}><code>chat</code></a>'s <code>calls(handler)</code>
             hands back each call to one handler, typed as that handler's, its value as the answer
             delivered it, live while it streams. For a conversation outside a
             <code>chat</code> — one stored and read on a server —
@@ -254,7 +254,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
     <Section title="Send a picture or a statement in the question">
         <p>A turn is the Messages API's own blocks. A
-            <a href={url('/headless/dropzone')}><code>dropzone</code></a> takes the files pasted
+            <a href={url('/behaviors/dropzone')}><code>dropzone</code></a> takes the files pasted
             or dropped, and <a href={url('/ai/assistant-message')}><code>assistantMessage</code></a>
             makes the person's message of the question and them: a photo drawn down to what a
             model looks at, a PDF as a document.</p>

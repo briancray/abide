@@ -116,7 +116,7 @@ test('a section link lands on its section, and the nav lists only its groups', a
         page.locator('header.site nav a[aria-current="true"]'),
     ).toHaveText('Behaviors')
     await expect(
-        page.locator(`nav.sidebar a[href="${underMount('/headless/tabs')}"]`),
+        page.locator(`nav.sidebar a[href="${underMount('/behaviors/tabs')}"]`),
     ).toHaveCount(1)
     await expect(
         page.locator(`nav.sidebar a[href="${underMount('/handlers/rpc')}"]`),

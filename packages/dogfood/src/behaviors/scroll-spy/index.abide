@@ -1,0 +1,50 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import MarkSectionInView from './lib/MarkSectionInView.abide'
+import markSectionInView from './lib/MarkSectionInView.abide' with { type: 'text' }
+import ScrollSmoothly from './lib/ScrollSmoothly.abide'
+import scrollSmoothly from './lib/ScrollSmoothly.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/behaviors/virtual-list',
+        '/behaviors/tabs',
+        '/behaviors/element-visible',
+    ]}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountRecord.test.ts',
+            from: ["test('the link of the section scrolled to is marked"],
+        },
+        {
+            path: 'packages/abide/tests/scrollSpy.test.ts',
+            from: ["test('the first section is current at the very top"],
+        },
+        {
+            path: 'packages/abide/tests/scrollSpy.test.ts',
+            from: ["test('the last section is current at the end of the scroller"],
+        },
+        {
+            path: 'packages/abide/tests/scrollSpy.test.ts',
+            from: ["test('a scroll reads no layout"],
+        },
+        {
+            path: 'packages/abide/tests/scrollSpy.test.ts',
+            from: ["test('a jump links to its section"],
+        },
+    ]}
+>
+    <Section level={3} title="Mark the section scrolled into view">
+        <p>Scroll the sections: the link of the one in view turns bold.</p>
+        <Example code={markSectionInView}><MarkSectionInView /></Example>
+    </Section>
+
+    <Section level={3} title="Scroll smoothly to a section with `behavior`">
+        <p>Press Section 3: the sections glide to it rather than jump.</p>
+        <Example code={scrollSmoothly}><ScrollSmoothly /></Example>
+    </Section>
+</Doc>

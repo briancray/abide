@@ -1,0 +1,44 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import ButtonWhileOverflowing from './lib/ButtonWhileOverflowing.abide'
+import buttonWhileOverflowing from './lib/ButtonWhileOverflowing.abide' with { type: 'text' }
+import ChangeLines from './lib/ChangeLines.abide'
+import changeLines from './lib/ChangeLines.abide' with { type: 'text' }
+import CutLongText from './lib/CutLongText.abide'
+import cutLongText from './lib/CutLongText.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/disclosure']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactBio.test.ts',
+            from: [
+                "test('a bio longer than its lines is cut, and its button shows the rest'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/disclosure.test.ts',
+            from: ["test('a clamp cuts its text to its lines"],
+        },
+    ]}
+>
+    <Section level={3} title="Cut long text to a few lines">
+        <p>Press Show more: the rest of the text shows. Press Show less: it is cut to three lines
+            again.</p>
+        <Example code={cutLongText}><CutLongText /></Example>
+    </Section>
+
+    <Section level={3} title="Show the button only while the text runs over with `overflowing`">
+        <p>Press Shorter: the text fits, and Show more goes.</p>
+        <Example code={buttonWhileOverflowing}><ButtonWhileOverflowing /></Example>
+    </Section>
+
+    <Section level={3} title="Set how many lines show with `lines`">
+        <p>Press <code>lines = 4</code>: the text is cut at four lines instead of two.</p>
+        <Example code={changeLines}><ChangeLines /></Example>
+    </Section>
+</Doc>

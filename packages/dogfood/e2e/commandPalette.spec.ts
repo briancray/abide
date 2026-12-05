@@ -11,7 +11,7 @@ import { underMount } from './underMount.ts'
 test('a key opens the palette, Enter runs a command, Escape shuts it, and focus comes back — 51.65, 51.68, 51.69', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/command-palette'), {
+    await page.goto(underMount('/behaviors/command-palette'), {
         waitUntil: 'networkidle',
     })
     const mod = await modOf(page)

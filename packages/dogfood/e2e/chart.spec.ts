@@ -11,7 +11,7 @@ import { underMount } from './underMount.ts'
 test("a pointer moving under a chart's readout keeps it open — 50.47", async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/chart'), {
+    await page.goto(underMount('/behaviors/chart'), {
         waitUntil: 'networkidle',
     })
     const chart = page.locator('svg[aria-label="Sales against target"]').first()
@@ -47,7 +47,7 @@ test("a pointer moving under a chart's readout keeps it open — 50.47", async (
 test('columns drawn as spans stand inside their div, each as tall as its count — 52.116', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/chart'), {
+    await page.goto(underMount('/behaviors/chart'), {
         waitUntil: 'networkidle',
     })
     const chart = page.locator('div[aria-label="Sales by week"]')

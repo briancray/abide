@@ -223,13 +223,13 @@ test('every code caption names a syntax or a file', async () => {
 })
 
 // 40.31 — AN EXAMPLE THAT RUNS IS MOUNTED BESIDE ITS FENCE, and its twin is the fence alone: the chart
-// the first example of `/headless/chart` draws is in the page, and none of the tick labels the
+// the first example of `/behaviors/chart` draws is in the page, and none of the tick labels the
 // second draws is in the twin. THE REVERT: drop the `data-result` skip from `markdownOf`, and
 // `$40K` is in the twin.
 test("an example's file is mounted under its fence, and only the fence is in the twin", async () => {
-    const page = (await renderedHtml()).get('/headless/chart') ?? ''
+    const page = (await renderedHtml()).get('/behaviors/chart') ?? ''
     const twin = written(
-        (await renderedMarkdown()).get('/headless/chart') ?? '',
+        (await renderedMarkdown()).get('/behaviors/chart') ?? '',
     )
     expect(page).toMatch(
         /class="result"[^>]*>(?:<!--[^>]*-->)*<svg[^>]*aria-label="Sales against target"/,

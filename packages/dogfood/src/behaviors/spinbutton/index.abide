@@ -1,0 +1,53 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import KeepATypedNumber from './lib/KeepATypedNumber.abide'
+import keepATypedNumber from './lib/KeepATypedNumber.abide' with { type: 'text' }
+import KeepToARange from './lib/KeepToARange.abide'
+import keepToARange from './lib/KeepToARange.abide' with { type: 'text' }
+import StepANumber from './lib/StepANumber.abide'
+import stepANumber from './lib/StepANumber.abide' with { type: 'text' }
+import StepByFive from './lib/StepByFive.abide'
+import stepByFive from './lib/StepByFive.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/slider', '/behaviors/form']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/SeatCount.test.ts',
+            from: [
+                "test('the seats step with the keys and the buttons, kept to the plan'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/spinbutton.test.ts',
+            from: [
+                "test('a number typed is kept to its bounds and its step",
+                "test('a number is taken as it is typed",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Step a number with keys and buttons">
+        <p>Press +, or ↑ in the field: Value goes up by one.</p>
+        <Example code={stepANumber}><StepANumber /></Example>
+    </Section>
+
+    <Section level={3} title="Step by more than one with `step`">
+        <p>Press + twice: the field reads 10.</p>
+        <Example code={stepByFive}><StepByFive /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a number in range with `min` and `max`">
+        <p>Press + until the field reads 3: + is disabled.</p>
+        <Example code={keepToARange}><KeepToARange /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a typed number in range">
+        <p>Type 80 in the field and press Tab: it reads 50.</p>
+        <Example code={keepATypedNumber}><KeepATypedNumber /></Example>
+    </Section>
+</Doc>

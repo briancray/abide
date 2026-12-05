@@ -10,7 +10,7 @@ import { underMount } from './underMount.ts'
 test('a combobox in a box that clips it opens its list past the box — 51.57', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/combobox'), {
+    await page.goto(underMount('/behaviors/combobox'), {
         waitUntil: 'networkidle',
     })
     const input = page.locator('#clipped-name')
@@ -49,7 +49,7 @@ test('a combobox in a box that clips it opens its list past the box — 51.57', 
 test('a press on the field opens its list once, and a second press shuts it — 51.92', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/combobox'), {
+    await page.goto(underMount('/behaviors/combobox'), {
         waitUntil: 'networkidle',
     })
     const input = page.locator('#fruit')
@@ -71,7 +71,7 @@ test('a press on the field opens its list once, and a second press shuts it — 
 test('a group drawn as a flyout shows its options only while it holds the active one — 51.215', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/combobox'), {
+    await page.goto(underMount('/behaviors/combobox'), {
         waitUntil: 'networkidle',
     })
     const input = page.locator('#flyout')

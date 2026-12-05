@@ -12,7 +12,7 @@ import { underMount } from './underMount.ts'
 test('a grid of three thousand items makes only the rows in view, and a list jumps by letter — 51.58, 51.59, 51.64, 51.95, 51.96, 51.166', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/virtual-list'), {
+    await page.goto(underMount('/behaviors/virtual-list'), {
         waitUntil: 'networkidle',
     })
     const frame = page

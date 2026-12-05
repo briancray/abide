@@ -13,7 +13,7 @@ import readRect from './lib/ReadRect.abide' with { type: 'text' }
     seeAlso={[
         '/behaviors/element-size',
         '/behaviors/element-visible',
-        '/headless/popover',
+        '/behaviors/popover',
     ]}
     tests={[
         {

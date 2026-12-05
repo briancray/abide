@@ -1,0 +1,47 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import PageButtons from './lib/PageButtons.abide'
+import pageButtons from './lib/PageButtons.abide' with { type: 'text' }
+import PageLinks from './lib/PageLinks.abide'
+import pageLinks from './lib/PageLinks.abide' with { type: 'text' }
+import PageWindow from './lib/PageWindow.abide'
+import pageWindow from './lib/PageWindow.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/virtual-list', '/behaviors/sortable-table']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealPages.test.ts',
+            from: ["test('the deals turn a page at a time, the far pages folded'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealPageWindow.test.ts',
+            from: [
+                "test('a window of five pages slides with the page showing, no first, last or gap'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/pagination.test.ts',
+            from: ["test('the pages listed hold one length"],
+        },
+    ]}
+>
+    <Section level={3} title="Page through a list with buttons">
+        <p>Press Next: Page reads 2.</p>
+        <Example code={pageButtons}><PageButtons /></Example>
+    </Section>
+
+    <Section level={3} title="Link each page to its address with `href`">
+        <p>Press 3: Page reads 3, and the address ends in <code>?page=3</code>.</p>
+        <Example code={pageLinks}><PageLinks /></Example>
+    </Section>
+
+    <Section level={3} title="List your own run of pages with `link`">
+        <p>Press › three times: the pages listed read 2 to 6.</p>
+        <Example code={pageWindow}><PageWindow /></Example>
+    </Section>
+</Doc>

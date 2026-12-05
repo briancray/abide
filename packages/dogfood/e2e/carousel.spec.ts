@@ -10,7 +10,7 @@ import { underMount } from './underMount.ts'
 test('a carousel nested in a slide and the one around it step apart — 53.63, 53.64', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/carousel'), {
+    await page.goto(underMount('/behaviors/carousel'), {
         waitUntil: 'networkidle',
     })
     const frame = page

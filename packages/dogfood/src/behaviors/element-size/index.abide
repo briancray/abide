@@ -13,7 +13,7 @@ import readSize from './lib/ReadSize.abide' with { type: 'text' }
     seeAlso={[
         '/behaviors/element-visible',
         '/behaviors/element-rect',
-        '/headless/chart',
+        '/behaviors/chart',
         '/reactive/reactive',
     ]}
     tests={[

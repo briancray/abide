@@ -15,7 +15,7 @@ import saveLabel from './lib/SaveLabel.abide' with { type: 'text' }
     seeAlso={[
         '/behaviors/hotkeys',
         '/behaviors/is-editable-target',
-        '/headless/tooltip',
+        '/behaviors/tooltip',
     ]}
     tests={[
         {

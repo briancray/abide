@@ -17,7 +17,7 @@ import seenOnce from './lib/SeenOnce.abide' with { type: 'text' }
     seeAlso={[
         '/behaviors/element-size',
         '/behaviors/element-rect',
-        '/headless/virtual-list',
+        '/behaviors/virtual-list',
         '/reactive/reactive',
     ]}
     tests={[

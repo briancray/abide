@@ -15,7 +15,7 @@ import largestFirst from './lib/LargestFirst.abide' with { type: 'text' }
 
 <Doc
     seeAlso={[
-        '/headless/sortable-table',
+        '/behaviors/sortable-table',
         '/helpers/format',
         '/abide-files/control-flow',
     ]}

@@ -1,0 +1,50 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import GoBackToAStep from './lib/GoBackToAStep.abide'
+import goBackToAStep from './lib/GoBackToAStep.abide' with { type: 'text' }
+import ShowProgress from './lib/ShowProgress.abide'
+import showProgress from './lib/ShowProgress.abide' with { type: 'text' }
+import StepThrough from './lib/StepThrough.abide'
+import stepThrough from './lib/StepThrough.abide' with { type: 'text' }
+import WaitOnValid from './lib/WaitOnValid.abide'
+import waitOnValid from './lib/WaitOnValid.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/meter', '/behaviors/form']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSetup.test.ts',
+            from: [
+                "test('the setup goes on once a step is done, and back to any step done'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/spinbutton.test.ts',
+            from: ['test("a wizard\'s meter is of the step on among its steps'],
+        },
+    ]}
+>
+    <Section level={3} title="Walk through a task in steps">
+        <p>Press Next: On step reads 2. Press Back: it reads 1.</p>
+        <Example code={stepThrough}><StepThrough /></Example>
+    </Section>
+
+    <Section level={3} title="Go back to a step done with `step`">
+        <p>Press Next twice, then Step 1: On step reads 1.</p>
+        <Example code={goBackToAStep}><GoBackToAStep /></Example>
+    </Section>
+
+    <Section level={3} title="Show how far it has come with `meter`">
+        <p>Press Next: the bar fills from a third to two thirds.</p>
+        <Example code={showProgress}><ShowProgress /></Example>
+    </Section>
+
+    <Section level={3} title="Hold Next until a step is done with `valid`">
+        <p>Type a name: Next turns on. Press it: On step reads 2.</p>
+        <Example code={waitOnValid}><WaitOnValid /></Example>
+    </Section>
+</Doc>

@@ -1,0 +1,36 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import FindInPage from './lib/FindInPage.abide'
+import findInPage from './lib/FindInPage.abide' with { type: 'text' }
+import ShowDetails from './lib/ShowDetails.abide'
+import showDetails from './lib/ShowDetails.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/accordion', '/behaviors/clamp', '/behaviors/dialog']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealHistory.test.ts',
+            from: [
+                "test('the history is hidden until its button shows it, and found by find in page'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/disclosure.test.ts',
+            from: ["test('a disclosure opens its region on a click"],
+        },
+    ]}
+>
+    <Section level={3} title="Show details behind a button">
+        <p>Press Details: Text shows. Press it again: Text hides.</p>
+        <Example code={showDetails}><ShowDetails /></Example>
+    </Section>
+
+    <Section level={3} title="Open a shut region with find in page">
+        <p>Press ⌘F or Ctrl+F and find Hidden word: the region opens on it.</p>
+        <Example code={findInPage}><FindInPage /></Example>
+    </Section>
+</Doc>

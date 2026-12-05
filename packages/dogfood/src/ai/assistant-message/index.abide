@@ -7,7 +7,7 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/ai/assistant', '/headless/dropzone', '/headless/chat']}
+    seeAlso={['/ai/assistant', '/behaviors/dropzone', '/behaviors/chat']}
     tests={[
         {
             path: 'packages/abide/tests/assistantMessage.test.ts',
@@ -70,7 +70,7 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Ask about a statement dropped on the question">
-        <p>Keep the files a <a href={url('/headless/dropzone')}><code>dropzone</code></a> takes,
+        <p>Keep the files a <a href={url('/behaviors/dropzone')}><code>dropzone</code></a> takes,
             and hand them to <code>assistantMessage</code> with the question when it is sent. A PDF
             goes as a document, titled with its file's name.</p>
         <Code language="abide" caption="abide" code={`
@@ -153,7 +153,7 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Hand the assistant a search result to cite">
         <p>A block written by hand goes as it is, in its place: any content block the Messages
             API takes in a user turn. A search result rides in the turn and the transcript with
-            no part of its own in <a href={url('/headless/chat')}><code>chat</code></a>.</p>
+            no part of its own in <a href={url('/behaviors/chat')}><code>chat</code></a>.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage } from '@abide/abide'
             import askAssistant from './askAssistant.rpc.ts'

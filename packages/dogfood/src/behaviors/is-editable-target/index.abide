@@ -10,7 +10,7 @@ import whereTyped from './lib/WhereTyped.abide' with { type: 'text' }
 </script>
 
 <Doc
-    seeAlso={['/behaviors/hotkeys', '/helpers/key-label', '/headless/listbox']}
+    seeAlso={['/behaviors/hotkeys', '/helpers/key-label', '/behaviors/listbox']}
     tests={[
         {
             path: 'packages/abide/tests/hotkeys.test.ts',

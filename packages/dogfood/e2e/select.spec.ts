@@ -10,7 +10,7 @@ import { underMount } from './underMount.ts'
 test('a press on an option picks it and focus stays on the trigger — 51.202', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/select'), {
+    await page.goto(underMount('/behaviors/select'), {
         waitUntil: 'networkidle',
     })
     const trigger = page.locator('#fruit')

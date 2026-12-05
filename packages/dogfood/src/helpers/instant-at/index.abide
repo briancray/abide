@@ -10,7 +10,7 @@ import scheduleCall from './lib/ScheduleCall.abide' with { type: 'text' }
 </script>
 
 <Doc
-    seeAlso={['/headless/calendar', '/helpers/format', '/headless/time']}
+    seeAlso={['/behaviors/calendar', '/helpers/format', '/behaviors/time']}
     tests={[
         {
             path: 'packages/abide/tests/instantAt.test.ts',

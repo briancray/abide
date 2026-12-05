@@ -23,7 +23,7 @@ import copyValue from './lib/CopyValue.abide' with { type: 'text' }
     seeAlso={[
         '/behaviors/element-size',
         '/behaviors/dismissible',
-        '/headless/dropzone',
+        '/behaviors/dropzone',
         '/helpers/copy-to-clipboard',
     ]}
     tests={[

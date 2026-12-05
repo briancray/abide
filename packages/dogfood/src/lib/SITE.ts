@@ -417,14 +417,14 @@ const WRITTEN: readonly {
         form: 'anatomy',
         pages: [
             {
-                route: '/headless',
+                route: '/behaviors',
                 title: 'Behaviors',
                 description: 'Every behavior, at a glance.',
                 where: 'component',
                 guide: true,
             },
             {
-                route: '/headless/dialog',
+                route: '/behaviors/dialog',
                 title: '`dialog`',
                 description:
                     'Spread a native modal onto a `<dialog>`, opened and closed by a value you hold.',
@@ -433,7 +433,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/prompts',
+                route: '/behaviors/prompts',
                 title: '`prompts`',
                 description:
                     'Ask a yes-or-no question, show a message or ask for a line of text, and await the answer.',
@@ -442,7 +442,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/notices',
+                route: '/behaviors/notices',
                 title: '`notices`',
                 description:
                     'Build a list of notices: a banner seeded on the server, its dismissals remembered for as long as you say.',
@@ -451,7 +451,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/toasts',
+                route: '/behaviors/toasts',
                 title: '`toasts`',
                 description:
                     'Show a notice that takes itself down, offer one action on it, or dismiss it by its id.',
@@ -460,7 +460,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/announce',
+                route: '/behaviors/announce',
                 title: '`announce`',
                 description:
                     'Tell a screen reader what changed where nothing on screen says it, politely or interrupting.',
@@ -469,7 +469,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/tooltip',
+                route: '/behaviors/tooltip',
                 title: '`tooltip`',
                 description:
                     'Show a text hint for the element it is bound to, on hover and on focus, placed where it fits.',
@@ -478,7 +478,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/menu',
+                route: '/behaviors/menu',
                 title: '`menu`',
                 description:
                     'Open a list of actions from a button, walked by the arrow keys and closed by a pick.',
@@ -487,7 +487,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/toolbar',
+                route: '/behaviors/toolbar',
                 title: '`toolbar`',
                 description:
                     'Gather controls, or the menus of a menubar, behind one tab stop the arrow keys move along.',
@@ -496,7 +496,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/popover',
+                route: '/behaviors/popover',
                 title: '`popover`',
                 description:
                     'Open a panel in the top layer against the button or field it belongs to, and keep it there as the page moves.',
@@ -505,7 +505,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/drawer',
+                route: '/behaviors/drawer',
                 title: '`drawer`',
                 description:
                     'Open a dialog from an edge of the page, sized from a handle on its inner edge and settling at the sizes you give.',
@@ -514,7 +514,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/lightbox',
+                route: '/behaviors/lightbox',
                 title: '`lightbox`',
                 description:
                     'Open a set of pictures full-screen, resting on the one picked, stepped with the arrow keys.',
@@ -523,7 +523,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/command-palette',
+                route: '/behaviors/command-palette',
                 title: '`commandPalette`',
                 description:
                     'Spread a search over commands onto a dialog and a list, opened on one key.',
@@ -532,7 +532,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/outlet',
+                route: '/behaviors/outlet',
                 title: '`outlet`',
                 description:
                     "Leave a named place in a layout, a toolbar or a side panel, and fill it with the page's own markup from below.",
@@ -541,7 +541,7 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/headless/form',
+                route: '/behaviors/form',
                 title: '`form`',
                 description:
                     'Check a form against the handler it submits to before calling it, show what is wrong beside each field, and mark what an edit changed.',
@@ -550,7 +550,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/dropzone',
+                route: '/behaviors/dropzone',
                 title: '`dropzone`',
                 description:
                     'Take the files dropped on an element, or pasted into it, filtered by type, and highlight the target while files hover.',
@@ -559,7 +559,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/inline-edit',
+                route: '/behaviors/inline-edit',
                 title: '`inlineEdit`',
                 description:
                     'Edit a value where it stands: text that a press turns into a field, saved on Enter and undone by Escape.',
@@ -568,7 +568,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/spinbutton',
+                route: '/behaviors/spinbutton',
                 title: '`spinbutton`',
                 description:
                     'Step a number up and down from a field and two buttons, kept to its bounds and its step.',
@@ -577,7 +577,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/combobox',
+                route: '/behaviors/combobox',
                 title: '`combobox`',
                 description:
                     'Spread a field that lists what matches onto markup, each option and chip written by you.',
@@ -586,7 +586,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/select',
+                route: '/behaviors/select',
                 title: '`select`',
                 description:
                     'Spread a field that picks one or many from a list, never typed in, onto markup.',
@@ -595,7 +595,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/toggle',
+                route: '/behaviors/toggle',
                 title: '`toggle`',
                 description:
                     'Spread a button that stays pressed, or an on/off switch, onto a button.',
@@ -604,7 +604,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/toggle-group',
+                route: '/behaviors/toggle-group',
                 title: '`toggleGroup`',
                 description:
                     'Pick one key from a segmented control, or many from a row of chips, spread onto buttons.',
@@ -613,7 +613,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/playback',
+                route: '/behaviors/playback',
                 title: '`playback`',
                 description:
                     'Replay anything over time from a play button, a scrubber and speeds, driven by one clock.',
@@ -622,7 +622,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/slider',
+                route: '/behaviors/slider',
                 title: '`slider`',
                 description:
                     'Spread a slider onto markup, picking one value or a range between two thumbs.',
@@ -631,7 +631,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/listbox',
+                route: '/behaviors/listbox',
                 title: '`listbox`',
                 description:
                     'Put arrow-key, Home, End, Enter and Escape handling on a list of options you render yourself.',
@@ -640,7 +640,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/calendar',
+                route: '/behaviors/calendar',
                 title: '`calendar`',
                 description:
                     'Spread months of days onto grids, a day or a range picked by click or by the arrow keys.',
@@ -649,7 +649,7 @@ const WRITTEN: readonly {
                 subgroup: 'Inputs',
             },
             {
-                route: '/headless/sortable-list',
+                route: '/behaviors/sortable-list',
                 title: '`sortableList`',
                 description:
                     'Put a list in order by dragging a handle or with the keys, each move read out to a screen reader.',
@@ -658,7 +658,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/tree',
+                route: '/behaviors/tree',
                 title: '`tree`',
                 description:
                     'Show nested records as a tree that the arrow keys open, close and move through.',
@@ -667,7 +667,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/json-inspector',
+                route: '/behaviors/json-inspector',
                 title: '`jsonInspector`',
                 description:
                     'Search a JSON value and open it row by row in a tree, each row told apart by its pointer.',
@@ -676,7 +676,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/carousel',
+                route: '/behaviors/carousel',
                 title: '`carousel`',
                 description:
                     'Swipe through records in a row that snaps to each one, resting on the one picked and saying which is current as you scroll.',
@@ -685,7 +685,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/sortable-table',
+                route: '/behaviors/sortable-table',
                 title: '`sortableTable`',
                 description:
                     'Spread a sortable table onto markup, writing every cell, with rows picked by checkbox.',
@@ -694,7 +694,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/virtual-list',
+                route: '/behaviors/virtual-list',
                 title: '`virtualList`',
                 description:
                     'Render only the items of a long list or grid that are in view, measured from your own markup, with a jump to each section.',
@@ -703,7 +703,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/time',
+                route: '/behaviors/time',
                 title: '`time`',
                 description:
                     'Spread a time kept current onto a `<time>`, one per row of a list.',
@@ -712,7 +712,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/chat',
+                route: '/behaviors/chat',
                 title: '`chat`',
                 description:
                     'Spread a streaming conversation with your assistant handler onto markup: its messages, a composer, Stop and tool permissions.',
@@ -721,7 +721,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/autoscroll',
+                route: '/behaviors/autoscroll',
                 title: '`autoscroll`',
                 description:
                     'Keep a scrolling log or transcript at its newest line as lines arrive, until the reader scrolls up to an earlier one.',
@@ -730,7 +730,7 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/headless/tabs',
+                route: '/behaviors/tabs',
                 title: '`tabs`',
                 description:
                     'Switch between views from a row of tabs that the arrow keys move along.',
@@ -739,7 +739,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/disclosure',
+                route: '/behaviors/disclosure',
                 title: '`disclosure`',
                 description:
                     'Show and hide a region from a button, the region still found by find in page.',
@@ -748,7 +748,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/accordion',
+                route: '/behaviors/accordion',
                 title: '`accordion`',
                 description:
                     'Stack sections that open one at a time, or several at once, each a disclosure.',
@@ -757,7 +757,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/clamp',
+                route: '/behaviors/clamp',
                 title: '`clamp`',
                 description:
                     'Cut text to a few lines, and show the rest from a button only where there is more.',
@@ -766,7 +766,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/spoiler',
+                route: '/behaviors/spoiler',
                 title: '`spoiler`',
                 description:
                     'Cover content with a button in its place, hidden from find in page and screen readers until pressed.',
@@ -775,7 +775,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/pagination',
+                route: '/behaviors/pagination',
                 title: '`pagination`',
                 description:
                     'Page through a long list with numbered links or buttons, the far pages folded into gaps.',
@@ -784,7 +784,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/breadcrumbs',
+                route: '/behaviors/breadcrumbs',
                 title: '`breadcrumbs`',
                 description:
                     'Show where a page stands as a trail of links, the middle folded into a menu when it runs long.',
@@ -793,7 +793,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/scroll-spy',
+                route: '/behaviors/scroll-spy',
                 title: '`scrollSpy`',
                 description:
                     'Mark the section of a long page scrolled to in a nav of links, each landing its section below any sticky header.',
@@ -802,7 +802,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/wizard',
+                route: '/behaviors/wizard',
                 title: '`wizard`',
                 description:
                     'Take a task in steps, going on only once each is done, with a meter of how far it has come.',
@@ -811,7 +811,7 @@ const WRITTEN: readonly {
                 subgroup: 'Navigation',
             },
             {
-                route: '/headless/resizable',
+                route: '/behaviors/resizable',
                 title: '`resizable`',
                 description:
                     'Size a panel by dragging its edge or with the arrow keys, kept within the room its parent leaves.',
@@ -820,7 +820,7 @@ const WRITTEN: readonly {
                 subgroup: 'Layout',
             },
             {
-                route: '/headless/pan-zoom',
+                route: '/behaviors/pan-zoom',
                 title: '`panZoom`',
                 description:
                     'Move and magnify a map, a plan or a drawing with the wheel, a drag, a pinch or the keys.',
@@ -829,7 +829,7 @@ const WRITTEN: readonly {
                 subgroup: 'Layout',
             },
             {
-                route: '/headless/chart',
+                route: '/behaviors/chart',
                 title: '`chart`',
                 description:
                     'Draw a chart in markup from the geometry and parts it hands back, or compute its ticks, scales and paths yourself.',
@@ -838,7 +838,7 @@ const WRITTEN: readonly {
                 subgroup: 'Charts',
             },
             {
-                route: '/headless/pie',
+                route: '/behaviors/pie',
                 title: '`pie`',
                 description:
                     'Draw shares of a whole in markup from the slices and parts it hands back.',
@@ -847,7 +847,7 @@ const WRITTEN: readonly {
                 subgroup: 'Charts',
             },
             {
-                route: '/headless/sparkline',
+                route: '/behaviors/sparkline',
                 title: '`sparkline`',
                 description:
                     'Draw a trend with no axes in markup from the parts it hands back.',
@@ -856,7 +856,7 @@ const WRITTEN: readonly {
                 subgroup: 'Charts',
             },
             {
-                route: '/headless/meter',
+                route: '/behaviors/meter',
                 title: '`meter`',
                 description:
                     'Show a value within its range, or progress toward an end, as a track and a fill.',
@@ -865,7 +865,7 @@ const WRITTEN: readonly {
                 subgroup: 'Charts',
             },
             {
-                route: '/headless/styling',
+                route: '/behaviors/styling',
                 title: 'Styling a behavior',
                 nav: 'Styling',
                 description:

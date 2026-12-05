@@ -379,7 +379,7 @@ test('every registry section is carried by exactly one page', async () => {
 })
 
 // 40.2 — A PAGE IS LISTED UNDER ITS SECTION'S GROUP: the nav and REGISTRY file a name in one place,
-// so a reader who found it in one finds it in the other. THE REVERT: move `/headless/dialog` into
+// so a reader who found it in one finds it in the other. THE REVERT: move `/behaviors/dialog` into
 // `Element behaviors` in `SITE`, and it is listed under a group its section is not in.
 test("every page is listed under its section's REGISTRY group", () => {
     const groupOfSection = new Map<string, string>()
@@ -432,7 +432,7 @@ test('a page says it runs on the server exactly where its name is server-only', 
 })
 
 // 40.37 — A RUN IS ADJACENT: a label the nav prints once heads every page filed under it, so a run
-// split by another is two headings of one name. THE REVERT: file `/headless/carousel` under `Overlays`.
+// split by another is two headings of one name. THE REVERT: file `/behaviors/carousel` under `Overlays`.
 test('the pages of one run are adjacent in their group', () => {
     const split: string[] = []
     for (const group of SITE) {
@@ -450,7 +450,7 @@ test('the pages of one run are adjacent in their group', () => {
 })
 
 // 40.47 — BEHAVIOR RUNS ARE THE SIX THE RULEBOOK NAMES, in its order; which run a page belongs in is
-// 40.48-40.53 and judgment. THE REVERT: file `/headless/tree` under `Inputs`, out of order behind
+// 40.48-40.53 and judgment. THE REVERT: file `/behaviors/tree` under `Inputs`, out of order behind
 // `Data`'s run, or under `Widgets`, which is no run at all.
 test('behaviors are filed in the runs 40.47 names, in its order', () => {
     const RUNS = [
@@ -474,7 +474,7 @@ test('behaviors are filed in the runs 40.47 names, in its order', () => {
 })
 
 // 40.55 — EVERY PAGE A GALLERY LISTS IS A CARD ON IT, with a drawing and a tagline, and the gallery's
-// page links each. THE REVERT: drop `/headless/pie` from `illustrationOf`'s drawings, or its
+// page links each. THE REVERT: drop `/behaviors/pie` from `illustrationOf`'s drawings, or its
 // `tagline` from `SITE`, and it is named; render the gallery with no cards, and every page is.
 test('every page of a gallery is a card on it, drawn and taglined', async () => {
     const bodies = await renderedMarkdown()
@@ -482,7 +482,7 @@ test('every page of a gallery is a card on it, drawn and taglined', async () => 
         {
             '/reactivity': (group) => group.group === 'Reactivity',
             '/abide-files': (group) => group.group === '`.abide` files',
-            '/headless': (group) => group.group === 'Behaviors',
+            '/behaviors': (group) => group.group === 'Behaviors',
             '/helpers': (group) => group.group === 'Helpers',
         }
     const bare: string[] = []
@@ -873,14 +873,14 @@ test('the syntax shows what is called, a type being in Types alone', async () =>
 test("an object a page's call takes is spelled out beneath its syntax", async () => {
     const expected: [string, string, string[]][] = [
         [
-            '/headless/dialog',
+            '/behaviors/dialog',
             '`options?: DialogOptions`',
             ['`open?`', '`modal?`', '`dismissible?`', '`onclose?`'],
         ],
-        ['/headless/tree', '`options: TreeOptions`', ['`children`', '`key?`']],
+        ['/behaviors/tree', '`options: TreeOptions`', ['`children`', '`key?`']],
         // An intersection: `Omit<PopoverOptions, 'side'> & { side?; delay? }`, a row of another section.
         [
-            '/headless/tooltip',
+            '/behaviors/tooltip',
             '`options?: TooltipOptions`',
             ['`margin?`', '`side?`', '`delay?`'],
         ],

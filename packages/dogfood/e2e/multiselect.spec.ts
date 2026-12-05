@@ -11,7 +11,7 @@ import { underMount } from './underMount.ts'
 test('a listbox selecting many takes a click, mod, Shift, Space and mod+a — 51.99-51.103', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/listbox'), {
+    await page.goto(underMount('/behaviors/listbox'), {
         waitUntil: 'networkidle',
     })
     const mod = await modOf(page)
@@ -45,7 +45,7 @@ test('a listbox selecting many takes a click, mod, Shift, Space and mod+a — 51
 test('a tree selecting many keeps focus with the keys as Shift carries the run — 51.98, 51.103', async ({
     page,
 }) => {
-    await page.goto(underMount('/headless/tree'), { waitUntil: 'networkidle' })
+    await page.goto(underMount('/behaviors/tree'), { waitUntil: 'networkidle' })
     const mod = await modOf(page)
     const tree = page.locator('[aria-label="Foods, selecting many"]')
     await expect(tree).toHaveAttribute('aria-multiselectable', 'true')

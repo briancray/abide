@@ -8,7 +8,7 @@ import findContact from './lib/FindContact.abide' with { type: 'text' }
 </script>
 
 <Doc
-    seeAlso={['/headless/combobox', '/headless/command-palette']}
+    seeAlso={['/behaviors/combobox', '/behaviors/command-palette']}
     tests={[
         {
             path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactFind.test.ts',

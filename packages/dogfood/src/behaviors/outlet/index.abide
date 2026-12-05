@@ -1,0 +1,52 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import MoveIntoTheHost from './lib/MoveIntoTheHost.abide'
+import moveIntoTheHost from './lib/MoveIntoTheHost.abide' with { type: 'text' }
+import TwoPlaces from './lib/TwoPlaces.abide'
+import twoPlaces from './lib/TwoPlaces.abide' with { type: 'text' }
+import WritePageState from './lib/WritePageState.abide'
+import writePageState from './lib/WritePageState.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/abide-files/head', '/behaviors/tooltip']}
+    tests={[
+        {
+            path: 'packages/abide/tests/outlet.test.ts',
+            from: [
+                "test('what is filled into a name stands in its host in the order it was bound, and leaves when unbound — 35.20, 35.23'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/Layout.test.ts',
+            from: [
+                'test("the server writes a company\'s toolbar action hidden where the page wrote it"',
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/e2e/Layout.test.ts',
+            from: [
+                'test("a company\'s toolbar action moves into the header and leaves with the company"',
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Leave a place for the page to fill">
+        <p>Button 1 and Button 2 are written below Host and stand in it, in that order, after
+            what it holds.</p>
+        <Example code={moveIntoTheHost}><MoveIntoTheHost /></Example>
+    </Section>
+
+    <Section level={3} title="Act on the page's own state from the host">
+        <p>Press <code>pressed += 1</code>, which stands in Host: Pressed counts up.</p>
+        <Example code={writePageState}><WritePageState /></Example>
+    </Section>
+
+    <Section level={3} title="Fill the last of two hosts with one name">
+        <p>Both lines are hosts for <code>side</code>: Button stands in Last host.</p>
+        <Example code={twoPlaces}><TwoPlaces /></Example>
+    </Section>
+</Doc>

@@ -1,0 +1,69 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import KeepDraft from './lib/KeepDraft.abide'
+import keepDraft from './lib/KeepDraft.abide' with { type: 'text' }
+import SelectFromCode from './lib/SelectFromCode.abide'
+import selectFromCode from './lib/SelectFromCode.abide' with { type: 'text' }
+import SwitchPanels from './lib/SwitchPanels.abide'
+import switchPanels from './lib/SwitchPanels.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={[
+        '/abide-files/control-flow',
+        '/abide-files/components',
+        '/behaviors/combobox',
+    ]}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealTabs.test.ts',
+            from: [
+                "test('the arrow keys move between tabs, and the panel follows'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealTabs.test.ts',
+            from: [
+                "test('switching tabs rebuilds the panel, and none of the tabs'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageTabs.test.ts',
+            from: [
+                "test('the tabs share one panel, labelled by whichever is selected'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageTabs.test.ts',
+            from: [
+                "test('the listing is the panel, and its rows follow the tab — 51.35'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/tabs.test.ts',
+            from: [
+                "test('a panel per tab is hidden while another is selected, and kept",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/tabs.test.ts',
+            from: ['test("tabs over records are told apart by each record\'s id'],
+        },
+    ]}
+>
+    <Section level={3} title="Switch between panels with tabs">
+        <p>Press Tab 2, or focus Tab 1 and press →: the panel reads Panel 2.</p>
+        <Example code={switchPanels}><SwitchPanels /></Example>
+    </Section>
+    <Section level={3} title="Select a tab from code with `selected`">
+        <p>Press <code>tab = 2</code>: Tab 2 is selected and the panel reads Panel 2.</p>
+        <Example code={selectFromCode}><SelectFromCode /></Example>
+    </Section>
+    <Section level={3} title="Keep what a panel holds with `tab(item).panel`">
+        <p>Type in Tab 2's box, press Tab 1, then Tab 2: the text is still there.</p>
+        <Example code={keepDraft}><KeepDraft /></Example>
+    </Section>
+</Doc>

@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
 import { underMount } from './underMount.ts'
 
 test('a thumb dragged takes the keys after it — 51.88', async ({ page }) => {
-    await page.goto(underMount('/headless/slider'), {
+    await page.goto(underMount('/behaviors/slider'), {
         waitUntil: 'networkidle',
     })
     // The first example of two thumbs: the page opens on one thumb.

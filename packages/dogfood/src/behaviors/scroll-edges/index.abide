@@ -10,7 +10,7 @@ import markAgain from './lib/MarkAgain.abide' with { type: 'text' }
 </script>
 
 <Doc
-    seeAlso={['/behaviors/element-size', '/headless/autoscroll']}
+    seeAlso={['/behaviors/element-size', '/behaviors/autoscroll']}
     tests={[
         {
             path: 'packages/dogfood/examples/crm/src/pipeline/lib/OpenDeals.test.ts',

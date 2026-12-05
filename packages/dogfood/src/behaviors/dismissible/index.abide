@@ -17,9 +17,9 @@ import openerInside from './lib/OpenerInside.abide' with { type: 'text' }
     seeAlso={[
         '/behaviors/element-rect',
         '/behaviors/hotkeys',
-        '/headless/popover',
-        '/headless/dialog',
-        '/headless/menu',
+        '/behaviors/popover',
+        '/behaviors/dialog',
+        '/behaviors/menu',
     ]}
     tests={[
         {

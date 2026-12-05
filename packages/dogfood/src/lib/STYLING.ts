@@ -15,7 +15,7 @@ export const STYLING: Readonly<
         }
     >
 > = {
-    '/headless/dialog': {
+    '/behaviors/dialog': {
         sources: ['shared/dialog.ts', 'shared/dismissible.ts'],
         absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
@@ -46,7 +46,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/prompts': {
+    '/behaviors/prompts': {
         sources: [
             'shared/prompts/host.ts',
             'shared/dialog.ts',
@@ -140,7 +140,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/notices': {
+    '/behaviors/notices': {
         sources: ['shared/notices.ts'],
         absent: [],
         rows: [
@@ -176,7 +176,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/toasts': {
+    '/behaviors/toasts': {
         sources: ['shared/notices.ts'],
         absent: [],
         rows: [
@@ -212,7 +212,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/announce': {
+    '/behaviors/announce': {
         sources: ['shared/announce.ts'],
         absent: [],
         rows: [
@@ -228,7 +228,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/tooltip': {
+    '/behaviors/tooltip': {
         sources: [
             'shared/tooltip/tip.ts',
             'shared/tooltip/host.ts',
@@ -259,7 +259,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/menu': {
+    '/behaviors/menu': {
         sources: [
             'shared/menu.ts',
             'shared/anchored.ts',
@@ -345,7 +345,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/toolbar': {
+    '/behaviors/toolbar': {
         sources: ['shared/toolbar.ts'],
         absent: [],
         rows: [
@@ -371,7 +371,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/popover': {
+    '/behaviors/popover': {
         sources: [
             'shared/popover.ts',
             'shared/anchored.ts',
@@ -416,7 +416,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/drawer': {
+    '/behaviors/drawer': {
         sources: [
             'shared/drawer.ts',
             'shared/resizable.ts',
@@ -492,7 +492,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/lightbox': {
+    '/behaviors/lightbox': {
         sources: [
             'shared/lightbox.ts',
             'shared/dialog.ts',
@@ -585,7 +585,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/command-palette': {
+    '/behaviors/command-palette': {
         sources: [
             'shared/commandPalette.ts',
             'shared/listbox.ts',
@@ -680,7 +680,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/outlet': {
+    '/behaviors/outlet': {
         sources: ['shared/outlet.ts'],
         absent: [],
         rows: [
@@ -706,7 +706,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/form': {
+    '/behaviors/form': {
         sources: ['shared/form.ts'],
         absent: [],
         rows: [
@@ -767,7 +767,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/dropzone': {
+    '/behaviors/dropzone': {
         sources: ['shared/dropzone.ts'],
         absent: [],
         rows: [
@@ -788,7 +788,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/inline-edit': {
+    '/behaviors/inline-edit': {
         sources: ['shared/inlineEdit.ts'],
         absent: [],
         rows: [
@@ -824,7 +824,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/spinbutton': {
+    '/behaviors/spinbutton': {
         sources: ['shared/spinbutton.ts'],
         absent: [],
         rows: [
@@ -855,7 +855,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/combobox': {
+    '/behaviors/combobox': {
         sources: [
             'shared/combobox.ts',
             'shared/listbox.ts',
@@ -976,7 +976,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/select': {
+    '/behaviors/select': {
         sources: [
             'shared/select.ts',
             'shared/listbox.ts',
@@ -1062,7 +1062,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/toggle': {
+    '/behaviors/toggle': {
         sources: ['shared/toggle.ts'],
         absent: [],
         rows: [
@@ -1083,7 +1083,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/toggle-group': {
+    '/behaviors/toggle-group': {
         sources: ['shared/toggleGroup.ts', 'shared/toggle.ts'],
         absent: [],
         rows: [
@@ -1114,7 +1114,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/playback': {
+    '/behaviors/playback': {
         sources: [
             'shared/playback.ts',
             'shared/toggle.ts',
@@ -1164,7 +1164,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/slider': {
+    '/behaviors/slider': {
         sources: ['shared/slider.ts'],
         absent: [],
         rows: [
@@ -1210,7 +1210,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/listbox': {
+    '/behaviors/listbox': {
         sources: ['shared/listbox.ts'],
         absent: [],
         rows: [
@@ -1236,7 +1236,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/calendar': {
+    '/behaviors/calendar': {
         sources: ['shared/calendar.ts'],
         absent: [],
         rows: [
@@ -1322,7 +1322,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/sortable-list': {
+    '/behaviors/sortable-list': {
         sources: [
             'shared/sortableList.ts',
             'shared/listbox.ts',
@@ -1372,7 +1372,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/tree': {
+    '/behaviors/tree': {
         sources: ['shared/tree.ts'],
         absent: [],
         rows: [
@@ -1423,7 +1423,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/json-inspector': {
+    '/behaviors/json-inspector': {
         sources: ['shared/jsonInspector.ts', 'shared/tree.ts'],
         absent: ['data-tree-group'],
         rows: [
@@ -1494,7 +1494,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/carousel': {
+    '/behaviors/carousel': {
         sources: ['shared/carousel.ts', 'shared/toggle.ts'],
         absent: [],
         rows: [
@@ -1546,7 +1546,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/sortable-table': {
+    '/behaviors/sortable-table': {
         sources: ['shared/sortableTable.ts'],
         absent: [],
         rows: [
@@ -1612,7 +1612,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/virtual-list': {
+    '/behaviors/virtual-list': {
         sources: ['shared/virtualList.ts', 'shared/sections.ts'],
         absent: [],
         rows: [
@@ -1658,7 +1658,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/time': {
+    '/behaviors/time': {
         sources: ['shared/time.ts'],
         absent: [],
         rows: [
@@ -1669,7 +1669,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/chat': {
+    '/behaviors/chat': {
         sources: [
             'shared/chat.ts',
             'shared/autoscroll.ts',
@@ -1920,7 +1920,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/autoscroll': {
+    '/behaviors/autoscroll': {
         sources: ['shared/autoscroll.ts'],
         absent: [],
         rows: [
@@ -1951,7 +1951,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/tabs': {
+    '/behaviors/tabs': {
         sources: ['shared/tabs.ts'],
         absent: [],
         rows: [
@@ -1987,7 +1987,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/disclosure': {
+    '/behaviors/disclosure': {
         sources: ['shared/disclosure.ts'],
         absent: [],
         rows: [
@@ -2018,7 +2018,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/accordion': {
+    '/behaviors/accordion': {
         sources: ['shared/accordion.ts', 'shared/disclosure.ts'],
         absent: [],
         rows: [
@@ -2059,7 +2059,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/clamp': {
+    '/behaviors/clamp': {
         sources: ['shared/clamp.ts', 'shared/disclosure.ts'],
         absent: [],
         rows: [
@@ -2100,7 +2100,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/spoiler': {
+    '/behaviors/spoiler': {
         sources: ['shared/spoiler.ts'],
         absent: [],
         rows: [
@@ -2131,7 +2131,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/pagination': {
+    '/behaviors/pagination': {
         sources: ['shared/pagination.ts'],
         absent: [],
         rows: [
@@ -2174,7 +2174,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/breadcrumbs': {
+    '/behaviors/breadcrumbs': {
         sources: [
             'shared/breadcrumbs.ts',
             'shared/menu.ts',
@@ -2253,7 +2253,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/scroll-spy': {
+    '/behaviors/scroll-spy': {
         sources: ['shared/scrollSpy.ts', 'shared/sections.ts'],
         absent: [],
         rows: [
@@ -2279,7 +2279,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/wizard': {
+    '/behaviors/wizard': {
         sources: ['shared/wizard.ts', 'shared/meter.ts'],
         absent: ['data-indeterminate', 'data-level'],
         rows: [
@@ -2330,7 +2330,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/resizable': {
+    '/behaviors/resizable': {
         sources: ['shared/resizable.ts'],
         absent: [],
         rows: [
@@ -2362,7 +2362,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/pan-zoom': {
+    '/behaviors/pan-zoom': {
         sources: ['shared/panZoom.ts'],
         absent: [],
         rows: [
@@ -2383,7 +2383,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/chart': {
+    '/behaviors/chart': {
         sources: [
             'shared/chart/chart.ts',
             'shared/element/elementSize.ts',
@@ -2506,7 +2506,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/pie': {
+    '/behaviors/pie': {
         sources: [
             'shared/chart/pie.ts',
             'shared/tooltip/tip.ts',
@@ -2540,7 +2540,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/sparkline': {
+    '/behaviors/sparkline': {
         sources: ['shared/chart/sparkline.ts'],
         absent: [],
         rows: [
@@ -2576,7 +2576,7 @@ export const STYLING: Readonly<
             },
         ],
     },
-    '/headless/meter': {
+    '/behaviors/meter': {
         sources: ['shared/meter.ts'],
         absent: [],
         rows: [

@@ -1,0 +1,117 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import OpenOnTheDay from './lib/OpenOnTheDay.abide'
+import openOnTheDay from './lib/OpenOnTheDay.abide' with { type: 'text' }
+import PageTheMonth from './lib/PageTheMonth.abide'
+import pageTheMonth from './lib/PageTheMonth.abide' with { type: 'text' }
+import PickADay from './lib/PickADay.abide'
+import pickADay from './lib/PickADay.abide' with { type: 'text' }
+import PickRange from './lib/PickRange.abide'
+import pickRange from './lib/PickRange.abide' with { type: 'text' }
+import ReadOnlyMonth from './lib/ReadOnlyMonth.abide'
+import readOnlyMonth from './lib/ReadOnlyMonth.abide' with { type: 'text' }
+import TwoMonths from './lib/TwoMonths.abide'
+import twoMonths from './lib/TwoMonths.abide' with { type: 'text' }
+import WeekStartsByLocale from './lib/WeekStartsByLocale.abide'
+import weekStartsByLocale from './lib/WeekStartsByLocale.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/helpers/format', '/behaviors/tree', '/behaviors/time']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/CloseCalendar.test.ts',
+            from: [
+                "test('the month is whole weeks, each deal on the day it closes'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/CloseCalendar.test.ts',
+            from: [
+                "test('the arrows move the day focused into the next month, and Enter picks it'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/CloseCalendar.test.ts',
+            from: ["test('a click picks a day, and the buttons page the month'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ClosingMonth.test.ts',
+            from: [
+                "test('a month of close dates is a table of whole weeks, paged by the buttons'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/calendar.test.ts',
+            from: [
+                "test('a daylight-saving change drops and repeats no day, in every zone'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/calendar.test.ts',
+            from: [
+                "test('two months share one tab stop, and the arrows cross between their grids'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/calendar.test.ts',
+            from: [
+                "test('a range picks a start, then an end, swapped where it falls before the start'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/calendar.test.ts',
+            from: [
+                "test('while a range has no end, the days up to the one focused are previewed'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/calendar.test.ts',
+            from: ["test('active is the day in the tab order, and idOf its cell'"],
+        },
+        {
+            path: 'packages/abide/tests/calendar.test.ts',
+            from: [
+                'test("a week starts on the locale\'s first day, or on the one given"',
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Pick a day">
+        <p>Click 20: Selected reads 2026-12-20.</p>
+        <Example code={pickADay}><PickADay /></Example>
+    </Section>
+
+    <Section level={3} title="Page the months with `previous` and `next`">
+        <p>Press ›: the heading reads January 2027.</p>
+        <Example code={pageTheMonth}><PageTheMonth /></Example>
+    </Section>
+
+    <Section level={3} title="Show two months with `months`">
+        <p>Click 31 and press →: 1 in January takes focus.</p>
+        <Example code={twoMonths}><TwoMonths /></Example>
+    </Section>
+
+    <Section level={3} title="Pick a range of days with `range`">
+        <p>Click 10, then 20: Selected reads the 10th to the 20th.</p>
+        <Example code={pickRange}><PickRange /></Example>
+    </Section>
+
+    <Section level={3} title="Start each week on a locale's first day with `locale`">
+        <p>Press <code>locale = 'en-GB'</code>: the week starts on Mon, not Sun.</p>
+        <Example code={weekStartsByLocale}><WeekStartsByLocale /></Example>
+    </Section>
+
+    <Section level={3} title="Open a calendar from a button">
+        <p>Press Open and click 20: the calendar closes, and Selected reads 2026-12-20.</p>
+        <Example code={openOnTheDay}><OpenOnTheDay /></Example>
+    </Section>
+
+    <Section level={3} title="Show a month nobody picks from">
+        <p>Click 15: no day takes focus or a pick.</p>
+        <Example code={readOnlyMonth}><ReadOnlyMonth /></Example>
+    </Section>
+</Doc>

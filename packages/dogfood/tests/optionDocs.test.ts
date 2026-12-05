@@ -2,7 +2,7 @@
 // of the package the page documents. A member with no comment renders an empty Description, which
 // reads as a member nobody could explain; so the comment is owed where the member is declared.
 //
-// THE REVERT: delete the JSDoc above `modal` in `DialogOptions`; `/headless/dialog: DialogOptions.modal`
+// THE REVERT: delete the JSDoc above `modal` in `DialogOptions`; `/behaviors/dialog: DialogOptions.modal`
 // is reported.
 
 import { expect, test } from 'bun:test'

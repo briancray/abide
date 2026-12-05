@@ -1,0 +1,58 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import CornerGrip from './lib/CornerGrip.abide'
+import cornerGrip from './lib/CornerGrip.abide' with { type: 'text' }
+import DragTheEdge from './lib/DragTheEdge.abide'
+import dragTheEdge from './lib/DragTheEdge.abide' with { type: 'text' }
+import HoldTheSize from './lib/HoldTheSize.abide'
+import holdTheSize from './lib/HoldTheSize.abide' with { type: 'text' }
+import KeepWithinBounds from './lib/KeepWithinBounds.abide'
+import keepWithinBounds from './lib/KeepWithinBounds.abide' with { type: 'text' }
+import PanelOnTheRight from './lib/PanelOnTheRight.abide'
+import panelOnTheRight from './lib/PanelOnTheRight.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/element-size', '/behaviors/dialog']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSplit.test.ts',
+            from: ["test('the deal list sizes from its handle, within its bounds'"],
+        },
+        {
+            path: 'packages/abide/tests/resizable.test.ts',
+            from: [
+                "test('the panel keeps to min, max and what its parent leaves after keep",
+                "test('the arrows of its own axis step it",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Size a sidebar by dragging its edge">
+        <p>Drag the bar, or focus it and press →: Width follows.</p>
+        <Example code={dragTheEdge}><DragTheEdge /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a panel between `min` and `max`">
+        <p>Drag the bar far left, then far right: Width stops at 120px and at 320px.</p>
+        <Example code={keepWithinBounds}><KeepWithinBounds /></Example>
+    </Section>
+
+    <Section level={3} title="Size a panel on the right with `edge: 'start'`">
+        <p>Drag the bar left: Width grows.</p>
+        <Example code={panelOnTheRight}><PanelOnTheRight /></Example>
+    </Section>
+
+    <Section level={3} title="Hold a panel's size with `size`">
+        <p>Drag the bar, then press <code>width = 180</code>: the panel goes back to 180px.</p>
+        <Example code={holdTheSize}><HoldTheSize /></Example>
+    </Section>
+
+    <Section level={3} title="Size a box from its corner with `axis`">
+        <p>Drag the corner: Box grows wider and taller.</p>
+        <Example code={cornerGrip}><CornerGrip /></Example>
+    </Section>
+</Doc>

@@ -1,0 +1,87 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import FilterCount from './lib/FilterCount.abide'
+import filterCount from './lib/FilterCount.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/toasts', '/behaviors/chart']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
+            from: [
+                'test("a move the keys make is read out, and a pointer\'s is not"',
+            ],
+        },
+        {
+            path: 'packages/abide/tests/announce.test.ts',
+            from: [
+                "test('a message replaces the last, and the same words count as a new message'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/announce.test.ts',
+            from: ["test('announce throws inside a request — 50.50'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
+            from: [
+                "test('the same words said twice land twice, each replacing the last'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/announce.test.ts',
+            from: [
+                "test('a message with no announce.host standing warns once — 50.36'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Say how many items a filter left">
+        <p>Type an a in Filter: Read out says 2 of 3 match.</p>
+        <Example code={filterCount}><FilterCount /></Example>
+    </Section>
+
+    <Section level={3} title="Read every announcement out from one place">
+        <p>Spread <code>announce.host</code>'s two regions in the root layout, hidden with a class:
+            every <code>announce</code> on every page is read out from them.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { announce } from '@abide/abide'
+
+            const regions = announce.host()
+            </script>
+
+            <html lang="en">
+                <body>
+                    <slot />
+                    <div class="sr-only">
+                        <div {...regions.polite}>
+                            {#for message of regions.said('polite') key message.count}
+                                <span>{message.text}</span>
+                            {/for}
+                        </div>
+                        <div {...regions.assertive}>
+                            {#for message of regions.said('assertive') key message.count}
+                                <span>{message.text}</span>
+                            {/for}
+                        </div>
+                    </div>
+                </body>
+            </html>
+        `} />
+    </Section>
+
+    <Section level={3} title="Interrupt with `politeness: 'assertive'`">
+        <p>An assertive message is read out at once, cutting in on whatever is being read.</p>
+        <Code language="ts" caption="browser" code={`
+            import { announce } from '@abide/abide'
+
+            announce('Connection lost', { politeness: 'assertive' })
+        `} />
+    </Section>
+</Doc>

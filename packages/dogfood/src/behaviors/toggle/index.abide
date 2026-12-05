@@ -1,0 +1,36 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import OnOffSwitch from './lib/OnOffSwitch.abide'
+import onOffSwitch from './lib/OnOffSwitch.abide' with { type: 'text' }
+import StartPressed from './lib/StartPressed.abide'
+import startPressed from './lib/StartPressed.abide' with { type: 'text' }
+import StayPressed from './lib/StayPressed.abide'
+import stayPressed from './lib/StayPressed.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/toggle-group']}
+    tests={[
+        {
+            path: 'packages/abide/tests/toggle.test.ts',
+            from: ["test('a toggle flips pressed on a click"],
+        },
+    ]}
+>
+    <Section level={3} title="Keep a button pressed until the next press">
+        <p>Press Bold: Pressed reads true, and false after the next press.</p>
+        <Example code={stayPressed}><StayPressed /></Example>
+    </Section>
+    <Section level={3} title="Hold whether it is pressed with `pressed`">
+        <p>Press Bold: bold reads false.</p>
+        <Example code={startPressed}><StartPressed /></Example>
+    </Section>
+    <Section level={3} title="Turn a setting on and off with `role: 'switch'`">
+        <p>Press Notifications: rendered.html reads <code>role="switch"</code> and
+            <code>aria-checked="true"</code>.</p>
+        <Example code={onOffSwitch}><OnOffSwitch /></Example>
+    </Section>
+</Doc>

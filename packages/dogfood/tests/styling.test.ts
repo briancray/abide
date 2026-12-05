@@ -9,7 +9,7 @@
 // named in `absent` rather than dropped: a borrowed part is listed or excused, never missed.
 //
 // THE REVERTS: delete the `[data-tabs-panel]` rows from `STYLING` — `data-tabs-panel` is reported
-// unlisted for `/headless/tabs`; drop `shared/disclosure.ts` from the accordion's sources — it is
+// unlisted for `/behaviors/tabs`; drop `shared/disclosure.ts` from the accordion's sources — it is
 // reported unlisted as a file the accordion is built on.
 
 import { expect, test } from 'bun:test'

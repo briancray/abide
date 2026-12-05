@@ -5,7 +5,7 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/ai/assistant-message', '/headless/chat', '/headless/dropzone']}
+    seeAlso={['/ai/assistant-message', '/behaviors/chat', '/behaviors/dropzone']}
     tests={[
         {
             path: 'packages/abide/tests/assistantBlocks.test.ts',

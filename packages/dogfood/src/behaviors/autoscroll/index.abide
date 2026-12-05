@@ -1,0 +1,39 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import FollowTheBottom from './lib/FollowTheBottom.abide'
+import followTheBottom from './lib/FollowTheBottom.abide' with { type: 'text' }
+import JumpToLatest from './lib/JumpToLatest.abide'
+import jumpToLatest from './lib/JumpToLatest.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/element-size', '/behaviors/chat']}
+    tests={[
+        {
+            path: 'packages/abide/tests/elementBehaviors.test.ts',
+            from: [
+                "test('a scroller follows its bottom until the reader scrolls up",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/elementBehaviors.test.ts',
+            from: [
+                "test('a scroller follows a details opening and an image loading inside it",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Keep a scrolling list at its newest entry">
+        <p>Press Add an entry until the list scrolls: the newest entry stays in view.</p>
+        <Example code={followTheBottom}><FollowTheBottom /></Example>
+    </Section>
+
+    <Section level={3} title="Take a reader back to the newest entry with `jump`">
+        <p>Press Add an entry, scroll up, then press ↓ Latest: the list scrolls back down to
+            Entry 13.</p>
+        <Example code={jumpToLatest}><JumpToLatest /></Example>
+    </Section>
+</Doc>

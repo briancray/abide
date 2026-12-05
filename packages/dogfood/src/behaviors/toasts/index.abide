@@ -1,0 +1,172 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import HearWhyItLeft from './lib/HearWhyItLeft.abide'
+import hearWhyItLeft from './lib/HearWhyItLeft.abide' with { type: 'text' }
+import KeepUntilDismissed from './lib/KeepUntilDismissed.abide'
+import keepUntilDismissed from './lib/KeepUntilDismissed.abide' with { type: 'text' }
+import ShowAToast from './lib/ShowAToast.abide'
+import showAToast from './lib/ShowAToast.abide' with { type: 'text' }
+import ShowOnce from './lib/ShowOnce.abide'
+import showOnce from './lib/ShowOnce.abide' with { type: 'text' }
+import ToneEdges from './lib/ToneEdges.abide'
+import toneEdges from './lib/ToneEdges.abide' with { type: 'text' }
+import UndoAction from './lib/UndoAction.abide'
+import undoAction from './lib/UndoAction.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/prompts', '/operating/report', '/app/on-refusal']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/SavePhone.test.ts',
+            from: ["test('a refused save says why and offers a report'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/ops/lib/ReportProblem.test.ts',
+            from: [
+                "test('a report of the failed call is listed by its browser alone'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/SavePhone.test.ts',
+            from: [
+                "test('saving twice shows one notice, and an id of its own repeats it'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/overlays.test.ts',
+            from: [
+                "test('a notice lands at the end of the list and leaves it at its timeout",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/overlays.test.ts',
+            from: ["test(\"an error's notice outlasts every other tone's"],
+        },
+        {
+            path: 'packages/abide/tests/overlays.test.ts',
+            from: ["test('a notice tells its onclose once, why it left"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageNotices.test.ts',
+            from: [
+                "test('a notice lands as an item of the list, in a status region'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/SavePhone.test.ts',
+            from: ["test('closing one notice leaves the others where they are'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/SavePhone.test.ts',
+            from: ["test('a notice shows once where two Toasts stand'"],
+        },
+        {
+            path: 'packages/abide/tests/overlays.test.ts',
+            from: ["test('the notices and the prompts are one list per request"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/WonNotice.test.ts',
+            from: [
+                "test('a notice renders in markup the app writes, and stays until its fade has finished'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageNotices.test.ts',
+            from: [
+                "test('Undo puts the stage back and takes the notice down, and Close only takes it down'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Show a notice with `toasts.notify`">
+        <p>Press <code>toasts.notify('Saved')</code>: Saved shows in the page's corner, and goes
+            after three seconds.</p>
+        <Example code={showAToast}><ShowAToast /></Example>
+    </Section>
+
+    <Section level={3} title="Show a repeated notice once">
+        <p>Press <code>toasts.notify('Sent')</code> twice: one Sent shows.</p>
+        <Example code={showOnce}><ShowOnce /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a notice up with `timeout: Infinity`">
+        <p>Press <code>toasts.notify</code>: Sending stays until
+            <code>toasts.dismiss(id)</code>.</p>
+        <Example code={keepUntilDismissed}><KeepUntilDismissed /></Example>
+    </Section>
+
+    <Section level={3} title="Offer one action on a notice with `action`">
+        <p>Press <code>toasts.notify</code>, then Undo on the notice: Undone reads yes.</p>
+        <Example code={undoAction}><UndoAction /></Example>
+    </Section>
+
+    <Section level={3} title="Hear why a notice left with `onclose`">
+        <p>Press <code>toasts.notify</code>, then close the notice or wait three seconds: Left by
+            reads dismissed or timeout.</p>
+        <Example code={hearWhyItLeft}><HearWhyItLeft /></Example>
+    </Section>
+
+    <Section level={3} title="Show every notice of the app in one corner">
+        <p>Spread <code>toasts.host</code>'s parts in the root layout: every
+            <code>toasts.notify</code> on every page lands there.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { toasts } from '@abide/abide'
+
+            const shown = toasts.host({ label: 'Notices' })
+            </script>
+
+            <ol {...shown.region} class="fixed right-5 bottom-5 flex flex-col gap-2">
+                {#for toast of shown.notices key toast.id}
+                    <li
+                        {...shown.notice(toast).notice}
+                        class="rounded-lg border px-4 data-[tone=error]:border-bad"
+                    >
+                        <span {...shown.notice(toast).text}>{toast.text}</span>
+                        {#if toast.action}
+                            <button {...shown.notice(toast).action}>
+                                {toast.action.label}
+                            </button>
+                        {/if}
+                        <button {...shown.notice(toast).close}>Close</button>
+                    </li>
+                {/for}
+            </ol>
+        `} />
+    </Section>
+
+    <Section level={3} title="Fade a notice out as it leaves">
+        <p>Have <code>bind:element</code>'s cleanup return the fade's <code>finished</code>: a
+            closed notice stays in the page until its fade ends.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { toasts } from '@abide/abide'
+
+            const shown = toasts.host()
+            const fadeOut = (element: Element) => () =>
+                element.animate([{ opacity: 1 }, { opacity: 0 }], 200).finished
+            </script>
+
+            <div {...shown.region}>
+                {#for toast of shown.notices key toast.id}
+                    <div {...shown.notice(toast).notice}>
+                        <p bind:element={fadeOut}>
+                            {toast.text}
+                            <button onclick={shown.notice(toast).dismiss}>Close</button>
+                        </p>
+                    </div>
+                {/for}
+            </div>
+        `} />
+    </Section>
+
+    <Section level={3} title="Edge an error's notice in red with `tone: 'error'`">
+        <p>Press each: Failed's notice is edged in red, and Saved's is not.</p>
+        <Example code={toneEdges}><ToneEdges /></Example>
+    </Section>
+</Doc>

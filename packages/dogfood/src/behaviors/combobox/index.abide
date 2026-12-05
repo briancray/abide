@@ -1,0 +1,208 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import CapTags from './lib/CapTags.abide'
+import capTags from './lib/CapTags.abide' with { type: 'text' }
+import GroupStages from './lib/GroupStages.abide'
+import groupStages from './lib/GroupStages.abide' with { type: 'text' }
+import ListOverClip from './lib/ListOverClip.abide'
+import listOverClip from './lib/ListOverClip.abide' with { type: 'text' }
+import MarkTyped from './lib/MarkTyped.abide'
+import markTyped from './lib/MarkTyped.abide' with { type: 'text' }
+import NewTag from './lib/NewTag.abide'
+import newTag from './lib/NewTag.abide' with { type: 'text' }
+import NothingMatches from './lib/NothingMatches.abide'
+import nothingMatches from './lib/NothingMatches.abide' with { type: 'text' }
+import OwnChips from './lib/OwnChips.abide'
+import ownChips from './lib/OwnChips.abide' with { type: 'text' }
+import OwnOptions from './lib/OwnOptions.abide'
+import ownOptions from './lib/OwnOptions.abide' with { type: 'text' }
+import PickAFruit from './lib/PickAFruit.abide'
+import pickAFruit from './lib/PickAFruit.abide' with { type: 'text' }
+import SearchCompanies from './lib/SearchCompanies.abide'
+import searchCompanies from './lib/SearchCompanies.abide' with { type: 'text' }
+import StageFlyouts from './lib/StageFlyouts.abide'
+import stageFlyouts from './lib/StageFlyouts.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/listbox', '/behaviors/popover', '/reactive/reactive']}
+    tests={[
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPicker.test.ts',
+            from: ["test('typing narrows the contacts, ignoring case'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/lib/CompanyPicker.test.ts',
+            from: [
+                "test('typing searches, and Enter picks the active company — 51.15, 51.22, 51.24, 51.25, 51.26, 51.32'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/lib/CompanyPicker.test.ts',
+            from: [
+                "test('a search in flight keeps the last companies listed — 51.23, 51.31'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPicker.test.ts',
+            from: ["test('Escape shuts, then clears, then is left to the page'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPicker.test.ts',
+            from: [
+                "test('leaving the field shuts the list, and it shows the pick again'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/TeamPicker.test.ts',
+            from: [
+                "test('picking adds a contact, picking it again takes it out, and the list stays open — 51.33'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/TeamPicker.test.ts',
+            from: [
+                "test('Backspace in an empty input takes out the last contact, and a chip takes out its own'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/profile/lib/TagPicker.test.ts',
+            from: [
+                "test('a tag nobody has written yet is listed last, and Enter adds it'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/profile/lib/TagPicker.test.ts',
+            from: [
+                "test('a fourth tag the gate refuses leaves the tags, the field and the list as they stood'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPicker.test.ts',
+            from: [
+                "test('a press lists every contact and a second shuts it, and focus opens nothing'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/companies/lib/CompanyPicker.test.ts',
+            from: [
+                "test('a press on an empty search field opens nothing, and with text lists what it finds'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPicker.test.ts',
+            from: [
+                "test('Alt+ArrowDown opens the list without stepping, and Alt+ArrowUp shuts it'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPicker.test.ts',
+            from: ["test('what was typed is marked in each contact it lists'"],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealsByStage.test.ts',
+            from: [
+                "test('the deals are listed under their stages, and the arrows walk them in that order'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealsByStage.test.ts',
+            from: [
+                "test('items of one group are gathered under it, in the order its first item comes'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealsByStage.test.ts',
+            from: [
+                "test('the stage holding the active deal carries data-active, and a step inside it wakes no stage'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealsByStage.test.ts',
+            from: [
+                "test('a pointer on a stage heading makes its first deal active'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealsByStage.test.ts',
+            from: ["test('PageDown and PageUp step a stage at a time'"],
+        },
+        {
+            path: 'packages/dogfood/e2e/combobox.spec.ts',
+            from: [
+                "test('a group drawn as a flyout shows its options only while it holds the active one — 51.215'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/e2e/combobox.spec.ts',
+            from: [
+                "test('a press on the field opens its list once, and a second press shuts it — 51.92'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/e2e/combobox.spec.ts',
+            from: [
+                "test('a combobox in a box that clips it opens its list past the box — 51.57'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Pick an option by typing part of its name">
+        <p>Type “an” and press Enter: Value reads Banana.</p>
+        <Example code={pickAFruit}><PickAFruit /></Example>
+    </Section>
+
+    <Section level={3} title="Pick from objects with `label`">
+        <p>Type “gr” and press Enter: the field reads Grace Hopper, and Value reads grace.</p>
+        <Example code={ownOptions}><OwnOptions /></Example>
+    </Section>
+
+    <Section level={3} title="Say so when nothing matches with `nothingFound`">
+        <p>Type “zz”: the list reads Nothing matches.</p>
+        <Example code={nothingMatches}><NothingMatches /></Example>
+    </Section>
+
+    <Section level={3} title="Search the server as someone types with `search`">
+        <p>Type “co”: the list shows what the server found, Hopper &amp; Co.</p>
+        <Example code={searchCompanies}><SearchCompanies /></Example>
+    </Section>
+
+    <Section level={3} title="Pick several options with `multiple`">
+        <p>Pick Apple, then Banana: each stands as a chip, and its ✕ takes it out.</p>
+        <Example code={ownChips}><OwnChips /></Example>
+    </Section>
+
+    <Section level={3} title="Add a tag nobody has written yet with `create`">
+        <p>Type “founder”: the list ends with Add “founder”, and Enter adds it as a chip.</p>
+        <Example code={newTag}><NewTag /></Example>
+    </Section>
+
+    <Section level={3} title="Hold the tags to two with a `schema`">
+        <p>Pick speaker, then mentor: mentor is refused, and the chips stay investor and
+            speaker.</p>
+        <Example code={capTags}><CapTags /></Example>
+    </Section>
+
+    <Section level={3} title="Mark what was typed with `runs`">
+        <p>Type “co”: each option it lists marks Co.</p>
+        <Example code={markTyped}><MarkTyped /></Example>
+    </Section>
+
+    <Section level={3} title="List options under headings with `group`">
+        <p>Press the field: each deal is listed under its stage.</p>
+        <Example code={groupStages}><GroupStages /></Example>
+    </Section>
+
+    <Section level={3} title="Draw each group as a flyout with `data-active`">
+        <p>Press the field, then ↓ twice: Lead's deals shut, and Qualified's open beside it.</p>
+        <Example code={stageFlyouts}><StageFlyouts /></Example>
+    </Section>
+
+    <Section level={3} title="Open the list over a box that clips its input">
+        <p>Type “a”: the list reaches past the dashed box's bottom edge.</p>
+        <Example code={listOverClip}><ListOverClip /></Example>
+    </Section>
+</Doc>
