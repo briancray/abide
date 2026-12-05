@@ -677,9 +677,9 @@ test('every registry row is on exactly one page', async () => {
     expect(misplaced).toEqual([])
 })
 
-/** What a page shows above its Examples: the Syntax and the headings under it (40.9). */
+/** What a page shows first: the Syntax and the headings under it, up to its Styling or Examples (40.9). */
 function syntaxOf(body: string): string {
-    return body.split('\n## Examples\n')[0] ?? ''
+    return body.split('\n## Examples\n')[0]?.split('\n## Styling\n')[0] ?? ''
 }
 
 /** A page's `##` headings, in the order its markdown writes them. */
@@ -739,7 +739,15 @@ test('a page documenting an export is titled with its name', () => {
 // finds it in the same place on the next, whatever the group. THE REVERT: render `<SeeAlso>` after
 // `<Tests>` in `Doc`, and every page with both is named; render the Examples before the Syntax, and
 // every page with both is named.
-const ORDER = ['Syntax', 'Examples', 'See also', 'Types', 'Tests', 'Rules']
+const ORDER = [
+    'Syntax',
+    'Styling',
+    'Examples',
+    'See also',
+    'Types',
+    'Tests',
+    'Rules',
+]
 
 test('every page renders its parts in one order', async () => {
     const disordered: string[] = []

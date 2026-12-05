@@ -4423,7 +4423,7 @@ page of a section, which MUST link the first page of the section before it, or t
 none is, and the first page of the section after it, labeled each with its section.
 
 40.57 A page of the groups `Behaviors` and `Element behaviors` whose name writes a `data-`
-attribute MUST render, after its Examples and before its See also, a Styling table: a row per selector
+attribute MUST render, after its Syntax and before its Examples, a Styling table: a row per selector
 a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
 them, its own and those of each component it is built on — with what the selector marks and how a
 stylesheet commonly draws it.
