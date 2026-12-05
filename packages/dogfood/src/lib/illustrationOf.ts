@@ -803,6 +803,54 @@ const DRAWN: Readonly<Record<string, string>> = {
         on(104, 23, 22, 4, 2) +
         on(104, 45, 30, 4, 2) +
         on(104, 67, 16, 4, 2),
+    '/behaviors/dismissible':
+        page() +
+        box(28, 16, 80, 44) +
+        text(38, 26, 44) +
+        text(38, 36, 60) +
+        text(38, 46, 36) +
+        dot(130, 76, 5, 'fill-signal') +
+        stroke('M124 70l-10 -10', 'stroke-ink/40'),
+    '/behaviors/copy':
+        box(16, 30, 128, 36) +
+        text(26, 46, 72) +
+        on(108, 39, 28, 18, 4) +
+        rect(114, 46, 16, 4, 'fill-paper', 2),
+    '/behaviors/hotkeys':
+        keyCap(22, 35, 50) +
+        stroke('M80 48h12M86 42v12', 'stroke-ink/50') +
+        keyCap(100, 35, 38),
+    '/behaviors/is-editable-target':
+        box(16, 34, 128, 28) +
+        text(26, 46, 52) +
+        on(82, 40, 2, 16, 1) +
+        keyCap(112, 64, 30),
+    '/behaviors/scroll-edges':
+        box(36, 8, 88, 80) +
+        text(46, 22, 60) +
+        text(46, 34, 52) +
+        text(46, 46, 66) +
+        text(46, 58, 48) +
+        text(46, 70, 58) +
+        tint(36, 8, 88, 12) +
+        tint(36, 76, 88, 12),
+    '/behaviors/element-size':
+        box(30, 14, 84, 50) +
+        text(40, 26, 50) +
+        stroke('M30 78H114M35 74l-5 4l5 4M109 74l5 4l-5 4') +
+        stroke('M128 14V64M124 19l4 -5l4 5M124 59l4 5l4 -5'),
+    '/behaviors/element-visible':
+        rect(20, 8, 120, 52, 'fill-none stroke-signal', 4) +
+        box(48, 44, 64, 44) +
+        tint(48, 44, 64, 16, 0) +
+        text(58, 52, 40) +
+        text(58, 70, 32),
+    '/behaviors/element-rect':
+        stroke('M12 12H148M12 12V88', 'stroke-ink/30') +
+        box(44, 30, 76, 44) +
+        dot(44, 30, 4, 'fill-signal') +
+        dot(120, 74, 4, 'fill-signal') +
+        text(54, 46, 40),
     '/behaviors/highlight':
         text(16, 26, 128) +
         text(16, 46, 40) +

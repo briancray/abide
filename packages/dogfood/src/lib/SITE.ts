@@ -890,6 +890,7 @@ const WRITTEN: readonly {
                 description:
                     'Close a panel or popover when someone presses outside it or hits Escape.',
                 where: 'component',
+                tagline: 'Close on Escape or a click outside.',
             },
             {
                 route: '/behaviors/copy',
@@ -897,6 +898,7 @@ const WRITTEN: readonly {
                 description:
                     'Copy text, rich text or an image to the clipboard when an element is clicked, and mark the element while the copy shows.',
                 where: 'component',
+                tagline: 'Copy on a click.',
             },
             {
                 route: '/behaviors/highlight',
@@ -904,6 +906,7 @@ const WRITTEN: readonly {
                 description:
                     'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
                 where: 'anywhere',
+                tagline: 'Where a search is in a text.',
             },
             {
                 route: '/behaviors/hotkeys',
@@ -911,6 +914,7 @@ const WRITTEN: readonly {
                 description:
                     'Map key presses to commands with one `keydown` listener that stands aside while the visitor types.',
                 where: 'browser',
+                tagline: 'Keyboard shortcuts.',
             },
             {
                 route: '/behaviors/is-editable-target',
@@ -918,6 +922,7 @@ const WRITTEN: readonly {
                 description:
                     'Check whether a key event landed in a field the visitor types into, before a listener of your own acts on it.',
                 where: 'browser',
+                tagline: 'Whether a key went to a field.',
             },
             {
                 route: '/behaviors/scroll-edges',
@@ -925,6 +930,7 @@ const WRITTEN: readonly {
                 description:
                     'Fade or shadow the edges of a scrolling list from CSS while there is more to scroll to, in either direction.',
                 where: 'component',
+                tagline: 'Which ends of a scroll show.',
             },
             {
                 route: '/behaviors/element-size',
@@ -932,6 +938,7 @@ const WRITTEN: readonly {
                 description:
                     "Bind an element's width and height, in the box ResizeObserver names, to values a template reads.",
                 where: 'component',
+                tagline: 'An element’s width and height.',
             },
             {
                 route: '/behaviors/element-visible',
@@ -939,6 +946,7 @@ const WRITTEN: readonly {
                 description:
                     'Bind whether an element is in view, as IntersectionObserver measures it, to a value a template reads.',
                 where: 'component',
+                tagline: 'Whether an element is in view.',
             },
             {
                 route: '/behaviors/element-rect',
@@ -946,6 +954,7 @@ const WRITTEN: readonly {
                 description:
                     "Bind an element's rectangle in the viewport to values a template reads, read at most once a frame.",
                 where: 'component',
+                tagline: 'Where an element stands.',
             },
         ],
     },

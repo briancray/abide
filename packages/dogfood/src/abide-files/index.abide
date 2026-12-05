@@ -4,5 +4,5 @@ import Gallery from '#src/lib/Gallery.abide'
 </script>
 
 <Doc>
-    <Gallery group="`.abide` files" />
+    <Gallery groups={['`.abide` files']} />
 </Doc>

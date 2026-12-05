@@ -4,5 +4,5 @@ import Gallery from '#src/lib/Gallery.abide'
 </script>
 
 <Doc>
-    <Gallery group="Reactivity" />
+    <Gallery groups={['Reactivity']} />
 </Doc>

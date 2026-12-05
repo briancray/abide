@@ -4423,7 +4423,8 @@ nav MUST list only the groups of that section, or every group on a page in none,
 40.55 A gallery MUST show a card per page of what it lists but the page it is on, in the runs of
 40.37, each linked to its page and showing a drawing of what the page documents, its nav label and
 its `SITE` entry's `tagline`. The guides the groups `Reactivity`, `` `.abide` files ``, `Behaviors`
-and `Helpers` open with MUST each be a gallery of their group, and MUST show nothing else.
+and `Helpers` open with MUST each be a gallery of their group, `Behaviors`' of `Element behaviors`
+too as a run of its own after its runs, and MUST show nothing else.
 
 40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the first
 page of a section, which MUST link the first page of the section before it, or the home page where

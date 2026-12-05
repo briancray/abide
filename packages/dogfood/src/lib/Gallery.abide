@@ -12,18 +12,25 @@ import { inline, slugify } from './inline.ts'
 import { SITE, type SitePage } from './SITE.ts'
 import { runsOf } from './sitePages.ts'
 
-const { group } = props<{ group: string }>()
+// The groups the gallery lists, in order; a run after the first group's with no label of its own is
+// headed by its group's name, so `Element behaviors` stands apart from the behaviors' runs.
+const { groups } = props<{ groups: readonly string[] }>()
 const runs: { label: string | undefined; pages: SitePage[] }[] = []
 for (const written of SITE) {
-    if (written.group !== group) continue
+    if (!groups.includes(written.group)) continue
+    const first = written.group === groups[0]
     for (const run of runsOf(written)) {
         const pages: SitePage[] = []
         for (const page of run.pages)
             if (page.route !== route.name) pages.push(page)
-        if (pages.length > 0) runs.push({ label: run.label, pages })
+        if (pages.length > 0)
+            runs.push({
+                label: run.label ?? (first ? undefined : written.group),
+                pages,
+            })
     }
 }
-if (runs.length === 0) throw new Error(`docs: no pages in ${group}`)
+if (runs.length === 0) throw new Error(`docs: no pages in ${groups.join(', ')}`)
 
 const headings = docHeadings()
 const filed = [...headings]

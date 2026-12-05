@@ -503,7 +503,9 @@ test('every page of a gallery is a card on it, drawn and taglined', async () => 
         {
             '/reactivity': (group) => group.group === 'Reactivity',
             '/abide-files': (group) => group.group === '`.abide` files',
-            '/behaviors': (group) => group.group === 'Behaviors',
+            '/behaviors': (group) =>
+                group.group === 'Behaviors' ||
+                group.group === 'Element behaviors',
             '/helpers': (group) => group.group === 'Helpers',
         }
     const bare: string[] = []
