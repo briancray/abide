@@ -17,8 +17,8 @@ import REGISTRY from '../../../../docs/REGISTRY.md' with { type: 'text' }
 import { docHeadings } from './docHeadings.ts'
 import {
     optionsOf,
-    shownMemberType,
     type PageOption,
+    shownMemberType,
     SIGNATURE,
     syntaxSections,
 } from './pageSyntax.ts'
