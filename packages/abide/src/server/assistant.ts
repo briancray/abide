@@ -84,6 +84,7 @@ export type Toolbox = {
 
 /** What runs a conversation: a model's API, or something that runs its own loop. */
 export type Provider = {
+    /** Runs the conversation: handed each turn as its pieces (44.39), the app's tools and the limits `assistant` was given, it yields each Messages API event as it arrives (44.28), naming each tool as `tools` lists it (44.50), and ends once `limits.signal` aborts (44.57). */
     run(
         messages: (AssistantMessage & { content: AssistantContent[] })[],
         tools: Toolbox,
@@ -93,8 +94,11 @@ export type Provider = {
 
 /** What `assistant` takes beside a provider, the same for every one. */
 export type AssistantOptions = {
+    /** 44.6 — whether the model can call the app's MCP tools, each as a request through the app as the asker. Throws where the app serves no `/__abide/mcp` (44.8). `false` by default. */
     tools?: boolean | undefined
+    /** 44.11 — the most runs of the model one conversation makes; one reaching it with a tool call pending ends without running that call. `10` by default. */
     maxTurns?: number | undefined
+    /** 44.57 — ends the conversation once it aborts, as the request's own signal does. */
     signal?: AbortSignal | undefined
 }
 

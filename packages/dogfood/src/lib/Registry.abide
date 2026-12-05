@@ -15,31 +15,21 @@ export const memberDocs = ({
 <script module>
 import REGISTRY from '../../../../docs/REGISTRY.md' with { type: 'text' }
 import { docHeadings } from './docHeadings.ts'
+import {
+    optionsOf,
+    type PageOption,
+    SIGNATURE,
+    syntaxSections,
+} from './pageSyntax.ts'
 // A PAGE'S SYNTAX, read off docs/REGISTRY.md as it renders (40.10): the rows directly under the
 // page's `##` as its Syntax, then each `###` under it as a heading of its own, every signature in its
 // short form, each object a row's parameter is typed by spelled out beneath its table (40.33) — and,
 // given `types`, the same rows again with the signatures in full, as the page's Types (40.32). The clause column is left out: the clauses the rows cite are the page's Rules, at
 // its foot (40.11).
 import { registryRows, sectionsOf } from './registryRows.ts'
-import {
-    discriminating,
-    inSyntax,
-    membersOf,
-    parametersNamed,
-    shortSignature,
-} from './shortSignature.ts'
+import { discriminating, shortSignature } from './shortSignature.ts'
 
 const ROWS = registryRows(REGISTRY)
-const SIGNATURE = 'Signature'
-
-// Every type REGISTRY spells, by name, so an intersection naming a row of another section resolves.
-const EVERY_TYPE = new Map<string, string>()
-for (const row of ROWS) {
-    const at = row.header.indexOf(SIGNATURE)
-    const name = (row.cells[0] ?? '').replaceAll('`', '')
-    if (at >= 0 && /^[A-Z]\w*$/.test(name) && !EVERY_TYPE.has(name))
-        EVERY_TYPE.set(name, row.cells[at] ?? '')
-}
 
 /** Whether the REGISTRY section `registry` has a signature to spell out in full as its Types. */
 export function hasTypes(registry: string): boolean {
@@ -88,79 +78,11 @@ const typed = sections
         ),
     }))
     .filter((section) => section.tables.length > 0)
-// Above the Examples, the rows directly under the section are only what 40.32 has its Syntax show; a
-// Syntax left with no row is not rendered, its rows being the page's Types.
-const shown: typeof sections = []
-for (const section of sections) {
-    if (section.heading !== page.registry) {
-        shown.push(section)
-        continue
-    }
-    const tables: (typeof section)['tables'] = []
-    for (const table of section.tables) {
-        const at = table.header.indexOf(SIGNATURE)
-        const rows =
-            at < 0
-                ? table.rows
-                : table.rows.filter((row) =>
-                      inSyntax(
-                          row.cells[0] ?? '',
-                          row.cells[at] ?? '',
-                          page.registry,
-                      ),
-                  )
-        if (rows.length > 0) tables.push({ header: table.header, rows })
-    }
-    if (tables.length > 0) shown.push({ heading: section.heading, tables })
-}
+const shown = syntaxSections(ROWS, page.registry)
 
-// A parameter typed by an object the section spells is shown beneath the table of the row declaring
-// it, a row per member (40.33), once per parameter and type however many rows declare it.
-const spelled = new Map<string, string>()
-for (const row of ROWS)
-    if (row.section === page.registry) {
-        const at = row.header.indexOf(SIGNATURE)
-        if (at >= 0)
-            spelled.set(
-                (row.cells[0] ?? '').replaceAll('`', ''),
-                row.cells[at] ?? '',
-            )
-    }
-const listed = new Set<string>()
-/** The objects the rows of `table` take, each by the parameter it is passed as and its members. */
-function optionsOf(table: (typeof sections)[number]['tables'][number]) {
-    const options: {
-        id: string
-        title: string
-        type: string
-        members: { name: string; type: string }[]
-    }[] = []
-    const at = table.header.indexOf(SIGNATURE)
-    if (at < 0) return options
-    for (const row of table.rows)
-        for (const { parameter, type } of parametersNamed(
-            row.cells[at] ?? '',
-        )) {
-            const members = membersOf(spelled.get(type) ?? '', (name) =>
-                EVERY_TYPE.get(name),
-            )
-            const key = `${parameter}: ${type}`
-            if (members === undefined || listed.has(key)) continue
-            listed.add(key)
-            options.push({
-                id: slugify(key),
-                title: `\`${key}\``,
-                type,
-                members,
-            })
-        }
-    return options
-}
-const optioned = new Map<object, ReturnType<typeof optionsOf>>()
-if (!types)
-    for (const section of shown)
-        for (const table of section.tables)
-            optioned.set(table, optionsOf(table))
+const optioned = types
+    ? new Map<object, PageOption[]>()
+    : optionsOf(ROWS, page.registry, shown)
 // 40.33 — what each member is for, from the JSDoc its type carries in abide's source.
 const optionTypes: string[] = []
 for (const options of optioned.values())

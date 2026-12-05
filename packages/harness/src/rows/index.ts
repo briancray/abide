@@ -5,7 +5,14 @@
 // PURE, AND IMPORTED BY THE PAGE: the filter a reader types and the filter the runner applies are
 // this one function, so "run what I can see" runs exactly the rows on screen.
 
-export type RowItem = { id: string; section: string; name: string }
+export type RowItem = {
+    /** The row's key, which `item:<id>` scopes a run to: a test file's path from the working directory. */
+    id: string
+    /** The heading the row is listed under, which `section:<name>` scopes a run to. */
+    section: string
+    /** What the row shows, and what a typed filter matches with `section`: the file's path within its suite. */
+    name: string
+}
 
 /**
  * Where a row is in its run.

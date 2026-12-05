@@ -118,9 +118,13 @@ export type LogStore = {
 
 /** What `ledger` takes. */
 export type LedgerOptions<Entry> = {
+    /** 58.9 — where its entries and its cursors are kept: `store.database`, `store.indexedDB` or `store.redis`, one record per entry. In memory by default. */
     store?: LogStore | undefined
+    /** 58.10 — how many of the latest entries are kept: an append lets go of every entry before them. At least `1`; every entry by default. */
     retain?: number | undefined
+    /** 58.14 — the milliseconds an entry is kept after it was appended; a read never hands on one let go. Kept for good by default. */
     ttl?: number | undefined
+    /** 58.3 — checks each entry appended: one it refuses is kept nowhere, and `append` rejects. */
     schema?: Schema<Entry> | undefined
 }
 

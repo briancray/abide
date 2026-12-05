@@ -79,14 +79,23 @@ import {
  * for: built-in by name, or of the visitor's own MCP servers as `mcp__<server>__<tool>`.
  */
 export type ClaudeCodeConfig = {
+    /** The model that answers, laid on as `--model`. The visitor's Claude Code default where none is given. */
     model?: string | undefined
+    /** The model used where `model` is overloaded, laid on as `--fallback-model`. */
     fallbackModel?: string | undefined
+    /** A system prompt in place of Claude Code's own, laid on as `--system-prompt`. */
     systemPrompt?: string | undefined
+    /** Words added after Claude Code's system prompt, laid on as `--append-system-prompt`. */
     appendSystemPrompt?: string | undefined
+    /** How hard the model thinks, laid on as `--effort`. */
     effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max' | undefined
+    /** The most a turn may spend, in US dollars, laid on as `--max-budget-usd`. A run with a budget is never kept between turns (44.122). */
     maxBudgetUsd?: number | undefined
+    /** Beta headers the API is sent, laid on comma-joined as `--betas`. */
     betas?: string[] | undefined
+    /** Tools the model may not call, laid on comma-joined as `--disallowedTools`. */
     disallowedTools?: string[] | undefined
+    /** 44.29 — the tools of the visitor's machine the turn asks for, built-in by name or `mcp__<server>__<tool>`; one is available only where the visitor's own `--tools` grants it too. None by default. */
     tools?: string[] | undefined
 }
 

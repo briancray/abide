@@ -17,6 +17,7 @@ export type SharesSpec = {
     layer: string
     /** The denominator. The WHOLE op somebody waits on, not the layer's parent. */
     of: string
+    /** The perception threshold the op is judged against: `frame` (16.7 ms) or `interaction` (100 ms). Required, so a share is read against a budget rather than an expectation. */
     threshold: keyof typeof THRESHOLDS
 }
 

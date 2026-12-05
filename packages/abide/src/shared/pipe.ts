@@ -38,14 +38,22 @@ export type PipeStatus = {
 
 /** What `pipe` takes beside its steps. */
 export type PipeOptions<In = unknown> = {
+    /** 57.6 — how many items run at once, counted across every caller and every pipe this one is a step of. `1` by default. */
     concurrency?: number | undefined
+    /** 57.7 — the group an item belongs to: `concurrency` is counted for each group rather than for the whole pipe. */
     group?: ((input: In) => string) | undefined
+    /** 57.22 — an item's key: a call or a write whose key matches an item waiting or running joins it and is answered as it is, rather than starting one of its own. */
     key?: ((input: In) => string) | undefined
+    /** 57.16 — whether `readable` hands on answers in the order items were written, rather than as they finish. `true` by default. */
     ordered?: boolean | undefined
+    /** 57.9 — how many times a step's attempt that throws, refuses transiently or times out is made again, or a function given the retry's number and the failure that answers whether to. `0` by default. */
     retries?:
         number | ((retry: number, failure: unknown) => boolean) | undefined
+    /** 57.10 — the milliseconds before a retry, doubled for each retry before it, or a function given what `retries` is that answers them; a later `Retry-After` wins. `250` by default. */
     backoff?: Backoff | undefined
+    /** 57.12 — the milliseconds an attempt may run before it is aborted. None by default. */
     timeout?: number | undefined
+    /** 57.17 — while it reads `true`, no attempt starts and those in flight run on; a function is read live. */
     paused?:
         Reactive<boolean, never, never, boolean> | (() => boolean) | undefined
 }

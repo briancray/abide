@@ -22,14 +22,21 @@ import { blocksOf, type Provider, toolBlocksOf } from './assistant.ts'
 
 /** A Messages API request body, less what abide writes, with the client's key and origin. */
 export type ClaudeApiConfig = {
+    /** 44.10 — the API key sent as `x-api-key` on every request. Required: nothing reads one from the environment. */
     apiKey: string
+    /** The origin requests are sent to, `/v1/messages` after it. `https://api.anthropic.com` by default. */
     baseURL?: string | undefined
+    /** The model that answers, sent as the request body's `model`. */
     model: string
+    /** The most tokens one run of the model may write, sent as the request body's `max_tokens`. */
     max_tokens: number
+    /** The system prompt, a string or text blocks, sent as the request body's `system`. */
     system?: string | unknown[] | undefined
+    /** Tools of the API's own, a server tool like web search, sent beside the app's tools where `assistant` is given `tools`. */
     tools?: unknown[] | undefined
     messages?: never | undefined
     stream?: never | undefined
+    /** Any other field of a Messages API request, `thinking` or `temperature`, laid on the request body as written; `messages` and `stream` are abide's. */
     [field: string]: unknown
 }
 

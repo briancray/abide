@@ -4,6 +4,11 @@
 // above it, and the types its declaration builds on. A harness page reads the harness's, and every
 // other page abide's: the two declare types of the same name.
 
+// `node:fs` for its synchronous read, which bun has no api for: a render sends its first byte once
+// the microtasks of setup have run (41.19), and a page's markdown twin reads that first answer, so an
+// async read here would leave the option tables' descriptions out of the twin.
+import { readFileSync } from 'node:fs'
+
 import { workspaceDirectory } from './exampleDirectory.server.ts'
 
 type Declared = { docs: Map<string, string>; builtOn: string[] }
@@ -11,18 +16,19 @@ type Declared = { docs: Map<string, string>; builtOn: string[] }
 const declared = new Map<string, Map<string, Declared>>()
 
 const HEAD = /^(?:export )?type (\w+)\b/
-const MEMBER = /^\s*(?:readonly )?(?:get )?(\w+)\??[:(<]/
+// A member by its name, or an index signature by itself: `[field: string]`.
+const MEMBER = /^\s*(?:readonly )?(?:get )?(\w+|\[\w+: \w+\])\??[:(<]/
 const BUILT_ON = /\b([A-Z]\w*)\b/g
 
 // A TYPE IS READ BY ITS BRACES: a member is a line standing at the depth of the type's own object,
 // however far the object is indented, and the names outside every brace — the head's, a conditional
 // type's arms, what a closing line joins on with `&` — are the types it is built on. A comment's
 // braces are prose, so a comment line is not counted.
-async function index(source: string): Promise<Map<string, Declared>> {
+function index(source: string): Map<string, Declared> {
     const found = new Map<string, Declared>()
     const root = `${workspaceDirectory()}/packages/${source}/src`
-    for await (const path of new Bun.Glob('**/*.ts').scan(root)) {
-        const lines = (await Bun.file(`${root}/${path}`).text()).split('\n')
+    for (const path of new Bun.Glob('**/*.ts').scanSync(root)) {
+        const lines = readFileSync(`${root}/${path}`, 'utf8').split('\n')
         let current: Declared | undefined
         let depth = 0
         let comment: string[] | undefined
@@ -95,13 +101,13 @@ async function index(source: string): Promise<Map<string, Declared>> {
  * Each of `types`' members' JSDoc, by type and member, a member of a type it builds on included, read
  * from the package `source` — `abide` or `harness`.
  */
-export async function memberDocsOf(
+export function memberDocsOf(
     types: readonly string[],
     source: 'abide' | 'harness',
-): Promise<Record<string, Record<string, string>>> {
+): Record<string, Record<string, string>> {
     let indexed = declared.get(source)
     if (indexed === undefined) {
-        indexed = await index(source)
+        indexed = index(source)
         declared.set(source, indexed)
     }
     const answer: Record<string, Record<string, string>> = {}

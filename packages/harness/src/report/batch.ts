@@ -91,6 +91,7 @@ export type Batched = {
 
 /** The arms `batch()` interleaves, and the options that pin or bound the run. */
 export type BatchSpec = {
+    /** The case's name, carried on every sample and named in every refusal. */
     case: string
     /**
      * Arm name -> the op, run once per call.
@@ -120,7 +121,9 @@ export type BatchSpec = {
      * Left out, it grows until the sample clears the bar.
      */
     n?: number | undefined
+    /** How many timed batches each arm runs, interleaved with the others; the sample is their minimum and p95. `7` by default. */
     reps?: number | undefined
+    /** How many batches each arm runs first, through the same interleave, and discards. `3` by default. */
     warmup?: number | undefined
     /** Wall clock for the whole call. A page has a reader waiting on it. */
     budgetNanoseconds?: number | undefined
