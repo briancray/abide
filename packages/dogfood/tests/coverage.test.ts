@@ -449,17 +449,20 @@ test('the pages of one run are adjacent in their group', () => {
     expect(split).toEqual([])
 })
 
-// 40.47 — BEHAVIOR RUNS ARE THE SIX THE RULEBOOK NAMES, in its order; which run a page belongs in is
-// 40.48-40.53 and judgment. THE REVERT: file `/behaviors/tree` under `Inputs`, out of order behind
-// `Data`'s run, or under `Widgets`, which is no run at all.
+// 40.47 — BEHAVIOR RUNS ARE THE NINE THE RULEBOOK NAMES, in its order; which run a page belongs in is
+// 40.48-40.53, 40.58-40.60 and judgment. THE REVERT: file `/behaviors/tree` under `Inputs`, out of
+// order behind `Data`'s run, or under `Widgets`, which is no run at all.
 test('behaviors are filed in the runs 40.47 names, in its order', () => {
     const RUNS = [
         'Overlays',
+        'Feedback',
         'Inputs',
         'Data',
+        'Disclosure',
         'Navigation',
         'Layout',
         'Charts',
+        'Patterns',
     ]
     const behaviors = SITE.find((group) => group.group === 'Behaviors')
     const wrong: string[] = []

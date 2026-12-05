@@ -433,42 +433,6 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/behaviors/prompts',
-                title: '`prompts`',
-                description:
-                    'Ask a yes-or-no question, show a message or ask for a line of text, and await the answer.',
-                tagline: 'Confirm, alert or ask for text, and await it.',
-                where: 'component',
-                subgroup: 'Overlays',
-            },
-            {
-                route: '/behaviors/notices',
-                title: '`notices`',
-                description:
-                    'Build a list of notices: a banner seeded on the server, its dismissals remembered for as long as you say.',
-                tagline: 'Banners dismissed for as long as you say.',
-                where: 'component',
-                subgroup: 'Overlays',
-            },
-            {
-                route: '/behaviors/toasts',
-                title: '`toasts`',
-                description:
-                    'Show a notice that takes itself down, offer one action on it, or dismiss it by its id.',
-                tagline: 'Notices that take themselves down.',
-                where: 'component',
-                subgroup: 'Overlays',
-            },
-            {
-                route: '/behaviors/announce',
-                title: '`announce`',
-                description:
-                    'Tell a screen reader what changed where nothing on screen says it, politely or interrupting.',
-                tagline: 'Tell a screen reader what changed.',
-                where: 'component',
-                subgroup: 'Overlays',
-            },
-            {
                 route: '/behaviors/tooltip',
                 title: '`tooltip`',
                 description:
@@ -487,15 +451,6 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/behaviors/toolbar',
-                title: '`toolbar`',
-                description:
-                    'Gather controls, or the menus of a menubar, behind one tab stop the arrow keys move along.',
-                tagline: 'Controls behind one tab stop.',
-                where: 'component',
-                subgroup: 'Overlays',
-            },
-            {
                 route: '/behaviors/popover',
                 title: '`popover`',
                 description:
@@ -505,40 +460,40 @@ const WRITTEN: readonly {
                 subgroup: 'Overlays',
             },
             {
-                route: '/behaviors/drawer',
-                title: '`drawer`',
+                route: '/behaviors/prompts',
+                title: '`prompts`',
                 description:
-                    'Open a dialog from an edge of the page, sized from a handle on its inner edge and settling at the sizes you give.',
-                tagline: 'A dialog from an edge, sized by a handle.',
+                    'Ask a yes-or-no question, show a message or ask for a line of text, and await the answer.',
+                tagline: 'Confirm, alert or ask for text, and await it.',
                 where: 'component',
-                subgroup: 'Overlays',
+                subgroup: 'Feedback',
             },
             {
-                route: '/behaviors/lightbox',
-                title: '`lightbox`',
+                route: '/behaviors/notices',
+                title: '`notices`',
                 description:
-                    'Open a set of pictures full-screen, resting on the one picked, stepped with the arrow keys.',
-                tagline: 'Pictures full-screen, stepped by key.',
+                    'Build a list of notices: a banner seeded on the server, its dismissals remembered for as long as you say.',
+                tagline: 'Banners dismissed for as long as you say.',
                 where: 'component',
-                subgroup: 'Overlays',
+                subgroup: 'Feedback',
             },
             {
-                route: '/behaviors/command-palette',
-                title: '`commandPalette`',
+                route: '/behaviors/toasts',
+                title: '`toasts`',
                 description:
-                    'Spread a search over commands onto a dialog and a list, opened on one key.',
-                tagline: 'Search commands, opened on one key.',
+                    'Show a notice that takes itself down, offer one action on it, or dismiss it by its id.',
+                tagline: 'Notices that take themselves down.',
                 where: 'component',
-                subgroup: 'Overlays',
+                subgroup: 'Feedback',
             },
             {
-                route: '/behaviors/outlet',
-                title: '`outlet`',
+                route: '/behaviors/announce',
+                title: '`announce`',
                 description:
-                    "Leave a named place in a layout, a toolbar or a side panel, and fill it with the page's own markup from below.",
-                tagline: 'A place in a layout a page fills.',
+                    'Tell a screen reader what changed where nothing on screen says it, politely or interrupting.',
+                tagline: 'Tell a screen reader what changed.',
                 where: 'component',
-                subgroup: 'Overlays',
+                subgroup: 'Feedback',
             },
             {
                 route: '/behaviors/form',
@@ -676,15 +631,6 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/behaviors/carousel',
-                title: '`carousel`',
-                description:
-                    'Swipe through records in a row that snaps to each one, resting on the one picked and saying which is current as you scroll.',
-                tagline: 'A row that snaps to each record.',
-                where: 'component',
-                subgroup: 'Data',
-            },
-            {
                 route: '/behaviors/sortable-table',
                 title: '`sortableTable`',
                 description:
@@ -712,31 +658,13 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
-                route: '/behaviors/chat',
-                title: '`chat`',
-                description:
-                    'Spread a streaming conversation with your assistant handler onto markup: its messages, a composer, Stop and tool permissions.',
-                tagline: 'A streaming conversation and its composer.',
-                where: 'component',
-                subgroup: 'Data',
-            },
-            {
-                route: '/behaviors/autoscroll',
-                title: '`autoscroll`',
-                description:
-                    'Keep a scrolling log or transcript at its newest line as lines arrive, until the reader scrolls up to an earlier one.',
-                tagline: 'A log kept at its newest line.',
-                where: 'component',
-                subgroup: 'Data',
-            },
-            {
                 route: '/behaviors/tabs',
                 title: '`tabs`',
                 description:
                     'Switch between views from a row of tabs that the arrow keys move along.',
                 tagline: 'Switch views from a row of tabs.',
                 where: 'component',
-                subgroup: 'Navigation',
+                subgroup: 'Disclosure',
             },
             {
                 route: '/behaviors/disclosure',
@@ -745,7 +673,7 @@ const WRITTEN: readonly {
                     'Show and hide a region from a button, the region still found by find in page.',
                 tagline: 'Show and hide a region from a button.',
                 where: 'component',
-                subgroup: 'Navigation',
+                subgroup: 'Disclosure',
             },
             {
                 route: '/behaviors/accordion',
@@ -754,7 +682,7 @@ const WRITTEN: readonly {
                     'Stack sections that open one at a time, or several at once, each a disclosure.',
                 tagline: 'Sections that open one at a time.',
                 where: 'component',
-                subgroup: 'Navigation',
+                subgroup: 'Disclosure',
             },
             {
                 route: '/behaviors/clamp',
@@ -763,7 +691,7 @@ const WRITTEN: readonly {
                     'Cut text to a few lines, and show the rest from a button only where there is more.',
                 tagline: 'Text cut to a few lines, the rest a press away.',
                 where: 'component',
-                subgroup: 'Navigation',
+                subgroup: 'Disclosure',
             },
             {
                 route: '/behaviors/spoiler',
@@ -772,7 +700,7 @@ const WRITTEN: readonly {
                     'Cover content with a button in its place, hidden from find in page and screen readers until pressed.',
                 tagline: 'Content covered until pressed.',
                 where: 'component',
-                subgroup: 'Navigation',
+                subgroup: 'Disclosure',
             },
             {
                 route: '/behaviors/pagination',
@@ -829,6 +757,42 @@ const WRITTEN: readonly {
                 subgroup: 'Layout',
             },
             {
+                route: '/behaviors/toolbar',
+                title: '`toolbar`',
+                description:
+                    'Gather controls, or the menus of a menubar, behind one tab stop the arrow keys move along.',
+                tagline: 'Controls behind one tab stop.',
+                where: 'component',
+                subgroup: 'Layout',
+            },
+            {
+                route: '/behaviors/outlet',
+                title: '`outlet`',
+                description:
+                    "Leave a named place in a layout, a toolbar or a side panel, and fill it with the page's own markup from below.",
+                tagline: 'A place in a layout a page fills.',
+                where: 'component',
+                subgroup: 'Layout',
+            },
+            {
+                route: '/behaviors/carousel',
+                title: '`carousel`',
+                description:
+                    'Swipe through records in a row that snaps to each one, resting on the one picked and saying which is current as you scroll.',
+                tagline: 'A row that snaps to each record.',
+                where: 'component',
+                subgroup: 'Layout',
+            },
+            {
+                route: '/behaviors/autoscroll',
+                title: '`autoscroll`',
+                description:
+                    'Keep a scrolling log or transcript at its newest line as lines arrive, until the reader scrolls up to an earlier one.',
+                tagline: 'A log kept at its newest line.',
+                where: 'component',
+                subgroup: 'Layout',
+            },
+            {
                 route: '/behaviors/chart',
                 title: '`chart`',
                 description:
@@ -863,6 +827,42 @@ const WRITTEN: readonly {
                 tagline: 'A value within its range, as a fill.',
                 where: 'component',
                 subgroup: 'Charts',
+            },
+            {
+                route: '/behaviors/chat',
+                title: '`chat`',
+                description:
+                    'Spread a streaming conversation with your assistant handler onto markup: its messages, a composer, Stop and tool permissions.',
+                tagline: 'A streaming conversation and its composer.',
+                where: 'component',
+                subgroup: 'Patterns',
+            },
+            {
+                route: '/behaviors/lightbox',
+                title: '`lightbox`',
+                description:
+                    'Open a set of pictures full-screen, resting on the one picked, stepped with the arrow keys.',
+                tagline: 'Pictures full-screen, stepped by key.',
+                where: 'component',
+                subgroup: 'Patterns',
+            },
+            {
+                route: '/behaviors/drawer',
+                title: '`drawer`',
+                description:
+                    'Open a dialog from an edge of the page, sized from a handle on its inner edge and settling at the sizes you give.',
+                tagline: 'A dialog from an edge, sized by a handle.',
+                where: 'component',
+                subgroup: 'Patterns',
+            },
+            {
+                route: '/behaviors/command-palette',
+                title: '`commandPalette`',
+                description:
+                    'Spread a search over commands onto a dialog and a list, opened on one key.',
+                tagline: 'Search commands, opened on one key.',
+                where: 'component',
+                subgroup: 'Patterns',
             },
             {
                 route: '/behaviors/styling',

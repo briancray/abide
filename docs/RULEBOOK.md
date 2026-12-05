@@ -4391,10 +4391,10 @@ own app, with no path or origin that changes between two sites.
 MUST list none that writes a file or calls a handler that changes what the example app holds.
 
 40.47 `Behaviors` MUST list every page but its guides in runs per 40.37, and only in
-`Overlays`, `Inputs`, `Data`, `Navigation`, `Layout` and `Charts`, in that order.
+`Overlays`, `Feedback`, `Inputs`, `Data`, `Disclosure`, `Navigation`, `Layout`, `Charts` and
+`Patterns`, in that order.
 
-40.48 A behavior MUST be filed under `Overlays` where what it shows opens over the page, or
-where it is a bar of the controls opening what does.
+40.48 A behavior MUST be filed under `Overlays` where what it shows opens over the page.
 
 40.49 A behavior MUST be filed under `Inputs` where what it holds is a value a form would
 submit, any items it lists being choices for that value.
@@ -4402,10 +4402,11 @@ submit, any items it lists being choices for that value.
 40.50 A behavior MUST be filed under `Data` where the app hands it content to show, and
 what it holds — an order, what is expanded, what is picked — is how that content is viewed.
 
-40.51 A behavior MUST be filed under `Navigation` where it decides which part of a page is
-shown.
+40.51 A behavior MUST be filed under `Navigation` where it takes the reader between pages, the
+steps of a task or the sections of a page.
 
-40.52 A behavior MUST be filed under `Layout` where it sizes or moves a view.
+40.52 A behavior MUST be filed under `Layout` where it sizes, moves, scrolls or arranges a view,
+or moves markup into one, whatever content it is handed.
 
 40.53 A behavior MUST be filed under `Charts` where it draws values as a figure.
 
@@ -4427,6 +4428,17 @@ attribute MUST render, after its Examples and before its Syntax, a Styling table
 a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
 them, its own and those of each component it is built on — with what the selector marks and how a
 stylesheet commonly draws it.
+
+40.58 A behavior MUST be filed under `Feedback` where it tells the reader what happened or asks
+them to answer, whether or not what it shows opens over the page.
+
+40.59 A behavior MUST be filed under `Disclosure` where it shows and hides content in place — a
+panel, a section, the rest of a text — the page around it staying where it is.
+
+40.60 A behavior MUST be filed under `Patterns` where it joins behaviors of two or more runs into
+a feature of more than one control — a conversation and its composer, a carousel in a dialog —
+whatever run 40.48-40.53, 40.58 or 40.59 would file it under alone. One control built on others,
+as a field on a list in a popover, is filed as that control.
 
 # 41. Rendering and hydration
 
