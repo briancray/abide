@@ -1,16 +1,15 @@
 <script>
 import { inlineEdit, reactive } from '@abide/abide'
 
-let text = reactive('Press to edit')
+let text = reactive('Item 1')
 const edit = inlineEdit({
     value: text,
-    save: async (typed) => {
-        if (typed.trim() === '') throw new Error('The text cannot be empty')
+    save: (typed) => {
+        if (typed.trim() === '') throw new Error('Empty')
     },
 })
 </script>
 
 <button {...edit.view}>{text}</button>
 <input aria-label="Text" {...edit.input} />
-{#if edit.error}<p class="status">{edit.error}</p>{/if}
-<p>Value: {text}</p>
+<p>Error: {edit.error ?? 'none'}</p>

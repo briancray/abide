@@ -1,22 +1,16 @@
 <script>
 import { form } from '@abide/abide'
 
-import editDeal from '../editDeal.rpc.ts'
+import updateDeal from '../updateDeal.rpc.ts'
 
-const deal = form(editDeal)
+const deal = form(updateDeal)
 </script>
 
-<form {...deal.form} class="fields stacked">
-    <label>
-        name <input {...deal.field('name').input} value="Ada">
-    </label>
-    <label>
-        company
-        <input {...deal.field('company').input} value="Analytical Co">
-    </label>
+<form {...deal.form} class="row">
+    <label>name <input {...deal.field('name').input} value="Ada"></label>
     <label>
         amount
         <input type="number" {...deal.field('amount').input} value="12">
     </label>
-    <code>{JSON.stringify(deal.changes)}</code>
 </form>
+<p>Changes: {JSON.stringify(deal.changes)}</p>

@@ -7,9 +7,9 @@ const box = combobox({
 })
 </script>
 
-<div class="h-14 overflow-hidden">
+<div class="h-14 overflow-hidden border border-dashed">
     <div {...box.root}>
-        <input {...box.input} placeholder="Type a name">
+        <input {...box.input}>
         {#if box.open}
             <div {...box.popup} class="m-0 w-(--anchor-width)">
                 <ul {...box.listbox}>

@@ -6,5 +6,5 @@ const drop = dropzone()
 
 <div class="border border-dashed p-4 data-dragging:border-signal
     data-dragging:bg-signal/10" {...drop.host}>
-    Drag files over this box
+    Box
 </div>

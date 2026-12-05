@@ -1,0 +1,12 @@
+<script>
+import { dropzone, reactive } from '@abide/abide'
+
+let turnedAway = reactive(0)
+const drop = dropzone({
+    accept: '.pdf',
+    onreject: (files) => (turnedAway += files.length),
+})
+</script>
+
+<div class="border border-dashed p-4" {...drop.host}>Box</div>
+<p>Turned away: {turnedAway}</p>

@@ -1,0 +1,10 @@
+<script>
+import { dropzone } from '@abide/abide'
+
+const drop = dropzone({ accept: '.pdf' })
+const names = (files: readonly File[]) =>
+    files.map((file) => file.name).join(', ')
+</script>
+
+<div class="border border-dashed p-4" {...drop.host}>Box</div>
+<p>Turned away: {names(drop.rejected) || 'none'}</p>

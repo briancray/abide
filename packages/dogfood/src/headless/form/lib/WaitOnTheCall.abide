@@ -10,7 +10,5 @@ const deal = form(addDealSlowly)
     <label>
         name <input {...deal.field('name').input} value="Ada">
     </label>
-    <button {...deal.submit}>
-        {deal.call.busy() ? 'Submitting…' : 'Submit'}
-    </button>
+    <button {...deal.submit} aria-busy={deal.call.busy()}>Submit</button>
 </form>

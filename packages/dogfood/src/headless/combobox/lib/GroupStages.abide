@@ -20,7 +20,7 @@ const box = combobox({
 
 <div class="picker">
     <label for={box.id}>Deal</label>
-    <input {...box.input} placeholder="Type a deal">
+    <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <div {...box.listbox}>

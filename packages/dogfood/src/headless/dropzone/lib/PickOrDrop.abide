@@ -7,6 +7,6 @@ const names = (files: readonly File[]) =>
 </script>
 
 <label class="block border border-dashed p-4" {...drop.host}>
-    Drop files here, or choose them: <input {...drop.input} />
+    Box <input {...drop.input} />
 </label>
 <p>Files: {names(drop.files) || 'none'}</p>

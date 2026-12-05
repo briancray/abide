@@ -1,11 +1,12 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
 import AcceptOnlyPdfs from './lib/AcceptOnlyPdfs.abide'
 import acceptOnlyPdfs from './lib/AcceptOnlyPdfs.abide' with { type: 'text' }
+import CountTurnedAway from './lib/CountTurnedAway.abide'
+import countTurnedAway from './lib/CountTurnedAway.abide' with { type: 'text' }
 import DropFiles from './lib/DropFiles.abide'
 import dropFiles from './lib/DropFiles.abide' with { type: 'text' }
 import KeepEveryDrop from './lib/KeepEveryDrop.abide'
@@ -16,6 +17,8 @@ import PasteAnImage from './lib/PasteAnImage.abide'
 import pasteAnImage from './lib/PasteAnImage.abide' with { type: 'text' }
 import PickOrDrop from './lib/PickOrDrop.abide'
 import pickOrDrop from './lib/PickOrDrop.abide' with { type: 'text' }
+import ReadTurnedAway from './lib/ReadTurnedAway.abide'
+import readTurnedAway from './lib/ReadTurnedAway.abide' with { type: 'text' }
 import TakeOneFile from './lib/TakeOneFile.abide'
 import takeOneFile from './lib/TakeOneFile.abide' with { type: 'text' }
 </script>
@@ -70,54 +73,47 @@ import takeOneFile from './lib/TakeOneFile.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Take the files dropped on an element">
-        <p>Drop files on the box: Files lists what the last drop took.</p>
+        <p>Drop files on Box: Files names them.</p>
         <Example code={dropFiles}><DropFiles /></Example>
     </Section>
 
     <Section level={3} title="Take only the files of a type with `accept`">
-        <p>This dropzone has <code>accept: '.pdf'</code>: drop a PDF and another file together,
-            and the other is turned away.</p>
+        <p>Drop a PDF and an image together: Files names the PDF alone.</p>
         <Example code={acceptOnlyPdfs}><AcceptOnlyPdfs /></Example>
     </Section>
 
+    <Section level={3} title="Read the files turned away with `rejected`">
+        <p>Drop a PDF and an image together: Turned away names the image.</p>
+        <Example code={readTurnedAway}><ReadTurnedAway /></Example>
+    </Section>
+
     <Section level={3} title="Take one file with `multiple: false`">
-        <p>Drop several files on the box: it takes the first.</p>
+        <p>Drop two files on Box: Files names the first alone.</p>
         <Example code={takeOneFile}><TakeOneFile /></Example>
     </Section>
 
     <Section level={3} title="Keep every batch with `onfiles`">
-        <p>Drop files on the box more than once: Kept holds every batch. <code>files</code> is
-            the last drop alone, as a file input's pick is.</p>
+        <p>Drop a file on Box, then another: Kept names both.</p>
         <Example code={keepEveryDrop}><KeepEveryDrop /></Example>
     </Section>
 
+    <Section level={3} title="Count every file turned away with `onreject`">
+        <p>Drop an image on Box, then another: Turned away reads 2.</p>
+        <Example code={countTurnedAway}><CountTurnedAway /></Example>
+    </Section>
+
     <Section level={3} title="Light up the drop target with `data-dragging`">
-        <p>Drag files over the box: it lights up while they hover, its children included.</p>
+        <p>Drag files over Box: it lights up until they leave it.</p>
         <Example code={lightUp}><LightUp /></Example>
     </Section>
 
     <Section level={3} title="Take an image pasted into a field with `paste`">
-        <p>Paste an image into the box, or words, which paste as usual.</p>
+        <p>Paste an image into the field: Image names it.</p>
         <Example code={pasteAnImage}><PasteAnImage /></Example>
     </Section>
 
     <Section level={3} title="Choose a file from the keyboard with `input`">
-        <p>Tab to the file input and choose a file: it is taken as a drop is, and lands in
-            Files.</p>
+        <p>Press the file input and choose a file: Files names it.</p>
         <Example code={pickOrDrop}><PickOrDrop /></Example>
-    </Section>
-
-    <Section level={3} title="Say which files were turned away with `onreject`">
-        <p><code>onreject</code> is handed the files a drop, a paste or a pick carried that
-            <code>accept</code> or <code>multiple</code> did not take.</p>
-        <Code language="ts" caption="browser" code={`
-            import { dropzone, toasts } from '@abide/abide'
-
-            const drop = dropzone({
-                accept: '.pdf',
-                onreject: (files) =>
-                    toasts.notify(\`\${files.length} not a PDF\`, { tone: 'error' }),
-            })
-        `} />
     </Section>
 </Doc>

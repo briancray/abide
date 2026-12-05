@@ -10,8 +10,6 @@ const deal = form(claimDealName)
     <label>
         name <input {...deal.field('name').input} value="Ada">
     </label>
-    <small {...deal.field('name').error} class="text-bad">
-        {deal.field('name').message}
-    </small>
+    <small {...deal.field('name').error}>{deal.field('name').message}</small>
     <button {...deal.submit}>Submit</button>
 </form>

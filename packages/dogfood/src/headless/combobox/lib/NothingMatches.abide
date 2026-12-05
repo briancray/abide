@@ -1,34 +1,17 @@
-<script server>
-type Contact = { id: string; name: string }
-
-export const listContacts = (): Contact[] => [
-    { id: 'ada', name: 'Ada Lovelace' },
-    { id: 'grace', name: 'Grace Hopper' },
-    { id: 'katherine', name: 'Katherine Johnson' },
-]
-</script>
-
 <script>
-import { combobox, reactive } from '@abide/abide'
+import { combobox } from '@abide/abide'
 
-const contacts = reactive(() => listContacts())
-let contact = reactive<Contact | undefined>(undefined)
-const box = combobox({
-    id: 'nothing-matches',
-    items: () => contacts,
-    label: (each) => each.name,
-    value: contact,
-})
+const box = combobox({ items: ['Apple', 'Banana', 'Cherry'] })
 </script>
 
-<div {...box.root} class="picker">
-    <label for={box.id}>Name</label>
-    <input {...box.input} placeholder="Type “zz”">
+<div class="picker">
+    <label for={box.id}>Fruit</label>
+    <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
-                {#for each of box.items key each.id}
-                    <li {...box.option(each)}>{each.name}</li>
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>{fruit}</li>
                 {/for}
             </ul>
             {#if box.nothingFound}
@@ -37,4 +20,3 @@ const box = combobox({
         </div>
     {/if}
 </div>
-<p>Selected: {contact?.name ?? 'nobody'}</p>

@@ -10,14 +10,13 @@ const box = combobox({
 
 <div class="picker">
     <label for={box.id}>Tags</label>
-    <div {...box.root} class="flex flex-wrap gap-1">
+    <div {...box.root} class="row">
         {#for tag of box.value key tag}
-            <span {...box.chip(tag).chip} class="rounded-full border px-2">
-                {tag}
-                <button {...box.chip(tag).remove}>✕</button>
+            <span {...box.chip(tag).chip}>
+                {tag} <button {...box.chip(tag).remove}>✕</button>
             </span>
         {/for}
-        <input {...box.input} placeholder="Add a tag">
+        <input {...box.input}>
     </div>
     {#if box.open}
         <div {...box.popup}>

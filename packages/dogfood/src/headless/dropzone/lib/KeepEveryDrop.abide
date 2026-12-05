@@ -9,5 +9,5 @@ const drop = dropzone({
 })
 </script>
 
-<div class="border border-dashed p-4" {...drop.host}>Drop files here</div>
+<div class="border border-dashed p-4" {...drop.host}>Box</div>
 <p>Kept: {kept.map((file) => file.name).join(', ') || 'none'}</p>

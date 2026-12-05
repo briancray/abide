@@ -1,23 +1,21 @@
 <script>
 import { combobox } from '@abide/abide'
 
-const FRUITS = ['Apple', 'Banana', 'Cherry', 'Grape', 'Lemon']
-const box = combobox({ items: () => FRUITS, multiple: true })
+const box = combobox({
+    items: ['Apple', 'Banana', 'Cherry'],
+    multiple: true,
+})
 </script>
 
 <div class="picker">
     <label for={box.id}>Fruits</label>
-    <div {...box.root} class="flex flex-wrap gap-1">
+    <div {...box.root} class="row">
         {#for fruit of box.value key fruit}
-            <span
-                {...box.chip(fruit).chip}
-                class="rounded-full border px-2 [&_button]:bg-transparent"
-            >
-                {fruit}
-                <button {...box.chip(fruit).remove}>✕</button>
+            <span {...box.chip(fruit).chip}>
+                {fruit} <button {...box.chip(fruit).remove}>✕</button>
             </span>
         {/for}
-        <input {...box.input} placeholder="Add a fruit">
+        <input {...box.input}>
     </div>
     {#if box.open}
         <div {...box.popup}>
@@ -29,4 +27,3 @@ const box = combobox({ items: () => FRUITS, multiple: true })
         </div>
     {/if}
 </div>
-<p>Selected: {box.value.join(', ') || 'nothing'}</p>

@@ -1,0 +1,12 @@
+<script>
+import { form } from '@abide/abide'
+
+import renameDeal from '../renameDeal.rpc.ts'
+
+const deal = form(renameDeal)
+</script>
+
+<form {...deal.form}>
+    <label>name <input {...deal.field('name').input} value="Ada"></label>
+</form>
+<p>Dirty: {deal.dirty ? 'yes' : 'no'}</p>

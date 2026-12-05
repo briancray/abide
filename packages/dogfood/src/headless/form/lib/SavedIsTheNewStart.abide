@@ -10,7 +10,6 @@ const deal = form(saveDeal)
     <label>
         name <input {...deal.field('name').input} value="Ada">
     </label>
-    <button {...deal.reset}>Reset</button>
     <button {...deal.submit}>Save</button>
-    <span>Dirty: {deal.dirty ? 'yes' : 'no'}</span>
 </form>
+<p>Dirty: {deal.dirty ? 'yes' : 'no'}</p>

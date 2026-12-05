@@ -2,14 +2,13 @@
 import { combobox } from '@abide/abide'
 
 const box = combobox({
-    id: 'marked-company',
     items: ['Analytical Co', 'Hopper & Co', 'Orbit Labs'],
 })
 </script>
 
 <div class="picker">
     <label for={box.id}>Company</label>
-    <input {...box.input} placeholder="Type “co”">
+    <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>

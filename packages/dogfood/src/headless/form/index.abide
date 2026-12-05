@@ -7,6 +7,10 @@ import AddTheNext from './lib/AddTheNext.abide'
 import addTheNext from './lib/AddTheNext.abide' with { type: 'text' }
 import CheckBeforeSending from './lib/CheckBeforeSending.abide'
 import checkBeforeSending from './lib/CheckBeforeSending.abide' with { type: 'text' }
+import HearTheAnswer from './lib/HearTheAnswer.abide'
+import hearTheAnswer from './lib/HearTheAnswer.abide' with { type: 'text' }
+import KnowItWasEdited from './lib/KnowItWasEdited.abide'
+import knowItWasEdited from './lib/KnowItWasEdited.abide' with { type: 'text' }
 import MarkWhatChanged from './lib/MarkWhatChanged.abide'
 import markWhatChanged from './lib/MarkWhatChanged.abide' with { type: 'text' }
 import RefusedAsAWhole from './lib/RefusedAsAWhole.abide'
@@ -82,55 +86,57 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
     ]}
 >
     <Section level={3} title="Check the fields before a submit is sent">
-        <p>Submit with no name and an amount of 0: the handler's schema wants a name of two letters
-            or more and an amount of at least 1, and the form says so with no call. With no script,
-            the same form posts to the handler.</p>
+        <p>Press Submit: name and amount each say what the handler's schema refuses.</p>
         <Example code={checkBeforeSending}><CheckBeforeSending /></Example>
     </Section>
 
     <Section level={3} title="Show a field the server refuses with `refuse.validation`">
-        <p>Submit: the server refuses the name “Ada” as taken, and the form shows that beside the
-            field.</p>
+        <p>Press Submit: the server answers, and is taken shows under name.</p>
         <Example code={refusedByTheServer}><RefusedByTheServer /></Example>
     </Section>
 
     <Section level={3} title="Show a refusal that names no field with `error`">
-        <p>Submit: the server answers “Ada” with a 409 that names no field, shown under the
-            form.</p>
+        <p>Press Submit: the line under the form reads the server's message.</p>
         <Example code={refusedAsAWhole}><RefusedAsAWhole /></Example>
     </Section>
 
     <Section level={3} title="Hold the button while the call is in flight">
-        <p>Submit: the server takes 1.5 seconds to answer, and the button stays disabled until it
-            does.</p>
+        <p>Press Submit: it is disabled until the server answers, a second and a half later.</p>
         <Example code={waitOnTheCall}><WaitOnTheCall /></Example>
     </Section>
 
-    <Section level={3} title="Mark the fields an edit changed with `data-changed`">
-        <p>Type in a field: it turns color while it differs from its first value, and Dirty reads
-            yes until every field is back.</p>
+    <Section level={3} title="Mark a field an edit changed with `data-changed`">
+        <p>Type in name: it turns color until it reads Ada again.</p>
         <Example code={markWhatChanged}><MarkWhatChanged /></Example>
     </Section>
 
+    <Section level={3} title="Read whether a form was edited with `dirty`">
+        <p>Type in name: Dirty reads yes until it reads Ada again.</p>
+        <Example code={knowItWasEdited}><KnowItWasEdited /></Example>
+    </Section>
+
+    <Section level={3} title="See what a save would change with `changes`">
+        <p>Change amount to 13: Changes reads &#123;"amount":13&#125;, a number, and no name.</p>
+        <Example code={whatASaveChanges}><WhatASaveChanges /></Example>
+    </Section>
+
     <Section level={3} title="Undo an edit with `reset`">
-        <p>Change the name, then Reset: it is disabled until the name differs from “Ada”.</p>
+        <p>Change name and press Reset: it reads Ada again.</p>
         <Example code={undoAnEdit}><UndoAnEdit /></Example>
     </Section>
 
     <Section level={3} title="Start again from what was saved">
-        <p>Change the name and Save: Dirty reads no, and Reset goes back to the saved name.</p>
+        <p>Change name and press Save: Dirty reads no once the server answers.</p>
         <Example code={savedIsTheNewStart}><SavedIsTheNewStart /></Example>
     </Section>
 
-    <Section level={3} title="Add one entry, then the next with `resetOnSuccess`">
-        <p>Add a name: the field empties once the add is answered, and <code>onsuccess</code>
-            writes the line under it.</p>
+    <Section level={3} title="Empty the form after a save with `resetOnSuccess`">
+        <p>Type a name and press Add: the field empties once the server answers.</p>
         <Example code={addTheNext}><AddTheNext /></Example>
     </Section>
 
-    <Section level={3} title="See what a save would change with `changes`">
-        <p>Edit a field: the line below holds only what moved, coerced as the call would carry
-            it.</p>
-        <Example code={whatASaveChanges}><WhatASaveChanges /></Example>
+    <Section level={3} title="Hear the answer with `onsuccess`">
+        <p>Type a name and press Add: Added reads it once the server answers.</p>
+        <Example code={hearTheAnswer}><HearTheAnswer /></Example>
     </Section>
 </Doc>

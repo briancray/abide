@@ -1,0 +1,16 @@
+<script>
+import { form, reactive } from '@abide/abide'
+
+import addDeal from '../addDeal.rpc.ts'
+
+let added = reactive('none')
+const deal = form(addDeal, {
+    onsuccess: (created) => (added = created.name),
+})
+</script>
+
+<form {...deal.form} class="row">
+    <label>name <input {...deal.field('name').input}></label>
+    <button {...deal.submit}>Add</button>
+</form>
+<p>Added: {added}</p>

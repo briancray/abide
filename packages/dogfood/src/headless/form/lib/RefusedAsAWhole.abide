@@ -12,5 +12,4 @@ const deal = form(addUniqueDeal)
     </label>
     <button {...deal.submit}>Submit</button>
 </form>
-
-<p {...deal.error} class="status text-bad">{deal.message}</p>
+<p {...deal.error}>{deal.message}</p>

@@ -1,10 +1,9 @@
 <script>
 import { inlineEdit, reactive } from '@abide/abide'
 
-let text = reactive('Press to edit')
+let text = reactive('Item 1')
 const edit = inlineEdit({ value: text })
 </script>
 
 <button {...edit.view}>{text}</button>
 <input aria-label="Text" {...edit.input} />
-<p>Value: {text}</p>

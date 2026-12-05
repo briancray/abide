@@ -3,8 +3,6 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ActiveOption from './lib/ActiveOption.abide'
-import activeOption from './lib/ActiveOption.abide' with { type: 'text' }
 import CapTags from './lib/CapTags.abide'
 import capTags from './lib/CapTags.abide' with { type: 'text' }
 import GroupStages from './lib/GroupStages.abide'
@@ -153,80 +151,58 @@ import stageFlyouts from './lib/StageFlyouts.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Pick an option by typing part of its name">
-        <p>Type part of a fruit's name to narrow the list, or press ↓, and Enter or a click
-            picks one. A press on the field lists every option and a second shuts it; Tab
-            reaching the field opens nothing.</p>
+        <p>Type “an” and press Enter: Value reads Banana.</p>
         <Example code={pickAFruit}><PickAFruit /></Example>
     </Section>
 
-    <Section level={3} title="Show more in an option with `label`">
-        <p>Each option is an object: <code>label</code> names it, and the list narrows on that
-            name while each option shows the initials and the role too.</p>
+    <Section level={3} title="Pick from objects with `label`">
+        <p>Type “gr” and press Enter: the field reads Grace Hopper, and Value reads grace.</p>
         <Example code={ownOptions}><OwnOptions /></Example>
     </Section>
 
     <Section level={3} title="Say so when nothing matches with `nothingFound`">
-        <p>Type “zz” and the list says Nothing matches.</p>
+        <p>Type “zz”: the list reads Nothing matches.</p>
         <Example code={nothingMatches}><NothingMatches /></Example>
     </Section>
 
     <Section level={3} title="Search the server as someone types with `search`">
-        <p>This combobox has <code>search</code> in place of <code>items</code>: type a
-            company's name and it asks the server once typing pauses. A search in flight keeps
-            the last results listed.</p>
+        <p>Type “co”: the list shows what the server found, Hopper &amp; Co.</p>
         <Example code={searchCompanies}><SearchCompanies /></Example>
     </Section>
 
     <Section level={3} title="Pick several options with `multiple`">
-        <p>This combobox has <code>multiple: true</code>: each pick is a chip, ✕ takes it out,
-            and Backspace in the empty field takes out the last.</p>
+        <p>Pick Apple, then Banana: each stands as a chip, and its ✕ takes it out.</p>
         <Example code={ownChips}><OwnChips /></Example>
     </Section>
 
     <Section level={3} title="Add a tag nobody has written yet with `create`">
-        <p>This combobox has <code>create</code>: type a tag nobody has written yet, and it is
-            listed last as Add “…”.</p>
+        <p>Type “founder”: the list ends with Add “founder”, and Enter adds it as a chip.</p>
         <Example code={newTag}><NewTag /></Example>
     </Section>
 
     <Section level={3} title="Hold the tags to two with a `schema`">
-        <p>Pick a second tag, then try a third: the schema refuses it, and the chips, the typed
-            text and the open list stay as they were.</p>
+        <p>Pick speaker, then mentor: mentor is refused, and the chips stay investor and
+            speaker.</p>
         <Example code={capTags}><CapTags /></Example>
     </Section>
 
     <Section level={3} title="Mark what was typed with `runs`">
-        <p>Type “co” and each option marks where it matched. The mark is cut where the list
-            found the text, so the mark and the narrowing never disagree.</p>
+        <p>Type “co”: each option it lists marks Co.</p>
         <Example code={markTyped}><MarkTyped /></Example>
     </Section>
 
     <Section level={3} title="List options under headings with `group`">
-        <p>This combobox has <code>group</code>: each deal is listed under its stage, and the
-            arrows walk the deals in the order they are drawn. PageDown and PageUp step a stage
-            at a time.</p>
+        <p>Press the field: each deal is listed under its stage.</p>
         <Example code={groupStages}><GroupStages /></Example>
     </Section>
 
-    <Section level={3} title="Draw each group as a flyout">
-        <p>The same <code>group</code>, drawn by CSS alone: the <code>flyouts</code> class
-            opens a stage's deals beside it while its group carries <code>data-active</code>.
-            Press ↓ through the list, or rest the pointer on a stage, and its deals open; the
-            keys and what a screen reader hears are the list above.</p>
+    <Section level={3} title="Draw each group as a flyout with `data-active`">
+        <p>Press the field, then ↓ twice: Lead's deals shut, and Qualified's open beside it.</p>
         <Example code={stageFlyouts}><StageFlyouts /></Example>
     </Section>
 
-    <Section level={3} title="Highlight the active option with `data-active`">
-        <p>Press ↓ and move through the list: the option the arrow keys are on is filled, and
-            the one picked is underlined.</p>
-        <Example code={activeOption}><ActiveOption /></Example>
-    </Section>
-
     <Section level={3} title="Open the list over a box that clips its input">
-        <p>Type a name: the box around the field cuts off at its bottom edge, and the list
-            opens over it, in the top layer. <code>side</code>, <code>align</code> and
-            <code>offset</code> place it as they place a <code>popover</code>, and
-            <code>--anchor-width</code> is its input's width.</p>
+        <p>Type “a”: the list reaches past the dashed box's bottom edge.</p>
         <Example code={listOverClip}><ListOverClip /></Example>
     </Section>
 </Doc>

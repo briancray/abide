@@ -6,5 +6,5 @@ const names = (files: readonly File[]) =>
     files.map((file) => file.name).join(', ')
 </script>
 
-<div class="border border-dashed p-4" {...drop.host}>Drop files here</div>
+<div class="border border-dashed p-4" {...drop.host}>Box</div>
 <p>Files: {names(drop.files) || 'none'}</p>

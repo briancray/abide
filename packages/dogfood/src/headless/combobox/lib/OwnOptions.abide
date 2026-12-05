@@ -1,40 +1,30 @@
 <script>
 import { combobox } from '@abide/abide'
 
-type Person = { id: string; name: string; role: string }
+type Person = { id: string; name: string }
 
 const PEOPLE: Person[] = [
-    { id: 'ada', name: 'Ada Lovelace', role: 'Mathematician' },
-    { id: 'grace', name: 'Grace Hopper', role: 'Admiral' },
-    { id: 'katherine', name: 'Katherine Johnson', role: 'Physicist' },
+    { id: 'ada', name: 'Ada Lovelace' },
+    { id: 'grace', name: 'Grace Hopper' },
+    { id: 'katherine', name: 'Katherine Johnson' },
 ]
 const box = combobox({
-    id: 'person',
     items: () => PEOPLE,
     label: (person) => person.name,
 })
-const initials = (name: string) =>
-    name
-        .split(' ')
-        .map((word) => word[0])
-        .join('')
 </script>
 
 <div class="picker">
     <label for={box.id}>Person</label>
-    <input {...box.input} placeholder="Type a name">
+    <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
                 {#for person of box.items key person.id}
-                    <li {...box.option(person)}>
-                        <b>{initials(person.name)}</b>
-                        {person.name}
-                        <small class="text-muted">{person.role}</small>
-                    </li>
+                    <li {...box.option(person)}>{person.name}</li>
                 {/for}
             </ul>
         </div>
     {/if}
 </div>
-<p>Selected: {box.value?.name ?? 'nobody'}</p>
+<p>Value: {box.value?.id ?? 'none'}</p>

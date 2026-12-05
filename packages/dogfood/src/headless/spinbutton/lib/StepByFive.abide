@@ -1,0 +1,11 @@
+<script>
+import { spinbutton } from '@abide/abide'
+
+const count = spinbutton({ step: 5, label: 'Number' })
+</script>
+
+<div class="row">
+    <button {...count.decrement}>−</button>
+    <input class="w-16 text-center" {...count.input} />
+    <button {...count.increment}>+</button>
+</div>

@@ -1,0 +1,12 @@
+<script>
+import { inlineEdit, reactive } from '@abide/abide'
+
+let text = reactive('Item 1')
+const edit = inlineEdit({
+    value: text,
+    save: () => new Promise((resolve) => setTimeout(resolve, 1_000)),
+})
+</script>
+
+<button {...edit.view}>{text}</button>
+<input aria-label="Text" aria-busy={edit.busy} {...edit.input} />

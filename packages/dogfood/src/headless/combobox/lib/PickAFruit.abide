@@ -9,7 +9,7 @@ const box = combobox({
 
 <div class="picker">
     <label for={box.id}>Fruit</label>
-    <input {...box.input} placeholder="Type, or press ↓">
+    <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
@@ -20,4 +20,4 @@ const box = combobox({
         </div>
     {/if}
 </div>
-<p>Selected: {box.value ?? 'nothing'}</p>
+<p>Value: {box.value ?? 'none'}</p>
