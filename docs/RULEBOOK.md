@@ -4423,8 +4423,9 @@ none is, and the first page of the section after it, labeled each with its secti
 
 40.57 A page of the groups `Headless components` and `Element behaviors` whose name writes a `data-`
 attribute MUST render, after its Examples and before its Syntax, a Styling table: a row per selector
-a stylesheet names one of its parts or states by — every `data-` attribute it writes among them —
-with what the selector marks and how a stylesheet commonly draws it.
+a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
+them, its own and those of each component it is built on — with what the selector marks and how a
+stylesheet commonly draws it.
 
 # 41. Rendering and hydration
 

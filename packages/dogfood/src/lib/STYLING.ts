@@ -1,19 +1,23 @@
 // 40.57 — WHAT A STYLESHEET SELECTS ON, per page of a headless component or an element behavior:
-// each attribute its parts carry that a rule would name, as the selector naming it, what it marks, and how a stylesheet
-// commonly draws it. Keyed by the page's route. `sources` are the files under `packages/abide/src`
-// that write the attributes, which `styling.test.ts` holds every `data-` name of to a row.
+// each selector a rule would name one of its parts or states by, what it marks, and how a
+// stylesheet commonly draws it. Keyed by the page's route. `sources` are the files under
+// `packages/abide/src` that write the attributes its markup carries — its own, and those of every
+// component it is built on — and `absent` names an attribute among them its markup never carries.
+// `styling.test.ts` holds each table to them.
 
 export const STYLING: Readonly<
     Record<
         string,
         {
             sources: readonly string[]
+            absent: readonly string[]
             rows: readonly { selector: string; marks: string; styled: string }[]
         }
     >
 > = {
     '/headless/dialog': {
-        sources: ['shared/dialog.ts'],
+        sources: ['shared/dialog.ts', 'shared/dismissible.ts'],
+        absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
             {
                 selector: '`[data-dialog]`',
@@ -43,12 +47,31 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/prompts': {
-        sources: ['shared/prompts/host.ts'],
+        sources: [
+            'shared/prompts/host.ts',
+            'shared/dialog.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: [
+            'data-dialog-backdrop',
+            'data-dismissible-host',
+            'data-dismissible-inside',
+        ],
         rows: [
             {
                 selector: '`[data-prompts-dialog]`',
-                marks: 'The `<dialog>` the prompt showing is in; it carries `dialog`’s attributes too.',
+                marks: 'The `<dialog>` the prompt showing is in.',
                 styled: 'A raised box, centered, a fixed width.',
+            },
+            {
+                selector: '`[data-prompts-dialog][data-open]`',
+                marks: 'The dialog while a prompt shows; `dialog`’s `data-open`, as the `<dialog>`’s own `open` marks it too.',
+                styled: 'A short fade in.',
+            },
+            {
+                selector: '`[data-dialog]`',
+                marks: 'The same `<dialog>`, by the name `dialog` gives it.',
+                styled: 'Nothing: name the prompt’s own.',
             },
             {
                 selector: '`[data-prompts-dialog][data-danger]`',
@@ -119,6 +142,7 @@ export const STYLING: Readonly<
     },
     '/headless/notices': {
         sources: ['shared/notices.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-notices-region]`',
@@ -154,6 +178,7 @@ export const STYLING: Readonly<
     },
     '/headless/toasts': {
         sources: ['shared/notices.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-notices-region]`',
@@ -189,6 +214,7 @@ export const STYLING: Readonly<
     },
     '/headless/announce': {
         sources: ['shared/announce.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-announce-polite]`',
@@ -203,7 +229,13 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/tooltip': {
-        sources: ['shared/tooltip/tip.ts', 'shared/tooltip/host.ts'],
+        sources: [
+            'shared/tooltip/tip.ts',
+            'shared/tooltip/host.ts',
+            'shared/anchored.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
             {
                 selector: '`[data-tooltip-anchor]`',
@@ -228,7 +260,13 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/menu': {
-        sources: ['shared/menu.ts', 'shared/anchored.ts'],
+        sources: [
+            'shared/menu.ts',
+            'shared/anchored.ts',
+            'shared/popover.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
             {
                 selector: '`[data-menu-trigger]`',
@@ -236,9 +274,14 @@ export const STYLING: Readonly<
                 styled: 'A button, often with a chevron after its label.',
             },
             {
-                selector: '`[data-menu-trigger][aria-expanded="true"]`',
-                marks: 'The trigger while its menu is open.',
+                selector: '`[data-menu-trigger][data-open]`',
+                marks: 'The trigger while its menu is open; `aria-expanded="true"` marks it too.',
                 styled: 'Pressed: a filled ground, the chevron turned.',
+            },
+            {
+                selector: '`[data-popover-trigger]`',
+                marks: 'The same trigger, by the name `popover` gives it.',
+                styled: 'Nothing: name the menu’s own.',
             },
             {
                 selector: '`[data-menu-anchor]`',
@@ -246,14 +289,24 @@ export const STYLING: Readonly<
                 styled: 'Nothing of its own.',
             },
             {
+                selector: '`[data-popover-anchor]`',
+                marks: 'The same anchor, by the name `popover` gives it; it carries `data-open` while the menu is open.',
+                styled: 'Nothing: name the menu’s own.',
+            },
+            {
                 selector: '`[data-menu]`',
                 marks: 'The menu, a popover.',
                 styled: 'A raised sheet: a column of items, a border, a shadow.',
             },
             {
-                selector: '`[data-menu]:popover-open`',
+                selector: '`[data-menu][data-open]`',
                 marks: 'The menu while it is open.',
                 styled: 'Its `display`, set here: one set on `[data-menu]` alone draws a shut menu.',
+            },
+            {
+                selector: '`[data-popover]`',
+                marks: 'The same menu, by the name `popover` gives it.',
+                styled: 'Nothing: name the menu’s own.',
             },
             {
                 selector: '`[data-menu][data-side]`',
@@ -281,8 +334,8 @@ export const STYLING: Readonly<
                 styled: 'Lit: a tinted ground.',
             },
             {
-                selector: '`[data-menu-item][aria-expanded="true"]`',
-                marks: 'An item whose submenu is open.',
+                selector: '`[data-menu-item][data-open]`',
+                marks: 'An item whose submenu is open: it is the submenu’s trigger too.',
                 styled: 'Lit as the focused item is, so the path to the submenu shows.',
             },
             {
@@ -294,6 +347,7 @@ export const STYLING: Readonly<
     },
     '/headless/toolbar': {
         sources: ['shared/toolbar.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-toolbar]`',
@@ -318,7 +372,12 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/popover': {
-        sources: ['shared/popover.ts', 'shared/anchored.ts'],
+        sources: [
+            'shared/popover.ts',
+            'shared/anchored.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
             {
                 selector: '`[data-popover-trigger]`',
@@ -358,7 +417,13 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/drawer': {
-        sources: ['shared/drawer.ts', 'shared/resizable.ts'],
+        sources: [
+            'shared/drawer.ts',
+            'shared/resizable.ts',
+            'shared/dialog.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
             {
                 selector: '`[data-drawer]`',
@@ -371,9 +436,14 @@ export const STYLING: Readonly<
                 styled: 'Pushed to that edge, its inner corners rounded, sliding in from it.',
             },
             {
-                selector: '`[data-drawer][open]`',
-                marks: 'The drawer while it shows.',
-                styled: 'Shown as a flex column: its `display` would otherwise draw it shut.',
+                selector: '`[data-drawer][data-open]`',
+                marks: 'The drawer while it shows; `dialog`’s `data-open`, as the `<dialog>`’s own `open` marks it too.',
+                styled: 'Shown as a flex column: a `display` on the drawer alone would draw it shut.',
+            },
+            {
+                selector: '`[data-dialog]`',
+                marks: 'The same `<dialog>`, by the name `dialog` gives it.',
+                styled: 'Nothing: name the drawer’s own.',
             },
             {
                 selector: '`[data-resizable-panel]`',
@@ -394,6 +464,11 @@ export const STYLING: Readonly<
                 selector: '`[data-drawer-backdrop]`',
                 marks: 'An element inside the drawer standing for its backdrop.',
                 styled: 'Fills the drawer behind its content, with a dimmed ground.',
+            },
+            {
+                selector: '`[data-dialog-backdrop]`',
+                marks: 'The same backdrop, by the name `dialog` gives it.',
+                styled: 'Nothing: name the drawer’s own.',
             },
             {
                 selector: '`[data-drawer-handle]`',
@@ -418,7 +493,14 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/lightbox': {
-        sources: ['shared/lightbox.ts'],
+        sources: [
+            'shared/lightbox.ts',
+            'shared/dialog.ts',
+            'shared/dismissible.ts',
+            'shared/carousel.ts',
+            'shared/toggle.ts',
+        ],
+        absent: ['data-dismissible-host', 'data-dismissible-inside'],
         rows: [
             {
                 selector: '`[data-lightbox-dialog]`',
@@ -426,9 +508,14 @@ export const STYLING: Readonly<
                 styled: 'Centered, no border, no ground: the picture is the box.',
             },
             {
-                selector: '`[data-lightbox-dialog][open]`',
-                marks: 'The lightbox while it shows.',
+                selector: '`[data-lightbox-dialog][data-open]`',
+                marks: 'The lightbox while it shows; `dialog`’s `data-open`, as the `<dialog>`’s own `open` marks it too.',
                 styled: 'A short fade in.',
+            },
+            {
+                selector: '`[data-dialog]`',
+                marks: 'The same `<dialog>`, by the name `dialog` gives it.',
+                styled: 'Nothing: name the lightbox’s own.',
             },
             {
                 selector: '`[data-lightbox-dialog]::backdrop`',
@@ -440,15 +527,91 @@ export const STYLING: Readonly<
                 marks: 'An element inside the dialog standing for its backdrop.',
                 styled: 'Fills the dialog behind the picture, with the dark ground.',
             },
+            {
+                selector: '`[data-dialog-backdrop]`',
+                marks: 'The same backdrop, by the name `dialog` gives it.',
+                styled: 'Nothing: name the lightbox’s own.',
+            },
+            {
+                selector: '`[data-carousel-host]`',
+                marks: 'The `carousel`’s row the pictures sit in, inside the dialog.',
+                styled: 'A row that scrolls sideways, snapping to each picture, no scrollbar.',
+            },
+            {
+                selector: '`[data-carousel-item]`',
+                marks: 'One picture.',
+                styled: 'The row’s full width, snapped to its center.',
+            },
+            {
+                selector: '`[data-carousel-item][data-current]`',
+                marks: 'The picture in view.',
+                styled: 'Nothing more: the snap already centers it.',
+            },
+            {
+                selector: '`[data-carousel-item][data-selected]`',
+                marks: 'The picture the lightbox was opened on; stepping moves `data-current`, not this.',
+                styled: 'Rarely drawn: `data-current` follows the picture in view.',
+            },
+            {
+                selector: '`[data-carousel-previous]`',
+                marks: 'The button stepping to the picture before; the left arrow key presses it.',
+                styled: 'A round button over the picture’s left edge, on a dark translucent ground.',
+            },
+            {
+                selector: '`[data-carousel-next]`',
+                marks: 'The button stepping to the picture after; the right arrow key presses it.',
+                styled: 'A round button over the picture’s right edge, on a dark translucent ground.',
+            },
+            {
+                selector:
+                    '`[data-carousel-previous]:disabled`, `[data-carousel-next]:disabled`',
+                marks: 'An arrow at the end of the pictures, with nothing beyond it.',
+                styled: 'Hidden, or faded.',
+            },
+            {
+                selector: '`[data-carousel-play]`',
+                marks: 'The play button, where the lightbox shows one; it is a `toggle`’s, carrying `data-toggle-button` too.',
+                styled: 'A round button in a corner.',
+            },
+            {
+                selector: '`[data-toggle-button]`',
+                marks: 'The same play button, by the name `toggle` gives it.',
+                styled: 'Nothing: name the carousel’s own.',
+            },
+            {
+                selector: '`[data-carousel-play][data-checked]`',
+                marks: 'The play button while the pictures play; `aria-pressed="true"` marks it too.',
+                styled: 'A pause icon in place of the play icon.',
+            },
         ],
     },
     '/headless/command-palette': {
-        sources: ['shared/commandPalette.ts', 'shared/listbox.ts'],
+        sources: [
+            'shared/commandPalette.ts',
+            'shared/listbox.ts',
+            'shared/dialog.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: [
+            'data-dialog-backdrop',
+            'data-dismissible-host',
+            'data-dismissible-inside',
+        ],
         rows: [
             {
                 selector: '`[data-command-palette-dialog]`',
                 marks: 'The `<dialog>` the palette shows in.',
                 styled: 'A raised box centered near the top, a fixed width, no padding.',
+            },
+            {
+                selector: '`[data-command-palette-dialog][data-open]`',
+                marks: 'The palette while it shows; `dialog`’s `data-open`, as the `<dialog>`’s own `open` marks it too.',
+                styled: 'A short fade in.',
+            },
+            {
+                selector: '`[data-dialog]`',
+                marks: 'The same `<dialog>`, by the name `dialog` gives it.',
+                styled: 'Nothing: name the palette’s own.',
             },
             {
                 selector: '`[data-command-palette-dialog]::backdrop`',
@@ -519,6 +682,7 @@ export const STYLING: Readonly<
     },
     '/headless/outlet': {
         sources: ['shared/outlet.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-outlet-host]`',
@@ -544,6 +708,7 @@ export const STYLING: Readonly<
     },
     '/headless/form': {
         sources: ['shared/form.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-form]`',
@@ -604,6 +769,7 @@ export const STYLING: Readonly<
     },
     '/headless/dropzone': {
         sources: ['shared/dropzone.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-dropzone-host]`',
@@ -624,6 +790,7 @@ export const STYLING: Readonly<
     },
     '/headless/inline-edit': {
         sources: ['shared/inlineEdit.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-inline-edit-view]`',
@@ -659,6 +826,7 @@ export const STYLING: Readonly<
     },
     '/headless/spinbutton': {
         sources: ['shared/spinbutton.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-spinbutton-decrement]`',
@@ -692,6 +860,13 @@ export const STYLING: Readonly<
             'shared/combobox.ts',
             'shared/listbox.ts',
             'shared/anchored.ts',
+            'shared/popover.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: [
+            'data-popover',
+            'data-dismissible-host',
+            'data-dismissible-inside',
         ],
         rows: [
             {
@@ -806,6 +981,13 @@ export const STYLING: Readonly<
             'shared/select.ts',
             'shared/listbox.ts',
             'shared/anchored.ts',
+            'shared/popover.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: [
+            'data-popover',
+            'data-dismissible-host',
+            'data-dismissible-inside',
         ],
         rows: [
             {
@@ -882,6 +1064,7 @@ export const STYLING: Readonly<
     },
     '/headless/toggle': {
         sources: ['shared/toggle.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-toggle-button]`',
@@ -902,6 +1085,7 @@ export const STYLING: Readonly<
     },
     '/headless/toggle-group': {
         sources: ['shared/toggleGroup.ts', 'shared/toggle.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-toggle-group-group]`',
@@ -936,6 +1120,7 @@ export const STYLING: Readonly<
             'shared/toggle.ts',
             'shared/toggleGroup.ts',
         ],
+        absent: [],
         rows: [
             {
                 selector: '`[data-playback-root]`',
@@ -981,6 +1166,7 @@ export const STYLING: Readonly<
     },
     '/headless/slider': {
         sources: ['shared/slider.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-slider-root]`',
@@ -1026,6 +1212,7 @@ export const STYLING: Readonly<
     },
     '/headless/listbox': {
         sources: ['shared/listbox.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-listbox]`',
@@ -1051,6 +1238,7 @@ export const STYLING: Readonly<
     },
     '/headless/calendar': {
         sources: ['shared/calendar.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-calendar-previous]`',
@@ -1135,7 +1323,12 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/sortable-list': {
-        sources: ['shared/sortableList.ts', 'shared/listbox.ts'],
+        sources: [
+            'shared/sortableList.ts',
+            'shared/listbox.ts',
+            'shared/announce.ts',
+        ],
+        absent: ['data-announce-polite', 'data-announce-assertive'],
         rows: [
             {
                 selector: '`[data-sortable-list-list]`',
@@ -1181,6 +1374,7 @@ export const STYLING: Readonly<
     },
     '/headless/tree': {
         sources: ['shared/tree.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-tree]`',
@@ -1230,7 +1424,8 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/json-inspector': {
-        sources: ['shared/jsonInspector.ts'],
+        sources: ['shared/jsonInspector.ts', 'shared/tree.ts'],
+        absent: ['data-tree-group'],
         rows: [
             {
                 selector: '`[data-json-inspector-search]`',
@@ -1243,18 +1438,33 @@ export const STYLING: Readonly<
                 styled: 'A list with no bullets, set in a monospace face.',
             },
             {
+                selector: '`[data-tree]`',
+                marks: 'The tree of rows, named as the tree it is built on.',
+                styled: 'Shared rules with every tree, where an app has them.',
+            },
+            {
                 selector: '`[data-json-inspector-item]`',
                 marks: 'One value’s row; `data-tree-item` marks it too, and `aria-level` says its depth.',
                 styled: 'A row indented by its depth.',
             },
             {
-                selector: '`[data-json-inspector-item][aria-expanded="true"]`',
-                marks: 'An object or array whose entries show; `data-open` marks it too.',
+                selector: '`[data-tree-item]`',
+                marks: 'A row, named as the tree item it is built on.',
+                styled: 'Shared rules with every tree item, where an app has them.',
+            },
+            {
+                selector: '`[data-json-inspector-item][aria-expanded]`',
+                marks: 'An object or array that has entries; a value with none carries no `aria-expanded`.',
+                styled: 'A chevron before it, pointing right.',
+            },
+            {
+                selector: '`[data-json-inspector-item][data-open]`',
+                marks: 'An object or array whose entries show; `aria-expanded="true"` marks it too.',
                 styled: 'Its chevron rotated 90° to point down.',
             },
             {
-                selector: '`[data-json-inspector-item][aria-selected="true"]`',
-                marks: 'The row picked; `data-selected` marks it too.',
+                selector: '`[data-json-inspector-item][data-selected]`',
+                marks: 'The row picked; `aria-selected="true"` marks it too.',
                 styled: 'Lit: a fill or signal text.',
             },
             {
@@ -1273,6 +1483,11 @@ export const STYLING: Readonly<
                 styled: 'A chevron, `cursor: pointer`.',
             },
             {
+                selector: '`[data-tree-expander]`',
+                marks: 'The expander, named as the tree’s it is built on.',
+                styled: 'Shared rules with every tree expander, where an app has them.',
+            },
+            {
                 selector: '`[data-json-inspector-match]`',
                 marks: 'The run of a key or value the search found, on the `<mark>` it is spread on.',
                 styled: 'A highlighter fill behind the text.',
@@ -1281,6 +1496,7 @@ export const STYLING: Readonly<
     },
     '/headless/carousel': {
         sources: ['shared/carousel.ts', 'shared/toggle.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-carousel-host]`',
@@ -1332,6 +1548,7 @@ export const STYLING: Readonly<
     },
     '/headless/sortable-table': {
         sources: ['shared/sortableTable.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-sortable-table-table]`',
@@ -1397,6 +1614,7 @@ export const STYLING: Readonly<
     },
     '/headless/virtual-list': {
         sources: ['shared/virtualList.ts', 'shared/sections.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-virtual-list-host]`',
@@ -1442,6 +1660,7 @@ export const STYLING: Readonly<
     },
     '/headless/time': {
         sources: ['shared/time.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-time]`',
@@ -1456,6 +1675,7 @@ export const STYLING: Readonly<
             'shared/autoscroll.ts',
             'shared/dropzone.ts',
         ],
+        absent: [],
         rows: [
             {
                 selector: '`[data-chat-root]`',
@@ -1702,6 +1922,7 @@ export const STYLING: Readonly<
     },
     '/headless/autoscroll': {
         sources: ['shared/autoscroll.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-autoscroll-host]`',
@@ -1732,6 +1953,7 @@ export const STYLING: Readonly<
     },
     '/headless/tabs': {
         sources: ['shared/tabs.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-tabs-list]`',
@@ -1767,6 +1989,7 @@ export const STYLING: Readonly<
     },
     '/headless/disclosure': {
         sources: ['shared/disclosure.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-disclosure-button]`',
@@ -1796,36 +2019,53 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/accordion': {
-        sources: ['shared/accordion.ts'],
+        sources: ['shared/accordion.ts', 'shared/disclosure.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-accordion-button]`',
-                marks: "One key's button.",
+                marks: "One key's button; it carries `[data-disclosure-button]` too.",
                 styled: 'A full-width row with a chevron at its end and a rule above it.',
             },
             {
-                selector: '`[data-accordion-button][aria-expanded="true"]`',
-                marks: 'The button whose region shows.',
+                selector: '`[data-accordion-button][data-open]`',
+                marks: 'The button whose region shows; `aria-expanded="true"` marks it too.',
                 styled: 'Its chevron rotated 180°, its label at full strength.',
             },
             {
+                selector: '`[data-disclosure-button]`',
+                marks: "The same button as `[data-accordion-button]`: each key's parts are a disclosure's.",
+                styled: "Nothing more: one rule naming the accordion's part is enough.",
+            },
+            {
                 selector: '`[data-accordion-region]`',
-                marks: "One key's region, under its button.",
+                marks: "One key's region, under its button; it carries `[data-disclosure-region]` too.",
                 styled: 'Padded, under its button.',
+            },
+            {
+                selector: '`[data-accordion-region][data-open]`',
+                marks: 'The region while it shows.',
+                styled: 'A short fade or slide in.',
             },
             {
                 selector: '`[data-accordion-region][hidden]`',
                 marks: 'A region while it is shut: `hidden="until-found"`, so find in page still reaches it.',
                 styled: 'Padding and border zeroed: `until-found` hides what it holds, not its own box.',
             },
+            {
+                selector: '`[data-disclosure-region]`',
+                marks: 'The same region as `[data-accordion-region]`.',
+                styled: "Nothing more: one rule naming the accordion's part is enough.",
+            },
         ],
     },
     '/headless/clamp': {
-        sources: ['shared/clamp.ts'],
+        sources: ['shared/clamp.ts', 'shared/disclosure.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-clamp-text]`',
-                marks: 'The text; its lines are cut in its `style` while it is shut.',
+                marks: 'The text; it carries `[data-disclosure-region]` too, and its lines are cut in its `style` while it is shut.',
                 styled: 'Its type and measure; the cut needs nothing more.',
             },
             {
@@ -1834,19 +2074,35 @@ export const STYLING: Readonly<
                 styled: 'A fade over its last line, from a gradient mask.',
             },
             {
+                selector: '`[data-clamp-text][data-open]`',
+                marks: 'The text while all of it shows: the opposite of `[data-clamped]`.',
+                styled: 'Nothing, or the height eased open.',
+            },
+            {
+                selector: '`[data-disclosure-region]`',
+                marks: 'The same element as `[data-clamp-text]`, never hidden: clamped instead.',
+                styled: "Nothing more: one rule naming the clamp's part is enough.",
+            },
+            {
                 selector: '`[data-clamp-button]`',
-                marks: 'The button showing the rest, and cutting it back.',
+                marks: 'The button showing the rest, and cutting it back; it carries `[data-disclosure-button]` too.',
                 styled: 'A link-like button: no fill, accent text.',
             },
             {
-                selector: '`[data-clamp-button][aria-expanded="true"]`',
-                marks: 'The button while all the text shows.',
+                selector: '`[data-clamp-button][data-open]`',
+                marks: 'The button while all the text shows; `aria-expanded="true"` marks it too.',
                 styled: 'Its chevron turned to point up.',
+            },
+            {
+                selector: '`[data-disclosure-button]`',
+                marks: 'The same button as `[data-clamp-button]`.',
+                styled: "Nothing more: one rule naming the clamp's part is enough.",
             },
         ],
     },
     '/headless/spoiler': {
         sources: ['shared/spoiler.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-spoiler-cover]`',
@@ -1877,6 +2133,7 @@ export const STYLING: Readonly<
     },
     '/headless/pagination': {
         sources: ['shared/pagination.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-pagination-nav]`',
@@ -1918,7 +2175,21 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/breadcrumbs': {
-        sources: ['shared/breadcrumbs.ts'],
+        sources: [
+            'shared/breadcrumbs.ts',
+            'shared/menu.ts',
+            'shared/popover.ts',
+            'shared/dismissible.ts',
+            'shared/anchored.ts',
+        ],
+        absent: [
+            'data-menu-anchor',
+            'data-popover-anchor',
+            'data-from',
+            'data-to',
+            'data-dismissible-host',
+            'data-dismissible-inside',
+        ],
         rows: [
             {
                 selector: '`[data-breadcrumbs-nav]`',
@@ -1936,14 +2207,55 @@ export const STYLING: Readonly<
                 styled: 'Full-strength text, no underline.',
             },
             {
+                selector: '`[data-menu-trigger]`',
+                marks: 'The button standing where the middle folds; it carries `[data-popover-trigger]` too.',
+                styled: 'A crumb-sized `…` button, no fill.',
+            },
+            {
+                selector: '`[data-menu-trigger][data-open]`',
+                marks: 'That button while the folded crumbs show; `aria-expanded="true"` marks it too.',
+                styled: 'Pressed: a tinted ground.',
+            },
+            {
+                selector: '`[data-popover-trigger]`',
+                marks: 'The same button as `[data-menu-trigger]`: the menu is built on a popover.',
+                styled: "Nothing more: one rule naming the menu's part is enough.",
+            },
+            {
+                selector: '`[data-menu]`',
+                marks: 'The menu of folded crumbs, a popover; it carries `[data-popover]` too.',
+                styled: 'A raised sheet: a column of crumbs, a border, a shadow.',
+            },
+            {
+                selector: '`[data-menu][data-open]`',
+                marks: 'The menu while it shows; `:popover-open` matches it too.',
+                styled: 'Its `display`, set here: one set on `[data-menu]` alone draws a shut menu.',
+            },
+            {
+                selector: '`[data-menu][data-side]`',
+                marks: 'The side of the button it opened on: `top`, `bottom`, `left` or `right`.',
+                styled: 'An entrance sliding in from that side.',
+            },
+            {
+                selector: '`[data-popover]`',
+                marks: 'The same element as `[data-menu]`.',
+                styled: "Nothing more: one rule naming the menu's part is enough.",
+            },
+            {
                 selector: '`[data-breadcrumbs-item]`',
-                marks: 'A folded crumb, an item of the menu where the middle folds.',
+                marks: 'A folded crumb in the menu; it carries `[data-menu-item]` too.',
                 styled: "A row of the menu, padded like the menu's other items.",
+            },
+            {
+                selector: '`[data-menu-item]`',
+                marks: 'The same link as `[data-breadcrumbs-item]`.',
+                styled: 'Lit on `:focus`, which the arrow keys move: a tinted ground.',
             },
         ],
     },
     '/headless/scroll-spy': {
         sources: ['shared/scrollSpy.ts', 'shared/sections.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-scroll-spy-host]`',
@@ -1968,7 +2280,8 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/wizard': {
-        sources: ['shared/wizard.ts'],
+        sources: ['shared/wizard.ts', 'shared/meter.ts'],
+        absent: ['data-indeterminate', 'data-level'],
         rows: [
             {
                 selector: '`[data-wizard-step]`',
@@ -2005,10 +2318,21 @@ export const STYLING: Readonly<
                 marks: 'The button on while on the last step, or while `valid` refuses the step on.',
                 styled: 'Dimmed, with the default cursor.',
             },
+            {
+                selector: '`[data-meter]`',
+                marks: 'The progress track, its value the step on among the steps.',
+                styled: 'A thin rounded bar in a muted ground.',
+            },
+            {
+                selector: '`[data-meter-fill]`',
+                marks: 'The fill, as wide as the steps taken are of all of them.',
+                styled: 'Full height in the signal color, with a transition on its width.',
+            },
         ],
     },
     '/headless/resizable': {
         sources: ['shared/resizable.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-resizable-panel]`',
@@ -2040,6 +2364,7 @@ export const STYLING: Readonly<
     },
     '/headless/pan-zoom': {
         sources: ['shared/panZoom.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-pan-zoom-surface]`',
@@ -2059,7 +2384,20 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/chart': {
-        sources: ['shared/chart/chart.ts'],
+        sources: [
+            'shared/chart/chart.ts',
+            'shared/element/elementSize.ts',
+            'shared/dismissible.ts',
+            'shared/announce.ts',
+            'shared/anchored.ts',
+        ],
+        absent: [
+            'data-element-size-host',
+            'data-dismissible-host',
+            'data-dismissible-inside',
+            'data-announce-polite',
+            'data-announce-assertive',
+        ],
         rows: [
             {
                 selector: '`[data-chart-root]`',
@@ -2147,6 +2485,11 @@ export const STYLING: Readonly<
                 styled: 'A small raised box: border, ground, padding and a shadow, as wide as what it says.',
             },
             {
+                selector: '`[data-chart-readout][data-side]`',
+                marks: 'The side of the crosshair the readout opens on, the one with more plot: `left` or `right`.',
+                styled: 'Nothing usually; an arrow drawn toward the crosshair turns by it.',
+            },
+            {
                 selector: '`[data-chart-readout][data-disabled]`',
                 marks: 'A readout at an x that takes no pick.',
                 styled: 'Muted text.',
@@ -2164,7 +2507,16 @@ export const STYLING: Readonly<
         ],
     },
     '/headless/pie': {
-        sources: ['shared/chart/pie.ts'],
+        sources: [
+            'shared/chart/pie.ts',
+            'shared/tooltip/tip.ts',
+            'shared/dismissible.ts',
+        ],
+        absent: [
+            'data-tooltip-anchor',
+            'data-dismissible-host',
+            'data-dismissible-inside',
+        ],
         rows: [
             {
                 selector: '`[data-pie-svg]`',
@@ -2190,6 +2542,7 @@ export const STYLING: Readonly<
     },
     '/headless/sparkline': {
         sources: ['shared/chart/sparkline.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-sparkline-svg]`',
@@ -2225,6 +2578,7 @@ export const STYLING: Readonly<
     },
     '/headless/meter': {
         sources: ['shared/meter.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-meter]`',
@@ -2250,6 +2604,7 @@ export const STYLING: Readonly<
     },
     '/behaviors/dismissible': {
         sources: ['shared/dismissible.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-dismissible-host]`',
@@ -2265,6 +2620,7 @@ export const STYLING: Readonly<
     },
     '/behaviors/copy': {
         sources: ['shared/copy.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-copy-host]`',
@@ -2280,6 +2636,7 @@ export const STYLING: Readonly<
     },
     '/behaviors/scroll-edges': {
         sources: ['shared/scrollEdges.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-scroll-edges-host]`',
@@ -2295,6 +2652,7 @@ export const STYLING: Readonly<
     },
     '/behaviors/element-size': {
         sources: ['shared/element/elementSize.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-element-size-host]`',
@@ -2305,6 +2663,7 @@ export const STYLING: Readonly<
     },
     '/behaviors/element-visible': {
         sources: ['shared/element/elementVisible.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-element-visible-host]`',
@@ -2315,6 +2674,7 @@ export const STYLING: Readonly<
     },
     '/behaviors/element-rect': {
         sources: ['shared/element/elementRect.ts'],
+        absent: [],
         rows: [
             {
                 selector: '`[data-element-rect-host]`',
