@@ -2846,9 +2846,10 @@ against it stops being observed.
 
 32.90 The `box` option of `elementSize` MUST observe the element in the box `ResizeObserver` names
 by it — `"content-box"`, where it is absent, `"border-box"` or `"device-pixel-content-box"` — and
-write that box's `width` and `height`, the last in device pixels. Each MUST be the physical axes
-whatever the element's writing mode, and a `Reactive` there MUST be watched, so a change of the box
-observes the element again.
+write that box's `width` and `height`, the last in device pixels — where the browser observes no
+`"device-pixel-content-box"`, its content box times `devicePixelRatio`, rounded, and without
+throwing. Each MUST be the physical axes whatever the element's writing mode, and a `Reactive` there
+MUST be watched, so a change of the box observes the element again.
 
 32.91 A `bind:size`, a `bind:visible` or a `bind:rect` on an element, or a `visibleIn` or a `sizeBox`
 attribute, MUST be a build error naming the `elementSize`, `elementVisible` or `elementRect` that

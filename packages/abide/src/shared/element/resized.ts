@@ -76,10 +76,20 @@ export function resized(
 // Observing an element again replaces its box.
 function observeIn(element: Element, each: Watched): void {
     each.observedBox = each.box
-    ;(observer as ResizeObserver).observe(
-        element,
-        each.box === 'content-box' ? undefined : { box: each.box },
-    )
+    const live = observer as ResizeObserver
+    if (each.box === 'content-box') {
+        live.observe(element)
+        return
+    }
+    try {
+        live.observe(element, { box: each.box })
+    } catch (refused) {
+        // 32.90 — SAFARI OBSERVES NO DEVICE-PIXEL CONTENT BOX and throws on being asked for one, which
+        // left the binding — and the hydration around it — thrown. The content box stands in, and the
+        // entry, carrying no device-pixel size, is scaled by its reader (`elementSize`).
+        if (each.box !== 'device-pixel-content-box') throw refused
+        live.observe(element)
+    }
 }
 
 function deliver(entries: ResizeObserverEntry[]): void {

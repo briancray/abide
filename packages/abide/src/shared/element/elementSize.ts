@@ -156,7 +156,15 @@ function deliverSize(
     let width: number
     let height: number
     if (box === 'content-box') ({ width, height } = entry.contentRect)
-    else {
+    else if (
+        box === 'device-pixel-content-box' &&
+        entry.devicePixelContentBoxSize?.[0] === undefined
+    ) {
+        // 32.90 — a browser that observes no device-pixel box (Safari) delivers the content box: its
+        // size in device pixels is that box times the ratio, rounded as a canvas's backing store is.
+        width = Math.round(entry.contentRect.width * devicePixelRatio)
+        height = Math.round(entry.contentRect.height * devicePixelRatio)
+    } else {
         const sized = (
             box === 'border-box'
                 ? entry.borderBoxSize[0]

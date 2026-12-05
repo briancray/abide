@@ -319,6 +319,42 @@ test('elementSize observes the box ResizeObserver names, and writes the device p
     }
 })
 
+// 32.90 — A BROWSER WITH NO DEVICE-PIXEL BOX (Safari) THROWS ON BEING ASKED FOR ONE, and the throw
+// took the page's hydration with it. The content box stands in, scaled by the ratio. THE REVERT:
+// observe the box as asked with no fallback in `resized`'s `observeIn`, and the bind throws
+// `TypeError`; read `devicePixelContentBoxSize` alone in `deliverSize`, and the delivery throws.
+test('elementSize stands the content box in for device pixels where the browser has no such box — 32.90', () => {
+    const observe = ResizeObserver.prototype.observe
+    ResizeObserver.prototype.observe = function (
+        this: ResizeObserver,
+        target: Element,
+        options?: ResizeObserverOptions,
+    ): void {
+        if (options?.box === 'device-pixel-content-box')
+            throw new TypeError('Type error')
+        observe.call(this, target, options)
+    }
+    const ratio = globalThis.devicePixelRatio
+    globalThis.devicePixelRatio = 2
+    const canvas = document.createElement('canvas')
+    document.body.append(canvas)
+    const pixels = reactive({ width: 0, height: 0 })
+    let stop: (() => void) | undefined
+    try {
+        stop = bindPart(
+            elementSize(pixels, { box: 'device-pixel-content-box' }),
+            canvas,
+        )
+        resize.counts.deliver?.([sizeOf(canvas, 320.4, 180)])
+        expect(pixels.peek()).toEqual({ width: 641, height: 360 })
+    } finally {
+        stop?.()
+        canvas.remove()
+        ResizeObserver.prototype.observe = observe
+        globalThis.devicePixelRatio = ratio
+    }
+})
+
 // THE REVERT: make the observer with `root` alone, and it is made with none of the two —
 // `undefined` where `{ rootMargin, threshold }` is due; and write `isIntersecting` alone, and a
 // sliver of the element in view reads `true` where `false` is due.
