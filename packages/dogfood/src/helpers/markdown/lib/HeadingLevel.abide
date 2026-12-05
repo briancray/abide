@@ -1,0 +1,8 @@
+<script>
+import { markdown, raw, reactive } from '@abide/abide'
+
+let level = reactive(1)
+</script>
+
+<button onclick={() => (level += 1)}><code>level += 1</code></button>
+<div>{raw(markdown('# Title', { headingLevel: level }))}</div>

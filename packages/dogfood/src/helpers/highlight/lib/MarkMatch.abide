@@ -1,0 +1,17 @@
+<script>
+import { highlight, reactive } from '@abide/abide'
+
+const NAMES = ['Ada Lovelace', 'Grace Hopper', 'Linus Torvalds']
+let query = reactive('')
+</script>
+
+<input aria-label="Find" bind:value={query}>
+<ul>
+    {#for name of NAMES key name}
+        <li>
+            {#for run of highlight(name, query)}
+                {#if run.match}<mark {...run.match}>{run.text}</mark>{:else}{run.text}{/if}
+            {/for}
+        </li>
+    {/for}
+</ul>

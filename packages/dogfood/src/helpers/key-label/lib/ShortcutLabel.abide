@@ -1,0 +1,13 @@
+<script>
+import { hotkeys, keyLabel, reactive } from '@abide/abide'
+
+const SHORTCUT = 'mod+Enter'
+let count = reactive(0)
+const keys = hotkeys({
+    [SHORTCUT]: { run: () => (count += 1), editable: true },
+})
+</script>
+
+<input aria-label="Field" onkeydown={keys}>
+<p>Shortcut: <kbd>{keyLabel(SHORTCUT)}</kbd></p>
+<p>Count: {count}</p>

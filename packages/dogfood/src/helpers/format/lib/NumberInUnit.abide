@@ -1,0 +1,8 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let miles = reactive<number | undefined>(1200)
+</script>
+
+<input aria-label="Miles" type="number" bind:value={miles}>
+<p>Distance: {format.number(miles, { unit: 'mile' })}</p>

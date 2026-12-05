@@ -3,8 +3,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ShrinkPhoto from './lib/ShrinkPhoto.abide'
-import shrinkPhoto from './lib/ShrinkPhoto.abide' with { type: 'text' }
+import ShrinkAPicture from './lib/ShrinkAPicture.abide'
+import shrinkAPicture from './lib/ShrinkAPicture.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -24,8 +24,8 @@ import shrinkPhoto from './lib/ShrinkPhoto.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Shrink a picture to a size">
-        <p>Pick a photo: its size before and after is written under it.</p>
-        <Example code={shrinkPhoto}><ShrinkPhoto /></Example>
+    <Section level={3} title="Shrink a picture with `maxEdge` and `maxBytes`">
+        <p>Pick a picture: Size reads its bytes before, and no more than 100 kB after.</p>
+        <Example code={shrinkAPicture}><ShrinkAPicture /></Example>
     </Section>
 </Doc>

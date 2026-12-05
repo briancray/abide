@@ -1,0 +1,11 @@
+<script>
+import { reactive, sortBy } from '@abide/abide'
+
+const ITEMS = ['Item 10', 'Item 9', 'Item 2']
+let list = reactive(ITEMS)
+</script>
+
+<button onclick={() => (list = sortBy(ITEMS, (item) => item))}>
+    <code>sortBy(ITEMS, (item) => item)</code>
+</button>
+<p>List: {list.join(', ')}</p>

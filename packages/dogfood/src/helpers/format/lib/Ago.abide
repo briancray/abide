@@ -1,0 +1,8 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let at = reactive(Date.now())
+</script>
+
+<button onclick={() => (at -= 60_000)}><code>at -= 60_000</code></button>
+<p>Ago: {format.relative(at)}</p>

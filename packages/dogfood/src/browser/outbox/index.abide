@@ -4,10 +4,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import LogInTunnel from './lib/LogInTunnel.abide'
-import logInTunnel from './lib/LogInTunnel.abide' with { type: 'text' }
-import RetryOrDrop from './lib/RetryOrDrop.abide'
-import retryOrDrop from './lib/RetryOrDrop.abide' with { type: 'text' }
+import Queued from './lib/Queued.abide'
+import queuedSource from './lib/Queued.abide' with { type: 'text' }
+import RetryRefused from './lib/RetryRefused.abide'
+import retryRefusedSource from './lib/RetryRefused.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -36,14 +36,14 @@ import retryOrDrop from './lib/RetryOrDrop.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Queue a call made offline">
-        <p>Turn your network off and press Log a call: it waits, and is sent when you are back.</p>
-        <Example code={logInTunnel}><LogInTunnel /></Example>
+    <Section level={3} title="Queue a call the server did not answer">
+        <p>Press <code>saveNote</code>: Waiting reads 1, and 0 once it is sent again a second later.</p>
+        <Example code={queuedSource}><Queued /></Example>
     </Section>
 
-    <Section level={3} title="Retry or drop a refused call">
-        <p>Turn your network off, press the button, and turn it on: the server refuses the call, which stays to retry or discard.</p>
-        <Example code={retryOrDrop}><RetryOrDrop /></Example>
+    <Section level={3} title="Send a refused call again with `retry`">
+        <p>Press Send: a second later Error reads Busy. Press <code>call.retry()</code>: the call is taken, and goes.</p>
+        <Example code={retryRefusedSource}><RetryRefused /></Example>
     </Section>
 
     <Section level={3} title="Log a call once however often it is sent">

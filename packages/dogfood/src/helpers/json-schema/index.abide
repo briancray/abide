@@ -3,10 +3,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import NewDealSchema from './lib/NewDealSchema.abide'
-import newDealSchema from './lib/NewDealSchema.abide' with { type: 'text' }
-import RefusalData from './lib/RefusalData.abide'
-import refusalData from './lib/RefusalData.abide' with { type: 'text' }
+import CheckWhatAHandlerIsSent from './lib/CheckWhatAHandlerIsSent.abide'
+import checkWhatAHandlerIsSent from './lib/CheckWhatAHandlerIsSent.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -30,12 +28,8 @@ import refusalData from './lib/RefusalData.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Check what a handler is sent">
-        <p>Press Add: the name is one letter, so the call is refused before the handler runs.</p>
-        <Example code={newDealSchema}><NewDealSchema /></Example>
-    </Section>
-
-    <Section level={3} title="Type what a refusal carries">
-        <p>Press Reopen: the refusal carries the stage the deal is in, typed.</p>
-        <Example code={refusalData}><RefusalData /></Example>
+        <p>Press <code>saveName(&#123; name &#125;)</code>: Issue says the name is too short. Type
+            a second letter and press it again: Issue is none.</p>
+        <Example code={checkWhatAHandlerIsSent}><CheckWhatAHandlerIsSent /></Example>
     </Section>
 </Doc>

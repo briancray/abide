@@ -1,0 +1,11 @@
+<script>
+import { format } from '@abide/abide'
+
+const AT = '2026-12-15T09:30'
+</script>
+
+<p>
+    {#for part of format.dateParts(AT, { style: 'time' })}
+        {#if part.type === 'hour'}<strong>{part.value}</strong>{:else}{part.value}{/if}
+    {/for}
+</p>

@@ -1,9 +1,0 @@
-<script>
-import { online } from '@abide/abide'
-</script>
-
-{#if online}
-    <p>Connected.</p>
-{:else}
-    <p>You are offline. Calls you log are sent once you are back.</p>
-{/if}

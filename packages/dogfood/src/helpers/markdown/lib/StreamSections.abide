@@ -1,0 +1,26 @@
+<script server>
+export const write = async function* () {
+    for (const word of 'One two three.\n\nFour five six.\n\nSeven eight nine.'.split(
+        ' ',
+    )) {
+        await Bun.sleep(200)
+        yield `${word} `
+    }
+}
+</script>
+
+<script>
+import { markdown, raw, reactive } from '@abide/abide'
+
+const words = reactive(() => write())
+const doc = markdown.incremental({ source: () => words.join('') })
+</script>
+
+<button onclick={() => words.refresh()}>Write</button>
+<div aria-busy={words.busy()}>
+    {#for section of doc.sections key section}
+        <div class="transition-colors duration-1000 starting:bg-signal">
+            {raw(section.html)}
+        </div>
+    {/for}
+</div>

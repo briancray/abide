@@ -1,0 +1,10 @@
+<script>
+import { copyToClipboard } from '@abide/abide'
+
+const ADA = { 'text/plain': 'Ada', 'text/html': '<b>Ada</b>' }
+</script>
+
+<button onclick={() => copyToClipboard(ADA)}>
+    <code>copyToClipboard(ADA)</code>
+</button>
+<p contenteditable="true" aria-label="Paste here">Paste here: </p>

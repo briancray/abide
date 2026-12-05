@@ -3,10 +3,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import SameAnswer from './lib/SameAnswer.abide'
-import sameAnswer from './lib/SameAnswer.abide' with { type: 'text' }
-import SameFilter from './lib/SameFilter.abide'
-import sameFilter from './lib/SameFilter.abide' with { type: 'text' }
+import EqualWrite from './lib/EqualWrite.abide'
+import equalWrite from './lib/EqualWrite.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -26,13 +24,9 @@ import sameFilter from './lib/SameFilter.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Keep an equal reload from waking the page">
-        <p>Press Reload: the server answers an equal object, so the count stays.</p>
-        <Example code={sameAnswer}><SameAnswer /></Example>
-    </Section>
-
-    <Section level={3} title="Keep an equal write from waking the page">
-        <p>Press Won: the filter is equal, so nothing runs. Press Lead and it does.</p>
-        <Example code={sameFilter}><SameFilter /></Example>
+    <Section level={3} title="Wake nothing for an equal value">
+        <p>Press <code>item = &#123; name: 'Ada' &#125;</code>: Runs stays. Press
+            <code>item = &#123; name: 'Grace' &#125;</code>: Runs goes up.</p>
+        <Example code={equalWrite}><EqualWrite /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,8 @@
+<script>
+import { markdown, raw, reactive } from '@abide/abide'
+
+let text = reactive('**Bold** and *italic*')
+</script>
+
+<textarea aria-label="Markdown" bind:value={text}></textarea>
+<div>{raw(markdown(text))}</div>

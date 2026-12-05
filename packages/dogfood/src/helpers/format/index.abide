@@ -4,22 +4,38 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import DealColumn from './lib/DealColumn.abide'
-import dealColumn from './lib/DealColumn.abide' with { type: 'text' }
-import LastTouched from './lib/LastTouched.abide'
-import lastTouched from './lib/LastTouched.abide' with { type: 'text' }
-import MeetingHour from './lib/MeetingHour.abide'
-import meetingHour from './lib/MeetingHour.abide' with { type: 'text' }
-import MeetingWeekday from './lib/MeetingWeekday.abide'
-import meetingWeekday from './lib/MeetingWeekday.abide' with { type: 'text' }
-import NarrowAgo from './lib/NarrowAgo.abide'
-import narrowAgo from './lib/NarrowAgo.abide' with { type: 'text' }
-import PipelineTile from './lib/PipelineTile.abide'
-import pipelineTile from './lib/PipelineTile.abide' with { type: 'text' }
-import RepMileage from './lib/RepMileage.abide'
-import repMileage from './lib/RepMileage.abide' with { type: 'text' }
-import VisitorTime from './lib/VisitorTime.abide'
-import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
+import Ago from './lib/Ago.abide'
+import agoSource from './lib/Ago.abide' with { type: 'text' }
+import AgoStyle from './lib/AgoStyle.abide'
+import agoStyleSource from './lib/AgoStyle.abide' with { type: 'text' }
+import AgoWithNow from './lib/AgoWithNow.abide'
+import agoWithNowSource from './lib/AgoWithNow.abide' with { type: 'text' }
+import BoldHour from './lib/BoldHour.abide'
+import boldHourSource from './lib/BoldHour.abide' with { type: 'text' }
+import Bytes from './lib/Bytes.abide'
+import bytesSource from './lib/Bytes.abide' with { type: 'text' }
+import CompactMoney from './lib/CompactMoney.abide'
+import compactMoneySource from './lib/CompactMoney.abide' with { type: 'text' }
+import DateInZone from './lib/DateInZone.abide'
+import dateInZoneSource from './lib/DateInZone.abide' with { type: 'text' }
+import DateStyle from './lib/DateStyle.abide'
+import dateStyleSource from './lib/DateStyle.abide' with { type: 'text' }
+import DropYear from './lib/DropYear.abide'
+import dropYearSource from './lib/DropYear.abide' with { type: 'text' }
+import Duration from './lib/Duration.abide'
+import durationSource from './lib/Duration.abide' with { type: 'text' }
+import List from './lib/List.abide'
+import listSource from './lib/List.abide' with { type: 'text' }
+import Money from './lib/Money.abide'
+import moneySource from './lib/Money.abide' with { type: 'text' }
+import NumberInUnit from './lib/NumberInUnit.abide'
+import numberInUnitSource from './lib/NumberInUnit.abide' with { type: 'text' }
+import Percent from './lib/Percent.abide'
+import percentSource from './lib/Percent.abide' with { type: 'text' }
+import PlainDate from './lib/PlainDate.abide'
+import plainDateSource from './lib/PlainDate.abide' with { type: 'text' }
+import Plural from './lib/Plural.abide'
+import pluralSource from './lib/Plural.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -77,52 +93,95 @@ import visitorTime from './lib/VisitorTime.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Write money and percents">
-        <p>The lead has no amount yet, so it is written —.</p>
-        <Example code={dealColumn}><DealColumn /></Example>
+    <Section level={3} title="Write an amount of money">
+        <p>Type 99: Money reads $99.00. Empty the field: Money reads —.</p>
+        <Example code={moneySource}><Money /></Example>
     </Section>
 
-    <Section level={3} title="Write counts, lists and sizes">
-        <p>One function each, written the same on the server and in the browser.</p>
-        <Example code={pipelineTile}><PipelineTile /></Example>
+    <Section level={3} title="Write money short with `notation`">
+        <p>Type 2500000: Money reads $2.5M.</p>
+        <Example code={compactMoneySource}><CompactMoney /></Example>
     </Section>
 
-    <Section level={3} title="Say how long ago with `relative`">
-        <p>Leave the page open: the words follow <code>now</code> each minute.</p>
-        <Example code={lastTouched}><LastTouched /></Example>
+    <Section level={3} title="Write a fraction as a percent">
+        <p>Slide the range: Percent follows, 0% to 100%.</p>
+        <Example code={percentSource}><Percent /></Example>
     </Section>
 
-    <Section level={3} title="Style one part of a date with `dateParts`">
-        <p>The hour is bold, from the date’s parts.</p>
-        <Example code={meetingHour}><MeetingHour /></Example>
-    </Section>
-    <Section level={3} title="Choose the parts of a date">
-        <p>Each line adds or drops one part of the same style.</p>
-        <Example code={meetingWeekday}><MeetingWeekday /></Example>
+    <Section level={3} title="Write a number in a unit with `unit`">
+        <p>Type 26.2: Distance reads 26.2 mi.</p>
+        <Example code={numberInUnitSource}><NumberInUnit /></Example>
     </Section>
 
-    <Section level={3} title="Write a date in the visitor’s time">
-        <p>The server writes UTC, and the browser writes yours once the page is live.</p>
-        <Example code={visitorTime}><VisitorTime /></Example>
+    <Section level={3} title="Write a size in bytes">
+        <p>Type 1500000: Size reads 1.5 MB.</p>
+        <Example code={bytesSource}><Bytes /></Example>
     </Section>
 
-    <Section level={3} title="Write every date in the rep's own zone">
-        <p>Set <code>format.timeZone</code> in a layout's setup, which runs on both sides, and
-            every date with no <code>timeZone</code> of its own is written in it.</p>
+    <Section level={3} title="Write a length of time">
+        <p>Press <code>length += 90_000</code> twice: Length reads 1m 30s, then 3m.</p>
+        <Example code={durationSource}><Duration /></Example>
+    </Section>
+
+    <Section level={3} title="Write a count with the word for what it counts">
+        <p>Press <code>count += 1</code>: Count reads 1 item, then 2 items.</p>
+        <Example code={pluralSource}><Plural /></Example>
+    </Section>
+
+    <Section level={3} title="Write a list as a sentence">
+        <p>Tick Linus: List reads Ada, Grace, and Linus. Untick all three: List reads —.</p>
+        <Example code={listSource}><List /></Example>
+    </Section>
+
+    <Section level={3} title="Write a date">
+        <p>Pick a day: Date follows, written Dec 15, 2026.</p>
+        <Example code={plainDateSource}><PlainDate /></Example>
+    </Section>
+
+    <Section level={3} title="Write a date, a time or both with `style`">
+        <p>Pick dateTime: Date reads Dec 15, 2026, 9:30 AM.</p>
+        <Example code={dateStyleSource}><DateStyle /></Example>
+    </Section>
+
+    <Section level={3} title="Leave a part of a date out with `false`">
+        <p>Untick Year: Date reads Dec 15.</p>
+        <Example code={dropYearSource}><DropYear /></Example>
+    </Section>
+
+    <Section level={3} title="Write a date in one zone with `timeZone`">
+        <p>Pick Asia/Tokyo: Time reads 11:00 PM.</p>
+        <Example code={dateInZoneSource}><DateInZone /></Example>
+    </Section>
+
+    <Section level={3} title="Write every date in one zone by setting `format.timeZone`">
+        <p>Set in a layout's setup, which runs on both sides: every date with no
+            <code>timeZone</code> of its own is written in New York's time.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { format } from '@abide/abide'
 
-            format.timeZone.set(rep.timeZone)
+            format.timeZone.set('America/New_York')
             </script>
         `} />
     </Section>
-    <Section level={3} title="Write a unit">
-        <p>Grace has no mileage, so hers is written —.</p>
-        <Example code={repMileage}><RepMileage /></Example>
+
+    <Section level={3} title="Style one part of a date with `format.dateParts`">
+        <p>The hour is bold: 9 of 9:30 AM.</p>
+        <Example code={boldHourSource}><BoldHour /></Example>
     </Section>
+
+    <Section level={3} title="Say how long ago a time was with `format.relative`">
+        <p>Press <code>at -= 60_000</code>: Ago reads 1 minute ago, then 2 minutes ago.</p>
+        <Example code={agoSource}><Ago /></Example>
+    </Section>
+
+    <Section level={3} title="Keep how long ago current with `now`">
+        <p>Press Start: ten seconds on, With now reads 1 minute ago, and Without now still reads now.</p>
+        <Example code={agoWithNowSource}><AgoWithNow /></Example>
+    </Section>
+
     <Section level={3} title="Shorten how long ago with `style`">
-        <p>Press Narrow, then Short.</p>
-        <Example code={narrowAgo}><NarrowAgo /></Example>
+        <p>Press <code>style = 'narrow'</code>: Ago reads 12m ago.</p>
+        <Example code={agoStyleSource}><AgoStyle /></Example>
     </Section>
 </Doc>

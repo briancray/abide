@@ -1,0 +1,5 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+</script>
+
+<p>Title: {raw(markdown('A *short* title', { inline: true }))}</p>

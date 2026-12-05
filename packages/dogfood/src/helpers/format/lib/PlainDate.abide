@@ -1,0 +1,8 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let day = reactive('2026-12-15')
+</script>
+
+<input aria-label="Day" type="date" bind:value={day}>
+<p>Date: {format.date(day)}</p>

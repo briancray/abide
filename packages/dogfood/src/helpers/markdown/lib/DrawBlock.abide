@@ -1,0 +1,13 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+
+const text = '```bars\n20,50,80\n```'
+function bars(source: string): string {
+    let drawn = ''
+    for (const value of source.split(','))
+        drawn += `<meter max="100" value="${Number(value)}"></meter>`
+    return drawn
+}
+</script>
+
+<div>{raw(markdown(text, { blocks: { bars } }))}</div>

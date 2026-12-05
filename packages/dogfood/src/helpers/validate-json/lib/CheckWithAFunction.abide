@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import saveCount from '../saveCount.rpc.ts'
+
+let saving = reactive<typeof saveCount>()
+</script>
+
+<button onclick={() => (saving = saveCount({ count: -1 }))}>
+    <code>{'saveCount({ count: -1 })'}</code>
+</button>
+<p aria-busy={saving.busy()}>Issues: {saving.issues()?.['']?.[0] ?? 'none'}</p>

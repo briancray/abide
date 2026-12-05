@@ -3,8 +3,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import FindContact from './lib/FindContact.abide'
-import findContact from './lib/FindContact.abide' with { type: 'text' }
+import MarkEachWord from './lib/MarkEachWord.abide'
+import markEachWord from './lib/MarkEachWord.abide' with { type: 'text' }
+import MarkMatch from './lib/MarkMatch.abide'
+import markMatch from './lib/MarkMatch.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -21,7 +23,12 @@ import findContact from './lib/FindContact.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Mark what a search matched">
-        <p>Type “pp”: each run that matched is marked. <code>words: true</code> marks each word.</p>
-        <Example code={findContact}><FindContact /></Example>
+        <p>Type ace: the first ace in Ada Lovelace and in Grace Hopper is marked.</p>
+        <Example code={markMatch}><MarkMatch /></Example>
+    </Section>
+
+    <Section level={3} title="Mark each word of a search with `words`">
+        <p>Type hopper grace: both words are marked in Grace Hopper.</p>
+        <Example code={markEachWord}><MarkEachWord /></Example>
     </Section>
 </Doc>

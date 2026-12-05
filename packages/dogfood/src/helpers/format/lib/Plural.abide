@@ -1,0 +1,8 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let count = reactive(0)
+</script>
+
+<button onclick={() => (count += 1)}><code>count += 1</code></button>
+<p>Count: {format.plural(count, 'item')}</p>

@@ -1,0 +1,8 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+
+const text = '[Call](tel:+15550100)'
+</script>
+
+<p>Default: {raw(markdown(text, { inline: true }))}</p>
+<p>With tel: {raw(markdown(text, { inline: true, schemes: ['https', 'tel'] }))}</p>

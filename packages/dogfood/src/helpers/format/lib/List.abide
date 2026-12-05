@@ -1,0 +1,10 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let picked = reactive(['Ada', 'Grace'])
+</script>
+
+<label><input type="checkbox" value="Ada" bind:group={picked}> Ada</label>
+<label><input type="checkbox" value="Grace" bind:group={picked}> Grace</label>
+<label><input type="checkbox" value="Linus" bind:group={picked}> Linus</label>
+<p>List: {format.list(picked)}</p>

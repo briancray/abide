@@ -1,0 +1,14 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+const AT = '2026-12-15T09:30'
+let style = reactive<'day' | 'weekday' | 'time' | 'dateTime'>('day')
+</script>
+
+<select aria-label="Style" bind:value={style}>
+    <option>day</option>
+    <option>weekday</option>
+    <option>time</option>
+    <option>dateTime</option>
+</select>
+<p>Date: {format.date(AT, { style })}</p>

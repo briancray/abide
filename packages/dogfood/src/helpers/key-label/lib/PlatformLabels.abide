@@ -1,6 +1,0 @@
-<script>
-import { keyLabel } from '@abide/abide'
-</script>
-
-<kbd>{keyLabel('mod+k')}</kbd>
-<kbd>{keyLabel('shift+n')}</kbd>

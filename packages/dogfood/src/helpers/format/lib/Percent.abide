@@ -1,0 +1,9 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let fraction = reactive<number | undefined>(0.35)
+</script>
+
+<input aria-label="Fraction" type="range" min="0" max="1" step="0.05"
+    bind:value={fraction}>
+<p>Percent: {format.percent(fraction)}</p>

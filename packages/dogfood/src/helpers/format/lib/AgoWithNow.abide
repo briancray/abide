@@ -1,0 +1,14 @@
+<script>
+import { format, reactive, watch } from '@abide/abide'
+
+let at = reactive<number>()
+let now = reactive(Date.now())
+watch(() => {
+    const timer = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(timer)
+})
+</script>
+
+<button onclick={() => (at = Date.now() - 50_000)}>Start</button>
+<p>Without now: {format.relative(at)}</p>
+<p>With now: {format.relative(at, { now })}</p>

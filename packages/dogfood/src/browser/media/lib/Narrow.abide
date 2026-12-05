@@ -1,0 +1,7 @@
+<script>
+import { media } from '@abide/abide'
+
+const narrow = media('(max-width: 760px)')
+</script>
+
+<p>Narrow: {narrow ? 'yes' : 'no'}</p>

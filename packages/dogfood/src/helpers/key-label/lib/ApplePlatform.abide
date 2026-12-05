@@ -1,0 +1,8 @@
+<script>
+import { keyLabel, reactive } from '@abide/abide'
+
+let apple = reactive(true)
+</script>
+
+<label><input type="checkbox" bind:checked={apple}> Apple</label>
+<p>Shortcut: <kbd>{keyLabel('mod+shift+k', { apple })}</kbd></p>

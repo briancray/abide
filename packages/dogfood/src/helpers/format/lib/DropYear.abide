@@ -1,0 +1,9 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+const DAY = '2026-12-15'
+let year = reactive(true)
+</script>
+
+<label><input type="checkbox" bind:checked={year}> Year</label>
+<p>Date: {format.date(DAY, { year: year ? undefined : false })}</p>

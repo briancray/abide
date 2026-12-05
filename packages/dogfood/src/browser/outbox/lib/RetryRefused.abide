@@ -1,0 +1,13 @@
+<script>
+import { outbox } from '@abide/abide'
+
+import refuseOnce from '../refuseOnce.rpc.ts'
+
+const send = () => refuseOnce({ note: 'Ada' }, { offline: (note) => note })
+</script>
+
+<button onclick={send}>Send</button>
+{#for call of outbox(refuseOnce) key call.id}
+    <p>Error: {call.value.error()?.message ?? 'none'}</p>
+    <button onclick={call.retry}><code>call.retry()</code></button>
+{/for}

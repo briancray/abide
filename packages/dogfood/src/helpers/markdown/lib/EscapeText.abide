@@ -1,0 +1,8 @@
+<script>
+import { markdown, raw, reactive } from '@abide/abide'
+
+let text = reactive('*Ada*')
+</script>
+
+<input aria-label="Text" bind:value={text}>
+<p>Shown: {raw(markdown(markdown.escape(text), { inline: true }))}</p>

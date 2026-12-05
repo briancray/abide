@@ -1,0 +1,8 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let amount = reactive<number | undefined>(1_250_000)
+</script>
+
+<input aria-label="Amount" type="number" bind:value={amount}>
+<p>Money: {format.money(amount, { notation: 'compact' })}</p>

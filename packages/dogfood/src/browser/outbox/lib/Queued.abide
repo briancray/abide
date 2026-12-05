@@ -1,0 +1,10 @@
+<script>
+import { outbox } from '@abide/abide'
+
+import saveNote from '../saveNote.rpc.ts'
+
+const save = () => saveNote({ note: 'Ada' }, { offline: () => {} })
+</script>
+
+<button onclick={save}><code>saveNote</code></button>
+<p>Waiting: {outbox(saveNote).length}</p>

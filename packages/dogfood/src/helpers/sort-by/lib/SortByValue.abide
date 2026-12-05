@@ -1,0 +1,15 @@
+<script>
+import { reactive, sortBy } from '@abide/abide'
+
+const PEOPLE = [
+    { name: 'Grace', age: 85 },
+    { name: 'Ada', age: 36 },
+    { name: 'Linus', age: 54 },
+]
+let list = reactive(PEOPLE)
+</script>
+
+<button onclick={() => (list = sortBy(PEOPLE, (person) => person.age))}>
+    <code>sortBy(PEOPLE, (person) => person.age)</code>
+</button>
+<p>List: {list.map((person) => `${person.name} ${person.age}`).join(', ')}</p>

@@ -1,0 +1,8 @@
+<script>
+import { format, reactive } from '@abide/abide'
+
+let bytes = reactive<number | undefined>(1500)
+</script>
+
+<input aria-label="Bytes" type="number" bind:value={bytes}>
+<p>Size: {format.bytes(bytes)}</p>

@@ -1,0 +1,10 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+
+const text = '[Away](https://example.com)'
+function linkTo(address: string) {
+    return { href: address, target: '_blank', rel: 'noopener' }
+}
+</script>
+
+<div>{raw(markdown(text, { href: linkTo }))}</div>

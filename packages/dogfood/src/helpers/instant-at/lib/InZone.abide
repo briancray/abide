@@ -1,0 +1,14 @@
+<script>
+import { instantAt, reactive } from '@abide/abide'
+
+const WALL_CLOCK = '2026-12-15T09:00'
+let timeZone = reactive('UTC')
+const at = reactive(() => instantAt(WALL_CLOCK, { timeZone }))
+</script>
+
+<select aria-label="Zone" bind:value={timeZone}>
+    <option>UTC</option>
+    <option>America/New_York</option>
+    <option>Asia/Tokyo</option>
+</select>
+<p>Instant: {at === undefined ? 'none' : new Date(at).toISOString()}</p>

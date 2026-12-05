@@ -1,9 +1,0 @@
-<script>
-import { markdown, raw, type RouteLiteral, url } from '@abide/abide'
-
-const note = 'See [our deals](/deals).'
-const linkTo = (address: string) =>
-    address.startsWith('/') ? url(address as RouteLiteral) : address
-</script>
-
-<div>{raw(markdown(note, { href: linkTo }))}</div>

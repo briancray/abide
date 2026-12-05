@@ -1,0 +1,24 @@
+<script server>
+export const load = async () => {
+    await Bun.sleep(1000)
+    return new Date().toLocaleTimeString('en-GB')
+}
+</script>
+
+<script>
+import { online, reactive, watch } from '@abide/abide'
+
+const time = reactive(() => load())
+let wentOffline = false
+watch(online, () => {
+    if (!online) wentOffline = true
+    else if (wentOffline) time.refresh()
+})
+
+// Stands in for the network going: the browser's own `offline` and `online` events.
+const toggle = () =>
+    window.dispatchEvent(new Event(online ? 'offline' : 'online'))
+</script>
+
+<button onclick={toggle}>{online ? 'Go offline' : 'Go online'}</button>
+<p aria-busy={time.busy()}>Loaded at: {time}</p>

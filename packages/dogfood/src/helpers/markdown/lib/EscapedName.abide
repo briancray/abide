@@ -1,8 +1,0 @@
-<script>
-import { markdown, raw, reactive } from '@abide/abide'
-
-let name = reactive('*Ada* (PM)')
-</script>
-
-<input aria-label="Name" bind:value={name}>
-<div>{raw(markdown(`Call **${markdown.escape(name)}** today`))}</div>

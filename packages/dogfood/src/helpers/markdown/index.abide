@@ -1,27 +1,28 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import CopyCommands from './lib/CopyCommands.abide'
-import copyCommands from './lib/CopyCommands.abide' with { type: 'text' }
-import EscapedName from './lib/EscapedName.abide'
-import escapedName from './lib/EscapedName.abide' with { type: 'text' }
-import InertPaste from './lib/InertPaste.abide'
-import inertPaste from './lib/InertPaste.abide' with { type: 'text' }
-import InlineTitle from './lib/InlineTitle.abide'
-import inlineTitle from './lib/InlineTitle.abide' with { type: 'text' }
-import MountedLinks from './lib/MountedLinks.abide'
-import mountedLinks from './lib/MountedLinks.abide' with { type: 'text' }
-import OutsideTab from './lib/OutsideTab.abide'
-import outsideTab from './lib/OutsideTab.abide' with { type: 'text' }
-import PastedNote from './lib/PastedNote.abide'
-import pastedNote from './lib/PastedNote.abide' with { type: 'text' }
-import ReportBars from './lib/ReportBars.abide'
-import reportBars from './lib/ReportBars.abide' with { type: 'text' }
-import StreamSummary from './lib/StreamSummary.abide'
-import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
+import AllowScheme from './lib/AllowScheme.abide'
+import allowScheme from './lib/AllowScheme.abide' with { type: 'text' }
+import BlockAsComponent from './lib/BlockAsComponent.abide'
+import blockAsComponent from './lib/BlockAsComponent.abide' with { type: 'text' }
+import DrawBlock from './lib/DrawBlock.abide'
+import drawBlock from './lib/DrawBlock.abide' with { type: 'text' }
+import EscapeText from './lib/EscapeText.abide'
+import escapeText from './lib/EscapeText.abide' with { type: 'text' }
+import HeadingLevel from './lib/HeadingLevel.abide'
+import headingLevel from './lib/HeadingLevel.abide' with { type: 'text' }
+import InertHtml from './lib/InertHtml.abide'
+import inertHtml from './lib/InertHtml.abide' with { type: 'text' }
+import InlineMarks from './lib/InlineMarks.abide'
+import inlineMarks from './lib/InlineMarks.abide' with { type: 'text' }
+import OpenInTab from './lib/OpenInTab.abide'
+import openInTab from './lib/OpenInTab.abide' with { type: 'text' }
+import RenderMarkdown from './lib/RenderMarkdown.abide'
+import renderMarkdown from './lib/RenderMarkdown.abide' with { type: 'text' }
+import StreamSections from './lib/StreamSections.abide'
+import streamSections from './lib/StreamSections.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -106,56 +107,52 @@ import streamSummary from './lib/StreamSummary.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Render markdown">
-        <p>The heading is an h3, by <code>headingLevel: 3</code>.</p>
-        <Example code={pastedNote}><PastedNote /></Example>
+        <p>Type in the field: what is under it is rendered as markdown.</p>
+        <Example code={renderMarkdown}><RenderMarkdown /></Example>
     </Section>
 
-    <Section level={3} title="Keep pasted HTML and links inert">
-        <p>The link keeps its text and loses its address, and the tag shows as text.</p>
-        <Example code={inertPaste}><InertPaste /></Example>
+    <Section level={3} title="Keep HTML and unsafe links inert">
+        <p>The <code>&lt;button&gt;</code> tag shows as text, and Link has no address.</p>
+        <Example code={inertHtml}><InertHtml /></Example>
+    </Section>
+
+    <Section level={3} title="Start headings at a level with `headingLevel`">
+        <p>Press <code>level += 1</code>: Title is drawn a level deeper.</p>
+        <Example code={headingLevel}><HeadingLevel /></Example>
     </Section>
 
     <Section level={3} title="Render one line with `inline`">
-        <p>The title is formatted with no paragraph around it.</p>
-        <Example code={inlineTitle}><InlineTitle /></Example>
+        <p>Title and its italics stay on one line, with no paragraph of their own.</p>
+        <Example code={inlineMarks}><InlineMarks /></Example>
     </Section>
 
-    <Section level={3} title="Show text as typed with `escape`">
-        <p>Type marks into the name: they show as typed.</p>
-        <Example code={escapedName}><EscapedName /></Example>
-        <p>In markdown you write yourself, a backslash before a mark writes the mark as itself,
-            save <code>\(</code> and <code>\[</code>, which open math. Write those two as numeric
-            references instead, <code>&amp;#40;</code> and <code>&amp;#91;</code>.</p>
-        <Code language="ts" caption="shared" code={`
-            import { markdown } from '@abide/abide'
-
-            markdown('\\\\*Ada\\\\* &#91;PM&#93;') // '<p>*Ada* [PM]</p>'
-            markdown('Ada \\\\(PM\\\\)') // '<p>Ada <span data-math="inline">PM</span></p>'
-        `} />
+    <Section level={3} title="Let more links through with `schemes`">
+        <p>Default writes Call as text; With tel links it.</p>
+        <Example code={allowScheme}><AllowScheme /></Example>
     </Section>
 
-    <Section level={3} title="Rewrite links with `href`">
-        <p>The link carries the path the app is mounted under.</p>
-        <Example code={mountedLinks}><MountedLinks /></Example>
+    <Section level={3} title="Show text as typed with `markdown.escape`">
+        <p>Type marks into the field: Shown keeps them as typed.</p>
+        <Example code={escapeText}><EscapeText /></Example>
     </Section>
 
-    <Section level={3} title="Open outside links in a tab">
-        <p>Follow each link: only the outside one opens a tab.</p>
-        <Example code={outsideTab}><OutsideTab /></Example>
+    <Section level={3} title="Open links in a new tab with `href`">
+        <p>Press Away: it opens in a new tab.</p>
+        <Example code={openInTab}><OpenInTab /></Example>
     </Section>
 
     <Section level={3} title="Draw a fenced block with `blocks`">
-        <p>The report’s <code>bars</code> fence is drawn as meters. Escape what you write.</p>
-        <Example code={reportBars}><ReportBars /></Example>
+        <p>The <code>bars</code> fence is drawn as three meters.</p>
+        <Example code={drawBlock}><DrawBlock /></Example>
     </Section>
 
-    <Section level={3} title="Render markdown as it streams">
-        <p>Press Write it again: only the section still growing renders again.</p>
-        <Example code={streamSummary}><StreamSummary /></Example>
+    <Section level={3} title="Render markdown as it streams with `markdown.incremental`">
+        <p>Press Write: only the paragraph still being written flashes.</p>
+        <Example code={streamSections}><StreamSections /></Example>
     </Section>
 
-    <Section level={3} title="Render a fenced block as a component">
-        <p>Press Copy: the command is a section of its own, rendered by a component.</p>
-        <Example code={copyCommands}><CopyCommands /></Example>
+    <Section level={3} title="Draw a fenced block as a component">
+        <p>The <code>sh</code> fence is drawn by <code>CodeWithCopy</code>, with a Copy beside it.</p>
+        <Example code={blockAsComponent}><BlockAsComponent /></Example>
     </Section>
 </Doc>

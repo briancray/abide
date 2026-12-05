@@ -1,0 +1,16 @@
+<script>
+import { markdown, raw } from '@abide/abide'
+
+import CodeWithCopy from './CodeWithCopy.abide'
+
+const text = 'Run:\n\n```sh\nbun add @abide/abide\n```'
+const doc = markdown.incremental({ source: text, blocks: ['sh'] })
+</script>
+
+{#for section of doc.sections key section}
+    {#if section.block}
+        <CodeWithCopy source={section.block.source} />
+    {:else}
+        {raw(section.html)}
+    {/if}
+{/for}

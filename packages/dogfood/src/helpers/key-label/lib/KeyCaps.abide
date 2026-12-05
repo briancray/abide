@@ -2,4 +2,4 @@
 import { keyLabel } from '@abide/abide'
 </script>
 
-{#for cap of keyLabel.parts('mod+shift+k')}<kbd>{cap}</kbd>{/for}
+<p>Shortcut: {#for key of keyLabel.parts('mod+shift+k')}<kbd>{key}</kbd>{/for}</p>

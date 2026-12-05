@@ -1,0 +1,9 @@
+<script>
+import { download } from '@abide/abide'
+
+const CSV = 'name,age\nAda,36\nGrace,85'
+</script>
+
+<button onclick={() => download(CSV, 'people.csv', 'text/csv')}>
+    <code>download(CSV, 'people.csv', 'text/csv')</code>
+</button>
