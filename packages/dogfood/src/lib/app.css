@@ -188,8 +188,7 @@
         @apply bg-transparent p-0;
     }
 
-    /* THE END OF A PAGE: where to go next, as two cards a reader can hit anywhere on, and the
-       Markdown downloads under a rule, set as chrome so they read as the page's, not its content. */
+    /* THE END OF A PAGE: where to go next, as two cards a reader can hit anywhere on, under a rule. */
     .pager {
         @apply mt-page flex flex-col gap-section border-t border-rule pt-section;
     }
@@ -217,14 +216,6 @@
 
     .pager nav code {
         @apply bg-transparent p-0 text-[length:inherit];
-    }
-
-    .pager p {
-        @apply flex justify-between text-chrome text-muted;
-    }
-
-    .pager p a {
-        @apply text-muted no-underline hover:text-ink hover:underline;
     }
 
     .intent {

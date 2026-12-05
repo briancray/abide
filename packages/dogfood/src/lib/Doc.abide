@@ -14,7 +14,7 @@
 // so it hands over its own words as `documentPage`, and has no neighbors to thread to and no markdown twin.
 //
 // A PAGE OF PLAYGROUNDS IS WIDE: an example is a stage over two panes side by side (40.41), so it takes the
-// rail's column too and shows no rail; its two downloads go in a footer, which its twin skips.
+// margin before its column too, and the rail stands after it as on every page.
 //
 // THE RAIL IS A `scrollSpy` over the headings the page files, each found by its id: the link of the
 // heading the reader has scrolled to is marked `aria-current`.
@@ -106,7 +106,7 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
 </head>
 
 <main id="content" class={wide
-    ? 'wide col-span-full w-full max-w-384 justify-self-center'
+    ? 'wide col-span-full w-full max-w-384 justify-self-center rail:col-[1/3] rail:justify-self-end'
     : 'w-full justify-self-center rail:col-2'}>
     <header>
         {#if group}
@@ -148,53 +148,43 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
             <slot />
         </div>
     {/if}
-    {#if previous || next || (wide && markdown)}
+    {#if previous || next}
         <footer class="pager">
-            {#if previous || next}
-                <nav aria-label="Pages">
-                    {#if previous}
-                        <a href={url(previous.route as RouteLiteral)}>
-                            <span>&larr; Previous</span>
-                            {raw(inline(previous.label))}
-                        </a>
-                    {/if}
-                    {#if next}
-                        <a class="next" href={url(next.route as RouteLiteral)}>
-                            <span>Next &rarr;</span>
-                            {raw(inline(next.label))}
-                        </a>
-                    {/if}
-                </nav>
-            {/if}
-            {#if wide && markdown}
-                <p>
-                    <a href={markdown} download>Download this page</a>
-                    <a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a>
-                </p>
-            {/if}
+            <nav aria-label="Pages">
+                {#if previous}
+                    <a href={url(previous.route as RouteLiteral)}>
+                        <span>&larr; Previous</span>
+                        {raw(inline(previous.label))}
+                    </a>
+                {/if}
+                {#if next}
+                    <a class="next" href={url(next.route as RouteLiteral)}>
+                        <span>Next &rarr;</span>
+                        {raw(inline(next.label))}
+                    </a>
+                {/if}
+            </nav>
         </footer>
     {/if}
 </main>
-{#if !wide}
-    <aside class="toc" {...toc.host}>
-        {#if toc.items.length > 1}
-            <section>
-                <h2 id="toc-title">On this page</h2>
-                <ul aria-labelledby="toc-title">
-                    {#for heading of toc.items}
-                        <li class="lvl-{heading.level}"><a {...toc.jump(heading)}>{raw(inline(heading.title))}</a></li>
-                    {/for}
-                </ul>
-            </section>
-        {/if}
-        {#if markdown}
-            <section>
-                <h2 id="md-title">Markdown</h2>
-                <ul class="downloads" aria-labelledby="md-title">
-                    <li><a href={markdown} download>Download this page</a></li>
-                    <li><a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a></li>
-                </ul>
-            </section>
-        {/if}
-    </aside>
-{/if}
+<aside class="toc" {...toc.host}>
+    {#if toc.items.length > 1}
+        <section>
+            <h2 id="toc-title">On this page</h2>
+            <ul aria-labelledby="toc-title">
+                {#for heading of toc.items}
+                    <li class="lvl-{heading.level}"><a {...toc.jump(heading)}>{raw(inline(heading.title))}</a></li>
+                {/for}
+            </ul>
+        </section>
+    {/if}
+    {#if markdown}
+        <section>
+            <h2 id="md-title">Markdown</h2>
+            <ul class="downloads" aria-labelledby="md-title">
+                <li><a href={markdown} download>Download this page</a></li>
+                <li><a href={url('/abide.md' as RouteLiteral)} download>Download full docs</a></li>
+            </ul>
+        </section>
+    {/if}
+</aside>
