@@ -1,0 +1,22 @@
+<script>
+import { chart, reactive } from '@abide/abide'
+
+const XS = [0, 50, 100, 150, 200]
+let nearest = reactive(-1)
+</script>
+
+<svg
+    viewBox="-10 0 220 20"
+    class="h-10 w-full"
+    onpointermove={(event) => {
+        const svg = event.currentTarget as SVGSVGElement
+        const box = svg.getBoundingClientRect()
+        const x = ((event.clientX - box.left) / box.width) * 220 - 10
+        nearest = chart.nearest(XS, x)
+    }}
+>
+    {#for x of XS}
+        <circle cx={x} cy="10" r="4" fill="currentColor" />
+    {/for}
+</svg>
+<p>Nearest: {nearest}</p>

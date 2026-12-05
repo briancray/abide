@@ -19,8 +19,6 @@ import PickSlice from './lib/PickSlice.abide'
 import pickSlice from './lib/PickSlice.abide' with { type: 'text' }
 import SharesOfATotal from './lib/SharesOfATotal.abide'
 import sharesOfATotal from './lib/SharesOfATotal.abide' with { type: 'text' }
-import ZeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide'
-import zeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -53,30 +51,22 @@ import zeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide' with { type: 'text' 
     ]}
 >
     <Section level={3} title="Draw each value as its share of a total">
-        <p>Each fruit's slice sweeps its share of the total, clockwise from the top in the order
-            given.</p>
+        <p>Each fruit's slice sweeps its share of the total, clockwise from the top.</p>
         <Example code={sharesOfATotal}><SharesOfATotal /></Example>
     </Section>
 
-    <Section level={3} title="Skip a slice that holds nothing">
-        <p>Dates hold <code>0</code>, so they draw no slice, and the others close up.</p>
-        <Example code={zeroDrawsNoSlice}><ZeroDrawsNoSlice /></Example>
-    </Section>
-
     <Section level={3} title="Leave a hole for a donut with `inner`">
-        <p>This pie has <code>inner: 0.6</code>, so it leaves a hole 0.6 of the radius.</p>
+        <p>With <code>inner: 0.6</code>, the hole is 0.6 of the radius.</p>
         <Example code={donut}><Donut /></Example>
     </Section>
 
-    <Section level={3} title="Draw a donut with a legend">
-        <p>Each slice carries its label and share, so the legend beside the ring is a list
-            walked over the same slices.</p>
+    <Section level={3} title="Write a legend from the slices">
+        <p>The list walks the same slices: each fruit with its share.</p>
         <Example code={ownLegend}><OwnLegend /></Example>
     </Section>
 
     <Section level={3} title="Read a slice's value and share on hover">
-        <p>Rest the pointer on a slice to read its label, value and share. The hint opens where
-            the page's <code>tooltip.host</code> is spread.</p>
+        <p>Rest the pointer on a slice: the hint reads its fruit, value and share.</p>
         <Example code={hoverHint}><HoverHint /></Example>
     </Section>
 
@@ -86,19 +76,17 @@ import zeroDrawsNoSlice from './lib/ZeroDrawsNoSlice.abide' with { type: 'text' 
     </Section>
 
     <Section level={3} title="Ease the slices when the values change">
-        <p>Press Change the values: each slice eases to its new sweep, as a transition on
-            <code>stroke-dasharray</code> animates every change.</p>
+        <p>Press <code>first = !first</code>: each slice eases to its new sweep.</p>
         <Example code={easeSlices}><EaseSlices /></Example>
     </Section>
 
     <Section level={3} title="Pick a value from its slice with `onpick`">
-        <p>Click a slice: the line under the pie reads the fruit it picked.</p>
+        <p>Click a slice: Picked reads its fruit.</p>
         <Example code={pickSlice}><PickSlice /></Example>
     </Section>
 
     <Section level={3} title="Keep a slice from taking a pick with `disabled`">
-        <p>Bananas are <code>disabled</code>: a click on their slice picks nothing, and it
-            carries <code>data-disabled</code>.</p>
+        <p>Click Bananas: Picked stays none. Click Apples: Picked reads Apples.</p>
         <Example code={disabledSlice}><DisabledSlice /></Example>
     </Section>
 </Doc>

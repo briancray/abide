@@ -1,0 +1,13 @@
+<script>
+import { chart } from '@abide/abide'
+
+const VALUES = [12, 18, null, 24, 31]
+const toX = chart.scale([0, VALUES.length - 1], [0, 200])
+const toY = chart.scale([0, 40], [80, 0])
+const xs = VALUES.map((_, index) => toX(index))
+const ys = VALUES.map((value) => (value === null ? null : toY(value)))
+</script>
+
+<svg viewBox="0 0 200 80" role="img" aria-label="Values" class="h-24 w-60">
+    <path d={chart.path(xs, ys)} fill="none" stroke="currentColor" />
+</svg>

@@ -7,11 +7,12 @@ let showPears = reactive(true)
 const plot = chart({
     label: 'Fruit sold by month',
     series: () => (showPears ? [APPLES, PEARS] : [APPLES]),
-    stack: true,
 })
 </script>
 
-<label><input type="checkbox" bind:checked={showPears} /> Show Pears</label>
+<button onclick={() => (showPears = !showPears)}>
+    <code>showPears = !showPears</code>
+</button>
 <svg {...plot.root} class="h-48 w-full">
     {#for line of plot.lines key line.series}
         <path {...line.path} />

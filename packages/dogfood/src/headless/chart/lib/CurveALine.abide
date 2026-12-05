@@ -1,0 +1,14 @@
+<script>
+import { chart } from '@abide/abide'
+
+const plot = chart({
+    label: 'Sales by month, curved',
+    series: [{ label: 'Sales', values: [10, 30, 20, 40], curve: true }],
+})
+</script>
+
+<svg {...plot.root} class="h-48 w-full">
+    {#for line of plot.lines key line.series}
+        <path {...line.path} />
+    {/for}
+</svg>

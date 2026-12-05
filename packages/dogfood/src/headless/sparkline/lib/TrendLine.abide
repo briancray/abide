@@ -1,13 +1,10 @@
 <script>
 import { sparkline } from '@abide/abide'
 
-const values = [12, 18, 15, 24]
-const trend = sparkline({ label: 'Values, 4 months', values })
+const trend = sparkline({ label: 'Values, 4 months', values: [12, 18, 15, 24] })
 </script>
 
-<span class="flex items-center gap-2">
-    <svg {...trend.svg} class="h-6 w-24">
-        <path {...trend.line} />
-    </svg>
-    <span>Last value: {values.at(-1)}, trend: {trend.trend}</span>
-</span>
+<svg {...trend.svg} class="h-6 w-24">
+    <path {...trend.line} />
+</svg>
+<p>Trend: {trend.trend}</p>

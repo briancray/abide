@@ -9,11 +9,7 @@ const upload = meter({
 })
 </script>
 
+<button onclick={() => (sent = 0.5)}><code>sent = 0.5</code></button>
 <div class="h-2 rounded-full bg-rule" {...upload.meter}>
-    <div class="h-full rounded-full bg-signal" {...upload.fill}></div>
+    <div class="h-full w-0 rounded-full bg-signal" {...upload.fill}></div>
 </div>
-<p>
-    <code>role: 'progressbar'</code>, value:
-    {sent === undefined ? 'undefined, so indeterminate' : sent}
-</p>
-<button onclick={() => (sent = (sent ?? 0) + 0.25)}>Add 0.25</button>

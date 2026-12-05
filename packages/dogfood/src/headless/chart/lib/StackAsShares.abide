@@ -31,8 +31,3 @@ const plot = chart({
         {/for}
     </span>
 {/if}
-<p class="row">
-    {#for mark of plot.marks key mark.series}
-        <span data-series={mark.series}>■ {mark.label}</span>
-    {/for}
-</p>

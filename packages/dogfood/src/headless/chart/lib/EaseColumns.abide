@@ -12,9 +12,9 @@ const plot = chart({
 })
 </script>
 
-<label>
-    <input type="checkbox" bind:checked={stacked} /> Stack the columns
-</label>
+<button onclick={() => (stacked = !stacked)}>
+    <code>stacked = !stacked</code>
+</button>
 <svg {...plot.root} class="h-48 w-full">
     {#for bar of plot.bars key bar.key}
         <rect
@@ -23,8 +23,3 @@ const plot = chart({
          />
     {/for}
 </svg>
-<p class="row">
-    {#for mark of plot.marks key mark.series}
-        <span data-series={mark.series}>■ {mark.label}</span>
-    {/for}
-</p>

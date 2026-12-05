@@ -18,7 +18,7 @@ const ring = pie({
 })
 </script>
 
-<button onclick={() => (first = !first)}>Change the values</button>
+<button onclick={() => (first = !first)}><code>first = !first</code></button>
 <svg {...ring.svg} class="size-40">
     {#for slice of ring.slices key slice.index}
         <circle

@@ -25,9 +25,6 @@ const south = chart({
                     <path {...area.path} />
                 {/for}
             </svg>
-            {#for area of plot.areas key area.series}
-                <p>{area.label}</p>
-            {/for}
         </div>
     {/for}
 </div>

@@ -20,7 +20,6 @@ const plot = chart({
             format: (_, month) => `${ORDERS[month]} orders`,
         },
     ],
-    yFormat: (share) => format.percent(share),
 })
 </script>
 

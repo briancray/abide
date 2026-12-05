@@ -1,0 +1,26 @@
+<script>
+import { chart, reactive } from '@abide/abide'
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr']
+const SALES = [4, 6, null, 8]
+let picked = reactive('none')
+const plot = chart({
+    label: 'Sales by month, March not to pick',
+    series: [{ label: 'Sales', values: SALES, kind: 'column' }],
+    xFormat: (month) => MONTHS[month] ?? '',
+    onpick: (month) => (picked = MONTHS[month] ?? ''),
+    disabled: (month) => SALES[month] === null,
+})
+</script>
+
+<div class="pb-6">
+    <svg {...plot.root} class="h-48 w-full overflow-visible">
+        {#for tick of plot.xTicks}
+            <text {...tick.text} dy="6">{tick.label}</text>
+        {/for}
+        {#for bar of plot.bars key bar.key}
+            <rect {...bar.rect} />
+        {/for}
+    </svg>
+</div>
+<p>Picked: {picked}</p>

@@ -7,17 +7,13 @@ const TRENDS = [
 ].map((values) => sparkline({ values, label: 'Values, 3 months' }))
 </script>
 
-<div class="flex gap-4">
+<div class="row">
     {#for trend of TRENDS}
-        <span class="flex items-center gap-2">
-            <svg
-                {...trend.svg}
-                class="h-6 w-24 text-muted data-[trend=up]:text-good
-                data-[trend=down]:text-bad"
-            >
-                <path {...trend.line} />
-            </svg>
-            <span>data-trend: {trend.trend}</span>
-        </span>
+        <svg
+            {...trend.svg}
+            class="h-6 w-24 data-[trend=up]:text-good data-[trend=down]:text-bad"
+        >
+            <path {...trend.line} />
+        </svg>
     {/for}
 </div>

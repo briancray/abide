@@ -6,14 +6,18 @@ import Section from '#src/lib/Section.abide'
 
 import BarLabels from './lib/BarLabels.abide'
 import barLabels from './lib/BarLabels.abide' with { type: 'text' }
+import BreakAtNull from './lib/BreakAtNull.abide'
+import breakAtNull from './lib/BreakAtNull.abide' with { type: 'text' }
 import ClipToPlot from './lib/ClipToPlot.abide'
 import clipToPlot from './lib/ClipToPlot.abide' with { type: 'text' }
 import ColumnsUnderLine from './lib/ColumnsUnderLine.abide'
 import columnsUnderLine from './lib/ColumnsUnderLine.abide' with { type: 'text' }
-import CurvedAreas from './lib/CurvedAreas.abide'
-import curvedAreas from './lib/CurvedAreas.abide' with { type: 'text' }
+import CurveALine from './lib/CurveALine.abide'
+import curveALine from './lib/CurveALine.abide' with { type: 'text' }
 import DashedTarget from './lib/DashedTarget.abide'
 import dashedTarget from './lib/DashedTarget.abide' with { type: 'text' }
+import DisableMonth from './lib/DisableMonth.abide'
+import disableMonth from './lib/DisableMonth.abide' with { type: 'text' }
 import EaseColumns from './lib/EaseColumns.abide'
 import easeColumns from './lib/EaseColumns.abide' with { type: 'text' }
 import FillTheBox from './lib/FillTheBox.abide'
@@ -38,6 +42,8 @@ import LineAtXZero from './lib/LineAtXZero.abide'
 import lineAtXZero from './lib/LineAtXZero.abide' with { type: 'text' }
 import MarkADate from './lib/MarkADate.abide'
 import markADate from './lib/MarkADate.abide' with { type: 'text' }
+import NearestToPointer from './lib/NearestToPointer.abide'
+import nearestToPointer from './lib/NearestToPointer.abide' with { type: 'text' }
 import OwnUnits from './lib/OwnUnits.abide'
 import ownUnits from './lib/OwnUnits.abide' with { type: 'text' }
 import PadTheLine from './lib/PadTheLine.abide'
@@ -48,8 +54,6 @@ import PointsOverLines from './lib/PointsOverLines.abide'
 import pointsOverLines from './lib/PointsOverLines.abide' with { type: 'text' }
 import ReadUnderThePointer from './lib/ReadUnderThePointer.abide'
 import readUnderThePointer from './lib/ReadUnderThePointer.abide' with { type: 'text' }
-import SideBySide from './lib/SideBySide.abide'
-import sideBySide from './lib/SideBySide.abide' with { type: 'text' }
 import SpaceByValue from './lib/SpaceByValue.abide'
 import spaceByValue from './lib/SpaceByValue.abide' with { type: 'text' }
 import StackAsShares from './lib/StackAsShares.abide'
@@ -244,192 +248,158 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
     ]}
 >
     <Section level={3} title="Read every line's value under the pointer">
-        <p>Point at the chart to read both lines at that point.</p>
+        <p>Point at the chart: the readout reads Sales and Target at that month.</p>
         <Example code={readUnderThePointer}><ReadUnderThePointer /></Example>
     </Section>
 
     <Section level={3} title="Label the axes with `xFormat` and `yFormat`">
-        <p><code>xFormat</code> writes the months and <code>yFormat</code> the dollars, on the axes
-            and in the readout. The labels stand outside the plot, so keep room for them around
-            it.</p>
+        <p>Point at a month: the axes and the readout write months and dollars.</p>
         <Example code={labelTheAxes}><LabelTheAxes /></Example>
     </Section>
 
     <Section level={3} title="Read the chart from the keyboard">
-        <p>Tab to the chart, step it with the arrows, Home and End, and press Escape to hide the
-            readout. Each step is read out through <code>announce</code>, so the page needs an
-            <code>announce.host</code>.</p>
+        <p>Tab to the chart and press → twice: the readout reads Sales: 10, then Sales: 30.
+            Escape hides it.</p>
         <Example code={keyboardReadout}><KeyboardReadout /></Example>
     </Section>
 
     <Section level={3} title="Fill the box a layout gives the chart">
-        <p>Drag the box's corner: the chart redraws to fill the new size. The labels stand outside
-            the box, so keep room for them on the element around it.</p>
+        <p>Drag the box's corner: the chart redraws to fill it.</p>
         <Example code={fillTheBox}><FillTheBox /></Example>
     </Section>
 
-    <Section level={3} title="Draw gridlines with no axis">
-        <p>Dashed gridlines and no labels: the columns run edge to edge.</p>
-        <Example code={gridlinesNoAxis}><GridlinesNoAxis /></Example>
-    </Section>
-
-    <Section level={3} title="Draw the columns as HTML elements">
-        <p>No SVG here: the chart is a <code>div</code> and each column a <code>span</code>.</p>
-        <Example code={htmlColumns}><HtmlColumns /></Example>
-    </Section>
-
     <Section level={3} title="Mark every point of a line with `points`">
-        <p>A circle stands at every value <code>points</code> hands back, over the lines.</p>
+        <p>A dot stands at every value of the line.</p>
         <Example code={pointsOverLines}><PointsOverLines /></Example>
     </Section>
 
+    <Section level={3} title="Curve a line with `curve`">
+        <p>With <code>curve: true</code>, the line bends through its values.</p>
+        <Example code={curveALine}><CurveALine /></Example>
+    </Section>
+
+    <Section level={3} title="Draw a series as columns with `kind: 'column'`">
+        <p>Sales draws as columns, and Target, given after it, as a line in front.</p>
+        <Example code={columnsUnderLine}><ColumnsUnderLine /></Example>
+    </Section>
+
     <Section level={3} title="Write each column's value above the column">
-        <p>Each column's value is written at its top, from the bar's own place.</p>
+        <p>Each column's value stands over its top.</p>
         <Example code={barLabels}><BarLabels /></Example>
     </Section>
 
-    <Section level={3} title="Shade a target band with `y`">
-        <p>The shaded band runs from 20 to 30, placed by <code>plot.y</code>.</p>
+    <Section level={3} title="Draw the columns as HTML elements">
+        <p>The chart is a <code>div</code> and each column a <code>span</code>.</p>
+        <Example code={htmlColumns}><HtmlColumns /></Example>
+    </Section>
+
+    <Section level={3} title="Draw fewer gridlines with `yTicks`">
+        <p>With <code>yTicks: 3</code>, the gridlines split the plot into three bands.</p>
+        <Example code={gridlinesNoAxis}><GridlinesNoAxis /></Example>
+    </Section>
+
+    <Section level={3} title="Shade a band of values with `y`">
+        <p>The shaded band runs from 20 to 30 on the axis.</p>
         <Example code={targetBand}><TargetBand /></Example>
     </Section>
 
     <Section level={3} title="Mark a date between two months with `x`">
-        <p>The dashed line marks 15 February, placed by <code>plot.x</code> between two months.</p>
+        <p>The dashed line stands at 15 February, between Feb and Mar.</p>
         <Example code={markADate}><MarkADate /></Example>
     </Section>
 
     <Section level={3} title="Space the x axis by value with `xAxis`">
-        <p>This line is measured on days 3, 9, 14, 30, 45 and 90, and with
-            <code>xAxis: 'values'</code> its ticks stand at round days.</p>
+        <p>The values fall on days 3 to 90, and the ticks stand at round days.</p>
         <Example code={spaceByValue}><SpaceByValue /></Example>
     </Section>
 
-    <Section level={3} title="Draw a line at day zero with `xZero`">
-        <p>With <code>xZero: true</code> the range takes in day 0, and the dashed line stands
-            there.</p>
+    <Section level={3} title="Draw a line at x zero with `xZero`">
+        <p>The dashed line stands at day 0.</p>
         <Example code={lineAtXZero}><LineAtXZero /></Example>
     </Section>
 
-    <Section level={3} title="Draw columns under a line with `kind`">
-        <p>Sales has <code>kind: 'column'</code>, and Target, a line given after it, draws in
-            front.</p>
-        <Example code={columnsUnderLine}><ColumnsUnderLine /></Example>
-    </Section>
-
-    <Section level={3} title="Stand two columns side by side in each month">
-        <p>Two column series with no stack stand side by side in each month.</p>
-        <Example code={sideBySide}><SideBySide /></Example>
-    </Section>
-
-    <Section level={3} title="Stack two series in one column with `stack`">
-        <p>With <code>stack: true</code>, Pears stands on top of Apples.</p>
-        <Example code={stackColumns}><StackColumns /></Example>
-    </Section>
-
-    <Section level={3} title="Read columns as shares with `normalize`">
-        <p>With <code>normalize: true</code> every month fills to 100%; point at a month to read
-            each count and its share.</p>
-        <Example code={stackAsShares}><StackAsShares /></Example>
-    </Section>
-
-    <Section level={3} title="Stack series as areas with `kind: 'area'`">
-        <p>Pears has no value in the middle month, so it counts as zero there and Plums carries on
-            above it.</p>
-        <Example code={stackedAreas}><StackedAreas /></Example>
-    </Section>
-
-    <Section level={3} title="Curve stacked areas with `curve`">
-        <p>Both areas have <code>curve: true</code>, and neither swings past the two values it
-            joins.</p>
-        <Example code={curvedAreas}><CurvedAreas /></Example>
-    </Section>
-
-    <Section level={3} title="Keep a target out of the stack with `stack: false`">
-        <p>Target has <code>stack: false</code>, so it is drawn at its own values rather than on top
-            of the stack.</p>
-        <Example code={targetOutOfStack}><TargetOutOfStack /></Example>
-    </Section>
-
-    <Section level={3} title="Group stacked columns by naming a `stack`">
-        <p>Series with <code>stack: 'north'</code> pile together, beside the <code>'south'</code>
-            stack.</p>
-        <Example code={groupedStacks}><GroupedStacks /></Example>
-    </Section>
-
-    <Section level={3} title="Hide a series with a checkbox">
-        <p>Uncheck Show Pears: <code>series</code> is given as a function, so the chart redraws
-            without it.</p>
-        <Example code={hideSeries}><HideSeries /></Example>
-    </Section>
-
-    <Section level={3} title="Read two units on one axis with `format`">
-        <p>Point at a month: each line reads in its own <code>format</code>, dollars and orders.
-            Both are drawn as shares of their peak, so both fill the plot.</p>
-        <Example code={ownUnits}><OwnUnits /></Example>
-    </Section>
-
-    <Section level={3} title="Compare two charts on one axis with `bounds`">
-        <p>Both charts have the same <code>bounds</code>, y from 0 to 150, so they read on one
-            scale.</p>
-        <Example code={fixedAxis}><FixedAxis /></Example>
-    </Section>
-
-    <Section level={3} title="Clip a line to the plot with a nested `svg`">
-        <p>The axis stops at 100, and the nested <code>svg</code> clips the line's 130 at the top of
-            the plot.</p>
-        <Example code={clipToPlot}><ClipToPlot /></Example>
-    </Section>
-
     <Section level={3} title="Keep the line off the plot's edges with `pad`">
-        <p>With <code>pad: 0.15</code> the highest and lowest values stand inside the plot, off its
-            edges.</p>
+        <p>The highest and lowest values stand inside the plot, off its edges.</p>
         <Example code={padTheLine}><PadTheLine /></Example>
     </Section>
 
     <Section level={3} title="Start the y axis at zero with `zero`">
-        <p>With <code>zero: true</code> the axis takes in 0, and a line stands there.</p>
+        <p>The axis runs down to 0, and a line stands there.</p>
         <Example code={fromZero}><FromZero /></Example>
     </Section>
 
+    <Section level={3} title="Put two charts on one scale with `bounds`">
+        <p>Both axes run from 0 to 150.</p>
+        <Example code={fixedAxis}><FixedAxis /></Example>
+    </Section>
+
+    <Section level={3} title="Clip a line to the plot with a nested `svg`">
+        <p>The line's 130 is cut off at the top of the plot.</p>
+        <Example code={clipToPlot}><ClipToPlot /></Example>
+    </Section>
+
+    <Section level={3} title="Stack two series in one column with `stack`">
+        <p>Press <code>stacked = !stacked</code>: Pears moves on top of Apples, and back beside it.</p>
+        <Example code={stackColumns}><StackColumns /></Example>
+    </Section>
+
     <Section level={3} title="Ease columns between stacked and side by side">
-        <p>Check Stack the columns, and a CSS transition on the rects eases each change.</p>
+        <p>Press <code>stacked = !stacked</code>: the columns ease into one stack and back.</p>
         <Example code={easeColumns}><EaseColumns /></Example>
     </Section>
 
-    <Section level={3} title="Dash the target line by its `data-series`">
-        <p>Target carries <code>data-series="1"</code>, and a class on the root dashes it.</p>
+    <Section level={3} title="Read columns as shares with `normalize`">
+        <p>Point at a month: each fruit reads its count and its share.</p>
+        <Example code={stackAsShares}><StackAsShares /></Example>
+    </Section>
+
+    <Section level={3} title="Group stacked columns by naming a `stack`">
+        <p>The north series pile in one column and the south in the one beside it.</p>
+        <Example code={groupedStacks}><GroupedStacks /></Example>
+    </Section>
+
+    <Section level={3} title="Stack series as areas with `kind: 'area'`">
+        <p>Pears has no value in the middle month, so Plums stands on Apples there.</p>
+        <Example code={stackedAreas}><StackedAreas /></Example>
+    </Section>
+
+    <Section level={3} title="Keep a target out of the stack with `stack: false`">
+        <p>Target stands at its own values, not on top of Plums.</p>
+        <Example code={targetOutOfStack}><TargetOutOfStack /></Example>
+    </Section>
+
+    <Section level={3} title="Add and remove a series by giving `series` as a function">
+        <p>Press <code>showPears = !showPears</code>: Pears leaves the chart, and comes back.</p>
+        <Example code={hideSeries}><HideSeries /></Example>
+    </Section>
+
+    <Section level={3} title="Read two units on one axis with `format`">
+        <p>Point at a month: Sales reads in dollars and Orders in orders.</p>
+        <Example code={ownUnits}><OwnUnits /></Example>
+    </Section>
+
+    <Section level={3} title="Dash one series by its `data-series`">
+        <p>Target carries <code>data-series="1"</code>, and is dashed.</p>
         <Example code={dashedTarget}><DashedTarget /></Example>
     </Section>
 
     <Section level={3} title="Pick a month from the chart with `onpick`">
-        <p>Click a column to pick its month. Mar has no value and is <code>disabled</code>, so a
-            click there picks none.</p>
+        <p>Click a column: Picked reads its month.</p>
         <Example code={pickMonth}><PickMonth /></Example>
     </Section>
 
-    <Section level={3} title="Draw won revenue by month, with a gap for a month not closed">
-        <p><code>chart.scale</code> maps a value onto the drawing, and <code>chart.path</code>
-            breaks the line at a <code>null</code> rather than drawing it down to zero.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { chart } from '@abide/abide'
-
-            const won = [12_000, 18_000, null, 24_000, 31_000]
-            const toX = chart.scale([0, won.length - 1], [0, 200])
-            const toY = chart.scale([0, 40_000], [80, 0])
-            const xs = won.map((_, index) => toX(index))
-            const ys = won.map((value) => (value === null ? null : toY(value)))
-            </script>
-
-            <svg viewBox="0 0 200 80" role="img" aria-label="Won revenue">
-                <path d={chart.path(xs, ys)} fill="none" stroke="currentColor" />
-            </svg>
-        `} />
+    <Section level={3} title="Keep a month from taking a pick with `disabled`">
+        <p>Click Mar: Picked stays none.</p>
+        <Example code={disableMonth}><DisableMonth /></Example>
     </Section>
 
-    <Section level={3} title="Put gridlines on round values">
-        <p><code>chart.ticks</code> answers values a step of 1, 2 or 5 times a power of ten apart,
-            the first and last enclosing the range, so they double as the axis's ends.</p>
+    <Section level={3} title="Draw a line by hand with `chart.scale` and `chart.path`">
+        <p>The third value is <code>null</code>, so the line breaks there.</p>
+        <Example code={breakAtNull}><BreakAtNull /></Example>
+    </Section>
+
+    <Section level={3} title="Put gridlines on round values with `chart.ticks`">
+        <p>Each call answers round values enclosing its range.</p>
         <Code language="ts" caption="shared" code={`
             import { chart } from '@abide/abide'
 
@@ -438,9 +408,8 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
         `} />
     </Section>
 
-    <Section level={3} title="Fill the area under a sparkline">
-        <p>Given a <code>baseline</code>, <code>chart.path</code> closes each run down to it, as a
-            shape to fill.</p>
+    <Section level={3} title="Close a path down to a baseline with `baseline`">
+        <p>The path runs through both points and closes down to 50.</p>
         <Code language="ts" caption="shared" code={`
             import { chart } from '@abide/abide'
 
@@ -448,10 +417,8 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
         `} />
     </Section>
 
-    <Section level={3} title="Pile won and lost deals into one stack">
-        <p><code>chart.stack</code> answers where each series stands at each x: <code>low</code>
-            is the top of what is under it and <code>high</code> its own top. Negative values pile
-            down from zero.</p>
+    <Section level={3} title="Pile series into one stack with `chart.stack`">
+        <p>Lost stands from the top of Won, 4 and 6, to 7 and 8.</p>
         <Code language="ts" caption="shared" code={`
             import { chart } from '@abide/abide'
 
@@ -467,20 +434,8 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
         `} />
     </Section>
 
-    <Section level={3} title="Find the month under the pointer">
-        <p><code>chart.nearest</code> answers the index of the position nearest <code>x</code>,
-            the earlier of two equally near, and <code>-1</code> where there are none.</p>
-        <Code language="ts" caption="browser" code={`
-            import { chart, reactive } from '@abide/abide'
-
-            const xs = [0, 50, 100, 150, 200]
-            const hovered = reactive(-1)
-            const svg = document.querySelector('svg') as SVGSVGElement
-
-            svg.addEventListener('pointermove', (event) => {
-                const x = event.clientX - svg.getBoundingClientRect().left
-                hovered.set(chart.nearest(xs, x))
-            })
-        `} />
+    <Section level={3} title="Find the point nearest the pointer with `chart.nearest`">
+        <p>Move the pointer along the dots: Nearest reads the index of the closest.</p>
+        <Example code={nearestToPointer}><NearestToPointer /></Example>
     </Section>
 </Doc>

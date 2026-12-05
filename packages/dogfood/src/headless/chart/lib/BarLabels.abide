@@ -3,14 +3,11 @@ import { chart } from '@abide/abide'
 
 const plot = chart({
     label: 'Sales by month, each column labeled',
-    series: () => [{ label: 'Sales', values: [4, 6, 5, 8], kind: 'column' }],
+    series: [{ label: 'Sales', values: [4, 6, 5, 8], kind: 'column' }],
 })
 </script>
 
-<svg {...plot.root} class="h-48 w-full">
-    {#for tick of plot.yTicks}
-        <line {...tick.grid} />
-    {/for}
+<svg {...plot.root} class="h-48 w-full overflow-visible">
     {#for bar of plot.bars key bar.key}
         <rect {...bar.rect} />
         <text

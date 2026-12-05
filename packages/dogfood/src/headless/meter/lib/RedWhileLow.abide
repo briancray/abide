@@ -2,23 +2,14 @@
 import { meter, reactive } from '@abide/abide'
 
 let value = reactive(60)
-const gauge = meter({
-    value: () => value,
-    max: 100,
-    low: 50,
-    label: 'Value',
-})
+const gauge = meter({ value: () => value, max: 100, low: 50, label: 'Value' })
 </script>
 
+<button onclick={() => (value -= 20)}><code>value -= 20</code></button>
 <div class="group h-2 rounded-full bg-rule" {...gauge.meter}>
     <div
         class="h-full rounded-full bg-signal group-data-[level=low]:bg-bad"
         {...gauge.fill}
     ></div>
 </div>
-<p>
-    Value: {value}. With <code>low: 50</code>, the track has data-level:
-    {gauge.meter['data-level']}
-</p>
-<button onclick={() => (value = value - 20)}>Subtract 20</button>
-<button onclick={() => (value = value + 20)}>Add 20</button>
+<p>Value: {value}</p>

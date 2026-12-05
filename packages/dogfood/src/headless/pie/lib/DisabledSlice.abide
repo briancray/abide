@@ -6,7 +6,7 @@ const FRUITS = [
     { label: 'Bananas', value: 34 },
     { label: 'Cherries', value: 30 },
 ]
-let picked = reactive('nothing yet')
+let picked = reactive('none')
 const ring = pie({
     label: 'Fruit sold',
     slices: FRUITS,

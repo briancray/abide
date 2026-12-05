@@ -2,30 +2,16 @@
 import { chart } from '@abide/abide'
 
 const plot = chart({
-    label: 'Sales against target, a dot at every value',
-    series: () => [
-        { label: 'Sales', values: [10, 30, 20, 40] },
-        { label: 'Target', values: [20, 20, 30, 30] },
-    ],
+    label: 'Sales, a dot at every value',
+    series: [{ label: 'Sales', values: [10, 30, 20, 40] }],
 })
 </script>
 
-<div class="pl-12">
-    <svg {...plot.root} class="h-48 w-full overflow-visible">
-        {#for tick of plot.yTicks}
-            <line {...tick.grid} />
-            <text {...tick.text} dx="-6">{tick.label}</text>
-        {/for}
-        {#for line of plot.lines key line.series}
-            <path {...line.path} />
-        {/for}
-        {#for point of plot.points key point.key}
-            <circle {...point.circle} r="4" />
-        {/for}
-    </svg>
-</div>
-<p class="row">
-    {#for mark of plot.marks key mark.series}
-        <span data-series={mark.series}>■ {mark.label}</span>
+<svg {...plot.root} class="h-48 w-full overflow-visible">
+    {#for line of plot.lines key line.series}
+        <path {...line.path} />
     {/for}
-</p>
+    {#for point of plot.points key point.key}
+        <circle {...point.circle} r="4" />
+    {/for}
+</svg>
