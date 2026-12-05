@@ -431,6 +431,21 @@
         @apply mx-6 px-0;
     }
 
+    /* A REFERENCE TABLE reads a name, its type and what it is for: the name is one line at its own
+       width, and so is a short signature or a member's type; a full signature keeps a line long
+       enough to read before it wraps. The sentence takes what is left. */
+    .reference :is(th, td):first-child {
+        @apply w-px whitespace-nowrap;
+    }
+
+    .reference:is(.syntax, .members) :is(th, td):nth-child(2) {
+        @apply w-px whitespace-nowrap;
+    }
+
+    .reference.signatures td:nth-child(2) {
+        @apply min-w-64;
+    }
+
     /* A WIDE PAGE'S PROSE keeps the measure a narrow page's has; its examples take the width. */
     main.wide :is(header, .flow) > p {
         @apply max-w-176;

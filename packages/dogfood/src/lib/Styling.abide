@@ -13,7 +13,7 @@ const styling = STYLING[route]
 
 {#if styling}
     <Section title="Styling">
-        <table>
+        <table class="reference">
             <thead><tr><th>Selector</th><th>Marks</th><th>Usually styled as</th></tr></thead>
             <tbody>
                 {#for row of styling.rows key row.selector}

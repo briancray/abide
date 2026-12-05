@@ -1,3 +1,17 @@
+<script server>
+import { memberDocsOf } from './memberDocs.server.ts'
+
+// Read on the server: a page's option tables want the JSDoc of a handful of types out of abide's
+// whole source.
+export const memberDocs = ({
+    types,
+    source,
+}: {
+    types: string[]
+    source: 'abide' | 'harness'
+}) => memberDocsOf(types, source)
+</script>
+
 <script module>
 import REGISTRY from '../../../../docs/REGISTRY.md' with { type: 'text' }
 import { docHeadings } from './docHeadings.ts'
@@ -52,7 +66,7 @@ export function clausesOf(registry: string): string[] {
 </script>
 
 <script>
-import { props, raw, route } from '@abide/abide'
+import { props, raw, reactive, route } from '@abide/abide'
 
 import type { Heading } from './Heading.ts'
 import { inline, slugify } from './inline.ts'
@@ -118,6 +132,7 @@ function optionsOf(table: (typeof sections)[number]['tables'][number]) {
     const options: {
         id: string
         title: string
+        type: string
         members: { name: string; type: string }[]
     }[] = []
     const at = table.header.indexOf(SIGNATURE)
@@ -132,7 +147,12 @@ function optionsOf(table: (typeof sections)[number]['tables'][number]) {
             const key = `${parameter}: ${type}`
             if (members === undefined || listed.has(key)) continue
             listed.add(key)
-            options.push({ id: slugify(key), title: `\`${key}\``, members })
+            options.push({
+                id: slugify(key),
+                title: `\`${key}\``,
+                type,
+                members,
+            })
         }
     return options
 }
@@ -141,6 +161,18 @@ if (!types)
     for (const section of shown)
         for (const table of section.tables)
             optioned.set(table, optionsOf(table))
+// 40.33 — what each member is for, from the JSDoc its type carries in abide's source.
+const optionTypes: string[] = []
+for (const options of optioned.values())
+    for (const option of options) optionTypes.push(option.type)
+const docs = reactive(() =>
+    optionTypes.length === 0
+        ? ({} as Record<string, Record<string, string>>)
+        : memberDocs({
+              types: optionTypes,
+              source: page.route.startsWith('/harness/') ? 'harness' : 'abide',
+          }),
+)
 
 /**
  * A row's cells as the page shows them, the clause column left out. A row sharing its name with
@@ -185,7 +217,7 @@ headings = [...headings, ...filed]
                     <h3 id="{slugify(TYPES)}-{slugify(section.heading)}">{raw(inline(section.heading))}</h3>
                 {/if}
                 {#for table of section.tables}
-                    <table>
+                    <table class="reference signatures">
                         <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}
@@ -205,7 +237,7 @@ headings = [...headings, ...filed]
                     <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
                 {/if}
                 {#for table of section.tables}
-                    <table>
+                    <table class="reference syntax">
                         <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}
@@ -215,11 +247,11 @@ headings = [...headings, ...filed]
                     </table>
                     {#for option of optioned.get(table) ?? []}
                         <h3 id={option.id}>{raw(inline(option.title))}</h3>
-                        <table>
-                            <thead><tr><th>Name</th><th>Type</th></tr></thead>
+                        <table class="reference members">
+                            <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
                             <tbody>
                                 {#for member of option.members}
-                                    <tr><td>{raw(inline(`\`${member.name}\``))}</td><td>{raw(inline(`\`${member.type}\``))}</td></tr>
+                                    <tr><td>{raw(inline(`\`${member.name}\``))}</td><td>{raw(inline(`\`${member.type}\``))}</td><td>{raw(inline(docs[option.type]?.[member.name.replace(/\?$/, '')] ?? ''))}</td></tr>
                                 {/for}
                             </tbody>
                         </table>
