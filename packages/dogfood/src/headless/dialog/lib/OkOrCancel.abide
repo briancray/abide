@@ -1,19 +1,15 @@
 <script>
 import { dialog, reactive } from '@abide/abide'
 
-let closedWith = reactive('not closed yet')
+let closedWith = reactive('none')
 const ask = dialog({
-    onclose: (returnValue) => (closedWith = returnValue || 'nothing'),
+    onclose: (returnValue) => (closedWith = returnValue || 'none'),
 })
 </script>
 
-<button onclick={() => (ask.open = true)}>Open the dialog</button>
+<button onclick={() => (ask.open = true)}><code>ask.open = true</code></button>
 <p>Closed with: {closedWith}</p>
-<dialog
-    {...ask.dialog}
-    aria-label="OK or Cancel"
-    class="rounded-lg border border-rule bg-raised p-5"
->
+<dialog {...ask.dialog} aria-label="OK or Cancel">
     <form method="dialog" class="row">
         <button value="cancel" autofocus>Cancel</button>
         <button value="ok">OK</button>

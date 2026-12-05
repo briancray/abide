@@ -4,16 +4,15 @@ import { dialog } from '@abide/abide'
 const preview = dialog()
 </script>
 
-<button onclick={() => (preview.open = true)}>Open the dialog</button>
+<button onclick={() => (preview.open = true)}>
+    <code>preview.open = true</code>
+</button>
 <dialog
     {...preview.dialog}
     aria-label="Full-screen dialog"
     class="m-0 h-dvh max-h-none w-dvw max-w-none bg-transparent p-0"
 >
     <div {...preview.backdrop} class="grid h-full place-items-center bg-ink/40">
-        <article class="w-80 rounded-xl bg-raised p-5">
-            This dialog fills the screen. A click outside this box, on the
-            element with <code>backdrop</code>, closes it.
-        </article>
+        <p class="rounded-lg bg-raised p-5">Box</p>
     </div>
 </dialog>

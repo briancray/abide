@@ -4,14 +4,7 @@ import { dialog } from '@abide/abide'
 const ask = dialog({ dismissible: false })
 </script>
 
-<button onclick={() => (ask.open = true)}>Open the dialog</button>
-<dialog
-    {...ask.dialog}
-    aria-label="Only a button closes this"
-    class="rounded-lg border border-rule bg-raised p-5"
->
-    <p>Press OK to close it.</p>
-    <form method="dialog" class="row">
-        <button value="ok" autofocus>OK</button>
-    </form>
+<button onclick={() => (ask.open = true)}><code>ask.open = true</code></button>
+<dialog {...ask.dialog} aria-label="Only OK closes this">
+    <form method="dialog"><button autofocus>OK</button></form>
 </dialog>

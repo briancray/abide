@@ -1,8 +1,6 @@
 <script>
 import { dialog, reactive } from '@abide/abide'
 
-const ITEMS = ['Item 1', 'Item 2', 'Item 3']
-
 let opened = reactive<string | undefined>(undefined)
 const look = dialog({
     open: reactive(() => opened !== undefined),
@@ -10,15 +8,10 @@ const look = dialog({
 })
 </script>
 
-{#for item of ITEMS}
-    <button onclick={() => (opened = item)}>Open {item}</button>
+{#for item of ['Item 1', 'Item 2']}
+    <button onclick={() => (opened = item)}><code>opened = '{item}'</code></button>
 {/for}
-<dialog
-    {...look.dialog}
-    aria-labelledby="opened-title"
-    class="rounded-lg border border-rule bg-raised p-5"
->
-    <h2 id="opened-title">{opened}</h2>
-    <p>One dialog, opened by every row.</p>
+<dialog {...look.dialog} aria-label={opened}>
+    <p>{opened}</p>
     <form method="dialog"><button>Close</button></form>
 </dialog>
