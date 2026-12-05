@@ -18,7 +18,11 @@ import twoClocksOnePlay from './lib/TwoClocksOnePlay.abide' with { type: 'text' 
 </script>
 
 <Doc
-    seeAlso={['/behaviors/toggle', '/behaviors/toggle-group', '/behaviors/hotkeys']}
+    seeAlso={[
+        '/behaviors/toggle',
+        '/behaviors/toggle-group',
+        '/behaviors/hotkeys',
+    ]}
     tests={[
         {
             path: 'packages/dogfood/examples/crm/src/pipeline/lib/QuarterReplay.test.ts',

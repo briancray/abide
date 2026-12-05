@@ -49,13 +49,15 @@ test('a grid of three thousand items makes only the rows in view, and a list jum
     await expect(
         letters.getByRole('button', { name: 'D', exact: true }),
     ).toHaveAttribute('aria-current', 'true')
-    const firstInView = await letters.locator('.overflow-auto').evaluate((element) => {
-        const top = element.getBoundingClientRect().top
-        for (const item of element.querySelectorAll('[data-index]'))
-            if (item.getBoundingClientRect().bottom > top + 1)
-                return item.textContent?.trim() ?? ''
-        return ''
-    })
+    const firstInView = await letters
+        .locator('.overflow-auto')
+        .evaluate((element) => {
+            const top = element.getBoundingClientRect().top
+            for (const item of element.querySelectorAll('[data-index]'))
+                if (item.getBoundingClientRect().bottom > top + 1)
+                    return item.textContent?.trim() ?? ''
+            return ''
+        })
     expect(firstInView.startsWith('D')).toBe(true)
     // Q has no name, and its jump is disabled.
     await expect(
