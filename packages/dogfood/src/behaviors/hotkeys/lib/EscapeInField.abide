@@ -7,4 +7,4 @@ const keys = hotkeys({
 })
 </script>
 
-<input type="text" aria-label="Text" bind:value={text} {...keys}>
+<input aria-label="Text" bind:value={text} {...keys}>

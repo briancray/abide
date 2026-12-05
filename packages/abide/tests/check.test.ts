@@ -1122,6 +1122,47 @@ let sizes = reactive<('s' | 'm')[]>([])
     ])
 }, 60_000)
 
+// 32.78 — A SPREAD'S `type` IS READ OFF ITS TYPE: a part that declares no `type` — `hotkeys`' —
+// leaves an `<input>`'s `bind:value` a text field's write, where a record that may hold one, or a
+// part declaring one, holds it to every input's. The two above the line check clean, written before
+// their spread and after it; the two below report the string a field that may be numeric cannot
+// hold. THE REVERT: hold every spread on a bound `<input>` to every input's write in `bindOpenerOf`,
+// as before — lines 9 and 10 report as well.
+test("a spread's type decides whether a bound input may be numeric — 32.78", async () => {
+    const bound = appFixture({
+        'tsconfig.json': JSON.stringify({
+            compilerOptions: {
+                strict: true,
+                target: 'esnext',
+                module: 'preserve',
+                moduleResolution: 'bundler',
+                allowImportingTsExtensions: true,
+                noEmit: true,
+                skipLibCheck: true,
+            },
+            include: ['.'],
+        }),
+        'index.abide': `<script>
+import { hotkeys, reactive } from '@abide/abide'
+
+let name = reactive('ada')
+const keys = hotkeys({ Escape: () => (name = '') })
+const loose: Record<string, unknown> = {}
+const typed = { type: 'number' as string }
+</script>
+<input bind:value={name} {...keys} />
+<input {...keys} bind:value={name} />
+<input bind:value={name} {...loose} />
+<input bind:value={name} {...typed} />`,
+    })
+    expect(
+        (await checkApp(bound)).map(({ line, code }) => ({ line, code })),
+    ).toEqual([
+        { line: 11, code: 2345 },
+        { line: 12, code: 2345 },
+    ])
+}, 60_000)
+
 // 31.3 — AN `elementSize`, `elementVisible` OR `elementRect` PART IS HELD TO WHAT IT WRITES, its target and its options alike, a
 // `Reactive` where a form takes one and a callback's parameter typed by the measurement. The four
 // above the line check clean; the four below it are a target taking a measurement it cannot hold,

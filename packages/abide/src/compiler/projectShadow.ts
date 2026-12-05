@@ -288,6 +288,7 @@ function project(file: AbideFile): Projection {
     }
 
     let subjects = 0
+    let spreadsMade = 0
 
     // 14.8 — A BRANCH-LOCAL `<script>` IS STATEMENTS AT THE HEAD OF ITS BODY, inside the loop or the
     // braces that scope it, so its names are the body's and the checker reads it as the body does.
@@ -476,17 +477,30 @@ function project(file: AbideFile): Projection {
                 }
                 if (isComponentTag(node.tag) && isNamedAlone(node.tag))
                     invocation(node)
-                else
+                else {
+                    // 32.78 — a spread a `bind:value` reads the write of is named, so the bind asks its
+                    // type whether it may write the `type` or the `multiple` (`bindOpenerOf`).
+                    const parts = spreadsNamed(
+                        node,
+                        () => `${PART}${(spreadsMade += 1)}`,
+                    )
                     for (const attribute of node.attributes) {
                         if (!attribute.expression) continue
+                        const named = parts.get(attribute)
                         const [kind, open] = attribute.lowerName.startsWith(
                             'bind:',
                         )
                             ? ([
                                   'elementBind',
-                                  bindOpenerOf(node, attribute.lowerName),
+                                  bindOpenerOf(
+                                      node,
+                                      attribute.lowerName,
+                                      parts,
+                                  ),
                               ] as const)
-                            : openerOf(node.tag, attribute.lowerName)
+                            : named !== undefined
+                              ? (['attribute', `var ${named} = (`] as const)
+                              : openerOf(node.tag, attribute.lowerName)
                         slots.set(
                             attribute,
                             expression(
@@ -497,6 +511,7 @@ function project(file: AbideFile): Projection {
                             ),
                         )
                     }
+                }
                 if (node.passed.length > 0) text += '}\n'
                 body(node.children, node.components)
                 continue
@@ -682,11 +697,48 @@ function openerOf(
  * A `type` or a `multiple` written as an expression, or one a spread may write, is read as each it
  * could be, so the `set` is held to the union of their writes.
  */
-function bindOpenerOf(node: ElementNode, lowerName: string): string {
+function bindOpenerOf(
+    node: ElementNode,
+    lowerName: string,
+    parts: ReadonlyMap<Attribute, string>,
+): string {
     const kind = writesOf(node, lowerName)
-    return kind === undefined
-        ? `${BIND}(`
-        : `${BIND_WRITES}(${JSON.stringify(kind)})(`
+    if (kind === undefined) return `${BIND}(`
+    // A `type` or a `multiple` only a spread could write is read off the spread's type: a part that
+    // declares none — `hotkeys`' — writes none, and leaves the bind its plain write.
+    if ((kind === 'input' || kind === 'select') && parts.size > 0) {
+        // Asked of the spreads' TYPES, which a bind written before them may name: their values are
+        // assigned only where they stand.
+        let types = ''
+        for (const name of parts.values())
+            types += `${types === '' ? '' : ' & '}typeof ${name}`
+        const named = kind === 'input' ? 'type' : 'multiple'
+        return `${BIND_WRITES}(${SPREAD_WRITES}<${types}, ${JSON.stringify(named)}>())(`
+    }
+    return `${BIND_WRITES}(${JSON.stringify(kind)})(`
+}
+
+/**
+ * The spreads of an `<input>` or a `<select>` whose `bind:value`'s write turns on a `type` or a
+ * `multiple` it does not write itself, each to the name the shadow holds it under; none elsewhere.
+ */
+function spreadsNamed(
+    node: ElementNode,
+    nameOne: () => string,
+): ReadonlyMap<Attribute, string> {
+    const named = new Map<Attribute, string>()
+    if (node.lowerTag !== 'input' && node.lowerTag !== 'select') return named
+    const written = node.lowerTag === 'input' ? 'type' : 'multiple'
+    let binds = false
+    for (const attribute of node.attributes) {
+        if (attribute.lowerName === written) return named
+        if (attribute.lowerName === 'bind:value') binds = true
+    }
+    if (!binds) return named
+    for (const attribute of node.attributes)
+        if (attribute.name === '...' && attribute.expression)
+            named.set(attribute, nameOne())
+    return named
 }
 
 /** Which write a `bind:` on an element stands for, as `BIND_WRITES` names its kinds. */
@@ -738,6 +790,9 @@ const ANY = '__any'
 const BIND = '__bind'
 /** 32.78 — what an element's `bind:` is opened with where the shadow knows what the element writes. */
 const BIND_WRITES = '__bindWrites'
+/** What a spread on an `<input>` or a `<select>` is held under, and what reads its `type` or `multiple`. */
+const PART = '__part'
+const SPREAD_WRITES = '__spreadWrites'
 const BOUND = '__bound'
 
 /** 33.6 — the type a written prop's cell is checked as, which is the framework's own. */
@@ -769,6 +824,7 @@ type ${BIND_WRITES}Text<Value> = [Extract<Value, number>] extends [never] ? stri
 type ${BIND_WRITES}Option<Value> = [Extract<Value, string>] extends [never] ? ${BIND_WRITES}Text<Value> : Extract<Value, string> | ${BIND_WRITES}Number<Value>
 type ${BIND_WRITES}Options<Value> = Value extends readonly (infer Item)[] ? [Extract<Item, string>] extends [never] ? string[] : Extract<Item, string>[] : string[]
 type ${BIND_WRITES}Of<Kind, Value> = Kind extends 'boolean' ? boolean : Kind extends 'files' ? File[] : Kind extends 'number' ? number | undefined : Kind extends 'input' ? string | number | undefined : Kind extends 'option' ? ${BIND_WRITES}Option<Value> : Kind extends 'options' ? ${BIND_WRITES}Options<Value> : Kind extends 'select' ? ${BIND_WRITES}Option<Value> | ${BIND_WRITES}Options<Value> : ${BIND_WRITES}Text<Value>
+declare function ${SPREAD_WRITES}<Part, Named extends 'type' | 'multiple'>(): Named extends keyof Part ? (Named extends 'type' ? 'input' : 'select') : (Named extends 'type' ? 'text' : 'option')
 declare function ${BIND_WRITES}<Kind extends string>(kind: Kind): <Value>(value: { get(): Value; set: (value: ${BIND_WRITES}Of<Kind, Value>) => unknown }) => void
 declare function ${BOUND}<Value>(value: ${REACTIVE}<Value, any, any, any>): Value
 declare function ${BOUND}<Value>(value: { get(): Value; set(value: Value): unknown }): Value
