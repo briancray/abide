@@ -1,8 +1,8 @@
 <script>
-import { elementSize, reactive } from '@abide/abide'
+import { elementSize } from '@abide/abide'
 
-let size = reactive({ width: 0, height: 0 })
+const box = elementSize()
 </script>
 
-<div class="h-16 w-48 resize overflow-hidden border border-rule" {...elementSize(size)}></div>
-<p>Size: {size.width} × {size.height}</p>
+<div class="h-16 w-48 resize overflow-hidden border border-rule" {...box.host}></div>
+<p>Size: {box.width} × {box.height}</p>
