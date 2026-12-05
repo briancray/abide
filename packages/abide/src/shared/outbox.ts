@@ -21,6 +21,7 @@ export type QueuedCall<Value = unknown> = {
     url: string
     args: Record<string, JsonValue> | undefined
     queuedAt: number
+    /** 46.22 — how often it was sent, its first send included, answered or not. */
     attempts: number
     /**
      * 46.18 — the value the call settled: its stand-in until the server answers, and its refusal as

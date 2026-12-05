@@ -221,6 +221,8 @@ async function sendLines(): Promise<void> {
             showSending(undefined)
             // 46.13 — discarded while it was sent: a `put` would keep it again.
             const kept = keptLine.find((each) => each.id === id)
+            // Every send is an attempt, answered or not: a refused call counts the send it was refused on.
+            if (kept !== undefined) kept.attempts += 1
             // 46.4 — no answer, a gateway's, or a refusal for now (15.19): try again later — 46.21,
             // no sooner than a `Retry-After` it was answered with names.
             if (
@@ -228,7 +230,6 @@ async function sendLines(): Promise<void> {
                 TRANSIENT_STATUSES.includes(answer.status)
             ) {
                 if (kept !== undefined) {
-                    kept.attempts += 1
                     kept.notBefore = answer.retryAt
                     await shelf.put(kept)
                     publish()

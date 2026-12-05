@@ -5400,6 +5400,9 @@ changed.
 46.21 The wait 46.8 makes after a send 46.4 keeps that was answered with a `Retry-After` MUST last
 at least until the time that header names.
 
+46.22 A call's `attempts` MUST count every send of it, its first included, whether that send was
+answered, refused or left with no answer.
+
 # 47. Databases
 
 47.1 `database` MUST open its database at the first call of the opener it returns, and every later

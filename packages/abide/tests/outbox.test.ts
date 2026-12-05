@@ -221,6 +221,25 @@ test('a refused call stays with its error and does not hold back the next — 46
     expect(sent.filter((send) => send.path === '/rpc/tagNote').length).toBe(1)
 })
 
+// 46.22 — A CALL COUNTS EVERY SEND, a refused one included: queued from a send with no answer (1),
+// refused on the next (2), retried and refused again (3). THE REVERT: count only a send left with no
+// answer or answered for now, as `sendLines` did; the call reads 1 throughout.
+test("a call's attempts counts every send, refused ones included — 46.22", async () => {
+    const addNote = wire('POST', '/rpc/addNote') as Caller
+    const offline = { offline: () => ({ from: 'device' }) }
+    network = false
+    await addNote({ text: 'bad' }, offline)
+    await Bun.sleep(10)
+    expect(outbox().map((call) => call.attempts)).toEqual([1])
+    network = true
+    answers.set('/rpc/addNote', () => new Response(null, { status: 409 }))
+    await delivered()
+    expect(outbox().map((call) => call.attempts)).toEqual([2])
+    for (const call of outbox()) call.retry()
+    await Bun.sleep(30)
+    expect(outbox().map((call) => call.attempts)).toEqual([3])
+})
+
 // 46.6, 46.12 — A CALL REFUSED 401 HOLDS THE LINE until whoever is signed in changes or the app asks
 // again: what follows it was made by the same caller. THE REVERT: drop the `held = true` in
 // `sendLines`; the second call is sent while the first stands refused.
