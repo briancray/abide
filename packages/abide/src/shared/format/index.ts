@@ -498,10 +498,11 @@ const BYTE_UNITS = [
  */
 export function bytes(
     value: unknown,
-    options: Pick<
-        Intl.NumberFormatOptions,
-        'minimumFractionDigits' | 'maximumFractionDigits'
-    > & {
+    options: {
+        /** The fewest digits after the point, as `Intl.NumberFormat` takes it. */
+        minimumFractionDigits?: Intl.NumberFormatOptions['minimumFractionDigits']
+        /** The most digits after the point, as `Intl.NumberFormat` takes it. `1` by default. */
+        maximumFractionDigits?: Intl.NumberFormatOptions['maximumFractionDigits']
         /** The BCP 47 locale the size is written in. `'en-US'` by default. */
         locale?: string | undefined
     } = {},

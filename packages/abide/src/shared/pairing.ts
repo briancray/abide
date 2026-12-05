@@ -66,13 +66,21 @@ export function pairing(
         slowAfter?: number | undefined
     } = {},
 ): {
+    /** The bridge's pairing as this browser last read it. */
     status: PairingStatus
+    /** 53.41 — where the pairing stands, for the page to show. */
     step: Reactive<PairingStep>
+    /** 44.72 — whether the install command was just copied, true for 1200 ms. */
     copied: Reactive<boolean>
+    /** 44.70 — opens the bridge's pairing link, where `status` holds one. */
     start: () => void
+    /** 44.102 — reads the pairing again, over a read in flight. */
     retry: () => void
+    /** 44.72 — copies the bridge's install command to the clipboard. */
     copyInstall: () => Promise<void>
+    /** 44.73 — stops reading and following the pairing. */
     stop: () => void
+    /** 44.73 — stops it, as `stop` does, where it is held with `using`. */
     [Symbol.dispose]: () => void
 } {
     // 44.69 — A SERVER HOLDS `undefined`, AND NOTHING IN FLIGHT: the copy is the browser's, and with

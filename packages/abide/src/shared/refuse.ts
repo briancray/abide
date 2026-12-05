@@ -77,8 +77,11 @@ type Named = {
     <Name extends string, Data extends JsonValue>(
         name: Name,
         options: {
+            /** 15.3 — the status the refusal answers at. 400 by default. */
             status?: number | undefined
+            /** The refusal's message, or what writes it from its data. Its name by default. */
             message?: string | ((data: Data) => string) | undefined
+            /** 15.18 — what the refusal's data is checked by, and typed from. */
             schema: Schema<Data>
         },
     ): Declared<Name, Data>
@@ -182,12 +185,17 @@ function messageFor<Data>(
  * mounted at that address and method — are one refusal, because a caller cannot tell them
  * apart and telling them apart is what an enumeration attack is.
  */
-refuse.notFound = named<'NotFound', { path: string; method: string }>(
+refuse.notFound = named<
     'NotFound',
     {
-        status: 404,
-    },
-)
+        /** The address nothing answered. */
+        path: string
+        /** The method it was asked with. */
+        method: string
+    }
+>('NotFound', {
+    status: 404,
+})
 
 /**
  * The `Aborted` refusal, at 499.

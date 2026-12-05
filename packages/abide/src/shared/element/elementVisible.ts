@@ -7,12 +7,16 @@ import { observedTwice } from './observedTwice.ts'
 
 type Root = Element | Document
 type VisibleObserved = {
+    /** The part to spread on the element watched. */
     readonly host: Record<string, unknown>
+    /** Whether the element is in view, `undefined` until it is first observed. */
     get visible(): boolean | undefined
 }
 /** `IntersectionObserver`'s own options beside `root`, under its own names. */
 type Margins = {
+    /** 32.89 — grows or shrinks the root's box before the test, as CSS margins: `'0px 0px -20% 0px'`. */
     rootMargin?: string | undefined
+    /** 32.89 — how much of the element must show to count as visible: 0 to 1, or several. `0` by default. */
     threshold?: number | number[] | undefined
 }
 
@@ -72,9 +76,11 @@ class Rooted {
 export function elementVisible(
     target: Reactive<unknown, boolean, unknown, unknown>,
     options?: Margins & {
+        /** 32.89 — the element visibility is measured against, the viewport where none is given. */
         root?:
             | Reactive<Root | null | undefined, never, unknown, unknown>
             | undefined
+        /** 32.100 — stops observing after the first `true`. */
         once?: boolean | undefined
     },
 ): Record<string, unknown>

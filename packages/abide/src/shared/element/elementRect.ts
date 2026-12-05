@@ -16,14 +16,23 @@ type Rect = {
     height: number
 }
 type RectObserved = {
+    /** The part to spread on the element measured. */
     readonly host: Record<string, unknown>
+    /** The left edge's distance from the viewport's, `undefined` until first read. */
     get x(): number | undefined
+    /** The top edge's distance from the viewport's, `undefined` until first read. */
     get y(): number | undefined
+    /** The top edge's distance from the viewport's top, `undefined` until first read. */
     get top(): number | undefined
+    /** The left edge's distance from the viewport's left, `undefined` until first read. */
     get left(): number | undefined
+    /** The right edge's distance from the viewport's left, `undefined` until first read. */
     get right(): number | undefined
+    /** The bottom edge's distance from the viewport's top, `undefined` until first read. */
     get bottom(): number | undefined
+    /** The element's width, `undefined` until first read. */
     get width(): number | undefined
+    /** The element's height, `undefined` until first read. */
     get height(): number | undefined
 }
 

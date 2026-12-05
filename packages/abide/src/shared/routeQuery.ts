@@ -25,7 +25,9 @@ export type QueryDefaults = Record<
  * is false.
  */
 export type QueryOptions = {
+    /** 30.41, 30.50 — what a list's values are joined by under one name, rather than the name repeated. */
     separator?: string | undefined
+    /** 30.44 — whether a write replaces the history's entry rather than pushing one; `true` by default. */
     replace?: boolean | undefined
 }
 

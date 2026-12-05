@@ -11,7 +11,9 @@ export type Navigable = {
 }
 
 export type NavigateOptions = {
+    /** Whether the navigation replaces the history's entry rather than pushing one. */
     replace?: boolean | undefined
+    /** Whether the page keeps its scroll rather than going to the top. */
     keepScroll?: boolean | undefined
 }
 

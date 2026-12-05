@@ -12,8 +12,11 @@ const DEFAULT_DEADLINE_MILLISECONDS = 60_000
 export async function spawned(
     command: string[],
     options: {
+        /** The directory it runs in. This process's by default. */
         cwd?: string | undefined
+        /** The environment it runs with. This process's by default. */
         env?: Record<string, string | undefined> | undefined
+        /** The milliseconds it may run before it is killed and the wait throws. 60000 by default. */
         deadline?: number | undefined
     } = {},
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {

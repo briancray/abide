@@ -54,7 +54,10 @@ export function markdownIncremental(options: {
         | undefined
     /** 52.50 — as `markdown` takes it. */
     streaming?: Live<boolean | undefined> | undefined
-}): { readonly sections: readonly MarkdownSection[] } {
+}): {
+    /** The sections, in order: one kept as the same object while `source` only grows past it. */
+    readonly sections: readonly MarkdownSection[]
+} {
     // The sections no later text can change, the source and settings they were rendered from, and
     // the section still growing as the last text left it.
     let closed: Section[] = []

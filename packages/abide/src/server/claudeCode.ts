@@ -105,7 +105,9 @@ export type ClaudeCodeConfig = {
  * the question a link asks shows as its own words (44.91).
  */
 type PairingOptions = Pick<ClaudeCodeConfig, 'tools'> & {
+    /** 44.85 — asks for everything the visitor's Claude Code has, as their `--full` grants it. */
     full?: boolean | undefined
+    /** 44.91 — the app's note on why, shown in the question the pairing link asks. */
     note?: string | undefined
 }
 
@@ -458,7 +460,10 @@ function callTool(
 }
 
 /** What a direct call takes beside its tool and input. */
-type CallOptions = { signal?: AbortSignal | undefined }
+type CallOptions = {
+    /** What ends the call, its tool's run with it. */
+    signal?: AbortSignal | undefined
+}
 
 /**
  * Runs `body` as who asks: the request being answered or — 44.113 — outside one, the native app's

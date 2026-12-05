@@ -8,8 +8,11 @@ import { resized } from './resized.ts'
 
 type Size = { width: number; height: number }
 type SizeObserved = {
+    /** The part to spread on the element measured. */
     readonly host: Record<string, unknown>
+    /** The element's width, `undefined` until it is first observed. */
     get width(): number | undefined
+    /** The element's height, `undefined` until it is first observed. */
     get height(): number | undefined
 }
 
@@ -64,6 +67,7 @@ export function elementSize(options?: {
         Reactive<ResizeObserverBoxOptions, never, unknown, unknown> | undefined
 }): SizeObserved
 export function elementSize(options?: {
+    /** 32.79 — the box measured, as `ResizeObserver` names it: `content-box` by default. */
     box?: ResizeObserverBoxOptions | undefined
 }): SizeObserved
 export function elementSize(

@@ -31,7 +31,9 @@ export function retainedPerRun(
      * `retained()` diff is.
      */
     tagged: 'batch mean'
+    /** How many times the body ran. */
     reps: number
+    /** The mean objects each run left reachable, by JSC type. */
     perRep: Record<string, number>
     /**
      * The last half's mean minus the first half's, per rep.

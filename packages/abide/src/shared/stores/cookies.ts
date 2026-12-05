@@ -19,10 +19,15 @@ const LONGEST_MAX_AGE = 400 * 24 * 60 * 60
 export function cookies<Stored>(
     name: string,
     options?: {
+        /** The cookie's `Path`. `/` by default. */
         path?: string | undefined
+        /** The cookie's `Domain`, where it names one. */
         domain?: string | undefined
+        /** The cookie's `SameSite`, where it names one. */
         sameSite?: 'strict' | 'lax' | 'none' | undefined
+        /** Whether the cookie is `Secure`. */
         secure?: boolean | undefined
+        /** 8.27 — what checks the value `get` reads before it is restored. */
         schema?: Schema<Stored> | undefined
     },
 ): Store<Stored> {

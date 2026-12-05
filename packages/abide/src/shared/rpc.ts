@@ -355,7 +355,10 @@ type Plain = {
  * What narrows a trigger on an `Rpc` beside its pattern: `caller`, the `principal.caller` of the one
  * browser whose followed copies it reaches (18.37) — `true` for the one making this request (18.39).
  */
-type TriggerOptions = { caller?: string | true | undefined }
+type TriggerOptions = {
+    /** 18.37, 18.39 — the one browser reached, by its `principal.caller`, or `true` for the one asking. */
+    caller?: string | true | undefined
+}
 
 /** A handler's options: `RpcOptions` for a mutation, less `refreshes` for a `GET` (16.92). */
 type OptionsOf<

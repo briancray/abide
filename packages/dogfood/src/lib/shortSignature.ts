@@ -269,33 +269,39 @@ export function inSyntax(
 }
 
 /**
- * The parameters of the call a signature cell is, each by its name and the name of its type — `options:
- * ComboboxOptions<Item>` as `options` and `ComboboxOptions` — or none, for a cell that is not a call.
+ * A call's parameters typed by a name or by an object spelled in place: `options: Name<…>` by
+ * `Name`, `options?: { a: A }` by its braces. A parameter typed anything else is left out.
  */
-export function parametersNamed(
+export function parametersTyped(
     signature: string,
 ): { parameter: string; type: string }[] {
     const code = /`([^`]+)`/.exec(signature)?.[1]
-    const named: { parameter: string; type: string }[] = []
+    const typed: { parameter: string; type: string }[] = []
     for (const declared of (code === undefined
         ? undefined
         : parametersIn(code)) ?? []) {
         const colon = topLevel(declared, ':')[0]
         if (colon === undefined) continue
-        const type = /^(?:readonly\s+)?(\w+)(?:<.*>)?$/s.exec(
-            declared.slice(colon + 1).trim(),
-        )?.[1]
+        const type = typeNamedOrSpelled(declared.slice(colon + 1))
         if (type !== undefined)
-            named.push({ parameter: nameOf(declared), type })
+            typed.push({ parameter: nameOf(declared), type })
     }
-    return named
+    return typed
+}
+
+/** A type by its bare name — `Name` of `readonly Name<…>` — or an object spelled in place, whole. */
+function typeNamedOrSpelled(written: string): string | undefined {
+    const type = written.trim()
+    if (type.startsWith('{') && closing(type, 0) === type.length - 1)
+        return type
+    return /^(?:readonly\s+)?(\w+)(?:<.*>)?$/s.exec(type)?.[1]
 }
 
 /**
- * The type a call's signature cell returns, by its bare name — `Tabs` of `(…) => Tabs<Item>` — or
- * `undefined` where the cell is not a call or returns no named type.
+ * The type a call's signature cell returns: by its bare name — `Tabs` of `(…) => Tabs<Item>` — or
+ * an object spelled in place, whole. `undefined` where the cell is not a call or returns neither.
  */
-export function returnNamed(signature: string): string | undefined {
+export function returnTyped(signature: string): string | undefined {
     let callable = /`([^`]+)`/.exec(signature)?.[1]?.trim()
     if (callable === undefined) return undefined
     if (callable.startsWith('<'))
@@ -303,7 +309,7 @@ export function returnNamed(signature: string): string | undefined {
     if (!callable.startsWith('(')) return undefined
     const after = callable.slice(closing(callable, 0) + 1).trim()
     if (!after.startsWith('=>')) return undefined
-    return /^(\w+)(?:<.*>)?$/s.exec(after.slice(2).trim())?.[1]
+    return typeNamedOrSpelled(after.slice(2))
 }
 
 /**
@@ -348,6 +354,8 @@ export function membersOf(
         const head = (colon === undefined ? member : member.slice(0, colon))
             .trim()
             .replace(/^readonly\s+/, '')
+        // A mapped type's `[K in keyof T]` names no member of its own: the object has none to list.
+        if (/^\[.+\s+in\s+/.test(head)) continue
         const getter = /^get\s+(\w+)\(\)$/.exec(head)?.[1]
         if (getter !== undefined) {
             members.push({
@@ -358,7 +366,8 @@ export function membersOf(
         }
         if (!head.endsWith(')')) {
             members.push({
-                name: head,
+                // A quoted key is the key: `'Function'` is `Function`.
+                name: head.replace(/^(['"])(.*)\1(\??)$/, '$2$3'),
                 type: colon === undefined ? '' : member.slice(colon + 1).trim(),
             })
             continue

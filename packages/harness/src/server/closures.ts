@@ -7,7 +7,9 @@ import { retained } from './retained.ts'
 
 /** The `Function` / `JSLexicalEnvironment` pair a body left reachable, from `retained()`. */
 export function closures(body: () => unknown): {
+    /** The functions the body left reachable. */
     Function: number
+    /** The scopes those functions keep alive. */
     JSLexicalEnvironment: number
 } {
     const diff = retained(body)

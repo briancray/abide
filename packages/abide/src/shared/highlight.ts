@@ -11,7 +11,10 @@ const MATCH = { 'data-highlight-match': '' }
 export function highlight(
     text: string,
     query: string,
-    options: { words?: boolean | undefined } = {},
+    options: {
+        /** Whether each word of `query` is marked wherever it stands, rather than the query whole. */
+        words?: boolean | undefined
+    } = {},
 ): readonly LabelRun[] {
     return labelRuns(text, needlesOf(query, options.words === true), MATCH)
 }

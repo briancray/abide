@@ -92,7 +92,9 @@ const STOP_TIMEOUT = 5000
 
 /** Who a scope `App.run` or `App.fetch` opens is answered as, over what its request's cookies say. */
 type Presumed = {
+    /** Who the scope is answered as, in place of what its request's cookies say. */
     principal?: Record<string, unknown> | undefined
+    /** The `principal.caller` the scope is answered as, in place of its request's. */
     caller?: string | undefined
 }
 
@@ -104,8 +106,11 @@ export interface App {
         options?: { request?: Request | undefined } & Presumed,
     ): Promise<Result>
     listen(options?: {
+        /** The TCP port listened on, Bun's default where none is given. */
         port?: number | undefined
+        /** The host listened on, Bun's default where none is given. */
         hostname?: string | undefined
+        /** A unix socket's path, listened on in place of a port and a host. */
         unix?: string | undefined
     }): Promise<void>
     stop(): Promise<void>

@@ -19,7 +19,10 @@ const WALL_CLOCK = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?$/
  */
 export function instantAt(
     wallClock: string,
-    options: { timeZone?: string | undefined } = {},
+    options: {
+        /** 52.3 — the IANA zone whose clocks are read. The zone `format.date` writes in by default. */
+        timeZone?: string | undefined
+    } = {},
 ): number | undefined {
     if (!WALL_CLOCK.test(wallClock)) return undefined
     const reading = Date.UTC(

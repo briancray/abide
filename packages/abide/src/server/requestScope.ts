@@ -588,7 +588,9 @@ export function serverTiming(): string | undefined {
  * a throw names. 22.1, 22.9.
  */
 export function responseWritten(name: string): {
+    /** 22.9 — the status the response is answered with. */
     status: number
+    /** 22.9 — the headers the response is answered with. */
     headers: Headers
 } {
     const scope = within(name)

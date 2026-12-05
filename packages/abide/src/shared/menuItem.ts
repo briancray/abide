@@ -135,8 +135,11 @@ export class MenuEntry {
 
 /** A menu item a page answers with `on`. */
 export function menuItem(item: {
+    /** What the item says in the menu. */
     label: string
+    /** 38.207 — the shortcut, modifiers first: `cmd+shift+k`. */
     key?: string | undefined
+    /** An address in the app, navigated to when the item is picked. */
     href?: string | undefined
 }): MenuEntry {
     return new MenuEntry(item)

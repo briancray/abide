@@ -6,7 +6,7 @@ import { expect, test } from 'bun:test'
 import {
     inSyntax,
     membersOf,
-    parametersNamed,
+    parametersTyped,
     shortSignature,
 } from './shortSignature.ts'
 
@@ -87,17 +87,18 @@ test('the syntax is the documented name and what is called, a type left to Types
 })
 
 // THE REVERT: return `undefined` from `membersOf`, and every object is named; return `[]` from
-// `parametersNamed`, and every call is.
+// `parametersTyped`, and every call is.
 test('a parameter typed by a name is read by its name, and an object type by its members — 40.33', () => {
     expect(
-        parametersNamed(
-            '`<Item>(options: ComboboxOptions<Item>, extra?: readonly Extra, rest: { a: A }) => Parts`',
+        parametersTyped(
+            '`<Item>(options: ComboboxOptions<Item>, extra?: readonly Extra, rest: { a: A }, many: A | B) => Parts`',
         ),
     ).toEqual([
         { parameter: 'options', type: 'ComboboxOptions' },
         { parameter: 'extra?', type: 'Extra' },
+        { parameter: 'rest', type: '{ a: A }' },
     ])
-    expect(parametersNamed('`{ ui?: boolean }`')).toEqual([])
+    expect(parametersTyped('`{ ui?: boolean }`')).toEqual([])
     expect(
         membersOf(
             '`<Node>{ roots: readonly Node[] | (() => readonly Node[]); children?(node: Node): Node[]; onpick?: (node: Node) => void }`',

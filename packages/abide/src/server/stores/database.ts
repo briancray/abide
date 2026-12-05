@@ -30,7 +30,9 @@ export function database<Stored>(
     database: Database | (() => Database) | string,
     key: string,
     options?: {
+        /** 8.25 — the table it keeps the value in. `abide_store` by default. */
         table?: string | undefined
+        /** 8.27 — what checks the value `get` reads before it is restored. */
         schema?: Schema<Stored> | undefined
     },
 ): Store<Stored> & LogStore {

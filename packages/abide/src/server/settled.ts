@@ -17,6 +17,7 @@ const oneMillisecond = () => Atomics.waitAsync(NEVER_NOTIFIED, 0, 0, 1).value
  * the way; throws naming what is still pending where `timeout` passes first.
  */
 export async function settled(options?: {
+    /** The milliseconds to wait before throwing what is still pending. 2000 by default. */
     timeout?: number | undefined
 }): Promise<void> {
     const timeout = options?.timeout ?? DEFAULT_TIMEOUT_MILLISECONDS

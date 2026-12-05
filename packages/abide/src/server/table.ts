@@ -105,7 +105,9 @@ type Narrowed<Shape, Narrow> = {
 
 /** What a `table` is told beyond its name: the key it writes by, and the columns its changes carry. */
 type TableOptions<Row> = {
+    /** 47.27 — the column rows are upserted by: the table's primary key, else `id`, by default. */
     key?: (keyof Row & string) | undefined
+    /** 47.40 — the columns a change records beside the key's; every column by default. */
     logged?: readonly (keyof Row & string)[] | undefined
 }
 

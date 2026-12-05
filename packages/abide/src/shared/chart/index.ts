@@ -31,7 +31,9 @@ export type Series = {
 export function stack<Each extends Pick<Series, 'values' | 'stack'>>(
     series: readonly Each[],
     options: {
+        /** 52.54 — whether the series naming no stack pile into one together. `false` by default. */
         stack?: boolean | undefined
+        /** 52.56 — whether each stacked value is its share of its stack's total. `false` by default. */
         normalize?: boolean | undefined
     } = {},
 ): {

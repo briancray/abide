@@ -8,8 +8,8 @@ import { sectionsOf } from './registryRows.ts'
 import {
     inSyntax,
     membersOf,
-    parametersNamed,
-    returnNamed,
+    parametersTyped,
+    returnTyped,
 } from './shortSignature.ts'
 
 export const SIGNATURE = 'Signature'
@@ -96,60 +96,71 @@ export function optionsOf(
     const every = typesSpelled(rows)
     const listed = new Set<string>()
     const optioned = new Map<object, PageOption[]>()
+    // Each table's entries with the row they hang off, titled once every table is read.
+    const found: { option: PageOption; name: string; row: string }[] = []
+    // A type named by a row of the section, or an object spelled in place; what its members are.
+    const membersFor = (type: string) =>
+        type.startsWith('{')
+            ? membersOf(`\`${type}\``, (name) => every.get(name))
+            : membersOf(spelled.get(type) ?? '', (name) => every.get(name))
     for (const section of shown)
         for (const table of section.tables) {
             const options: PageOption[] = []
             const at = table.header.indexOf(SIGNATURE)
             if (at >= 0)
-                for (const row of table.rows)
-                    for (const { parameter, type } of parametersNamed(
-                        row.cells[at] ?? '',
-                    )) {
-                        const members = membersOf(
-                            spelled.get(type) ?? '',
-                            (name) => every.get(name),
-                        )
-                        const key = `${parameter}: ${type}`
-                        if (
-                            members === undefined ||
-                            members.length === 0 ||
-                            listed.has(key)
-                        )
-                            continue
-                        listed.add(key)
-                        // The signature above says whether it is optional; the heading is its name.
-                        const name = parameter.replace(/\?$/, '')
-                        options.push({
-                            id: slugify(name),
-                            title: `\`${name}\``,
-                            type,
-                            members,
-                        })
-                    }
-            // What the call hands back, where its section spells it: a behavior's parts, a memo's face.
-            if (at >= 0)
                 for (const row of table.rows) {
-                    const type = returnNamed(row.cells[at] ?? '')
-                    if (type === undefined) continue
-                    const members = membersOf(spelled.get(type) ?? '', (name) =>
-                        every.get(name),
-                    )
-                    const key = `=> ${type}`
-                    if (
-                        members === undefined ||
-                        members.length === 0 ||
-                        listed.has(key)
-                    )
-                        continue
-                    listed.add(key)
-                    options.push({
-                        id: 'returns',
-                        title: 'Returns',
-                        type,
-                        members,
-                    })
+                    const cell = row.cells[at] ?? ''
+                    const entries: { name: string; type: string }[] = []
+                    // The signature above says whether it is optional; the heading is its name.
+                    for (const { parameter, type } of parametersTyped(cell))
+                        entries.push({
+                            name: parameter.replace(/\?$/, ''),
+                            type,
+                        })
+                    // What the call hands back: a behavior's parts, a memo's face.
+                    const returned = returnTyped(cell)
+                    if (returned !== undefined)
+                        entries.push({ name: '', type: returned })
+                    for (const { name, type } of entries) {
+                        const members = membersFor(type)
+                        if (members === undefined || members.length === 0)
+                            continue
+                        // An object spelled in place is looked up by its members' names (memberDocsOf).
+                        const docsKey = type.startsWith('{')
+                            ? `{${members.map((member) => member.name.replace(/\?$/, '')).join(',')}}`
+                            : type
+                        // A named type is one object however many calls take it; one spelled in
+                        // place is its own call's.
+                        const key = type.startsWith('{')
+                            ? `${row.cells[0]} ${name}: ${docsKey}`
+                            : `${name}: ${docsKey}`
+                        if (listed.has(key)) continue
+                        listed.add(key)
+                        const option: PageOption = {
+                            id: '',
+                            title: '',
+                            type: docsKey,
+                            members,
+                        }
+                        options.push(option)
+                        found.push({ option, name, row: row.cells[0] ?? '' })
+                    }
                 }
             optioned.set(table, options)
         }
+    // A heading is the parameter's name, or Returns; where a page has two of one, each names its call.
+    const counted = new Map<string, number>()
+    for (const { name } of found)
+        counted.set(name, (counted.get(name) ?? 0) + 1)
+    for (const { option, name, row } of found) {
+        const alone = (counted.get(name) ?? 0) === 1
+        const own = name === '' ? 'Returns' : `\`${name}\``
+        option.title = alone
+            ? own
+            : name === ''
+              ? `${row} returns`
+              : `${row}'s ${own}`
+        option.id = slugify(option.title.replaceAll('`', ''))
+    }
     return optioned
 }

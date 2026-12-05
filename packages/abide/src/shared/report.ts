@@ -142,6 +142,7 @@ export class ReportDraft {
  * refused, where given them.
  */
 export function report(options?: {
+    /** 48.1 — a trace id the draft holds among its `traces`. */
     trace?: string | undefined
     /** A refusal a call was answered with — `error` off a value, or what a call refused with. */
     failure?: unknown

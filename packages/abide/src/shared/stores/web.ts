@@ -13,7 +13,9 @@ import { KeptText, storeKey } from '../storedValue.ts'
 export function web<Stored>(
     key: string,
     options?: {
+        /** Which storage it keeps the value in: `localStorage`, the default, or `sessionStorage`. */
         area?: 'local' | 'session' | undefined
+        /** 8.27 — what checks the value `get` reads before it is restored. */
         schema?: Schema<Stored> | undefined
     },
 ): Store<Stored> {
