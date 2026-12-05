@@ -159,7 +159,7 @@ headings = [...headings, ...filed]
                     <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
                 {/if}
                 {#for table of section.tables}
-                    <table class="reference syntax">
+                    <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
                         <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}

@@ -431,15 +431,26 @@
         @apply mx-6 px-0;
     }
 
-    /* A REFERENCE TABLE reads a name, its type and what it is for: the name is one line at its own
-       width, and so is a short signature or a member's type; a full signature keeps a line long
-       enough to read before it wraps. The sentence takes what is left. */
+    /* A REFERENCE TABLE reads a name, its type and what it is for: the name takes no more width
+       than its longest name, each name whole — a cell of several wraps between them, never inside
+       one — and a signature or a member's type keeps a line long enough to read
+       before it wraps. The sentence takes what is left. */
     .reference :is(th, td):first-child {
-        @apply w-px whitespace-nowrap;
+        @apply w-px;
     }
 
-    .reference:is(.syntax, .members) :is(th, td):nth-child(2) {
-        @apply w-px whitespace-nowrap;
+    .reference td:first-child code {
+        @apply whitespace-nowrap;
+    }
+
+    /* A table of paths and spellings rather than names: code with no space in it — a handler's whole
+       address — breaks where it must rather than pushing the table past its column. */
+    main table:not(.reference) td code {
+        @apply wrap-anywhere;
+    }
+
+    .reference:is(.syntax, .members) td:nth-child(2) {
+        @apply min-w-56;
     }
 
     .reference.signatures td:nth-child(2) {
