@@ -470,6 +470,12 @@
         @apply col-span-full;
     }
 
+    /* A table's heading stands with the table under it, not the one before it: a section's
+       space above, the flow's below. */
+    .syntax-part > section > .flow > h3 {
+        margin-top: calc(var(--spacing-section) - var(--spacing-flow));
+    }
+
     .syntax-part > section + section > .flow > :first-child {
         margin-top: calc(var(--spacing-section) - var(--spacing-flow));
     }
