@@ -8,33 +8,31 @@
 export type Where =
     'component' | 'browser' | 'server' | 'anywhere' | 'test' | 'terminal'
 
-/** What a page's header says of where it is reached for, and the nav's mark for it. */
+/**
+ * What a page's eyebrow says of where it is reached for, after its group — where its name is
+ * written, then the side it runs on — and the nav's mark for it.
+ */
 export const WHERE: Readonly<
-    Record<Where, { runs: string; written: string; mark: string | undefined }>
+    Record<Where, { written: string; runs: string; mark: string | undefined }>
 > = {
     component: {
-        runs: 'in the browser and on the server',
-        written: 'a `.abide` file',
+        written: '`.abide`',
+        runs: 'browser and server',
         mark: undefined,
     },
-    browser: {
-        runs: 'in the browser',
-        written: 'a `.abide` file',
-        mark: 'browser',
-    },
+    browser: { written: '`.abide`', runs: 'browser', mark: 'browser' },
     server: {
-        runs: 'on the server',
-        written:
-            'a `<script server>` block, a `.rpc.ts` or a `.server.ts` file',
+        written: '`<script server>`, `.rpc.ts` or `.server.ts`',
+        runs: 'server',
         mark: 'server',
     },
     anywhere: {
-        runs: 'in the browser and on the server',
         written: 'any module',
+        runs: 'browser and server',
         mark: undefined,
     },
-    test: { runs: 'under `bun test`', written: 'a test file', mark: undefined },
-    terminal: { runs: 'in a terminal', written: 'a shell', mark: undefined },
+    test: { written: 'a test file', runs: '`bun test`', mark: undefined },
+    terminal: { written: 'a shell', runs: 'terminal', mark: undefined },
 }
 
 export type SitePage = {

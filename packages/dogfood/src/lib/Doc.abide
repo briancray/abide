@@ -110,14 +110,14 @@ const toc = scrollSpy({ items: () => [...headings, ...trailing] })
     : 'w-full justify-self-center rail:col-2'}>
     <header>
         {#if group}
-            <p class="eyebrow">{raw(inline(group.group))}</p>
+            <p class="eyebrow">
+                {raw(inline(group.group))}{#if where}
+                    · {raw(inline(where.written))} · {raw(inline(where.runs))}{/if}
+            </p>
         {/if}
         <h1>{raw(inline(page.title))}</h1>
         {#if page.description}
             <p class="intent">{raw(inline(page.description))}</p>
-        {/if}
-        {#if where}
-            <p class="where">Runs {raw(inline(where.runs))}, written in {raw(inline(where.written))}.</p>
         {/if}
     </header>
     {#if documents}

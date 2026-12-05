@@ -240,13 +240,14 @@
         @apply font-medium;
     }
 
-    /* Where a page's name is written and on which side it runs (40.36). */
-    .where {
-        @apply mt-snug text-chrome text-muted;
-    }
-
     .eyebrow {
         @apply font-mono text-micro/2 font-medium tracking-caps text-muted uppercase;
+    }
+
+    /* The eyebrow is mono already, so code in it is told apart by nothing: a chip at a larger size
+       broke the line it sits in. */
+    .eyebrow code {
+        @apply bg-transparent p-0 text-[length:inherit] text-[color:inherit];
     }
 
     /* The signature: a snippet's spine names the side it runs on. */
