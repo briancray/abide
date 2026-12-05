@@ -1,7 +1,15 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import MatchRows from './lib/MatchRows.abide'
+import matchRows from './lib/MatchRows.abide' with { type: 'text' }
+import ReadRows from './lib/ReadRows.abide'
+import readRows from './lib/ReadRows.abide' with { type: 'text' }
+import WriteByKey from './lib/WriteByKey.abide'
+import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -80,84 +88,74 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Read the targets by calling the table">
-        <p>A table called answers its rows, and that is all it does. A value that read them is
-            not loaded again when the table changes, so it carries a tag that the write refreshes,
-            as <code>getTarget</code> does.</p>
-        <Code language="ts" caption="server" code={`
-            import { memo } from '@abide/abide'
-            import { targets } from '../pipeline/lib/targets.server.ts'
+    <Section level={3} title="Read the rows by calling the table">
+        <p>Press <code>people()</code>: List reads Ada, Grace, Linus.</p>
+        <Example code={readRows}><ReadRows /></Example>
+    </Section>
 
-            export const target = memo(() => targets().at(-1)?.target, {
-                global: true,
-                tags: ['targets'],
+    <Section level={3} title="Read the rows a match names">
+        <p>Press <code>people</code>: List reads Grace, Linus.</p>
+        <Example code={matchRows}><MatchRows /></Example>
+    </Section>
+
+    <Section level={3} title="Write a row by its key, and the list reading the table follows">
+        <p>Press <code>people.upsert</code>: Linus joins List. Press <code>people.delete</code>:
+            Linus leaves.</p>
+        <Example code={writeByKey}><WriteByKey /></Example>
+    </Section>
+
+    <Section level={3} title="Type the rows by the migration that made the table">
+        <p>Named on a typed opener, a table's row is typed from its <code>CREATE TABLE</code>,
+            and a name no migration declared is a type error.</p>
+        <Code language="ts" caption="server" code={`
+            import { database, type Tables, table } from '@abide/abide/server'
+
+            const db = database('app', {
+                migrations: [
+                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                ],
             })
+
+            export type Person = Tables<typeof db>['people']
+            export const people = table(db, 'people')
         `} />
     </Section>
 
-    <Section level={3} title="Name the table, and its rows are typed by the migration">
-        <p>The opener carries the tables its migrations declare, so the table is named and
-            nothing else: its row is typed from the <code>CREATE TABLE</code>, its key is the
-            table's primary key, and a name no migration declared is a type error.</p>
-        <Code language="ts" caption="server" code={`
-            import { type Tables, table } from '@abide/abide/server'
-            import { crmDatabase } from './crmDatabase.server.ts'
-
-            export type Target = Tables<typeof crmDatabase>['targets']
-
-            export const targets = table(crmDatabase, 'targets')
-        `} />
-    </Section>
-
-    <Section level={3} title="Read a BOOLEAN column as true or false, and a JSON column as its value">
-        <p>A column's declared type is kept in the file, so <code>BOOLEAN</code> reads back
-            <code>true</code> or <code>false</code> and <code>JSON</code> reads back the value it
-            was written as — through the table, its changes and <code>sql</code> alike.</p>
+    <Section level={3} title="Read a BOOLEAN as true or false, and a JSON column as its value">
+        <p>A row written with <code>true</code> and an object reads back
+            <code>{"{ id: 1, admin: true, tags: ['ops'] }"}</code>.</p>
         <Code language="ts" caption="server" code={`
             import { database, table } from '@abide/abide/server'
 
-            const crm = database('crm', {
+            const db = database(':memory:', {
                 migrations: [
-                    \`CREATE TABLE deals (
+                    \`CREATE TABLE people (
                         id INTEGER PRIMARY KEY,
-                        won BOOLEAN NOT NULL,
-                        notes JSON
+                        admin BOOLEAN,
+                        tags JSON
                     )\`,
                 ],
             })
-            const deals = table(crm, 'deals')
+            const people = table(db, 'people')
 
-            deals.upsert({ id: 1, won: true, notes: { calls: 2 } })
-            deals({ won: true })
+            people.upsert({ id: 1, admin: true, tags: ['ops'] })
+            people({ admin: true })
         `} />
     </Section>
 
-    <Section level={3} title="Match the rows with JSON">
-        <p>A value is equality, <code>null</code> is NULL, an array is any of its values, and an
-            object of <code>gt</code>, <code>gte</code>, <code>lt</code>, <code>lte</code> and
-            <code>ne</code> is every comparison it names.</p>
-        <Code language="ts" caption="server" code={`
-            import { targets } from '../pipeline/lib/targets.server.ts'
-
-            const ambitious = targets({ target: { gte: 500_000 } })
-            const picked = targets({ id: [3, 5, 8] })
-        `} />
-    </Section>
-
-    <Section level={3} title="Insert a target, and read back the id SQLite assigned">
-        <p><code>insert</code> leaves the key to SQLite and answers each row as it was stored,
-            its defaults filled in.</p>
+    <Section level={3} title="Read back the key SQLite assigned with `insert`">
+        <p><code>insert</code> leaves the key to SQLite and answers each row as it was stored, with
+            its <code>id</code> and the <code>setAt</code> its default filled in.</p>
         <Code language="ts" caption="server" code={`
             import { targets } from './targets.server.ts'
 
             const [stored] = targets.insert({ target: 300_000 })
-            console.log(stored?.id, stored?.setAt)
         `} />
     </Section>
 
     <Section level={3} title="Write inside a transaction, and refresh once it commits">
-        <p>A write made inside a transaction refreshes the table's <code>rpc</code> once the
-            transaction commits, and never where it rolls back.</p>
+        <p>A reader of the table's <code>rpc</code> is refreshed once the transaction commits, and
+            never where it rolls back.</p>
         <Code language="ts" caption="server" code={`
             import { crmDatabase } from './crmDatabase.server.ts'
             import { targets } from './targets.server.ts'
@@ -169,25 +167,9 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Write the targets by key">
-        <p><code>upsert</code> inserts or replaces rows by <code>key</code>, <code>update</code> writes only the
-            columns a row names, and <code>delete</code> removes the rows a match names. The
-            table's <code>rpc</code> reads it again at once.</p>
-        <Code language="ts" caption="server" code={`
-            import { targets } from '../pipeline/lib/targets.server.ts'
-
-            targets.update({ id: 3, target: 450_000 })
-            targets.delete({ id: [7, 8] })
-        `} />
-    </Section>
-
-    <Section level={3} title="Give the browser the table by its rpc">
-        <p>An <code>rpc</code> over a table answers its rows for a match by <code>GET</code>, and
-            its <code>upsert</code>, <code>update</code> and <code>delete</code> by <code>PUT</code>,
-            <code>PATCH</code> and <code>DELETE</code> — the same calls on the server and in the
-            browser. Any commit to the table, from any connection, sends the new rows to every
-            browser reading the <code>GET</code>. <code>columns</code> keeps the rest of the row on
-            the server.</p>
+    <Section level={3} title="Keep columns on the server with `columns`">
+        <p>An <code>rpc</code> over a table answers a browser the columns it names, and nothing
+            else of the row.</p>
         <Code language="ts" caption="server" code={`
             // listTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
@@ -195,54 +177,39 @@ import Section from '#src/lib/Section.abide'
 
             export default rpc(targets, { columns: ['id', 'target'] })
         `} />
-        <p><code>rpc.GET</code> answers the rows alone, so no page can write them.</p>
-        <Code language="ts" caption="server" code={`
-            // readTargets.rpc.ts
-            import { rpc } from '@abide/abide/server'
-            import { targets } from './lib/targets.server.ts'
-
-            export default rpc.GET(targets)
-        `} />
     </Section>
 
-    <Section level={3} title="Read every change to the targets as it commits">
-        <p><code>readable</code> hands on each insert, update and delete committed after it is
-            first read, in order, with the row after and before. A write rolled back is none.</p>
+    <Section level={3} title="Read every change as it commits with `readable`">
+        <p>Each insert, update and delete committed after the first read, from any connection,
+            with the row after and before. A write rolled back is none.</p>
         <Code language="ts" caption="server" code={`
-            import { targets } from '../pipeline/lib/targets.server.ts'
+            import { targets } from './targets.server.ts'
 
             for await (const change of targets.readable)
                 console.log(change.op, change.row?.target, change.previous?.target)
         `} />
     </Section>
 
-    <Section level={3} title="Carry only the columns a reader needs in each change">
-        <p><code>logged</code> names the columns each change records beside the table's key, so a
+    <Section level={3} title="Record only the columns a reader needs with `logged`">
+        <p>Each change records the table's key and the columns <code>logged</code> names, so a
             wide column is not copied into the change log on every write.</p>
         <Code language="ts" caption="server" code={`
             import { table } from '@abide/abide/server'
             import { crmDatabase } from './crmDatabase.server.ts'
 
-            const targetChanges = table(crmDatabase, 'targets', {
-                logged: ['target'],
-            })
-
-            for await (const change of targetChanges.readable)
-                console.log(change.row?.id, change.row?.target)
+            const targets = table(crmDatabase, 'targets', { logged: ['target'] })
         `} />
     </Section>
 
-    <Section level={3} title="Write imported targets a batch at a time">
-        <p><code>writable</code> upserts by the table's primary key, or the <code>key</code>
-            given, and the rows written in one turn are one transaction.</p>
+    <Section level={3} title="Write a stream of rows a batch at a time with `writable`">
+        <p>Rows written in one turn are one transaction, upserted by the table's key.</p>
         <Code language="ts" caption="server" code={`
-            import { targets } from '../pipeline/lib/targets.server.ts'
+            import { targets } from './targets.server.ts'
 
-            const imported = ReadableStream.from([
+            await ReadableStream.from([
                 { id: 7, target: 400_000, setAt: '2026-01-05 09:00:00' },
                 { id: 8, target: 450_000, setAt: '2026-02-02 09:00:00' },
-            ])
-            await imported.pipeTo(targets.writable)
+            ]).pipeTo(targets.writable)
         `} />
     </Section>
 </Doc>

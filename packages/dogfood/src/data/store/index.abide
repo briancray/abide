@@ -4,8 +4,8 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import KeepStage from './lib/KeepStage.abide'
-import keepStage from './lib/KeepStage.abide' with { type: 'text' }
+import KeepCount from './lib/KeepCount.abide'
+import keepCount from './lib/KeepCount.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -25,43 +25,40 @@ import keepStage from './lib/KeepStage.abide' with { type: 'text' }
         },
     ]}
 >
-    <Section level={3} title="Keep a pipeline filter between visits">
-        <p>Give the value a <code>store</code>. The next visit opens on what was last written, and
-            the reads and writes stay as they were.</p>
-        <Example code={keepStage}><KeepStage /></Example>
+    <Section level={3} title="Keep a value between visits with `store.web`">
+        <p>Press <code>count += 1</code> twice, then Hide and Show: Count reads 2.</p>
+        <Example code={keepCount}><KeepCount /></Example>
     </Section>
 
-    <Section level={3} title="Keep the team's target on the server">
-        <p>A <code>Store</code> is a <code>get</code> and a <code>set</code>. Write your own to keep
-            a value behind two handlers, so every visitor reads the one target.</p>
+    <Section level={3} title="Keep a value through a restart with `store.database`">
+        <p>The server's <code>store</code> adds <code>database</code> and <code>redis</code>. A
+            string names the app's SQLite file, and a restarted server opens on what was last
+            written.</p>
+        <Code language="ts" caption="server" code={`
+            import { memo } from '@abide/abide'
+            import { store } from '@abide/abide/server'
+
+            export const lastRun = memo((): number => Date.now(), {
+                global: true,
+                store: store.database<number>('app', 'lastRun'),
+            })
+        `} />
+    </Section>
+
+    <Section level={3} title="Keep a value anywhere with a `get` and a `set`">
+        <p>A <code>Store</code> is a <code>get</code> and a <code>set</code>. Kept behind two
+            handlers, every visitor reads one value.</p>
         <Code language="ts" caption="shared" code={`
             import { reactive, type Store } from '@abide/abide'
             import getTarget from './getTarget.rpc.ts'
             import setTarget from './setTarget.rpc.ts'
 
-            export const targetStore: Store<number | undefined> = {
+            const server: Store<number> = {
                 get: async () => (await getTarget()) ?? undefined,
-                set: async (target) => {
-                    if (target === undefined) return
-                    await setTarget({ target })
-                },
+                set: (target) => setTarget({ target }),
             }
 
-            const target = reactive<number | undefined>(500_000, { store: targetStore })
-        `} />
-    </Section>
-
-    <Section level={3} title="Keep a job's last run in the app's database">
-        <p>The server's <code>store</code> adds <code>database</code> and <code>redis</code>. A
-            string names a SQLite file; an opener keeps the value in its database.</p>
-        <Code language="ts" caption="server" code={`
-            import { memo } from '@abide/abide'
-            import { store } from '@abide/abide/server'
-
-            export const lastDigest = memo((): number => 0, {
-                global: true,
-                store: store.database<number>('crm', 'lastDigest'),
-            })
+            const target = reactive(0, { store: server })
         `} />
     </Section>
 </Doc>

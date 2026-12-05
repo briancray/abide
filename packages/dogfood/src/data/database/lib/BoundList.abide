@@ -1,0 +1,26 @@
+<script server>
+import { database } from '@abide/abide/server'
+
+const db = database(':memory:', {
+    migrations: [
+        'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+        "INSERT INTO people (name) VALUES ('Ada'), ('Grace'), ('Linus')",
+    ],
+})
+export const picked = ({ ids }: { ids: number[] }) =>
+    db.sql<{ name: string }>`SELECT name FROM people WHERE id IN ${ids}`
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let read = reactive(false)
+const list = reactive(() => (read ? picked({ ids: [1, 3] }) : []))
+</script>
+
+<button onclick={() => (read = true)}>
+    <code>{'picked({ ids: [1, 3] })'}</code>
+</button>
+<p aria-busy={list.busy()}>
+    List: {list.map((person) => person.name).join(', ') || 'none'}
+</p>

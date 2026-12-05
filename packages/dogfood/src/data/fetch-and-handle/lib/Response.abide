@@ -1,0 +1,12 @@
+<script>
+import { fetchAndHandle, reactive } from '@abide/abide'
+
+let value = reactive('none')
+async function load() {
+    const answer = await fetchAndHandle('/robots.txt', { as: 'response' })
+    value = answer.headers.get('content-type') ?? 'none'
+}
+</script>
+
+<button onclick={load}><code>{"{ as: 'response' }"}</code></button>
+<p>Type: {value}</p>

@@ -1,0 +1,23 @@
+<script>
+import { fetchAndHandle, reactive } from '@abide/abide'
+
+let value = reactive('none')
+async function load() {
+    try {
+        const health = await fetchAndHandle('/__abide/health', {
+            schema: (body) => {
+                const { uptime } = body as { uptime: unknown }
+                if (typeof uptime !== 'number') throw new Error('no uptime')
+                return { uptime }
+            },
+        })
+        value = `${health.uptime}`
+    } catch (failed) {
+        if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
+        value = `refused, ${failed.data.reason}`
+    }
+}
+</script>
+
+<button onclick={load}><code>{'{ schema }'}</code></button>
+<p>Uptime: {value}</p>

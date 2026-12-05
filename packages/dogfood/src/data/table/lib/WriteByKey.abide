@@ -1,0 +1,25 @@
+<script server>
+import { database, table } from '@abide/abide/server'
+
+const db = database(':memory:', {
+    migrations: [
+        'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+        "INSERT INTO people (name) VALUES ('Ada'), ('Grace')",
+    ],
+})
+export const people = table(db, 'people')
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+const list = reactive(() => people())
+</script>
+
+<button onclick={() => people.upsert({ id: 3, name: 'Linus' })}>
+    <code>{"people.upsert({ id: 3, name: 'Linus' })"}</code>
+</button>
+<button onclick={() => people.delete({ id: 3 })}>
+    <code>{'people.delete({ id: 3 })'}</code>
+</button>
+<p>List: {list.map((person) => person.name).join(', ')}</p>

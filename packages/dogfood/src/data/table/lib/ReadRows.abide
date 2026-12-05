@@ -1,0 +1,23 @@
+<script server>
+import { database, table } from '@abide/abide/server'
+
+const db = database(':memory:', {
+    migrations: [
+        'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+        "INSERT INTO people (name) VALUES ('Ada'), ('Grace'), ('Linus')",
+    ],
+})
+export const people = table(db, 'people')
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let read = reactive(false)
+const list = reactive(() => (read ? people() : []))
+</script>
+
+<button onclick={() => (read = true)}><code>people()</code></button>
+<p aria-busy={list.busy()}>
+    List: {list.map((person) => person.name).join(', ') || 'none'}
+</p>

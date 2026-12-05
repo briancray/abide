@@ -1,11 +1,18 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import BoundList from './lib/BoundList.abide'
+import boundList from './lib/BoundList.abide' with { type: 'text' }
+import BoundValue from './lib/BoundValue.abide'
+import boundValue from './lib/BoundValue.abide' with { type: 'text' }
 </script>
 
 <Doc
     seeAlso={[
+        '/data/table',
         '/data/store',
         '/handlers/rpc',
         '/ambients/config',
@@ -55,87 +62,59 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Keep the team's targets through a restart">
-        <p>The first call opens <code>crm.sqlite</code> in <code>APP_DATA_DIR</code> and runs
-            the migrations it has not run. Every call after hands back the same
+    <Section level={3} title="Open the app's database, running each migration once">
+        <p>The first call opens <code>app.sqlite</code> in <code>APP_DATA_DIR</code> and runs the
+            migrations it has not run, and every call after hands back the same
             <code>bun:sqlite</code> <code>Database</code>.</p>
         <Code language="ts" caption="server" code={`
             import { database } from '@abide/abide/server'
 
-            export const crmDatabase = database('crm', {
+            export const db = database('app', {
                 migrations: [
-                    \`CREATE TABLE targets (
-                        id INTEGER PRIMARY KEY,
-                        target INTEGER NOT NULL
-                    )\`,
-                    'CREATE TABLE digests (sentAt INTEGER NOT NULL)',
+                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
                 ],
             })
 
-            crmDatabase().query('INSERT INTO targets (target) VALUES (?)').run(250_000)
+            db().query('INSERT INTO people (name) VALUES (?)').run('Ada')
         `} />
     </Section>
 
-    <Section level={3} title="List the latest targets, and send each new one to the browser">
-        <p><code>sql</code> answers the rows at once and follows nothing, so the list carries a
-            tag, and the rpc that sets a target refreshes it with <code>refreshes</code> — which
-            sends a browser showing this list the new rows.</p>
+    <Section level={3} title="Bind every value with `sql`">
+        <p>Type Ada: List reads Ada. Type <code>' OR '1'='1</code>: List reads none.</p>
+        <Example code={boundValue}><BoundValue /></Example>
+    </Section>
+
+    <Section level={3} title="Bind an array as a list of its values">
+        <p>Press <code>picked</code>: List reads Ada, Linus.</p>
+        <Example code={boundList}><BoundList /></Example>
+    </Section>
+
+    <Section level={3} title="Refresh what `sql` read with a tag">
+        <p><code>sql</code> follows nothing, so the rpc reading it carries a tag, and the rpc
+            writing names it in <code>{"refreshes: ['targets']"}</code>.</p>
         <Code language="ts" caption="server" code={`
             // listTargets.rpc.ts
             import { rpc } from '@abide/abide/server'
             import { crmDatabase } from './lib/crmDatabase.server.ts'
 
             export default rpc(
-                () => crmDatabase.sql\`SELECT id, target, setAt FROM targets
-                    ORDER BY id DESC LIMIT 5\`,
+                () => crmDatabase.sql\`SELECT id, target FROM targets ORDER BY id DESC\`,
                 { tags: ['targets'] },
             )
         `} />
     </Section>
 
-    <Section level={3} title="Set a target with its value bound">
-        <p>Every value written into the template is a bound parameter, never text, so a value
-            from a request cannot change the statement. Each call site prepares its statement once.</p>
-        <Code language="ts" caption="server" code={`
-            // setTarget.rpc.ts
-            import { rpc } from '@abide/abide/server'
-            import { crmDatabase } from './lib/crmDatabase.server.ts'
-
-            export default rpc.POST(
-                ({ target }: { target: number }) => {
-                    crmDatabase.sql\`INSERT INTO targets (target) VALUES (\${target})\`
-                },
-                { refreshes: ['targets'] },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="Read several targets at once with IN">
-        <p>An array is bound as a list of its values, of any length. An empty one matches no
-            row.</p>
-        <Code language="ts" caption="server" code={`
-            import { crmDatabase } from './lib/crmDatabase.server.ts'
-
-            const ids = [3, 5, 8]
-            const picked = crmDatabase.sql\`SELECT * FROM targets WHERE id IN \${ids}\`
-        `} />
-    </Section>
-
     <Section level={3} title="Add a column with one more migration">
-        <p>Append to the list and never edit a migration already shipped. A function seeds rows
-            on the boot that runs it.</p>
+        <p>Append to the list, and never edit a migration already shipped. A function runs once
+            like the rest, for a seed or a backfill SQL cannot say alone.</p>
         <Code language="ts" caption="server" code={`
             import { database } from '@abide/abide/server'
 
-            export const crmDatabase = database('crm', {
+            export const db = database('app', {
                 migrations: [
-                    \`CREATE TABLE targets (
-                        id INTEGER PRIMARY KEY,
-                        target INTEGER NOT NULL
-                    )\`,
-                    'CREATE TABLE digests (sentAt INTEGER NOT NULL)',
-                    'ALTER TABLE targets ADD COLUMN quarter TEXT',
-                    (db) => db.run('INSERT INTO targets (target) VALUES (100000)'),
+                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                    'ALTER TABLE people ADD COLUMN email TEXT',
+                    (opened) => opened.run("INSERT INTO people (name) VALUES ('Ada')"),
                 ],
             })
         `} />
@@ -143,25 +122,18 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Rebuild a table in a migration">
         <p>SQLite cannot change a column's type in place, so a migration makes the table anew,
-            copies the rows and renames it. Foreign keys are checked once the migrations have
-            run, so dropping the old table cascades into nothing.</p>
+            copies the rows and renames it. Foreign keys are checked once the migrations have run,
+            so dropping the old table cascades into nothing.</p>
         <Code language="ts" caption="server" code={`
             import { database } from '@abide/abide/server'
 
-            export const crmDatabase = database('crm', {
+            export const db = database('app', {
                 migrations: [
-                    \`CREATE TABLE targets (
-                        id INTEGER PRIMARY KEY,
-                        target INTEGER NOT NULL
-                    )\`,
-                    \`CREATE TABLE targets_new (
-                        id INTEGER PRIMARY KEY,
-                        target INTEGER NOT NULL,
-                        stretch BOOLEAN NOT NULL DEFAULT false
-                    );
-                    INSERT INTO targets_new (id, target) SELECT id, target FROM targets;
-                    DROP TABLE targets;
-                    ALTER TABLE targets_new RENAME TO targets\`,
+                    'CREATE TABLE people (id INTEGER PRIMARY KEY, age TEXT)',
+                    \`CREATE TABLE people_new (id INTEGER PRIMARY KEY, age INTEGER);
+                    INSERT INTO people_new SELECT id, CAST(age AS INTEGER) FROM people;
+                    DROP TABLE people;
+                    ALTER TABLE people_new RENAME TO people\`,
                 ],
             })
         `} />
@@ -173,24 +145,11 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { config, database } from '@abide/abide/server'
 
-            export const notes = database(() => config.get().NOTES_DB as string, {
-                migrations: ['CREATE TABLE notes (id TEXT PRIMARY KEY, body TEXT)'],
+            export const db = database(() => config.get().PEOPLE_DB as string, {
+                migrations: [
+                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                ],
             })
-        `} />
-    </Section>
-
-    <Section level={3} title="Refresh pages when a script writes the database file">
-        <p>A <code>table</code>'s change log hears every commit, from the <code>sqlite3</code>
-            shell or a second server too. An <code>rpc</code> over the table refreshes by itself.
-            Anything else that reads the table is refreshed from its <code>readable</code>, here by
-            the tag <code>getTarget</code> carries.</p>
-        <Code language="ts" caption="server" code={`
-            import { refresh } from '@abide/abide'
-            import { targets } from './lib/targets.server.ts'
-
-            targets.readable.pipeTo(
-                new WritableStream({ write: () => refresh({ tags: ['targets'] }) }),
-            )
         `} />
     </Section>
 </Doc>

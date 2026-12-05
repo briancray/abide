@@ -1,0 +1,13 @@
+<script>
+import { fetchAndHandle, reactive } from '@abide/abide'
+
+let read = reactive(false)
+const health = reactive(() =>
+    read ? fetchAndHandle<{ database: string }>('/__abide/health') : undefined,
+)
+</script>
+
+<button onclick={() => (read = true)}>
+    <code>fetchAndHandle('/__abide/health')</code>
+</button>
+<p aria-busy={health.busy()}>Database: {health?.database ?? 'none'}</p>

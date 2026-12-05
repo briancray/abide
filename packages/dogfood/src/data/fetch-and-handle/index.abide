@@ -1,13 +1,27 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import ReadJson from './lib/ReadJson.abide'
+import readJson from './lib/ReadJson.abide' with { type: 'text' }
+import ReadText from './lib/ReadText.abide'
+import readText from './lib/ReadText.abide' with { type: 'text' }
+import Refused from './lib/Refused.abide'
+import refused from './lib/Refused.abide' with { type: 'text' }
+import Response from './lib/Response.abide'
+import response from './lib/Response.abide' with { type: 'text' }
+import Shape from './lib/Shape.abide'
+import shape from './lib/Shape.abide' with { type: 'text' }
 </script>
 
 <Doc
     seeAlso={[
         '/helpers/refuse',
         '/helpers/is-failed',
+        '/orchestration/pipe',
+        '/orchestration/memo',
         '/handlers/rpc',
         '/ambients/request',
     ]}
@@ -82,139 +96,35 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Fill in a company from a registry">
-        <p>One call is one request. The body is read as its <code>content-type</code> says: JSON
-            as its value, text as a string, JSON Lines or an event stream as its chunks, anything
-            else as a <code>Blob</code>. A refusal rejects with a <code>FetchFailed</code> at
-            502, and a handler that lets it reject refuses with it.</p>
-        <Code language="ts" caption="server" code={`
-            // getRegistration.rpc.ts
-            import { fetchAndHandle } from '@abide/abide'
-            import { rpc } from '@abide/abide/server'
-
-            type Registration = { founded: number; employees: number }
-
-            export default rpc(({ id }: { id: string }) =>
-                fetchAndHandle<Registration>(
-                    \`https://registry.example/companies/\${id}\`,
-                ),
-            )
-        `} />
+    <Section level={3} title="Read a body as its content type says">
+        <p>Press <code>fetchAndHandle</code>: Database reads connected.</p>
+        <Example code={readJson}><ReadJson /></Example>
     </Section>
 
-    <Section level={3} title="Ask a busy registry again">
-        <p><code>fetchAndHandle</code> asks once. Asking again is a <code>pipe</code>'s: its
-            <code>retries</code>, their <code>backoff</code>, a <code>timeout</code> per attempt
-            and how many companies are asked at once. A 408, 425, 429 or 5xx the registry
-            answered, or no answer at all, is asked again; a 404 is the answer. A
-            <code>Retry-After</code> holds every company waiting, not just the one refused.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, pipe } from '@abide/abide'
-
-            export const askRegistry = pipe(
-                [
-                    (id: string, { signal }: { signal: AbortSignal }) =>
-                        fetchAndHandle<Registration>(
-                            \`https://registry.example/companies/\${id}\`,
-                            { signal },
-                        ),
-                ],
-                { concurrency: 4, retries: 2 },
-            )
-        `} />
+    <Section level={3} title="Read a body as text with `as`">
+        <p>Press <code>{"{ as: 'text' }"}</code>: Text reads the JSON as it was sent.</p>
+        <Example code={readText}><ReadText /></Example>
     </Section>
 
-    <Section level={3} title="Read a company's filing as text, whatever its type says">
-        <p><code>as</code> names the reading in place of the type: <code>'json'</code>,
-            <code>'text'</code> or <code>'blob'</code>. A registry that labels its filings
-            <code>application/octet-stream</code> is still read as a string.</p>
-        <Code language="ts" caption="server" code={`
-            // getFilings.rpc.ts
-            import { fetchAndHandle, rpc } from '@abide/abide/server'
-
-            export default rpc(({ id }: { id: string }) =>
-                fetchAndHandle(\`https://registry.example/filings/\${id}.txt\`, {
-                    as: 'text',
-                }),
-            )
-        `} />
+    <Section level={3} title="Read a header with `as: 'response'`">
+        <p>Press <code>{"{ as: 'response' }"}</code>: Type reads the header the answer
+            carried.</p>
+        <Example code={response}><Response /></Example>
     </Section>
 
-    <Section level={3} title="Read a header the registry answers with">
-        <p><code>as: 'response'</code> hands back the <code>Response</code> itself once it is
-            2xx, its body unread, for what it carries beside the body. A status outside 2xx still
-            rejects with its <code>FetchFailed</code>.</p>
-        <Code language="ts" caption="server" code={`
-            // getRegistration.rpc.ts
-            import { fetchAndHandle, rpc } from '@abide/abide/server'
-
-            export default rpc(async ({ id }: { id: string }) => {
-                const answer = await fetchAndHandle(
-                    \`https://registry.example/companies/\${id}\`,
-                    { method: 'HEAD', as: 'response' },
-                )
-                return answer.headers.get('last-modified')
-            })
-        `} />
+    <Section level={3} title="Catch a refused fetch with `isError`">
+        <p>Press <code>fetchAndHandle</code>: Refused reads 404 status.</p>
+        <Example code={refused}><Refused /></Example>
     </Section>
 
-    <Section level={3} title="Hold a registry answer for a minute">
-        <p>A fetch keeps nothing. Hold an answer in a <code>memo</code> with a <code>ttl</code>:
-            keyed by the company, so two asks at once are one request, and a busy answer is asked
-            again on the next call.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, memo } from '@abide/abide'
-
-            export const registration = memo(
-                ({ id }: { id: string }) =>
-                    fetchAndHandle<Registration>(
-                        \`https://registry.example/companies/\${id}\`,
-                    ),
-                { ttl: 60_000, global: true },
-            )
-        `} />
+    <Section level={3} title="Refuse a body of the wrong shape with `schema`">
+        <p>Press <code>{'{ schema }'}</code>: Uptime reads refused, shape.</p>
+        <Example code={shape}><Shape /></Example>
     </Section>
 
-    <Section level={3} title="Check the body's shape before trusting the body">
-        <p>Without a <code>schema</code>, the type you name is a promise nothing checks. With one, a
-            body it refuses rejects with a <code>FetchFailed</code> whose reason is
-            <code>shape</code>.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle } from '@abide/abide/server'
-
-            const registry = 'https://registry.example/companies/ada'
-            const registration = await fetchAndHandle(registry, {
-                schema: (value) => {
-                    const { employees } = value as { employees: unknown }
-                    if (typeof employees !== 'number') throw new Error('no count')
-                    return { employees }
-                },
-            })
-        `} />
-    </Section>
-
-    <Section level={3} title="Find out why a fetch was refused">
-        <p>A <code>FetchFailed</code> carries the status the service answered, or
-            <code>null</code> where nothing answered, and a reason: <code>network</code>,
-            <code>status</code> or <code>shape</code>. Where the request threw, its
-            <code>cause</code> is what <code>fetch</code> threw, a refused certificate's code
-            and all; it never leaves the server.</p>
-        <Code language="ts" caption="server" code={`
-            import { fetchAndHandle, log } from '@abide/abide/server'
-
-            try {
-                await fetchAndHandle('https://registry.example/filings/ada.txt')
-            } catch (failed) {
-                if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
-                log.warning('registry refused', failed.data, failed.cause)
-            }
-        `} />
-    </Section>
-
-    <Section level={3} title="Pass on the registry's own reason for refusing">
-        <p>A status outside 2xx keeps what the service answered as the <code>cause</code>, read
-            as its type says: a JSON body as its value, text as a string. Like a thrown
-            <code>cause</code>, it never leaves the server unless you hand it on.</p>
+    <Section level={3} title="Answer a refused fetch as your own refusal">
+        <p>A refused fetch is 502 to your caller whatever the service answered, so a handler
+            branches on <code>data.status</code> to answer in its own terms.</p>
         <Code language="ts" caption="server" code={`
             // getRegistration.rpc.ts
             import { refuse } from '@abide/abide'
@@ -222,30 +132,7 @@ import Section from '#src/lib/Section.abide'
 
             export default rpc(async ({ id }: { id: string }) => {
                 try {
-                    return await fetchAndHandle(\`https://registry.example/companies/\${id}\`)
-                } catch (failed) {
-                    if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
-                    if (failed.data.status !== 422) throw failed
-                    return refuse(422, (failed.cause as { error: string }).error)
-                }
-            })
-        `} />
-    </Section>
-
-    <Section level={3} title="Answer 404 when the registry has never heard of the company">
-        <p>A refused fetch is 502 whatever the service answered. Branch on
-            <code>data.status</code>, or <code>data.reason</code>, to answer your caller in its
-            own terms.</p>
-        <Code language="ts" caption="server" code={`
-            // getRegistration.rpc.ts
-            import { refuse } from '@abide/abide'
-            import { fetchAndHandle, rpc } from '@abide/abide/server'
-
-            export default rpc(async ({ id }: { id: string }) => {
-                try {
-                    return await fetchAndHandle<Registration>(
-                        \`https://registry.example/companies/\${id}\`,
-                    )
+                    return await fetchAndHandle(\`https://registry.example/\${id}\`)
                 } catch (failed) {
                     if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
                     if (failed.data.status === 404) return refuse(404)
@@ -255,51 +142,30 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Show a headcount only if the registry answers in time">
-        <p>Where an answer is nice to have, give the request a short deadline: the platform's
-            <code>AbortSignal.timeout</code> as its <code>signal</code>, with a fallback for
-            what it rejects with.</p>
+    <Section level={3} title="Ask again with a `pipe`">
+        <p><code>fetchAndHandle</code> asks once. A <code>pipe</code>'s <code>retries</code>
+            ask again after a 408, 425, 429, a 5xx or no answer, and never after a 404.</p>
         <Code language="ts" caption="server" code={`
-            // getHeadcount.rpc.ts
-            import { fetchAndHandle, rpc } from '@abide/abide/server'
+            import { fetchAndHandle, pipe } from '@abide/abide'
 
-            export default rpc(({ id }: { id: string }) =>
-                fetchAndHandle<{ employees: number }>(
-                    \`https://registry.example/companies/\${id}\`,
-                    { signal: AbortSignal.timeout(500) },
-                ).then(
-                    (registration) => registration.employees,
-                    () => null,
-                ),
+            export const askRegistry = pipe(
+                [
+                    (id: string, { signal }: { signal: AbortSignal }) =>
+                        fetchAndHandle(\`https://registry.example/\${id}\`, { signal }),
+                ],
+                { retries: 2 },
             )
         `} />
     </Section>
 
-    <Section level={3} title="Keep serving the last registry answer while the registry is down">
-        <p>Ask from a <code>global</code> <code>memo</code>, one entry per company, whose
-            <code>ttl</code> asks again an hour after the last answer while a page reads it. An ask
-            that fails leaves the last answer served to every caller, with the failure in
-            <code>error</code> beside it.</p>
-        <Code language="ts" caption="server" code={`
-            import { memo } from '@abide/abide'
-            import { askRegistry } from './lib/askRegistry.server.ts'
-
-            export const registrations = memo(
-                ({ id }: { id: string }) => askRegistry(id),
-                { global: true, ttl: 3_600_000 },
-            )
-        `} />
-    </Section>
-
-    <Section level={3} title="Stop asking once the caller leaves">
-        <p>Pass the request's <code>signal</code>, joined with a deadline where one is due. Its
-            abort is thrown as its reason, the one thing <code>fetchAndHandle</code> rejects
-            with that is not a <code>FetchFailed</code>.</p>
+    <Section level={3} title="Stop asking once the caller leaves with `signal`">
+        <p>The request's <code>signal</code> aborts the fetch when its caller goes, and the abort
+            rejects with its reason rather than a <code>FetchFailed</code>.</p>
         <Code language="ts" caption="server" code={`
             import { fetchAndHandle, request } from '@abide/abide/server'
 
-            fetchAndHandle('https://registry.example/companies/ada', {
-                signal: AbortSignal.any([request().signal, AbortSignal.timeout(5_000)]),
+            await fetchAndHandle('https://registry.example/ada', {
+                signal: request().signal,
             })
         `} />
     </Section>
