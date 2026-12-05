@@ -1,6 +1,7 @@
-// 51.58, 51.59, 51.64, 51.95, 51.96, 51.166 — A GRID MEASURED IN A REAL BROWSER: the docs' deal grid lays its
-// items out with CSS alone, and `virtualList` makes only the rows in view, derives how many a row holds
-// from the layout, and jumps by letter. The emulator lays nothing out, so this is where layout is real.
+// 51.58, 51.59, 51.64, 51.95, 51.96, 51.166 — A GRID MEASURED IN A REAL BROWSER: the docs' grid lays its
+// items out with CSS alone, and `virtualList` makes only the rows in view and derives how many a row
+// holds from the layout; the docs' list by letter jumps. The emulator lays nothing out, so this is
+// where layout is real.
 //
 // THE REVERT: take one item a row whatever the host's width, and the grid makes a column's worth of
 // items, packed by CSS into a few rows that leave the rest of the view empty.
@@ -8,13 +9,15 @@ import { expect, test } from '@playwright/test'
 
 import { underMount } from './underMount.ts'
 
-test('a grid of three thousand deals makes only the rows in view, and jumps by letter — 51.58, 51.59, 51.64, 51.95, 51.96, 51.166', async ({
+test('a grid of three thousand items makes only the rows in view, and a list jumps by letter — 51.58, 51.59, 51.64, 51.95, 51.96, 51.166', async ({
     page,
 }) => {
     await page.goto(underMount('/headless/virtual-list'), {
         waitUntil: 'networkidle',
     })
-    const frame = page.locator('.result').nth(1)
+    const frame = page
+        .locator('.result')
+        .filter({ has: page.getByLabel('Grid', { exact: true }) })
     await frame.scrollIntoViewIfNeeded()
     const items = frame.locator('[data-index]')
     // Measured: a screenful of rows, each holding what fits across the grid.
@@ -35,21 +38,27 @@ test('a grid of three thousand deals makes only the rows in view, and jumps by l
         return last >= bottom
     })
     expect(covered).toBe(true)
-    // A jump to D brings the first D deal to the top, and marks D current.
-    await frame.getByRole('button', { name: 'D', exact: true }).click()
+    // A jump to D brings the first D name to the top, and marks D current.
+    const letters = page
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: 'Jump by letter' }) })
+        .last()
+        .locator('.result')
+    await letters.scrollIntoViewIfNeeded()
+    await letters.getByRole('button', { name: 'D', exact: true }).click()
     await expect(
-        frame.getByRole('button', { name: 'D', exact: true }),
+        letters.getByRole('button', { name: 'D', exact: true }),
     ).toHaveAttribute('aria-current', 'true')
-    const firstInView = await scroller.evaluate((element) => {
+    const firstInView = await letters.locator('.overflow-auto').evaluate((element) => {
         const top = element.getBoundingClientRect().top
         for (const item of element.querySelectorAll('[data-index]'))
             if (item.getBoundingClientRect().bottom > top + 1)
-                return item.textContent ?? ''
+                return item.textContent?.trim() ?? ''
         return ''
     })
     expect(firstInView.startsWith('D')).toBe(true)
-    // G has no deal, and its jump is disabled.
+    // Q has no name, and its jump is disabled.
     await expect(
-        frame.getByRole('button', { name: 'G', exact: true }),
+        letters.getByRole('button', { name: 'Q', exact: true }),
     ).toBeDisabled()
 })

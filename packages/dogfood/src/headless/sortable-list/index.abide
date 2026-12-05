@@ -41,21 +41,20 @@ import moveSeveralTogether from './lib/MoveSeveralTogether.abide' with { type: '
     ]}
 >
     <Section level={3} title="Put a list in order by dragging or with the keys">
-        <p>Drag a ⠿ grip, or focus the list and press Alt with ↑ or ↓. Each move is read out
-            through <code>announce</code>, so the page needs an <code>announce.host</code>.</p>
+        <p>Drag Item 1's ⠿ below Item 2, or click Item 1 and press Alt with ↓: Order reads Item 2,
+            Item 1, Item 3.</p>
         <Example code={dragIntoOrder}><DragIntoOrder /></Example>
     </Section>
 
     <Section level={3} title="Move several items together with `multiple`">
-        <p>This list has <code>multiple: true</code>: Shift or ⌘ click selects several, and Alt
-            with ↑ or ↓ moves them together.</p>
+        <p>Click Item 1, ⌘ click Item 2, and press Alt with ↓: Order reads Item 3, Item 1,
+            Item 2, Item 4.</p>
         <Example code={moveSeveralTogether}><MoveSeveralTogether /></Example>
     </Section>
 
     <Section level={3} title="Move items between lists with `group`">
-        <p>This week and Later both have <code>group: 'focus'</code>: drag a grip across, or
-            press Alt with ← or →. An empty list keeps its height, so a drag has somewhere to
-            land.</p>
+        <p>Drag Item 1's ⠿ into Second, or click Item 1 and press Alt with →: it leaves First for
+            Second.</p>
         <Example code={moveBetweenLists}><MoveBetweenLists /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,64 @@
+<script>
+import { sortBy, virtualList } from '@abide/abide'
+
+// No name starts with Q or X.
+const NAMES = [
+    'Ada',
+    'Ben',
+    'Cleo',
+    'Dev',
+    'Eli',
+    'Fay',
+    'Gus',
+    'Hana',
+    'Ivo',
+    'Jo',
+    'Kai',
+    'Lena',
+    'Mo',
+    'Nia',
+    'Omar',
+    'Pia',
+    'Raj',
+    'Sol',
+    'Tess',
+    'Uma',
+    'Vic',
+    'Wren',
+    'Yara',
+    'Zed',
+]
+const ITEMS = sortBy(
+    Array.from({ length: 1200 }, (_, id) => ({
+        id,
+        name: `${NAMES[id % NAMES.length]} ${id + 1}`,
+    })),
+    (item) => item.name,
+)
+
+const list = virtualList({
+    items: ITEMS,
+    section: (item) => item.name[0] ?? '',
+    labels: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'],
+})
+</script>
+
+<div class="flex gap-2">
+    <div class="h-80 grow overflow-auto">
+        <ul {...list.host}>
+            {#for entry of list.shown key entry.key}
+                <li class="h-8" {...list.item(entry)}>
+                    {entry.item.name}
+                </li>
+            {/for}
+        </ul>
+    </div>
+    <nav class="flex flex-col" {...list.sections.host}>
+        {#for section of list.sections.all key section.label}
+            <button class="border-0 bg-transparent p-0 text-chrome/3 shadow-none
+                data-current:font-bold" {...list.sections.jump(section)}>
+                {section.label}
+            </button>
+        {/for}
+    </nav>
+</div>

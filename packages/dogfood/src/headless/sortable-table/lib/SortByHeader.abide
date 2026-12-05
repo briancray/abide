@@ -39,7 +39,4 @@ const table = sortableTable({
         {/for}
     </tbody>
 </table>
-<p>
-    Sorted by: {table.sort?.key ?? 'nothing'}
-    {table.sort?.direction ?? ''}
-</p>
+<p>Sorted by: {table.sort?.key ?? 'none'} {table.sort?.direction}</p>

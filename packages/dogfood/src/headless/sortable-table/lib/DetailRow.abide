@@ -32,7 +32,7 @@ const table = sortableTable({
                 <td>{person.name}</td>
             </tr>
             <tr {...table.row(person).detail}>
-                <td class="text-muted">Email: {person.email}</td>
+                <td>{person.email}</td>
             </tr>
         {/for}
     </tbody>

@@ -6,24 +6,16 @@ type Person = { id: string; name: string; age: number }
 const PEOPLE: Person[] = [
     { id: 'grace', name: 'Grace', age: 85 },
     { id: 'ada', name: 'Ada', age: 36 },
+    { id: 'linus', name: 'Linus', age: 54 },
 ]
 const COLUMNS: Column<Person>[] = [
     { key: 'name', label: 'Name' },
-    { key: 'age', label: 'Age', align: 'end' },
+    { key: 'age', label: 'Age', firstDirection: 'descending' },
 ]
-const table = sortableTable({
-    items: PEOPLE,
-    columns: COLUMNS,
-})
+const table = sortableTable({ items: PEOPLE, columns: COLUMNS })
 </script>
 
-<table
-    {...table.table}
-    class="[&_[data-align=end]]:text-right
-    [&_th_button]:after:invisible [&_th_button]:after:content-['↑']
-    [&_[data-sort]_button]:after:visible
-    [&_[data-sort=descending]_button]:after:content-['↓']"
->
+<table {...table.table}>
     <thead>
         <tr>
             {#for column of COLUMNS key column.key}
@@ -38,12 +30,10 @@ const table = sortableTable({
     <tbody>
         {#for person of table.items key person.id}
             <tr>
-                {#for column of COLUMNS key column.key}
-                    <td {...table.column(column).cell}>
-                        {table.text(person, column)}
-                    </td>
-                {/for}
+                <td>{person.name}</td>
+                <td>{person.age}</td>
             </tr>
         {/for}
     </tbody>
 </table>
+<p>Sorted by: {table.sort?.key ?? 'none'} {table.sort?.direction}</p>

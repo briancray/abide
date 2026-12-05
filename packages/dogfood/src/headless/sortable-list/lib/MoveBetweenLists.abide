@@ -1,28 +1,27 @@
 <script>
 import { sortableList } from '@abide/abide'
 
-const thisWeek = sortableList({ items: ['Engine renewal'], group: 'focus' })
-const later = sortableList({
-    items: ['Babbage pilot', 'Hopper expansion'],
-    group: 'focus',
-})
+const first = sortableList({ items: ['Item 1'], group: 'items' })
+const second = sortableList({ items: ['Item 2', 'Item 3'], group: 'items' })
 </script>
 
 <div class="grid grid-cols-2 gap-snug">
-    <ol class="sortable min-h-24" aria-label="This week" {...thisWeek.list}>
-        {#for deal of thisWeek.items key deal}
-            <li {...thisWeek.item(deal).item}>
-                <span {...thisWeek.item(deal).handle}>⠿</span>
-                {deal}
+    <ol class="sortable min-h-24" aria-label="First" {...first.list}>
+        {#for item of first.items key item}
+            <li {...first.item(item).item}>
+                <span {...first.item(item).handle}>⠿</span>
+                {item}
             </li>
         {/for}
     </ol>
-    <ol class="sortable min-h-24" aria-label="Later" {...later.list}>
-        {#for deal of later.items key deal}
-            <li {...later.item(deal).item}>
-                <span {...later.item(deal).handle}>⠿</span>
-                {deal}
+    <ol class="sortable min-h-24" aria-label="Second" {...second.list}>
+        {#for item of second.items key item}
+            <li {...second.item(item).item}>
+                <span {...second.item(item).handle}>⠿</span>
+                {item}
             </li>
         {/for}
     </ol>
 </div>
+<p class="status">First: {first.items.join(', ')}</p>
+<p class="status">Second: {second.items.join(', ')}</p>

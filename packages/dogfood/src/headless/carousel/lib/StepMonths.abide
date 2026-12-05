@@ -18,3 +18,4 @@ const months = carousel({ items: MONTHS, align: 'start' })
     </ul>
     <button {...months.next}>Next</button>
 </div>
+<p class="status">Current: {months.current}</p>

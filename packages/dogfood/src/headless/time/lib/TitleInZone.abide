@@ -5,4 +5,4 @@ const WHEN = '2026-11-18T12:04:00Z'
 const inUtc = time({ timeZone: 'UTC' }).at(WHEN)
 </script>
 
-<p>Hover: <time {...inUtc.time}>{inUtc.text}</time></p>
+<p>Time: <time {...inUtc.time}>{inUtc.text}</time></p>

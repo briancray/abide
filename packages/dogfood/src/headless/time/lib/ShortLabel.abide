@@ -2,7 +2,9 @@
 import { time } from '@abide/abide'
 
 const WHEN = '2026-11-18T12:04:00Z'
+const long = time().at(WHEN)
 const short = time({ style: 'narrow' }).at(WHEN)
 </script>
 
+<p>Long: <time {...long.time}>{long.text}</time></p>
 <p>Narrow: <time {...short.time}>{short.text}</time></p>

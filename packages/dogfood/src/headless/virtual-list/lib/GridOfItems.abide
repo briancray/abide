@@ -1,0 +1,19 @@
+<script>
+import { virtualList } from '@abide/abide'
+
+const ITEMS = Array.from({ length: 3000 }, (_, index) => ({
+    id: index,
+    name: `Item ${index + 1}`,
+}))
+const grid = virtualList({ items: ITEMS })
+</script>
+
+<p>Items made: {grid.shown.length} of {ITEMS.length}</p>
+<div class="h-80 overflow-auto">
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2"
+        aria-label="Grid" {...grid.host}>
+        {#for entry of grid.shown key entry.key}
+            <div class="h-12 p-2" {...grid.item(entry)}>{entry.item.name}</div>
+        {/for}
+    </div>
+</div>

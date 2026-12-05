@@ -9,27 +9,14 @@ const PEOPLE: Person[] = [
     { id: 'linus', name: 'Linus' },
 ]
 const NAME: Column<Person> = { key: 'name', label: 'Name' }
-const COLUMNS = [NAME]
 let selected = reactive<readonly string[]>([])
-const table = sortableTable({
-    items: PEOPLE,
-    columns: COLUMNS,
-    selected,
-})
+const table = sortableTable({ items: PEOPLE, columns: [NAME], selected })
 </script>
 
 <table {...table.table}>
-    <thead>
-        <tr>
-            <th {...table.selectAll.select}>
-                <input {...table.selectAll.checkbox}>
-            </th>
-            <th {...table.column(NAME).header}>Name</th>
-        </tr>
-    </thead>
     <tbody>
         {#for person of table.items key person.id}
-            <tr {...table.row(person).row} class="data-selected:bg-signal/10">
+            <tr {...table.row(person).row}>
                 <td {...table.row(person).select}>
                     <input {...table.row(person).checkbox}>
                 </td>
@@ -38,4 +25,4 @@ const table = sortableTable({
         {/for}
     </tbody>
 </table>
-<p>Selected: {selected.length} of {PEOPLE.length}</p>
+<p>Selected: {selected.join(', ') || 'none'}</p>

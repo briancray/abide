@@ -5,8 +5,6 @@ import Section from '#src/lib/Section.abide'
 
 import AddedTimes from './lib/AddedTimes.abide'
 import addedTimes from './lib/AddedTimes.abide' with { type: 'text' }
-import DueDates from './lib/DueDates.abide'
-import dueDates from './lib/DueDates.abide' with { type: 'text' }
 import ShortLabel from './lib/ShortLabel.abide'
 import shortLabel from './lib/ShortLabel.abide' with { type: 'text' }
 import TitleInZone from './lib/TitleInZone.abide'
@@ -41,23 +39,18 @@ import titleInZone from './lib/TitleInZone.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Show how long ago a time was">
-        <p>Press Add the time now: the new row reads <code>now</code>, and a minute on it reads
-            <code>1 minute ago</code>. Hover a time for the date in full.</p>
+        <p>Press Add the time now: the row reads Added now, and a minute on, Added 1 minute
+            ago.</p>
         <Example code={addedTimes}><AddedTimes /></Example>
     </Section>
-    <Section level={3} title="Write a due date on each row">
-        <p>Each row's <code>&lt;time&gt;</code> reads how far off its date is, and stays current
-            for as long as the row stands.</p>
-        <Example code={dueDates}><DueDates /></Example>
-    </Section>
+
     <Section level={3} title="Write the label short with `style`">
-        <p>This label has <code>style: 'narrow'</code>, one of <code>format.relative</code>'s
-            styles.</p>
+        <p>Long and Narrow write one time: Narrow writes it short.</p>
         <Example code={shortLabel}><ShortLabel /></Example>
     </Section>
+
     <Section level={3} title="Write the full date in one zone with `timeZone`">
-        <p>With <code>timeZone: 'UTC'</code>, the title shown on hover writes the date in
-            UTC.</p>
+        <p>Hover the time: its title reads Nov 18, 2026, 12:04 PM, the time in UTC.</p>
         <Example code={titleInZone}><TitleInZone /></Example>
     </Section>
 </Doc>

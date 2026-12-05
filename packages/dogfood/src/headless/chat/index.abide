@@ -6,6 +6,10 @@ import Section from '#src/lib/Section.abide'
 
 import AskTheAssistant from './lib/AskTheAssistant.abide'
 import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
+import ShowToolCall from './lib/ShowToolCall.abide'
+import showToolCall from './lib/ShowToolCall.abide' with { type: 'text' }
+import SuggestAQuestion from './lib/SuggestAQuestion.abide'
+import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -154,16 +158,12 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Put an assistant chat on a page">
-        <p>Type a question and press Enter, and the answer streams in above the composer;
-            Shift+Enter breaks the line. <code>ask</code> is your assistant handler, a
-            <code>POST</code> yielding <code>assistant</code>'s events.</p>
+        <p>Type a question and press Enter: the answer appears above the composer.</p>
         <Example code={askTheAssistant}><AskTheAssistant /></Example>
     </Section>
 
     <Section level={3} title="Stop an answer and keep what arrived">
-        <p>While an answer streams, <code>streaming</code> is true and <code>stop</code> is the
-            button that aborts it. The answer keeps what arrived, and the root carries
-            <code>data-stop="stopped"</code>.</p>
+        <p><code>stop</code> aborts the answer streaming, and the answer keeps what arrived.</p>
         <Code language="abide" caption="abide" code={`
             {#if talk.streaming}
                 <button {...talk.stop}>Stop</button>
@@ -172,9 +172,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Render the assistant's answers as markdown">
-        <p>A text block is the words as they grow. Render the assistant's with
-            <code>markdown.incremental</code> in a component, handed the message's
-            <code>streaming</code>, so a chunk renders only the section still growing.</p>
+        <p>Hand <code>markdown.incremental</code> the message's <code>streaming</code>: a chunk
+            renders only the section still growing.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             // The CRM's own, over markdown.incremental.
@@ -189,10 +188,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Let a person allow or deny a tool Claude Code asks for">
-        <p>Pass <code>permit</code> a handler calling <code>provider.claudeCode.permit</code>.
-            The answer's <code>permissions</code> are the prompts it asks, and a prompt's
-            <code>allow</code> and <code>deny</code> are the buttons answering it; without
-            <code>permit</code> they are disabled.</p>
+        <p>Pass <code>permit</code> a handler calling <code>provider.claudeCode.permit</code>:
+            each of <code>permissions</code> is a prompt Allow and Deny answer.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat } from '@abide/abide'
@@ -213,27 +210,14 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Show a tool call as a line of its own">
-        <p>A call is a <code>tool_use</code> block for your own tool, a
-            <code>server_tool_use</code> for one the API runs, like web search, and an
-            <code>mcp_tool_use</code> for an MCP server's. Each one's element carries
-            <code>data-status</code>: <code>running</code> until its result arrives, then
-            <code>done</code> or <code>failed</code>. The result is never a block of its own in
-            the transcript, and what the line says is yours.</p>
-        <Code language="abide" caption="abide" code={`
-            {#if block.type === 'tool_use' ||
-                block.type === 'server_tool_use' ||
-                block.type === 'mcp_tool_use'}
-                <span {...talk.tool(block).tool}>used {block.name}</span>
-            {/if}
-        `} />
+        <p>Type a question and press Enter: a line reads used get_assistant_searchContacts above
+            the answer.</p>
+        <Example code={showToolCall}><ShowToolCall /></Example>
     </Section>
 
     <Section level={3} title="Show that the model is thinking">
-        <p>A <code>thinking</code> block's element carries <code>data-status</code>:
-            <code>running</code> until the block is signed, then <code>done</code>. A
-            <code>redacted_thinking</code> block is <code>done</code> from the start. Current
-            models send a thinking block with no words unless the request asks for a summary,
-            so a line saying the model is thinking is often all there is to show.</p>
+        <p>A thinking block's <code>data-status</code> is <code>running</code> until the block is
+            signed, then <code>done</code>.</p>
         <Code language="abide" caption="abide" code={`
             {#if block.type === 'thinking' || block.type === 'redacted_thinking'}
                 {#if talk.thinking(block).status === 'running'}
@@ -246,11 +230,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Fill a report from what the assistant wrote">
-        <p><code>calls(handler)</code> is every call the conversation made to one handler, in
-            order, typed by it: its <code>input</code>, its <code>value</code> as the answer
-            delivered it, and whether it <code>failed</code> or is still
-            <code>streaming</code>. Read it in a <code>watch</code>, and each value lands as
-            its call answers.</p>
+        <p>Read <code>calls(draftReport)</code> in a <code>watch</code>: each value lands in the
+            report as its call answers.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat, props, type ReportDraft, watch } from '@abide/abide'
@@ -275,9 +256,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Offer to ask again under each answer">
-        <p>A message's <code>retry</code> asks the question its answer answered again, in the
-            answer's place. Show it under the message that <code>ends</code> an answer, once
-            the answer has ended.</p>
+        <p>Under the message that <code>ends</code> an answer, <code>retry</code> asks its question
+            again in the answer's place.</p>
         <Code language="abide" caption="abide" code={`
             {#if !talk.streaming && talk.message(message, index).ends}
                 <div {...talk.message(message, index).actions}>
@@ -288,8 +268,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Send a follow-up while an answer streams">
-        <p>A question sent while an answer streams is <code>pending</code>, and asked as soon as
-            the answer ends. <code>cancel</code> is the button dropping it.</p>
+        <p>A question sent while an answer streams waits as <code>pending</code>, and
+            <code>cancel</code> drops it.</p>
         <Code language="abide" caption="abide" code={`
             {#if talk.pending}
                 <div {...talk.queued}>
@@ -300,10 +280,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Keep the transcript at its newest message">
-        <p><code>autoscroll</code> is an <code>autoscroll</code>'s parts, handed back whole.
-            Spread its <code>host</code> with <code>transcript</code> to follow an answer as it
-            streams, and its <code>jump</code> is the button taking a reader who scrolled up
-            back down.</p>
+        <p>Spread <code>talk.autoscroll.host</code> with <code>transcript</code>: the transcript
+            follows an answer as it streams.</p>
         <Code language="abide" caption="abide" code={`
             <ol {...talk.transcript} {...talk.autoscroll.host}>…</ol>
             <button {...talk.autoscroll.jump}>↓ Latest</button>
@@ -311,9 +289,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Take files dropped, pasted or picked">
-        <p><code>dropzone</code> is a <code>dropzone</code>'s parts, handed back whole. Spread
-            its <code>host</code> where files land, the composer or the whole panel, and its
-            <code>input</code> on a file picker.</p>
+        <p>Spread <code>talk.dropzone.host</code> where files land, and its
+            <code>input</code> on a file picker: each file joins the draft.</p>
         <Code language="abide" caption="abide" code={`
             <form {...talk.composer} {...talk.dropzone.host}>
                 <textarea {...talk.input}></textarea>
@@ -324,9 +301,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Attach a file where the words stop">
-        <p><code>draft</code> is the user message being written, its words and files in order.
-            The input edits its words, and a file goes after them. <code>attached</code> is
-            every block the input does not show, each with a button taking it out.</p>
+        <p><code>attached</code> is every file in the draft, each with a button taking it
+            out.</p>
         <Code language="abide" caption="abide" code={`
             {#for piece of talk.attached key piece}
                 <span {...talk.attachment(piece).attachment}>
@@ -340,9 +316,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Put a failed question back to edit">
-        <p>Write a message to <code>draft</code> and the composer holds it: its words in the
-            input, its files attached. The question keeps its files apart from its words, so it
-            goes again as it went.</p>
+        <p>Write the failed question to <code>draft</code>: the composer holds its words and its
+            files.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             function putBack() {
@@ -360,8 +335,7 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Say which files were not attached">
-        <p><code>rejected</code> holds the files the last drop, paste or pick turned away, and
-            the ones that could not be read. <code>onreject</code> hears them too.</p>
+        <p><code>rejected</code> holds the files the last drop, paste or pick turned away.</p>
         <Code language="abide" caption="abide" code={`
             {#if talk.rejected.length > 0}
                 <p role="status">
@@ -372,10 +346,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Attach a contact card as words">
-        <p>Pass <code>attach</code> to decide what a file is sent as. The CRM sends a vCard as
-            the contact's fields in words, and every other file as
-            <code>assistantMessage</code> makes it. A throw turns the file away, and an empty
-            list drops it.</p>
+        <p>Pass <code>attach</code> to choose what a file is sent as: the CRM's sends a vCard as
+            the contact's fields in words.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat } from '@abide/abide'
@@ -388,34 +360,20 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Send a question while a photo is still loading">
-        <p>A send while <code>attaching</code> waits, and goes once every file has landed.
-            The composer carries <code>data-attaching</code> meanwhile.</p>
+        <p>A send while <code>attaching</code> goes once every file has landed.</p>
         <Code language="abide" caption="abide" code={`
             <button {...talk.send}>{talk.attaching ? 'Attaching…' : 'Send'}</button>
         `} />
     </Section>
 
-    <Section level={3} title="Ask a suggested question in one click">
-        <p><code>submit</code> sends what <code>draft</code> holds, as the composer does.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            function suggest(question: string) {
-                talk.draft = { role: 'user', content: question }
-                talk.submit()
-            }
-            </script>
-
-            <button type="button" onclick={() => suggest('Which company is Ada at?')}>
-                Which company is Ada at?</button>
-        `} />
+    <Section level={3} title="Ask a suggested question with `submit`">
+        <p>Press <code>suggest(…)</code>: the question and its answer appear.</p>
+        <Example code={suggestAQuestion}><SuggestAQuestion /></Example>
     </Section>
 
-    <Section level={3} title="Send the model more, or less, than the conversation holds">
-        <p>Every answer is asked through <code>ask</code>: a question sent, one queued, and Ask
-            again. Wrap your handler to tell the model which page the question was asked on and
-            cut earlier tool results short. The conversation keeps everything. The cost is that
-            the model cannot read a cut result again, and calls the tool again where it needs
-            it.</p>
+    <Section level={3} title="Send the model less than the conversation holds with `ask`">
+        <p>Wrap <code>ask</code> to send the model less than the conversation holds: the
+            conversation keeps everything.</p>
         <Code language="ts" caption="browser" code={`
             import type { ChatOptions } from '@abide/abide'
             import askAssistant from '../askAssistant.rpc.ts'
@@ -427,9 +385,8 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Keep a conversation across visits">
-        <p>Hand <code>messages</code> a <code>reactive</code>. The conversation it holds is the
-            Messages API's own messages: shown, asked about, and grown by every message the
-            chat adds, for you to store as they are.</p>
+        <p>Hand <code>messages</code> a <code>reactive</code> holding last visit's conversation: the
+            chat shows it, and grows it with every message.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { type AssistantMessage, chat, reactive } from '@abide/abide'
@@ -442,17 +399,6 @@ import askTheAssistant from './lib/AskTheAssistant.abide' with { type: 'text' }
             ])
             const talk = chat({ ask: askAssistant, messages: thread })
             </script>
-        `} />
-    </Section>
-
-    <Section level={3} title="Tell your messages from the assistant's">
-        <p>Each message carries <code>data-speaker</code>, <code>you</code> or
-            <code>assistant</code>, an answer's last message <code>data-ends</code>, and the root
-            <code>data-streaming</code> while an answer arrives.</p>
-        <Code language="abide" caption="abide" code={`
-            <section {...talk.root} class="data-streaming:opacity-90">
-                <ol {...talk.transcript} class="[&_[data-speaker=you]]:text-right">…</ol>
-            </section>
         `} />
     </Section>
 </Doc>

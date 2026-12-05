@@ -13,8 +13,7 @@ const PERSON = {
 const json = jsonInspector({ value: PERSON })
 </script>
 
-<input {...json.search} aria-label="Search the JSON"
-    placeholder="Try “london”">
+<input {...json.search} aria-label="Search">
 <p class="status">Found: {json.matches.length}</p>
 <ul {...json.tree} aria-label="JSON" class="tree">
     {#for row of json.rows key row.pointer}

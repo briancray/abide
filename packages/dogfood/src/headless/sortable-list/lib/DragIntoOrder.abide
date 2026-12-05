@@ -1,16 +1,15 @@
 <script>
 import { sortableList } from '@abide/abide'
 
-const DEALS = ['Engine renewal', 'Babbage pilot', 'Hopper expansion']
-const ranks = sortableList({ items: DEALS })
+const list = sortableList({ items: ['Item 1', 'Item 2', 'Item 3'] })
 </script>
 
-<ol class="sortable" aria-label="Deals to chase" {...ranks.list}>
-    {#for deal of ranks.items key deal}
-        <li {...ranks.item(deal).item}>
-            <span {...ranks.item(deal).handle}>⠿</span>
-            {deal}
+<ol class="sortable" aria-label="List" {...list.list}>
+    {#for item of list.items key item}
+        <li {...list.item(item).item}>
+            <span {...list.item(item).handle}>⠿</span>
+            {item}
         </li>
     {/for}
 </ol>
-<p class="status">Order: {ranks.items.join(', ')}</p>
+<p class="status">Order: {list.items.join(', ')}</p>

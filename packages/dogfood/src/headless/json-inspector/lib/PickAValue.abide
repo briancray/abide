@@ -13,7 +13,7 @@ const PERSON = {
 const json = jsonInspector({ value: PERSON })
 </script>
 
-<p class="status">Picked: {json.inspected?.pointer ?? 'nothing yet'}</p>
+<p class="status">Picked: {json.inspected?.pointer ?? 'none'}</p>
 <ul {...json.tree} aria-label="JSON" class="tree">
     {#for row of json.rows key row.pointer}
         <li {...json.row(row).item}

@@ -1,0 +1,39 @@
+<script>
+import { type Column, sortableTable } from '@abide/abide'
+
+type Shirt = { id: string; size: string }
+
+const SIZES = ['Small', 'Medium', 'Large']
+const SHIRTS: Shirt[] = [
+    { id: 'a', size: 'Medium' },
+    { id: 'b', size: 'Large' },
+    { id: 'c', size: 'Small' },
+]
+const COLUMNS: Column<Shirt>[] = [
+    {
+        key: 'size',
+        label: 'Size',
+        value: (shirt) => SIZES.indexOf(shirt.size),
+    },
+]
+const table = sortableTable({ items: SHIRTS, columns: COLUMNS })
+</script>
+
+<table {...table.table}>
+    <thead>
+        <tr>
+            {#for column of COLUMNS key column.key}
+                <th {...table.column(column).header}>
+                    <button {...table.column(column).sort}>
+                        {column.label}
+                    </button>
+                </th>
+            {/for}
+        </tr>
+    </thead>
+    <tbody>
+        {#for shirt of table.items key shirt.id}
+            <tr><td>{shirt.size}</td></tr>
+        {/for}
+    </tbody>
+</table>

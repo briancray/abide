@@ -45,15 +45,12 @@ import searchKeysAndValues from './lib/SearchKeysAndValues.abide' with { type: '
     ]}
 >
     <Section level={3} title="Open a JSON value and pick a row">
-        <p>Click a row to pick it, and its chevron to open or shut it; Right and Left do the same
-            from the keys. The chevron is <code>row(row).expander</code>, on each object and
-            array.</p>
+        <p>Click address's chevron, then city: Picked reads /address/city.</p>
         <Example code={pickAValue}><PickAValue /></Example>
     </Section>
 
     <Section level={3} title="Search keys and values with `search`">
-        <p>Type “london”: only the rows that match show, with what was found marked. Clear it and
-            the tree is as you left it.</p>
+        <p>Type london: Found reads 1, and only city and address show, with London marked.</p>
         <Example code={searchKeysAndValues}><SearchKeysAndValues /></Example>
     </Section>
 </Doc>

@@ -1,0 +1,29 @@
+<script>
+import { chat } from '@abide/abide'
+import askAssistant from 'crm/src/assistant/askAssistant.rpc.ts'
+
+const talk = chat({ ask: askAssistant })
+const parts = talk.message
+</script>
+
+<section {...talk.root}>
+    <ol {...talk.transcript} class="chat">
+        {#for message, index of talk.messages key message}
+            {#if parts(message, index).shown}
+                <li {...parts(message, index).message}>
+                    {#for block of parts(message, index).blocks key block}
+                        {#if block.type === 'text'}
+                            <p {...talk.text}>{block.text}</p>
+                        {:else if block.type === 'tool_use'}
+                            <span {...talk.tool(block).tool}>used {block.name}</span>
+                        {/if}
+                    {/for}
+                </li>
+            {/if}
+        {/for}
+    </ol>
+    <form {...talk.composer} class="row">
+        <textarea {...talk.input} aria-label="Question"></textarea>
+        <button {...talk.send}>Send</button>
+    </form>
+</section>

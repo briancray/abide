@@ -12,10 +12,7 @@ const COLUMNS: Column<Person>[] = [
     { key: 'name', label: 'Name' },
     { key: 'age', label: 'Age' },
 ]
-let sort = reactive<Sort | undefined>({
-    key: 'age',
-    direction: 'ascending',
-})
+let sort = reactive<Sort | undefined>(undefined)
 const table = sortableTable({
     items: PEOPLE,
     columns: COLUMNS,
@@ -23,6 +20,9 @@ const table = sortableTable({
 })
 </script>
 
+<button onclick={() => (sort = { key: 'age', direction: 'descending' })}>
+    <code>{"sort = { key: 'age', direction: 'descending' }"}</code>
+</button>
 <table {...table.table}>
     <thead>
         <tr>
@@ -44,4 +44,3 @@ const table = sortableTable({
         {/for}
     </tbody>
 </table>
-<p>Sorted by: {sort ? `${sort.key}, ${sort.direction}` : 'nothing'}</p>

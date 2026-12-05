@@ -1,0 +1,18 @@
+<script>
+import { autoscroll, reactive } from '@abide/abide'
+
+let entries = reactive(
+    Array.from({ length: 12 }, (_, index) => `Entry ${index + 1}`),
+)
+const follow = autoscroll()
+</script>
+
+<button onclick={() => {
+    entries = [...entries, `Entry ${entries.length + 1}`]
+}}>Add an entry</button>
+<ol class="h-32 overflow-y-auto" {...follow.host}>
+    {#for entry of entries key entry}
+        <li>{entry}</li>
+    {/for}
+</ol>
+<button {...follow.jump}>↓ Latest</button>

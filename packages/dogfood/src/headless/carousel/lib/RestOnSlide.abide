@@ -2,10 +2,11 @@
 import { carousel, reactive } from '@abide/abide'
 
 const PHOTOS = ['Harbor', 'Canyon', 'Meadow', 'Glacier']
-let rest = reactive<string | undefined>('Meadow')
+let rest = reactive<string | undefined>('Harbor')
 const slides = carousel({ items: PHOTOS, selected: rest })
 </script>
 
+<button onclick={() => (rest = 'Meadow')}><code>rest = 'Meadow'</code></button>
 <ul {...slides.host} aria-label="Photos"
     class="flex snap-x snap-mandatory gap-snug overflow-x-auto px-[12.5%]">
     {#for photo of PHOTOS key photo}
@@ -13,4 +14,3 @@ const slides = carousel({ items: PHOTOS, selected: rest })
             class="photo shrink-0 basis-full snap-center">{photo}</li>
     {/for}
 </ul>
-<button onclick={slides.reset}>Reset</button>

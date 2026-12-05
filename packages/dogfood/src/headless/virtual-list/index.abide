@@ -3,8 +3,10 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import GridWithJumps from './lib/GridWithJumps.abide'
-import gridWithJumps from './lib/GridWithJumps.abide' with { type: 'text' }
+import GridOfItems from './lib/GridOfItems.abide'
+import gridOfItems from './lib/GridOfItems.abide' with { type: 'text' }
+import JumpByLetter from './lib/JumpByLetter.abide'
+import jumpByLetter from './lib/JumpByLetter.abide' with { type: 'text' }
 import OnlyAScreenful from './lib/OnlyAScreenful.abide'
 import onlyAScreenful from './lib/OnlyAScreenful.abide' with { type: 'text' }
 import RunAcross from './lib/RunAcross.abide'
@@ -68,39 +70,37 @@ import sizeEachItem from './lib/SizeEachItem.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Scroll through five thousand items">
-        <p>Scroll the list, and Rows made stays a screenful of the 5000. The scroller is the
-            nearest one above the host, or the page.</p>
+        <p>Scroll the list: Rows made stays near 20 of 5000.</p>
         <Example code={onlyAScreenful}><OnlyAScreenful /></Example>
     </Section>
-    <Section level={3} title="Lay items in a grid, with jumps by `section`">
-        <p>Press a letter to jump to it. No item starts with G, so G is disabled. A row holds as
-            many items as fit across the grid, measured, never handed in. Where the columns are wider
-            than the view, put <code>w-max</code> on the grid, so every column fits across it.</p>
-        <Example code={gridWithJumps}><GridWithJumps /></Example>
+
+    <Section level={3} title="Lay items in a grid">
+        <p>Scroll the grid: Items made stays near 80 of 3000.</p>
+        <Example code={gridOfItems}><GridOfItems /></Example>
     </Section>
+
     <Section level={3} title="Bring an item into view with `scrollTo`">
-        <p>Enter a number and press Scroll to it: the item comes to the top and is rendered at
-            once, so you can focus it straight after.</p>
+        <p>Press <code>list.scrollTo(4000)</code>: Item 4001 comes to the top.</p>
         <Example code={scrollToItem}><ScrollToItem /></Example>
     </Section>
+
+    <Section level={3} title="Jump by letter with `section`">
+        <p>Press D: Dev comes to the top. Q has no name, and is disabled.</p>
+        <Example code={jumpByLetter}><JumpByLetter /></Example>
+    </Section>
+
     <Section level={3} title="Scrub an A to Z index with `scrub`">
-        <p>This index has <code>scrub: true</code>: press a letter and drag along the letters,
-            and the list follows each one you reach. Give the index
-            <code>touch-action: none</code> so a finger drags rather than scrolls the page.</p>
+        <p>Press A and drag down the letters: the list follows each one you pass.</p>
         <Example code={scrubTheIndex}><ScrubTheIndex /></Example>
     </Section>
+
     <Section level={3} title="Run a list across with `axis`">
-        <p>Scroll sideways, and Columns made stays a screenful of the 5000. With
-            <code>axis: 'x'</code> the list runs from the side its text starts at, so a
-            right-to-left one runs from the right. Put <code>w-max</code> on the host, so it is as
-            wide as what it holds and what it leaves out. Items are taken to be as wide as those
-            measured are on average, so give them one width.</p>
+        <p>Scroll the row sideways: Columns made stays near 20 of 5000.</p>
         <Example code={runAcross}><RunAcross /></Example>
     </Section>
+
     <Section level={3} title="Size each item with `size`">
-        <p>Press an item and it opens wider than the rest, with nothing after it jumping as it
-            scrolls out of view. <code>size</code> answers the width an item ends at, so the list
-            holds still while your CSS animates toward it. Keep the two the same.</p>
+        <p>Press 4 and scroll right: the items in view hold still as 4 leaves.</p>
         <Example code={sizeEachItem}><SizeEachItem /></Example>
     </Section>
 </Doc>

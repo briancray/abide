@@ -1,0 +1,15 @@
+<script>
+import { carousel } from '@abide/abide'
+
+const PHOTOS = ['Harbor', 'Canyon', 'Meadow', 'Glacier']
+const slides = carousel({ items: PHOTOS })
+</script>
+
+<button onclick={slides.reset}><code>slides.reset()</code></button>
+<ul {...slides.host} aria-label="Photos"
+    class="flex snap-x snap-mandatory gap-snug overflow-x-auto px-[12.5%]">
+    {#for photo of PHOTOS key photo}
+        <li {...slides.item(photo)}
+            class="photo shrink-0 basis-full snap-center">{photo}</li>
+    {/for}
+</ul>

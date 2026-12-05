@@ -2,7 +2,7 @@
 import { reactive, time } from '@abide/abide'
 
 const ago = time()
-let times = reactive<number[]>([Date.now() - 3 * 3_600_000])
+let times = reactive<number[]>([])
 </script>
 
 <button onclick={() => (times = [Date.now(), ...times])}>

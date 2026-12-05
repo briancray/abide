@@ -59,19 +59,19 @@ import selectMany from './lib/SelectMany.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Browse nested items as a tree">
-        <p>Click a chevron or press → to open a group, and ← to close it; ↑ ↓ move through what
-            shows, a letter jumps, and a click or Enter picks one.</p>
+        <p>Click Fruit's chevron and then Apple, or Tab to Fruit and press →, ↓, Enter: Fruit
+            opens and Selected reads apple.</p>
         <Example code={browseATree}><BrowseATree /></Example>
     </Section>
 
-    <Section level={3} title="Open a group by clicking its row">
-        <p>The row carries <code>expander</code> beside <code>item</code>: a click on it picks the
-            group and opens or closes it.</p>
+    <Section level={3} title="Open a group by clicking its row with `expander`">
+        <p>Click Fruit: it opens, and Selected reads fruit. Click it again: it closes.</p>
         <Example code={openFromTheRow}><OpenFromTheRow /></Example>
     </Section>
+
     <Section level={3} title="Select several nodes with `multiple`">
-        <p>This tree has <code>multiple: true</code>: ⌘ or Ctrl with a click adds a node, Shift
-            takes the run, and Space, Shift with an arrow and ⌘A do the same from the keys.</p>
+        <p>Click Fruit's chevron, click Apple, and ⌘ click Banana: Selected reads apple,
+            banana.</p>
         <Example code={selectMany}><SelectMany /></Example>
     </Section>
 </Doc>

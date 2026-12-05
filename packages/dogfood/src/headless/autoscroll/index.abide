@@ -5,6 +5,8 @@ import Section from '#src/lib/Section.abide'
 
 import FollowTheBottom from './lib/FollowTheBottom.abide'
 import followTheBottom from './lib/FollowTheBottom.abide' with { type: 'text' }
+import JumpToLatest from './lib/JumpToLatest.abide'
+import jumpToLatest from './lib/JumpToLatest.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -25,8 +27,13 @@ import followTheBottom from './lib/FollowTheBottom.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Keep a scrolling list at its newest entry">
-        <p>Add entries until the list scrolls, then scroll up: it stays put, and ↓ Latest takes
-            you back down.</p>
+        <p>Press Add an entry until the list scrolls: the newest entry stays in view.</p>
         <Example code={followTheBottom}><FollowTheBottom /></Example>
+    </Section>
+
+    <Section level={3} title="Take a reader back to the newest entry with `jump`">
+        <p>Press Add an entry, scroll up, then press ↓ Latest: the list scrolls back down to
+            Entry 13.</p>
+        <Example code={jumpToLatest}><JumpToLatest /></Example>
     </Section>
 </Doc>
