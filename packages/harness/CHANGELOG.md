@@ -1,5 +1,21 @@
 # @abide/harness
 
+## 0.8.4
+
+### Patch Changes
+
+- every member of an option table has a description, and a gate that keeps it so (40.33) ([`7c3eb79`](https://github.com/briancray/abide/commit/7c3eb79e1a3c7560b4c7e8f16529432f43808455))
+- what a call returns is spelled out under its Syntax, as its options are (40.33) ([`9d95ae2`](https://github.com/briancray/abide/commit/9d95ae2c6c74bc68c82036993c33d12e956fff06))
+- Updated dependencies [c8359d4]
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @abide/abide@0.162.2
+
 ## 0.8.3
 
 ### Patch Changes
