@@ -1,5 +1,18 @@
 # @abide/abide
 
+## 0.162.2
+
+### Patch Changes
+
+- c8359d4: view transitions are decided per route, not per app: a navigation is one where the page leaving or arriving reaches a style naming one, and a rule in a root layout turns them on everywhere (39.8) ([`24569c7`](https://github.com/briancray/abide/commit/24569c7eb3f01f7e03ae11b6be8ff467864c831e))
+- a call's attempts counts every send, refused ones included (46.22) ([`2702cef`](https://github.com/briancray/abide/commit/2702ceffd79805f89be7297b87a2a1123160d6d5))
+- Breaking: a headless component is a behavior ([`78cc004`](https://github.com/briancray/abide/commit/78cc004baa505d7bab7f23d2463d764d89a5dbb4))
+- every member of an option table has a description, and a gate that keeps it so (40.33) ([`7c3eb79`](https://github.com/briancray/abide/commit/7c3eb79e1a3c7560b4c7e8f16529432f43808455))
+- error() is typed to hold what a producer threw, not only its refusals (3.19) ([`91db6e6`](https://github.com/briancray/abide/commit/91db6e63be12c1985f47c64e149a6f7f71696450))
+- an item a pause holds is counted waiting, not running (57.21) ([`96a988a`](https://github.com/briancray/abide/commit/96a988a3fa5eecc818b6eb86bc0421f974fdb672))
+- a field read by name from elementSize(), elementVisible() or elementRect() moves in the template (32.110, 14.2) ([`9a89cdf`](https://github.com/briancray/abide/commit/9a89cdf34c4e378a4ab9e26cf4cedc3992f7c191))
+- what a call returns is spelled out under its Syntax, as its options are (40.33) ([`9d95ae2`](https://github.com/briancray/abide/commit/9d95ae2c6c74bc68c82036993c33d12e956fff06))
+
 ## 0.162.1
 
 ### Patch Changes
