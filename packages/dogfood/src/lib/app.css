@@ -604,8 +604,8 @@ body:not(:has(> .site)) {
     padding: 1.25rem;
 }
 
-/* THE SITE'S OWN NAVIGATIONS DO NOT ANIMATE. An example names a view transition, which turns them on
-   for the whole app (39.7) — the animation is that example's app's, in its frame, and not the docs'. */
+/* THE SITE'S OWN PAGES DO NOT ANIMATE. A navigation out of a CRM page that names a view transition is
+   one (39.8), and the root crossfade it would play onto a docs page is that example's, not the docs'. */
 html:has(> body > .site)::view-transition-old(root),
 html:has(> body > .site)::view-transition-new(root) {
     animation: none;

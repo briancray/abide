@@ -4169,8 +4169,12 @@ outgoing page's by key, and a layout's MUST NOT move.
 39.7 View transitions MUST be turned on by a `<style>` rule naming a view-transition selector or
 property, and MUST NOT be turned on by a separate option.
 
-39.8 Whether an app uses view transitions MUST be decided at build time from the compiled `<style>`
-blocks, and MUST NOT be decided by a runtime walk of the document's stylesheets.
+39.8 Whether a route uses view transitions MUST be decided at build time, per route, from the
+compiled `<style>` blocks its page and its layouts reach — their own, and those of every `.abide`
+they import — and MUST NOT be decided by a runtime walk of the document's stylesheets. A client
+navigation MUST be a view transition when the route it leaves or the route it arrives at uses
+them, and MUST NOT be one otherwise. A rule in a root layout therefore turns them on for every
+route.
 
 39.9 A `view-transition-name` transition MUST be awaited to the point the DOM is written, and MUST
 NOT be awaited to the end of the animation.

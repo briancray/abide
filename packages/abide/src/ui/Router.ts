@@ -29,6 +29,11 @@ export type Route = {
      * both tables unconditionally, so every row has one shape.
      */
     layouts: (() => Promise<PageModule>)[]
+    /**
+     * 39.8 — whether the page or a layout around it reaches a `<style>` naming a view transition,
+     * as the build read it. Absent is false.
+     */
+    transitions?: boolean | undefined
 }
 
 type Compiled = Route & { segments: Segment[] }
@@ -125,12 +130,6 @@ export class Router {
      */
     private readonly prefetched: Set<Compiled>
     /**
-     * Whether a navigation's write is a view transition, as the build read it (39.7, 39.8).
-     *
-     * Read off the compiled `<style>` blocks. Nothing here looks at the document's stylesheets.
-     */
-    private readonly transitions: boolean
-    /**
      * 30.38 — what settles each `step` still waiting on the browser to say it has arrived.
      *
      * Settled ALL AT ONCE by the next arrival, rather than one per `popstate`: a browser that folds
@@ -139,7 +138,7 @@ export class Router {
      */
     private readonly stepping: (() => void)[]
 
-    constructor(region: Region, routes: Compiled[], transitions: boolean) {
+    constructor(region: Region, routes: Compiled[]) {
         this.routes = routes
         this.levels = new LevelChain(region)
         this.mounted = undefined
@@ -156,7 +155,6 @@ export class Router {
         this.arrived = this.index
         this.scrolls = []
         this.prefetched = new Set()
-        this.transitions = transitions
         this.stepping = []
     }
 
@@ -300,7 +298,12 @@ export class Router {
                 loadDocument(after.at.href)
                 return
             }
-            await this.write(ticket, step.direction, () =>
+            // 39.8 — A TRANSITION WHERE THE PAGE LEAVING OR THE ONE ARRIVING CARRIES ONE: either
+            // side's names are what the browser animates between.
+            const transitions =
+                this.standing?.transitions === true ||
+                after.found.route.transitions === true
+            await this.write(ticket, step.direction, transitions, () =>
                 this.commit(after.at, after.found, arriving, options, step),
             )
         } finally {
@@ -457,12 +460,10 @@ export class Router {
     private async write(
         ticket: AbortController,
         direction: Step['direction'],
+        transitions: boolean,
         commit: () => void,
     ): Promise<void> {
-        if (
-            !this.transitions ||
-            typeof document.startViewTransition !== 'function'
-        )
+        if (!transitions || typeof document.startViewTransition !== 'function')
             return commit()
         const update = (): void => {
             if (!ticket.signal.aborted) commit()
@@ -699,9 +700,8 @@ function scrollToFragment(hash: string): void {
 export function startRouter(
     routes: Route[],
     host: Element = document.body,
-    transitions = false,
 ): Router {
-    const router = new Router(pageRegion(host), rankRoutes(routes), transitions)
+    const router = new Router(pageRegion(host), rankRoutes(routes))
     CURRENT_ROUTER.current = router
     return router
 }

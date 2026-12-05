@@ -22,6 +22,7 @@ import {
     shapeOf,
 } from './appLayout.ts'
 import { classDirectiveNames } from './classDirectiveNames.ts'
+import { abideImportsOf } from './componentGraph.ts'
 import type { DerivedHandlers } from './DerivedHandlers.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import { emitSource } from './emitSource.ts'
@@ -34,6 +35,7 @@ import {
     type ReadSource,
     readSources,
 } from './readSources.ts'
+import type { Resolve } from './resolverIn.ts'
 import { respecified } from './splitImports.ts'
 import { TypeSession } from './TypeSession.ts'
 import { writeDefaultProject } from './writeDefaultProject.ts'
@@ -317,7 +319,7 @@ export async function compiledSources(
 async function emitApp(
     layout: Pick<
         AppLayout,
-        'root' | 'rpcFiles' | 'routes' | 'errors' | 'published'
+        'root' | 'rpcFiles' | 'routes' | 'errors' | 'published' | 'resolve'
     >,
     session: TypeSession,
     sources: readonly ReadSource<PlacedSource>[],
@@ -349,7 +351,8 @@ async function emitApp(
     // `onStart`.
     const servers: string[] = []
     for (const file of layout.rpcFiles) servers.push(file.relative)
-    let transitions = false
+    // 39.8 — each file whose own `<style>` names a view transition, by path.
+    const transitioning = new Set<string>()
     for (const entry of sources) {
         let emitted: ReturnType<typeof emitSource>
         try {
@@ -364,7 +367,7 @@ async function emitApp(
             continue
         }
         if (entry.file.servers.length > 0) servers.push(entry.relative)
-        transitions ||= emitted.transitions
+        if (emitted.transitions) transitioning.add(entry.path)
         // 34.26 — a dependency's module runs on the app's runtime, whatever the package carries.
         const onAppRuntime = entry.dependency
             ? (text: string) => onAbideOf(root, entry.path, text)
@@ -403,7 +406,10 @@ async function emitApp(
                 takesRecord: mount.takesRecord,
             }
     if (routes.length > 0) {
-        tables[ROUTES_TABLE] = clientTable(routes, transitions)
+        tables[ROUTES_TABLE] = clientTable(
+            routes,
+            routesTransitioning(routes, sources, transitioning, layout.resolve),
+        )
         // The entry's SOURCE carries the name the bundle is written under — `entry-<hash>.js`
         // from a build and `entry.js` in dev — and its key in the manifest (38.22, 38.5).
         tables[`${CLIENT_ENTRY}.ts`] = ENTRY_MODULE
@@ -556,25 +562,79 @@ function tableOf(
  * tsconfig includes its build output typechecks it — and a bare `host` is an implicit `any` that
  * fails `tsc` under the `strict` every abide app is written against.
  */
-function clientTable(routes: AppRoute[], transitions: boolean): string {
+function clientTable(routes: AppRoute[], transitioning: Set<AppRoute>): string {
     return `// Written by \`abide build\`. The addresses this app answers, and what to load for each.
 import { listenForRoutes, registerWorker, startRouter } from '${ROUTING_SPECIFIER}'
 
 export const routes = [
-${tableOf(routes)}
+${tableOf(routes, (route) => `, transitions: ${transitioning.has(route)}`)}
 ]
 
 // The router this document gets, the page it arrived on, and the two places a reader navigates
 // from (RULEBOOK 30.7). Hydrating here rather than leaving it to the app is what makes the page the server
 // painted live without anybody wiring it.
 export function start(host: Element) {
-    const router = startRouter(routes, host, ${transitions})
+    const router = startRouter(routes, host)
     listenForRoutes(router)
     const ready = router.hydrate()
     registerWorker()
     return { router, ready }
 }
 `
+}
+
+/**
+ * 39.8 — the routes whose page or layouts reach a `<style>` naming a view transition, their own or
+ * one in an `.abide` they import, however deep.
+ *
+ * A ROOT LAYOUT IS EVERY ROUTE'S, so a rule there turns transitions on for the whole app, and one
+ * anywhere else turns them on only for the pages that carry it.
+ */
+function routesTransitioning(
+    routes: AppRoute[],
+    sources: readonly ReadSource<PlacedSource>[],
+    transitioning: Set<string>,
+    resolve: Resolve,
+): Set<AppRoute> {
+    const chosen = new Set<AppRoute>()
+    if (transitioning.size === 0) return chosen
+    const byPath = new Map<string, PlacedSource>()
+    const pathOf = new Map<string, string>()
+    for (const source of sources) {
+        byPath.set(source.path, source)
+        pathOf.set(source.relative, source.path)
+    }
+    // Memoized per file across routes: a layout is walked once however many pages it wraps.
+    const reaches = new Map<string, boolean>()
+    const reach = (path: string): boolean => {
+        const known = reaches.get(path)
+        if (known !== undefined) return known
+        // Settled false before the walk, so an import cycle ends rather than recursing.
+        reaches.set(path, false)
+        let found = transitioning.has(path)
+        const source = byPath.get(path)
+        if (!found && source !== undefined)
+            for (const target of abideImportsOf(
+                path,
+                source.file,
+                resolve,
+            ).values())
+                if (reach(target)) {
+                    found = true
+                    break
+                }
+        reaches.set(path, found)
+        return found
+    }
+    for (const route of routes)
+        for (const relative of [route.source, ...route.layouts]) {
+            const path = pathOf.get(relative)
+            if (path !== undefined && reach(path)) {
+                chosen.add(route)
+                break
+            }
+        }
+    return chosen
 }
 
 /**

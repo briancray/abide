@@ -46,7 +46,7 @@ export function emitSource(
     serverMappings: string | undefined
     clientMappings: string | undefined
     sheet: string | undefined
-    /** 39.8 — whether a `<style>` names a view transition, read here rather than at run time. */
+    /** 39.7 — whether this file's own `<style>` names a view transition; 39.8 sums it per route. */
     transitions: boolean
 } {
     const { relative, kind, file, answer, invoked } = source

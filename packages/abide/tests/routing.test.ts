@@ -115,22 +115,27 @@ async function pages(
     return { home, invoice }
 }
 
-function router(mounts: Record<string, PageMount>, transitions = false) {
+/** `transitions` is each route's 39.8 flag: both, neither, or the invoice's alone. */
+function router(
+    mounts: Record<string, PageMount>,
+    transitions: boolean | 'invoice' = false,
+) {
     return startRouter(
         [
             {
                 pattern: '/invoices/[id]',
                 load: async () => ({ default: mounts.invoice as PageMount }),
                 layouts: [],
+                transitions: transitions !== false,
             },
             {
                 pattern: '/',
                 load: async () => ({ default: mounts.home as PageMount }),
                 layouts: [],
+                transitions: transitions === true,
             },
         ],
         document.body,
-        transitions,
     )
 }
 
@@ -245,7 +250,6 @@ test('a navigation whose chunks fail to load is left to the document — 30.27',
             },
         ],
         document.body,
-        false,
     )
     await r.hydrate()
     const entries = history.length
@@ -1426,7 +1430,7 @@ test('a view transition is awaited to the write, not to the animation — 39.9',
 })
 
 // 39.7 — NOTHING IN THE STYLES, NO TRANSITION, even in a browser that has them. THE REVERT: drop
-// `this.transitions` from `Router.write`'s guard; the one navigation calls the browser once.
+// `transitions` from `Router.write`'s guard; the one navigation calls the browser once.
 test('a build whose styles name no view transition never starts one — 39.7', async () => {
     history.replaceState(null, '', '/')
     const transition = viewTransitions()
@@ -1439,6 +1443,31 @@ test('a build whose styles name no view transition never starts one — 39.7', a
         expect(document.querySelector('#invoice h1')?.textContent).toBe(
             'Invoice',
         )
+    } finally {
+        transition.remove()
+    }
+})
+
+// 39.8 — A TRANSITION WHERE EITHER SIDE CARRIES ONE. Home names none and the invoice does, so arriving
+// at the invoice and leaving it each start one; where neither does is 39.7's case above. THE REVERT:
+// read only the arriving route in `travel`, and the step back home is not a transition (1, not 2).
+test('a navigation transitions where the page leaving or arriving names one — 39.8', async () => {
+    history.replaceState(null, '', '/')
+    const transition = viewTransitions()
+    try {
+        const r = router(await pages(), 'invoice')
+        await r.hydrate()
+        const there = navigate('/invoices/42')
+        await until(() => transition.calls === 1)
+        transition.release()
+        await there
+        const back = navigate('/')
+        await until(() => transition.calls === 2)
+        transition.release()
+        await back
+        flushSync()
+        expect(transition.calls).toBe(2)
+        expect(document.querySelector('#home h1')?.textContent).toBe('Home')
     } finally {
         transition.remove()
     }

@@ -185,25 +185,39 @@ test('a stylesheet names a view transition by a rule, not by the words — 39.7'
     expect(namesViewTransition('.x { color: red }')).toBe(false)
 })
 
-// 39.8 — DECIDED BY THE BUILD, written into the route table the client boots from. THE REVERT:
-// leave `transitions` false in `compileApp`; the styled app's table reads `startRouter(routes, host, false)`.
-test('the build turns view transitions on from the compiled styles — 39.8', async () => {
-    const app = (style: string) => ({
-        'package.json': JSON.stringify({
-            name: 'transition-fixture',
-            type: 'module',
-            imports: { '#src/*': './*' },
+// 39.8 — DECIDED BY THE BUILD, PER ROUTE, written into the route table the client boots from: a page
+// whose own style names one, a page that imports a component whose style does, and a page under a
+// layout that does. THE REVERTS: read only the page's own style, and `/card` and `/inside/plain`
+// read false; mark every route once any file names one, and `/` reads true.
+test('the build turns view transitions on per route, from the styles its page reaches — 39.8', async () => {
+    const named = '<style>\n.total { view-transition-name: total }\n</style>'
+    const compiled = await compileApp(
+        temporaryModule({
+            'package.json': JSON.stringify({
+                name: 'transition-fixture',
+                type: 'module',
+                imports: { '#src/*': './*' },
+            }),
+            'index.abide':
+                '<main><p class="total">1</p></main>\n\n<style>\n.total { color: red }\n</style>',
+            'own/index.abide': `<main><p class="total">1</p></main>\n\n${named}`,
+            'Card.abide': `<p class="total">1</p>\n\n${named}`,
+            'card/index.abide':
+                "<script>\nimport Card from '../Card.abide'\n</script>\n\n<main><Card /></main>",
+            'inside/layout.abide': `<div class="total"><slot /></div>\n\n${named}`,
+            'inside/plain/index.abide': '<main>plain</main>',
         }),
-        'index.abide': `<main><p class="total">1</p></main>\n\n<style>\n${style}\n</style>`,
-    })
-    const on = await compileApp(
-        temporaryModule(app('.total { view-transition-name: total }')),
     )
-    const off = await compileApp(temporaryModule(app('.total { color: red }')))
-    expect(on.tables['routes.ts']).toContain('startRouter(routes, host, true)')
-    expect(off.tables['routes.ts']).toContain(
-        'startRouter(routes, host, false)',
-    )
+    const table = compiled.tables['routes.ts'] ?? ''
+    const flag = (pattern: string) =>
+        new RegExp(
+            `pattern: "${pattern}",[^\n]*transitions: (true|false)`,
+        ).exec(table)?.[1]
+    expect(flag('/')).toBe('false')
+    expect(flag('/own')).toBe('true')
+    expect(flag('/card')).toBe('true')
+    expect(flag('/inside/plain')).toBe('true')
+    expect(table).toContain('startRouter(routes, host)')
 })
 
 // 34.4, 34.5 — WHAT STANDS IN A STRING, A COMMENT OR PARENTHESES IS NO PART OF THE SELECTOR'S OWN SHAPE. THE
