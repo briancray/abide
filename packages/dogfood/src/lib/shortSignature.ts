@@ -299,7 +299,8 @@ function typeNamedOrSpelled(written: string): string | undefined {
 
 /**
  * The type a call's signature cell returns: by its bare name — `Tabs` of `(…) => Tabs<Item>` — or
- * an object spelled in place, whole. `undefined` where the cell is not a call or returns neither.
+ * an object spelled in place, whole; a list's by its item's, `[]` after it — `LabelRun[]` of
+ * `readonly LabelRun[]`. `undefined` where the cell is not a call or returns none of these.
  */
 export function returnTyped(signature: string): string | undefined {
     let callable = /`([^`]+)`/.exec(signature)?.[1]?.trim()
@@ -309,7 +310,9 @@ export function returnTyped(signature: string): string | undefined {
     if (!callable.startsWith('(')) return undefined
     const after = callable.slice(closing(callable, 0) + 1).trim()
     if (!after.startsWith('=>')) return undefined
-    return typeNamedOrSpelled(after.slice(2))
+    const returned = after.slice(2).trim()
+    const item = /^(?:readonly\s+)?(\w+)(?:<.*>)?\[\]$/s.exec(returned)?.[1]
+    return item === undefined ? typeNamedOrSpelled(returned) : `${item}[]`
 }
 
 /**

@@ -17,9 +17,13 @@ import type { Method } from './rpc.ts'
 export type QueuedCall<Value = unknown> = {
     /** The call's `idempotency-key`, the same on every send (46.10). */
     id: string
+    /** The HTTP method it is sent with. */
     method: Method
+    /** The address it is sent to. */
     url: string
+    /** What it was called with, or `undefined` where it took nothing. */
     args: Record<string, JsonValue> | undefined
+    /** When it was queued, in milliseconds since the epoch. */
     queuedAt: number
     /** 46.22 — how often it was sent, its first send included, answered or not. */
     attempts: number

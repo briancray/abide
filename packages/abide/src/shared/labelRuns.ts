@@ -5,7 +5,9 @@
 
 /** A run of a label: its text, and the `match` part to spread on the element marking it where the run is what was typed. */
 export type LabelRun = {
+    /** The stretch of the label this run holds. */
     readonly text: string
+    /** 52.110 — the part to spread on the element marking the stretch, where it is what was searched for; `undefined` where it is not. */
     readonly match: Record<string, unknown> | undefined
 }
 

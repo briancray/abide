@@ -123,7 +123,9 @@ export type AssistantContent =
 
 /** One turn of a conversation, as the Messages API takes it: its words, or its blocks in order. */
 export type AssistantMessage = {
+    /** Who said it: the reader, or the assistant. */
     role: 'user' | 'assistant'
+    /** What was said: text, or blocks of text, images, documents, search results and tool calls. */
     content: string | AssistantContent[]
 }
 

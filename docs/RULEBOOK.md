@@ -4333,9 +4333,10 @@ the first parameter whose type differs between them, so no two of them read the 
 
 40.33 Where a row a page's Syntax or a heading under it shows declares, in its `Signature` cell, a
 parameter or a return type that is an object spelled in the cell, a row of the same section spelling
-an object, or an intersection of objects spelled there, rows of any section, or `Omit` of one, the
-page MUST show that object's members beneath the row's table — under the parameter's name, or under
-Returns for what it returns, each also naming its row where the page shows two of one name — a row
+an object — of any section for a return type, or a list of one — or an intersection of objects
+spelled there, rows of any section, or `Omit` of one, the page MUST show that object's members
+beneath the row's table — under the parameter's name, under Returns for what it returns, or under
+Each item returned for a list — each also naming its row where the page shows two of one name — a row
 per member by its key with its type in full, a later part's member standing for an earlier one of its
 name, once per parameter and type, once per type returned, and once per row for an object spelled in
 the cell.

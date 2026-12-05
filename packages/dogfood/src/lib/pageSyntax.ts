@@ -121,8 +121,21 @@ export function optionsOf(
                     const returned = returnTyped(cell)
                     if (returned !== undefined)
                         entries.push({ name: '', type: returned })
-                    for (const { name, type } of entries) {
-                        const members = membersFor(type)
+                    for (const entry of entries) {
+                        const { name } = entry
+                        // A list returned is its item's table, under a heading that says so.
+                        const many = name === '' && entry.type.endsWith('[]')
+                        const type = many ? entry.type.slice(0, -2) : entry.type
+                        // What a call hands back is read from any section, as a reader gets it.
+                        const members =
+                            name === '' && !type.startsWith('{')
+                                ? membersOf(
+                                      spelled.get(type) ??
+                                          every.get(type) ??
+                                          '',
+                                      (named) => every.get(named),
+                                  )
+                                : membersFor(type)
                         if (members === undefined || members.length === 0)
                             continue
                         // An object spelled in place is looked up by its members' names (memberDocsOf).
@@ -143,23 +156,35 @@ export function optionsOf(
                             members,
                         }
                         options.push(option)
-                        found.push({ option, name, row: row.cells[0] ?? '' })
+                        found.push({
+                            option,
+                            name: many ? '[]' : name,
+                            row: row.cells[0] ?? '',
+                        })
                     }
                 }
             optioned.set(table, options)
         }
-    // A heading is the parameter's name, or Returns; where a page has two of one, each names its call.
+    // A heading is the parameter's name, Returns, or Each item returned for a list; where a page has
+    // two of one, each names its call.
     const counted = new Map<string, number>()
     for (const { name } of found)
         counted.set(name, (counted.get(name) ?? 0) + 1)
     for (const { option, name, row } of found) {
         const alone = (counted.get(name) ?? 0) === 1
-        const own = name === '' ? 'Returns' : `\`${name}\``
+        const own =
+            name === ''
+                ? 'Returns'
+                : name === '[]'
+                  ? 'Each item returned'
+                  : `\`${name}\``
         option.title = alone
             ? own
             : name === ''
               ? `${row} returns`
-              : `${row}'s ${own}`
+              : name === '[]'
+                ? `Each item ${row} returns`
+                : `${row}'s ${own}`
         option.id = slugify(option.title.replaceAll('`', ''))
     }
     return optioned
