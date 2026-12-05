@@ -10,7 +10,7 @@ import searchKeysAndValues from './lib/SearchKeysAndValues.abide' with { type: '
 </script>
 
 <Doc
-    seeAlso={['/behaviors/tree', '/helpers/highlight', '/behaviors/virtual-list']}
+    seeAlso={['/behaviors/tree', '/behaviors/highlight', '/behaviors/virtual-list']}
     tests={[
         {
             path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',

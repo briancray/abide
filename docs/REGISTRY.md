@@ -881,6 +881,12 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- | --- |
 | `copy` | `(options?: { value?: string \| Record<string, string \| Blob> \| ((clicked: Element) => string \| Record<string, string \| Blob>); copiedFor?: number; selector?: string; oncopied?: (copied: boolean, clicked: Element) => void }) => Record<string, unknown>` | The part copying the element clicked, or text, or a record of MIME type to what it holds, to the clipboard on a click of the element it is spread on, or of a button inside it. | 32.99, 53.21, 53.23, 53.43, 53.44, 53.79, 49.3, 49.12 |
 
+## `highlight`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `highlight` | `(text: string, query: string, options?: { words?: boolean }) => readonly LabelRun[]` | A text cut into runs, each holding what was searched for carrying the `match` part to spread on the element marking it. | 52.110, 52.111, 49.3 |
+
 ## `hotkeys`
 
 | Name | Signature | Meaning | Rules |
@@ -1584,12 +1590,6 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `markdown.escape` | `(text: string) => string` | Plain text as markdown that shows it exactly as written. | 52.128 |
 | `MarkdownSection` | `{ readonly html: string; readonly block: { name: string; source: string; info: string } \| undefined }` | One section of a document: its markup, or the fenced block an app renders in its place. | 52.17, 52.43 |
 | `LinkTarget` | `{ href: string; target?: string; rel?: string }` | Where a link `markdown` writes goes: its address, and the `target` and `rel` it opens with. | 52.40 |
-
-## `highlight`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `highlight` | `(text: string, query: string, options?: { words?: boolean }) => readonly LabelRun[]` | A text cut into runs, each holding what was searched for carrying the `match` part to spread on the element marking it. | 52.110, 52.111, 49.3 |
 
 ## `keyLabel`
 

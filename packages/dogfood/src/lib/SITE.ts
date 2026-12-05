@@ -899,6 +899,13 @@ const WRITTEN: readonly {
                 where: 'component',
             },
             {
+                route: '/behaviors/highlight',
+                title: '`highlight`',
+                description:
+                    'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
+                where: 'anywhere',
+            },
+            {
                 route: '/behaviors/hotkeys',
                 title: '`hotkeys`',
                 description:
@@ -1491,15 +1498,6 @@ const WRITTEN: readonly {
                 description:
                     'Turn markdown into HTML safe to hand `raw`, with its HTML escaped and unsafe links reduced to text.',
                 tagline: 'Markdown as HTML safe to render.',
-                where: 'anywhere',
-                subgroup: 'Formatting',
-            },
-            {
-                route: '/helpers/highlight',
-                title: '`highlight`',
-                description:
-                    'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
-                tagline: 'Where a search is in a text.',
                 where: 'anywhere',
                 subgroup: 'Formatting',
             },

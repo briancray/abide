@@ -803,7 +803,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         on(104, 23, 22, 4, 2) +
         on(104, 45, 30, 4, 2) +
         on(104, 67, 16, 4, 2),
-    '/helpers/highlight':
+    '/behaviors/highlight':
         text(16, 26, 128) +
         text(16, 46, 40) +
         rect(60, 40, 48, 16, 'fill-warm/30') +

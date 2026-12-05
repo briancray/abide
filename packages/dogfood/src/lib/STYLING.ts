@@ -2634,6 +2634,17 @@ export const STYLING: Readonly<
             },
         ],
     },
+    '/behaviors/highlight': {
+        sources: ['shared/highlight.ts'],
+        absent: [],
+        rows: [
+            {
+                selector: '`[data-highlight-match]`',
+                marks: 'The element a run that matched the search is spread on, `<mark {...run.match}>`.',
+                styled: 'A tint behind the matched text, or bold, in place of the browser’s yellow.',
+            },
+        ],
+    },
     '/behaviors/scroll-edges': {
         sources: ['shared/scrollEdges.ts'],
         absent: [],
