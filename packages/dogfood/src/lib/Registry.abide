@@ -1,5 +1,5 @@
 <script server>
-import { memberDocsOf } from './memberDocs.server.ts'
+import { memberDocsOf } from './memberDocsOf.server.ts'
 
 // Read on the server: a page's option tables want the JSDoc of a handful of types out of abide's
 // whole source.

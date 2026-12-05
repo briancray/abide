@@ -8,7 +8,7 @@
 import { expect, test } from 'bun:test'
 
 import REGISTRY from '../../../docs/REGISTRY.md' with { type: 'text' }
-import { memberDocsOf } from '../src/lib/memberDocs.server.ts'
+import { memberDocsOf } from '../src/lib/memberDocsOf.server.ts'
 import { optionsOf, syntaxSections } from '../src/lib/pageSyntax.ts'
 import { registryRows } from '../src/lib/registryRows.ts'
 import { PAGES } from '../src/lib/sitePages.ts'
