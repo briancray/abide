@@ -87,7 +87,7 @@ These are immutable. A change to them is a change to what this document is.
 - [46. Outbox](#46)
 - [47. Databases](#47)
 - [48. Problem reports](#48)
-- [49. Headless components](#49)
+- [49. Behaviors](#49)
 - [50. Dialogs, toasts and popovers](#50)
 - [51. Lists and tables](#51)
 - [52. Formatting, markdown and charts](#52)
@@ -142,7 +142,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | private handler | A value a `<script server>` exports. |
 | menu bar extra | The item `menuBarExtra` puts in the platform's menu bar. |
 | example app | The app every page's Tests, requests and commands are set in, kept whole so a reader can download it and run it. |
-| headless component | A function `@abide/abide` exports handing back parts an app spreads onto elements it writes. |
+| behavior | A function `@abide/abide` exports handing back parts an app spreads onto elements it writes. |
 | option | A property an object handed to a name a public entry point exports may leave out. |
 
 RFC 2119 keywords are used as that document defines them: **MUST**, **MUST NOT**, **SHALL**,
@@ -4254,7 +4254,7 @@ label, description and `registry` MUST be its `SITE` entry's alone.
 40.9 A page documenting a section MUST render its Syntax, being the rows directly under its
 section; a heading per `###` of its section, holding that heading's rows; its Examples; its Types;
 its See also; its Tests; and its Rules — in that order, save that a page of an `authoring` group,
-or of a group in the sections `Reactivity`, `.abide files`, `Headless` or `Helpers`, MUST render its Examples first.
+or of a group in the sections `Reactivity`, `.abide files`, `Behaviors` or `Helpers`, MUST render its Examples first.
 
 40.10 A page's rows MUST be read from REGISTRY as the page renders.
 
@@ -4351,8 +4351,8 @@ say it runs on the server, and a page documenting a name `@abide/abide` exports 
 their `subgroup`, and the pages of one run MUST be adjacent in the group.
 
 40.38 A REGISTRY section MUST NOT be filed under `Element behaviors` where its rows cite 49.6 or
-49.8: a name carrying a WAI-ARIA pattern or binding a value is a headless component, filed under
-`Headless components`, and `Element behaviors` is one behavior added to an element the app already
+49.8: a name carrying a WAI-ARIA pattern or binding a value is a behavior, filed under
+`Behaviors`, and an entry of `Element behaviors` adds one thing to an element the app already
 has.
 
 40.39 A guide is a page of `SITE` documenting no REGISTRY section. Save a gallery's (40.55), it MUST
@@ -4364,7 +4364,7 @@ rather than listed beneath it.
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example shown from a `.abide` file in a group of the sections `Reactivity`, `.abide files`, `Headless` or `Helpers` MUST show its running frame across the top, under the states
+40.41 An example shown from a `.abide` file in a group of the sections `Reactivity`, `.abide files`, `Behaviors` or `Helpers` MUST show its running frame across the top, under the states
 its parts hold as the reader works it, and beneath the frame its fence, with a fence for each file it
 imports from beside it, beside the markup the mounted file made, read from the live document, and the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
@@ -4390,24 +4390,24 @@ own app, with no path or origin that changes between two sites.
 40.46 The documentation site MUST run only the commands it lists, each as its argv with no shell, and
 MUST list none that writes a file or calls a handler that changes what the example app holds.
 
-40.47 `Headless components` MUST list every page but its guides in runs per 40.37, and only in
+40.47 `Behaviors` MUST list every page but its guides in runs per 40.37, and only in
 `Overlays`, `Inputs`, `Data`, `Navigation`, `Layout` and `Charts`, in that order.
 
-40.48 A headless component MUST be filed under `Overlays` where what it shows opens over the page, or
+40.48 A behavior MUST be filed under `Overlays` where what it shows opens over the page, or
 where it is a bar of the controls opening what does.
 
-40.49 A headless component MUST be filed under `Inputs` where what it holds is a value a form would
+40.49 A behavior MUST be filed under `Inputs` where what it holds is a value a form would
 submit, any items it lists being choices for that value.
 
-40.50 A headless component MUST be filed under `Data` where the app hands it content to show, and
+40.50 A behavior MUST be filed under `Data` where the app hands it content to show, and
 what it holds — an order, what is expanded, what is picked — is how that content is viewed.
 
-40.51 A headless component MUST be filed under `Navigation` where it decides which part of a page is
+40.51 A behavior MUST be filed under `Navigation` where it decides which part of a page is
 shown.
 
-40.52 A headless component MUST be filed under `Layout` where it sizes or moves a view.
+40.52 A behavior MUST be filed under `Layout` where it sizes or moves a view.
 
-40.53 A headless component MUST be filed under `Charts` where it draws values as a figure.
+40.53 A behavior MUST be filed under `Charts` where it draws values as a figure.
 
 40.54 Every group MUST name in its `SITE` entry one of the site's sections, the site bar MUST link
 each section to the first page of its first group, marking the section of the page shown, and the
@@ -4415,14 +4415,14 @@ nav MUST list only the groups of that section, or every group on a page in none,
 
 40.55 A gallery MUST show a card per page of what it lists but the page it is on, in the runs of
 40.37, each linked to its page and showing a drawing of what the page documents, its nav label and
-its `SITE` entry's `tagline`. The guides the groups `Reactivity`, `` `.abide` files ``, `Headless components`
+its `SITE` entry's `tagline`. The guides the groups `Reactivity`, `` `.abide` files ``, `Behaviors`
 and `Helpers` open with MUST each be a gallery of their group, and MUST show nothing else.
 
 40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the first
 page of a section, which MUST link the first page of the section before it, or the home page where
 none is, and the first page of the section after it, labeled each with its section.
 
-40.57 A page of the groups `Headless components` and `Element behaviors` whose name writes a `data-`
+40.57 A page of the groups `Behaviors` and `Element behaviors` whose name writes a `data-`
 attribute MUST render, after its Examples and before its Syntax, a Styling table: a row per selector
 a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
 them, its own and those of each component it is built on — with what the selector marks and how a
@@ -4534,7 +4534,7 @@ page or a layout.
 41.35 A `render` MUST NOT build under 41.34 a `reactive` built in a component's setup or
 in another `render`, nor one nothing reaches.
 
-41.36 An id a headless component makes where none is given (49.8) MUST be counted in the order the
+41.36 An id a behavior makes where none is given (49.8) MUST be counted in the order the
 components making them are set up, from the start of each render on a server and of a page's
 hydration in a browser, so the setup hydration runs again (41.6) makes the id the server wrote; one
 made outside both MUST be counted apart from them.
@@ -5640,16 +5640,16 @@ has settled it MUST settle that same `id` without handing the `Report` to any `o
 dialog, the preview of its `markdown`, its status and its actions as 49.3 names a part —
 `data-report-dialog`, `data-report-preview`, `data-report-status` and `data-report-actions`.
 
-# 49. Headless components
+# 49. Behaviors
 
-49.1 A headless component MUST write each state a caller can style an element by as a `data-` attribute on
+49.1 A behavior MUST write each state a caller can style an element by as a `data-` attribute on
 the part for the element the state is about, valued where the state has more than two values, and
 present only while it holds where it has two.
 
-49.2 A headless component MUST NOT write a `class`.
+49.2 A behavior MUST NOT write a `class`.
 
-49.3 Every part a headless component hands back for an element MUST carry, naming the element, an
-empty `data-` attribute of its own: the headless component's name in kebab case and the piece's,
+49.3 Every part a behavior hands back for an element MUST carry, naming the element, an
+empty `data-` attribute of its own: the behavior's name in kebab case and the piece's,
 `data-sortable-table-row` for `sortableTable`'s row, its namespace's for a `host`'s pieces,
 `data-prompts-dialog` for `prompts.host`'s dialog, and the component's name alone for the piece named
 for the component, `data-tree` for `tree`'s `tree`. Each piece has an attribute of its own, so two parts
@@ -5657,26 +5657,26 @@ spread on one element keep both their names (33.13).
 
 49.4 `@abide/abide` MUST NOT ship a stylesheet.
 
-49.5 A headless component MUST write a `style` property only for a value it computes as it runs, or one a
+49.5 A behavior MUST write a `style` property only for a value it computes as it runs, or one a
 clause of its own requires.
 
-49.6 A headless component for a widget WAI-ARIA gives a pattern for MUST carry the roles and the states
+49.6 A behavior for a widget WAI-ARIA gives a pattern for MUST carry the roles and the states
 that pattern names.
 
-49.7 A headless component MUST, in development, warn once on `abide:parts` for each attribute among its
+49.7 A behavior MUST, in development, warn once on `abide:parts` for each attribute among its
 parts that names by id an element the document does not hold, and for each of its parts whose role
 stands outside the role WAI-ARIA requires around it, and a build MUST NOT carry the check.
 
-49.8 Every option of a headless component an app binds — a `Bindable` the parts read and write —
+49.8 Every option of a behavior an app binds — a `Bindable` the parts read and write —
 MUST be optional, and the parts MUST hand back what they read and write as a `Reactive` member under
 the option's name: the app's where it is a `Reactive`, one over the pair where it is any other
 `Bindable`, and one of their own from its default where none is given; an
-id a headless component writes MUST be optional with one made where none is given, and readable among its
+id a behavior writes MUST be optional with one made where none is given, and readable among its
 parts; its `key` and `label` MUST be optional where an item is a string or a number, which is then
 its own key and label; and its `key` MUST be optional where an item carries an `id`, which, written
 as text, is then its key.
 
-49.9 A headless component MUST hand back an element there is one of as a member naming that element —
+49.9 A behavior MUST hand back an element there is one of as a member naming that element —
 save one whose parts are one element's alone, which MUST hand back that element's part itself — an
 item with one element as a function of the item answering that element's attributes, and an item
 with more than one element, or with data of its own, as a function of the item answering that item's
@@ -5684,11 +5684,11 @@ parts and data together; what a part reads that changes MUST be a `get` accessor
 among the parts MUST take an optional argument that changes what it answers, or take none to answer
 a value.
 
-49.10 Every option of a headless component that is a value — save a `Reactive` it binds, one that
+49.10 Every option of a behavior that is a value — save a `Reactive` it binds, one that
 takes a function of its own meaning, and one 49.11 reads once — MUST take the value or a function
 answering it.
 
-49.11 A headless component MUST read each of its options where it uses it, save its `id`, a `multiple`,
+49.11 A behavior MUST read each of its options where it uses it, save its `id`, a `multiple`,
 a `range`, a `debounce`, a `rowHeight`, a size a measurement replaces, and what fixes the shape of
 its parts — a `drawer`'s `side`, a `resizable`'s `axis` and `edge` and a `toolbar`'s `role` — which
 it MUST read once.
@@ -5697,43 +5697,43 @@ it MUST read once.
 under `bind:element` what needs the element in a browser (32.99), and MUST NOT be a function an
 app hands `bind:element` itself.
 
-49.13 A listener a headless component hands back or takes for an element's event MUST be named `on`
+49.13 A listener a behavior hands back or takes for an element's event MUST be named `on`
 followed by that event's name, and every option or part key `@abide/abide` names beginning `on`
 MUST be lowercase.
 
-49.14 A headless component among whose parts is a popover, or a part inside one, MUST, in development,
+49.14 A behavior among whose parts is a popover, or a part inside one, MUST, in development,
 warn once on `abide:parts` where that popover is drawn while it is closed, and a build MUST NOT carry
 the check.
 
-49.15 A click on a button among a headless component's parts that leaves that button disabled MUST, where
+49.15 A click on a button among a behavior's parts that leaves that button disabled MUST, where
 it held focus, move focus on: `carousel`'s and `pagination`'s `previous` and `next` to the other, `wizard`'s
 `next` to its `previous` and its `previous` to its `next`, and `spinbutton`'s `increment` and `decrement`
 to its `input`.
 
-49.16 A headless component over a list MUST take the list's items, telling them apart by its `key` (49.8),
+49.16 A behavior over a list MUST take the list's items, telling them apart by its `key` (49.8),
 and MUST NOT take a list of their keys in their place; and a part it hands back for one item MUST be
 a function of the item (49.9), not of its key.
 
-49.17 A part a headless component hands back MUST carry `data-current` while it carries
+49.17 A part a behavior hands back MUST carry `data-current` while it carries
 `aria-current`, and `data-open` while it carries `aria-expanded="true"`.
 
-49.18 A headless component built on another MUST merge that component's part for an element into its
+49.18 A behavior built on another MUST merge that component's part for an element into its
 own part for the same element, the part carrying both components' `data-` attributes (49.3), and
 MUST hand back that component's parts for elements it hands no part for whole, as a member named for
 that component, each carrying that component's own `data-` attribute.
 
-49.19 A headless component whose write to a `Reactive` it binds is refused (4.18) MUST leave as it
+49.19 A behavior whose write to a `Reactive` it binds is refused (4.18) MUST leave as it
 stood every state of its own that the gesture making the write would have changed, MUST NOT move
 focus for that gesture, and MUST NOT call a callback it was handed for that gesture.
 
 49.20 49.19 MUST NOT hold the `save` `inlineEdit` calls before it writes `value` (56.25).
 
-49.21 A headless component that picks, opens or orders its items by key MUST hold each key as its
+49.21 A behavior that picks, opens or orders its items by key MUST hold each key as its
 `key` answers it — the item itself, or its `id`, where none is given — a number as a number, MUST
 compare keys as they are held, and MUST write a key as text only into an element's id or another
 attribute.
 
-49.22 A headless component over a list MUST take that list as `items`, MUST hand back as `items` a
+49.22 A behavior over a list MUST take that list as `items`, MUST hand back as `items` a
 list to render that holds items of it — every one or some, in whatever order — and MUST NOT hand
 back as `items` a list whose entries are anything else, where it takes one.
 

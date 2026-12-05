@@ -95,7 +95,7 @@ test('a write used as a value is worth what it stored — 31.4', async () => {
 })
 
 // 31.15 — A MEMBER TYPED AS A `Reactive` IS READ AND WRITTEN AS A NAME IS, told by its type and not
-// by its owner: what a headless component hands back is a `readonly` member, which the checker types as
+// by its owner: what a behavior hands back is a `readonly` member, which the checker types as
 // an error where it is assigned, so the write is typed by its declaration. An access ON a
 // `Reactive` stays 31.5's. THE REVERT: have `memberAccesses` find nothing; the 5 member reads and
 // writes below are left as written, and `ask.open ? 'yes' : 'no'` tests an object, which is always
@@ -588,7 +588,7 @@ test('a position typed as a Selection holds the Reactive — 31.13', async () =>
     )
 })
 
-// 31.3, 49.8 — A `Bindable` POSITION HOLDS THE `Reactive`: a headless option takes a `Reactive` or its
+// 31.3, 49.8 — A `Bindable` POSITION HOLDS THE `Reactive`: a behavior option takes a `Reactive` or its
 // `{ get, set }` pair, and a name handed there is its `Reactive`, never its value — while a pair's own
 // `get` beside it still reads. THE REVERT: drop the pair arm of `isReactiveType`; the option lowers to
 // `toggle({ pressed: n() })` and the parts are handed a boolean where a write path was due.

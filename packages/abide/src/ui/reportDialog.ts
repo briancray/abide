@@ -1,6 +1,6 @@
 // 48.9 — ABIDE'S OWN REPORT DIALOG: what a `ReportDraft` opens in where the app draws none of its own.
 // Plain DOM, loaded only when a draft is opened, so a page that never reports never fetches it. It
-// carries no stylesheet and no class, as a headless part does not (49): each piece is named by
+// carries no stylesheet and no class, as a behavior part does not (49): each piece is named by
 // `data-report`, which the app's own stylesheet styles.
 
 import { isFailed } from '#shared/Failed.ts'

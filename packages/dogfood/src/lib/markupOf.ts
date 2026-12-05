@@ -1,5 +1,5 @@
 // THE MARKUP AN EXAMPLE MADE, read off the live DOM rather than its source, so what a reader styles
-// against is what the browser holds this moment — the parts a headless component spread, the state
+// against is what the browser holds this moment — the parts a behavior spread, the state
 // it set — and never a description of it. Comments are the anchors hydration walks, so they are dropped.
 
 import { SITE } from './SITE.ts'
@@ -8,7 +8,7 @@ import { VOID_ELEMENTS } from './VOID_ELEMENTS.ts'
 // Every name a part is spread under (49.3): `data-tabs-tab` is `tabs`'s tab, `data-tree` is `tree`'s
 // own; any other `data-` attribute is a state. The components spreading parts are the pages of the
 // two groups that document them, longest first so `data-toggle-group-item` is not `toggle`'s.
-const PARTED = new Set(['Headless components', 'Element behaviors'])
+const PARTED = new Set(['Behaviors', 'Element behaviors'])
 const COMPONENTS: string[] = []
 for (const group of SITE)
     if (PARTED.has(group.group))
@@ -91,7 +91,7 @@ function write(node: Node, depth: number, lines: string[]): void {
 }
 
 /**
- * The selectors a stylesheet reaches the markup under `root` by: each part a headless component
+ * The selectors a stylesheet reaches the markup under `root` by: each part a behavior
  * named (`[data-tabs-tab]`), and each state set on that part — a `data-` attribute of its own (`[data-tabs-tab][data-selected]`), an ARIA state, or a
  * native one like `disabled`. Added to `into`, so a state the reader has only just caused stays
  * listed after it clears.

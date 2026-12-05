@@ -80,7 +80,7 @@ export function bindSpread(
 /**
  * 32.99 — A SPREAD'S ELEMENT BINDING, handed the element as `bind:element` hands it: at the region's
  * mount, once the element is connected (32.68), bound again only when the value carries another, and
- * its `Disposer` run when it is replaced or the region is torn down. What lets a headless component
+ * its `Disposer` run when it is replaced or the region is torn down. What lets a behavior
  * carry behavior an attribute cannot — a property to set, a popover to place — inside the one spread.
  *
  * Until the mount, the spread's watch only records what the value carries.

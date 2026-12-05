@@ -233,7 +233,7 @@ table.
   `pairing` (the visitor's Claude Code paired with the page, and the step it stands at), `listbox`,
   `menu`, `tabs`, `tree`, `commandPalette`, `slider`, `sortableTable`, `combobox`, `select`, `time`, `dialog`,
   `dropzone` (a host to drop or paste files on, and a file input to pick them with), `chart`, `pie`
-  and `sparkline` (headless components: parts spread on markup the app writes; `chart` carries the arithmetic
+  and `sparkline` (behaviors: parts spread on markup the app writes; `chart` carries the arithmetic
   under a chart as `chart.ticks`, `chart.scale`, `chart.path`, `chart.stack` and `chart.nearest`),
   `sortBy`, `virtualList`, `scrollSpy` (the section of a long page scrolled to, as a nav of links), `hotkeys` and `keyLabel`, `prompts` (`prompts.confirm` /
   `prompts.alert` / `prompts.prompt`), `toasts` (`toasts.notify`) and `announce` (a message read to a

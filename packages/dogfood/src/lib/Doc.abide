@@ -1,8 +1,8 @@
 <script>
 // A docs page: its header from `SITE` — the group it is in, its title and what it is for — then,
 // for a page documenting a REGISTRY section, its parts in the order its group's form gives them
-// (40.9): its Syntax and the headings under it, the examples the page writes and, for a headless
-// component or a behavior, what a stylesheet selects on (40.57), its Types, its See
+// (40.9): its Syntax and the headings under it, the examples the page writes and, for a behavior
+// or an element behavior, what a stylesheet selects on (40.57), its Types, its See
 // also, its Tests and its Rules — the examples first in an `authoring` group, where what a reader
 // came for is how the construct is written, and in a section of playgrounds, where it is the
 // playground of each example (40.9, 40.41). A guide documents no section, so it is its own

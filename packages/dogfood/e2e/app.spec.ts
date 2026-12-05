@@ -67,7 +67,7 @@ test('a direct hit is painted by the server, with no script at all', async ({
 test('a link to another page navigates without reloading — 30.7', async ({
     page,
 }) => {
-    await page.goto(underMount('/abide-files'))
+    await page.goto(underMount('/reactivity'))
     // A marker a document reload erases, which is the only way to tell the two apart.
     await page.evaluate(() => {
         ;(window as { __KEPT__?: string }).__KEPT__ = 'yes'
@@ -105,16 +105,16 @@ test('a link to another page navigates without reloading — 30.7', async ({
 
 // 40.54 — THE SIDEBAR IS THE SECTION'S, and the bar marks it: a section's link lands on its first page,
 // and the nav then lists that section's groups and no other's. THE REVERT: list `SITE` in `DocsNav`
-// rather than the section's groups, and a link to `/handlers/rpc` stands in the Headless nav.
+// rather than the section's groups, and a link to `/handlers/rpc` stands in the Behaviors nav.
 test('a section link lands on its section, and the nav lists only its groups', async ({
     page,
 }) => {
     await page.goto(underMount('/abide-files/expressions'))
-    await page.click('header.site nav a:text-is("Headless")')
-    await expect(page.locator('main h1')).toHaveText('Headless components')
+    await page.click('header.site nav a:text-is("Behaviors")')
+    await expect(page.locator('main h1')).toHaveText('Behaviors')
     await expect(
         page.locator('header.site nav a[aria-current="true"]'),
-    ).toHaveText('Headless')
+    ).toHaveText('Behaviors')
     await expect(
         page.locator(`nav.sidebar a[href="${underMount('/headless/tabs')}"]`),
     ).toHaveCount(1)
@@ -155,12 +155,15 @@ test('the rail follows the page a reader navigated to', async ({ page }) => {
 test('a page a reader navigated to reads its tests and rules', async ({
     page,
 }) => {
-    await page.goto(underMount('/abide-files'))
+    await page.goto(underMount('/reactivity'))
     await page.click(`main a[href="${underMount('/reactive/watch')}"]`)
     await expect(page.locator('main h1')).toHaveText('watch')
-    await expect(page.locator('#tests ~ figure').first()).toContainText(
-        "test('",
-    )
+    // A case is a row, its code under a disclosure on its title.
+    const first = page.locator('#tests ~ table tbody button').first()
+    await first.click()
+    await expect(
+        page.locator('#tests ~ table tr[data-detail]:visible figure').first(),
+    ).toContainText("test('")
     await expect(page.locator('ul.rules li').first()).toContainText('12.1')
 })
 

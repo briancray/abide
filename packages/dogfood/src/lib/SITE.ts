@@ -57,7 +57,7 @@ export type SitePage = {
 /**
  * What a group's examples prove, which decides what a page shows beside each example and the order
  * of its parts (40.9, 40.40-40.45): a pure function by its call, a construct by being written, a
- * headless component by the markup it makes and the rules that style it, a server name by a real request and its answer, and a command by what it printed.
+ * behavior by the markup it makes and the rules that style it, a server name by a real request and its answer, and a command by what it printed.
  */
 export type Form =
     'reference' | 'authoring' | 'anatomy' | 'exchange' | 'transcript'
@@ -69,7 +69,7 @@ export type Form =
 export const SECTIONS = [
     'Reactivity',
     '.abide files',
-    'Headless',
+    'Behaviors',
     'Server',
     'Data',
     'App',
@@ -410,16 +410,16 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Headless components',
-        section: 'Headless',
+        group: 'Behaviors',
+        section: 'Behaviors',
         description:
             'Dialogs, pickers, tables and charts as parts a component spreads onto markup of its own, with the keyboard, the ARIA and the state handled and the look left to the app.',
         form: 'anatomy',
         pages: [
             {
                 route: '/headless',
-                title: 'Headless components',
-                description: 'Every headless component, at a glance.',
+                title: 'Behaviors',
+                description: 'Every behavior, at a glance.',
                 where: 'component',
                 guide: true,
             },
@@ -866,10 +866,10 @@ const WRITTEN: readonly {
             },
             {
                 route: '/headless/styling',
-                title: 'Styling a headless component',
+                title: 'Styling a behavior',
                 nav: 'Styling',
                 description:
-                    "Style the parts a headless component spreads by the `data-` and ARIA attributes they carry, with Tailwind's variants or plain CSS.",
+                    "Style the parts a behavior spreads by the `data-` and ARIA attributes they carry, with Tailwind's variants or plain CSS.",
                 tagline: 'A part styled by the attributes it carries.',
                 where: 'component',
                 subgroup: 'Styling',
@@ -879,7 +879,7 @@ const WRITTEN: readonly {
     },
     {
         group: 'Element behaviors',
-        section: 'Headless',
+        section: 'Behaviors',
         description:
             'One behavior added to an element the app already has: dismissing, copying, keys, scroll edges and observing.',
         form: 'anatomy',

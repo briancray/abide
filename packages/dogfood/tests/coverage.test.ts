@@ -396,7 +396,7 @@ test("every page is listed under its section's REGISTRY group", () => {
 })
 
 // 40.38 — AN ELEMENT BEHAVIOR CARRIES NO WIDGET: a section citing 49.6 is a WAI-ARIA pattern and one
-// citing 49.8 binds a value, and either is a headless component. THE REVERT: move `## \`dropzone\``
+// citing 49.8 binds a value, and either is a behavior. THE REVERT: move `## \`dropzone\``
 // back under `# Element behaviors` in REGISTRY, and it cites 49.8 there.
 test('no Element behaviors section carries a WAI-ARIA pattern or binds a value', () => {
     const widgets: string[] = []
@@ -449,10 +449,10 @@ test('the pages of one run are adjacent in their group', () => {
     expect(split).toEqual([])
 })
 
-// 40.47 — HEADLESS RUNS ARE THE SIX THE RULEBOOK NAMES, in its order; which run a page belongs in is
+// 40.47 — BEHAVIOR RUNS ARE THE SIX THE RULEBOOK NAMES, in its order; which run a page belongs in is
 // 40.48-40.53 and judgment. THE REVERT: file `/headless/tree` under `Inputs`, out of order behind
 // `Data`'s run, or under `Widgets`, which is no run at all.
-test('headless components are filed in the runs 40.47 names, in its order', () => {
+test('behaviors are filed in the runs 40.47 names, in its order', () => {
     const RUNS = [
         'Overlays',
         'Inputs',
@@ -461,10 +461,10 @@ test('headless components are filed in the runs 40.47 names, in its order', () =
         'Layout',
         'Charts',
     ]
-    const headless = SITE.find((group) => group.group === 'Headless components')
+    const behaviors = SITE.find((group) => group.group === 'Behaviors')
     const wrong: string[] = []
     let reached = 0
-    for (const page of headless?.pages ?? []) {
+    for (const page of behaviors?.pages ?? []) {
         if (page.guide) continue
         const run = RUNS.indexOf(page.subgroup ?? '')
         if (run < reached) wrong.push(`${page.route}: ${page.subgroup}`)
@@ -482,7 +482,7 @@ test('every page of a gallery is a card on it, drawn and taglined', async () => 
         {
             '/reactivity': (group) => group.group === 'Reactivity',
             '/abide-files': (group) => group.group === '`.abide` files',
-            '/headless': (group) => group.group === 'Headless components',
+            '/headless': (group) => group.group === 'Behaviors',
             '/helpers': (group) => group.group === 'Helpers',
         }
     const bare: string[] = []

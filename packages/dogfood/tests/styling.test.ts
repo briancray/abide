@@ -1,4 +1,4 @@
-// 40.57 — A HEADLESS COMPONENT'S STYLING TABLE NAMES WHAT ITS MARKUP CARRIES. Every page of the
+// 40.57 — A BEHAVIOR'S STYLING TABLE NAMES WHAT ITS MARKUP CARRIES. Every page of the
 // two groups has a table, save a behavior that writes no attribute, and each table is held to the
 // files it names both ways: every `data-` attribute those files write has a row, and every `data-`
 // attribute a row names is one they write — so a part added, renamed or dropped in the source
@@ -19,7 +19,7 @@ import { SITE } from '../src/lib/SITE.ts'
 import { STYLING } from '../src/lib/STYLING.ts'
 
 const SOURCE = resolve(import.meta.dir, '../../abide/src')
-const GROUPS = new Set(['Headless components', 'Element behaviors'])
+const GROUPS = new Set(['Behaviors', 'Element behaviors'])
 // The behaviors that write no attribute: a key binding and a predicate.
 const WRITES_NONE = new Set([
     '/behaviors/hotkeys',
@@ -70,7 +70,7 @@ for (const group of SITE)
             if (!page.guide && !WRITES_NONE.has(page.route))
                 pages.push(page.route)
 
-test('every headless component and behavior page has a Styling table — 40.57', () => {
+test('every behavior and element behavior page has a Styling table — 40.57', () => {
     const missing: string[] = []
     for (const route of pages)
         if (STYLING[route] === undefined) missing.push(route)

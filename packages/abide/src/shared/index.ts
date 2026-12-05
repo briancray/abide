@@ -123,9 +123,9 @@ export type { JsonValue } from './JsonValue.ts'
 export { type Listbox, type ListboxOptions, listbox } from './listbox.ts'
 export type { LabelRun } from './labelRuns.ts'
 export type { Picked } from './Selection.ts'
-// 49.21 — what a headless component's items are told apart by, kept as it is.
+// 49.21 — what a behavior's items are told apart by, kept as it is.
 export type { ItemKey, KeyOf } from './itemKey.ts'
-// 49.8 — what an option a headless component binds takes.
+// 49.8 — what an option a behavior binds takes.
 export type { Bindable } from './reactive/bindable.ts'
 export { isServer } from './isServer.ts'
 export { jsonSchema } from './jsonSchema.ts'

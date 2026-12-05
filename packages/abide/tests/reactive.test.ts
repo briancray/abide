@@ -7602,7 +7602,7 @@ test('a body that peeks a value is not rerun by a write to it — 2.11', () => {
     expect(`runs: ${runs}, peeked: ${source.peek()}`).toBe('runs: 0, peeked: 2')
 })
 
-// 2.11 — AND A HEADLESS PART'S STAND-IN PEEKS AS A VALUE DOES: `tabs.selected`, `wizard.current` and
+// 2.11 — AND A BEHAVIOR PART'S STAND-IN PEEKS AS A VALUE DOES: `tabs.selected`, `wizard.current` and
 // `calendar.month` are `reactiveOver` a read, handed to an app as its `Reactive`. THE REVERT: hand
 // `reactiveOver`'s `peek` the tracked `read`; `runs: 1` where `runs: 0` is due.
 test('a body that peeks a stand-in is not rerun by a write past it — 2.11', () => {

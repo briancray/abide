@@ -411,7 +411,7 @@
     }
 
     /* WIDGET DEFAULTS, keyed by the ROLE a helper's parts spread rather than by a class, because a
-       headless part carries no class (RULEBOOK 49) and an example that writes none still has to
+       behavior part carries no class (RULEBOOK 49) and an example that writes none still has to
        look like the widget it is. One attribute outranks the element rules above, and any utility
        an example writes still wins, being a later layer. */
 

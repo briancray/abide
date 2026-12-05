@@ -1,4 +1,4 @@
-// A value a headless component reads as it is used: the value itself, a function answering it, or a
+// A value a behavior reads as it is used: the value itself, a function answering it, or a
 // `Reactive` holding it, read live — so a component hands its props over as `() => prop`, an app hands
 // a constant as is, and a `Reactive` is read wherever a function answering it would be.
 

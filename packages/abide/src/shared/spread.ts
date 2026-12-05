@@ -78,7 +78,7 @@ export function spreadEntries(
         }
         // A `Reactive` member is a part's state, read where it is used, and no attribute (1.6).
         if (typeof member === 'function' || isReactive(member)) continue
-        // 32.99 — an element binding a headless component carries is bound at mount, never markup.
+        // 32.99 — an element binding a behavior carries is bound at mount, never markup.
         if (lower === BIND_ELEMENT) continue
         if (!ATTRIBUTE_NAME.test(name)) continue
         // 32.37 — the named attribute's answer, so a spread and `name={expr}` never disagree.

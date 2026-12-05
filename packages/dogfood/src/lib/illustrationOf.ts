@@ -1,4 +1,4 @@
-// A PAGE DRAWN SMALL, for its card in a gallery (40.55): a headless component as a wireframe of the
+// A PAGE DRAWN SMALL, for its card in a gallery (40.55): a behavior as a wireframe of the
 // markup an app spreads it on, a name of the language as what it does, in the site's own tokens, so it follows the color scheme. Each is a
 // few of the shapes below on one 160 × 96 canvas; every class is written out whole so Tailwind finds it.
 

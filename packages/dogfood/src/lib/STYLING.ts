@@ -1,4 +1,4 @@
-// 40.57 — WHAT A STYLESHEET SELECTS ON, per page of a headless component or an element behavior:
+// 40.57 — WHAT A STYLESHEET SELECTS ON, per page of a behavior or an element behavior:
 // each selector a rule would name one of its parts or states by, what it marks, and how a
 // stylesheet commonly draws it. Keyed by the page's route. `sources` are the files under
 // `packages/abide/src` that write the attributes its markup carries — its own, and those of every

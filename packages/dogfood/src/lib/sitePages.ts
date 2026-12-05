@@ -79,7 +79,7 @@ export function isPlayground(group: SiteGroup | undefined): boolean {
 const PLAYGROUNDS: ReadonlySet<Section> = new Set([
     'Reactivity',
     '.abide files',
-    'Headless',
+    'Behaviors',
     'Helpers',
 ])
 

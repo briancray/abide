@@ -420,7 +420,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `navigate` | `(by: number) => Promise<void>` | The stepping form, through the history by a number of entries. | 30.38, 30.39 |
 | `view-transition-name` | `view-transition-name: <custom-ident>` | What turns view transitions on, for the routes whose page or layouts carry it in their styles. | 39.7, 39.8, 39.9, 39.10, 39.18, 39.19 |
 
-# Headless components
+# Behaviors
 
 ## `dialog`
 
@@ -565,9 +565,9 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `ComboboxChip` | `{ readonly chip: Record<string, unknown>; readonly remove: Record<string, unknown> }` | A picked item's chip, and the button taking it out. | 51.56, 49.3 |
 | `ComboboxGroup` | `<Item>{ readonly name: string; readonly items: readonly Item[]; readonly group: Record<string, unknown>; readonly heading: Record<string, unknown> }` | A group of the items a combobox lists: its name, its items, the element around their options, and the element naming it. | 51.214, 51.215, 51.216, 49.3 |
 | `Picked` | `Picked<Item, Multiple extends boolean> = Multiple extends true ? readonly Item[] : Item \| undefined` | What a pick holds: every one picked where it picks many, else the one picked or none. | 51.55, 51.98 |
-| `ItemKey` | `string \| number` | What tells one item of a headless component from another, held as it is. | 49.21 |
+| `ItemKey` | `string \| number` | What tells one item of a behavior from another, held as it is. | 49.21 |
 | `KeyOf` | `KeyOf<Item> = Item extends string ? string : Item extends number ? number : Item extends { id: ItemKey } ? Item['id'] : string` | The key an item answers where no `key` is given: the item itself, or its `id`. | 49.21 |
-| `Bindable` | `Bindable<Value> = { get(): Value; set(value: Value): unknown }` | What an option a headless component binds takes: a `{ get, set }` pair to read and write, which a `Reactive` is. | 49.8, 32.6, 31.3 |
+| `Bindable` | `Bindable<Value> = { get(): Value; set(value: Value): unknown }` | What an option a behavior binds takes: a `{ get, set }` pair to read and write, which a `Reactive` is. | 49.8, 32.6, 31.3 |
 | `LabelRun` | `{ readonly text: string; readonly match: Record<string, unknown> \| undefined }` | A stretch of a label, and the `match` part of the element marking it where it is what was typed. | 51.106, 51.107, 49.3 |
 
 ## `select`

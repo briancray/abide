@@ -315,7 +315,7 @@ test('a mount into an empty region continues past a spread still in flight — 3
     expect(tips()).toEqual(['late/warm', 'late/cool'])
 })
 
-// 32.117 — AN ELEMENT SPREAD'S MEMBER IS A SLOT. A headless component's part reads its options in
+// 32.117 — AN ELEMENT SPREAD'S MEMBER IS A SLOT. A behavior's part reads its options in
 // getters (`listbox`'s `aria-activedescendant` reads its `options`), and a getter reading a value in
 // flight threw `NotLanded` out of `spreadEntries` — out of the server's render, where a text slot or a
 // `{#for}` subject over the same value waits. Aborted, the one member is absent and the rest are

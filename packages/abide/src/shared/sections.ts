@@ -61,7 +61,7 @@ function nearest(
 
 /** The parts of a jump index, its jumps named `data-<name>-jump`. */
 export function sections<Section>(of: {
-    /** The headless component's name in kebab case, for its `data-` attribute (49.3). */
+    /** The behavior's name in kebab case, for its `data-` attribute (49.3). */
     name: string
     /** What the host's `data-` attribute holds, and what else the host carries. */
     host: Record<string, unknown>

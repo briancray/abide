@@ -220,7 +220,7 @@ async function literalSymbolOf(
  * takes `Accepted | Promise<Accepted> | Reactive<Accepted>`, and a position that also takes a
  * plain value is one where a read is what was meant. An intersection with a `Reactive` in it is
  * one. `position` has `Reactive<X>[]` count too, being the shape a list of sources is declared as,
- * and `Bindable`'s `{ get, set }` pair, which an option a headless component binds takes beside a
+ * and `Bindable`'s `{ get, set }` pair, which an option a behavior binds takes beside a
  * `Reactive` (49.8) — a position's question, and never a name's: a name holding an array is read
  * as the array, and a name holding a pair is no `Reactive` to call.
  */

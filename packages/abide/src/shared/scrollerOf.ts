@@ -1,4 +1,4 @@
-// 51.61, 51.171 — THE ELEMENT AN ELEMENT SCROLLS IN, for the headless components that follow a scroll
+// 51.61, 51.171 — THE ELEMENT AN ELEMENT SCROLLS IN, for the behaviors that follow a scroll
 // they do not own: `virtualList` from its host, `scrollSpy` from its first section — and where a
 // scroll lands within it, which both compute.
 

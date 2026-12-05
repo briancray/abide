@@ -1,4 +1,4 @@
-// 49.21 — A KEY IS KEPT AS IT IS: what a headless component picks is typed by what its items' keys are
+// 49.21 — A KEY IS KEPT AS IT IS: what a behavior picks is typed by what its items' keys are
 // — the item itself, its `id`, or what `key` answers — and compared exactly, a number never becoming
 // its text except in an element's id. The assignments below are the type test: `bun run typecheck`
 // fails on each where `value` is `Picked<string, …>` again.

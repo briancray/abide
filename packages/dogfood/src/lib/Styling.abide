@@ -1,5 +1,5 @@
 <script>
-// 40.57 — a headless component's or a behavior's Styling: a row per attribute a stylesheet selects
+// 40.57 — a behavior's or an element behavior's Styling: a row per attribute a stylesheet selects
 // on, read from `STYLING` by the page's route.
 import { props, raw } from '@abide/abide'
 

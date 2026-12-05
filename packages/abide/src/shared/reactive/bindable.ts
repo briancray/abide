@@ -1,6 +1,6 @@
 // 32.6, 49.8 — WHAT A BINDING TAKES, as the `Reactive` it writes through: the caller's own, or one
 // over its `{ get, set }` pair. The one place the two are told apart for a `bind:` on a component and
-// for an option a headless component binds alike. A `Reactive` IS a pair (its `get` and `set`), so
+// for an option a behavior binds alike. A `Reactive` IS a pair (its `get` and `set`), so
 // what is told apart is a pair that is not one: no `peek`. A composed component hands the one it is
 // built on a `reactiveOver`, which carries a `peek` and passes as it is, keeping the refusal its
 // `set` hands back (4.18) that a pair's `set` would drop.
