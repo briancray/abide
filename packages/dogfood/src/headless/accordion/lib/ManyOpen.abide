@@ -5,7 +5,6 @@ const sections = accordion({ multiple: true })
 </script>
 
 <button {...sections.item('one').button}>Section 1</button>
-<p {...sections.item('one').region}>What section 1 holds.</p>
+<p {...sections.item('one').region}>Text 1</p>
 <button {...sections.item('two').button}>Section 2</button>
-<p {...sections.item('two').region}>What section 2 holds.</p>
-<p>Open: {sections.open.join(', ') || 'none'}</p>
+<p {...sections.item('two').region}>Text 2</p>

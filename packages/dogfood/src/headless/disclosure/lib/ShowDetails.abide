@@ -5,8 +5,4 @@ const details = disclosure()
 </script>
 
 <button {...details.button}>Details</button>
-<ol {...details.region}>
-    <li>Detail 1</li>
-    <li>Detail 2</li>
-</ol>
-<p>Open: {details.open}</p>
+<p {...details.region}>Text</p>

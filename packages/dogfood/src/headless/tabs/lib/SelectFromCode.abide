@@ -1,0 +1,13 @@
+<script>
+import { reactive, tabs } from '@abide/abide'
+
+let tab = reactive<number | undefined>(1)
+const view = tabs({ items: [1, 2], selected: tab })
+</script>
+
+<button onclick={() => (tab = 2)}><code>tab = 2</code></button>
+<div class="tabs" {...view.list}>
+    <button {...view.tab(1).button}>Tab 1</button>
+    <button {...view.tab(2).button}>Tab 2</button>
+</div>
+<p {...view.panel}>Panel {tab}</p>

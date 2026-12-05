@@ -5,8 +5,7 @@ const secret = spoiler()
 </script>
 
 <p>
-    The answer:
+    Answer:
     <button {...secret.cover}>Show</button>
     <span {...secret.content}>42</span>
 </p>
-<p>Shown: {secret.open}</p>

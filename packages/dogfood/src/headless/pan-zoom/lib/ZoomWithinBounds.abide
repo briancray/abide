@@ -1,11 +1,12 @@
 <script>
 import { panZoom } from '@abide/abide'
 
-const map = panZoom({ min: 0.5, max: 6, label: 'Map' })
+const map = panZoom({ max: 6, label: 'Map' })
 </script>
 
+<button onclick={() => map.zoomBy(2)}><code>map.zoomBy(2)</code></button>
 <div
-    class="h-48 overflow-hidden rounded-md border border-rule"
+    class="h-48 overflow-hidden border border-rule"
     {...map.surface}
 >
     <svg width="400" height="240" {...map.content}>

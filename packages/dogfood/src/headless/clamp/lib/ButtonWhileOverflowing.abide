@@ -1,0 +1,12 @@
+<script>
+import { clamp, reactive } from '@abide/abide'
+
+let words = reactive(200)
+const text = clamp()
+</script>
+
+<button onclick={() => (words = 5)}>Shorter</button>
+<p {...text.text}>{'Text '.repeat(words)}</p>
+{#if text.overflowing || text.open}
+    <button {...text.button}>{text.open ? 'Show less' : 'Show more'}</button>
+{/if}

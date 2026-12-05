@@ -3,12 +3,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
+import ButtonWhileOverflowing from './lib/ButtonWhileOverflowing.abide'
+import buttonWhileOverflowing from './lib/ButtonWhileOverflowing.abide' with { type: 'text' }
+import ChangeLines from './lib/ChangeLines.abide'
+import changeLines from './lib/ChangeLines.abide' with { type: 'text' }
 import CutLongText from './lib/CutLongText.abide'
 import cutLongText from './lib/CutLongText.abide' with { type: 'text' }
-import FadeCut from './lib/FadeCut.abide'
-import fadeCut from './lib/FadeCut.abide' with { type: 'text' }
-import TwoLines from './lib/TwoLines.abide'
-import twoLines from './lib/TwoLines.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -27,22 +27,18 @@ import twoLines from './lib/TwoLines.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Cut long text to a few lines">
-        <p>Press Show more to read the rest, and narrow the window to watch the cut follow the
-            lines. The button shows only while <code>overflowing</code>, which is measured as
-            the text resizes or changes while it
-            is cut.</p>
+        <p>Press Show more: the rest of the text shows. Press Show less: it is cut to three lines
+            again.</p>
         <Example code={cutLongText}><CutLongText /></Example>
     </Section>
 
-    <Section level={3} title="Cut text to two lines with `lines`">
-        <p>This clamp has <code>lines: 2</code>, so the paragraph is cut at the end of its
-            second line.</p>
-        <Example code={twoLines}><TwoLines /></Example>
+    <Section level={3} title="Show the button only while the text runs over with `overflowing`">
+        <p>Press Shorter: the text fits, and Show more goes.</p>
+        <Example code={buttonWhileOverflowing}><ButtonWhileOverflowing /></Example>
     </Section>
 
-    <Section level={3} title="Fade the last line with `data-clamped`">
-        <p>The paragraph's last line fades while it is cut; Show more lifts the cut and the
-            fade together, and Show less puts both back.</p>
-        <Example code={fadeCut}><FadeCut /></Example>
+    <Section level={3} title="Set how many lines show with `lines`">
+        <p>Press <code>lines = 4</code>: the text is cut at four lines instead of two.</p>
+        <Example code={changeLines}><ChangeLines /></Example>
     </Section>
 </Doc>

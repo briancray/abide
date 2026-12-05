@@ -2,10 +2,12 @@
 import { panZoom } from '@abide/abide'
 
 const map = panZoom({ label: 'Map' })
+const south = { x: 200, y: 60, width: 170, height: 150 }
 </script>
 
+<button onclick={() => map.fit(south, 12)}><code>map.fit(south, 12)</code></button>
 <div
-    class="h-48 overflow-hidden rounded-md border border-rule"
+    class="h-48 overflow-hidden border border-rule"
     {...map.surface}
 >
     <svg width="400" height="240" {...map.content}>
@@ -15,6 +17,3 @@ const map = panZoom({ label: 'Map' })
         <text x="210" y="140">South</text>
     </svg>
 </div>
-<button onclick={() => map.fit({ x: 200, y: 60, width: 170, height: 150 }, 12)}>
-    Fit South
-</button>

@@ -1,11 +1,12 @@
 <script>
 import { resizable } from '@abide/abide'
 
-const notes = resizable({ edge: 'start', min: 120, max: 320 })
+const side = resizable({ edge: 'start', label: 'Resize the panel' })
 </script>
 
-<div class="flex h-32 rounded-md border border-rule">
-    <main class="flex-1 p-2">The rest</main>
-    <div class="w-1 cursor-col-resize bg-rule" {...notes.handle}></div>
-    <aside class="shrink-0 p-2" {...notes.panel}>Panel</aside>
+<div class="flex h-32 border border-rule">
+    <main class="flex-1 p-2">Rest</main>
+    <div class="w-1 cursor-col-resize bg-rule" {...side.handle}></div>
+    <aside class="shrink-0 p-2" {...side.panel}>Panel</aside>
 </div>
+<p>Width: {side.size === undefined ? 'its own' : `${side.size}px`}</p>

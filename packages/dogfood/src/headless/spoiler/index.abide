@@ -3,8 +3,6 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import ColorShown from './lib/ColorShown.abide'
-import colorShown from './lib/ColorShown.abide' with { type: 'text' }
 import CoverText from './lib/CoverText.abide'
 import coverText from './lib/CoverText.abide' with { type: 'text' }
 </script>
@@ -27,13 +25,7 @@ import coverText from './lib/CoverText.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Hide text until a reader presses Show">
-        <p>Press Show: the answer takes the cover's place with focus on it, and Shown turns
-            <code>true</code>. While covered, neither find in page nor a screen reader reaches it.</p>
+        <p>Press Show: 42 takes its place.</p>
         <Example code={coverText}><CoverText /></Example>
-    </Section>
-
-    <Section level={3} title="Color the line once shown with `data-open`">
-        <p>Press Show: the content carries <code>data-open</code>, which colors the line.</p>
-        <Example code={colorShown}><ColorShown /></Example>
     </Section>
 </Doc>

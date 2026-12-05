@@ -3,18 +3,12 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import FilterList from './lib/FilterList.abide'
-import filterList from './lib/FilterList.abide' with { type: 'text' }
 import KeepDraft from './lib/KeepDraft.abide'
 import keepDraft from './lib/KeepDraft.abide' with { type: 'text' }
-import OneTotal from './lib/OneTotal.abide'
-import oneTotal from './lib/OneTotal.abide' with { type: 'text' }
+import SelectFromCode from './lib/SelectFromCode.abide'
+import selectFromCode from './lib/SelectFromCode.abide' with { type: 'text' }
 import SwitchPanels from './lib/SwitchPanels.abide'
 import switchPanels from './lib/SwitchPanels.abide' with { type: 'text' }
-import TabCount from './lib/TabCount.abide'
-import tabCount from './lib/TabCount.abide' with { type: 'text' }
-import UnderlineSelected from './lib/UnderlineSelected.abide'
-import underlineSelected from './lib/UnderlineSelected.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -61,30 +55,15 @@ import underlineSelected from './lib/UnderlineSelected.abide' with { type: 'text
     ]}
 >
     <Section level={3} title="Switch between panels with tabs">
-        <p>Press Tab 2, or focus a tab and press ← or →, and the panel follows.</p>
+        <p>Press Tab 2, or focus Tab 1 and press →: the panel reads Panel 2.</p>
         <Example code={switchPanels}><SwitchPanels /></Example>
     </Section>
-    <Section level={3} title="Show one total per tab with `selected`">
-        <p>Press February, and the one panel under the tabs shows its total.</p>
-        <Example code={oneTotal}><OneTotal /></Example>
+    <Section level={3} title="Select a tab from code with `selected`">
+        <p>Press <code>tab = 2</code>: Tab 2 is selected and the panel reads Panel 2.</p>
+        <Example code={selectFromCode}><SelectFromCode /></Example>
     </Section>
-    <Section level={3} title="Filter a list with tabs">
-        <p>The list is the panel: press Vegetables, and it keeps only that kind.</p>
-        <Example code={filterList}><FilterList /></Example>
-    </Section>
-    <Section level={3} title="Keep a draft in a tab with `tab(item).panel`">
-        <p>Type in Tab 2, switch to Tab 1 and back, and the text is still there: each tab has a
-            panel, hidden while another tab is selected.</p>
+    <Section level={3} title="Keep what a panel holds with `tab(item).panel`">
+        <p>Type in Tab 2's box, press Tab 1, then Tab 2: the text is still there.</p>
         <Example code={keepDraft}><KeepDraft /></Example>
-    </Section>
-    <Section level={3} title="Put a count beside each tab's name">
-        <p>The Notes tab holds a count beside its name: a tab is an element, so it holds
-            anything.</p>
-        <Example code={tabCount}><TabCount /></Example>
-    </Section>
-    <Section level={3} title="Underline the selected tab with `data-selected`">
-        <p>The selected tab carries <code>data-selected</code>, which underlines it: press Tab 2
-            to move it.</p>
-        <Example code={underlineSelected}><UnderlineSelected /></Example>
     </Section>
 </Doc>

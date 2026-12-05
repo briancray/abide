@@ -1,0 +1,9 @@
+<script>
+import { clamp, reactive } from '@abide/abide'
+
+let lines = reactive(2)
+const text = clamp({ lines: () => lines })
+</script>
+
+<button onclick={() => (lines = 4)}><code>lines = 4</code></button>
+<p {...text.text}>{'Text '.repeat(200)}</p>

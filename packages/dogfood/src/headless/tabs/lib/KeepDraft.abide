@@ -1,15 +1,12 @@
 <script>
 import { tabs } from '@abide/abide'
 
-const view = tabs({ items: ['one', 'two'] })
+const view = tabs({ items: [1, 2] })
 </script>
 
 <div class="tabs" {...view.list}>
-    <button {...view.tab('one').button}>Tab 1</button>
-    <button {...view.tab('two').button}>Tab 2</button>
+    <button {...view.tab(1).button}>Tab 1</button>
+    <button {...view.tab(2).button}>Tab 2</button>
 </div>
-<div {...view.tab('one').panel}><p>Panel 1</p></div>
-<div {...view.tab('two').panel}>
-    <p>Panel 2</p>
-    <textarea></textarea>
-</div>
+<p {...view.tab(1).panel}>Panel 1</p>
+<p {...view.tab(2).panel}><input aria-label="Text" /></p>

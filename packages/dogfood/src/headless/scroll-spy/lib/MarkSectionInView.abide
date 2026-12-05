@@ -10,13 +10,10 @@ const SECTIONS = [
 const spy = scrollSpy({ items: SECTIONS })
 </script>
 
-<p>In view: {spy.current}</p>
 <div class="flex gap-4">
     <nav class="flex flex-col" {...spy.host}>
         {#for section of spy.items key section.id}
-            <a class="data-current:font-bold" {...spy.jump(section)}>
-                {section.title}
-            </a>
+            <a {...spy.jump(section)}>{section.title}</a>
         {/for}
     </nav>
     <div class="h-64 grow overflow-y-auto">

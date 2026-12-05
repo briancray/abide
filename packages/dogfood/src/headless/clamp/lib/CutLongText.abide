@@ -4,15 +4,5 @@ import { clamp } from '@abide/abide'
 const text = clamp()
 </script>
 
-<p {...text.text}>
-    This paragraph runs longer than three lines, so it is cut at the end
-    of the third, and the button below it shows the rest. Narrow the
-    window and the cut moves with the lines. Widen it until the whole
-    paragraph fits in three, and the button is gone, because there is
-    nothing more to show. The text itself stays in the page the whole
-    time, cut short rather than hidden, so find in page and a screen
-    reader still reach every word of it, the lines past the third too.
-</p>
-{#if text.overflowing || text.open}
-    <button {...text.button}>{text.open ? 'Show less' : 'Show more'}</button>
-{/if}
+<p {...text.text}>{'Text '.repeat(200)}</p>
+<button {...text.button}>{text.open ? 'Show less' : 'Show more'}</button>

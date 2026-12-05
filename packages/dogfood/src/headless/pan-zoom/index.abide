@@ -5,10 +5,14 @@ import Section from '#src/lib/Section.abide'
 
 import FrameARegion from './lib/FrameARegion.abide'
 import frameARegion from './lib/FrameARegion.abide' with { type: 'text' }
-import PanAndZoom from './lib/PanAndZoom.abide'
-import panAndZoom from './lib/PanAndZoom.abide' with { type: 'text' }
+import PanAMap from './lib/PanAMap.abide'
+import panAMap from './lib/PanAMap.abide' with { type: 'text' }
+import ZoomFromCode from './lib/ZoomFromCode.abide'
+import zoomFromCode from './lib/ZoomFromCode.abide' with { type: 'text' }
 import ZoomWithinBounds from './lib/ZoomWithinBounds.abide'
 import zoomWithinBounds from './lib/ZoomWithinBounds.abide' with { type: 'text' }
+import ZoomWithTheWheel from './lib/ZoomWithTheWheel.abide'
+import zoomWithTheWheel from './lib/ZoomWithTheWheel.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -26,21 +30,28 @@ import zoomWithinBounds from './lib/ZoomWithinBounds.abide' with { type: 'text' 
         },
     ]}
 >
-    <Section level={3} title="Pan and zoom a map with the pointer and the keys">
-        <p>Drag to pan, and hold Ctrl or ⌘ with the wheel, or pinch, to zoom about the pointer.
-            Focused, the arrows pan, + and - zoom, and 0 goes home.</p>
-        <Example code={panAndZoom}><PanAndZoom /></Example>
+    <Section level={3} title="Pan a map by dragging it">
+        <p>Drag the map: North and South move with the pointer.</p>
+        <Example code={panAMap}><PanAMap /></Example>
     </Section>
 
-    <Section level={3} title="Keep the zoom between `min` and `max`">
-        <p>Zoom as far as you can either way: this map stops at 0.5× and at 6×, where the
-            default bounds are 0.25× and 8×.</p>
+    <Section level={3} title="Zoom a map with the wheel">
+        <p>Hold ⌘ or Ctrl and scroll up on the map: Zoom rises.</p>
+        <Example code={zoomWithTheWheel}><ZoomWithTheWheel /></Example>
+    </Section>
+
+    <Section level={3} title="Zoom from code with `zoomBy`">
+        <p>Press <code>map.zoomBy(2)</code>: Zoom reads 2.00×.</p>
+        <Example code={zoomFromCode}><ZoomFromCode /></Example>
+    </Section>
+
+    <Section level={3} title="Stop the zoom at `max`">
+        <p>Press <code>map.zoomBy(2)</code> three times: Zoom stops at 6.00×.</p>
         <Example code={zoomWithinBounds}><ZoomWithinBounds /></Example>
     </Section>
 
     <Section level={3} title="Frame a region with `fit`">
-        <p>Press Fit South: the map moves and zooms so the South box fills it, 12 pixels clear
-            of its edges.</p>
+        <p>Press <code>map.fit</code>: the South box fills the map, top to bottom.</p>
         <Example code={frameARegion}><FrameARegion /></Example>
     </Section>
 </Doc>

@@ -7,8 +7,6 @@ import MarkSectionInView from './lib/MarkSectionInView.abide'
 import markSectionInView from './lib/MarkSectionInView.abide' with { type: 'text' }
 import ScrollSmoothly from './lib/ScrollSmoothly.abide'
 import scrollSmoothly from './lib/ScrollSmoothly.abide' with { type: 'text' }
-import StickyHeader from './lib/StickyHeader.abide'
-import stickyHeader from './lib/StickyHeader.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -41,20 +39,12 @@ import stickyHeader from './lib/StickyHeader.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Mark the section scrolled into view">
-        <p>Scroll the sections or press a link: the link of the section in view turns bold, and In
-            view reads its key.</p>
+        <p>Scroll the sections: the link of the one in view turns bold.</p>
         <Example code={markSectionInView}><MarkSectionInView /></Example>
     </Section>
 
-    <Section level={3} title="Scroll smoothly with `behavior`">
-        <p>This scroll spy has <code>behavior: 'smooth'</code>, so a link scrolls to its section
-            rather than jumping there.</p>
+    <Section level={3} title="Scroll smoothly to a section with `behavior`">
+        <p>Press Section 3: the sections glide to it rather than jump.</p>
         <Example code={scrollSmoothly}><ScrollSmoothly /></Example>
-    </Section>
-
-    <Section level={3} title="Land each jump below a sticky header">
-        <p>The scroller has <code>scroll-pt-10</code>, so a link lands its section below the sticky
-            header rather than under it.</p>
-        <Example code={stickyHeader}><StickyHeader /></Example>
     </Section>
 </Doc>

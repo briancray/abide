@@ -1,0 +1,10 @@
+<script>
+import { wizard } from '@abide/abide'
+
+const setup = wizard({ items: [1, 2, 3] })
+</script>
+
+<div class="h-1 rounded-full bg-rule" {...setup.meter.meter}>
+    <div class="h-full rounded-full bg-signal" {...setup.meter.fill}></div>
+</div>
+<button {...setup.next}>Next</button>

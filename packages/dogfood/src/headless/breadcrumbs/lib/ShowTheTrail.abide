@@ -2,19 +2,13 @@
 import { breadcrumbs } from '@abide/abide'
 
 const crumbs = breadcrumbs({
-    items: [
-        { name: 'Home', path: '#home' },
-        { name: 'Fruit', path: '#fruit' },
-        { name: 'Apple', path: '#apple' },
-    ],
-    href: (crumb) => crumb.path,
+    items: ['Home', 'Fruit', 'Apple'],
+    href: (crumb) => `#${crumb}`,
 })
 </script>
 
 <nav class="row" {...crumbs.nav}>
-    {#for item of crumbs.shown}
-        {#if item !== 'overflow'}
-            <a {...crumbs.link(item)}>{item.name}</a>
-        {/if}
+    {#for crumb of crumbs.shown}
+        {#if crumb !== 'overflow'}<a {...crumbs.link(crumb)}>{crumb}</a>{/if}
     {/for}
 </nav>

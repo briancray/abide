@@ -6,8 +6,7 @@ const list = pagination({ count: 5, href: (page) => `?page=${page}` })
 
 <nav class="row" {...list.nav}>
     {#for item of list.items}
-        {#if item === 'gap'}<span>…</span>{:else}
-            <a {...list.link(item)}>{item}</a>
-        {/if}
+        {#if item !== 'gap'}<a {...list.link(item)}>{item}</a>{/if}
     {/for}
 </nav>
+<p>Page: {list.page}</p>

@@ -3,8 +3,6 @@ import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
 
-import CurrentPage from './lib/CurrentPage.abide'
-import currentPage from './lib/CurrentPage.abide' with { type: 'text' }
 import PageButtons from './lib/PageButtons.abide'
 import pageButtons from './lib/PageButtons.abide' with { type: 'text' }
 import PageLinks from './lib/PageLinks.abide'
@@ -33,27 +31,17 @@ import pageWindow from './lib/PageWindow.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Page through a list with buttons">
-        <p>Press a number, Previous or Next: the line under the nav reads the page, the far
-            pages fold into a …, and Previous and Next are disabled at the ends.</p>
+        <p>Press Next: Page reads 2.</p>
         <Example code={pageButtons}><PageButtons /></Example>
     </Section>
 
     <Section level={3} title="Link each page to its address with `href`">
-        <p>Each page is a link to its own <code>?page=</code> address, so it works before the
-            page hydrates and a page can be shared.</p>
+        <p>Press 3: Page reads 3, and the address ends in <code>?page=3</code>.</p>
         <Example code={pageLinks}><PageLinks /></Example>
     </Section>
 
-    <Section level={3} title="Fill the button of the page showing">
-        <p>Press a number: the page showing carries <code>aria-current="page"</code>, which
-            fills its button.</p>
-        <Example code={currentPage}><CurrentPage /></Example>
-    </Section>
-
-    <Section level={3} title="Show five pages around the one showing">
-        <p>Step with ‹ and ›: the numbers are five pages around the one showing, worked out
-            here rather than read from <code>items</code>, and ‹ and › still stop at the
-            ends.</p>
+    <Section level={3} title="List your own run of pages with `link`">
+        <p>Press › three times: the pages listed read 2 to 6.</p>
         <Example code={pageWindow}><PageWindow /></Example>
     </Section>
 </Doc>

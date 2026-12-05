@@ -1,0 +1,8 @@
+<script>
+import { disclosure } from '@abide/abide'
+
+const details = disclosure()
+</script>
+
+<button {...details.button}>Details</button>
+<p {...details.region}>Hidden word</p>
