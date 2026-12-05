@@ -11,7 +11,8 @@ const TRENDS = [
     {#for trend of TRENDS}
         <svg
             {...trend.svg}
-            class="h-6 w-24 data-[trend=up]:text-good data-[trend=down]:text-bad"
+            class="h-6 w-24 data-[trend=up]:text-good
+                data-[trend=down]:text-bad"
         >
             <path {...trend.line} />
         </svg>

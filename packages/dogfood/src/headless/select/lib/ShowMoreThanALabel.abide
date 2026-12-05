@@ -21,7 +21,9 @@ const choose = select({
         <div {...choose.popup}>
             <ul {...choose.listbox}>
                 {#for fruit of choose.items key fruit.id}
-                    <li {...choose.option(fruit)}>{fruit.name} {fruit.price}</li>
+                    <li {...choose.option(fruit)}>
+                        {fruit.name} {fruit.price}
+                    </li>
                 {/for}
             </ul>
         </div>

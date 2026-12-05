@@ -8,7 +8,9 @@ const ITEMS = Array.from({ length: 5000 }, (_, index) => ({
 const list = virtualList({ items: ITEMS })
 </script>
 
-<button onclick={() => list.scrollTo(4000)}><code>list.scrollTo(4000)</code></button>
+<button onclick={() => list.scrollTo(4000)}>
+    <code>list.scrollTo(4000)</code>
+</button>
 <div class="h-60 overflow-auto">
     <div {...list.host}>
         {#for entry of list.shown key entry.key}

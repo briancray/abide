@@ -2,6 +2,8 @@
 import { prompts } from '@abide/abide'
 </script>
 
-<button onclick={() => prompts.confirm({ body: 'Delete Item 1?', danger: true })}>
+<button
+    onclick={() => prompts.confirm({ body: 'Delete Item 1?', danger: true })}
+>
     <code>{'prompts.confirm({ danger: true })'}</code>
 </button>

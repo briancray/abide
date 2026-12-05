@@ -5,7 +5,9 @@ const list = notices()
 const shown = list.host({ label: 'Notices' })
 </script>
 
-<button onclick={() => list.notify('Saved')}><code>list.notify('Saved')</code></button>
+<button onclick={() => list.notify('Saved')}>
+    <code>list.notify('Saved')</code>
+</button>
 <ul {...shown.region}>
     {#for notice of shown.notices key notice.id}
         <li {...shown.notice(notice).notice} class="row">

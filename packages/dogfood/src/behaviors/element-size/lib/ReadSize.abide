@@ -4,5 +4,8 @@ import { elementSize } from '@abide/abide'
 const box = elementSize()
 </script>
 
-<div class="h-16 w-48 resize overflow-hidden border border-rule" {...box.host}></div>
+<div
+    class="h-16 w-48 resize overflow-hidden border border-rule"
+    {...box.host}
+></div>
 <p>Size: {box.width} × {box.height}</p>

@@ -15,7 +15,9 @@ const parts = talk.message
                         {#if block.type === 'text'}
                             <p {...talk.text}>{block.text}</p>
                         {:else if block.type === 'tool_use'}
-                            <span {...talk.tool(block).tool}>used {block.name}</span>
+                            <span {...talk.tool(block).tool}>
+                                used {block.name}
+                            </span>
                         {/if}
                     {/for}
                 </li>

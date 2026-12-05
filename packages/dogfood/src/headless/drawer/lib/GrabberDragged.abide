@@ -4,7 +4,9 @@ import { drawer } from '@abide/abide'
 const sheet = drawer({ side: 'bottom', stops: [0.25, 0.5] })
 </script>
 
-<button onclick={() => (sheet.open = true)}><code>sheet.open = true</code></button>
+<button onclick={() => (sheet.open = true)}>
+    <code>sheet.open = true</code>
+</button>
 <dialog class="drawer" aria-label="Sheet" {...sheet.drawer}>
     <div
         class="before:transition-all data-dragging:before:w-16

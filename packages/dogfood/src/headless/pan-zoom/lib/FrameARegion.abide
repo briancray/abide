@@ -5,7 +5,9 @@ const map = panZoom({ label: 'Map' })
 const south = { x: 200, y: 60, width: 170, height: 150 }
 </script>
 
-<button onclick={() => map.fit(south, 12)}><code>map.fit(south, 12)</code></button>
+<button onclick={() => map.fit(south, 12)}>
+    <code>map.fit(south, 12)</code>
+</button>
 <div
     class="h-48 overflow-hidden border border-rule"
     {...map.surface}

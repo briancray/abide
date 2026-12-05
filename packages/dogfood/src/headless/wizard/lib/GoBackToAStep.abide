@@ -6,7 +6,9 @@ const setup = wizard({ items: STEPS })
 </script>
 
 <ol class="row">
-    {#for step of STEPS key step}<li {...setup.step(step)}>Step {step}</li>{/for}
+    {#for step of STEPS key step}
+        <li {...setup.step(step)}>Step {step}</li>
+    {/for}
 </ol>
 <p>On step: {setup.current}</p>
 <button {...setup.next}>Next</button>

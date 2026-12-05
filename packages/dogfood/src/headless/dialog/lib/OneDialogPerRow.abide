@@ -9,7 +9,9 @@ const look = dialog({
 </script>
 
 {#for item of ['Item 1', 'Item 2']}
-    <button onclick={() => (opened = item)}><code>opened = '{item}'</code></button>
+    <button onclick={() => (opened = item)}>
+        <code>opened = '{item}'</code>
+    </button>
 {/for}
 <dialog {...look.dialog} aria-label={opened}>
     <p>{opened}</p>

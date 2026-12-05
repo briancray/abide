@@ -10,5 +10,9 @@ const link = copy({
 </script>
 
 <button {...link}>Copy</button>
-<div contenteditable="true" aria-label="Paste here" class="min-h-8 border border-rule p-1"></div>
+<div
+    contenteditable="true"
+    aria-label="Paste here"
+    class="min-h-8 border border-rule p-1"
+></div>
 <input aria-label="Paste here too" placeholder="Paste here too">

@@ -6,6 +6,11 @@ let visible = reactive(false)
 
 <div class="h-24 overflow-y-auto">
     <p class="h-32">Scroll</p>
-    <p class="h-16 bg-signal/10" {...elementVisible(visible, { threshold: 0.5 })}>Target</p>
+    <p
+        class="h-16 bg-signal/10"
+        {...elementVisible(visible, { threshold: 0.5 })}
+    >
+        Target
+    </p>
 </div>
 <p>Visible: {visible}</p>

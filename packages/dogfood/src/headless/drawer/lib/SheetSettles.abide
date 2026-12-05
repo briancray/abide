@@ -4,7 +4,9 @@ import { drawer } from '@abide/abide'
 const sheet = drawer({ side: 'bottom', stops: [0.5, 0.9] })
 </script>
 
-<button onclick={() => (sheet.open = true)}><code>sheet.open = true</code></button>
+<button onclick={() => (sheet.open = true)}>
+    <code>sheet.open = true</code>
+</button>
 <dialog
     class="drawer not-data-following:transition-transform
         not-data-following:duration-200"
