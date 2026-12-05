@@ -16,7 +16,15 @@ export type ToggleOptions = {
 /** The part `toggle` hands back, and whether it is pressed: `<button {...pin.button}>`. */
 export type Toggle = {
     /** The button's attributes and its click. */
-    readonly button: Record<string, unknown>
+    readonly button: {
+        readonly type: 'button'
+        readonly 'data-toggle-button': ''
+        readonly role: 'switch' | undefined
+        readonly 'aria-pressed': 'true' | 'false' | undefined
+        readonly 'aria-checked': 'true' | 'false' | undefined
+        readonly 'data-checked': '' | undefined
+        readonly onclick: () => void
+    }
     /** Whether the button is pressed — the `pressed` it was handed, or one of its own. */
     readonly pressed: Reactive<boolean>
 }

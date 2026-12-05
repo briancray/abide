@@ -176,8 +176,8 @@ test('each grip is hidden from the keyboard and from a screen reader — 51.151'
     const { ranks } = standing()
     expect([
         ranks.item('Dune').handle['aria-hidden'],
-        ranks.item('Dune').handle.tabindex,
-    ]).toEqual(['true', undefined])
+        'tabindex' in ranks.item('Dune').handle,
+    ]).toEqual(['true', false])
     expect([ranks.list.role, ranks.list.tabindex]).toEqual(['listbox', '0'])
 })
 

@@ -5,11 +5,11 @@
 // drag would come to rest, carried on by its speed so a flick reaches the next stop, closing it where
 // that is below every stop, and steps a tap on to the next stop.
 
-import { dialog, type DialogOptions } from './dialog.ts'
+import { dialog, type DialogOptions, type DialogParts } from './dialog.ts'
 import { type Live, live } from './live.ts'
 import type { Bindable } from './reactive/bindable.ts'
 import { flushSync, type Reactive, reactive } from './reactive/index.ts'
-import { resizable } from './resizable.ts'
+import { type Resizable, resizable } from './resizable.ts'
 import { withPart } from './withPart.ts'
 
 /** The edge it stands on, how it opens, and the bounds of its size. */
@@ -31,11 +31,19 @@ export type DrawerOptions = DialogOptions & {
 /** The parts `drawer` hands back: `<dialog {...filters.drawer}>`, `<div {...filters.handle}>`. */
 export type Drawer = {
     /** The `<dialog>`'s part: `dialog`'s, sized as a `resizable`'s panel, with `data-side`. */
-    readonly drawer: Record<string, unknown>
+    readonly drawer: DialogParts['dialog'] &
+        Resizable['panel'] & {
+            readonly 'data-drawer': ''
+            readonly 'data-side': 'start' | 'end' | 'top' | 'bottom'
+            readonly style: string | undefined
+            readonly 'data-following': '' | undefined
+        }
     /** An element inside the `<dialog>` standing for its backdrop: `dialog`'s. */
-    readonly backdrop: Record<string, unknown>
+    readonly backdrop: DialogParts['backdrop'] & {
+        readonly 'data-drawer-backdrop': ''
+    }
     /** The handle on its inner edge: a `resizable`'s. */
-    readonly handle: Record<string, unknown>
+    readonly handle: Resizable['handle'] & { readonly 'data-drawer-handle': '' }
     /** Whether it is showing — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
     /** Its size in pixels, `undefined` for its own; written, it sizes it. */
@@ -58,9 +66,9 @@ export function drawer(options: DrawerOptions = {}): Drawer {
         axis: across,
         edge: side === 'start' || side === 'top' ? 'end' : 'start',
     })
-    const handle = withPart({}, sized.handle, {
+    const handle: Drawer['handle'] = withPart({}, sized.handle, {
         'data-drawer-handle': '',
-    })
+    } as const)
     // 50.63 — pushed toward its edge by this many pixels while a drag follows the pointer, so the
     // drag moves it by a transform alone and lays nothing out until it is let go.
     const pushed = reactive<number | undefined>(undefined)
@@ -158,10 +166,12 @@ export function drawer(options: DrawerOptions = {}): Drawer {
         // The resizable's own press and release, which capture the pointer and mark `data-dragging`;
         // its move is left out, since a drag here sizes nothing until it is let go. A part laid over
         // another replaces a key, never adds to it.
-        const sizing = sized.handle as Record<
-            string,
-            (event: PointerEvent) => void
-        >
+        const sizing: Partial<
+            Record<
+                'onpointerdown' | 'onpointerup' | 'onpointercancel',
+                (event: PointerEvent) => void
+            >
+        > = sized.handle
         withPart(handle, {
             onpointerdown: (event: PointerEvent) => {
                 if (event.button !== 0) return
@@ -231,7 +241,7 @@ export function drawer(options: DrawerOptions = {}): Drawer {
     return {
         // 50.61
         drawer: withPart({}, shown.dialog, sized.panel, {
-            'data-drawer': '',
+            'data-drawer': '' as const,
             'data-side': side,
             // 49.5 — the size the handle set, and while a drag follows the pointer, how far it is pushed.
             get style() {
@@ -247,7 +257,7 @@ export function drawer(options: DrawerOptions = {}): Drawer {
         }),
         backdrop: withPart({}, shown.backdrop, {
             'data-drawer-backdrop': '',
-        }),
+        } as const),
         handle,
         open: shown.open,
         size: sized.size,

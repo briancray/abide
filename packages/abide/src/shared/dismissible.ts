@@ -34,12 +34,18 @@ export type DismissibleOptions = {
 /** The two parts `dismissible` hands back: `<form {...edit.host}>`, `<button {...edit.inside}>`. */
 export type DismissibleParts = {
     /** The element a press outside or an Escape closes. */
-    readonly host: Record<string, unknown>
+    readonly host: {
+        readonly 'data-dismissible-host': ''
+        readonly 'bind:element': (element: Element) => Disposer
+    }
     /**
      * An element a press on is not outside, spread on as many as there are: the button that opens
      * the host, so pressing it again is the button's to answer.
      */
-    readonly inside: Record<string, unknown>
+    readonly inside: {
+        readonly 'data-dismissible-inside': ''
+        readonly 'bind:element': (element: Element) => Disposer
+    }
 }
 
 /**

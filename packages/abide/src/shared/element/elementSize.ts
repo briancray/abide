@@ -7,9 +7,16 @@ import { observedTwice } from './observedTwice.ts'
 import { resized } from './resized.ts'
 
 type Size = { width: number; height: number }
+/** The part to spread on the element measured: its name, and the binding that measures it. */
+type SizePart = {
+    /** 49.3 — names the element measured. */
+    readonly 'data-element-size-host': ''
+    /** Observes the element's size as it mounts, and stops as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+}
 type SizeObserved = {
     /** The part to spread on the element measured. */
-    readonly host: Record<string, unknown>
+    readonly host: SizePart
     /** The element's width, `undefined` until it is first observed. */
     get width(): number | undefined
     /** The element's height, `undefined` until it is first observed. */
@@ -40,11 +47,11 @@ export function elementSize(
             | Reactive<ResizeObserverBoxOptions, never, unknown, unknown>
             | undefined
     },
-): Record<string, unknown>
+): SizePart
 export function elementSize(
     target: Reactive<unknown, Size, unknown, unknown>,
     options?: { box?: ResizeObserverBoxOptions | undefined },
-): Record<string, unknown>
+): SizePart
 export function elementSize(
     target: (size: Size) => void,
     options?: {
@@ -52,11 +59,11 @@ export function elementSize(
             | Reactive<ResizeObserverBoxOptions, never, unknown, unknown>
             | undefined
     },
-): Record<string, unknown>
+): SizePart
 export function elementSize(
     target: (size: Size) => void,
     options?: { box?: ResizeObserverBoxOptions | undefined },
-): Record<string, unknown>
+): SizePart
 /**
  * 32.110 — the size held for the reader: `host` to spread, and the width and the height read by
  * name, each a value of its own so a reader of one sleeps through a change of the other only.
@@ -73,7 +80,7 @@ export function elementSize(options?: {
 export function elementSize(
     target?: unknown,
     options?: { box?: unknown },
-): Record<string, unknown> | SizeObserved {
+): SizePart | SizeObserved {
     // 1.6 — the brand first: a `Reactive` target, or a function handing back the element.
     if (isReactive(target) || typeof target === 'function')
         return {

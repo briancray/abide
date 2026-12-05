@@ -38,9 +38,30 @@ export type Resizable = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The panel's attributes: `size` pixels along its axis. */
-    readonly panel: Record<string, unknown>
+    readonly panel: {
+        readonly id: string
+        readonly 'data-resizable-panel': ''
+        readonly style: string | undefined
+    }
     /** The handle's attributes, its drag and its keys. */
-    readonly handle: Record<string, unknown>
+    readonly handle: {
+        readonly role: 'separator'
+        readonly tabindex: '0'
+        readonly 'data-resizable-handle': ''
+        readonly 'aria-controls': string
+        readonly 'aria-orientation': 'vertical' | 'horizontal'
+        readonly 'aria-label': string | undefined
+        readonly 'aria-valuenow': number | undefined
+        readonly 'aria-valuemin': number
+        readonly 'aria-valuemax': number | undefined
+        readonly 'data-dragging': '' | undefined
+        readonly onpointerdown: (event: PointerEvent) => void
+        readonly onpointermove: (event: PointerEvent) => void
+        readonly onpointerup: () => void
+        readonly onpointercancel: () => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly ondblclick: () => void
+    }
     /** The panel's size in pixels, `undefined` for its own; written, it sizes the panel. */
     readonly size: Reactive<number | undefined>
 }

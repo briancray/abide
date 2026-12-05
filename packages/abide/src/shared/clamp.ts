@@ -2,7 +2,7 @@
 // is the text itself, clamped while it is shut rather than hidden, and which says whether there is
 // more than the lines show, measured as the text resizes.
 
-import { disclosure } from './disclosure.ts'
+import { type Disclosure, disclosure } from './disclosure.ts'
 import { resized } from './element/resized.ts'
 import { type Live, live } from './live.ts'
 import type { Bindable } from './reactive/bindable.ts'
@@ -23,9 +23,15 @@ export type ClampOptions = {
 /** The parts `clamp` hands back: `<p {...summary.text}>`, `<button {...summary.button}>`. */
 export type Clamp = {
     /** The text's attributes: clamped to `lines` while it is shut. */
-    readonly text: Record<string, unknown>
+    readonly text: Omit<Disclosure['region'], 'hidden'> & {
+        readonly hidden: undefined
+        readonly 'data-clamp-text': ''
+        readonly style: string | undefined
+        readonly 'data-clamped': '' | undefined
+        readonly 'bind:element': (element: Element) => Disposer
+    }
     /** The button showing all of it, and cutting it back: a `disclosure`'s. */
-    readonly button: Record<string, unknown>
+    readonly button: Disclosure['button'] & { readonly 'data-clamp-button': '' }
     /** Whether all of it shows — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
     /** Whether the text holds more than `lines` lines: whether a button showing the rest is due. */
@@ -55,13 +61,13 @@ export function clamp(options: ClampOptions = {}): Clamp {
         // clamp's lines are the one value written to `style`, an option of the app's (49.5).
         text: withPart({}, shown.region, {
             hidden: undefined,
-            'data-clamp-text': '',
+            'data-clamp-text': '' as const,
             get style() {
                 return open.get()
                     ? undefined
                     : `display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:${lines()};line-clamp:${lines()}`
             },
-            get 'data-clamped'() {
+            get 'data-clamped'(): '' | undefined {
                 return open.get() ? undefined : ''
             },
             'bind:element': (element: Element): Disposer => {
@@ -77,7 +83,7 @@ export function clamp(options: ClampOptions = {}): Clamp {
         }),
         // 51.124
         button: withPart({}, shown.button, {
-            'data-clamp-button': '',
+            'data-clamp-button': '' as const,
         }),
         open,
         get overflowing() {

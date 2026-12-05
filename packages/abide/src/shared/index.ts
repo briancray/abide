@@ -267,6 +267,7 @@ export { type ShrinkImageOptions, shrinkImage } from './shrinkImage.ts'
 export { download } from './download.ts'
 export {
     type Pagination,
+    type PaginationLink,
     type PaginationOptions,
     pagination,
 } from './pagination.ts'

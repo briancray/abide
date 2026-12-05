@@ -31,8 +31,15 @@ export type Accordion<
 > = {
     /** The base its parts' ids are derived from. */
     readonly id: string
-    /** A key's button and region: a `disclosure`'s parts. */
-    item(key: Key): Disclosure
+    /** A key's button and region: a `disclosure`'s parts, named for the accordion too. */
+    item(key: Key): Omit<Disclosure, 'button' | 'region'> & {
+        readonly button: Disclosure['button'] & {
+            readonly 'data-accordion-button': ''
+        }
+        readonly region: Disclosure['region'] & {
+            readonly 'data-accordion-region': ''
+        }
+    }
     /** The key open, or every key open where many may be; written, it opens and closes. */
     readonly open: Reactive<Picked<Key, Multiple>>
 }
@@ -64,20 +71,29 @@ export function accordion<
         return open.set(on ? [...kept, key] : kept)
     }
     // 51.120 — each key's parts built once and kept, so a render asking again builds nothing.
-    const items = new Map<Key, Disclosure>()
-    const item = (key: Key): Disclosure => {
+    type Item = ReturnType<Accordion<Multiple, Key>['item']>
+    const items = new Map<Key, Item>()
+    const item = (key: Key): Item => {
         let made = items.get(key)
         if (made === undefined) {
-            made = disclosure({
+            const shown = disclosure({
                 id: `${base}-${encodeURIComponent(key)}`,
                 open: reactiveOver(
                     () => isOpen(key),
                     (on: boolean) => write(key, on),
                 ),
             })
-            // 49.3 — a disclosure's parts, named for the accordion beside the disclosure.
-            withPart(made.button, { 'data-accordion-button': '' })
-            withPart(made.region, { 'data-accordion-region': '' })
+            // 49.3 — a disclosure's parts, named for the accordion beside the disclosure: the same
+            // parts, written into.
+            made = {
+                ...shown,
+                button: withPart(shown.button, {
+                    'data-accordion-button': '' as const,
+                }),
+                region: withPart(shown.region, {
+                    'data-accordion-region': '' as const,
+                }),
+            }
             items.set(key, made)
         }
         return made

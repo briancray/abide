@@ -18,7 +18,7 @@ import { type Reactive, reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
 import { roving } from './roving.ts'
 import { type Picked, Selection } from './Selection.ts'
-import { toggle } from './toggle.ts'
+import { type Toggle, toggle } from './toggle.ts'
 import { withPart } from './withPart.ts'
 
 /** The items a group offers, how each is told apart, what it picks, and what it is called. */
@@ -42,6 +42,24 @@ export type ToggleGroupOptions<
 } & KeyOption<Item, Key>
 
 /** The parts `toggleGroup` hands back: `<div {...view.group}>`, `<button {...view.item('board')}>`. */
+/** A key's button where the group picks many: a `toggle`'s, named as the group's item. */
+type ToggledItem = Toggle['button'] & {
+    readonly id: string
+    readonly 'data-toggle-group-item': ''
+}
+
+/** A key's button where the group picks one: a radio. */
+type RadioItem = {
+    readonly type: 'button'
+    readonly role: 'radio'
+    readonly id: string
+    readonly 'data-toggle-group-item': ''
+    readonly 'aria-checked': 'true' | 'false'
+    readonly 'data-checked': '' | undefined
+    readonly tabindex: '0' | '-1'
+    readonly onclick: () => void
+}
+
 export type ToggleGroup<
     Item,
     Multiple extends boolean = false,
@@ -50,9 +68,14 @@ export type ToggleGroup<
     /** The base its buttons' ids are derived from. */
     readonly id: string
     /** The group's attributes, and its keyboard where it picks one. */
-    readonly group: Record<string, unknown>
+    readonly group: {
+        readonly role: 'group' | 'radiogroup'
+        readonly 'data-toggle-group-group': ''
+        readonly 'aria-label': string | undefined
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** An item's button: its attributes and its click. */
-    item(item: Item): Record<string, unknown>
+    item(item: Item): Multiple extends true ? ToggledItem : RadioItem
     /** The key picked, or every key picked where it picks many; written, it picks. */
     readonly value: Reactive<Picked<Key, Multiple>>
 }
@@ -86,7 +109,7 @@ export function toggleGroup<
     )
 
     // 51.110 — picking many, a key's button is a `toggle`, pressed while the key is picked.
-    const toggled = (key: Key): Record<string, unknown> =>
+    const toggled = (key: Key): ToggledItem =>
         withPart(
             {},
             toggle({
@@ -97,11 +120,11 @@ export function toggleGroup<
                     },
                 ),
             }).button,
-            { id: itemId(key), 'data-toggle-group-item': '' },
+            { id: itemId(key), 'data-toggle-group-item': '' as const },
         )
 
     // 51.111 — picking one, a key's button is a radio.
-    const radio = (key: Key): Record<string, unknown> => ({
+    const radio = (key: Key): RadioItem => ({
         type: 'button',
         role: 'radio',
         id: itemId(key),
@@ -123,19 +146,21 @@ export function toggleGroup<
     })
 
     // Each key's part is built once and kept, so a render asking for it again builds nothing.
-    const parts = new Map<Key, Record<string, unknown>>()
-    const item = (entry: Item): Record<string, unknown> => {
+    const parts = new Map<Key, ToggledItem | RadioItem>()
+    // `many` is `Multiple` read at run time, which a conditional type cannot follow.
+    type ItemPart = ReturnType<ToggleGroup<Item, Multiple, Key>['item']>
+    const item = (entry: Item): ItemPart => {
         const key = keyOf(entry)
         let part = parts.get(key)
         if (part === undefined) {
             part = many ? toggled(key) : radio(key)
             parts.set(key, part)
         }
-        return part
+        return part as ItemPart
     }
 
     // 51.115
-    const group = {
+    const group: ToggleGroup<Item, Multiple, Key>['group'] = {
         role: many ? 'group' : 'radiogroup',
         'data-toggle-group-group': '',
         get 'aria-label'() {

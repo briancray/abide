@@ -26,14 +26,41 @@ export type SpinbuttonOptions = {
     label?: Live<string> | undefined
 }
 
+/** A stepping button's attributes and its click, as both buttons carry them. */
+type StepButton = {
+    readonly type: 'button'
+    readonly tabindex: '-1'
+    readonly 'aria-controls': string
+    readonly 'aria-label': string
+    readonly disabled: boolean
+    readonly onclick: (event?: MouseEvent) => void
+}
+
 /** The parts `spinbutton` hands back: `<input {...seats.input}>`, `<button {...seats.increment}>`. */
 export type Spinbutton = {
     /** The field's attributes and keys. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly id: string
+        readonly role: 'spinbutton'
+        readonly inputmode: 'decimal'
+        readonly 'data-spinbutton-input': ''
+        readonly 'aria-label': string | undefined
+        readonly 'aria-valuenow': number
+        readonly 'aria-valuemin': number | undefined
+        readonly 'aria-valuemax': number | undefined
+        readonly value: string
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly oninput: (event: Event) => void
+        readonly onchange: (event: Event) => void
+    }
     /** The button stepping it down. */
-    readonly decrement: Record<string, unknown>
+    readonly decrement: StepButton & {
+        readonly 'data-spinbutton-decrement': ''
+    }
     /** The button stepping it up. */
-    readonly increment: Record<string, unknown>
+    readonly increment: StepButton & {
+        readonly 'data-spinbutton-increment': ''
+    }
     /** The number — the `value` it was handed, or one of its own. */
     readonly value: Reactive<number>
 }
@@ -63,24 +90,33 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
     }
     const atBound = (at: number, steps: number): boolean =>
         steps < 0 ? at <= min() : at >= max()
-    const button = (part: string, steps: number, name: string) => ({
-        type: 'button',
-        [`data-spinbutton-${part}`]: '',
-        tabindex: '-1',
-        'aria-controls': id,
-        'aria-label': name,
-        // 56.31
-        get disabled() {
-            return atBound(value.get(), steps)
-        },
-        // 49.15 — at its bound, focus goes to the field, which holds the keys.
-        onclick: (event?: MouseEvent) => {
-            by(steps)()
-            handFocus(event?.currentTarget, atBound(now(), steps), () =>
-                globalThis.document?.getElementById(id),
-            )
-        },
-    })
+    // The marker is the one member named by the part, which a computed key cannot spell: the rest is
+    // held to `StepButton`.
+    const button = <Part extends 'decrement' | 'increment'>(
+        part: Part,
+        steps: number,
+        name: string,
+    ): Spinbutton[Part] => {
+        const made: StepButton & Record<string, unknown> = {
+            type: 'button',
+            [`data-spinbutton-${part}`]: '',
+            tabindex: '-1',
+            'aria-controls': id,
+            'aria-label': name,
+            // 56.31
+            get disabled() {
+                return atBound(value.get(), steps)
+            },
+            // 49.15 — at its bound, focus goes to the field, which holds the keys.
+            onclick: (event?: MouseEvent) => {
+                by(steps)()
+                handFocus(event?.currentTarget, atBound(now(), steps), () =>
+                    globalThis.document?.getElementById(id),
+                )
+            },
+        }
+        return made as Spinbutton[Part]
+    }
     return {
         // 56.29
         input: {

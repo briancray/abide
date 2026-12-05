@@ -24,18 +24,43 @@ export type PaginationOptions = {
     label?: Live<string> | undefined
 }
 
+/**
+ * A page's link, or the step before or after it: a link to its address where `href` is given, else a
+ * button. Each part adds the `data-pagination-` attribute naming it.
+ */
+export type PaginationLink = {
+    /** `'button'` where no `href` is given. */
+    readonly type?: 'button' | undefined
+    /** Whether the button cannot turn the page, where no `href` is given. */
+    readonly disabled?: boolean | undefined
+    /** The page's address where `href` is given, none where the link cannot turn the page. */
+    readonly href?: string | undefined
+    /** `'true'` where `href` is given and the link cannot turn the page. */
+    readonly 'aria-disabled'?: 'true' | undefined
+    readonly onclick: (event?: MouseEvent) => void
+}
+
 /** The parts `pagination` hands back: `<nav {...list.nav}>`, `<a {...list.link(n)}>`. */
 export type Pagination = {
     /** The nav's attributes. */
-    readonly nav: Record<string, unknown>
+    readonly nav: {
+        readonly 'data-pagination-nav': ''
+        readonly 'aria-label': string
+    }
     /** The pages listed in order, a `'gap'` standing where pages between two of them are left out. */
     get items(): readonly (number | 'gap')[]
     /** A page's link: to its address, or a button that turns to it. */
-    link(page: number): Record<string, unknown>
+    link(page: number): PaginationLink & {
+        readonly 'data-pagination-page': ''
+        readonly 'aria-current': 'page' | undefined
+        readonly 'data-current': '' | undefined
+    }
     /** The link to the page before, disabled on the first. */
-    readonly previous: Record<string, unknown>
+    readonly previous: PaginationLink & {
+        readonly 'data-pagination-previous': ''
+    }
     /** The link to the page after, disabled on the last. */
-    readonly next: Record<string, unknown>
+    readonly next: PaginationLink & { readonly 'data-pagination-next': '' }
     /** The page on; written, it turns to that page. */
     readonly page: Reactive<number>
 }
@@ -71,7 +96,12 @@ export function pagination(options: PaginationOptions): Pagination {
     }
 
     // 51.126 — a link to its address where `href` is given, else a button; either writes `page`.
-    const go = (to: () => number, part: string): Record<string, unknown> => {
+    const go = <Part extends 'page' | 'previous' | 'next'>(
+        to: () => number,
+        part: Part,
+    ): PaginationLink & {
+        readonly [Name in `data-pagination-${Part}`]: ''
+    } => {
         const disabled = () => to() < 1 || to() > count() || to() === on()
         const onclick = (event?: MouseEvent): void => {
             // A modified click on a link is the reader asking the browser for it: this page stays on.
@@ -85,27 +115,29 @@ export function pagination(options: PaginationOptions): Pagination {
             page.set(to())
             handOn(event, part)
         }
+        // A computed `data-pagination-${part}` key is typed by no literal, so the name alone is held to
+        // its type; every other member is checked as written.
+        const named = {
+            [`data-pagination-${part}`]: '',
+        } as { readonly [Name in `data-pagination-${Part}`]: '' }
         return href === undefined
-            ? {
-                  type: 'button',
-                  [`data-pagination-${part}`]: '',
+            ? withPart({ type: 'button' as const }, named, {
                   get disabled() {
                       return part !== 'page' && disabled()
                   },
                   onclick,
-              }
-            : {
-                  [`data-pagination-${part}`]: '',
+              })
+            : withPart(named, {
                   get href() {
                       return part !== 'page' && disabled()
                           ? undefined
                           : href(to())
                   },
-                  get 'aria-disabled'() {
+                  get 'aria-disabled'(): 'true' | undefined {
                       return part !== 'page' && disabled() ? 'true' : undefined
                   },
                   onclick,
-              }
+              })
     }
 
     // 49.15 — `previous` or `next` stepping to its end hands focus to the other.
@@ -120,19 +152,19 @@ export function pagination(options: PaginationOptions): Pagination {
             ),
         )
     }
-    const links = new Map<number, Record<string, unknown>>()
-    const link = (at: number): Record<string, unknown> => {
+    const links = new Map<number, ReturnType<Pagination['link']>>()
+    const link = (at: number): ReturnType<Pagination['link']> => {
         let made = links.get(at)
         if (made === undefined) {
             made = withPart(
                 go(() => at, 'page'),
                 {
                     // 51.127
-                    get 'aria-current'() {
+                    get 'aria-current'(): 'page' | undefined {
                         return on() === at ? 'page' : undefined
                     },
                     // 49.17
-                    get 'data-current'() {
+                    get 'data-current'(): '' | undefined {
                         return on() === at ? '' : undefined
                     },
                 },

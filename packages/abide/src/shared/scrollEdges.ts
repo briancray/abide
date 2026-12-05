@@ -49,7 +49,12 @@ const readings: string[] = []
  * at 3.2x the hand-written arm's main thread per idle frame on a 1000-row list — paid every frame
  * whether or not anything changed, where a mutation costs only when one happens.
  */
-export function scrollEdges(): Record<string, unknown> {
+export function scrollEdges(): {
+    /** 49.3 — names the element whose scroll edges are read. */
+    readonly 'data-scroll-edges-host': ''
+    /** Watches the element's scroll as it mounts, and stops as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+} {
     return { 'data-scroll-edges-host': '', 'bind:element': edgesOf }
 }
 

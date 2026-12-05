@@ -73,13 +73,25 @@ export type NoticesHostOptions = {
 /** One notice's parts: its element, its text, its action and close buttons, and what runs its action or closes it. */
 export type NoticeParts = {
     /** The notice's element: the attributes it was handed, and its tone as `data-tone`. */
-    readonly notice: Record<string, unknown>
+    readonly notice: Readonly<Record<string, string>> & {
+        readonly 'data-notices-notice': ''
+        readonly 'data-tone': 'info' | 'success' | 'error'
+    }
     /** The element holding the notice's text. */
-    readonly text: Record<string, unknown>
+    readonly text: { readonly 'data-notices-text': '' }
     /** The notice's action button, which closes the notice and runs the action. */
-    readonly action: Record<string, unknown>
+    readonly action: {
+        readonly type: 'button'
+        readonly 'data-notices-action': ''
+        readonly onclick: () => void
+    }
     /** The notice's close button. */
-    readonly close: Record<string, unknown>
+    readonly close: {
+        readonly type: 'button'
+        readonly 'data-notices-close': ''
+        readonly 'aria-label': 'Dismiss'
+        readonly onclick: () => void
+    }
     /** Closes the notice and runs its action, for markup that calls it rather than spreading `action`. */
     act(): void
     /** Closes the notice, for markup that calls it rather than spreading `close`. */
@@ -89,7 +101,12 @@ export type NoticeParts = {
 /** The parts a list's `host` hands back: `<div {...shown.region}>`, a notice per `shown.notices`. */
 export type NoticesHost = {
     /** The live region: its role, its politeness and its name. */
-    readonly region: Record<string, unknown>
+    readonly region: {
+        readonly role: 'status'
+        readonly 'data-notices-region': ''
+        readonly 'aria-live': 'polite'
+        readonly 'aria-label': string
+    }
     /** The notices to render, oldest first: none where another host of the list shows them. */
     get notices(): readonly Notice[]
     /** One notice's parts. */

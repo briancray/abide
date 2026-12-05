@@ -59,9 +59,22 @@ export type Listbox<
     /** The `keydown` listener for the focused element: the list's own, or a field that keeps focus while it walks the list. */
     onkeydown: (event: KeyboardEvent) => void
     /** The list's part: its role. */
-    readonly listbox: Record<string, unknown>
+    readonly listbox: {
+        readonly role: 'listbox'
+        readonly 'data-listbox': ''
+        readonly 'aria-multiselectable': 'true' | undefined
+    }
     /** An option's part: its id, role, `aria-selected`, `data-active`, `data-selected`, the pointer resting on it activating it, and its click. */
-    option(option: Option): Record<string, unknown>
+    option(option: Option): {
+        readonly id: string
+        readonly role: 'option'
+        readonly 'data-listbox-option': ''
+        readonly 'aria-selected': 'true' | 'false'
+        readonly 'data-active': '' | undefined
+        readonly 'data-selected': '' | undefined
+        readonly onpointermove: () => void
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** The keys selected, read and set: the key last moved to, or every key selected where it selects many. */
     readonly selected: Reactive<Picked<Key, Multiple>>
 }

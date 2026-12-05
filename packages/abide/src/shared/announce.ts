@@ -47,9 +47,17 @@ export function announce(text: string, options: AnnounceOptions = {}): void {
 /** The parts `announce.host` hands back: `<div {...regions.polite}>`, and the message each region holds. */
 export type AnnouncerHost = {
     /** The polite live region: `role="status"`, `aria-live="polite"`. */
-    readonly polite: Record<string, unknown>
+    readonly polite: {
+        readonly role: 'status'
+        readonly 'aria-live': 'polite'
+        readonly 'data-announce-polite': ''
+    }
     /** The assertive live region: `role="alert"`, `aria-live="assertive"`. */
-    readonly assertive: Record<string, unknown>
+    readonly assertive: {
+        readonly role: 'alert'
+        readonly 'aria-live': 'assertive'
+        readonly 'data-announce-assertive': ''
+    }
     /** What the region of `politeness` holds: the message, keyed by its `count`, or none — none where another host shows it. */
     said(politeness: 'polite' | 'assertive'): readonly Announcement[]
 }

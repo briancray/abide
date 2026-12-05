@@ -6,9 +6,16 @@ import { Measured } from './Measured.ts'
 import { observedTwice } from './observedTwice.ts'
 
 type Root = Element | Document
+/** The part to spread on the element watched: its name, and the binding that watches it. */
+type VisiblePart = {
+    /** 49.3 — names the element watched for being in view. */
+    readonly 'data-element-visible-host': ''
+    /** Observes whether the element is in view as it mounts, and stops as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+}
 type VisibleObserved = {
     /** The part to spread on the element watched. */
-    readonly host: Record<string, unknown>
+    readonly host: VisiblePart
     /** Whether the element is in view, `undefined` until it is first observed. */
     get visible(): boolean | undefined
 }
@@ -83,11 +90,11 @@ export function elementVisible(
         /** 32.100 — stops observing after the first `true`. */
         once?: boolean | undefined
     },
-): Record<string, unknown>
+): VisiblePart
 export function elementVisible(
     target: Reactive<unknown, boolean, unknown, unknown>,
     options?: Margins & { root?: Root | undefined; once?: boolean | undefined },
-): Record<string, unknown>
+): VisiblePart
 export function elementVisible(
     target: (visible: boolean) => void,
     options?: Margins & {
@@ -96,11 +103,11 @@ export function elementVisible(
             | undefined
         once?: boolean | undefined
     },
-): Record<string, unknown>
+): VisiblePart
 export function elementVisible(
     target: (visible: boolean) => void,
     options?: Margins & { root?: Root | undefined; once?: boolean | undefined },
-): Record<string, unknown>
+): VisiblePart
 /**
  * 32.110 — whether it is in view, held for the reader: `host` to spread and `visible` read by
  * name, `undefined` until the first observation (32.82).
@@ -119,7 +126,7 @@ export function elementVisible(
 export function elementVisible(
     target?: unknown,
     options?: Margins & { root?: unknown; once?: boolean | undefined },
-): Record<string, unknown> | VisibleObserved {
+): VisiblePart | VisibleObserved {
     // 1.6 — the brand first: a `Reactive` target, or a function handing back the element.
     if (isReactive(target) || typeof target === 'function')
         return {

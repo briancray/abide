@@ -24,7 +24,13 @@ let unstack: Disposer | undefined
 export function tip(
     text: string | undefined,
     options: TooltipOptions = {},
-): Record<string, unknown> {
+):
+    | {
+          readonly 'aria-description': string
+          readonly 'data-tooltip-anchor': ''
+          readonly 'bind:element': (anchor: Element) => Disposer
+      }
+    | Record<string, never> {
     // 50.23, 50.24 — the text describes its anchor with no element to point at, and none, or empty
     // text, describes nothing, marks no anchor and listens on nothing.
     if (text === undefined) return {}

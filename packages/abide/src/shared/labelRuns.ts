@@ -3,12 +3,15 @@
 // marked cannot disagree. A needle is a literal found ignoring case, by `RegExp` so a match's place is
 // its place in the label as written — lowering the label first can change its length.
 
-/** A run of a label: its text, and the `match` part to spread on the element marking it where the run is what was typed. */
-export type LabelRun = {
+/**
+ * A run of a label: its text, and the `match` part to spread on the element marking it where the run
+ * is what was typed — each behavior's own, named for it (49.3).
+ */
+export type LabelRun<Match extends object = Record<string, unknown>> = {
     /** A piece of the text, in order: the runs together spell the whole text. */
     readonly text: string
     /** Attributes to spread on the element that marks this piece, `<mark {...run.match}>`, where it matched the search; `undefined` where it did not. */
-    readonly match: Record<string, unknown> | undefined
+    readonly match: Match | undefined
 }
 
 // `RegExp.escape` ships in this module's client too, and Safari has it only from 18.2.
@@ -24,11 +27,11 @@ export function needlesOf(text: string, words: boolean): readonly RegExp[] {
 }
 
 /** `label` cut into runs, the first place each needle is in it marked with `match`, runs that overlap or touch marked as one. */
-export function labelRuns(
+export function labelRuns<Match extends object>(
     label: string,
     needles: readonly RegExp[],
-    match: Record<string, unknown>,
-): readonly LabelRun[] {
+    match: Match,
+): readonly LabelRun<Match>[] {
     // Each found place as a start and an end, kept in order of start as they are found.
     const spans: number[] = []
     for (const needle of needles) {
@@ -39,7 +42,7 @@ export function labelRuns(
         while (at > 0 && (spans[at - 2] as number) > start) at -= 2
         spans.splice(at, 0, start, start + found[0].length)
     }
-    const runs: LabelRun[] = []
+    const runs: LabelRun<Match>[] = []
     let from = 0
     for (let index = 0; index < spans.length; index += 2) {
         const start = Math.max(spans[index] as number, from)

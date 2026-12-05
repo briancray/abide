@@ -4,7 +4,7 @@
 // opens it resting on the one picked.
 
 import { type Carousel, carousel, type CarouselOptions } from './carousel.ts'
-import { dialog } from './dialog.ts'
+import { dialog, type DialogParts } from './dialog.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import type { ItemKey, KeyOf } from './itemKey.ts'
 import type { Bindable } from './reactive/bindable.ts'
@@ -23,9 +23,14 @@ export type LightboxOptions<
 /** The dialog's parts, the carousel's, whether it is showing, and what opens it on an item. */
 export type Lightbox<Item, Key extends ItemKey = KeyOf<Item>> = {
     /** The `<dialog>`'s part: `dialog`'s, with the arrow keys stepping the carousel. */
-    readonly dialog: Record<string, unknown>
+    readonly dialog: DialogParts['dialog'] & {
+        readonly 'data-lightbox-dialog': ''
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** An element inside the `<dialog>` standing for its backdrop: `dialog`'s. */
-    readonly backdrop: Record<string, unknown>
+    readonly backdrop: DialogParts['backdrop'] & {
+        readonly 'data-lightbox-backdrop': ''
+    }
     /** The carousel inside the `<dialog>`, handed back whole. */
     readonly carousel: Carousel<Item, Key>
     /** Whether it is showing — the `open` it was handed, or one of its own. */
@@ -41,9 +46,11 @@ export function lightbox<Item, Key extends ItemKey = KeyOf<Item>>(
     const pictures = carousel<Item, Key>(options)
     const shown = dialog(options)
     // 50.66 — an arrow is a press on the carousel's own button, disabled at its end as that one is.
-    const press = (part: Record<string, unknown>) => () => {
-        if (part.disabled !== true) (part.onclick as () => void)()
-    }
+    const press =
+        (part: { readonly disabled?: unknown; readonly onclick?: unknown }) =>
+        () => {
+            if (part.disabled !== true) (part.onclick as () => void)()
+        }
     const keys = hotkeyListener({
         arrowleft: press(pictures.previous),
         arrowright: press(pictures.next),
@@ -53,10 +60,10 @@ export function lightbox<Item, Key extends ItemKey = KeyOf<Item>>(
         dialog: withPart({}, shown.dialog, {
             'data-lightbox-dialog': '',
             onkeydown: keys,
-        }),
+        } as const),
         backdrop: withPart({}, shown.backdrop, {
             'data-lightbox-backdrop': '',
-        }),
+        } as const),
         carousel: pictures,
         open: shown.open,
         // 50.67 — 49.19, both writes land or neither: a refused opening puts the pick back.

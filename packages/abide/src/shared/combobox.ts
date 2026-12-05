@@ -14,7 +14,7 @@ import {
     writtenBy,
 } from './itemKey.ts'
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
-import { listbox } from './listbox.ts'
+import { type Listbox, listbox } from './listbox.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import type { PlaceOptions } from './place.ts'
@@ -58,9 +58,14 @@ export type ComboboxOptions<
 /** A picked item's chip, where it picks many: the chip, and the button taking the item out (51.56). */
 export type ComboboxChip = {
     /** The chip's attributes. */
-    readonly chip: Record<string, unknown>
+    readonly chip: { readonly 'data-combobox-chip': '' }
     /** A button taking the item out. */
-    readonly remove: Record<string, unknown>
+    readonly remove: {
+        readonly type: 'button'
+        readonly 'data-combobox-remove': ''
+        readonly 'aria-label': string
+        readonly onclick: () => void
+    }
 }
 
 /** A group of the items listed, where `group` is given: its name, its items, the element around them, and its heading. */
@@ -70,9 +75,19 @@ export type ComboboxGroup<Item> = {
     /** Its items listed, in order: what a keyed `{#for}` over `option` inside `group` walks. */
     readonly items: readonly Item[]
     /** The element around its options: `role="group"` named by its heading (51.214), `data-active` while it holds the active option (51.215). */
-    readonly group: Record<string, unknown>
+    readonly group: {
+        readonly role: 'group'
+        readonly 'aria-labelledby': string
+        readonly 'data-combobox-group': ''
+        readonly 'data-active': '' | undefined
+    }
     /** The element naming it: a pointer resting on it makes its first option active (51.216). */
-    readonly heading: Record<string, unknown>
+    readonly heading: {
+        readonly id: string
+        readonly role: 'presentation'
+        readonly 'data-combobox-group-heading': ''
+        readonly onpointermove: () => void
+    }
 }
 
 /** The parts `combobox` hands back, each spread onto an element: `<li {...box.option(item)}>`. */
@@ -80,15 +95,45 @@ export type ComboboxParts<Item, Multiple extends boolean = false> = {
     /** The input's id, and the base of the list's and the options'. */
     readonly id: string
     /** The element around the field: `data-open` while the list is, `data-busy` while a search is out. */
-    readonly root: Record<string, unknown>
+    readonly root: {
+        readonly 'data-combobox-root': ''
+        readonly 'data-open': '' | undefined
+        readonly 'data-busy': '' | undefined
+    }
     /** The text field: its combobox role, its states, its keys, and the text it holds. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly id: string
+        readonly type: 'text'
+        readonly role: 'combobox'
+        readonly 'data-combobox-input': ''
+        readonly autocomplete: 'off'
+        readonly 'aria-autocomplete': 'list'
+        readonly 'aria-expanded': 'true' | 'false'
+        readonly 'data-open': '' | undefined
+        readonly 'aria-controls': string | undefined
+        readonly 'aria-activedescendant': string | undefined
+        readonly value: string
+        readonly oninput: (event: Event) => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly onclick: () => void
+        readonly onblur: () => void
+        readonly 'bind:element': (element: HTMLInputElement) => () => void
+    }
     /** Whether the list is open, and so whether the popup is to be rendered; written, it opens or shuts it. */
     readonly open: Reactive<boolean>
     /** The element holding the list and `empty`, opened in the top layer against the input (51.57). */
-    readonly popup: Record<string, unknown>
+    readonly popup: {
+        readonly popover: 'manual'
+        readonly 'data-combobox-popup': ''
+        readonly onmousedown: (event: MouseEvent) => void
+        readonly 'bind:element': (element: Element) => () => void
+    }
     /** The list: its `listbox` role and id, multi-selectable where it picks many. */
-    readonly listbox: Record<string, unknown>
+    readonly listbox: Listbox<Item>['listbox'] & {
+        readonly id: string
+        readonly 'data-combobox-listbox': ''
+        readonly 'aria-multiselectable': 'true' | undefined
+    }
     /** The items listed for what was typed: what a keyed `{#for}` over `option` walks. */
     get items(): readonly Item[]
     /** The groups of `items`, where `group` is given; none otherwise (51.211, 51.213). `creating` is in none of them. */
@@ -96,17 +141,22 @@ export type ComboboxParts<Item, Multiple extends boolean = false> = {
     /** The item `create` answered for the typed text, listed last among `items`; `undefined` where none is listed (51.191). */
     get creating(): Item | undefined
     /** An item's option: its role, id, `aria-selected`, `data-active`, `data-selected`, and the press that picks it. */
-    option(item: Item): Record<string, unknown>
+    option(item: Item): ReturnType<Listbox<Item>['option']> & {
+        readonly 'data-combobox-option': ''
+    }
     /** An item's `label` in runs, each run of it the input's text is found in carrying the `match` part (51.106). */
     runs(item: Item): readonly LabelRun[]
     /** Whether nothing is listed with no search in flight: where `empty` is rendered. */
     get nothingFound(): boolean
     /** The element saying nothing matched: a status. */
-    readonly empty: Record<string, unknown>
+    readonly empty: {
+        readonly role: 'status'
+        readonly 'data-combobox-empty': ''
+    }
     /** The pick, read and set: the item, or every item where it picks many. */
     readonly value: Reactive<Picked<Item, Multiple>>
     /** The element holding the chips, where it picks many. */
-    readonly chips: Record<string, unknown>
+    readonly chips: { readonly 'data-combobox-chips': '' }
     /** A picked item's chip and the button taking it out (51.56). */
     chip(item: Item): ComboboxChip
 }
@@ -260,7 +310,7 @@ export function combobox<Item, Multiple extends boolean = false>(
     // records; its heading's id counts the names seen, a name being any text.
     const partsByName = new Map<
         string,
-        { group: Record<string, unknown>; heading: Record<string, unknown> }
+        Pick<ComboboxGroup<Item>, 'group' | 'heading'>
     >()
     function groupParts(name: string) {
         let parts = partsByName.get(name)
@@ -488,9 +538,9 @@ export function combobox<Item, Multiple extends boolean = false>(
         // 49.18 — the listbox's own part, with the id the input's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
-            'data-combobox-listbox': '',
+            'data-combobox-listbox': '' as const,
             // Its own listbox picks one at a time; the combobox's picks are many where it says so.
-            get 'aria-multiselectable'() {
+            get 'aria-multiselectable'(): 'true' | undefined {
                 return many ? 'true' : undefined
             },
         }),
@@ -508,7 +558,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             return withPart(
                 list.option(item),
                 {
-                    'data-combobox-option': '',
+                    'data-combobox-option': '' as const,
                     get 'data-selected'() {
                         return held() ? '' : undefined
                     },

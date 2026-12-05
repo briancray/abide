@@ -4,9 +4,10 @@
 // `run` failed with, and its two buttons. Called from the script of the one component that shows the
 // prompts; of several standing, the last shows them and the others show none.
 
-import { dialog } from '../dialog.ts'
+import { dialog, type DialogParts } from '../dialog.ts'
 import { messageOf } from '../messageOf.ts'
 import { reactive, watch } from '../reactive/index.ts'
+import type { Disposer } from '../reactive/watch.ts'
 import { withPart } from '../withPart.ts'
 import { asking, type Prompt, queue } from './queue.ts'
 
@@ -16,9 +17,19 @@ export type ShownPrompt = Readonly<Omit<Prompt, 'resolve' | 'run'>>
 /** The parts `prompts.host` hands back: `<dialog {...asked.dialog}>` holding `<form {...asked.form}>`. */
 export type PromptsHost = {
     /** The `<dialog>`: `dialog`'s part, an `alertdialog` named by the prompt, with `data-danger` and `data-busy`. */
-    readonly dialog: Record<string, unknown>
+    readonly dialog: DialogParts['dialog'] & {
+        readonly role: 'alertdialog'
+        readonly 'data-prompts-dialog': ''
+        readonly 'aria-label': string | undefined
+        readonly 'data-danger': '' | undefined
+        readonly 'data-busy': '' | undefined
+    }
     /** The `<form method="dialog">` its buttons submit. */
-    readonly form: Record<string, unknown>
+    readonly form: {
+        readonly method: 'dialog'
+        readonly 'data-prompts-form': ''
+        readonly onsubmit: (event: SubmitEvent) => Promise<void>
+    }
     /** The prompt showing, or none. */
     get current(): ShownPrompt | undefined
     /** Whether it asks for text: a `prompts.prompt`, or a prompt with `mustType`. */
@@ -26,23 +37,46 @@ export type PromptsHost = {
     /** Whether the prompt's `run` is in flight. */
     get busy(): boolean
     /** The prompt's title. */
-    readonly title: Record<string, unknown>
+    readonly title: { readonly 'data-prompts-title': '' }
     /** The prompt's body. */
-    readonly body: Record<string, unknown>
+    readonly body: { readonly 'data-prompts-body': '' }
     /** The label holding the text field. */
-    readonly field: Record<string, unknown>
+    readonly field: { readonly 'data-prompts-field': '' }
     /** The text field, holding what is typed. */
-    readonly input: Record<string, unknown>
+    readonly input: Readonly<Record<string, unknown>> & {
+        readonly 'data-prompts-input': ''
+        readonly autocomplete: 'off'
+        readonly autofocus: true
+        readonly 'aria-label': string | undefined
+        readonly placeholder: string | undefined
+        readonly oninput: (event: Event) => void
+        readonly 'bind:element': (field: HTMLInputElement) => Disposer
+    }
     /** What the prompt's `run` last failed with, while it shows. */
     get failed(): string | undefined
     /** The line `failed` is written in: an alert a screen reader reads out. */
-    readonly error: Record<string, unknown>
+    readonly error: {
+        readonly role: 'alert'
+        readonly 'data-prompts-error': ''
+    }
     /** The confirming button, disabled until `mustType` is typed and while `run` is in flight. */
-    readonly confirm: Record<string, unknown>
+    readonly confirm: {
+        readonly type: 'submit'
+        readonly 'data-prompts-confirm': ''
+        readonly value: 'confirm'
+        readonly disabled: boolean
+        readonly autofocus: boolean
+    }
     /** The declining button, disabled while `run` is in flight; an alert has none to render. */
-    readonly cancel: Record<string, unknown>
+    readonly cancel: {
+        readonly type: 'submit'
+        readonly 'data-prompts-cancel': ''
+        readonly value: 'cancel'
+        readonly disabled: boolean
+        readonly autofocus: boolean
+    }
     /** The element holding the buttons. */
-    readonly actions: Record<string, unknown>
+    readonly actions: { readonly 'data-prompts-actions': '' }
 }
 
 /** The `<dialog>` the queued prompts show in, as parts to spread. */
@@ -129,7 +163,7 @@ export function host(): PromptsHost {
             if (field.value !== text) field.value = text
         })
 
-    const shown = withPart(
+    const shown: PromptsHost['dialog'] = withPart(
         {
             role: 'alertdialog',
             'data-prompts-dialog': '',
@@ -142,7 +176,7 @@ export function host(): PromptsHost {
             get 'data-busy'() {
                 return busy.get() ? '' : undefined
             },
-        },
+        } as const,
 
         dialog({
             open: showing,
@@ -176,7 +210,7 @@ export function host(): PromptsHost {
         body: { 'data-prompts-body': '' },
         field: { 'data-prompts-field': '' },
         // 50.83 — the prompt's own attributes first, so the ones the host keeps are its to keep.
-        get input() {
+        get input(): PromptsHost['input'] {
             const asked = current.get()
             return {
                 ...asked?.input,

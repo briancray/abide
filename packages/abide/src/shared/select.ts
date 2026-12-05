@@ -12,7 +12,7 @@ import {
     type LabelOption,
     writtenBy,
 } from './itemKey.ts'
-import { listbox } from './listbox.ts'
+import { type Listbox, listbox } from './listbox.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import type { PlaceOptions } from './place.ts'
@@ -42,28 +42,65 @@ export type SelectOptions<
 } & KeyOption<Item> &
     LabelOption<Item>
 
+/** A hidden field submitting a picked key under `name`. */
+type SelectInput = {
+    readonly type: 'hidden'
+    readonly 'data-select-input': ''
+    readonly name: string | undefined
+    readonly value: string
+}
+
 /** The parts `select` hands back, each spread onto an element: `<li {...choose.option(item)}>`. */
 export type SelectParts<Item, Multiple extends boolean = false> = {
     /** The trigger's id, and the base of the list's and the options'. */
     readonly id: string
     /** The element around the field: `data-open` while the list is. */
-    readonly root: Record<string, unknown>
+    readonly root: {
+        readonly 'data-select-root': ''
+        readonly 'data-open': '' | undefined
+    }
     /** The element showing the pick: its combobox role, its states, its keys and its press. */
-    readonly trigger: Record<string, unknown>
+    readonly trigger: {
+        readonly id: string
+        readonly role: 'combobox'
+        readonly tabindex: '0'
+        readonly 'data-select-trigger': ''
+        readonly 'aria-haspopup': 'listbox'
+        readonly 'aria-expanded': 'true' | 'false'
+        readonly 'data-open': '' | undefined
+        readonly 'data-placeholder': '' | undefined
+        readonly 'aria-controls': string | undefined
+        readonly 'aria-activedescendant': string | undefined
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly onclick: () => void
+        readonly onblur: () => void
+        readonly 'bind:element': (element: HTMLElement) => () => void
+    }
     /** Whether the list is open, and so whether the popup is to be rendered; written, it opens or shuts it. */
     readonly open: Reactive<boolean>
     /** The element holding the list, opened in the top layer against the trigger (51.202). */
-    readonly popup: Record<string, unknown>
+    readonly popup: {
+        readonly popover: 'manual'
+        readonly 'data-select-popup': ''
+        readonly onmousedown: (event: MouseEvent) => void
+        readonly 'bind:element': (element: Element) => () => void
+    }
     /** The list: its `listbox` role and id, multi-selectable where it picks many. */
-    readonly listbox: Record<string, unknown>
+    readonly listbox: Listbox<Item>['listbox'] & {
+        readonly id: string
+        readonly 'data-select-listbox': ''
+        readonly 'aria-multiselectable': 'true' | undefined
+    }
     /** The items listed: what a keyed `{#for}` over `option` walks. */
     get items(): readonly Item[]
     /** An item's option: its role, id, `aria-selected`, `data-active`, `data-selected`, and the press that picks it. */
-    option(item: Item): Record<string, unknown>
+    option(item: Item): ReturnType<Listbox<Item>['option']> & {
+        readonly 'data-select-option': ''
+    }
     /** A hidden field submitting the pick's key under `name`, or where it picks many, a picked item's (51.201). */
     readonly input: Multiple extends true
-        ? (item: Item) => Record<string, unknown>
-        : Record<string, unknown>
+        ? (item: Item) => SelectInput
+        : SelectInput
     /** The pick, read and set: the item, or every item where it picks many. */
     readonly value: Reactive<Picked<Item, Multiple>>
 }
@@ -201,7 +238,7 @@ export function select<Item, Multiple extends boolean = false>(
         list.onkeydown(event)
     }
 
-    const field = (picked: () => Item | undefined) => ({
+    const field = (picked: () => Item | undefined): SelectInput => ({
         type: 'hidden',
         'data-select-input': '',
         get name() {
@@ -269,16 +306,16 @@ export function select<Item, Multiple extends boolean = false>(
         // 49.18 — the listbox's own part, with the id the trigger's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
-            'data-select-listbox': '',
+            'data-select-listbox': '' as const,
             // Its own listbox picks one at a time; the select's picks are many where it says so.
-            'aria-multiselectable': many ? 'true' : undefined,
+            'aria-multiselectable': many ? ('true' as const) : undefined,
         }),
         get items() {
             return listed()
         },
         option: (item) => {
             const part = withPart(list.option(item), {
-                'data-select-option': '',
+                'data-select-option': '' as const,
                 get 'data-selected'() {
                     return pickedKeys.get().has(key(item)) ? '' : undefined
                 },

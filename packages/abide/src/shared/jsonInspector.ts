@@ -11,7 +11,7 @@ import { pointerToken } from './pointerToken.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { tree } from './tree.ts'
+import { type Tree, tree, type TreeNode } from './tree.ts'
 import { withPart } from './withPart.ts'
 
 /** What a JSON value is. */
@@ -49,13 +49,22 @@ export type JsonInspectorOptions = {
 /** One row's parts: its item, what a click expands it by, its key and value in runs, whether it is expanded, and the toggle. */
 export type JsonRowParts = {
     /** `tree`'s item for the row, and whether it matches the search. */
-    readonly item: Record<string, unknown>
+    readonly item: {
+        readonly 'data-json-inspector-item': ''
+        readonly 'data-match': '' | undefined
+    } & TreeNode['item']
     /** `tree`'s expander for the row: a click that expands or collapses it, on a chevron or on its item. */
-    readonly expander: Record<string, unknown>
+    readonly expander: {
+        readonly 'data-json-inspector-expander': ''
+    } & TreeNode['expander']
     /** The key's text in runs, what is searched for carrying the `match` part; none for the root. */
-    get keyRuns(): readonly LabelRun[]
+    get keyRuns(): readonly LabelRun<{
+        readonly 'data-json-inspector-match': ''
+    }>[]
     /** A string's, number's, boolean's or null's text in runs, as `keyRuns`; none for an object or an array. */
-    get valueRuns(): readonly LabelRun[]
+    get valueRuns(): readonly LabelRun<{
+        readonly 'data-json-inspector-match': ''
+    }>[]
     /** Whether the row is expanded. */
     get expanded(): boolean
     /** Expands the row where it is collapsed, or collapses it where it is expanded. */
@@ -67,9 +76,19 @@ export type JsonInspector = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The search field. */
-    readonly search: Record<string, unknown>
+    readonly search: {
+        readonly type: 'search'
+        readonly 'data-json-inspector-search': ''
+        readonly autocomplete: 'off'
+        readonly 'aria-controls': string
+        readonly value: string
+        readonly oninput: (event: Event) => void
+    }
     /** `tree`'s tree part. */
-    readonly tree: Record<string, unknown>
+    readonly tree: {
+        readonly id: string
+        readonly 'data-json-inspector-tree': ''
+    } & Tree<JsonRow>['tree']
     /** The rows that show, in order. */
     get rows(): readonly JsonRow[]
     /** One row's parts. */
@@ -87,8 +106,10 @@ export type JsonInspector = {
 }
 
 // 49.3 — the part a matched run spreads.
-const MATCH = { 'data-json-inspector-match': '' }
-const NO_RUNS: readonly LabelRun[] = []
+const MATCH: { readonly 'data-json-inspector-match': '' } = {
+    'data-json-inspector-match': '',
+}
+const NO_RUNS: readonly LabelRun<typeof MATCH>[] = []
 const NO_ROWS: readonly JsonRow[] = []
 
 const kindOf = (value: JsonValue): JsonKind =>
@@ -236,7 +257,9 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
     })
 
     const treeId = `${base}-tree`
-    const runsOf = (text: string | undefined): readonly LabelRun[] =>
+    const runsOf = (
+        text: string | undefined,
+    ): readonly LabelRun<typeof MATCH>[] =>
         text === undefined ? NO_RUNS : labelRuns(text, needles.get(), MATCH)
 
     return {
@@ -254,7 +277,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
                 query.set((event.currentTarget as HTMLInputElement).value),
         },
         tree: withPart(
-            { id: treeId, 'data-json-inspector-tree': '' },
+            { id: treeId, 'data-json-inspector-tree': '' as const },
             view.tree,
         ),
         get rows() {
@@ -265,8 +288,8 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
             return {
                 item: withPart(
                     {
-                        'data-json-inspector-item': '',
-                        get 'data-match'() {
+                        'data-json-inspector-item': '' as const,
+                        get 'data-match'(): '' | undefined {
                             return found.get()?.matched.has(row.pointer)
                                 ? ''
                                 : undefined
@@ -275,7 +298,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
                     node.item,
                 ),
                 expander: withPart(
-                    { 'data-json-inspector-expander': '' },
+                    { 'data-json-inspector-expander': '' as const },
                     node.expander,
                 ),
                 get keyRuns() {

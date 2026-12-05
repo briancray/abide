@@ -29,11 +29,27 @@ export type WizardOptions<Step, Key extends ItemKey = KeyOf<Step>> = {
 /** The parts `wizard` hands back: `<li {...signup.step('plan')}>`, `<button {...signup.next}>`. */
 export type Wizard<Step, Key extends ItemKey = KeyOf<Step>> = {
     /** A step's marker in the list of steps: current, done or ahead, and a way back where done. */
-    step(step: Step): Record<string, unknown>
+    step(step: Step): {
+        readonly 'data-wizard-step': ''
+        readonly 'aria-current': 'step' | undefined
+        readonly 'data-current': '' | undefined
+        readonly 'data-done': '' | undefined
+        readonly onclick: () => void
+    }
     /** The button going on to the step after, disabled on the last or where `valid` refuses. */
-    readonly next: Record<string, unknown>
+    readonly next: {
+        readonly type: 'button'
+        readonly 'data-wizard-next': ''
+        readonly disabled: boolean
+        readonly onclick: (event?: MouseEvent) => void
+    }
     /** The button going back to the step before, disabled on the first. */
-    readonly previous: Record<string, unknown>
+    readonly previous: {
+        readonly type: 'button'
+        readonly 'data-wizard-previous': ''
+        readonly disabled: boolean
+        readonly onclick: (event?: MouseEvent) => void
+    }
     /** How far it has come: a `meter`'s parts, of the step on among the steps (49.18). */
     readonly meter: Meter
     /** The key of the step on, the first where none is; written, it goes there. */

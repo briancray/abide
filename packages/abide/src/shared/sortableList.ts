@@ -44,9 +44,17 @@ export type SortableListOptions<
 /** One item's parts: the item, a `listbox` option, and the grip that drags it. */
 export type SortableItem = {
     /** The item's attributes: a `listbox` option, `data-grabbed` while it is dragged. */
-    readonly item: Record<string, unknown>
+    readonly item: ReturnType<Listbox<unknown>['option']> & {
+        readonly 'data-sortable-list-item': ''
+        readonly 'data-grabbed': '' | undefined
+        readonly 'bind:element': (element: Element) => () => void
+    }
     /** The grip's attributes: its drag, outside the tab order, since the list holds the keys. */
-    readonly handle: Record<string, unknown>
+    readonly handle: {
+        readonly 'data-sortable-list-handle': ''
+        readonly 'aria-hidden': 'true'
+        readonly onpointerdown: (event: PointerEvent) => void
+    }
 }
 
 /** The parts `sortableList` hands back: `<ol {...ranks.list}>`, `<li {...ranks.item(book).item}>`. */
@@ -56,7 +64,13 @@ export type SortableList<
     Key extends ItemKey = KeyOf<Item>,
 > = {
     /** The list's attributes: a `listbox`, in the tab order, its keys and Alt with the arrows. */
-    readonly list: Record<string, unknown>
+    readonly list: Listbox<unknown>['listbox'] & {
+        readonly 'data-sortable-list-list': ''
+        readonly tabindex: '0'
+        readonly 'aria-activedescendant': string | undefined
+        readonly 'bind:element': (element: Element) => () => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** An item's parts. */
     item(item: Item): SortableItem
     /** The items in the order put. */
@@ -293,8 +307,8 @@ export function sortableList<
         if (made !== undefined) return made
         made = {
             item: withPart({}, choices.option(entry), {
-                'data-sortable-list-item': '',
-                get 'data-grabbed'() {
+                'data-sortable-list-item': '' as const,
+                get 'data-grabbed'(): '' | undefined {
                     return grabbed.get().has(key) ? '' : undefined
                 },
                 'bind:element': (element: Element) => {
@@ -413,8 +427,8 @@ export function sortableList<
     return {
         // 51.150
         list: withPart({}, choices.listbox, {
-            'data-sortable-list-list': '',
-            tabindex: '0',
+            'data-sortable-list-list': '' as const,
+            tabindex: '0' as const,
             get 'aria-activedescendant'() {
                 return choices.activeId
             },

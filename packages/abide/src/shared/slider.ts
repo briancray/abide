@@ -45,9 +45,28 @@ export type SliderOptions<Range extends boolean = false> = {
 /** A thumb's parts: the thumb, and the hidden field submitting it. */
 export type SliderEnd = {
     /** The thumb: its slider role, values, keys and the `style` that places it. */
-    readonly thumb: Record<string, unknown>
+    readonly thumb: {
+        readonly id: string
+        readonly role: 'slider'
+        readonly 'data-slider-thumb': ''
+        readonly tabindex: '0'
+        readonly 'data-thumb': 'low' | 'high' | undefined
+        readonly 'aria-label': string | undefined
+        readonly 'aria-valuemin': number
+        readonly 'aria-valuemax': number
+        readonly 'aria-valuenow': number
+        readonly 'aria-valuetext': string
+        readonly 'aria-orientation': 'horizontal'
+        readonly style: string
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** A hidden field submitting the thumb's value under `name`. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly type: 'hidden'
+        readonly 'data-slider-input': ''
+        readonly name: string | undefined
+        readonly value: number
+    }
 }
 
 /** The parts `slider` hands back, each spread onto an element: `<span {...volume.thumb} />`, or `<span {...amount.end(0).thumb} />` for a range. */
@@ -55,11 +74,25 @@ export type SliderParts<Range extends boolean = false> = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The root's `data-dragging`, and a range's group role and name. */
-    readonly root: Record<string, unknown>
+    readonly root: {
+        readonly role: 'group' | undefined
+        readonly 'data-slider-root': ''
+        readonly 'aria-label': string | undefined
+        readonly 'data-dragging': '' | undefined
+    }
     /** The track's pointer handling: a press takes the nearer thumb and drags it. */
-    readonly track: Record<string, unknown>
+    readonly track: {
+        readonly 'data-slider-track': ''
+        readonly onpointerdown: (event: PointerEvent) => void
+        readonly onpointermove: (event: PointerEvent) => void
+        readonly onpointerup: () => void
+        readonly onlostpointercapture: () => void
+    }
     /** The span from `min` to the thumb, or between a range's thumbs, as the `style` that places it. */
-    readonly fill: Record<string, unknown>
+    readonly fill: {
+        readonly 'data-slider-fill': ''
+        readonly style: string
+    }
     /** The value picked, or the low and the high end of the range, read and set. */
     readonly value: Reactive<SliderValue<Range>>
 } & (Range extends true
@@ -242,7 +275,10 @@ export function slider<Range extends boolean = false>(
         },
     })
 
-    const parts = {
+    // Held to the parts' types here, since the whole is handed back cast to the form `Range` picks.
+    const parts: Pick<SliderParts, 'id' | 'root' | 'track' | 'fill'> & {
+        value: typeof value
+    } = {
         id: base,
         value,
         // 51.85, 51.184 — a range's thumbs are a group named by `label`; one thumb is named by it.

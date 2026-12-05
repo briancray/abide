@@ -36,13 +36,33 @@ type PieSlice = {
     /** Its label, value and share, as its hint reads them. */
     hint: string
     /** `<circle {...slice.circle} />`: the stroke, its sweep as `style` (52.63), its hint and its pick. */
-    circle: Record<string, unknown>
+    circle: {
+        readonly 'data-pie-slice': ''
+        readonly 'data-series': number
+        readonly 'data-disabled': '' | undefined
+        readonly cx: number
+        readonly cy: number
+        readonly r: number
+        readonly fill: 'none'
+        readonly stroke: 'currentColor'
+        readonly 'stroke-width': number
+        readonly transform: string
+        readonly style: string
+        readonly 'aria-description': string
+        readonly 'bind:element': (element: Element) => Disposer
+        readonly onclick: () => void
+    }
 }
 
 /** The parts `pie` hands back. */
 export type PieParts = {
     /** The `<svg>`: its square of drawing units, its role and its name (52.29). */
-    readonly svg: Record<string, unknown>
+    readonly svg: {
+        readonly 'data-pie-svg': ''
+        readonly viewBox: string
+        readonly role: 'img'
+        readonly 'aria-label': string
+    }
     /** The slices drawn, in order. */
     get slices(): PieSlice[]
 }

@@ -87,13 +87,28 @@ export type VirtualListSection = {
 /** The parts `virtualList` hands back: `<div {...list.host}>`, an `item` per entry of `shown`. */
 export type VirtualList<Item> = {
     /** The element the items sit in: what measures them, and carries the rows left out as its padding. */
-    readonly host: Record<string, unknown>
+    readonly host: {
+        readonly 'bind:element': (host: Element) => Disposer
+        readonly 'data-virtual-list-host': ''
+    }
     /** An entry's part: `data-virtual-list-item`, its index, and what measures it. */
-    item(entry: VirtualListEntry<Item>): Record<string, unknown>
+    item(entry: VirtualListEntry<Item>): {
+        readonly 'data-virtual-list-item': ''
+        readonly 'data-index': number
+        readonly 'bind:element': (element: Element) => Disposer
+    }
     /** The items to render: the rows in view and `overscan` rows past each end. */
     get shown(): readonly VirtualListEntry<Item>[]
     /** The sections `section` groups the items into, and the jumps between them. */
-    readonly sections: Sections<VirtualListSection> & {
+    readonly sections: Sections<
+        VirtualListSection,
+        { readonly 'data-virtual-list-sections': '' },
+        {
+            readonly type: 'button'
+            readonly disabled: boolean
+            readonly 'data-virtual-list-jump': ''
+        }
+    > & {
         /** Every section, in order. */
         get all(): readonly VirtualListSection[]
     }
@@ -506,14 +521,14 @@ export function virtualList<Item>(
             ?.label
     })
 
-    const index = sections<VirtualListSection>({
+    const index = sections({
         name: 'virtual-list',
-        host: { 'data-virtual-list-sections': '' },
+        host: { 'data-virtual-list-sections': '' as const },
         current: () => current.get(),
-        keyOf: (section) => section.label,
+        keyOf: (section: VirtualListSection) => section.label,
         // 51.96
-        jump: (section) => ({
-            type: 'button',
+        jump: (section: VirtualListSection) => ({
+            type: 'button' as const,
             disabled: section.index === -1,
         }),
         // 51.166

@@ -21,9 +21,22 @@ export type Disclosure = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The button's attributes and its click. */
-    readonly button: Record<string, unknown>
+    readonly button: {
+        readonly type: 'button'
+        readonly 'data-disclosure-button': ''
+        readonly 'aria-controls': string
+        readonly 'aria-expanded': 'true' | 'false'
+        readonly 'data-open': '' | undefined
+        readonly onclick: () => void
+    }
     /** The region's attributes: hidden while it is shut. */
-    readonly region: Record<string, unknown>
+    readonly region: {
+        readonly id: string
+        readonly 'data-disclosure-region': ''
+        readonly hidden: 'until-found' | undefined
+        readonly 'data-open': '' | undefined
+        readonly onbeforematch: () => void
+    }
     /** Whether the region is open — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
 }

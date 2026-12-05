@@ -48,7 +48,14 @@ function showing(name: string): Standing | undefined {
  *
  * @param name the name `outlet.into` fills
  */
-export function host(name: string): Record<string, unknown> {
+export function host(name: string): {
+    /** 49.3 — names the element the moved markup renders in. */
+    readonly 'data-outlet-host': ''
+    /** Marks the host while nothing is moved into it. */
+    readonly 'data-empty': ''
+    /** Takes the element as the outlet's host as it mounts, and gives it up as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+} {
     return {
         'data-outlet-host': '',
         'data-empty': '',
@@ -89,7 +96,14 @@ export function host(name: string): Record<string, unknown> {
  *
  * @param name the name of the host it is moved into
  */
-export function into(name: string): Record<string, unknown> {
+export function into(name: string): {
+    /** 49.3 — names the element whose markup is moved into the outlet. */
+    readonly 'data-outlet-into': ''
+    /** Keeps the element itself hidden where it is written: its markup shows in the outlet. */
+    readonly hidden: true
+    /** Moves the element's markup into the outlet as it mounts, and back as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+} {
     return {
         'data-outlet-into': '',
         hidden: true,

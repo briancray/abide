@@ -10,6 +10,7 @@ import { dismissing } from './dismissible.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
+import type { Disposer } from './reactive/watch.ts'
 
 /** Whether the dialog shows, and how it opens and closes. */
 export type DialogOptions = {
@@ -30,9 +31,19 @@ export type DialogOptions = {
 /** The parts `dialog` hands back, `<dialog {...edit.dialog}>`, and whether it is showing. */
 export type DialogParts = {
     /** The `<dialog>`'s opening and closing, its dismissal and `data-open`. */
-    readonly dialog: Record<string, unknown>
+    readonly dialog: {
+        readonly 'data-dialog': ''
+        readonly 'data-open': '' | undefined
+        readonly 'bind:element': (element: HTMLDialogElement) => Disposer
+        readonly onclose: (event: Event) => void
+        readonly oncancel: (event: Event) => void
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** An element inside the `<dialog>` standing for its backdrop: a click on it, and not on what it holds, dismisses the dialog. */
-    readonly backdrop: Record<string, unknown>
+    readonly backdrop: {
+        readonly 'data-dialog-backdrop': ''
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** Whether the dialog is showing — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
 }

@@ -84,15 +84,50 @@ export type ChartOptions = {
     disabled?: ((index: number) => boolean) | undefined
 }
 
+/** A line across or down the plot: a gridline, the zero line, its share of the box as `style` (52.116). */
+type ChartRule<Kind extends string, Axis extends 'x' | 'y'> = {
+    readonly 'data-axis': Axis
+    readonly x1: number
+    readonly x2: number
+    readonly y1: number
+    readonly y2: number
+    readonly stroke: 'currentColor'
+    readonly 'stroke-opacity'?: '0.2' | undefined
+    readonly style: string | undefined
+} & { readonly [Name in `data-chart-${Kind}`]: '' }
+
+/** A tick's label, ending at the plot's left edge or hanging under its bottom one. */
+type ChartTickText = {
+    readonly 'data-chart-tick': ''
+    readonly 'data-axis': 'x' | 'y'
+    readonly x: number
+    readonly y: number
+    readonly 'text-anchor': 'start' | 'middle' | 'end'
+    readonly 'dominant-baseline': 'middle' | 'hanging'
+    readonly fill: 'currentColor'
+    readonly style: string | undefined
+}
+
+/** A dot at a value: `<circle {...point.circle} />`. */
+type ChartDot = {
+    readonly 'data-chart-point': ''
+    readonly 'data-series': number
+    readonly cx: number
+    readonly cy: number
+    readonly r?: '3' | undefined
+    readonly fill: 'currentColor'
+    readonly style: string | undefined
+}
+
 /** A y gridline and its label. */
 type ChartYTick = {
     value: number
     y: number
     label: string
     /** The gridline across the plot: `<line {...tick.grid} />`. */
-    grid: Record<string, unknown>
+    grid: ChartRule<'grid', 'y'>
     /** The label at the plot's left edge, ending there: `<text {...tick.text}>{tick.label}</text>`. */
-    text: Record<string, unknown>
+    text: ChartTickText
 }
 
 /** An x gridline and its label. */
@@ -104,9 +139,9 @@ type ChartXTick = {
     x: number
     label: string
     /** The gridline down the plot: `<line {...tick.grid} />`. */
-    grid: Record<string, unknown>
+    grid: ChartRule<'grid', 'x'>
     /** The label at the plot's bottom edge: `<text {...tick.text}>{tick.label}</text>`. */
-    text: Record<string, unknown>
+    text: ChartTickText
 }
 
 /** One column of a series at one x. */
@@ -121,7 +156,17 @@ type ChartBar = {
     width: number
     height: number
     /** A rect placed and sized by its own `x`, `y`, `width` and `height` (52.63): `<rect {...bar.rect} />`. */
-    rect: Record<string, unknown>
+    rect: {
+        readonly 'data-chart-bar': ''
+        readonly 'data-series': number
+        readonly 'data-disabled': '' | undefined
+        readonly x: number
+        readonly y: number
+        readonly width: number
+        readonly height: number
+        readonly style: string | undefined
+        readonly fill: 'currentColor'
+    }
 }
 
 /** One series' mark: a line or an area as a path, or columns as bars. */
@@ -132,9 +177,28 @@ type ChartMark = {
     /** The path's `d`, empty for columns. */
     d: string
     /** `<path {...mark.path} />` — for a line or an area. */
-    path: Record<string, unknown>
+    path:
+        | {
+              readonly 'data-chart-line': ''
+              readonly 'data-series': number
+              readonly d: string
+              readonly fill: 'none'
+              readonly stroke: 'currentColor'
+              readonly 'stroke-linejoin': 'round'
+              readonly 'stroke-linecap': 'round'
+          }
+        | {
+              readonly 'data-chart-area': ''
+              readonly 'data-series': number
+              readonly d: string
+              readonly fill: 'currentColor'
+              readonly stroke: 'none'
+          }
     /** `<g {...mark.columns}>` — the element holding a `column`'s bars. */
-    columns: Record<string, unknown>
+    columns: {
+        readonly 'data-chart-columns': ''
+        readonly 'data-series': number
+    }
     /** The columns, for a `column`. */
     bars: ChartBar[]
 }
@@ -148,7 +212,7 @@ type ChartPoint = {
     x: number
     y: number
     /** `<circle {...point.circle} r="3" />`. */
-    circle: Record<string, unknown>
+    circle: ChartDot
 }
 
 /** What the readout reads at the x the crosshair stands at. */
@@ -159,7 +223,7 @@ type ChartReadout = {
     label: string
     disabled: boolean
     /** The element holding the x's label. */
-    heading: Record<string, unknown>
+    heading: { readonly 'data-chart-readout-x': '' }
     /** Each series' value there: its label, its value as written, and its point where it has one. */
     values: {
         series: number
@@ -167,9 +231,12 @@ type ChartReadout = {
         value: string
         y: number | undefined
         /** The series' point at the crosshair, `undefined` where it has no value there. */
-        circle: Record<string, unknown> | undefined
+        circle: ChartDot | undefined
         /** The element holding the series' label and value. */
-        text: Record<string, unknown>
+        text: {
+            readonly 'data-chart-readout-value': ''
+            readonly 'data-series': number
+        }
     }[]
 }
 
@@ -178,7 +245,23 @@ export type ChartParts = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The root, an `<svg>` or any element: its size, measured (52.24), its name, focus, and the pointer and keys that move the crosshair (52.26, 52.69). */
-    readonly root: Record<string, unknown>
+    readonly root: {
+        readonly 'data-chart-root': ''
+        readonly width: '100%'
+        readonly height: number
+        readonly role: 'img'
+        readonly 'aria-label': string
+        readonly 'data-measured': '' | undefined
+        readonly 'data-hovering': '' | undefined
+        readonly 'aria-describedby': string | undefined
+        readonly tabindex: '0'
+        readonly 'bind:element': (element: Element) => Disposer
+        readonly onpointermove: (event: PointerEvent) => void
+        readonly onpointerleave: () => void
+        readonly onfocusout: () => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** Whether the root has been measured — false on a server-rendered page until it hydrates (52.123). */
     get measured(): boolean
     /** The x of `value`, in the units of the `x` option: a time between two positions, say (52.78). */
@@ -190,9 +273,9 @@ export type ChartParts = {
     /** The x gridlines and their labels (52.120). */
     get xTicks(): ChartXTick[]
     /** The line across the plot at zero, where `zero` is set (52.25). */
-    get zero(): { y: number; line: Record<string, unknown> } | undefined
+    get zero(): { y: number; line: ChartRule<'zero', 'y'> } | undefined
     /** The line down the plot at zero, where `xZero` is set (52.25). */
-    get xZero(): { x: number; line: Record<string, unknown> } | undefined
+    get xZero(): { x: number; line: ChartRule<'zero', 'x'> } | undefined
     /** Every series' mark in order, the first at the back (52.24). */
     get marks(): ChartMark[]
     /** The marks drawn as lines. */
@@ -207,12 +290,33 @@ export type ChartParts = {
     get readout(): ChartReadout | undefined
     /** The crosshair while it stands somewhere: `<line {...plot.crosshair?.line} />`. */
     get crosshair():
-        { index: number; x: number; line: Record<string, unknown> } | undefined
+        | {
+              index: number
+              x: number
+              line: {
+                  readonly 'data-chart-crosshair': ''
+                  readonly x1: number
+                  readonly x2: number
+                  readonly y1: number
+                  readonly y2: number
+                  readonly stroke: 'currentColor'
+                  readonly style: string | undefined
+                  readonly 'bind:element': (element: Element) => Disposer
+              }
+          }
+        | undefined
     /**
      * 50.46 — the readout's popover, spread onto an element of the app's own outside the root and
      * rendered while `readout` stands: opened against the crosshair, describing the chart.
      */
-    readonly tip: Record<string, unknown>
+    readonly tip: {
+        readonly id: string
+        readonly role: 'tooltip'
+        readonly popover: 'manual'
+        readonly 'data-chart-readout': ''
+        readonly 'data-disabled': '' | undefined
+        readonly 'bind:element': (element: HTMLElement) => Disposer
+    }
 }
 
 // The share of an x's slot its columns fill, the rest the gap between one x and the next.
@@ -528,21 +632,7 @@ export function chart(options: ChartOptions): ChartParts {
             toX,
             toY,
             zero: zero
-                ? {
-                      y: zeroY,
-                      line: {
-                          'data-chart-zero': '',
-                          'data-axis': 'y',
-                          x1: 0,
-                          x2: width,
-                          y1: zeroY,
-                          y2: zeroY,
-                          stroke: 'currentColor',
-                          style: vars
-                              ? `--y: ${percentOf(zeroY, height)}%`
-                              : undefined,
-                      },
-                  }
+                ? { y: zeroY, line: zeroLine(zeroY, width, height, vars) }
                 : undefined,
             xZero: xZero
                 ? lineDown(toX(0), 'zero', width, height, vars)
@@ -550,18 +640,40 @@ export function chart(options: ChartOptions): ChartParts {
         }
     })
 
-    // A line down the plot at `x`: an x gridline, or the zero line, carrying the share of the box it stands at (52.116).
-    function lineDown(
-        x: number,
-        kind: 'grid' | 'zero',
+    // The line across the plot at zero, where `zero` is set (52.25).
+    function zeroLine(
+        y: number,
         boxWidth: number,
         boxHeight: number,
         vars: boolean,
-    ) {
+    ): ChartRule<'zero', 'y'> {
+        return {
+            'data-chart-zero': '',
+            'data-axis': 'y',
+            x1: 0,
+            x2: boxWidth,
+            y1: y,
+            y2: y,
+            stroke: 'currentColor',
+            style: vars ? `--y: ${percentOf(y, boxHeight)}%` : undefined,
+        }
+    }
+
+    // A line down the plot at `x`: an x gridline, or the zero line, carrying the share of the box it stands at (52.116).
+    function lineDown<Kind extends 'grid' | 'zero'>(
+        x: number,
+        kind: Kind,
+        boxWidth: number,
+        boxHeight: number,
+        vars: boolean,
+    ): { x: number; line: ChartRule<Kind, 'x'> } {
         return {
             x,
             line: {
-                [`data-chart-${kind}`]: '',
+                // A key spelled from `kind`, which the checker reads as any string.
+                ...({ [`data-chart-${kind}`]: '' } as {
+                    readonly [Name in `data-chart-${Kind}`]: ''
+                }),
                 'data-axis': 'x',
                 x1: x,
                 x2: x,
@@ -570,7 +682,7 @@ export function chart(options: ChartOptions): ChartParts {
                 stroke: 'currentColor',
                 'stroke-opacity': kind === 'grid' ? '0.2' : undefined,
                 style: vars ? `--x: ${percentOf(x, boxWidth)}%` : undefined,
-            } as Record<string, unknown>,
+            },
         }
     }
 
@@ -892,7 +1004,7 @@ export function chart(options: ChartOptions): ChartParts {
             },
             'bind:element': holdTip,
         },
-        get crosshair() {
+        get crosshair(): ChartParts['crosshair'] {
             const read = readout.get()
             if (read === undefined) return undefined
             const { width, height, vars } = plot.get()

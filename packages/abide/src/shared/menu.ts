@@ -10,7 +10,11 @@
 
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
-import { popoverLayer, type PopoverOptions } from './popover.ts'
+import {
+    popoverLayer,
+    type PopoverOptions,
+    type PopoverParts,
+} from './popover.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { inGroup, join } from './register.ts'
 import { openingEnd, roving, typeahead } from './roving.ts'
@@ -27,13 +31,31 @@ export type Menu = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The trigger's attributes and listeners: a button that opens and closes the menu, and that it is placed against. */
-    readonly trigger: Record<string, unknown>
+    readonly trigger: PopoverParts['trigger'] & {
+        readonly 'data-menu-trigger': ''
+        readonly 'aria-haspopup': 'menu'
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** An element the menu is placed against that does not open it, for a menu opened by writing `open`. */
-    readonly anchor: Record<string, unknown>
+    readonly anchor: PopoverParts['anchor'] & {
+        readonly 'data-menu-anchor': ''
+    }
     /** The menu's attributes and listeners; its children carrying a menu item role are its items. */
-    readonly menu: Record<string, unknown>
+    readonly menu: PopoverParts['popover'] & {
+        readonly 'aria-labelledby': string
+        readonly role: 'menu'
+        readonly 'data-menu': ''
+        readonly 'data-from': 'start' | 'end' | undefined
+        readonly 'data-to': 'start' | 'end' | undefined
+        readonly ontoggle: (event: Event) => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly onclick: {
+            readonly capture: true
+            readonly handleEvent: (event: MouseEvent) => void
+        }
+    }
     /** A menu item's attributes: an action, whose pick closes the menu. */
-    readonly item: Record<string, unknown>
+    readonly item: { readonly role: 'menuitem'; readonly 'data-menu-item': '' }
     /** Whether the menu is open — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
 }
@@ -93,7 +115,7 @@ export function menu(options: MenuOptions = {}): Menu {
     })
     const { open } = layer
     const menuId = layer.id
-    const triggerId = layer.trigger.id as string
+    const triggerId = layer.trigger.id
     const menuOf = () => document.getElementById(menuId)
     const triggerOf = () => document.getElementById(triggerId)
     const typedTo = typeahead()
@@ -230,8 +252,8 @@ export function menu(options: MenuOptions = {}): Menu {
 
     // The popover's trigger with the menu's laid over it; a pointer entering is the popover's where
     // no groupmate is open.
-    const rest = layer.trigger.onpointerenter as (event: PointerEvent) => void
-    const trigger = withPart({}, layer.trigger, {
+    const rest = layer.trigger.onpointerenter
+    const trigger: Menu['trigger'] = withPart({}, layer.trigger, {
         'data-menu-trigger': '',
         'aria-haspopup': 'menu',
         // 50.32, 50.77
@@ -266,10 +288,10 @@ export function menu(options: MenuOptions = {}): Menu {
             }
             rest(event)
         },
-    })
+    } as const)
 
     // 50.38 — the popover's part with the menu's laid over it.
-    const list = withPart({}, layer.popover, {
+    const list: Menu['menu'] = withPart({}, layer.popover, {
         'aria-labelledby': triggerId,
         role: 'menu',
         'data-menu': '',
@@ -337,12 +359,12 @@ export function menu(options: MenuOptions = {}): Menu {
                 outermost().closeToTrigger()
             },
         },
-    })
+    } as const)
 
     return {
         id: menuId,
         trigger,
-        anchor: withPart({}, layer.anchor, { 'data-menu-anchor': '' }),
+        anchor: withPart({}, layer.anchor, { 'data-menu-anchor': '' } as const),
         menu: list,
         // 50.88
         item: { role: 'menuitem', 'data-menu-item': '' },

@@ -21,17 +21,28 @@ export type BreadcrumbsOptions<Crumb> = {
 /** The parts `breadcrumbs` hands back: `<nav {...crumbs.nav}>`, `<a {...crumbs.link(crumb)}>`. */
 export type Breadcrumbs<Crumb> = {
     /** The nav's attributes. */
-    readonly nav: Record<string, unknown>
+    readonly nav: {
+        readonly 'data-breadcrumbs-nav': ''
+        readonly 'aria-label': string
+    }
     /** The crumbs shown, in order, an `'overflow'` standing where the middle folds. */
     get shown(): readonly (Crumb | 'overflow')[]
     /** The crumbs folded into the menu, in order. */
     get folded(): readonly Crumb[]
     /** A crumb's link: its address, and `aria-current` on the page itself. */
-    link(crumb: Crumb): Record<string, unknown>
+    link(crumb: Crumb): {
+        readonly 'data-breadcrumbs-link': ''
+        readonly href: string
+        readonly 'aria-current': 'page' | undefined
+        readonly 'data-current': '' | undefined
+    }
     /** The folded crumbs' `menu`, its parts whole (49.18), its trigger standing where the middle folds. */
     readonly menu: Menu
     /** A folded crumb's link inside the menu: a menu item. */
-    menuItem(crumb: Crumb): Record<string, unknown>
+    menuItem(crumb: Crumb): Menu['item'] & {
+        readonly 'data-breadcrumbs-item': ''
+        readonly href: string
+    }
 }
 
 /** A trail of links to the page, its middle folded into a menu past `max`. */
@@ -83,7 +94,7 @@ export function breadcrumbs<Crumb>(
         // 49.18 — the menu's action item, its link the crumb's.
         menuItem: (crumb) =>
             withPart({}, folds.item, {
-                'data-breadcrumbs-item': '',
+                'data-breadcrumbs-item': '' as const,
                 href: options.href(crumb),
             }),
     }

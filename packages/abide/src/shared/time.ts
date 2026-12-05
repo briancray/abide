@@ -8,6 +8,7 @@ import { clock, follow } from './clock.ts'
 import { date, relative } from './format/index.ts'
 import { instant } from './format/instant.ts'
 import { type Live, live } from './live.ts'
+import type { Disposer } from './reactive/watch.ts'
 
 /** How a time is written. Each is read live where a function is given. */
 export type TimeOptions = {
@@ -22,7 +23,12 @@ export type TimeOptions = {
 /** One time's parts: the `<time>` holding it, and the text it reads as. */
 export type TimeAt = {
     /** The `<time>`: its `datetime` and `title`, neither where it is no time, and the clock following it while bound. */
-    readonly time: Record<string, unknown>
+    readonly time: {
+        readonly 'data-time': ''
+        readonly datetime?: string | undefined
+        readonly title?: string | undefined
+        readonly 'bind:element'?: (() => Disposer) | undefined
+    }
     /** How long ago or how soon it is, as the clock reads it now: `—` where it is no time. */
     get text(): string
 }
@@ -55,7 +61,7 @@ export function time(options: TimeOptions = {}): TimeParts {
         },
     }
 
-    function timeOf(at: number | undefined): Record<string, unknown> {
+    function timeOf(at: number | undefined): TimeAt['time'] {
         if (at === undefined) return { 'data-time': '' }
         const timeZone = live(options.timeZone)
         const locale = live(options.locale)

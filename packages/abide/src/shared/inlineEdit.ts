@@ -19,9 +19,25 @@ export type InlineEditOptions = {
 /** The parts `inlineEdit` hands back: `<button {...name.view}>`, `<input {...name.input}>`. */
 export type InlineEdit = {
     /** The text shown while not editing: a button that starts an edit. */
-    readonly view: Record<string, unknown>
+    readonly view: {
+        readonly type: 'button'
+        readonly 'data-inline-edit-view': ''
+        readonly hidden: boolean
+        readonly onclick: () => void
+        readonly 'bind:element': (element: HTMLElement) => () => void
+    }
     /** The field shown while editing. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly 'data-inline-edit-input': ''
+        readonly hidden: boolean
+        readonly disabled: boolean
+        readonly 'aria-busy': 'true' | undefined
+        readonly 'aria-invalid': 'true' | undefined
+        readonly value: string
+        readonly 'bind:element': (element: HTMLInputElement) => () => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly onblur: (event: FocusEvent) => void
+    }
     /** Whether it is being edited; written, it starts or ends one without saving. */
     readonly editing: Reactive<boolean>
     /** The value — the `value` it was handed, or one of its own. */

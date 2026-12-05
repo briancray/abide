@@ -28,15 +28,51 @@ export type SparklineOptions = {
 /** The parts `sparkline` hands back, each spread onto an element of its own. */
 export type SparklineParts = {
     /** The `<svg>`: its stretched units, its role, its name and `data-trend` (52.31). */
-    readonly svg: Record<string, unknown>
+    readonly svg: {
+        readonly 'data-sparkline-svg': ''
+        readonly viewBox: string
+        readonly preserveAspectRatio: 'none'
+        readonly overflow: 'visible'
+        readonly role: 'img'
+        readonly 'aria-label': string
+        readonly 'data-trend': 'up' | 'down' | 'flat'
+    }
     /** `<path {...trend.line} />`: the line through the values, broken where one is missing. */
-    readonly line: Record<string, unknown>
+    readonly line: {
+        readonly 'data-sparkline-line': ''
+        readonly d: string
+        readonly fill: 'none'
+        readonly stroke: 'currentColor'
+        readonly 'stroke-linejoin': 'round'
+        readonly 'stroke-linecap': 'round'
+        readonly 'vector-effect': 'non-scaling-stroke'
+    }
     /** `<path {...trend.area} />`: the area under the line. */
-    readonly area: Record<string, unknown>
+    readonly area: {
+        readonly 'data-sparkline-area': ''
+        readonly d: string
+        readonly fill: 'currentColor'
+        readonly 'fill-opacity': '0.15'
+        readonly stroke: 'none'
+    }
     /** `<path {...trend.bars} />`: each value a bar up from zero (52.33). */
-    readonly bars: Record<string, unknown>
+    readonly bars: {
+        readonly 'data-sparkline-bar': ''
+        readonly d: string
+        readonly fill: 'currentColor'
+        readonly stroke: 'none'
+    }
     /** `<path {...trend.dot} />`: a mark at the last value. */
-    readonly dot: Record<string, unknown>
+    readonly dot: {
+        readonly 'data-sparkline-dot': ''
+        readonly d: string
+        readonly style: string | undefined
+        readonly fill: 'none'
+        readonly stroke: 'currentColor'
+        readonly 'stroke-width': '4'
+        readonly 'stroke-linecap': 'round'
+        readonly 'vector-effect': 'non-scaling-stroke'
+    }
     /** `up`, `down` or `flat`: the last present value against the first (52.31). */
     get trend(): 'up' | 'down' | 'flat'
     /** Whether there is a last value to mark. */

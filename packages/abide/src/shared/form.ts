@@ -44,12 +44,25 @@ export type FieldName<Handler> =
         ? keyof NonNullable<Args> & string
         : string
 
+/** The element a message shows in, hidden while it has none: a field's, or the whole form's. */
+type FormError = {
+    readonly id: string
+    readonly hidden: boolean
+    readonly 'data-form-error': ''
+}
+
 /** One field's parts and what is wrong with it: `<input {...deal.field('title').input}>`. */
 export type FormField = {
     /** The field's attributes: the name it posts under, whether it is invalid, and its message's id while it has one. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly name: string
+        readonly 'aria-invalid': 'true' | undefined
+        readonly 'aria-describedby': string | undefined
+        readonly 'data-changed': '' | undefined
+        readonly 'data-form-input': ''
+    }
     /** The attributes of the element showing the field's message, hidden while it has none. */
-    readonly error: Record<string, unknown>
+    readonly error: FormError
     /** The field's first message, or `undefined` where it has none. */
     get message(): string | undefined
     /** Whether the field has a message. */
@@ -61,17 +74,33 @@ export type FormField = {
 /** The parts `form` hands back, each spread onto an element: `<form {...deal.form}>`. */
 export type Form<Handler extends AnyRpc> = {
     /** The `<form>`'s attributes and its submit. */
-    readonly form: Record<string, unknown>
+    readonly form: {
+        readonly method?: 'post' | undefined
+        readonly action?: string | undefined
+        readonly onsubmit: (event: SubmitEvent) => void
+        readonly oninput: (event: Event) => void
+        readonly onreset: (event: Event) => void
+        readonly 'data-dirty': '' | undefined
+        readonly 'data-form': ''
+    }
     /** A field's parts and its message, by the name it posts under. */
     field(name: FieldName<Handler>): FormField
     /** The attributes of the element showing the whole form's message, hidden while it has none. */
-    readonly error: Record<string, unknown>
+    readonly error: FormError
     /** The whole form's first message — one no field owns — or `undefined` where it has none. */
     get message(): string | undefined
     /** A submit button's attributes: disabled while the call is in flight. */
-    readonly submit: Record<string, unknown>
+    readonly submit: {
+        readonly type: 'submit'
+        readonly disabled: boolean
+        readonly 'data-form-submit': ''
+    }
     /** A reset button's attributes: disabled while no field differs from its baseline. */
-    readonly reset: Record<string, unknown>
+    readonly reset: {
+        readonly type: 'reset'
+        readonly disabled: boolean
+        readonly 'data-form-reset': ''
+    }
     /** Whether any field differs from its baseline. */
     get dirty(): boolean
     /** The args a submit would send, holding only the fields that differ from their baseline. */
@@ -295,9 +324,9 @@ export function form<Handler extends AnyRpc>(
     }
 
     // 56.8 — a POST is a form a browser can post without a script, to the handler's own address.
-    const element: Record<string, unknown> = {
+    const element: Form<Handler>['form'] = {
         ...(handler.method === 'POST'
-            ? { method: 'post', action: handler.url() }
+            ? { method: 'post' as const, action: handler.url() }
             : {}),
         onsubmit: submitted,
         oninput: edited,
@@ -309,7 +338,7 @@ export function form<Handler extends AnyRpc>(
         'data-form': '',
     }
     // The element a message shows in: the whole form's under `''`, which no field posts under.
-    const errorOf = (name: string): Record<string, unknown> => ({
+    const errorOf = (name: string): FormError => ({
         id: errorId(name),
         get hidden() {
             return message(name) === undefined

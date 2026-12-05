@@ -24,7 +24,7 @@ import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
 import type { Disposer } from './reactive/watch.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { toggle } from './toggle.ts'
+import { type Toggle, toggle } from './toggle.ts'
 import { withPart } from './withPart.ts'
 
 /** The items, how each is told apart and named, the one the carousel rests on, and how it scrolls. */
@@ -53,15 +53,34 @@ export type Carousel<Item, Key extends ItemKey = KeyOf<Item>> = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The scroller's part: what rests it on the selection and follows what a scroll aligns. */
-    readonly host: Record<string, unknown>
+    readonly host: CarouselHolding & {
+        readonly id: string
+        readonly role: 'region'
+        readonly 'aria-roledescription': 'carousel'
+        readonly 'data-carousel-host': ''
+        readonly 'aria-live': 'off' | undefined
+        readonly 'bind:element': (element: Element) => Disposer
+    }
     /** One item's part, carrying `data-current` and `data-selected` while each holds. */
-    item(item: Item): Record<string, unknown>
+    item(item: Item): {
+        readonly role: 'group'
+        readonly 'aria-roledescription': 'slide'
+        readonly 'aria-label': string
+        readonly 'data-carousel-item': ''
+        readonly 'data-current': '' | undefined
+        readonly 'data-selected': '' | undefined
+        readonly 'bind:element': (element: Element) => Disposer
+    }
     /** The button's part scrolling to the item before the current one, disabled at the first unless it loops. */
-    readonly previous: Record<string, unknown>
+    readonly previous: CarouselStepper<'previous'>
     /** The button's part scrolling to the item after the current one, disabled at the last unless it loops. */
-    readonly next: Record<string, unknown>
+    readonly next: CarouselStepper<'next'>
     /** The play button: a `toggle`'s, pressed while it plays. */
-    readonly play: Record<string, unknown>
+    readonly play: Toggle['button'] & {
+        readonly 'data-carousel-play': ''
+        readonly 'aria-controls': string
+        readonly 'aria-label': 'Pause' | 'Play'
+    }
     /** Whether it is playing; written, it plays or pauses. */
     readonly playing: Reactive<boolean>
     /** The key of the item aligned in the scroller. */
@@ -73,6 +92,22 @@ export type Carousel<Item, Key extends ItemKey = KeyOf<Item>> = {
     /** Scrolls back to the item the carousel rests on. */
     reset(): void
 }
+
+/** 53.73 — what holds a carousel still while a pointer is over a part, or focus is in it. */
+type CarouselHolding = {
+    readonly onpointerenter: () => void
+    readonly onpointerleave: () => void
+    readonly onfocusin: () => void
+    readonly onfocusout: (event: FocusEvent) => void
+}
+
+/** A button stepping the carousel one item `Part`'s way. */
+type CarouselStepper<Part extends 'previous' | 'next'> = CarouselHolding & {
+    readonly type: 'button'
+    readonly 'aria-controls': string
+    readonly disabled: boolean
+    readonly onclick: (event?: MouseEvent) => void
+} & { readonly [Name in `data-carousel-${Part}`]: '' }
 
 // What 53.66 reads off a snap event: the element the scroller snaps to, on either axis.
 type SnapEvent = Event & {
@@ -459,7 +494,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         else holders.delete(holder)
         held.set(holders.size > 0)
     }
-    const holding = (part: string) => ({
+    const holding = (part: string): CarouselHolding => ({
         onpointerenter: () => hold(`${part} pointer`, true),
         onpointerleave: () => hold(`${part} pointer`, false),
         onfocusin: () => hold(`${part} focus`, true),
@@ -470,10 +505,16 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         },
     })
 
-    const stepper = (part: string, step: number) => ({
+    const stepper = <Part extends 'previous' | 'next'>(
+        part: Part,
+        step: number,
+    ): CarouselStepper<Part> => ({
         ...holding(part),
+        // A key spelled from `part`, which the checker reads as any string.
+        ...({ [`data-carousel-${part}`]: '' } as {
+            readonly [Name in `data-carousel-${Part}`]: ''
+        }),
         type: 'button',
-        [`data-carousel-${part}`]: '',
         'aria-controls': base,
         get disabled() {
             return beside(step) === undefined
@@ -537,13 +578,18 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
             return refused
         },
     )
-    const play = withPart({}, toggle({ pressed }).button, {
+    const playsOwn: {
+        readonly 'data-carousel-play': ''
+        readonly 'aria-controls': string
+        readonly 'aria-label': 'Pause' | 'Play'
+    } = {
         'data-carousel-play': '',
         'aria-controls': base,
         get 'aria-label'() {
             return playing.get() ? 'Pause' : 'Play'
         },
-    })
+    }
+    const play = withPart({}, toggle({ pressed }).button, playsOwn)
 
     return {
         id: base,

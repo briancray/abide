@@ -32,7 +32,12 @@ export function copy(
         /** 53.44 — called once a click's copy has landed or failed, with whether it landed and the element clicked. */
         oncopied?: ((copied: boolean, clicked: Element) => void) | undefined
     } = {},
-): Record<string, unknown> {
+): {
+    /** 49.3 — names the element a click copies from. */
+    readonly 'data-copy-host': ''
+    /** Listens for the click on the element as it mounts, and stops as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+} {
     const { value = contentOf, copiedFor = 1500, selector, oncopied } = options
     const bind = (element: Element): Disposer => {
         const clearing = new Map<Element, ReturnType<typeof setTimeout>>()

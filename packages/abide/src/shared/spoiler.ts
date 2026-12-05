@@ -14,9 +14,20 @@ export type SpoilerOptions = {
 /** The parts `spoiler` hands back: `<button {...secret.cover}>`, `<span {...secret.content}>`. */
 export type Spoiler = {
     /** The cover's attributes and its click: shown while the content is covered. */
-    readonly cover: Record<string, unknown>
+    readonly cover: {
+        readonly type: 'button'
+        readonly 'data-spoiler-cover': ''
+        readonly hidden: boolean
+        readonly onclick: () => void
+    }
     /** The content's attributes: hidden while it is covered. */
-    readonly content: Record<string, unknown>
+    readonly content: {
+        readonly 'data-spoiler-content': ''
+        readonly hidden: boolean
+        readonly 'data-open': '' | undefined
+        readonly tabindex: '-1'
+        readonly 'bind:element': (element: HTMLElement) => () => void
+    }
     /** Whether the content shows — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
 }

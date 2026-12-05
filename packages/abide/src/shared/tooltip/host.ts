@@ -7,13 +7,21 @@ import { anchored } from '../anchored.ts'
 import { checkPopover } from '../checkParts.ts'
 import type { Side } from '../place.ts'
 import { reactive, watch } from '../reactive/index.ts'
+import type { Disposer } from '../reactive/watch.ts'
 import { hintHtml, hintText } from './hint.ts'
 import { hints, shown } from './tips.ts'
 
 /** The parts `tooltip.host` hands back: `<span {...shown.hint}>{raw(shown.html)}</span>`. */
 export type TooltipHost = {
     /** The popover: its role, a manual popover, `data-open` while a hint shows, and the side it took. */
-    readonly hint: Record<string, unknown>
+    readonly hint: {
+        readonly role: 'tooltip'
+        readonly 'data-tooltip-hint': ''
+        readonly popover: 'manual'
+        readonly 'data-open': '' | undefined
+        readonly 'data-side': Side
+        readonly 'bind:element': (popover: HTMLElement) => Disposer
+    }
     /** The hint showing here, its markdown rendered as HTML to hand to `raw`, or none. */
     get html(): string | undefined
     /** The hint showing here as plain text, its marks gone, or none. */

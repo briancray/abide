@@ -9,7 +9,7 @@ import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { toggle } from './toggle.ts'
+import { type Toggle, toggle } from './toggle.ts'
 import { type ToggleGroup, toggleGroup } from './toggleGroup.ts'
 import { withPart } from './withPart.ts'
 
@@ -31,14 +31,31 @@ export type PlaybackOptions = {
     step?: Live<number> | undefined
 }
 
+/** What the play button adds to a `toggle`'s: its name, and the label it reads as. */
+type PlayButton = {
+    readonly 'data-playback-play': ''
+    readonly 'aria-label': 'Pause' | 'Play'
+}
+
 /** The parts `playback` hands back, and where it is, whether it plays and how fast. */
 export type Playback = {
     /** The element whose keys drive it: Space plays and pauses, the arrows move it — save a press on a control inside it, which keeps its own keys. */
-    readonly root: Record<string, unknown>
+    readonly root: {
+        readonly 'data-playback-root': ''
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** The play button: a `toggle`'s, pressed while it plays. */
-    readonly play: Record<string, unknown>
+    readonly play: Toggle['button'] & PlayButton
     /** The scrubber, an `<input type="range">` from the start to `duration`. */
-    readonly scrubber: Record<string, unknown>
+    readonly scrubber: {
+        readonly type: 'range'
+        readonly 'data-playback-scrubber': ''
+        readonly min: '0'
+        readonly 'aria-label': 'Position'
+        readonly max: string
+        readonly value: string
+        readonly oninput: (event: Event) => void
+    }
     /** The speeds: a `toggleGroup` over `rates`, handed back whole, each key the rate itself. */
     readonly toggleGroup: ToggleGroup<number>
     /** Where it is, in milliseconds; written, it moves there. */
@@ -112,12 +129,13 @@ export function playback(options: PlaybackOptions): Playback {
             return refused
         },
     )
-    const play = withPart({}, toggle({ pressed }).button, {
+    const named: PlayButton = {
         'data-playback-play': '',
         get 'aria-label'() {
             return playing.get() ? 'Pause' : 'Play'
         },
-    })
+    }
+    const play = withPart({}, toggle({ pressed }).button, named)
 
     // 51.134 — the rate picked is the key its button carries.
     const speeds = toggleGroup({

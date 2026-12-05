@@ -44,11 +44,32 @@ export type TreeOptions<
 /** One node's parts: its item, the group holding its children, what a click expands it by, whether it is expanded, and the toggle. */
 export type TreeNode = {
     /** The node's attributes and its click. */
-    readonly item: Record<string, unknown>
+    readonly item: {
+        readonly role: 'treeitem'
+        readonly 'data-tree-item': ''
+        readonly id: string
+        readonly 'aria-level': number | undefined
+        readonly 'aria-setsize': number | undefined
+        readonly 'aria-posinset': number | undefined
+        readonly 'aria-expanded': 'true' | 'false' | undefined
+        readonly 'data-open': '' | undefined
+        readonly 'aria-selected': 'true' | 'false'
+        readonly tabindex: '0' | '-1'
+        readonly 'data-selected': '' | undefined
+        readonly onfocus: () => void
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** The attributes of the element holding the node's children, hidden while it is collapsed. */
-    readonly group: Record<string, unknown>
+    readonly group: {
+        readonly role: 'group'
+        readonly 'data-tree-group': ''
+        readonly hidden: boolean
+    }
     /** A click that expands or collapses the node, on a chevron or on its item beside `item`. */
-    readonly expander: Record<string, unknown>
+    readonly expander: {
+        readonly 'data-tree-expander': ''
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** Whether the node is expanded. */
     get expanded(): boolean
     /** Expands the node where it is collapsed, or collapses it where it is expanded. */
@@ -64,7 +85,12 @@ export type Tree<
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The tree's attributes and its keyboard. */
-    readonly tree: Record<string, unknown>
+    readonly tree: {
+        readonly role: 'tree'
+        readonly 'data-tree': ''
+        readonly 'aria-multiselectable': 'true' | undefined
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** One node's parts. */
     node(node: Node): TreeNode
     /** The nodes that show, in order: each root, and the children of every expanded node that shows. */
@@ -186,7 +212,7 @@ export function tree<
         expanded.set(open ? [...now, each] : now.filter((one) => one !== each))
     }
 
-    const root = {
+    const root: Tree<Node, Multiple, Key>['tree'] = {
         role: 'tree',
         'data-tree': '',
         'aria-multiselectable': many ? 'true' : undefined,
@@ -249,7 +275,7 @@ export function tree<
         },
     }
 
-    const item = (node: Node): Record<string, unknown> => {
+    const item = (node: Node): TreeNode['item'] => {
         const each = key(node)
         const place = () => walked.get().placed.get(each)
         return {
@@ -298,7 +324,7 @@ export function tree<
     }
 
     // 51.84 — a branch's children are hidden while it is collapsed.
-    const group = (node: Node): Record<string, unknown> => {
+    const group = (node: Node): TreeNode['group'] => {
         const each = key(node)
         return {
             role: 'group',
@@ -315,7 +341,7 @@ export function tree<
     // 51.205 — a leaf has nothing to open, and the click stops here, so a chevron inside an item does
     // not pick it; spread on the item itself, the item's own click still runs beside it (32.109). An
     // item holds its children's items, so a click landing in one of theirs is theirs, as 51.83's is.
-    const expander = (node: Node): Record<string, unknown> => {
+    const expander = (node: Node): TreeNode['expander'] => {
         const each = key(node)
         return {
             'data-tree-expander': '',

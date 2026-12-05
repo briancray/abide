@@ -91,9 +91,14 @@ export type ChatOptions = {
 /** A message's parts: its element, its speaker, its blocks, and what is shown under an answer. */
 export type ChatMessageParts = {
     /** The message's element: `data-speaker`, `data-streaming` and `data-ends`. */
-    readonly message: Record<string, unknown>
+    readonly message: {
+        readonly 'data-chat-message': ''
+        readonly 'data-speaker': 'you' | 'assistant'
+        readonly 'data-streaming': '' | undefined
+        readonly 'data-ends': '' | undefined
+    }
     /** The element naming who spoke. */
-    readonly speaker: Record<string, unknown>
+    readonly speaker: { readonly 'data-chat-speaker': '' }
     /** Who spoke: `'you'` or `'assistant'`. */
     readonly role: 'you' | 'assistant'
     /** 53.28 — whether it is shown: a user message holding only what tools answered is not. */
@@ -105,7 +110,7 @@ export type ChatMessageParts = {
     /** 53.46 — whether it is an answer's last message: what follows it, if anything, the person wrote. */
     get ends(): boolean
     /** 53.46 — the element holding what is shown under an answer that has ended. */
-    readonly actions: Record<string, unknown>
+    readonly actions: { readonly 'data-chat-actions': '' }
     /** 53.46 — asks the question this answer answered again, in its place. */
     retry(): void
 }
@@ -125,25 +130,43 @@ export type ChatParts = {
     /** 53.36, 53.47 — the message `messages` failed with, else the one the latest answer failed with, or `undefined`. */
     get failed(): string | undefined
     /** The root's attributes: `data-chat-root`, `data-streaming`, `data-stop` and `data-failed`. */
-    readonly root: Record<string, unknown>
+    readonly root: {
+        readonly 'data-chat-root': ''
+        readonly 'data-streaming': '' | undefined
+        readonly 'data-stop': string | undefined
+        readonly 'data-failed': '' | undefined
+    }
     /** 53.40 — the transcript: `role="log"`. */
-    readonly transcript: Record<string, unknown>
+    readonly transcript: {
+        readonly 'data-chat-transcript': ''
+        readonly role: 'log'
+        readonly 'aria-live': 'polite'
+    }
     /** 49.18, 53.39 — what keeps the transcript at its bottom: its `host` spread with `transcript`, its `jump` the button taking a reader back down. */
     readonly autoscroll: Autoscroll
     /** A message's parts, keyed by the message and its place in `messages`. */
     message(message: AssistantMessage, index: number): ChatMessageParts
     /** A text block's element. */
-    readonly text: Record<string, unknown>
+    readonly text: { readonly 'data-chat-text': '' }
     /** An image block's element: its `src`. */
-    image(image: Image): Record<string, unknown>
+    image(image: Image): {
+        readonly 'data-chat-image': ''
+        readonly src: string | undefined
+    }
     /** A document block's element: `data-chat-document`, its `title` the file's name. */
-    document(document: Document): Record<string, unknown>
+    document(document: Document): {
+        readonly 'data-chat-document': ''
+        readonly title: string | undefined
+    }
     /** 53.25 — a call's elements, with `data-status`, and the block its call was answered with: an app's tool's, a server tool's or an MCP server's. */
     tool(call: Call): {
-        readonly tool: Record<string, unknown>
-        readonly name: Record<string, unknown>
-        readonly input: Record<string, unknown>
-        readonly result: Record<string, unknown>
+        readonly tool: {
+            readonly 'data-chat-tool': ''
+            readonly 'data-status': 'running' | 'done' | 'failed'
+        }
+        readonly name: { readonly 'data-chat-tool-name': '' }
+        readonly input: { readonly 'data-chat-tool-input': '' }
+        readonly result: { readonly 'data-chat-tool-result': '' }
         readonly status: 'running' | 'done' | 'failed'
         /** The block answering the call — a `tool_result`, or a server tool's or an MCP server's result — `undefined` while it runs. */
         readonly toolResult: Answered | undefined
@@ -152,7 +175,10 @@ export type ChatParts = {
     }
     /** 53.110 — a thinking block's element, with `data-status`: `running` until the block is signed. */
     thinking(block: Thinking): {
-        readonly thinking: Record<string, unknown>
+        readonly thinking: {
+            readonly 'data-chat-thinking': ''
+            readonly 'data-status': 'running' | 'done'
+        }
         get status(): 'running' | 'done'
     }
     /** 53.109 — every call in the conversation to `handler`, in order, each typed by the handler: live while it streams. */
@@ -167,21 +193,48 @@ export type ChatParts = {
     get permissions(): readonly ChatPermission[]
     /** A permission prompt's elements: the prompt, with `data-answer`, its name, its input, and the two buttons answering it. */
     permission(prompt: ChatPermission): {
-        readonly permission: Record<string, unknown>
-        readonly name: Record<string, unknown>
-        readonly input: Record<string, unknown>
-        readonly allow: Record<string, unknown>
-        readonly deny: Record<string, unknown>
+        readonly permission: {
+            readonly 'data-chat-permission': ''
+            readonly 'data-answer': 'waiting' | 'allowed' | 'denied'
+        }
+        readonly name: { readonly 'data-chat-permission-name': '' }
+        readonly input: { readonly 'data-chat-permission-input': '' }
+        readonly allow: {
+            readonly type: 'button'
+            readonly 'data-chat-allow': ''
+            readonly disabled: boolean
+            readonly onclick: () => void
+        }
+        readonly deny: {
+            readonly type: 'button'
+            readonly 'data-chat-deny': ''
+            readonly disabled: boolean
+            readonly onclick: () => void
+        }
         readonly answer: 'waiting' | 'allowed' | 'denied'
     }
     /** 53.36 — the element saying why the latest answer failed, `role="alert"`. */
-    readonly failure: Record<string, unknown>
+    readonly failure: {
+        readonly 'data-chat-failure': ''
+        readonly role: 'alert'
+    }
     /** The composer: a `<form>` that sends, with `data-attaching` while a file is being taken. */
-    readonly composer: Record<string, unknown>
+    readonly composer: {
+        readonly 'data-chat-composer': ''
+        readonly 'data-attaching': '' | undefined
+        readonly onsubmit: (event: SubmitEvent) => void
+    }
     /** 49.18, 53.39 — where files are taken: its `host` dropped on or pasted into, its `input` a file picker. */
     readonly dropzone: DropzoneParts
     /** 53.33, 53.105 — the text input: Enter sends, Shift+Enter breaks the line. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly 'data-chat-input': ''
+        readonly 'aria-label': string
+        readonly disabled: boolean
+        readonly value: string
+        readonly oninput: (event: Event) => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** 53.105 — the user message being written: its words and what is attached, in order. */
     readonly draft: Reactive<AssistantMessage>
     /** 53.106 — the blocks of `draft` the input does not show: each file's, in order. */
@@ -193,23 +246,43 @@ export type ChatParts = {
     /** 53.107 — sends what `draft` holds, as the composer does. */
     submit(): void
     /** The element holding what is attached. */
-    readonly attachments: Record<string, unknown>
+    readonly attachments: { readonly 'data-chat-attachments': '' }
     /** An attachment's elements: the attachment, with `data-type`, an image's `src`, and the button taking it out of `draft`. */
     attachment(attached: AssistantContent): {
-        readonly attachment: Record<string, unknown>
-        readonly image: Record<string, unknown>
-        readonly remove: Record<string, unknown>
+        readonly attachment: {
+            readonly 'data-chat-attachment': ''
+            readonly 'data-type': AssistantContent['type']
+        }
+        readonly image: { readonly src: string | undefined }
+        readonly remove: {
+            readonly type: 'button'
+            readonly 'data-chat-remove': ''
+            readonly 'aria-label': string
+            readonly onclick: () => void
+        }
     }
     /** 53.34 — what was sent while an answer streamed, sent once it ends: `undefined` where nothing is. */
     get pending(): readonly AssistantContent[] | undefined
     /** 53.34 — the element showing what is queued. */
-    readonly queued: Record<string, unknown>
+    readonly queued: { readonly 'data-chat-queued': '' }
     /** 53.34 — the button dropping what is queued. */
-    readonly cancel: Record<string, unknown>
+    readonly cancel: {
+        readonly type: 'button'
+        readonly 'data-chat-cancel': ''
+        readonly onclick: () => void
+    }
     /** 53.35 — the button stopping the answer streaming. */
-    readonly stop: Record<string, unknown>
+    readonly stop: {
+        readonly type: 'button'
+        readonly 'data-chat-stop': ''
+        readonly onclick: () => void
+    }
     /** The submit button: disabled while there is nothing to send. */
-    readonly send: Record<string, unknown>
+    readonly send: {
+        readonly type: 'submit'
+        readonly 'data-chat-send': ''
+        readonly disabled: boolean
+    }
 }
 
 // An image shows from its bytes or its URL; one uploaded to the Files API has nothing a page can show.
@@ -490,7 +563,9 @@ export function chat(options: ChatOptions): ChatParts {
     }
 
     // 53.33 — Enter sends and Shift+Enter breaks the line; `hotkeys` leaves an input method's Enter be.
-    const keys = hotkeyListener({ Enter: { run: () => submit(), editable: true } })
+    const keys = hotkeyListener({
+        Enter: { run: () => submit(), editable: true },
+    })
     // 53.39 — files dropped, pasted or picked, and the transcript kept at its bottom.
     const drop = dropzone({
         accept: options.accept ?? ATTACHABLE,
@@ -632,13 +707,9 @@ export function chat(options: ChatOptions): ChatParts {
                     : prompt.allowed
                       ? 'allowed'
                       : 'denied'
-            const button = (allow: boolean) => ({
-                type: 'button',
-                [allow ? 'data-chat-allow' : 'data-chat-deny']: '',
-                disabled:
-                    options.permit === undefined || answered !== 'waiting',
-                onclick: () => answer(prompt.id, allow),
-            })
+            // Nothing to answer with, or answered already.
+            const closed =
+                options.permit === undefined || answered !== 'waiting'
             return {
                 permission: {
                     'data-chat-permission': '',
@@ -646,8 +717,18 @@ export function chat(options: ChatOptions): ChatParts {
                 },
                 name: { 'data-chat-permission-name': '' },
                 input: { 'data-chat-permission-input': '' },
-                allow: button(true),
-                deny: button(false),
+                allow: {
+                    type: 'button',
+                    'data-chat-allow': '',
+                    disabled: closed,
+                    onclick: () => answer(prompt.id, true),
+                },
+                deny: {
+                    type: 'button',
+                    'data-chat-deny': '',
+                    disabled: closed,
+                    onclick: () => answer(prompt.id, false),
+                },
                 answer: answered,
             }
         },

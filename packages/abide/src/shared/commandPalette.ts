@@ -5,14 +5,15 @@
 // on the window, listened to for as long as the setup that made the parts stands.
 
 import { checkParts } from './checkParts.ts'
-import { dialog } from './dialog.ts'
+import { dialog, type DialogParts } from './dialog.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
-import { listbox } from './listbox.ts'
+import { type Listbox, listbox } from './listbox.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
+import type { Disposer } from './reactive/watch.ts'
 import { withPart } from './withPart.ts'
 
 /** One thing the palette can do. */
@@ -44,13 +45,15 @@ export type CommandPaletteOptions = {
 /** One command's parts: its option, the label and the key written in it, and the label's runs. */
 export type CommandParts = {
     /** The option: its id, whether it is active, and its click. */
-    readonly option: Record<string, unknown>
+    readonly option: ReturnType<Listbox<Command>['option']> & {
+        readonly 'data-command-palette-option': ''
+    }
     /** The element holding the command's label. */
-    readonly label: Record<string, unknown>
+    readonly label: { readonly 'data-command-palette-label': '' }
     /** The command's label in runs, each run of it a word typed is found in carrying the `match` part (51.107). */
     get runs(): readonly LabelRun[]
     /** The element showing the command's key. */
-    readonly key: Record<string, unknown>
+    readonly key: { readonly 'data-command-palette-key': '' }
 }
 
 /** The parts `commandPalette` hands back, each spread onto an element: `<input {...palette.input} />`. */
@@ -58,15 +61,43 @@ export type CommandPaletteParts = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** The `<dialog>`: `dialog`'s part, opened modal by `open`, and the palette's accessible name. */
-    readonly dialog: Record<string, unknown>
+    readonly dialog: DialogParts['dialog'] & {
+        readonly 'data-command-palette-dialog': ''
+        readonly 'aria-label': string
+    }
     /** The search input: a combobox naming the active command, and its typing and keys. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly id: string
+        readonly 'data-command-palette-input': ''
+        readonly type: 'text'
+        readonly role: 'combobox'
+        readonly autocomplete: 'off'
+        readonly autofocus: true
+        readonly 'aria-label': string
+        readonly 'aria-autocomplete': 'list'
+        readonly 'aria-expanded': 'true'
+        readonly 'data-open': ''
+        readonly 'aria-controls': string
+        readonly 'aria-activedescendant': string | undefined
+        readonly value: string
+        readonly 'bind:element': () => Disposer
+        readonly oninput: (event: Event) => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** The list of commands listed. */
-    readonly listbox: Record<string, unknown>
+    readonly listbox: Listbox<Command>['listbox'] & {
+        readonly id: string
+        readonly 'data-command-palette-listbox': ''
+        readonly 'aria-label': string
+        readonly onmousedown: (event: MouseEvent) => void
+    }
     /** A command's parts: its option, and the label and key shown in it. */
     command(command: Command): CommandParts
     /** What shows where nothing typed matches a command: a status a screen reader reads. */
-    readonly empty: Record<string, unknown>
+    readonly empty: {
+        readonly role: 'status'
+        readonly 'data-command-palette-empty': ''
+    }
     /** The commands listed for what is typed, in the order given. */
     get items(): readonly Command[]
     /** Whether the palette is showing: the `open` handed in, or one of the palette's own. */
@@ -140,13 +171,13 @@ export function commandPalette(
     })
 
     // The palette's dialog is `dialog`'s parts, its accessible name written beside them.
-    const shown = withPart(
+    const shown: CommandPaletteParts['dialog'] = withPart(
         {
             'data-command-palette-dialog': '',
             get 'aria-label'() {
                 return label()
             },
-        },
+        } as const,
         dialog({ open }).dialog,
     )
 
@@ -200,11 +231,11 @@ export function commandPalette(
                 return label()
             },
             onmousedown: (event: MouseEvent) => event.preventDefault(),
-        }),
+        } as const),
         command: (command) => ({
             option: withPart(list.option(command), {
                 'data-command-palette-option': '',
-            }),
+            } as const),
             label: { 'data-command-palette-label': '' },
             key: { 'data-command-palette-key': '' },
             get runs() {

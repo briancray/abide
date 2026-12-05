@@ -15,9 +15,16 @@ type Rect = {
     width: number
     height: number
 }
+/** The part to spread on the element measured: its name, and the binding that measures it. */
+type RectPart = {
+    /** 49.3 — names the element measured. */
+    readonly 'data-element-rect-host': ''
+    /** Observes where the element stands as it mounts, and stops as it leaves. */
+    readonly 'bind:element': (element: Element) => Disposer
+}
 type RectObserved = {
     /** The part to spread on the element measured. */
-    readonly host: Record<string, unknown>
+    readonly host: RectPart
     /** The left edge's distance from the viewport's, `undefined` until first read. */
     get x(): number | undefined
     /** The top edge's distance from the viewport's, `undefined` until first read. */
@@ -89,18 +96,14 @@ class Placed extends Measured {
  */
 export function elementRect(
     target: Reactive<unknown, Rect, unknown, unknown>,
-): Record<string, unknown>
-export function elementRect(
-    target: (rect: Rect) => void,
-): Record<string, unknown>
+): RectPart
+export function elementRect(target: (rect: Rect) => void): RectPart
 /**
  * 32.110 — the rectangle held for the reader: `host` to spread and each of the eight read by name,
  * a value apiece, `undefined` until the first frame reads it (32.87).
  */
 export function elementRect(): RectObserved
-export function elementRect(
-    target?: unknown,
-): Record<string, unknown> | RectObserved {
+export function elementRect(target?: unknown): RectPart | RectObserved {
     if (target !== undefined)
         return {
             'data-element-rect-host': '',

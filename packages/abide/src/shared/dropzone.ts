@@ -29,9 +29,23 @@ export type DropzoneOptions = {
 /** The parts `dropzone` hands back: `<div {...drop.host}>`, `<input {...drop.input}>`. */
 export type DropzoneParts = {
     /** The drop target's attributes: its drag and drop, its paste where `paste` says so, and `data-dragging`. */
-    readonly host: Record<string, unknown>
+    readonly host: {
+        readonly ondragenter: (event: DragEvent) => void
+        readonly ondragover: (event: DragEvent) => void
+        readonly ondragleave: (event: DragEvent) => void
+        readonly ondrop: (event: DragEvent) => void
+        readonly 'data-dragging': '' | undefined
+        readonly onpaste: (event: ClipboardEvent) => void
+        readonly 'data-dropzone-host': ''
+    }
     /** A file input's attributes: the way in by keyboard and screen reader, filtered as a drop is. */
-    readonly input: Record<string, unknown>
+    readonly input: {
+        readonly type: 'file'
+        readonly accept: string | undefined
+        readonly multiple: boolean
+        readonly onchange: (event: Event) => void
+        readonly 'data-dropzone-input': ''
+    }
     /** The files the last drop, paste or pick took. */
     readonly files: Reactive<readonly File[]>
     /** The files the last drop, paste or pick turned away. */
@@ -71,7 +85,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
         return kept
     }
 
-    const host: Record<string, unknown> = {
+    const host: DropzoneParts['host'] = {
         ondragenter: (event: DragEvent) => {
             if (!carriesFiles(event)) return
             event.preventDefault()
@@ -109,7 +123,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
 
     // 53.57 — a pick through the input is taken as a drop is, and the input emptied after, so the
     // same file picked again is a pick again and what shows is `files`.
-    const input: Record<string, unknown> = {
+    const input: DropzoneParts['input'] = {
         type: 'file',
         get accept() {
             const accept = live(options.accept)

@@ -865,6 +865,8 @@ export const STYLING: Readonly<
         ],
         absent: [
             'data-popover',
+            'data-popover-trigger',
+            'data-popover-anchor',
             'data-dismissible-host',
             'data-dismissible-inside',
         ],
@@ -986,6 +988,8 @@ export const STYLING: Readonly<
         ],
         absent: [
             'data-popover',
+            'data-popover-trigger',
+            'data-popover-anchor',
             'data-dismissible-host',
             'data-dismissible-inside',
         ],

@@ -30,9 +30,24 @@ export type PanZoomOptions = {
 /** The parts `panZoom` hands back, its view, and what moves it from code. */
 export type PanZoom = {
     /** The surface's attributes: its wheel, its pointers and its keys. */
-    readonly surface: Record<string, unknown>
+    readonly surface: {
+        readonly tabindex: '0'
+        readonly 'data-pan-zoom-surface': ''
+        readonly 'aria-label': string | undefined
+        readonly 'bind:element': (element: Element) => Disposer
+        readonly onwheel: (event: WheelEvent) => void
+        readonly onpointerdown: (event: PointerEvent) => void
+        readonly onpointermove: (event: PointerEvent) => void
+        readonly onpointerup: (event: PointerEvent) => void
+        readonly onpointercancel: (event: PointerEvent) => void
+        readonly ondblclick: (event: MouseEvent) => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** The content's attributes: the transform the view computes. */
-    readonly content: Record<string, unknown>
+    readonly content: {
+        readonly 'data-pan-zoom-content': ''
+        readonly style: string
+    }
     /** Where it stands; written, it moves there. */
     readonly view: Reactive<PanZoomView>
     /** Magnifies it by `factor` about a point of the surface, its middle by default. */

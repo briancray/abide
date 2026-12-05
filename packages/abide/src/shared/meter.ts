@@ -27,9 +27,22 @@ export type MeterOptions = {
 /** The parts `meter` hands back: `<div {...quota.meter}><div {...quota.fill}></div></div>`. */
 export type Meter = {
     /** The track's attributes: its role, the value and range it reads out, and its level. */
-    readonly meter: Record<string, unknown>
+    readonly meter: {
+        readonly 'data-meter': ''
+        readonly role: 'meter' | 'progressbar'
+        readonly 'aria-label': string | undefined
+        readonly 'aria-valuenow': number | undefined
+        readonly 'aria-valuemin': number
+        readonly 'aria-valuemax': number
+        readonly style: string | undefined
+        readonly 'data-indeterminate': '' | undefined
+        readonly 'data-level': 'low' | 'middle' | 'high' | undefined
+    }
     /** The fill's attributes: as wide as the value is far along the range. */
-    readonly fill: Record<string, unknown>
+    readonly fill: {
+        readonly 'data-meter-fill': ''
+        readonly style: string | undefined
+    }
     /** How far along the range the value is, from `0` to `1`; `undefined` where it is not known. */
     get fraction(): number | undefined
 }

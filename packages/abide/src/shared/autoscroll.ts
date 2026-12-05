@@ -21,9 +21,19 @@ export type AutoscrollOptions = {
 /** The parts `autoscroll` hands back: `<ol {...follow.host}>` and `<button {...follow.jump}>`. */
 export type Autoscroll = {
     /** The scroller's part: what keeps it at its bottom, and `data-following` while it does. */
-    readonly host: Record<string, unknown>
+    readonly host: {
+        readonly 'bind:element': (element: Element) => Disposer
+        readonly 'data-autoscroll-host': ''
+        readonly 'data-following': '' | undefined
+    }
     /** The button's part taking the reader back down: `hidden` while following, `data-unseen` once something arrived while scrolled up. */
-    readonly jump: Record<string, unknown>
+    readonly jump: {
+        readonly type: 'button'
+        readonly 'data-autoscroll-jump': ''
+        readonly hidden: boolean
+        readonly 'data-unseen': '' | undefined
+        readonly onclick: () => void
+    }
     /** Whether the scroller is following — the `following` handed in, or one of its own. */
     readonly following: Reactive<boolean>
     /** Scrolls the scroller to its bottom, and follows again. */

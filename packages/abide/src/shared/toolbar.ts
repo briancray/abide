@@ -35,9 +35,21 @@ export type Toolbar = {
     /** Its id, and the `group` the menus of a menubar take. */
     readonly id: string
     /** The container's role, name, orientation and keys. */
-    readonly toolbar: Record<string, unknown>
+    readonly toolbar: {
+        readonly id: string
+        readonly role: 'toolbar' | 'menubar'
+        readonly 'data-toolbar': ''
+        readonly 'aria-label': string | undefined
+        readonly 'aria-orientation': 'horizontal' | 'vertical'
+        readonly onfocusin: (event: FocusEvent) => void
+        readonly onkeydown: (event: KeyboardEvent) => void
+    }
     /** What each control in it carries: the tab stop it shares with the others. */
-    readonly item: Record<string, unknown>
+    readonly item: {
+        readonly role?: 'menuitem' | undefined
+        readonly 'data-toolbar-item': ''
+        readonly 'bind:element': (element: HTMLElement) => Disposer
+    }
 }
 
 /** WAI-ARIA's toolbar, or its menubar: controls sharing one tab stop, walked by the arrow keys. */
@@ -72,7 +84,7 @@ export function toolbar(options: ToolbarOptions = {}): Toolbar {
     }
 
     // 51.189 — a toolbar's item writes no role, so it leaves the one a control spread beside it writes.
-    const item: Record<string, unknown> = {
+    const item: Toolbar['item'] = {
         ...(role === 'menubar' ? { role: 'menuitem' } : {}),
         'data-toolbar-item': '',
         [BIND_ELEMENT]: (element: HTMLElement): Disposer => {
@@ -86,7 +98,7 @@ export function toolbar(options: ToolbarOptions = {}): Toolbar {
     }
 
     // 51.185
-    const bar = {
+    const bar: Toolbar['toolbar'] = {
         id,
         role,
         'data-toolbar': '',

@@ -13,6 +13,7 @@ import {
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
+import type { Disposer } from './reactive/watch.ts'
 import { runOf } from './Selection.ts'
 import type { Sort } from './Sort.ts'
 import { cellText, sortRows } from './sortRows.ts'
@@ -32,29 +33,51 @@ export type SortableTableOptions<Row, Key extends ItemKey = KeyOf<Row>> = {
 /** One column's parts: its header cell, the button in it that sorts, and its body cells. */
 export type SortableTableColumn = {
     /** The header cell: its `scope`, `aria-sort`, `data-sort` and `data-align`. */
-    readonly header: Record<string, unknown>
+    readonly header: {
+        readonly scope: 'col'
+        readonly 'data-sortable-table-header': ''
+        readonly 'aria-sort': Sort['direction'] | undefined
+        readonly 'data-sort': Sort['direction'] | undefined
+        readonly 'data-align': 'start' | 'end' | undefined
+    }
     /** The button in the header that sorts by the column (51.50). */
-    readonly sort: Record<string, unknown>
+    readonly sort: {
+        readonly type: 'button'
+        readonly 'data-sortable-table-sort': ''
+        readonly onclick: () => void
+    }
     /** A body cell of the column: its `data-align`. */
-    readonly cell: Record<string, unknown>
+    readonly cell: {
+        readonly 'data-sortable-table-cell': ''
+        readonly 'data-align': 'start' | 'end' | undefined
+    }
 }
 
 /** One row's parts: the row, the cell holding its checkbox, the checkbox, and a detail row under it. */
 export type SortableTableRow = {
     /** The row: `data-selected` while it is picked. */
-    readonly row: Record<string, unknown>
+    readonly row: {
+        readonly 'data-sortable-table-row': ''
+        readonly 'data-selected': '' | undefined
+    }
     /** The cell holding the row's checkbox. */
-    readonly select: Record<string, unknown>
+    readonly select: { readonly 'data-sortable-table-select': '' }
     /** The row's checkbox: checked while the row is picked, a Shift-click picking the run from the last (51.74). */
-    readonly checkbox: Record<string, unknown>
+    readonly checkbox: {
+        readonly type: 'checkbox'
+        readonly 'data-sortable-table-checkbox': ''
+        readonly 'aria-label': string
+        readonly checked: boolean
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** A row of detail shown under it. */
-    readonly detail: Record<string, unknown>
+    readonly detail: { readonly 'data-sortable-table-detail': '' }
 }
 
 /** The parts `sortableTable` hands back, each spread onto an element: `<tr {...deals.row(deal).row}>`. */
 export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
     /** The table. */
-    readonly table: Record<string, unknown>
+    readonly table: { readonly 'data-sortable-table-table': '' }
     /** The rows in the order the sort names: what a keyed `{#for}` walks. */
     get items(): readonly Row[]
     /** One column's parts. */
@@ -65,8 +88,18 @@ export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
     text(row: Row, column: Column<Row>): string
     /** The header's cell holding the checkbox, and the checkbox: checked where every row is picked, mixed where some are (51.75). */
     readonly selectAll: {
-        readonly select: Record<string, unknown>
-        readonly checkbox: Record<string, unknown>
+        readonly select: {
+            readonly scope: 'col'
+            readonly 'data-sortable-table-select': ''
+        }
+        readonly checkbox: {
+            readonly type: 'checkbox'
+            readonly 'data-sortable-table-checkbox': ''
+            readonly 'aria-label': string
+            readonly checked: boolean
+            readonly onclick: (event: MouseEvent) => void
+            readonly 'bind:element': (input: HTMLInputElement) => Disposer
+        }
     }
     /** The column sorted by and its direction, read and set. */
     readonly sort: Reactive<Sort | undefined>

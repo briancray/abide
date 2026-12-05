@@ -50,9 +50,14 @@ function landingOf(element: Element, offset: number): number {
 }
 
 /** The section of a long page scrolled to, and a link to each, as parts to spread. */
-export function scrollSpy<Item>(
-    options: ScrollSpyOptions<Item>,
-): Sections<Item> & {
+export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
+    Item,
+    {
+        readonly 'bind:element': (host: Element) => Disposer
+        readonly 'data-scroll-spy-host': ''
+    },
+    { readonly href: string; readonly 'data-scroll-spy-jump': '' }
+> & {
     /** The sections: what a keyed `{#for}` over `jump` walks. */
     get items(): readonly Item[]
 } {
@@ -210,13 +215,13 @@ export function scrollSpy<Item>(
         into.scrollTo({ top, behavior: live(options.behavior) ?? 'auto' })
     }
 
-    const index = sections<Item>({
+    const index = sections({
         name: 'scroll-spy',
-        host: { 'bind:element': bind, 'data-scroll-spy-host': '' },
+        host: { 'bind:element': bind, 'data-scroll-spy-host': '' as const },
         current: () => current.get(),
         keyOf,
         // 51.174
-        jump: (item) => ({ href: `#${keyOf(item)}` }),
+        jump: (item: Item) => ({ href: `#${keyOf(item)}` }),
         go,
         scrub: () => live(options.scrub),
     })

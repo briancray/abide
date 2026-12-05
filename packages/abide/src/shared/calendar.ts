@@ -50,7 +50,11 @@ export type CalendarWeekday = {
     /** Its name shortened: `Mon`. */
     readonly short: string
     /** The header cell's attributes. */
-    readonly header: Record<string, unknown>
+    readonly header: {
+        readonly role: 'columnheader'
+        readonly 'data-calendar-weekday': ''
+        readonly abbr: string
+    }
 }
 
 /** One day of the grid: its date, its number in the month, and its cell. */
@@ -60,7 +64,21 @@ export type CalendarDay = {
     /** Its number in its month, from 1. */
     readonly day: number
     /** The cell's attributes. */
-    readonly cell: Record<string, unknown>
+    readonly cell: {
+        readonly role: 'gridcell'
+        readonly 'data-calendar-day': ''
+        readonly id: string | undefined
+        readonly tabindex: '0' | '-1' | undefined
+        readonly 'aria-selected': 'true' | 'false'
+        readonly 'aria-current': 'date' | undefined
+        readonly 'data-current': '' | undefined
+        readonly 'data-selected': '' | undefined
+        readonly 'data-range-start': '' | undefined
+        readonly 'data-range-end': '' | undefined
+        readonly 'data-preview': '' | undefined
+        readonly 'data-today': '' | undefined
+        readonly 'data-outside': '' | undefined
+    }
 }
 
 /** One month shown: its grid, its heading and its weeks. */
@@ -70,9 +88,24 @@ export type CalendarMonth = {
     /** The month in words: `November 2026`. */
     readonly label: string
     /** The attributes of the element the month's name is written in, which names its grid. */
-    readonly heading: Record<string, unknown>
+    readonly heading: {
+        readonly id: string
+        readonly 'data-calendar-heading': ''
+        readonly 'aria-live': 'polite'
+    }
     /** The grid's attributes and its keyboard. */
-    readonly grid: Record<string, unknown>
+    readonly grid: {
+        readonly role: 'grid'
+        readonly 'data-calendar-grid': ''
+        readonly id: string
+        readonly 'aria-labelledby': string
+        readonly 'aria-multiselectable': 'true' | undefined
+        readonly onkeydown: (event: KeyboardEvent) => void
+        readonly onclick: (event: MouseEvent) => void
+        readonly onfocusin: (event: FocusEvent) => void
+        readonly onpointerover: (event: PointerEvent) => void
+        readonly onpointerleave: () => void
+    }
     /** The weeks the month falls in, whole, each its seven days. */
     readonly weeks: readonly (readonly CalendarDay[])[]
 }
@@ -88,13 +121,28 @@ export type Calendar<Range extends boolean = false> = {
     /** The months shown, in order, each a grid of its own. */
     get months(): readonly CalendarMonth[]
     /** The attributes of the button showing the month before. */
-    readonly previous: Record<string, unknown>
+    readonly previous: {
+        readonly type: 'button'
+        readonly 'data-calendar-previous': ''
+        readonly 'aria-label': 'Previous month'
+        readonly 'aria-controls': string
+        readonly onclick: () => void
+    }
     /** The attributes of the button showing the month after. */
-    readonly next: Record<string, unknown>
+    readonly next: {
+        readonly type: 'button'
+        readonly 'data-calendar-next': ''
+        readonly 'aria-label': 'Next month'
+        readonly 'aria-controls': string
+        readonly onclick: () => void
+    }
     /** The attributes of the row holding the weekdays' header cells. */
-    readonly header: Record<string, unknown>
+    readonly header: {
+        readonly role: 'row'
+        readonly 'data-calendar-header': ''
+    }
     /** The attributes of a row holding a week. */
-    readonly week: Record<string, unknown>
+    readonly week: { readonly role: 'row'; readonly 'data-calendar-week': '' }
     /** The weekdays in the order a week runs. */
     get weekdays(): readonly CalendarWeekday[]
     /** The first month shown as `YYYY-MM`, read and set. */
@@ -444,8 +492,8 @@ export function calendar<Range extends boolean = false>(
     const onpointerleave = () => pointed.set(undefined)
 
     // A grid's part and its heading's, by place, made once each so paging hands back the same records.
-    const grids: Record<string, unknown>[] = []
-    const headings: Record<string, unknown>[] = []
+    const grids: CalendarMonth['grid'][] = []
+    const headings: CalendarMonth['heading'][] = []
     const gridAt = (index: number) =>
         (grids[index] ??= {
             role: 'grid',

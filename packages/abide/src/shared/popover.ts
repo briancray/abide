@@ -40,11 +40,42 @@ export type PopoverParts = {
     /** The base its parts' ids are derived from. */
     readonly id: string
     /** A button that opens and closes the popover, and that it is placed against. */
-    readonly trigger: Record<string, unknown>
+    readonly trigger: {
+        readonly 'data-popover-trigger': ''
+        readonly id: string
+        readonly 'aria-controls': string
+        readonly 'aria-expanded': 'true' | 'false'
+        readonly 'data-open': '' | undefined
+        readonly onpointerenter: (event: PointerEvent) => void
+        readonly onpointerleave: () => void
+        readonly onfocusin: (event: FocusEvent) => void
+        readonly onfocusout: (event: FocusEvent) => void
+        readonly onpointerdown: () => void
+        readonly onclick: (event: MouseEvent) => void
+    }
     /** An element the popover is placed against that does not open it: a field a popover suggests under. */
-    readonly anchor: Record<string, unknown>
+    readonly anchor: {
+        readonly 'data-popover-anchor': ''
+        readonly id: string
+        readonly 'aria-controls': string
+        readonly 'aria-expanded': 'true' | 'false'
+        readonly 'data-open': '' | undefined
+        readonly onpointerenter: (event: PointerEvent) => void
+        readonly onpointerleave: () => void
+        readonly onfocusin: (event: FocusEvent) => void
+        readonly onfocusout: (event: FocusEvent) => void
+    }
     /** The popover. */
-    readonly popover: Record<string, unknown>
+    readonly popover: {
+        readonly id: string
+        readonly popover: 'manual'
+        readonly 'data-popover': ''
+        readonly 'data-open': '' | undefined
+        readonly onpointerenter: (event: PointerEvent) => void
+        readonly onpointerleave: () => void
+        readonly onfocusout: (event: FocusEvent) => void
+        readonly 'bind:element': (element: Element) => Disposer
+    }
     /** Whether the popover is open — the `open` it was handed, or one of its own. */
     readonly open: Reactive<boolean>
 }
@@ -133,22 +164,26 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
         inside: () => [anchorOf(), document.getElementById(id)],
     })
     // What the trigger and the anchor share: their state, and what opens and closes on them.
-    const anchoring = (part: 'trigger' | 'anchor') => ({
-        id: anchorId,
-        [`data-popover-${part}`]: '',
-        'aria-controls': id,
-        get 'aria-expanded'() {
-            return open.get() ? 'true' : 'false'
-        },
-        // 49.17
-        get 'data-open'() {
-            return open.get() ? '' : undefined
-        },
-        onpointerenter: opens.enter,
-        onpointerleave: opens.leave,
-        onfocusin: opens.focused,
-        onfocusout: opens.blurred,
-    })
+    // The part's own `data-` attribute is keyed by its name, a key the type checker reads as any
+    // string: it is named here as the one it is.
+    const anchoring = <Part extends 'trigger' | 'anchor'>(part: Part) =>
+        ({
+            id: anchorId,
+            [`data-popover-${part}`]: '',
+            'aria-controls': id,
+            get 'aria-expanded'() {
+                return open.get() ? 'true' : 'false'
+            },
+            // 49.17
+            get 'data-open'() {
+                return open.get() ? '' : undefined
+            },
+            onpointerenter: opens.enter,
+            onpointerleave: opens.leave,
+            onfocusin: opens.focused,
+            onfocusout: opens.blurred,
+        }) as Omit<PopoverParts['anchor'], 'data-popover-anchor'> &
+            Record<`data-popover-${Part}`, ''>
     return {
         id,
         trigger: withPart(anchoring('trigger'), {
