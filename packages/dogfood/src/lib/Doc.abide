@@ -15,10 +15,11 @@
 // margin before its column too, and the rail stands after it as on every page.
 //
 // THE RAIL IS A `scrollSpy` over the headings the page files, each found by its id: the link of the
-// heading the reader has scrolled to is marked `aria-current`.
+// heading the reader has scrolled to is marked `aria-current`, and a press of one glides there.
 import './zodJitless.ts'
 
 import {
+    media,
     props,
     raw,
     route,
@@ -92,7 +93,12 @@ if (documents && hasTypes(page.registry))
 if (documents && tests.length > 0)
     trailing.push({ id: 'tests', title: 'Tests', level: 2 })
 if (rules.length > 0) trailing.push({ id: 'rules', title: 'Rules', level: 2 })
-const toc = scrollSpy({ items: () => [...headings, ...trailing] })
+// A jump glides to its heading, save for a reader who asked for less motion.
+const stillness = media('(prefers-reduced-motion: reduce)')
+const toc = scrollSpy({
+    items: () => [...headings, ...trailing],
+    behavior: () => (stillness ? 'auto' : 'smooth'),
+})
 </script>
 
 <head>
