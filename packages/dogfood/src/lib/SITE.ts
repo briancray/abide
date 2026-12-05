@@ -631,6 +631,15 @@ const WRITTEN: readonly {
                 subgroup: 'Data',
             },
             {
+                route: '/behaviors/highlight',
+                title: '`highlight`',
+                description:
+                    'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
+                tagline: 'Where a search is in a text.',
+                where: 'anywhere',
+                subgroup: 'Data',
+            },
+            {
                 route: '/behaviors/sortable-table',
                 title: '`sortableTable`',
                 description:
@@ -881,7 +890,7 @@ const WRITTEN: readonly {
         group: 'Element behaviors',
         section: 'Behaviors',
         description:
-            'One behavior added to an element the app already has: dismissing, copying, keys, scroll edges and observing.',
+            'One capability added to an element that would stand without it: dismissing, copying, keys, scroll edges and observing.',
         form: 'anatomy',
         pages: [
             {
@@ -899,14 +908,6 @@ const WRITTEN: readonly {
                     'Copy text, rich text or an image to the clipboard when an element is clicked, and mark the element while the copy shows.',
                 where: 'component',
                 tagline: 'Copy on a click.',
-            },
-            {
-                route: '/behaviors/highlight',
-                title: '`highlight`',
-                description:
-                    'Mark where a search is in a text, as runs you render, each match carrying a part to style.',
-                where: 'anywhere',
-                tagline: 'Where a search is in a text.',
             },
             {
                 route: '/behaviors/hotkeys',

@@ -704,6 +704,12 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `JsonKind` | `'object' \| 'array' \| 'string' \| 'number' \| 'boolean' \| 'null'` | What a JSON value is. | — |
 | `JsonRowParts` | `{ readonly item: Record<string, unknown>; readonly expander: Record<string, unknown>; get keyRuns(): readonly LabelRun[]; get valueRuns(): readonly LabelRun[]; get expanded(): boolean; toggle(): void }` | A row's item, the click that expands or collapses it, its key and value in runs, whether it is expanded, and what expands or collapses it. | 51.158, 51.160, 51.162, 51.205, 49.3 |
 
+## `highlight`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `highlight` | `(text: string, query: string, options?: { words?: boolean }) => readonly LabelRun[]` | A text cut into runs, each holding what was searched for carrying the `match` part to spread on the element marking it. | 52.110, 52.111, 49.3 |
+
 ## `slider`
 
 | Name | Signature | Meaning | Rules |
@@ -880,12 +886,6 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `copy` | `(options?: { value?: string \| Record<string, string \| Blob> \| ((clicked: Element) => string \| Record<string, string \| Blob>); copiedFor?: number; selector?: string; oncopied?: (copied: boolean, clicked: Element) => void }) => Record<string, unknown>` | The part copying the element clicked, or text, or a record of MIME type to what it holds, to the clipboard on a click of the element it is spread on, or of a button inside it. | 32.99, 53.21, 53.23, 53.43, 53.44, 53.79, 49.3, 49.12 |
-
-## `highlight`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `highlight` | `(text: string, query: string, options?: { words?: boolean }) => readonly LabelRun[]` | A text cut into runs, each holding what was searched for carrying the `match` part to spread on the element marking it. | 52.110, 52.111, 49.3 |
 
 ## `hotkeys`
 

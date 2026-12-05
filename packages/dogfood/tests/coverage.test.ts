@@ -414,7 +414,8 @@ test("every page is listed under its section's REGISTRY group", () => {
 })
 
 // 40.38 — AN ELEMENT BEHAVIOR CARRIES NO WIDGET: a section citing 49.6 is a WAI-ARIA pattern and one
-// citing 49.8 binds a value, and either is a behavior. THE REVERT: move `## \`dropzone\``
+// citing 49.8 binds a value, and either is a behavior. Whether an entry adds one capability to an
+// element that would stand without it is the clause's other half, and a reader's to judge. THE REVERT: move `## \`dropzone\``
 // back under `# Element behaviors` in REGISTRY, and it cites 49.8 there.
 test('no Element behaviors section carries a WAI-ARIA pattern or binds a value', () => {
     const widgets: string[] = []

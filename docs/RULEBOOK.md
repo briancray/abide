@@ -4356,10 +4356,11 @@ say it runs on the server, and a page documenting a name `@abide/abide` exports 
 40.37 A group MAY list its pages in runs, each under the label its pages' `SITE` entries name as
 their `subgroup`, and the pages of one run MUST be adjacent in the group.
 
-40.38 A REGISTRY section MUST NOT be filed under `Element behaviors` where its rows cite 49.6 or
-49.8: a name carrying a WAI-ARIA pattern or binding a value is a behavior, filed under
-`Behaviors`, and an entry of `Element behaviors` adds one thing to an element the app already
-has.
+40.38 A REGISTRY section MUST be filed under `Element behaviors` only where it adds one capability
+to an element that would stand without it — taken away, the element the app wrote is whole and
+lacks only what the entry added — and MUST NOT be where its rows cite 49.6 or 49.8: a name carrying
+a WAI-ARIA pattern, binding a value, or deciding what elements the app writes is a behavior, filed
+under `Behaviors`.
 
 40.39 A guide is a page of `SITE` documenting no REGISTRY section. Save a gallery's (40.55), it MUST
 say how its group's names work together, and every guide MUST render its own sections and its See
@@ -4406,7 +4407,8 @@ MUST list none that writes a file or calls a handler that changes what the examp
 submit, any items it lists being choices for that value.
 
 40.50 A behavior MUST be filed under `Data` where the app hands it content to show, and
-what it holds — an order, what is expanded, what is picked — is how that content is viewed.
+what it holds or marks — an order, what is expanded, what is picked, where a search falls — is how
+that content is viewed.
 
 40.51 A behavior MUST be filed under `Navigation` where it takes the reader between pages, the
 steps of a task or the sections of a page.
