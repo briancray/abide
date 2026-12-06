@@ -507,18 +507,18 @@
         @apply h-full overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
     }
 
-    /* THE COVER: the editor dimmed behind it, and one button opening it. Absolute over the editor,
-       so the wheel over it is the page's. */
+    /* THE COVER: the editor dimmed and still behind it until the hero says to explore — absolute
+       over the editor, so the wheel over it is the page's — then faded away. */
     .editor {
         @apply relative;
     }
 
     .editor-cover {
-        @apply absolute inset-0 z-10 grid place-items-center bg-paper/50 backdrop-blur-[2px];
+        @apply absolute inset-0 z-10 bg-paper/80 backdrop-blur-[3px] transition-opacity duration-500;
     }
 
-    .editor-cover button {
-        @apply cursor-pointer rounded-lg border-0 bg-signal px-7 py-3.5 text-title font-medium text-paper shadow-xl hover:brightness-110;
+    .editor-cover[data-gone] {
+        @apply pointer-events-none opacity-0;
     }
 
     .editor-files {
@@ -833,8 +833,43 @@
             );
     }
 
+    /* The hero's words stand over the covered editor until it is explored: the editor rises under them
+       by their own height, and once explored eases back down to stand below them. */
     .hero > header {
-        @apply flex flex-col items-center gap-snug pt-8 pb-2 text-center;
+        @apply relative z-20 flex flex-col items-center gap-snug pt-8 pb-2 text-center;
+    }
+
+    .hero .editor {
+        transition: margin-top 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .hero:not([data-exploring]) .editor {
+        margin-top: calc(-1 * var(--lift, 0px) - var(--spacing-flow));
+    }
+
+    /* The button folds away as the words rise: its row's height eased to nothing, so the editor rises too. */
+    .hero-explore {
+        @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-500;
+    }
+
+    .hero-explore > div {
+        @apply min-h-0 overflow-hidden;
+    }
+
+    .hero[data-exploring] .hero-explore {
+        @apply grid-rows-[0fr] opacity-0;
+    }
+
+    .hero-explore button {
+        @apply mt-6 mb-2 cursor-pointer rounded-xl border-0 bg-signal px-8 py-4 text-title font-medium text-paper shadow-xl hover:brightness-110;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hero .editor,
+        .hero-explore,
+        .editor-cover {
+            transition: none;
+        }
     }
 
     .hero > header h1 {

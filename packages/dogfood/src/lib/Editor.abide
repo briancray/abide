@@ -122,6 +122,7 @@ export const starter = async ({ name: which }: { name: string }) => {
 // `scripts/front.ts`), so a press in it runs the starter's own handlers.
 import {
     copy,
+    props,
     raw,
     reactive,
     scrollEdges,
@@ -163,9 +164,10 @@ const base = reactive(
 )
 
 // What the right side shows: a file's source, or the starter at an address and what it answered.
-// THE EDITOR WAITS UNDER A COVER until a reader asks for it: its panels scroll, so over it the page
-// would stop scrolling; covered, the wheel is the page's, and nothing in it takes focus.
-let exploring = reactive(false)
+// THE EDITOR WAITS UNDER A COVER until the page around it says to explore: its panels scroll, so
+// over it the page would stop scrolling; covered, the wheel is the page's, and nothing in it takes
+// focus.
+const { exploring } = props<{ exploring: boolean }>()
 let viewing = reactive<'file' | 'address'>('address')
 let chosen = reactive('src/index.abide')
 let address = reactive('/')
@@ -490,11 +492,7 @@ function watchFrame(element: Element): () => void {
 </script>
 
 <div class="editor">
-    {#if !exploring}
-        <div class="editor-cover">
-            <button onclick={() => (exploring = true)}>Explore the app</button>
-        </div>
-    {/if}
+    <div class="editor-cover" data-gone={exploring ? '' : undefined}></div>
     <nav class="editor-files" aria-label="Files of the starter" inert={!exploring}>
         <header class="file-bar">
             <div {...starters.group} class="file-tabs">
