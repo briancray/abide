@@ -163,6 +163,9 @@ const base = reactive(
 )
 
 // What the right side shows: a file's source, or the starter at an address and what it answered.
+// THE EDITOR WAITS UNDER A COVER until a reader asks for it: its panels scroll, so over it the page
+// would stop scrolling; covered, the wheel is the page's, and nothing in it takes focus.
+let exploring = reactive(false)
 let viewing = reactive<'file' | 'address'>('address')
 let chosen = reactive('src/index.abide')
 let address = reactive('/')
@@ -487,7 +490,12 @@ function watchFrame(element: Element): () => void {
 </script>
 
 <div class="editor">
-    <nav class="editor-files" aria-label="Files of the starter">
+    {#if !exploring}
+        <div class="editor-cover">
+            <button onclick={() => (exploring = true)}>Explore the app</button>
+        </div>
+    {/if}
+    <nav class="editor-files" aria-label="Files of the starter" inert={!exploring}>
         <header class="file-bar">
             <div {...starters.group} class="file-tabs">
                 {#for name of STARTERS.map((one) => one.name) key name}
@@ -533,7 +541,7 @@ function watchFrame(element: Element): () => void {
             {/for}
         </div>
     </nav>
-    <div class="editor-view">
+    <div class="editor-view" inert={!exploring}>
         {#if viewing === 'file'}
             <div class="editor-source">
                 <header class="file-bar">

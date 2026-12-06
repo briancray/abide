@@ -507,6 +507,20 @@
         @apply h-full overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
     }
 
+    /* THE COVER: the editor dimmed behind it, and one button opening it. Absolute over the editor,
+       so the wheel over it is the page's. */
+    .editor {
+        @apply relative;
+    }
+
+    .editor-cover {
+        @apply absolute inset-0 z-10 grid place-items-center bg-paper/50 backdrop-blur-[2px];
+    }
+
+    .editor-cover button {
+        @apply cursor-pointer rounded-lg border-0 bg-signal px-7 py-3.5 text-title font-medium text-paper shadow-xl hover:brightness-110;
+    }
+
     .editor-files {
         @apply flex min-h-0 min-w-0 flex-col bg-raised font-mono text-chrome max-lg:max-h-60;
     }
