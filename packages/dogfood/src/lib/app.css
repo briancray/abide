@@ -94,6 +94,11 @@
         }
     }
 
+    /* What runs past the window's sides — the trail's fade — is clipped rather than scrolled to. */
+    html {
+        overflow-x: clip;
+    }
+
     main>header {
         display: flex;
         flex-direction: column;
@@ -144,8 +149,9 @@
         @apply flex flex-col gap-flow;
     }
 
+    /* Above the page's trail, whose fade runs the window's width (`.crumbs`) and would dim it. */
     .toc {
-        @apply sticky top-bar flex max-h-[calc(100vh_-_var(--spacing-bar))] flex-col gap-section self-start overflow-y-auto px-6 pt-14 pb-16 max-rail:hidden;
+        @apply sticky top-bar z-2 flex max-h-[calc(100vh_-_var(--spacing-bar))] flex-col gap-section self-start overflow-y-auto px-6 pt-14 pb-16 max-rail:hidden;
     }
 
     .toc section {
@@ -264,14 +270,16 @@
        root and would hold its children's blur inside itself. The page scrolls the window, which
        `scrollEdges` reads no scroll of, so the fade is always there; at the top of a page it lies
        over the space above the title. */
+    /* Both run the window's width, past the column the trail stands in, so no edge shows where the
+       column ends; the page clips what runs past the window (`html`), and nothing scrolls sideways. */
     .crumbs::before {
         content: '';
-        @apply pointer-events-none absolute inset-0 -z-1 backdrop-blur-md;
+        @apply pointer-events-none absolute -inset-x-[100vw] inset-y-0 -z-1 backdrop-blur-md;
         background: color-mix(in srgb, var(--color-paper) 88%, transparent);
     }
 
     .crumbs-fade {
-        @apply pointer-events-none absolute inset-x-0 top-full -z-1 h-24;
+        @apply pointer-events-none absolute -inset-x-[100vw] top-full -z-1 h-24;
         background: linear-gradient(
             color-mix(in srgb, var(--color-paper) 88%, transparent),
             transparent
