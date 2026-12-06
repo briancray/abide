@@ -4345,8 +4345,8 @@ derived from REGISTRY's, and its Types MUST show every row carrying a `Signature
 full, under the heading it sits under; a page whose section carries no `Signature` cell MUST NOT render
 Types. Of the rows carrying a `Signature` cell directly under the section, the Syntax MUST show only
 the name the page documents and every name that is not a type and is called, and a Syntax left with
-no row MUST NOT be rendered. Where rows of one table share a name, the short form MUST keep the type of
-the first parameter whose type differs between them, so no two of them read the same.
+no row MUST NOT be rendered. The short form MUST keep each parameter of a call with its type, itself
+in short form.
 
 40.33 Where a row a page's Syntax or a heading under it shows declares, in its `Signature` cell, a
 parameter or a return type that is an object spelled in the cell, a row of the same section spelling
@@ -4473,9 +4473,10 @@ two runs as its static and its instance members where a table holds both, and MU
 its methods and its properties, each under its heading, where it holds both and either holds five
 rows or more or stands beside the other run.
 
-40.62 A page MUST show a REGISTRY `###` naming the type its export's `options` parameter takes as
-that parameter's table beneath its Syntax, titled as 40.33 titles one, and MUST head a `Signature`
-column `Type`.
+40.62 A page MUST show a REGISTRY `###` naming the type its export's `options` parameter takes
+beneath its Syntax under that type's name, MUST head a `Signature` column `Type`, and MUST set each
+type a signature names apart from the parameters' names around it, linking each type REGISTRY
+documents to where it does.
 
 # 41. Rendering and hydration
 

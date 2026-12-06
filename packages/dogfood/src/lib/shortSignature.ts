@@ -1,21 +1,17 @@
 // A SIGNATURE'S SHORT FORM, derived from REGISTRY's full one so the two cannot drift (40.32): a call
-// by its parameters' names, an object by its keys, a generic by its name and what it is given — in
-// short form too, or `…` where even that runs long. The full form is the page's Types.
+// by its parameters' names and their types, an object by its keys, a generic by its name and what it
+// is given — in short form too, or `…` where even that runs long. The full form is the page's Types.
 
 const OPENERS = '(<[{'
 const CLOSERS = ')>]}'
 /** The longest a generic stays spelled out, its arguments already short; past it, `Name<…>`. */
 const GENERIC_LENGTH = 40
 
-/**
- * Every backticked span of a REGISTRY cell, in its short form; the prose around them as written.
- * `typed` is the index of a parameter of the signature's call that keeps its type, in short form: the
- * one telling an overload from the others of its name, which by names alone all read the same.
- */
-export function shortSignature(cell: string, typed?: number): string {
+/** Every backticked span of a REGISTRY cell, in its short form; the prose around them as written. */
+export function shortSignature(cell: string): string {
     return cell.replace(
         /`([^`]+)`/g,
-        (_, code: string) => `\`${shortType(code, typed)}\``,
+        (_, code: string) => `\`${shortType(code)}\``,
     )
 }
 
@@ -40,34 +36,6 @@ function parametersIn(code: string): string[] | undefined {
 function typeOf(declared: string): string {
     const colon = topLevel(declared, ':')[0]
     return colon === undefined ? '' : shortType(declared.slice(colon + 1))
-}
-
-/**
- * Of the signatures of one name's overloads, the index of the first parameter whose short type is not
- * the same in all of them — what tells them apart — or `undefined` where there is one, or none differs.
- */
-export function discriminating(
-    signatures: readonly string[],
-): number | undefined {
-    if (signatures.length < 2) return undefined
-    const lists: string[][] = []
-    for (const signature of signatures) {
-        const code = /`([^`]+)`/.exec(signature)?.[1]
-        const parameters = code === undefined ? undefined : parametersIn(code)
-        if (parameters === undefined) return undefined
-        lists.push(parameters)
-    }
-    let longest = 0
-    for (const list of lists) longest = Math.max(longest, list.length)
-    for (let index = 0; index < longest; index += 1) {
-        const types = new Set<string>()
-        for (const list of lists) {
-            const declared = list[index]
-            types.add(declared === undefined ? '' : typeOf(declared))
-        }
-        if (types.size > 1) return index
-    }
-    return undefined
 }
 
 function closes(text: string, at: number): boolean {
@@ -140,13 +108,11 @@ function nameOf(declared: string): string {
     return named.split(/\s+extends\s+|\s*=\s*/)[0]?.trim() ?? named
 }
 
-/** `(a: A, b?: B)` as `(a, b?)`, the parameter at `typed` keeping its short type. */
-function parametersOf(list: string, typed?: number): string {
+/** `(a: A, b?: B)` with each type in short form, or by its names alone where `typed` is false. */
+function parametersOf(list: string, typed: boolean): string {
     const names: string[] = []
-    const declared = splitTop(list, ',')
-    for (let index = 0; index < declared.length; index += 1) {
-        const one = declared[index] as string
-        const type = index === typed ? typeOf(one) : ''
+    for (const one of splitTop(list, ',')) {
+        const type = typed ? typeOf(one) : ''
         names.push(type === '' ? nameOf(one) : `${nameOf(one)}: ${type}`)
     }
     return `(${names.join(', ')})`
@@ -158,14 +124,14 @@ function memberOf(member: string): string {
     const head = (colon === undefined ? member : member.slice(0, colon)).trim()
     if (!head.endsWith(')')) return head
     const open = opening(head)
-    return `${head.slice(0, open).replace(/<.*>$/, '')}${parametersOf(head.slice(open + 1, -1))}`
+    return `${head.slice(0, open).replace(/<.*>$/, '')}${parametersOf(head.slice(open + 1, -1), false)}`
 }
 
 function joined(parts: string[], separator: string): string {
     return [...new Set(parts)].join(separator)
 }
 
-function shortType(source: string, typed?: number): string {
+function shortType(source: string): string {
     const text = source.trim()
 
     const assigned = topLevel(text, '=').find((at) => text[at + 1] !== '>')
@@ -182,7 +148,7 @@ function shortType(source: string, typed?: number): string {
         const end = closing(callable, 0)
         const rest = callable.slice(end + 1).trim()
         if (rest.startsWith('=>'))
-            return `${parametersOf(callable.slice(1, end), typed)} => ${shortType(rest.slice(2))}`
+            return `${parametersOf(callable.slice(1, end), true)} => ${shortType(rest.slice(2))}`
     }
 
     const asked = topLevel(text, '?')[0]

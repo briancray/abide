@@ -10,7 +10,6 @@ import { cellsOf } from '../src/lib/cellsOf.ts'
 import { illustrationOf } from '../src/lib/illustrationOf.ts'
 import { registryRows } from '../src/lib/registryRows.ts'
 import {
-    discriminating,
     membersOf,
     shortSignature,
 } from '../src/lib/shortSignature.ts'
@@ -790,8 +789,7 @@ test('every page renders its parts in one order', async () => {
 // signature shortens is named for showing it in full above its Examples.
 test('a signature is short above the examples and whole in Types', async () => {
     const full = new Map<string, Set<string>>()
-    // Each signature's short form as its page shows it: an overload's keeps the type telling it apart.
-    const overloads = new Map<string, string[]>()
+    const short = new Map<string, string>()
     for (const row of REGISTRY_ROWS) {
         const at = row.header.indexOf('Signature')
         const signature = row.cells[at]
@@ -799,16 +797,8 @@ test('a signature is short above the examples and whole in Types', async () => {
         const signatures = full.get(row.section) ?? new Set<string>()
         signatures.add(signature)
         full.set(row.section, signatures)
-        const name = `${row.section}|${row.subsection ?? ''}|${row.cells[0]}`
-        overloads.set(name, [...(overloads.get(name) ?? []), signature])
+        short.set(signature, shortSignature(signature))
     }
-    const short = new Map<string, string>()
-    for (const signatures of overloads.values())
-        for (const signature of signatures)
-            short.set(
-                signature,
-                shortSignature(signature, discriminating(signatures)),
-            )
     const wrong: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
         const signatures = full.get(sitePageAt(route)?.registry ?? '')

@@ -28,7 +28,8 @@ import {
 // given `types`, the same rows again with the signatures in full, as the page's Types (40.32). The clause column is left out: the clauses the rows cite are the page's Rules, at
 // its foot (40.11).
 import { registryRows, sectionsOf } from './registryRows.ts'
-import { discriminating, shortSignature } from './shortSignature.ts'
+import { shortSignature } from './shortSignature.ts'
+import { signatureMarkup } from './signatureMarkup.ts'
 
 const ROWS = registryRows(REGISTRY)
 
@@ -57,11 +58,18 @@ export function clausesOf(registry: string): string[] {
 </script>
 
 <script>
-import { props, raw, reactive, route } from '@abide/abide'
+import {
+    props,
+    raw,
+    reactive,
+    route,
+    type RouteLiteral,
+    url,
+} from '@abide/abide'
 
 import type { Heading } from './Heading.ts'
 import { inline, slugify } from './inline.ts'
-import { pageAt } from './sitePages.ts'
+import { pageAt, routeOfSection } from './sitePages.ts'
 
 const { types = false } = props<{
     /** Render the page's Types — every signature in full — rather than its Syntax and headings. */
@@ -98,27 +106,76 @@ const docs = reactive(() =>
 )
 
 /**
- * A row's cells as the page shows them, the clause column left out. A row sharing its name with
- * others of its table is an overload, and its short form keeps the type that tells it from them.
+ * A row's cells as the page shows them, as HTML, the clause column left out: a signature short in the
+ * Syntax and whole in Types, its types set back and linked (40.62), every other cell as written.
  */
 function cellsShown(
     header: readonly string[],
-    rows: readonly { cells: readonly string[] }[],
     cells: readonly string[],
 ): string[] {
-    const shown = cells.slice(0, -1)
-    if (types) return shown
     const at = header.indexOf(SIGNATURE)
-    if (at < 0) return shown
-    const overloads: string[] = []
-    for (const row of rows)
-        if (row.cells[0] === cells[0]) overloads.push(row.cells[at] ?? '')
-    shown[at] = shortSignature(shown[at] ?? '', discriminating(overloads))
+    const shown: string[] = []
+    for (let index = 0; index < cells.length - 1; index += 1) {
+        const cell = cells[index] ?? ''
+        shown.push(
+            index === at
+                ? signatureCell(types ? cell : shortSignature(cell))
+                : inline(cell),
+        )
+    }
     return shown
 }
 
+/** A signature cell's code spans set as signatures, the prose between them as written. */
+function signatureCell(cell: string): string {
+    let html = ''
+    let last = 0
+    for (const span of cell.matchAll(/`([^`]+)`/g)) {
+        html += inline(cell.slice(last, span.index))
+        html += `<code class="signature">${signatureMarkup(span[1] as string, typeHref)}</code>`
+        last = span.index + span[0].length
+    }
+    return html + inline(cell.slice(last))
+}
+
+// EVERY TYPE REGISTRY DOCUMENTS, by name, with each section it stands in and the `###` it heads or
+// sits under: a row naming a type, or a `###` naming one. A name two sections document (`Args`) is
+// read as the page's own where the page documents it.
+type Typed = { section: string; heading: string | undefined }
+const TYPED = new Map<string, Typed[]>()
+function documented(name: string | undefined, typed: Typed): void {
+    if (name === undefined) return
+    const found = TYPED.get(name) ?? []
+    if (!found.some((one) => one.section === typed.section)) found.push(typed)
+    TYPED.set(name, found)
+}
+for (const row of ROWS) {
+    const typed = { section: row.section, heading: row.subsection }
+    documented(/^`([A-Z][\w$]*)`$/.exec(row.subsection ?? '')?.[1], typed)
+    documented(/^`([A-Z][\w$]*)`$/.exec(row.cells[0] ?? '')?.[1], typed)
+}
+
+/**
+ * Where a type a signature names is documented: its own heading under this page's Syntax where it is
+ * the export's options, else its part of the Types of the page documenting it.
+ */
+function typeHref(name: string): string | undefined {
+    const found = TYPED.get(name) ?? []
+    const typed = found.find((one) => one.section === page.registry) ?? found[0]
+    if (typed === undefined) return undefined
+    const part = typed.heading === undefined ? '' : `-${slugify(typed.heading)}`
+    if (typed.section === page.registry)
+        return typed.heading !== undefined && isOwnOptions(typed.heading)
+            ? `#${slugify(typed.heading)}`
+            : `#${slugify(TYPES)}${part}`
+    const route = routeOfSection(typed.section)
+    return route === ''
+        ? undefined
+        : `${url(route as RouteLiteral)}#${slugify(TYPES)}${part}`
+}
+
 // A `###` NAMING THE TYPE OF THE EXPORT'S OWN `options` is that parameter's table, so it stands as a
-// subheading of the Syntax, titled as a table 40.33 spells out is, rather than a part of its own.
+// subheading of the Syntax under the type's name, rather than a part of its own (40.62).
 const exported = page.registry.replaceAll('`', '')
 const ownSignatures: string[] = []
 for (const section of shown)
@@ -146,7 +203,6 @@ function isOwnOptions(heading: string): boolean {
         if (taking.test(signature)) return true
     return false
 }
-const OWN_OPTIONS = `\`${exported}\`'s \`options\``
 
 /** The id of a run's heading (40.61): its section's, then its label, so two sections' runs differ. */
 function runId(heading: string, label: string): string {
@@ -160,11 +216,8 @@ const filed: Heading[] = []
 if (!types)
     for (const section of shown) {
         const own = isOwnOptions(section.heading)
-        const title = own
-            ? OWN_OPTIONS
-            : section.heading === page.registry
-              ? SYNTAX
-              : section.heading
+        const title =
+            section.heading === page.registry ? SYNTAX : section.heading
         filed.push({
             id: slugify(title.replaceAll('`', '')),
             title,
@@ -196,7 +249,7 @@ headings = [...headings, ...filed]
                         <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}
-                                <tr>{#for cell of cellsShown(table.header, table.rows, row.cells)}<td>{raw(inline(cell))}</td>{/for}</tr>
+                                <tr>{#for cell of cellsShown(table.header, row.cells)}<td>{raw(cell)}</td>{/for}</tr>
                             {/for}
                         </tbody>
                     </table>
@@ -208,7 +261,7 @@ headings = [...headings, ...filed]
         {#for section of shown}
             <section><div class="flow">
                     {#if isOwnOptions(section.heading)}
-                        <h3 id={slugify(OWN_OPTIONS.replaceAll('`', ''))}>{raw(inline(OWN_OPTIONS))}</h3>
+                        <h3 id={slugify(section.heading)}>{raw(inline(section.heading))}</h3>
                     {:else if section.heading === page.registry}
                         <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
                     {:else}
@@ -222,7 +275,7 @@ headings = [...headings, ...filed]
                             <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
                             <tbody>
                                 {#for row of table.rows}
-                                    <tr>{#for cell of cellsShown(table.header, table.rows, row.cells)}<td>{raw(inline(cell))}</td>{/for}</tr>
+                                    <tr>{#for cell of cellsShown(table.header, row.cells)}<td>{raw(cell)}</td>{/for}</tr>
                                 {/for}
                             </tbody>
                         </table>

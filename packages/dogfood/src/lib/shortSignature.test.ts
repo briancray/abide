@@ -11,17 +11,17 @@ import {
 } from './shortSignature.ts'
 
 const CASES: [string, string][] = [
-    // A call: parameters by name, generics dropped, a long return by its name.
+    // A call: each parameter by its name and its type, generics dropped, a long type by its name.
     [
         '`<Accepted, Shaped = Accepted>(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<Accepted, Kept<Shaped>, never>) => Reactive<Kept<Shaped>, Accepted, Refused<Shaped> | Gated<Gate, Accepted>>`',
-        '`(initial, options?) => Reactive<…>`',
+        '`(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<…>) => Reactive<…>`',
     ],
     // An arrow's return runs to the end, a union included.
     ['`() => void | Disposer`', '`() => void | Disposer`'],
     // A short generic stays spelled out.
     [
         '`(args: Args, init?: RequestInit) => Promise<Response>`',
-        '`(args, init?) => Promise<Response>`',
+        '`(args: Args, init?: RequestInit) => Promise<Response>`',
     ],
     // A declared generic keeps its parameters' names, their defaults and constraints left out.
     [
@@ -36,7 +36,7 @@ const CASES: [string, string][] = [
     ],
     [
         '`<Name extends string>(error: unknown, name: Name) => error is Extract<Failures, { name: Name }>`',
-        '`(error, name) => boolean`',
+        '`(error: unknown, name: Name) => boolean`',
     ],
     // A conditional type is the union of its branches.
     [
@@ -53,7 +53,7 @@ const CASES: [string, string][] = [
 
 // THE REVERT: return `cell` from `shortSignature` unchanged, and every case whose short form differs
 // from its full one fails.
-test('a signature is shown by its names, its full form left to Types — 40.32', () => {
+test('a signature is shown by its names and their short types, its full form left to Types — 40.32', () => {
     const wrong: string[] = []
     for (const [full, short] of CASES) {
         const shown = shortSignature(full)
