@@ -566,8 +566,8 @@
         @apply mx-3 ml-auto flex items-center gap-0.5 self-center rounded-md border border-rule bg-paper p-0.5;
     }
 
-    .file-copy + .editor-modes {
-        @apply ml-0;
+    .editor-copy {
+        @apply absolute top-3 right-3 z-1 flex cursor-pointer items-center justify-center rounded-md border border-rule bg-raised p-1.5 text-muted shadow-none hover:bg-raised hover:text-ink data-copied:text-signal;
     }
 
     .editor-modes button {
