@@ -79,6 +79,7 @@
         "src",
         "bin",
         "scaffold",
+        "scaffold-bare",
         "docs",
         "CHANGELOG.md"
     ]

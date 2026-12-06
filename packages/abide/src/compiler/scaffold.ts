@@ -15,6 +15,8 @@ import { COMPILER_OPTIONS } from './writeDefaultProject.ts'
 // THE STARTER'S OWN FILES, as files: a real document, a real page and the agent notes, copied as
 // they stand. What depends on the name, or what a packer drops (`filesFor`), is written here.
 const STARTER = `${ABIDE_DIRECTORY}scaffold/`
+// 38.220 — the bare minimum: a root layout, a page and the test that mounts it.
+const BARE_STARTER = `${ABIDE_DIRECTORY}scaffold-bare/`
 
 // THE ABIDE THAT WROTE THE PROJECT is the one it depends on. Installed from a registry, that is its
 // version; run from a checkout, no registry has that version, and the only spelling that installs
@@ -115,19 +117,24 @@ function filesFor(name: string): Record<string, string> {
     }
 }
 
-/** Writes the starter app into `into`, reporting which files it wrote and which it skipped. */
+/**
+ * Writes the starter app into `into` — or, `bare`, the least an app is — reporting which files it
+ * wrote and which it skipped.
+ */
 export async function scaffold(
     name: string,
     into: string,
+    { bare = false }: { bare?: boolean | undefined } = {},
 ): Promise<{ written: string[]; skipped: string[] }> {
+    const starter = bare ? BARE_STARTER : STARTER
     const written: string[] = []
     const skipped: string[] = []
     const files: [string, string | Blob][] = Object.entries(filesFor(name))
     for (const path of new Bun.Glob('**/*').scanSync({
-        cwd: STARTER,
+        cwd: starter,
         dot: true,
     }))
-        files.push([path, Bun.file(`${STARTER}${path}`)])
+        files.push([path, Bun.file(`${starter}${path}`)])
     for (const [path, contents] of files) {
         const file = Bun.file(`${into}/${path}`)
         if (await file.exists()) {

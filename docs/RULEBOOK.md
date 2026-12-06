@@ -3735,7 +3735,7 @@ be reported on stderr, leaving the command's stdout to its own output.
 
 38.111 `abide openapi` MUST print the OpenAPI document on stdout.
 
-38.112 The project `abide scaffold` writes MUST carry an rpc file, a test that calls it, a test
+38.112 The project `abide scaffold` writes without `--bare` MUST carry an rpc file, a test that calls it, a test
 that mounts its page and measures a click with `@abide/harness/abide`, and a `test` script that runs
 `bun test`, and those tests MUST pass in the project as written.
 
@@ -4155,6 +4155,11 @@ names, and ad hoc where it names none, before it zips the `.app` (38.146).
 
 38.219 `abide native` MUST warn, where it signs the `.app` ad hoc, that what the person grants an ad
 hoc signed app is asked for again after each update.
+
+38.220 `abide scaffold --bare` MUST write the project 38.1's does with, in place of its app, a root
+layout, a page, a stylesheet importing `tailwindcss` that the layout imports, and a test that mounts
+the page and measures a click, and MUST NOT write an rpc file; 38.112 governs the project written
+without `--bare`.
 
 # 39. Head and view transitions
 

@@ -150,7 +150,11 @@ function commandsOf(host: Host): Row[] {
         true,
     ]
     return [
-        fromSource('scaffold <name>', 'write a starter project', 'scaffold'),
+        fromSource(
+            'scaffold <name> [--bare]',
+            'write a starter project, or with --bare the least an app is',
+            'scaffold',
+        ),
         [
             'run <file> [args…]',
             'run a script under the abide runtime',
@@ -310,6 +314,8 @@ function parseFlags(argv: string[]) {
             platforms: { type: 'string' },
             json: { type: 'boolean' },
             check: { type: 'boolean' },
+            // 38.220 — `abide scaffold --bare`: the least an app is.
+            bare: { type: 'boolean' },
             help: { type: 'boolean', short: 'h' },
             version: { type: 'boolean', short: 'v' },
         },

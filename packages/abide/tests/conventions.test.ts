@@ -76,6 +76,7 @@ test('framework code imports by seam, never through its own public specifier', a
         if (
             path.startsWith('tests/') ||
             path.startsWith('scaffold/') ||
+            path.startsWith('scaffold-bare/') ||
             path.startsWith('bench/') ||
             path.startsWith('e2e/')
         )

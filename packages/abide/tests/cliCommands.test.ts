@@ -196,6 +196,35 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     ).toBe('0 true')
 }, 60_000)
 
+// 38.220 — THE LEAST AN APP IS: a root layout, a page, its stylesheet and the test that mounts it, in
+// the project 38.1's writes — and no handler. THE REVERT: write `scaffold/` whatever `--bare` says, and
+// the todo app's rpc files are in the project.
+test('scaffold --bare writes a layout, a page and its test, builds and passes them — 38.220', async () => {
+    const into = temporaryModule({ 'readme.md': 'here\n' })
+    const written = await spawned(['bun', BIN, 'scaffold', 'hello', '--bare'], {
+        cwd: into,
+    })
+    expect(written.exitCode).toBe(0)
+    const app = `${into}/hello`
+    const files: string[] = []
+    for (const path of new Bun.Glob('src/**/*').scanSync({ cwd: app }))
+        files.push(path)
+    expect(files.sort()).toEqual([
+        'src/index.abide',
+        'src/index.test.ts',
+        'src/layout.abide',
+        'src/lib/app.css',
+    ])
+    expect(Bun.file(`${app}/package.json`).size).toBeGreaterThan(0)
+    const built = await spawned(['bun', BIN, 'build'], { cwd: app })
+    expect(built.exitCode).toBe(0)
+    const tested = await spawned(['bun', 'run', 'test'], { cwd: app })
+    expect(
+        `${tested.exitCode} ${tested.stderr.includes(' 0 fail')}`,
+        tested.stderr,
+    ).toBe('0 true')
+}, 60_000)
+
 // 38.104, 38.105, 38.106 — WHAT AN INSTALL CARRIES BESIDE THE CODE: the instructions a scaffolded
 // CLAUDE.md imports, and the docs they name, written by `prepack` into a directory `files` ships.
 // THE REVERT: drop `ABIDE.md` or `docs` from `files`, or the `prepack` that writes the docs, and
