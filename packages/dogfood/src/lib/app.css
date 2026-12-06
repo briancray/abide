@@ -114,7 +114,7 @@
     /* A heading jumped to lands under the site bar and the page's sticky trail (`.crumbs`). */
     main h2,
     main h3 {
-        scroll-margin-top: calc(var(--spacing-bar) + 4rem);
+        scroll-margin-top: calc(var(--spacing-bar) + 6rem);
     }
 
     /* CODE IN A HEADING IS THE SUBJECT, not a mention, so it takes the size of what it sits in
