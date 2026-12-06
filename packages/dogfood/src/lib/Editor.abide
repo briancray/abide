@@ -513,7 +513,7 @@ const writeHeard = reactive(() => {
 
 /**
  * Chooses a file from the tree. Live, the frame follows it to the first address it answers — a read
- * ahead of a write — and a file answering none leaves the frame where it stands.
+ * ahead of a write — and a file answering none opens on its code, the frame left where it stands.
  */
 function choose(file: {
     name: string
@@ -523,7 +523,8 @@ function choose(file: {
     if (mode !== 'live') return
     const row =
         file.addresses.find((one) => one.method === 'GET') ?? file.addresses[0]
-    if (row !== undefined) open(row.method, askable(row.method, row.address))
+    if (row === undefined) mode = 'code'
+    else open(row.method, askable(row.method, row.address))
 }
 
 /** Whether `row` is the address open live. */
