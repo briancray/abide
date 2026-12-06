@@ -251,6 +251,16 @@
         @apply sticky top-bar z-1 mb-2 flex flex-row flex-nowrap items-center justify-between gap-6 bg-paper py-2 text-[.875rem]/6;
     }
 
+    /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: a
+       band of the page's ground thinning to nothing below the trail. The page scrolls the window,
+       which `scrollEdges` reads no scroll of, so the band is always there; at the top of a page it
+       lies over the space above the title, and shows only once something scrolls under it. */
+    .crumbs::after {
+        content: '';
+        @apply pointer-events-none absolute inset-x-0 top-full h-6;
+        background: linear-gradient(var(--color-paper), transparent);
+    }
+
     /* One line: the trail gives way first, its crumbs clipped before the tools at the end wrap. */
     .crumbs > nav {
         @apply min-w-0 overflow-hidden;
