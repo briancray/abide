@@ -1049,15 +1049,23 @@
 
     /* its own stacking context: the words stand over the editor's cover, never over the site bar */
     .hero {
-        @apply isolate flex flex-col gap-flow rounded-b-xl px-8 pt-12 pb-8 max-lg:px-4;
+        @apply relative isolate flex flex-col gap-flow px-8 pt-12 pb-8 max-lg:px-4;
+    }
+
+    /* THE SPOTLIGHT runs the window's width, on a layer behind the hero centered under it — the hero
+       is centered in the window (`main.home`) — so it meets no edge where the hero's box ends; the
+       page clips what runs past the window (`html`). */
+    .hero::before {
+        content: '';
+        @apply pointer-events-none absolute inset-y-0 left-1/2 -z-1 w-screen -translate-x-1/2;
         background:
             radial-gradient(
-                45% 30rem at 50% 0,
+                100vw 30rem at 50% 0,
                 color-mix(in srgb, var(--color-signal) 30%, transparent),
                 transparent 80%
             ),
             radial-gradient(
-                75% 65% at 50% 50%,
+                100vw 65% at 50% 50%,
                 color-mix(in srgb, var(--color-cool) 16%, transparent),
                 transparent 75%
             );
