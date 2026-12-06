@@ -122,17 +122,34 @@ test('the first section is current at the very top, before and after measuring �
 })
 
 // THE REVERT: compare the section's bare top with the scroll — drop the margin and the padding — and at
-// 549 pixels the section a jump would land at 550 is current a pixel early; at 550 it is still not.
-test('a section is current once the scroll reaches where a link lands it, margin and padding counted — 51.169', () => {
+// 474 pixels the section a jump lands at 550 is current a pixel early, a quarter of the 300-pixel view
+// (75) ahead of it; at 475 it is still not. Drop the lead, and it waits until 550.
+test('a section is current a quarter of its view before the scroll reaches where a link lands it, margin and padding counted — 51.169', () => {
     const { spy, scrolled, unbind } = standing(
         { intro: 0, pricing: 600, terms: 1000 },
         { margin: 10, padding: 40 },
     )
     frame()
-    scrolled(549)
+    scrolled(474)
     expect(spy.current).toBe('intro')
-    scrolled(550)
+    scrolled(475)
     expect(spy.current).toBe('pricing')
+    unbind()
+})
+
+// THE REVERT: drop the scroll standing where a section lands from \`update\`, and a jump to the short
+// \`notes\` lands with \`terms\` current — it stands 50 pixels below, inside the lead.
+test('the scroll standing where a section lands makes it current, though the next stands inside the lead — 51.169', () => {
+    const { spy, scrolled, unbind } = standing({
+        intro: 0,
+        notes: 600,
+        terms: 650,
+    })
+    frame()
+    scrolled(600)
+    expect(spy.current).toBe('notes')
+    scrolled(580)
+    expect(spy.current).toBe('terms')
     unbind()
 })
 

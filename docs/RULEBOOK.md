@@ -6596,8 +6596,10 @@ on or last clicked, that jump, and MUST click none while `scrub` is not `true`.
 click 51.167 makes until that pointer is released.
 
 51.169 `scrollSpy`'s `current` MUST be the key of the item whose element — the one whose id is its
-key — stands last at or above where its scroller lands it, its `scroll-margin-top` and its scroller's
-`scroll-padding-top` counted, and the first item's key where none does, on a server as in a browser.
+key — stands last at or above a quarter of its scroller's view below where its scroller lands it, its
+`scroll-margin-top` and its scroller's `scroll-padding-top` counted, save that an item whose element
+stands where its scroller lands it is current while it does, and the first item's key where none does,
+on a server as in a browser.
 
 51.170 `scrollSpy`'s `current` MUST be the key of the item whose element stands last in its scroller
 while its scroller is scrolled to its end, where it scrolls at all.

@@ -8,10 +8,13 @@
 // force a layout of the page the router has just inserted, in the middle of its mount.
 //
 // A SECTION STARTS WHERE A LINK TO IT LANDS IT: its top less its `scroll-margin-top` and its scroller's
-// `scroll-padding-top`, the arithmetic the browser lands a fragment by. So a jump — this one's or the
-// browser's own, before the script has run — always lands with its section current, and a sticky header
-// is said once, in CSS, for both. At the end of a scroller the last section is current, though its top
-// never reaches where it would land: there is no room left to scroll it there.
+// `scroll-padding-top`, the arithmetic the browser lands a fragment by, so a sticky header is said once,
+// in CSS. IT IS CURRENT A LITTLE BEFORE IT GETS THERE — once it is a quarter of the view down from that
+// line, where a reader's eye already is on it, rather than only once it is pressed under the header.
+// The scroll standing exactly where a section lands is that section's, whatever stands in the quarter
+// below it: a jump — this one's or the browser's own, before the script has run — always lands with its
+// section current, a short one included. At the end of a scroller the last section is current, though
+// its top never reaches where it would land: there is no room left to scroll it there.
 
 import { resized } from './element/resized.ts'
 import { isPlainClick } from './isPlainClick.ts'
@@ -26,6 +29,7 @@ import {
     scrollEndOf,
     type Scroller,
     scrollerOf,
+    viewSizeOf,
 } from './scrollerOf.ts'
 import { type Sections, sections } from './sections.ts'
 
@@ -39,8 +43,10 @@ export type ScrollSpyOptions<Item> = {
     scrub?: Live<boolean> | undefined
 } & KeyOption<Item>
 
-// Pixels short of the end that still count as at it.
-const AT_END = 2
+// Pixels off a place that still count as at it: the end of the scroller, or where a section lands.
+const NEAR = 2
+// How far down its view, below where it lands, a section is current from: a fraction of the view.
+const LEAD = 1 / 4
 
 /** Where a scroller `offset` stands for (`offsetIn`) lands `element`: its top less its scroll margin, in whole pixels. */
 function landingOf(element: Element, offset: number): number {
@@ -77,8 +83,10 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
     let landings: number[] = []
     let keys: string[] = []
     let last = 0
-    // How far the scroller scrolls, measured with the landings.
+    // How far the scroller scrolls, and how far below a landing a section is current, measured with the
+    // landings.
     let end = 0
+    let lead = 0
     let frame = 0
     let stale = false
     let listening: AbortController | undefined
@@ -91,16 +99,19 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
         if (scroller === undefined || keys.length === 0) return
         const scrolled = scrolledIn(scroller)
         let at = 0
-        if (end > 0 && scrolled >= end - AT_END) at = last
+        if (end > 0 && scrolled >= end - NEAR) at = last
         else {
             let highest = Number.NEGATIVE_INFINITY
+            let landed = -1
             for (let index = 0; index < landings.length; index += 1) {
                 const landing = landings[index] as number
-                if (landing <= scrolled && landing >= highest) {
+                if (Math.abs(landing - scrolled) <= NEAR) landed = index
+                if (landing <= scrolled + lead && landing >= highest) {
                     highest = landing
                     at = index
                 }
             }
+            if (landed !== -1) at = landed
         }
         const key = keys[at]
         if (key !== found.peek()) found.set(key)
@@ -153,6 +164,7 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
         keys = listed
         const root = rootOf(into)
         end = scrollEndOf(into)
+        lead = Math.floor(viewSizeOf(into) * LEAD)
         // 51.173 — what moves a section is something holding one resizing, or the scroller's root.
         const following = new Set<Element>([root])
         for (const element of elements)
