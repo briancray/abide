@@ -4,6 +4,6 @@
  * Each answers below the docs' mount at `/starter/<name>`.
  */
 export const STARTERS = [
-    { name: 'minimal', flags: ['--bare'], label: 'Minimal' },
     { name: 'todos', flags: [], label: 'Todos' },
+    { name: 'minimal', flags: ['--bare'], label: 'Minimal' },
 ] as const
