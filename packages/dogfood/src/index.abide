@@ -1,5 +1,5 @@
 <script>
-import { raw, reactive, url } from '@abide/abide'
+import { cookies, raw, reactive, url } from '@abide/abide'
 
 import Command from '#src/lib/Command.abide'
 import Doc from '#src/lib/Doc.abide'
@@ -12,8 +12,14 @@ const home = pageAt('/')
 const sentences = home.description.split(/(?<=\.)\s+/)
 
 // THE HERO OPENS OVER THE EDITOR, with one button; pressed, it slides up to stand above it and the
-// editor wakes under it.
-let exploring = reactive(false)
+// editor wakes under it. The press is kept for the session, in a cookie the server reads, so a
+// return to the page is painted open rather than opening again.
+const EXPLORING = 'abide-docs-exploring'
+let exploring = reactive(cookies().get(EXPLORING) === '1')
+function explore(): void {
+    exploring = true
+    cookies().set(EXPLORING, '1', { sameSite: 'lax' })
+}
 // How far the editor rises under the hero until then: the hero's words' own height, measured.
 let lift = reactive(0)
 function measure(header: Element): () => void {
@@ -38,7 +44,7 @@ function measure(header: Element): () => void {
             </p>
             <div class="hero-explore">
                 <div inert={exploring}>
-                    <button onclick={() => (exploring = true)}>Inspect a built app</button>
+                    <button onclick={explore}>Inspect a built app</button>
                     <a href={url('/anatomy')}>See the docs</a>
                 </div>
             </div>
