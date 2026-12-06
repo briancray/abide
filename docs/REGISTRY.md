@@ -168,6 +168,66 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `--help` · `-h` · `abide help` | Usage, generated from the command list. | 38.12, 38.113, 38.114 |
 | `--version` · `-v` | The version of abide, or of the app a compiled executable holds. | 38.115 |
 
+# Guides
+
+## Tracking
+
+| Context | Meaning | Rules |
+| --- | --- | --- |
+| template expression | The flow itself. | 14.1, 14.2, 14.11, 14.17, 14.19, 32.25, 32.57 |
+| branch-local `<script>` | An item's own setup scope. | 14.8, 34.7, 34.8, 34.9, 34.10, 34.32 |
+| `memo` body, unkeyed | The unkeyed body's own scope. | 14.3, 14.11, 14.15, 14.16, 14.17, 14.19 |
+| `memo` body, keyed | The keyed body's own scope. | 14.4 |
+| block body binding | A live read, like a prop. | 14.5 |
+| `watch` effect, bare | The effect's own scope. | 14.6, 14.14, 14.16, 14.19 |
+| `watch` effect, over sources | The scope its sources narrow. | 12.3, 14.6 |
+| component `<script>` setup | The component's own setup scope. | 14.7, 14.12, 14.13, 34.32 |
+| event handler | Not the flow. | 14.9 |
+| `Transformer`, `Disposer`, middleware, lifecycle hooks | Not the flow. | 14.10 |
+
+## Headers abide generates
+
+| Header | On | Meaning | Rules |
+| --- | --- | --- | --- |
+| `x-content-type-options: nosniff` | everything | The declared content type, held against a browser's guess. | 21.1 |
+| `traceresponse` | everything | Correlates the answer, a failure included. | 21.2 |
+| `cache-control: private, no-store` | a page, an rpc answer, any refusal | The default a write through `response` overrides. | 21.3, 21.10 |
+| `cache-control: private, max-age=<ttl>` | a `GET` declaring `global` | The entry's own duration, answered rather than restated. | 21.8, 21.9, 21.11, 21.16, 21.17, 18.14 |
+| `cache-control: no-store` | `/__abide/openapi.json`, `/__abide/mcp` | Refuses caching for an answer about the app's surfaces. | 21.4 |
+| `cache-control: public, max-age=31536000, immutable` | the built bundle | A chunk addressed by its own content hash. | 21.5 |
+| `cache-control: public, max-age=0, must-revalidate` | a file under a `public` directory | A file at an address the build never chose. | 21.12 |
+| `cache-control: private, stale-while-revalidate=604800, stale-if-error=31536000` | a `GET`'s answer, where `ABIDE_OFFLINE` registers its worker | The default that lets a copy kept on the device stand in for the network. | 21.22, 21.11, 21.17 |
+| `cache-control: private, max-age=0, stale-if-error=31536000` | a page, where `ABIDE_OFFLINE` registers its worker | The default that keeps the browser's own cache from opening a page stale, and the worker's copy standing in for a year. | 21.25 |
+| `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
+| `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
+| `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
+| `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
+| `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
+| `content-security-policy: frame-ancestors 'none'` | a page | The default a write through `response` or `csp` overrides. | 21.18, 21.10 |
+| `access-control-allow-origin` | an rpc answer to another origin | The origin a handler admitted. | 21.19, 16.24 |
+| `allow: GET, HEAD` | a page, a public file or the bundle, asked by another method | The methods the address answers. | 15.17 |
+| `server-timing` | an rpc answer; `Middleware` and a `timing` span on any answer | The handler's duration, named `Direct`, `Seeded` from the render's run, `Cached` from a held `global` production, or `Started` to a stream's first chunk; the rungs' time; and each `timing` span. | 21.15, 21.20, 21.21, 24.6 |
+| `etag` | a `GET` answered from a `global` value | The version of the production answered. | 18.5, 18.6, 18.7, 18.9, 18.19, 18.20, 18.22, 18.23, 16.57 |
+
+## OpenAPI
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.5, 20.6, 20.7, 20.8, 20.11, 20.13, 20.15, 20.23, 36.7 |
+| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.6 |
+
+## MCP
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.5, 20.7, 20.8, 20.9, 20.10, 20.12, 20.13, 20.14, 20.16, 20.17, 20.19, 20.20, 20.21, 20.22, 20.23, 36.7, 16.78 |
+
+## Worker files
+
+| Path | Meaning | Rules |
+| --- | --- | --- |
+| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
+
 # Reactivity
 
 ## `reactive`
@@ -287,21 +347,6 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `Effect` | `() => void \| Disposer` | What runs on change. | 12.2, 12.8, 14.6 |
 | `watch` | `(effect: Effect) => () => void` | Begins a watch over whatever the effect reads. | 12.2, 12.4, 12.5, 12.6, 12.7, 12.10, 12.13, 12.15, 12.18, 12.19, 12.20 |
 | `watch` | `(sources: Reactive<unknown, never, unknown, unknown> \| Reactive<unknown, never, unknown, unknown>[], effect: Effect) => () => void` | The narrowed form, over named sources. | 12.3 |
-
-## Tracking
-
-| Context | Meaning | Rules |
-| --- | --- | --- |
-| template expression | The flow itself. | 14.1, 14.2, 14.11, 14.17, 14.19, 32.25, 32.57 |
-| branch-local `<script>` | An item's own setup scope. | 14.8, 34.7, 34.8, 34.9, 34.10, 34.32 |
-| `memo` body, unkeyed | The unkeyed body's own scope. | 14.3, 14.11, 14.15, 14.16, 14.17, 14.19 |
-| `memo` body, keyed | The keyed body's own scope. | 14.4 |
-| block body binding | A live read, like a prop. | 14.5 |
-| `watch` effect, bare | The effect's own scope. | 14.6, 14.14, 14.16, 14.19 |
-| `watch` effect, over sources | The scope its sources narrow. | 12.3, 14.6 |
-| component `<script>` setup | The component's own setup scope. | 14.7, 14.12, 14.13, 34.32 |
-| event handler | Not the flow. | 14.9 |
-| `Transformer`, `Disposer`, middleware, lifecycle hooks | Not the flow. | 14.10 |
 
 ## `isReactive`
 
@@ -1028,49 +1073,12 @@ type Reached = { readonly [REACHED]: true }
 | `maxBodySize` | `number` | The largest request body a mutation will accept, in bytes. | 16.13, 16.54, 16.55 |
 | `refreshes` | `readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| ((args: Args) => readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| PromiseLike<readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[]>)` | The tags and selections a run of a mutation refreshes once it answers. | 16.89, 16.90, 16.91, 16.92, 16.101, 16.102, 16.103, 16.104 |
 
-## Headers abide generates
-
-| Header | On | Meaning | Rules |
-| --- | --- | --- | --- |
-| `x-content-type-options: nosniff` | everything | The declared content type, held against a browser's guess. | 21.1 |
-| `traceresponse` | everything | Correlates the answer, a failure included. | 21.2 |
-| `cache-control: private, no-store` | a page, an rpc answer, any refusal | The default a write through `response` overrides. | 21.3, 21.10 |
-| `cache-control: private, max-age=<ttl>` | a `GET` declaring `global` | The entry's own duration, answered rather than restated. | 21.8, 21.9, 21.11, 21.16, 21.17, 18.14 |
-| `cache-control: no-store` | `/__abide/openapi.json`, `/__abide/mcp` | Refuses caching for an answer about the app's surfaces. | 21.4 |
-| `cache-control: public, max-age=31536000, immutable` | the built bundle | A chunk addressed by its own content hash. | 21.5 |
-| `cache-control: public, max-age=0, must-revalidate` | a file under a `public` directory | A file at an address the build never chose. | 21.12 |
-| `cache-control: private, stale-while-revalidate=604800, stale-if-error=31536000` | a `GET`'s answer, where `ABIDE_OFFLINE` registers its worker | The default that lets a copy kept on the device stand in for the network. | 21.22, 21.11, 21.17 |
-| `cache-control: private, max-age=0, stale-if-error=31536000` | a page, where `ABIDE_OFFLINE` registers its worker | The default that keeps the browser's own cache from opening a page stale, and the worker's copy standing in for a year. | 21.25 |
-| `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
-| `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
-| `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
-| `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
-| `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
-| `content-security-policy: frame-ancestors 'none'` | a page | The default a write through `response` or `csp` overrides. | 21.18, 21.10 |
-| `access-control-allow-origin` | an rpc answer to another origin | The origin a handler admitted. | 21.19, 16.24 |
-| `allow: GET, HEAD` | a page, a public file or the bundle, asked by another method | The methods the address answers. | 15.17 |
-| `server-timing` | an rpc answer; `Middleware` and a `timing` span on any answer | The handler's duration, named `Direct`, `Seeded` from the render's run, `Cached` from a held `global` production, or `Started` to a stream's first chunk; the rungs' time; and each `timing` span. | 21.15, 21.20, 21.21, 24.6 |
-| `etag` | a `GET` answered from a `global` value | The version of the production answered. | 18.5, 18.6, 18.7, 18.9, 18.19, 18.20, 18.22, 18.23, 16.57 |
-
 ## `clients`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `Clients` | `{ ui?: boolean; mcp?: boolean; cli?: boolean; openapi?: boolean }` | Which surfaces carry a handler. | 20.1, 20.2, 20.3, 20.4 |
 | `clients` | `Clients` | The option a handler withholds a surface with. | 16.37, 20.3, 20.4 |
-
-## OpenAPI
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.5, 20.6, 20.7, 20.8, 20.11, 20.13, 20.15, 20.23, 36.7 |
-| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.6 |
-
-## MCP
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.5, 20.7, 20.8, 20.9, 20.10, 20.12, 20.13, 20.14, 20.16, 20.17, 20.19, 20.20, 20.21, 20.22, 20.23, 36.7, 16.78 |
 
 # Middleware and guards
 
@@ -1300,12 +1308,6 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `Job.stop` | `() => Promise<JobStatus>` | The end of the job's schedule, and of its run in flight. | 54.19, 54.20 |
 | `JobOptions` | `{ name?: string; store?: Store<JobStatus>; throttle?: number; delay?: number; paused?: Reactive<boolean> \| (() => boolean) } & ({ every: number \| (() => number); from?: 'end' \| 'start' } \| { cron: string; timeZone?: string })` | What a job takes beside its work: its name, where its status is kept and the pace it is written at, what holds it and how long after the app opens it first looks, beside its schedule — an interval measured from a run's end or start, or the times a cron expression names in a zone. | 54.11, 54.12, 54.14, 54.16, 54.18, 54.22, 54.31, 54.33, 54.34, 54.35, 54.39, 54.41, 54.43 |
 | `JobStatus` | `{ running: boolean; lastRun: string \| null; nextRun: string \| null; lastTook: number \| null; lastResult: unknown; lastError: string \| null; progress: unknown }` | Whether a run is going, when the last ended and the next is due, the last run's failure, and how far the run going has got. | 54.15, 54.16, 54.17, 54.18, 54.20, 54.38, 54.42 |
-
-## Worker files
-
-| Path | Meaning | Rules |
-| --- | --- | --- |
-| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
 
 # App and lifecycle
 

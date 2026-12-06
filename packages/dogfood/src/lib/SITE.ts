@@ -281,6 +281,115 @@ const WRITTEN: readonly {
         ],
     },
     {
+        group: 'Guides',
+        section: 'Anatomy',
+        description:
+            'The pages that explain rather than document one export: how the parts of an app work together.',
+        form: 'authoring',
+        pages: [
+            {
+                route: '/reactive',
+                title: 'What a change runs',
+                description:
+                    'Count the bindings a change to a reactive value runs: those reading it, and none where a derived value comes out the same.',
+                tagline: 'The work one change does, counted.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/reactive/tracking',
+                title: 'Tracking',
+                description:
+                    'Which reads subscribe, which do not, and how to read a value without following it.',
+                tagline: 'Which reads follow a value, and which do not.',
+                where: 'topic',
+            },
+            {
+                route: '/handlers',
+                title: 'One handler, every surface',
+                nav: 'Handler surfaces',
+                description:
+                    "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
+                where: 'server',
+                tagline: 'One handler, called from every surface.',
+                guide: true,
+            },
+            {
+                route: '/handlers/headers',
+                title: 'Headers abide generates',
+                nav: 'Headers',
+                description:
+                    'See the headers every answer carries without you writing them, and replace a default from a handler.',
+                where: 'topic',
+                tagline: 'Headers every answer carries, and their defaults.',
+            },
+            {
+                route: '/handlers/openapi',
+                title: 'OpenAPI',
+                description:
+                    'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
+                where: 'topic',
+                tagline: 'An OpenAPI document written from your handlers.',
+            },
+            {
+                route: '/handlers/mcp',
+                title: 'MCP',
+                description:
+                    'Offer your handlers as the tools of an MCP server a model calls as the person asking.',
+                where: 'topic',
+                tagline: "Your handlers as a model's tools.",
+            },
+            {
+                route: '/middleware',
+                title: 'Guarding a section of the app',
+                nav: 'Guarding the app',
+                description:
+                    'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
+                where: 'server',
+                tagline: 'Rungs that guard every page below them.',
+                guide: true,
+            },
+            {
+                route: '/app/lifecycle',
+                title: 'An app from start to stop',
+                nav: 'App lifecycle',
+                description:
+                    'Follow the CRM from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
+                where: 'server',
+                tagline: 'Which hook runs, from start to stop.',
+                guide: true,
+            },
+            {
+                route: '/data/records',
+                title: "Keeping the CRM's records",
+                nav: 'Records and I/O',
+                description:
+                    "Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on the CRM's own data.",
+                where: 'server',
+                tagline: 'Records in a database, behind a handler.',
+                guide: true,
+            },
+            {
+                route: '/orchestration/worker-files',
+                title: 'Worker files',
+                description:
+                    'Run heavy work in a thread of its own by naming its file `<name>.worker.ts`, and call its exports as async functions on the server, in the browser and in a compiled executable.',
+                where: 'worker',
+                tagline: 'Heavy work in a thread of its own.',
+            },
+            {
+                route: '/ai',
+                title: 'Putting an assistant in the app',
+                nav: 'Assistant setup',
+                description:
+                    "Put a model behind the CRM's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
+                where: 'server',
+                tagline: 'A model with your handlers as its tools.',
+                guide: true,
+            },
+        ],
+    },
+    {
         group: 'Reactivity',
         section: 'Reactivity',
         description:
@@ -314,31 +423,12 @@ const WRITTEN: readonly {
                 subgroup: 'Values',
             },
             {
-                route: '/reactive/tracking',
-                title: 'Tracking',
-                description:
-                    'Which reads subscribe, which do not, and how to read a value without following it.',
-                tagline: 'Which reads follow a value, and which do not.',
-                where: 'topic',
-                subgroup: 'Values',
-            },
-            {
                 route: '/reactive/is-reactive',
                 title: '`isReactive`',
                 description:
                     'Check whether a value is a `Reactive`, ahead of any thenable check, since a `Reactive` is thenable.',
                 tagline: 'Tell a reactive value from a plain one.',
                 where: 'anywhere',
-                subgroup: 'Values',
-            },
-            {
-                route: '/reactive',
-                title: 'What a change runs',
-                description:
-                    'Count the bindings a change to a reactive value runs: those reading it, and none where a derived value comes out the same.',
-                tagline: 'The work one change does, counted.',
-                where: 'anywhere',
-                guide: true,
                 subgroup: 'Values',
             },
             {
@@ -1069,16 +1159,6 @@ const WRITTEN: readonly {
                 guide: true,
             },
             {
-                route: '/handlers',
-                title: 'One handler, every surface',
-                nav: 'Handler surfaces',
-                description:
-                    "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
-                where: 'server',
-                tagline: 'One handler, called from every surface.',
-                guide: true,
-            },
-            {
                 route: '/handlers/rpc',
                 title: '`rpc`',
                 description:
@@ -1087,37 +1167,12 @@ const WRITTEN: readonly {
                 tagline: 'A function or a value, given an address.',
             },
             {
-                route: '/handlers/headers',
-                title: 'Headers abide generates',
-                nav: 'Headers',
-                description:
-                    'See the headers every answer carries without you writing them, and replace a default from a handler.',
-                where: 'topic',
-                tagline: 'Headers every answer carries, and their defaults.',
-            },
-            {
                 route: '/handlers/clients',
                 title: '`clients`',
                 description:
                     'Choose which surfaces a handler is on: the page, OpenAPI, MCP and the command line.',
                 where: 'server',
                 tagline: 'Choose the surfaces a handler is on.',
-            },
-            {
-                route: '/handlers/openapi',
-                title: 'OpenAPI',
-                description:
-                    'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
-                where: 'topic',
-                tagline: 'An OpenAPI document written from your handlers.',
-            },
-            {
-                route: '/handlers/mcp',
-                title: 'MCP',
-                description:
-                    'Offer your handlers as the tools of an MCP server a model calls as the person asking.',
-                where: 'topic',
-                tagline: "Your handlers as a model's tools.",
             },
         ],
     },
@@ -1128,16 +1183,6 @@ const WRITTEN: readonly {
             'Rungs run around the requests a route answers: who is signed in, the role they hold, the identities a server trusts, and what a page may write and load.',
         form: 'exchange',
         pages: [
-            {
-                route: '/middleware',
-                title: 'Guarding a section of the app',
-                nav: 'Guarding the app',
-                description:
-                    'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
-                where: 'server',
-                tagline: 'Rungs that guard every page below them.',
-                guide: true,
-            },
             {
                 route: '/middleware/middleware',
                 title: '`middleware`',
@@ -1285,16 +1330,6 @@ const WRITTEN: readonly {
                 guide: true,
             },
             {
-                route: '/app/lifecycle',
-                title: 'An app from start to stop',
-                nav: 'App lifecycle',
-                description:
-                    'Follow the CRM from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
-                where: 'server',
-                tagline: 'Which hook runs, from start to stop.',
-                guide: true,
-            },
-            {
                 route: '/app/create-app',
                 title: '`createApp`',
                 description:
@@ -1400,16 +1435,6 @@ const WRITTEN: readonly {
                 guide: true,
             },
             {
-                route: '/data/records',
-                title: "Keeping the CRM's records",
-                nav: 'Records and I/O',
-                description:
-                    "Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on the CRM's own data.",
-                where: 'server',
-                tagline: 'Records in a database, behind a handler.',
-                guide: true,
-            },
-            {
                 route: '/data/store',
                 title: '`store`',
                 description:
@@ -1482,14 +1507,6 @@ const WRITTEN: readonly {
                 where: 'server',
                 tagline: 'Work the server runs on a schedule.',
             },
-            {
-                route: '/orchestration/worker-files',
-                title: 'Worker files',
-                description:
-                    'Run heavy work in a thread of its own by naming its file `<name>.worker.ts`, and call its exports as async functions on the server, in the browser and in a compiled executable.',
-                where: 'worker',
-                tagline: 'Heavy work in a thread of its own.',
-            },
         ],
     },
     {
@@ -1499,16 +1516,6 @@ const WRITTEN: readonly {
             'A conversation with a model that calls your handlers as tools, as the same person who asked.',
         form: 'reference',
         pages: [
-            {
-                route: '/ai',
-                title: 'Putting an assistant in the app',
-                nav: 'Assistant setup',
-                description:
-                    "Put a model behind the CRM's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
-                where: 'server',
-                tagline: 'A model with your handlers as its tools.',
-                guide: true,
-            },
             {
                 route: '/ai/assistant',
                 title: '`assistant`',
