@@ -981,14 +981,20 @@
         background: color-mix(in srgb, var(--color-ink) 5%, transparent);
     }
 
-    /* A PAGE'S TYPES: a type a row, its name and what it is on one line and its type in full under
-       them across the row — laid out over lines where it is long (`formatType`) and kept as laid out. */
+    /* A PAGE'S TYPES: a type a card — its name and what it is across the top, its type in full on the
+       code's ground under them, laid out over lines where it is long (`formatType`) and kept as laid
+       out. The markup stays a table, which a page's twin reads as one. */
     .reference.signatures thead {
         @apply hidden;
     }
 
-    .reference.signatures tr {
-        @apply grid grid-cols-[max-content_1fr] items-baseline gap-x-4 border-t border-rule py-3 first:border-t-0;
+    .reference.signatures tbody {
+        @apply flex flex-col gap-snug;
+    }
+
+    .reference.signatures tbody tr {
+        @apply grid grid-cols-[max-content_1fr] items-baseline gap-x-3 overflow-hidden rounded-lg border border-rule bg-raised;
+        background-color: var(--color-raised);
     }
 
     .reference.signatures td,
@@ -996,16 +1002,20 @@
         @apply w-auto p-0;
     }
 
+    .reference.signatures td:first-child {
+        @apply py-3 pl-4;
+    }
+
+    .reference.signatures td:nth-child(3) {
+        @apply py-3 pr-4 text-chrome text-muted;
+    }
+
     .reference.signatures td:nth-child(2) {
-        @apply order-last col-span-full mt-2;
+        @apply order-last col-span-full border-t border-rule;
     }
 
     .reference.signatures td:nth-child(2) code.signature {
-        @apply block overflow-x-auto rounded-md bg-sunk px-3 py-2 whitespace-pre;
-    }
-
-    .reference.signatures tbody tr:nth-child(even) {
-        background: none;
+        @apply block overflow-x-auto rounded-none bg-sunk px-4 py-3 whitespace-pre;
     }
 
     /* A PAGE'S TESTS: a case a row, its title the disclosure over its code, which opens as the row
