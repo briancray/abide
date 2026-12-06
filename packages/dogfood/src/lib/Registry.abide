@@ -67,6 +67,7 @@ import {
     url,
 } from '@abide/abide'
 
+import { escapeHtml } from './escapeHtml.ts'
 import type { Heading } from './Heading.ts'
 import { inline, slugify } from './inline.ts'
 import { pageAt, routeOfSection } from './sitePages.ts'
@@ -124,6 +125,7 @@ function cellsShown(
             index === at
                 ? signatureCell(
                       types ? cell : shortSignature(cell, typed, standInOf),
+                      types || typed,
                   )
                 : inline(cell),
         )
@@ -163,13 +165,17 @@ const STAND_INS = new Map<string, string>()
 }
 const standInOf = (type: string) => STAND_INS.get(type)
 
-/** A signature cell's code spans set as signatures, the prose between them as written. */
-function signatureCell(cell: string): string {
+/**
+ * A signature cell's code spans set as signatures, the prose between them as written; untyped, the
+ * names it is read by alone, in the code's own ink.
+ */
+function signatureCell(cell: string, typed: boolean): string {
     let html = ''
     let last = 0
     for (const span of cell.matchAll(/`([^`]+)`/g)) {
         html += inline(cell.slice(last, span.index))
-        html += `<code class="signature">${signatureMarkup(span[1] as string, typeHref)}</code>`
+        // By its names alone it holds no type to set apart: what it hands back is a name too.
+        html += `<code class="signature">${typed ? signatureMarkup(span[1] as string, typeHref) : escapeHtml(span[1] as string)}</code>`
         last = span.index + span[0].length
     }
     return html + inline(cell.slice(last))
@@ -318,7 +324,9 @@ headings = [...headings, ...filed]
                         </table>
                         {#for option of optioned.get(table) ?? []}
                             <h3 id={option.id}>{raw(inline(option.title))}</h3>
-                            <table class="reference members">
+                            <!-- With types hidden a member is its name and what it is for (40.62): the Type
+                                 column is hidden rather than taken out, so the table keeps its cells. -->
+                            <table class="reference members" data-types-hidden={typesShown ? undefined : ''}>
                                 <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
                                 <tbody>
                                     {#for member of option.members}

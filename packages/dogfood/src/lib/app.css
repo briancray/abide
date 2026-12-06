@@ -480,6 +480,17 @@
         @apply text-syn-key;
     }
 
+    /* An options table with types hidden shows each member by its name and what it is for. Its
+       tables share the Syntax's columns (`.syntax-part`), so the cell that goes takes no column of
+       its own: what it is for spans the two, and every row still fills the grid's three. */
+    table.members[data-types-hidden] :is(th, td):nth-child(2) {
+        @apply hidden;
+    }
+
+    table.members[data-types-hidden] :is(th, td):nth-child(3) {
+        @apply col-[2/-1];
+    }
+
     code.signature a {
         @apply text-current underline decoration-[color-mix(in_srgb,currentColor_40%,transparent)] decoration-dotted decoration-1 underline-offset-3 hover:text-signal hover:decoration-signal;
     }
