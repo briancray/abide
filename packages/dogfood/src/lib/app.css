@@ -437,7 +437,13 @@
        button back to the top beside it, in the page's sticky trail. */
     .types-switch,
     .to-top {
-        @apply flex cursor-pointer items-center gap-tight rounded-full border border-rule bg-transparent px-3 py-1 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+        @apply flex cursor-pointer items-center gap-tight rounded-none border-0 bg-transparent px-1 py-1 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    /* The controls are not chips — what the page is about — so a hairline parts them from the chips. */
+    .crumb-tools .reach + .types-switch,
+    .crumb-tools .reach + .to-top {
+        @apply ml-2 border-l border-rule pl-4;
     }
 
     /* The switch's track and knob, drawn before its label; the knob slides over when it is on. */
