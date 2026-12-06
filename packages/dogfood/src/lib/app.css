@@ -428,7 +428,7 @@
        frame, and under it the chosen file, the frame's markup and the address's answer — a playground
        laid out as an editor, parted by hairlines as one is. Where the page is narrow the three stack. */
     .editor {
-        @apply grid grid-cols-[27rem_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:grid-cols-1;
+        @apply grid grid-cols-[max-content_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:grid-cols-1;
     }
 
     .editor-files {
@@ -446,7 +446,7 @@
     /* The tree in two columns: each file at its depth, then what it answers at, every address
        starting at one edge. A row's wrapper lends its two cells to the grid; a directory spans both. */
     .editor-tree {
-        @apply grid grid-cols-[max-content_minmax(0,1fr)] content-start gap-x-4;
+        @apply grid grid-cols-[max-content_max-content] content-start gap-x-4;
     }
 
     .editor-directory {
