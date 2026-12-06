@@ -114,10 +114,11 @@
         margin-top: calc(var(--spacing-section) - var(--spacing-flow));
     }
 
-    /* A heading jumped to lands under the site bar and the page's sticky trail (`.crumbs`). */
+    /* A heading jumped to lands under the site bar, the sticky trail (`.crumbs`) and most of the fade
+       below it, where what it reads is clear. */
     main h2,
     main h3 {
-        scroll-margin-top: calc(var(--spacing-bar) + 4.5rem);
+        scroll-margin-top: calc(var(--spacing-bar) + 8rem);
     }
 
     /* CODE IN A HEADING IS THE SUBJECT, not a mention, so it takes the size of what it sits in
