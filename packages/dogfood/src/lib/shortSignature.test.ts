@@ -64,14 +64,35 @@ test('a signature is shown by its names and their short types, its full form lef
     expect(wrong).toEqual([])
 })
 
-// THE REVERT: thread `typed` no further than `shortSignature`, and the call keeps its types.
-test('a signature untyped is its parameters by name alone — 40.62', () => {
+// THE REVERT: thread `typed` no further than `shortSignature`, and the call keeps its types; return
+// `shortType` from `returnedName`, and what each call hands back is a type again.
+test('a signature untyped is its parameters by name, and what it hands back by a name — 40.62', () => {
+    const bare = (cell: string) =>
+        shortSignature(cell, false, (type) =>
+            type === 'Rpc' ? 'handler' : undefined,
+        )
     expect(
-        shortSignature(
+        bare(
             '`<Accepted>(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<Accepted>) => Reactive<Accepted>`',
-            false,
         ),
-    ).toBe('`(initial, options?) => Reactive<Accepted>`')
+    ).toBe('`(initial, options?) => reactive`')
+    // An element's attributes, the empty record beside them left out.
+    expect(
+        bare(
+            "`(text: string \\| undefined, options?: TooltipOptions) => { readonly 'aria-description': string; readonly 'data-tooltip-anchor': '' } | Record<string, never>`".replaceAll('\\\\|', '|'),
+        ),
+    ).toBe('`(text, options?) => attributes`')
+    // A stand-in, a promise by what it settles to, a type by its last word, nothing as itself.
+    expect(bare('`(body: () => Result) => Rpc<Value>`')).toBe(
+        '`(body) => handler`',
+    )
+    expect(bare('`(component: Component) => Promise<Uint8Array>`')).toBe(
+        '`(component) => bytes`',
+    )
+    expect(bare('`(options?: DialogOptions) => DialogParts`')).toBe(
+        '`(options?) => parts`',
+    )
+    expect(bare('`(claims: Claims) => void`')).toBe('`(claims) => void`')
 })
 
 // THE REVERT: return `true` from `inSyntax`, and the two types are named.

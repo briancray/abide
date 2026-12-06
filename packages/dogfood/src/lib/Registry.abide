@@ -122,12 +122,46 @@ function cellsShown(
         const cell = cells[index] ?? ''
         shown.push(
             index === at
-                ? signatureCell(types ? cell : shortSignature(cell, typed))
+                ? signatureCell(
+                      types ? cell : shortSignature(cell, typed, standInOf),
+                  )
                 : inline(cell),
         )
     }
     return shown
 }
+
+// THE STAND-IN THE REGISTRY GIVES A TYPE'S VALUE (`handler.` for an `Rpc`): a section whose export
+// names a type of its own name, capitalized, and whose members of a value it makes all stand under
+// one prefix of more than a letter. What a call hands back is named by it where types are hidden.
+const STAND_INS = new Map<string, string>()
+{
+    const typesDocumented = new Set<string>()
+    const prefixes = new Map<string, Set<string>>()
+    for (const row of ROWS) {
+        const name = /^`([\w$]+)(?:\.([\w$]+))?`$/.exec(row.cells[0] ?? '')
+        if (name === null) continue
+        if (name[2] === undefined) {
+            if (/^[A-Z]/.test(name[1] as string))
+                typesDocumented.add(name[1] as string)
+            continue
+        }
+        const exported = row.section.replaceAll('`', '')
+        const prefix = name[1] as string
+        if (prefix === exported || prefix.length < 2 || /^[A-Z]/.test(prefix))
+            continue
+        const found = prefixes.get(row.section) ?? new Set<string>()
+        found.add(prefix)
+        prefixes.set(row.section, found)
+    }
+    for (const [section, found] of prefixes) {
+        const exported = section.replaceAll('`', '')
+        const type = `${exported.charAt(0).toUpperCase()}${exported.slice(1)}`
+        if (found.size === 1 && typesDocumented.has(type))
+            STAND_INS.set(type, [...found][0] as string)
+    }
+}
+const standInOf = (type: string) => STAND_INS.get(type)
 
 /** A signature cell's code spans set as signatures, the prose between them as written. */
 function signatureCell(cell: string): string {

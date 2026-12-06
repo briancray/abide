@@ -11,13 +11,81 @@ const GENERIC_LENGTH = 40
 
 /**
  * Every backticked span of a REGISTRY cell, in its short form; the prose around them as written.
- * `typed` false gives each call by its parameters' names alone.
+ * `typed` false gives each call by its parameters' names alone, and what it hands back by a name
+ * for it (`returnedName`), `standIn` naming a type the registry gives a stand-in for its value.
  */
-export function shortSignature(cell: string, typed = true): string {
+export function shortSignature(
+    cell: string,
+    typed = true,
+    standIn: (type: string) => string | undefined = () => undefined,
+): string {
     return cell.replace(
         /`([^`]+)`/g,
-        (_, code: string) => `\`${shortType(code, typed)}\``,
+        (_, code: string) => `\`${shortType(code, typed, standIn)}\``,
     )
+}
+
+// A KEY THAT IS AN ELEMENT'S: an attribute, a listener or a binding, as a behavior's part spreads.
+const ATTRIBUTE_KEY = /^'?(aria-|data-|bind:|on[a-z]|role\b|tabindex\b|type\b|id\b|hidden\b)/
+
+/**
+ * What a call hands back, named rather than typed, for a signature read by its names alone: a
+ * promise by what it settles to, an element's attributes as `attributes`, an object spelled in place
+ * by its keys, a type the registry gives a stand-in for (`handler`) by that, a type parameter as
+ * `value`, and any other type by the last word of its name — `DialogParts` as `parts` — a list's
+ * in the plural. Nothing is named where nothing is handed back.
+ */
+export function returnedName(
+    type: string,
+    standIn: (type: string) => string | undefined,
+): string {
+    // A conditional type is named by its branches, as its short form is.
+    const asked = topLevel(type, '?')[0]
+    if (asked !== undefined) {
+        const branches = type.slice(asked + 1)
+        const otherwise = topLevel(branches, ':')[0] ?? branches.length
+        return joined(
+            [
+                returnedName(branches.slice(0, otherwise), standIn),
+                returnedName(branches.slice(otherwise + 1), standIn),
+            ],
+            ' | ',
+        )
+    }
+    const members = splitTop(type.trim(), '|').filter(
+        (one) => !/^(Record<string, never>|undefined|null)$/.test(one),
+    )
+    if (members.length === 0) return type.trim()
+    if (members.length > 1)
+        return joined(
+            members.map((one) => returnedName(one, standIn)),
+            ' | ',
+        )
+    let text = (members[0] as string).replace(/^readonly\s+/, '')
+    if (/^(void|undefined|never|null)$/.test(text)) return text
+    if (text.endsWith('[]'))
+        return `${returnedName(text.slice(0, -2), standIn)}s`
+    if (text.startsWith('{')) {
+        const keys = splitTop(text.slice(1, -1), ';').flatMap((member) =>
+            splitTop(member, ','),
+        )
+        const attributes = keys.every((key) =>
+            ATTRIBUTE_KEY.test(key.replace(/^readonly\s+/, '')),
+        )
+        return attributes ? 'attributes' : shortType(text, false)
+    }
+    if (text.startsWith('(')) return shortType(text, false)
+    const generic = text.indexOf('<')
+    const name = generic > 0 ? text.slice(0, generic) : text
+    if (/^(Promise|PromiseLike)$/.test(name) && generic > 0)
+        return returnedName(text.slice(generic + 1, -1), standIn)
+    const stood = standIn(name)
+    if (stood !== undefined) return stood
+    if (/^(Uint8Array|ArrayBuffer|Blob)$/.test(name)) return 'bytes'
+    if (/^[A-Z]$/.test(name)) return 'value'
+    if (!/^[A-Z]/.test(name)) return name
+    const words = name.match(/[A-Z][a-z0-9]*|[a-z0-9]+/g) ?? [name]
+    return (words.at(-1) as string).toLowerCase()
 }
 
 /** The parameters of the call a signature is, each as declared, or `undefined` for one that is not a call. */
@@ -136,7 +204,11 @@ function joined(parts: string[], separator: string): string {
     return [...new Set(parts)].join(separator)
 }
 
-function shortType(source: string, typed = true): string {
+function shortType(
+    source: string,
+    typed = true,
+    standIn: (type: string) => string | undefined = () => undefined,
+): string {
     const text = source.trim()
 
     const assigned = topLevel(text, '=').find((at) => text[at + 1] !== '>')
@@ -162,8 +234,9 @@ function shortType(source: string, typed = true): string {
         const end = closing(callable, 0)
         const rest = callable.slice(end + 1).trim()
         if (rest.startsWith('=>')) {
+            if (!typed)
+                return `${parametersOf(callable.slice(1, end), false)} => ${returnedName(rest.slice(2), standIn)}`
             const call = `${parametersOf(callable.slice(1, end), typed)} => ${shortType(rest.slice(2), typed)}`
-            if (!typed) return call
             const named: string[] = []
             for (const name of declared)
                 if (new RegExp(`\\b${name}\\b`).test(call)) named.push(name)

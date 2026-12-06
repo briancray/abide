@@ -4480,7 +4480,7 @@ rows or more or stands beside the other run; a run under no heading MUST stand i
 beneath its Syntax under that type's name, MUST head a `Signature` column `Type`, and MUST set each
 type a signature names apart from the parameters' names around it, linking each type REGISTRY
 documents to where it does. A page's Syntax MUST offer its signatures by their parameters' names
-alone, and MUST keep the reader's choice across pages.
+alone, what each hands back named rather than typed, and MUST keep the reader's choice across pages.
 
 40.63 The line above a page's title MUST open its trail with the home page and end it with the page's
 nav label, save on the first page of its group, MUST link each crumb past the section — its group, its run — to that heading on
