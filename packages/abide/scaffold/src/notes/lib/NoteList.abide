@@ -1,0 +1,14 @@
+<script>
+import { props, url } from '@abide/abide'
+
+const { notes } = props<{ notes: readonly { id: number; text: string }[] }>()
+</script>
+
+{#if notes.length === 0}
+    <p class="text-gray-500">No notes yet.</p>
+{/if}
+<ul class="flex flex-col gap-1">
+    {#for note of notes key note.id}
+        <li><a class="underline" href={url('/notes/[id]', { id: String(note.id) })}>{note.text}</a></li>
+    {/for}
+</ul>

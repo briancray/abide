@@ -1,0 +1,8 @@
+<script server>
+import { middleware, signedIn } from '@abide/abide/server'
+
+// Every page and handler under /admin answers only someone signed in.
+middleware(signedIn)
+</script>
+
+<slot />

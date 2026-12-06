@@ -1,20 +1,31 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { measure, mount } from '@abide/harness/abide'
+import { measure, mount, settled } from '@abide/harness/abide'
 
 import Index from './index.abide'
 
-test('a click rewrites the count and builds nothing', async () => {
-    using _page = await mount(Index({}))
-    const work = measure(() => {
+/** Types `text` into the note field and measures the click on Add, until the list has loaded again. */
+async function add(text: string) {
+    const input = document.querySelector('input') as HTMLInputElement
+    input.value = text
+    input.dispatchEvent(new Event('input'))
+    flushSync()
+    return await measure(async () => {
         document.querySelector('button')?.click()
+        await settled()
         flushSync()
     })
-    expect(document.querySelector('p')?.textContent).toBe('Clicked 1 times.')
-    // One text node written, one effect woken, and no node made or moved.
-    expect(work.dataWrites).toBe(1)
-    expect(work.wakes).toBe(1)
-    expect(work.nodesCreated).toBe(0)
-    expect(work.elementsMoved).toBe(0)
+}
+
+test('adding a note builds its row alone, and none of the rows already listed', async () => {
+    using _page = await mount(Index({}))
+    const first = await add('Call Ada')
+    const second = await add('Send Grace the contract')
+    const listed = [...document.querySelectorAll('li')].map(
+        (row) => row.textContent,
+    )
+    expect(listed).toEqual(['Send Grace the contract', 'Call Ada'])
+    // The list was not built again: the second click made one row, as the first did.
+    expect(second.nodesCreated).toBe(first.nodesCreated)
 })

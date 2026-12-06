@@ -1,0 +1,13 @@
+<script>
+import { type Failed, props } from '@abide/abide'
+
+// A refusal anywhere below, painted: a missing note's 404, the admin guard's 401.
+const { failure } = props<{ failure: Failed<string, unknown> }>()
+</script>
+
+<head><title>{failure.message}</title></head>
+
+<main class="flex flex-col gap-2">
+    <h1 class="text-2xl font-semibold">{failure.status}</h1>
+    <p>{failure.message}</p>
+</main>

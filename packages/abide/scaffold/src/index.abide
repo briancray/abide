@@ -1,18 +1,29 @@
 <script>
 import { reactive } from '@abide/abide'
 
-import getGreeting from '#src/getGreeting.rpc.ts'
+import addNote from '#src/notes/addNote.rpc.ts'
+import NoteList from '#src/notes/lib/NoteList.abide'
+import listNotes from '#src/notes/listNotes.rpc.ts'
 
-let count = reactive(0)
-const greeting = reactive(() => getGreeting({ name: 'world' }))
+let text = reactive('')
+const notes = reactive(() => listNotes())
+
+async function add() {
+    await addNote({ text })
+    text = ''
+}
 </script>
 
-<head><title>Hello</title></head>
+<head><title>Notes</title></head>
 
-<main class="mx-auto flex max-w-md flex-col gap-4 p-8">
-    <h1 class="text-2xl font-semibold">{greeting}</h1>
-    <p>Clicked {count} times.</p>
-    <button class="self-start rounded bg-black px-4 py-2 text-white" onclick={() => {
-        count = count + 1
-    }}>Click</button>
+<main class="flex flex-col gap-4">
+    <h1 class="text-2xl font-semibold">Notes</h1>
+    <form class="flex gap-2" onsubmit={(event) => {
+        event.preventDefault()
+        add()
+    }}>
+        <input class="flex-1 rounded border px-3 py-2" aria-label="Note" bind:value={text}>
+        <button class="rounded bg-black px-4 py-2 text-white" disabled={!text}>Add</button>
+    </form>
+    <NoteList notes={notes} />
 </main>

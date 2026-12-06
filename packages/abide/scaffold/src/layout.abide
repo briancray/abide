@@ -1,14 +1,21 @@
 <script server>
-import { log, onStart } from '@abide/abide/server'
+import { log, onError, onStart } from '@abide/abide/server'
 
 onStart(async (start) => {
     await start()
     log('started')
 })
+
+// A throw nothing caught: the caller is answered a bare 500, and this hears why.
+onError((error) => {
+    log.error('unexpected', error)
+})
 </script>
 
 <script>
 import '#src/lib/app.css'
+
+import { url } from '@abide/abide'
 </script>
 
 <html lang="en">
@@ -16,7 +23,11 @@ import '#src/lib/app.css'
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
     </head>
-<body>
+    <body class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+        <nav class="flex gap-4 text-sm underline">
+            <a href={url('/')}>Notes</a>
+            <a href={url('/admin')}>Admin</a>
+        </nav>
         <slot />
     </body>
 </html>
