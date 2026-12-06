@@ -1050,9 +1050,14 @@
         @apply text-muted;
     }
 
+    /* The row holding a case's code takes no stripe of the table's: the code is its own ground. */
+    .reference.tests tbody tr[data-detail],
+    .reference.tests tbody tr[data-detail] > td {
+        background: transparent;
+    }
+
     .reference.tests tbody tr[data-detail] > td {
         @apply px-0 pt-0 pb-3;
-        background: transparent;
     }
 
     .reference.tests tr[data-detail] pre {
