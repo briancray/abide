@@ -349,17 +349,13 @@
         @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-xl:grid-cols-1;
     }
 
-    /* THE STAGE: the example flush left at the card's own inset, measured by rulers along its top
-       and left edges — a tick every 8px, a longer one every 40px — so it reads as running before
-       anything in it moves. */
+    /* THE STAGE: the example flush left at the card's own inset, on faint diagonal hatching that
+       says "this is running" before anything in it moves. */
     .playground > .stage {
         @apply col-span-full flex min-h-40 flex-col;
-        /* the rulers' periods and tick lengths — patterns rather than boxes, so no utility spells them */
+        /* the hatching's angle and period — a pattern rather than a box, so no utility spells it */
         background:
-            repeating-linear-gradient(to right, color-mix(in srgb, var(--color-ink) 28%, transparent) 0 1px, transparent 1px 40px) 0 0 / 100% 10px no-repeat,
-            repeating-linear-gradient(to right, color-mix(in srgb, var(--color-ink) 16%, transparent) 0 1px, transparent 1px 8px) 0 0 / 100% 5px no-repeat,
-            repeating-linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 28%, transparent) 0 1px, transparent 1px 40px) 0 0 / 10px 100% no-repeat,
-            repeating-linear-gradient(to bottom, color-mix(in srgb, var(--color-ink) 16%, transparent) 0 1px, transparent 1px 8px) 0 0 / 5px 100% no-repeat,
+            repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-ink) 5%, transparent) 0 1px, transparent 1px 10px),
             var(--color-paper);
     }
 
