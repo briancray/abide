@@ -168,6 +168,7 @@ const toc = scrollSpy({
             <header class="crumbs">
                 <nav aria-label="Breadcrumb">
                     <ol>
+                        <li><a href={url('/')}>abide</a></li>
                         <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
                         {#if group.group.replaceAll('`', '') !== group.section}
                             <li><a href={onGallery(group.section, group.group)}>{raw(inline(group.group))}</a></li>

@@ -4482,8 +4482,8 @@ type a signature names apart from the parameters' names around it, linking each 
 documents to where it does. A page's Syntax MUST offer its signatures by their parameters' names
 alone, and MUST keep the reader's choice across pages.
 
-40.63 The line above a page's title MUST end its trail with the page's nav label, save on the first
-page of its group, MUST link each crumb past the section — its group, its run — to that heading on
+40.63 The line above a page's title MUST open its trail with the home page and end it with the page's
+nav label, save on the first page of its group, MUST link each crumb past the section — its group, its run — to that heading on
 the section's gallery (40.55), MUST stay in view as the page scrolls, and MUST hold a way back to the top, and
 the switch 40.62 names where the page shows a `Signature` cell.
 
