@@ -4483,7 +4483,8 @@ documents to where it does. A page's Syntax MUST offer its signatures by their p
 alone, and MUST keep the reader's choice across pages.
 
 40.63 The line above a page's title MUST end its trail with the page's nav label, save on the first
-page of its group, MUST stay in view as the page scrolls, and MUST hold a way back to the top, and
+page of its group, MUST link each crumb past the section — its group, its run — to that heading on
+the section's gallery (40.55), MUST stay in view as the page scrolls, and MUST hold a way back to the top, and
 the switch 40.62 names where the page shows a `Signature` cell.
 
 40.64 An example MUST open on the first of its files to import the name its page's `SITE` entry

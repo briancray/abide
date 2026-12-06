@@ -35,12 +35,12 @@ import {
 
 import { docHeadings } from './docHeadings.ts'
 import type { Heading } from './Heading.ts'
-import { inline } from './inline.ts'
+import { inline, slugify } from './inline.ts'
 import Registry, { clausesOf, hasTypes } from './Registry.abide'
 import Rules from './Rules.abide'
 import Section from './Section.abide'
 import SeeAlso from './SeeAlso.abide'
-import { type SitePage, WHERE } from './SITE.ts'
+import { type Section as SiteSection, type SitePage, WHERE } from './SITE.ts'
 import {
     groupOf,
     landingOf,
@@ -124,6 +124,12 @@ watch([typesShown], () => {
         maxAge: 60 * 60 * 24 * 365,
     })
 })
+// A crumb of the trail past its section — the page's group, the run it is listed in — is its
+// heading on the section's gallery, where its cards are (40.55).
+function onGallery(section: SiteSection, label: string): string {
+    return `${url(landingOf(section) as RouteLiteral)}#${slugify(label)}`
+}
+
 // Back to the top of the page, gliding unless the reader asked for less motion.
 const still = media('(prefers-reduced-motion: reduce)')
 function toTop(): void {
@@ -164,9 +170,9 @@ const toc = scrollSpy({
                     <ol>
                         <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
                         {#if group.group.replaceAll('`', '') !== group.section}
-                            <li><a href={url(group.pages[0]!.route as RouteLiteral)}>{raw(inline(group.group))}</a></li>
+                            <li><a href={onGallery(group.section, group.group)}>{raw(inline(group.group))}</a></li>
                         {/if}
-                        {#if sitePage.subgroup}<li>{raw(inline(sitePage.subgroup))}</li>{/if}
+                        {#if sitePage.subgroup}<li><a href={onGallery(group.section, sitePage.subgroup)}>{raw(inline(sitePage.subgroup))}</a></li>{/if}
                         {#if sitePage.route !== group.pages[0]!.route}
                             <li aria-current="page">{raw(inline(sitePage.nav))}</li>
                         {/if}
