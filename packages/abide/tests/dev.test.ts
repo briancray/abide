@@ -581,6 +581,33 @@ test('an app that exits is restarted, and the request it held is answered — 38
     ).toContain('<h1>Home</h1>')
 }, 30_000)
 
+// THE REVERT: drop the arm of the worker's `onExit` in `serveDev` for a worker that was never ready;
+// one that dies as it loads is opened again at once, dies the same way, and the restart line repeats
+// for as long as the source says the same thing — every reload client reloading with it.
+const DIED = 'the app exited before it was ready'
+test('an app that dies before it is ready waits for a save, and says why meanwhile — 38.41', async () => {
+    const diedBefore = serverSaid.split(DIED).length
+    const restartsBefore = serverSaid.split(RESTARTED).length
+    await save(
+        'dies/dies.rpc.ts',
+        "import { rpc } from '@abide/abide/server'\n\nprocess.exit(4)\n\nexport default rpc(() => 'dies')\n",
+    )
+    expect(await waitFor(`${base}/`, (body) => body.includes(DIED))).toContain(
+        DIED,
+    )
+    // Long enough for a loop to have gone round many times.
+    await Bun.sleep(1500)
+    expect(serverSaid.split(DIED).length).toBe(diedBefore + 1)
+    expect(serverSaid.split(RESTARTED).length).toBe(restartsBefore)
+    await save(
+        'dies/dies.rpc.ts',
+        "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'lives')\n",
+    )
+    expect(
+        await waitFor(`${base}/`, (body) => body.includes('Home')),
+    ).toContain('<h1>Home</h1>')
+}, 30_000)
+
 test('a client build that fails does not stop the server — 38.17', async () => {
     const response = await Bun.fetch(`${brokenBase}/`)
     expect(response.status).toBe(200)

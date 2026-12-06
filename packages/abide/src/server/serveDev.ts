@@ -99,6 +99,11 @@ export async function serveDev(
     let nextConnection = 0
     let worker: DevWorker | undefined
     let ready = false
+    // 38.41 — A WORKER THAT DIED BEFORE IT WAS READY is not opened again until the project changes:
+    // what killed it is in the source, so a new one dies the same way, and each death closes the
+    // reload client's socket — the page reloads, meets the next death, and reloads again, forever.
+    // Until a save, every request is answered with this.
+    let died: string | undefined
     let served: Bun.Server<Carried> | undefined
 
     // ONE COMPILE AT A TIME, and the worker is started from the LAST one. A save landing while a
@@ -120,6 +125,14 @@ export async function serveDev(
     // open, which is what a command that IS a server wants: the only ways out of `abide dev` are a
     // signal and a throw, exactly as for `abide start`.
     const checker = new KeptChecker(options.root, moved)
+    // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
+    // install, as the docs app runs it from this repository: each worker loads the runtime afresh,
+    // so a change to it is a change to what the app serves. An install never changes under a
+    // running command, so it is not watched. The compiler is loaded here, once, so a change to it
+    // still takes a restart of the command to reach the next compile.
+    const ABIDE_SOURCE = Bun.fileURLToPath(new URL('..', import.meta.url))
+    if (!ABIDE_SOURCE.includes('/node_modules/'))
+        checker.watch(ABIDE_SOURCE, true)
 
     async function reopen(): Promise<void> {
         let compiled: Compiled
@@ -208,11 +221,19 @@ export async function serveDev(
                 // forwarding to it leaves every tab hanging.
                 onExit() {
                     if (worker !== started) return
+                    // 38.41 — the request in hand may be what ended it, so none is asked again.
+                    relay.endAll('abide dev: the app exited', false)
+                    if (!ready) {
+                        died =
+                            'abide dev: the app exited before it was ready. Fix what it printed, and save to start it again.'
+                        console.error(died)
+                        worker = undefined
+                        relay.replace(undefined)
+                        return
+                    }
                     console.error(
                         'abide dev: the app exited, so it was restarted',
                     )
-                    // 38.41 — the request in hand may be what ended it, so none is asked again.
-                    relay.endAll('abide dev: the app exited', false)
                     replace()
                 },
             },
@@ -252,6 +273,7 @@ export async function serveDev(
     // tree that is every request; re-asked, they wait and get the app the source now says.
     function replace(): void {
         if (closing) return
+        died = undefined
         ready = false
         worker?.terminate()
         worker = undefined
@@ -305,6 +327,8 @@ export async function serveDev(
                 request.headers.get('upgrade') === 'websocket'
             // 22.12 — the peer, which only this process can see, crosses with the request.
             const from = listening.requestIP(request)
+            if (died !== undefined && asked !== DEV_ADDRESS)
+                return plainAnswer(died, 500)
             if (!mux && asked !== DEV_ADDRESS) return relay.ask(request, from)
             // 37.3 — THE MUX'S UPGRADE IS ASKED OF THE APP FIRST, whose lane runs in the worker.
             if (mux && ready) {

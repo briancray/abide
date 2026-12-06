@@ -3510,8 +3510,10 @@ a component tag as the component it invokes.
 38.40 `abide check` MUST hold every attribute a component tag passes to the type its component's
 `props` call declares, and MUST report a mismatch on the attribute.
 
-38.41 A worker `abide dev` did not replace that exits MUST be replaced, and every request it held
-MUST be answered or ended rather than left open.
+38.41 A worker `abide dev` did not replace that exits MUST be replaced, save one that exits before
+it is ready, which MUST NOT be replaced until the project changes, every request meanwhile answered
+with a failure saying so; and every request a worker held MUST be answered or ended rather than left
+open.
 
 ## Scaffolding, compiled executables and the shell
 
@@ -4160,6 +4162,9 @@ hoc signed app is asked for again after each update.
 layout, a page, a stylesheet importing `tailwindcss` that the layout imports, and a test that mounts
 the page and measures a click, and MUST NOT write an rpc file; 38.112 governs the project written
 without `--bare`.
+
+38.221 `abide dev` MUST rebuild when abide's own source changes, where it runs abide from a checkout
+rather than from an install.
 
 # 39. Head and view transitions
 
