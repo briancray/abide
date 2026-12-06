@@ -416,7 +416,7 @@ type Body<
         Answers extends readonly unknown[] = unknown[],
         const Methods extends readonly Method[] = [Pinned],
     >(
-        handler: ((args: Args) => Result) & Plain,
+        body: ((args: Args) => Result) & Plain,
         options?: MemoOptions<
             Args,
             BodyValue<NoInfer<Result>>,
@@ -455,7 +455,7 @@ type Served<Writes extends boolean, Read extends boolean> = {
         const Methods extends readonly Method[] = ['GET'],
     >(
         // 16.119 — an `Rpc` is a `Memo` by its shape, and its `method` is what turns it away.
-        handler: Over,
+        source: Over,
         options?: OptionsOf<Writes, MemoOf<Over>['args'], Answers> &
             Verbs<Read, Methods>,
     ): ReadRpc<
@@ -486,7 +486,7 @@ type Served<Writes extends boolean, Read extends boolean> = {
             ['GET', 'PUT', 'PATCH', 'DELETE']
         >,
     >(
-        handler: TableFace<Row>,
+        source: TableFace<Row>,
         options?: OptionsOf<Writes, Match<Row> | undefined, Answers> &
             Verbs<Read, Methods>,
     ): ReadRpc<
@@ -534,7 +534,7 @@ type Served<Writes extends boolean, Read extends boolean> = {
             ['GET', 'POST']
         >,
     >(
-        handler: JobFace<Status, Input>,
+        source: JobFace<Status, Input>,
         options?: OptionsOf<Writes, undefined, Answers> & Verbs<Read, Methods>,
     ): ReadRpc<
         Status,
@@ -558,7 +558,7 @@ type Served<Writes extends boolean, Read extends boolean> = {
             ['GET', 'POST']
         >,
     >(
-        handler: LedgerFace<Entry>,
+        source: LedgerFace<Entry>,
         options?: OptionsOf<Writes, LedgerRead | undefined, Answers> &
             Verbs<Read, Methods>,
     ): ReadRpc<
@@ -584,7 +584,7 @@ type Served<Writes extends boolean, Read extends boolean> = {
             ['GET', 'POST']
         >,
     >(
-        handler: PipeFace<In, Out>,
+        source: PipeFace<In, Out>,
         options?: OptionsOf<Writes, undefined, Answers> & Verbs<Read, Methods>,
     ): ReadRpc<
         PipeStatus,
@@ -609,7 +609,7 @@ type Served<Writes extends boolean, Read extends boolean> = {
         Answers extends readonly unknown[] = unknown[],
         const Methods extends readonly Method[] = ['GET'],
     >(
-        handler: [Accepted] extends [(...given: never[]) => unknown]
+        value: [Accepted] extends [(...given: never[]) => unknown]
             ? never
             : Held<Accepted>,
         options?: Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & {

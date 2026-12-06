@@ -294,21 +294,11 @@ headings = [...headings, ...filed]
                         {/if}
                         <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
                             <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
-                            <!-- Branched on the switch rather than handed it: a `{#for}` whose source reads it in a
-                                 call is not run again when it moves. -->
-                            {#if typesShown}
-                                <tbody>
-                                    {#for row of table.rows}
-                                        <tr>{#for cell of cellsShown(table.header, row.cells, true)}<td>{raw(cell)}</td>{/for}</tr>
-                                    {/for}
-                                </tbody>
-                            {:else}
-                                <tbody>
-                                    {#for row of table.rows}
-                                        <tr>{#for cell of cellsShown(table.header, row.cells, false)}<td>{raw(cell)}</td>{/for}</tr>
-                                    {/for}
-                                </tbody>
-                            {/if}
+                            <tbody>
+                                {#for row of table.rows}
+                                    <tr>{#for cell of cellsShown(table.header, row.cells, typesShown)}<td>{raw(cell)}</td>{/for}</tr>
+                                {/for}
+                            </tbody>
                         </table>
                         {#for option of optioned.get(table) ?? []}
                             <h3 id={option.id}>{raw(inline(option.title))}</h3>
