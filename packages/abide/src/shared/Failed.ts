@@ -93,7 +93,7 @@ export function failed<Name extends string, Data>(
 /**
  * A refusal as it crosses a wire: a Problem Details object (RFC 9457).
  *
- * 15.1 — `type` is the refusal's name, or `about:blank` for an undeclared one, whose `title` is then
+ * 15.21 — `type` is the refusal's name, or `about:blank` for an undeclared one, whose `title` is then
  * its status's reason phrase; `detail` is the message, and `data` rides as an extension member.
  */
 export type Problem = {

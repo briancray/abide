@@ -61,7 +61,7 @@ function listed(
 /**
  * A refusal's shape in the OpenAPI document: RFC 9457's members, and `data` as abide's extension.
  *
- * 15.1 — `type` is the refusal's name, or `about:blank` for an undeclared one.
+ * 15.21 — `type` is the refusal's name, or `about:blank` for an undeclared one.
  */
 const PROBLEM_SCHEMA = {
     type: 'object',
