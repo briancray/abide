@@ -992,6 +992,15 @@
         @apply flex flex-col gap-snug;
     }
 
+    /* A card jumped to lands clear of the bar and the trail, as a heading does, and says so. */
+    .reference.signatures tbody tr[id] {
+        scroll-margin-top: calc(var(--spacing-bar) + 8rem);
+    }
+
+    .reference.signatures tbody tr:target {
+        @apply border-signal;
+    }
+
     .reference.signatures tbody tr {
         @apply grid grid-cols-[max-content_1fr] items-baseline gap-x-3 overflow-hidden rounded-lg border border-rule bg-raised;
         background-color: var(--color-raised);

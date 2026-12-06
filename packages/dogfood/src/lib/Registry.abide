@@ -189,18 +189,54 @@ function signatureCell(cell: string, typed: boolean): string {
 // EVERY TYPE REGISTRY DOCUMENTS, by name, with each section it stands in and the `###` it heads or
 // sits under: a row naming a type, or a `###` naming one. A name two sections document (`Args`) is
 // read as the page's own where the page documents it.
-type Typed = { section: string; heading: string | undefined }
+type Typed = {
+    section: string
+    heading: string | undefined
+    // whether a row names it, so it has a card of its own in its page's Types
+    row: boolean
+}
 const TYPED = new Map<string, Typed[]>()
 function documented(name: string | undefined, typed: Typed): void {
     if (name === undefined) return
     const found = TYPED.get(name) ?? []
-    if (!found.some((one) => one.section === typed.section)) found.push(typed)
+    const there = found.findIndex((one) => one.section === typed.section)
+    // a row's card is where a name is documented in full, ahead of a heading it also names
+    if (there === -1) found.push(typed)
+    else if (typed.row && !found[there]?.row) found[there] = typed
     TYPED.set(name, found)
 }
 for (const row of ROWS) {
-    const typed = { section: row.section, heading: row.subsection }
-    documented(/^`([A-Z][\w$]*)`$/.exec(row.subsection ?? '')?.[1], typed)
-    documented(/^`([A-Z][\w$]*)`$/.exec(row.cells[0] ?? '')?.[1], typed)
+    documented(/^`([A-Z][\w$]*)`$/.exec(row.subsection ?? '')?.[1], {
+        section: row.section,
+        heading: row.subsection,
+        row: false,
+    })
+    documented(/^`([A-Z][\w$]*)`$/.exec(row.cells[0] ?? '')?.[1], {
+        section: row.section,
+        heading: row.subsection,
+        row: true,
+    })
+}
+
+// EACH TYPE'S CARD IN TYPES has an anchor of its own, `types-` and its name, so a type a signature
+// names links to it; a name two rows share (an overload) anchors its first, and a name a heading of
+// Types already anchors keeps the heading's.
+const cardIds = new WeakMap<object, string>()
+{
+    const taken = new Set<string>()
+    for (const section of typed) {
+        if (section.heading !== page.registry)
+            taken.add(`${slugify(TYPES)}-${slugify(section.heading)}`)
+        for (const table of section.tables)
+            for (const row of table.rows) {
+                const name = /^`([^`]+)`$/.exec(row.cells[0] ?? '')?.[1]
+                if (name === undefined) continue
+                const id = `${slugify(TYPES)}-${slugify(name)}`
+                if (taken.has(id)) continue
+                taken.add(id)
+                cardIds.set(row, id)
+            }
+    }
 }
 
 /**
@@ -211,9 +247,16 @@ function typeHref(name: string): string | undefined {
     const found = TYPED.get(name) ?? []
     const typed = found.find((one) => one.section === page.registry) ?? found[0]
     if (typed === undefined) return undefined
-    const part = typed.heading === undefined ? '' : `-${slugify(typed.heading)}`
+    // its own card in Types where a row names it (`cardId`), else the heading it stands under
+    const part = typed.row
+        ? `-${slugify(name)}`
+        : typed.heading === undefined
+          ? ''
+          : `-${slugify(typed.heading)}`
     if (typed.section === page.registry)
-        return typed.heading !== undefined && isOwnOptions(typed.heading)
+        return !typed.row &&
+            typed.heading !== undefined &&
+            isOwnOptions(typed.heading)
             ? `#${slugify(typed.heading)}`
             : `#${slugify(TYPES)}${part}`
     const route = routeOfSection(typed.section)
@@ -297,7 +340,7 @@ headings = [...headings, ...filed]
                         <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}
-                                <tr>{#for cell of cellsShown(table.header, row.cells, true)}<td>{raw(cell)}</td>{/for}</tr>
+                                <tr id={cardIds.get(row)}>{#for cell of cellsShown(table.header, row.cells, true)}<td>{raw(cell)}</td>{/for}</tr>
                             {/for}
                         </tbody>
                     </table>
