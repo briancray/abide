@@ -10,9 +10,13 @@ let item = reactive(
         }),
     },
 )
+
+// Each keystroke writes the name typed; one the schema refuses is never kept.
+function rename(event: Event): void {
+    item = { name: (event.target as HTMLInputElement).value }
+}
 </script>
 
-<button onclick={() => (item = { name: 'a' })}>
-    <code>{"item = { name: 'a' }"}</code>
-</button>
+<input aria-label="Name" value="ab" oninput={rename} />
+<p>Kept: {item.name}</p>
 <p>Issue: {item.issues()?.name?.[0] ?? 'none'}</p>

@@ -256,7 +256,7 @@ import writeThroughSource from './lib/WriteThrough.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Say what was wrong with `issues`">
-        <p>Press <code>item = &#123; name: 'a' &#125;</code>: Issue says the name is too short.</p>
+        <p>Type a name of one letter: Issue says it is too short, and Kept stays at the last name accepted.</p>
         <Example code={issuesSource}><Issues /></Example>
     </Section>
 
