@@ -154,7 +154,9 @@ let answering = reactive(false)
 const panes = tabs({ items: ['response', 'html'], selected: showing })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
 const fileCopier = copy({ value: () => chosenFile?.text ?? '' })
-const answerCopier = copy({ value: () => (showing === 'html' ? markup : answered) })
+const answerCopier = copy({
+    value: () => (showing === 'html' ? markup : answered),
+})
 
 // Each directory the files stand in, in order, and the files directly in it.
 const directoryOf = (name: string) => name.slice(0, name.lastIndexOf('/') + 1)
@@ -196,9 +198,18 @@ function answers(pattern: string, pathname: string): boolean {
 
 // THE STARTER'S OWN DESCRIPTION OF ITS HANDLERS, its OpenAPI document, read once in the browser: what
 // a write's body holds, and the query a read cannot be asked without.
-type Schema = { type?: string; properties?: Record<string, Schema>; required?: string[] }
+type Schema = {
+    type?: string
+    properties?: Record<string, Schema>
+    required?: string[]
+}
 type Operation = {
-    parameters?: { name: string; in: string; required?: boolean; schema?: Schema }[]
+    parameters?: {
+        name: string
+        in: string
+        required?: boolean
+        schema?: Schema
+    }[]
     requestBody?: { content?: { 'application/json'?: { schema?: Schema } } }
 }
 let operations = reactive<Record<string, Record<string, Operation>>>({})
@@ -231,7 +242,9 @@ function askable(method: string, at: string): string {
 }
 
 // A write, opened as a request to send: its method, its address, and the body a reader edits.
-let writing = reactive<{ method: string; address: string } | undefined>(undefined)
+let writing = reactive<{ method: string; address: string } | undefined>(
+    undefined,
+)
 let body = reactive('{}')
 
 // Only the latest ask writes its answer: an earlier one landing after it would show the wrong one.
@@ -278,7 +291,8 @@ function fileAnswering(at: string): string | undefined {
     let fewest = Number.POSITIVE_INFINITY
     for (const file of files)
         for (const row of file.addresses) {
-            if (row.method !== 'GET' || !answers(row.address, pathname)) continue
+            if (row.method !== 'GET' || !answers(row.address, pathname))
+                continue
             const parameters = row.address.split('[').length - 1
             if (parameters < fewest) {
                 fewest = parameters
@@ -375,9 +389,13 @@ function watchFrame(element: Element): () => void {
     void ask('GET', address)
     void fetch(`${base}/__abide/openapi.json`)
         .then((answer) => answer.json())
-        .then((document: { paths?: Record<string, Record<string, Operation>> }) => {
-            operations = document.paths ?? {}
-        })
+        .then(
+            (document: {
+                paths?: Record<string, Record<string, Operation>>
+            }) => {
+                operations = document.paths ?? {}
+            },
+        )
     frame.addEventListener('load', arrived)
     // The starter's first load has usually landed before the page's code runs, and no load is
     // heard twice: read where it stands now rather than on the first tick.
@@ -408,17 +426,23 @@ function watchFrame(element: Element): () => void {
                             viewing = 'file'
                         }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3" /></svg>{baseName(file.name)}</button>
                         <span class="editor-addresses">
-                        {#if file.addresses.some((row) => !row.address.includes('['))}
-                            <svg aria-label="answers at" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current text-muted"><path d="M1.5 8h12 M9.5 4l4 4-4 4" /></svg>
-                        {/if}
-                        {#for row of file.addresses key `${row.method} ${row.address}`}
-                            {#if !row.address.includes('[')}
-                                <button type="button" class="editor-address" aria-pressed={viewing === 'address' && (writing === undefined ? row.method === 'GET' && address === askable(row.method, row.address) : writing.address === row.address)} onclick={() => {
-                                    chosen = file.name
-                                    open(row.method, askable(row.method, row.address))
-                                }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET' ? askable(row.method, row.address) : `${row.method} ${row.address}`}</button>
+                            {#if file.addresses.some((row) => !row.address.includes('['))}
+                                <svg aria-label="answers at" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current text-muted"><path d="M1.5 8h12 M9.5 4l4 4-4 4" /></svg>
                             {/if}
-                        {/for}
+                            {#for row of file.addresses key `${row.method} ${row.address}`}
+                                {#if !row.address.includes('[')}
+                                    <button type="button" class="editor-address" aria-pressed={viewing === 'address' &&
+                                        (writing === undefined
+                                            ? row.method === 'GET' &&
+                                              address === askable(row.method, row.address)
+                                            : writing.address === row.address)} onclick={() => {
+                                                chosen = file.name
+                                                open(row.method, askable(row.method, row.address))
+                                            }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET'
+                                                ? askable(row.method, row.address)
+                                                : `${row.method} ${row.address}`}</button>
+                                {/if}
+                            {/for}
                         </span>
                     </div>
                 {/for}
