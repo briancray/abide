@@ -121,6 +121,7 @@ export const starter = async ({ name: which }: { name: string }) => {
 // the address it answers, what that answered and the markup the frame holds in a drawer under it. The frame is the real starter (`/starter`,
 // `scripts/front.ts`), so a press in it runs the starter's own handlers.
 import {
+    cookies,
     copy,
     props,
     raw,
@@ -170,7 +171,11 @@ const base = reactive(
 const { exploring } = props<{ exploring: boolean }>()
 let mode = reactive<'code' | 'live'>('live')
 // The drawer under the frame: what the address answered, and the frame's markup. Shut until asked.
-let inspecting = reactive(false)
+// Open or shut, and on which tab, as the reader last left it: kept in a cookie the server reads, so
+// the page is painted with the drawer as it was.
+const INSPECT_KEPT = 'abide-docs-inspect'
+const kept = cookies().get(INSPECT_KEPT)
+let inspecting = reactive(kept !== null && kept !== 'shut')
 let chosen = reactive('src/index.abide')
 let address = reactive('/')
 // What the frame stands at: a page's address. A handler's is answered beside it instead — a frame
@@ -178,7 +183,9 @@ let address = reactive('/')
 let framed = reactive('/')
 let handlerOpen = reactive(false)
 let answeredBody = reactive('')
-let showing = reactive('response')
+let showing = reactive(
+    kept === 'request' || kept === 'html' ? kept : 'response',
+)
 let markup = reactive('')
 let answering = reactive(false)
 // EVERY CALL HEARD, newest first, as a network panel keeps them: the editor's own asks and each
@@ -447,7 +454,6 @@ function fileAnswering(at: string): string | undefined {
  */
 function open(method: string, to: string): void {
     mode = 'live'
-    showing = 'response'
     if (method === 'GET') {
         writing = undefined
         address = to
@@ -513,6 +519,14 @@ function readOperations(): void {
             operations = {}
         })
 }
+
+watch([inspecting, showing], () => {
+    if (typeof document === 'undefined') return
+    cookies().set(INSPECT_KEPT, inspecting ? showing : 'shut', {
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 365,
+    })
+})
 
 // ANOTHER STARTER IS ANOTHER APP: everything read off the one before is let go, and the frame opens
 // the new one at its home page.
