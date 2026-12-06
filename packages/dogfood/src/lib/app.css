@@ -479,7 +479,8 @@
         padding-left: calc(var(--depth, 0) * 0.75rem);
         background-image: repeating-linear-gradient(
             to right,
-            var(--color-rule) 0 1px,
+            /* the text's own color, faint: the rule's is lost against the panel */
+            color-mix(in srgb, var(--color-ink) 25%, transparent) 0 1px,
             transparent 1px 0.75rem
         );
         background-position: 0.4rem 0;
