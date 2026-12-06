@@ -668,7 +668,15 @@
 
     /* A write opened as a request: the body a reader edits, and Send — its method and address in the bar. */
     .editor-request {
-        @apply flex min-h-0 flex-1 flex-col gap-snug p-4;
+        @apply flex h-full min-h-0 flex-col gap-snug p-4;
+    }
+
+    .editor-request code {
+        @apply rounded-none border-0 bg-transparent p-0 font-mono text-chrome text-muted;
+    }
+
+    .editor-waiting {
+        @apply m-0 grid h-full place-items-center p-6 text-center text-chrome text-muted;
     }
 
     .editor-request textarea {

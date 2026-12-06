@@ -179,15 +179,27 @@ let framed = reactive('/')
 let handlerOpen = reactive(false)
 let answeredBody = reactive('')
 let showing = reactive('response')
+// The request the last ask sent, as a server reads it: its line, the headers set on it, its body.
+let requested = reactive('')
 let markup = reactive('')
 let answered = reactive('')
 let answering = reactive(false)
 
-const panes = tabs({ items: ['response', 'html'], selected: showing })
+const panes = tabs({
+    items: ['request', 'response', 'html'],
+    selected: showing,
+})
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
 const fileCopier = copy({ value: () => chosenFile?.text ?? '' })
 const answerCopier = copy({
-    value: () => (showing === 'html' ? markup : answered),
+    value: () =>
+        showing === 'html'
+            ? markup
+            : showing === 'request'
+              ? writing === undefined
+                  ? requested
+                  : body
+              : answered,
 })
 
 // Each directory the files stand in, in order, and the files directly in it.
@@ -300,6 +312,10 @@ let asked = 0
 async function ask(method: string, to: string, sent?: string): Promise<void> {
     const ticket = (asked += 1)
     answering = true
+    requested =
+        sent === undefined
+            ? `${method} ${to} HTTP/1.1\n`
+            : `${method} ${to} HTTP/1.1\ncontent-type: application/json\n\n${sent}`
     const answer = await fetch(
         `${base}${to === '/' ? '' : to}`,
         sent === undefined
@@ -372,6 +388,10 @@ function open(method: string, to: string): void {
         ]?.schema
     body = JSON.stringify(sample(schema), null, 2)
     answered = ''
+    answeredBody = ''
+    // A write is written before it is sent: the drawer opens on the request to write it in.
+    inspecting = true
+    showing = 'request'
 }
 
 /**
@@ -567,34 +587,31 @@ function watchFrame(element: Element): () => void {
         <!-- Hidden rather than taken away while the code shows, so the starter keeps where it was. -->
         <div class="editor-live" hidden={mode === 'code'}>
             <div class="editor-browser">
-                {#if writing}
-                    <!-- A write cannot be navigated to: it is sent, with a body the reader edits. -->
-                    <form class="editor-request" onsubmit={(event) => {
-                        event.preventDefault()
-                        send()
-                    }}>
-                        <textarea aria-label="Body" spellcheck="false" bind:value={body}></textarea>
-                        <button type="submit">Send</button>
-                    </form>
-                {/if}
-                {#if handlerOpen && writing === undefined}
-                    <!-- A handler's answer, as its body: what a page calling it is handed. -->
+                {#if handlerOpen || writing !== undefined}
+                    <!-- A handler's answer, as its body: what a page calling it is handed. A write's
+                         waits for it to be sent, from the request in the drawer. -->
                     <div class="editor-body" aria-busy={answering}>
-                        <div class="scroll" {...scrollEdges()}>
-                            <Code language="json" caption="body" code={answeredBody} />
-                        </div>
+                        {#if writing !== undefined && answeredBody === '' && !answering}
+                            <p class="editor-waiting">Write the body under Request, below, and Send it.</p>
+                        {:else}
+                            <div class="scroll" {...scrollEdges()}>
+                                <Code language="json" caption="body" code={answeredBody} />
+                            </div>
+                        {/if}
                     </div>
                 {/if}
                 <!-- The starter is its own app on the docs' origin: same-origin, so its markup is read.
                      Hidden while a write or a handler's answer shows, so the starter keeps where it was. -->
                 <iframe title="The starter, running" hidden={writing !== undefined || handlerOpen} src={`${base}${framed === '/' ? '' : framed}`} bind:element={watchFrame}></iframe>
             </div>
-            <!-- THE DRAWER: what the address answered and the markup the frame holds, for whoever asks. -->
+            <!-- THE DRAWER: what was asked of the address, what it answered and the markup the frame holds,
+                 for whoever asks. -->
             <div class="editor-inspect" data-open={inspecting ? '' : undefined}>
                 <header class="file-bar">
                     <button type="button" class="editor-inspect-toggle" aria-expanded={inspecting} onclick={() => (inspecting = !inspecting)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
                     {#if inspecting}
                         <div class="file-tabs" {...panes.list}>
+                            <button data-file="ts" {...panes.tab('request').button}>Request</button>
                             <button data-file="css" {...panes.tab('response').button}>Response</button>
                             <button data-file="html" {...panes.tab('html').button}>Live DOM</button>
                         </div>
@@ -602,6 +619,23 @@ function watchFrame(element: Element): () => void {
                     {/if}
                 </header>
                 {#if inspecting}
+                    <div class="file-panel" {...panes.tab('request').panel}>
+                        {#if writing}
+                            <!-- A write cannot be navigated to: it is sent, with a body the reader edits. -->
+                            <form class="editor-request" onsubmit={(event) => {
+                                event.preventDefault()
+                                send()
+                            }}>
+                                <code>{writing.method} {writing.address} HTTP/1.1<br>content-type: application/json</code>
+                                <textarea aria-label="Body" spellcheck="false" bind:value={body}></textarea>
+                                <button type="submit">Send</button>
+                            </form>
+                        {:else}
+                            <div class="scroll" {...scrollEdges()}>
+                                <Code language="http" caption="request" code={requested} />
+                            </div>
+                        {/if}
+                    </div>
                     <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
                         <div class="scroll" {...scrollEdges()}>
                             <Code language="http" caption="response" code={answered} />
