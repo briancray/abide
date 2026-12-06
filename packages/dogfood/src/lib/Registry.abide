@@ -59,40 +59,25 @@ export function clausesOf(registry: string): string[] {
 
 <script>
 import {
-    cookies,
     props,
     raw,
     reactive,
     route,
     type RouteLiteral,
-    toggle,
     url,
-    watch,
 } from '@abide/abide'
 
 import type { Heading } from './Heading.ts'
 import { inline, slugify } from './inline.ts'
 import { pageAt, routeOfSection } from './sitePages.ts'
 
-const { types = false } = props<{
+const { types = false, typesShown = true } = props<{
     /** Render the page's Types — every signature in full — rather than its Syntax and headings. */
     types?: boolean
+    /** Show the Syntax's signatures with their types, or by their parameters' names alone (40.62). */
+    typesShown?: boolean
 }>()
 const page = pageAt(route.name)
-
-// SHOWN WITH ITS TYPES, OR BY ITS NAMES ALONE (40.62): the reader's choice, kept across pages in a
-// cookie the server reads, so a page is painted as the reader left the last one. Types read in full
-// further down whichever is chosen.
-const TYPES_KEPT = 'abide-docs-types'
-let typesShown = reactive(cookies().get(TYPES_KEPT) !== 'hidden')
-const typesSwitch = toggle({ role: 'switch', pressed: typesShown })
-watch([typesShown], () => {
-    if (typeof document === 'undefined') return
-    cookies().set(TYPES_KEPT, typesShown ? 'shown' : 'hidden', {
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 365,
-    })
-})
 const SYNTAX = 'Syntax'
 const TYPES = 'Types'
 const sections = sectionsOf(ROWS, page.registry)
@@ -281,10 +266,7 @@ headings = [...headings, ...filed]
                     {#if isOwnOptions(section.heading)}
                         <h3 id={slugify(section.heading)}>{raw(inline(section.heading))}</h3>
                     {:else if section.heading === page.registry}
-                        <div class="syntax-head">
-                            <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
-                            <button class="types-switch" data-result {...typesSwitch.button}>Types</button>
-                        </div>
+                        <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
                     {:else}
                         <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
                     {/if}

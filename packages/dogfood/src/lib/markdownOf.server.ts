@@ -263,7 +263,14 @@ export function markdownOf(html: string, mount = ''): string {
     const tree = parse(html)
     const main = find(tree, (node) => node.attributes.id === 'content')
     if (main === undefined) return ''
-    const header = find(main, (node) => node.tag === 'header')
+    // The header holding the title: the page's sticky trail is a header too, and says nothing a
+    // twin carries.
+    const header = find(
+        main,
+        (node) =>
+            node.tag === 'header' &&
+            find(node, (inner) => inner.tag === 'h1') !== undefined,
+    )
     const out: string[] = []
     const title = header && find(header, (node) => node.tag === 'h1')
     const intent =

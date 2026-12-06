@@ -4482,6 +4482,13 @@ type a signature names apart from the parameters' names around it, linking each 
 documents to where it does. A page's Syntax MUST offer its signatures by their parameters' names
 alone, and MUST keep the reader's choice across pages.
 
+40.63 The line above a page's title MUST end its trail with the page's nav label, save on the first
+page of its group, MUST stay in view as the page scrolls, and MUST hold a way back to the top, and
+the switch 40.62 names where the page shows a `Signature` cell.
+
+40.64 An example MUST open on the first of its files to import the name its page's `SITE` entry
+documents, its own file first, and on its own file where none does.
+
 # 41. Rendering and hydration
 
 41.1 `render` MUST send nothing until the page and every layout around it are set up and built, and a

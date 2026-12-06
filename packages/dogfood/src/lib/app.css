@@ -111,9 +111,10 @@
         margin-top: calc(var(--spacing-section) - var(--spacing-flow));
     }
 
+    /* A heading jumped to lands under the site bar and the page's sticky trail (`.crumbs`). */
     main h2,
     main h3 {
-        scroll-margin-top: calc(var(--spacing-bar) + 1.5rem);
+        scroll-margin-top: calc(var(--spacing-bar) + 4rem);
     }
 
     /* CODE IN A HEADING IS THE SUBJECT, not a mention, so it takes the size of what it sits in
@@ -242,10 +243,20 @@
     }
 
     /* THE LINE ABOVE A PAGE'S TITLE: the trail to it — its section, its group where that is named
-       apart, and the run it is listed in — and, across from it, where its name is written and the
-       side it runs on (40.36), a server-only name in the server's color. */
+       apart, the run it is listed in, and the page — and, across from it, where its name is written
+       and the side it runs on (40.36), a server-only name in the server's color. IT STAYS under the
+       site bar as the page scrolls, on the page's own ground, so the trail, the Types switch and the
+       way back to the top are always at hand. */
     .crumbs {
-        @apply mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[.875rem]/6;
+        @apply sticky top-bar z-1 mb-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 bg-paper py-2 text-[.875rem]/6;
+    }
+
+    .crumb-tools {
+        @apply ml-auto flex flex-wrap items-center gap-2;
+    }
+
+    .crumbs li[aria-current] {
+        @apply text-ink;
     }
 
     .crumbs ol {
@@ -399,13 +410,10 @@
         @apply col-span-full;
     }
 
-    /* THE SYNTAX'S HEADING, with the switch that shows its signatures with their types or by their
-       names alone at its end. */
-    .syntax-head {
-        @apply flex items-baseline justify-between gap-flow;
-    }
-
-    .types-switch {
+    /* THE SWITCH THAT SHOWS A PAGE'S SIGNATURES with their types or by their names alone, and the
+       button back to the top beside it, in the page's sticky trail. */
+    .types-switch,
+    .to-top {
         @apply flex cursor-pointer items-center gap-tight rounded-full border border-rule bg-transparent px-3 py-1 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
     }
 

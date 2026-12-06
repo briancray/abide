@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 
 import { crmDirectory, workspaceDirectory } from './exampleDirectory.server.ts'
 import { pagesImported } from './pagesImported.ts'
+import { sitePageAt } from './sitePages.ts'
 
 // A file an example imports from beside it: a name in its own `lib`, or an rpc file beside the
 // page holding that `lib` — never a path off either.
@@ -103,7 +104,25 @@ export const exampleFacts = ({
             code,
             ...imported.map((file) => file.code),
         ]),
+        opens: openingFile(route, code, imported),
     }
+}
+
+// THE FILE AN EXAMPLE OPENS ON: the first that writes the name the page documents — `rpc`'s page
+// opens on the rpc file, where `rpc` is called, rather than on the page that calls the handler — and
+// the example's own file where none of them does, or the page documents no name.
+function openingFile(
+    route: string,
+    code: string,
+    imported: { name: string; code: string }[],
+): string {
+    const name = (sitePageAt(route)?.registry ?? '').replaceAll('`', '')
+    if (name === '') return 'abide'
+    const writes = (text: string) =>
+        pagesImported(text).some((page) => page.name === name)
+    if (writes(code)) return 'abide'
+    for (const file of imported) if (writes(file.code)) return file.name
+    return 'abide'
 }
 
 // THE ABIDE NAMES AN EXAMPLE'S FILES IMPORT, each to the route of the page documenting it, so the
@@ -167,7 +186,7 @@ const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
 
 // THE SOURCE PANE'S FILES as tabs: the example's own, then each file it imports from beside it.
 const fileName = reactive(() => facts.fileName)
-let reading = reactive('abide')
+let reading = reactive(() => facts.opens)
 const files = tabs({
     items: () => ['abide', ...imported.map((file) => file.name)],
     selected: reading,
@@ -306,7 +325,7 @@ function counted(count: number, one: string, many: string): string {
         {/if}
         <!-- The file showing, copied from the code's own corner: two sheets, a tick once copied. -->
         <button class="group code-copy" aria-label="Copy the file" {...sourceCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
-        <div class="file-panel" {...files.tab('abide').panel}>
+        <div class="file-panel" {...(imported.length > 0 ? files.tab('abide').panel : {})}>
             <div class="scroll" {...scrollEdges()}>
                 <Code language="abide" caption="abide" code={code} lineNumbers={true} links={links} />
             </div>

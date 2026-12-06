@@ -19,14 +19,18 @@
 import './zodJitless.ts'
 
 import {
+    cookies,
     media,
     props,
     raw,
+    reactive,
     route,
     type RouteLiteral,
     scrollSpy,
+    toggle,
     tooltip,
     url,
+    watch,
 } from '@abide/abide'
 
 import { docHeadings } from './docHeadings.ts'
@@ -107,6 +111,25 @@ const rules = documents ? clausesOf(page.registry) : []
 const trailing: Heading[] = []
 if ((documents || guide) && seeAlso.length > 0)
     trailing.push({ id: 'see-also', title: 'See also', level: 2 })
+// A PAGE'S SIGNATURES WITH THEIR TYPES, OR BY THEIR NAMES ALONE (40.62): the reader's choice, kept
+// across pages in a cookie the server reads, so a page is painted as the reader left the last one.
+// Types reads in full further down whichever is chosen.
+const TYPES_KEPT = 'abide-docs-types'
+let typesShown = reactive(cookies().get(TYPES_KEPT) !== 'hidden')
+const typesSwitch = toggle({ role: 'switch', pressed: typesShown })
+watch([typesShown], () => {
+    if (typeof document === 'undefined') return
+    cookies().set(TYPES_KEPT, typesShown ? 'shown' : 'hidden', {
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 365,
+    })
+})
+// Back to the top of the page, gliding unless the reader asked for less motion.
+const still = media('(prefers-reduced-motion: reduce)')
+function toTop(): void {
+    scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })
+}
+
 if (documents && hasTypes(page.registry))
     trailing.push({ id: 'types', title: 'Types', level: 2 })
 if (documents && tests.length > 0)
@@ -134,26 +157,36 @@ const toc = scrollSpy({
       : 'w-full justify-self-center rail:col-2'}>
     <!-- The home page writes its own hero, its title and its line inside it. -->
     {#if !home}
-        <header>
-            {#if group && sitePage}
-                <div class="crumbs">
-                    <nav aria-label="Breadcrumb">
-                        <ol>
-                            <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
-                            {#if group.group.replaceAll('`', '') !== group.section}
-                                <li><a href={url(group.pages[0]!.route as RouteLiteral)}>{raw(inline(group.group))}</a></li>
-                            {/if}
-                            {#if sitePage.subgroup}<li>{raw(inline(sitePage.subgroup))}</li>{/if}
-                        </ol>
-                    </nav>
+        {#if group && sitePage}
+            <!-- THE PAGE'S TRAIL, kept under the site bar as the page scrolls, with what reads it differently. -->
+            <header class="crumbs">
+                <nav aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
+                        {#if group.group.replaceAll('`', '') !== group.section}
+                            <li><a href={url(group.pages[0]!.route as RouteLiteral)}>{raw(inline(group.group))}</a></li>
+                        {/if}
+                        {#if sitePage.subgroup}<li>{raw(inline(sitePage.subgroup))}</li>{/if}
+                        {#if sitePage.route !== group.pages[0]!.route}
+                            <li aria-current="page">{raw(inline(sitePage.nav))}</li>
+                        {/if}
+                    </ol>
+                </nav>
+                <div class="crumb-tools">
                     {#if where && written}
                         <p class="reach">
                             {#for pattern of written}<code tabindex="0" data-file={fileOf(pattern.label)} {...tooltip.tip(pattern.tip, TIP)}>{pattern.label}</code>{/for}
                             {#for side of where.runs ?? []}<span tabindex="0" data-side={sideOf(side.label)} {...tooltip.tip(side.tip, TIP)}>{raw(inline(side.label))}</span>{/for}
                         </p>
                     {/if}
+                    {#if documents && hasTypes(page.registry)}
+                        <button class="types-switch" data-result {...typesSwitch.button}>Types</button>
+                    {/if}
+                    <button type="button" class="to-top" data-result onclick={toTop}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M8 13V3 M4 7l4-4 4 4" /></svg>Top</button>
                 </div>
-            {/if}
+            </header>
+        {/if}
+        <header>
             <h1>{raw(inline(page.title))}</h1>
             {#if page.description}
                 <p class="intent">{raw(inline(page.description))}</p>
@@ -161,7 +194,7 @@ const toc = scrollSpy({
         </header>
     {/if}
     {#if documents}
-        <Registry />
+        <Registry typesShown={typesShown} />
         <Styling route={page.route} />
         <Section title="Examples">
             <slot />
