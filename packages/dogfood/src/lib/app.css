@@ -537,6 +537,19 @@
         @apply hidden;
     }
 
+    .editor-body {
+        @apply relative min-h-0 flex-1;
+    }
+
+    .editor-body .snippet figcaption {
+        @apply hidden;
+    }
+
+    .editor-body .snippet,
+    .editor-body pre {
+        @apply m-0 rounded-none border-0 bg-transparent;
+    }
+
     /* A write opened as a request: the body a reader edits, and Send — its method and address in the bar. */
     .editor-request {
         @apply flex min-h-0 flex-1 flex-col gap-snug p-4;

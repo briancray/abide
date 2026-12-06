@@ -140,6 +140,11 @@ const base = `${url('/').replace(/\/$/, '')}/starter`
 let viewing = reactive<'file' | 'address'>('address')
 let chosen = reactive('src/index.abide')
 let address = reactive('/')
+// What the frame stands at: a page's address. A handler's is answered beside it instead — a frame
+// navigated to a JSON body paints it on the browser's own white, between the starter's pages.
+let framed = reactive('/')
+let handlerOpen = reactive(false)
+let answeredBody = reactive('')
 let typed = reactive('/')
 let showing = reactive('response')
 let markup = reactive('')
@@ -258,10 +263,35 @@ async function ask(method: string, to: string, sent?: string): Promise<void> {
     if (read.length > LONGEST_BODY) read = `${read.slice(0, LONGEST_BODY)}\n…`
     if (ticket !== asked) return
     answered = `${text}\n${read}`
+    answeredBody = read
     answering = false
 }
 
-/** Opens a read in the frame, or a write as a request to send, its body sampled from its schema. */
+/**
+ * The file whose route answers `at` — its query aside — or `undefined` where none does. Where two
+ * routes answer, the one with fewer parameters does, as the router decides: `/notes/getNote` is the
+ * handler's, not `/notes/[id]`'s.
+ */
+function fileAnswering(at: string): string | undefined {
+    const pathname = at.split('?')[0] as string
+    let found: string | undefined
+    let fewest = Number.POSITIVE_INFINITY
+    for (const file of files)
+        for (const row of file.addresses) {
+            if (row.method !== 'GET' || !answers(row.address, pathname)) continue
+            const parameters = row.address.split('[').length - 1
+            if (parameters < fewest) {
+                fewest = parameters
+                found = file.name
+            }
+        }
+    return found
+}
+
+/**
+ * Opens a read — a page in the frame, a handler's answer beside it, the frame left standing — or a
+ * write as a request to send, its body sampled from its schema.
+ */
 function open(method: string, to: string): void {
     viewing = 'address'
     showing = 'response'
@@ -269,6 +299,10 @@ function open(method: string, to: string): void {
         writing = undefined
         address = to
         typed = to
+        const file = fileAnswering(to)
+        if (file !== undefined) chosen = file
+        handlerOpen = file?.endsWith('.rpc.ts') === true
+        if (!handlerOpen) framed = to
         void ask('GET', to)
         return
     }
@@ -311,11 +345,12 @@ function watchFrame(element: Element): () => void {
             ? pathname.slice(base.length) || '/'
             : pathname
         const at = below + search
+        // The frame went somewhere of its own accord, or where it was sent: it is what shows now.
+        framed = at
+        handlerOpen = false
         typed = at
-        for (const file of files)
-            for (const row of file.addresses)
-                if (row.method === 'GET' && answers(row.address, below))
-                    chosen = file.name
+        const file = fileAnswering(at)
+        if (file !== undefined) chosen = file
         if (at !== address) {
             writing = undefined
             address = at
@@ -430,9 +465,17 @@ function watchFrame(element: Element): () => void {
                         <button type="submit">Send</button>
                     </form>
                 {/if}
+                {#if handlerOpen && writing === undefined}
+                    <!-- A handler's answer, as its body: what a page calling it is handed. -->
+                    <div class="editor-body" aria-busy={answering}>
+                        <div class="scroll" {...scrollEdges()}>
+                            <Code language="json" caption="body" code={answeredBody} />
+                        </div>
+                    </div>
+                {/if}
                 <!-- The starter is its own app on the docs' origin: same-origin, so its markup is read.
-                     Hidden while a write is open, so the starter keeps where it was. -->
-                <iframe title="The starter, running" hidden={writing !== undefined} src={`${base}${address === '/' ? '' : address}`} bind:element={watchFrame}></iframe>
+                     Hidden while a write or a handler's answer shows, so the starter keeps where it was. -->
+                <iframe title="The starter, running" hidden={writing !== undefined || handlerOpen} src={`${base}${framed === '/' ? '' : framed}`} bind:element={watchFrame}></iframe>
             </div>
             <!-- Under the starter, side by side: the file that answered the address, and what it answered. -->
             <div class="editor-panes">
