@@ -119,35 +119,6 @@ export function hooksOf(root: Element, into: Set<string>): void {
     }
 }
 
-/**
- * The states the parts under `root` hold right now, each beside the part it is on — `option
- * data-active`, `input aria-expanded` — once per pair, in document order: what a reader's last
- * press turned on, where `hooksOf` keeps every selector the example has ever carried. Only an
- * element carrying a part counts: an attribute on the example's own markup is not a state of the
- * component.
- */
-export function statesOf(root: Element): string[] {
-    const held = new Set<string>()
-    for (const element of root.querySelectorAll('*')) {
-        let part: string | undefined
-        const on: string[] = []
-        for (const { name, value } of element.attributes) {
-            if (name.startsWith('data-')) {
-                // An element two parts were spread on is named by the first, its own `item` before an
-                // `expander` laid beside it.
-                const piece = pieceOf(name)
-                if (piece !== undefined) part ??= piece
-                else if (value !== 'false' && value !== 'closed') on.push(name)
-            } else if (ARIA_STATES.has(name)) {
-                if (value !== 'false') on.push(name)
-            } else if (name === 'open' || name === 'disabled') on.push(name)
-        }
-        if (part !== undefined)
-            for (const state of on) held.add(`${part} ${state}`)
-    }
-    return [...held]
-}
-
 // The ARIA attributes that say what state a part is in, rather than what it names or controls.
 const ARIA_STATES = new Set([
     'aria-busy',

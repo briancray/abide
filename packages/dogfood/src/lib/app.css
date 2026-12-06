@@ -284,10 +284,10 @@
         @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-xl:grid-cols-1;
     }
 
-    /* THE STAGE: the bar, then the example flush left at the card's own inset, on the dot grid that
+    /* THE STAGE: the example flush left at the card's own inset, on the dot grid that
        says "this is running" before anything in it moves. */
     .playground > .stage {
-        @apply col-span-full flex min-h-72 flex-col;
+        @apply col-span-full flex min-h-40 flex-col;
         /* the dot grid's period and dot size — a pattern rather than a box, so no utility spells it */
         background:
             radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 1px, transparent 1.5px) 0 0 / 1rem 1rem,
@@ -306,14 +306,6 @@
         content: '';
         @apply size-2 rounded-full bg-good;
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-good) 20%, transparent);
-    }
-
-    .stage-bar .states {
-        @apply m-0 flex min-w-0 flex-1 list-none flex-row flex-wrap items-center gap-hair p-0;
-    }
-
-    .stage-bar .states li {
-        @apply m-0 w-auto rounded-sm bg-signal/12 px-1.5 py-px font-mono text-micro/5 text-signal;
     }
 
     .stage-bar button {

@@ -4378,8 +4378,7 @@ rather than listed beneath it.
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example shown from a `.abide` file MUST show its running frame across the top, under the states
-its parts hold as the reader works it, and beneath the frame its fence, with a fence for each file it
+40.41 An example shown from a `.abide` file MUST show its running frame across the top, and beneath the frame its fence, with a fence for each file it
 imports from beside it, beside the markup the mounted file made, read from the live document, and the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
 file writes. A page of a group MUST take the margin before its column as well as the column, and

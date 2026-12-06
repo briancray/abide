@@ -185,8 +185,8 @@ What is in the frame:
    sets the scene keeps a word: Next, Hide, Show. The line over the frame names a long call by its
    name alone: `set.patch`. No story, no card, and no markup or style that is not part of the proof.
    Content is there where the proof is made of it — a lightbox has photos, and a counter has a number.
-10. **The reader works it from inside.** What sets it going is a control of its own, never the
-    frame's Restart and never loading the page again.
+10. **The reader works it from inside.** What sets it going is a control of its own, never loading
+    the page again.
 11. **What it does is seen inside it.** An effect lands within the frame, where the reader is looking.
     A line whose value loads is marked `aria-busy={value.busy()}`, which draws the frame's spinner: a
     press that loads shows something at once. The load happens on the press, never at mount or from the

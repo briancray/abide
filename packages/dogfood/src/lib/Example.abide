@@ -105,10 +105,10 @@ export const exampleFacts = ({
 // once as its text (34.21), once as the component — and the frame holds the component. Everything
 // under the fence is `data-result`, drawn from the running file, so the page's twin is the fence alone.
 //
-// IT IS A PLAYGROUND (40.41, 40.42): the frame on a stage across the top, under a bar naming the states its parts hold right now; then
+// IT IS A PLAYGROUND (40.41, 40.42): the frame on a stage across the top; then
 // the fence beside an inspector of the markup the example made, read off the live DOM, and the CSS
 // that reaches it — the selectors its parts and states carry, and the CRM's own rules for the classes
-// the file writes. A reader working the frame watches the states, the markup and the selectors move. In
+// the file writes. A reader working the frame watches the markup and the selectors move. In
 // an example given `counts` a readout along the stage's bottom counts what the reader's last interaction woke, read off
 // the counters the runtime publishes for the harness (43.21), so a value that does less work shows it.
 import {
@@ -123,7 +123,7 @@ import {
 
 import Code from './Code.abide'
 import { highlight } from './highlight.ts'
-import { hooksOf, markupOf, statesOf } from './markupOf.ts'
+import { hooksOf, markupOf } from './markupOf.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
 // `counts` shows what the reader's last interaction woke, where the work is what the example proves.
@@ -133,7 +133,6 @@ const imported = reactive(() => facts.imported)
 
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
-let states = reactive<readonly string[]>([])
 const seen = new Set<string>()
 let inspecting = reactive('html')
 const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
@@ -146,9 +145,7 @@ const files = tabs({
     selected: reading,
 })
 
-// The frame's markup, the selectors it carries and the states it holds, kept current as the reader
-// works it. THE BAR SHOWING THE STATES STANDS OUTSIDE THE FRAME, or writing them would be a mutation
-// of the frame, and the observer would wake on its own readout.
+// The frame's markup and the selectors it carries, kept current as the reader works it.
 let updateMarkup: (() => void) | undefined
 let stale = false
 function watchMarkup(frame: Element): () => void {
@@ -156,8 +153,6 @@ function watchMarkup(frame: Element): () => void {
         markup = markupOf(frame)
         hooksOf(frame, seen)
         if (seen.size !== hooks.length) hooks = [...seen].sort()
-        const held = statesOf(frame)
-        if (held.join() !== states.join()) states = held
     }
     update()
     // Writing the inspector runs bindings, which the open interaction's counters would take for the
@@ -231,19 +226,6 @@ function watchFrame(frame: Element): () => void {
     }
 }
 
-// RESTART MOUNTS THE EXAMPLE AFRESH: each restart flips the frame to the other arm of an `{#if}`,
-// which tears the old mount down and builds the file again, its state its first. A `{#for}` keyed
-// by the count did the same, and hydrated two rows where the server painted one. The selectors it had
-// shown go with it, since a state the reader caused before is not a state of the fresh mount.
-let restarts = reactive(0)
-function restart(): void {
-    seen.clear()
-    hooks = []
-    states = []
-    work = undefined
-    restarts = restarts + 1
-}
-
 const shownMarkup = reactive(() => highlight(markup))
 
 // THE CSS REACHING THE EXAMPLE, as one block: the selectors its parts and states carry, read live
@@ -281,21 +263,8 @@ function counted(count: number, one: string, many: string): string {
 
     <div class="example playground">
     <div class="stage" data-result>
-        <div class="stage-bar">
-            <span class="live">Live</span>
-            <ul class="states" aria-label="States held">
-                {#for state of states key state}
-                    <li>{state}</li>
-                {/for}
-            </ul>
-            <button type="button" onclick={restart}>Restart</button>
-        </div>
         <div class="result" bind:element={watchFrame}>
-            {#if restarts % 2 === 0}
-                <slot />
-            {:else}
-                <slot />
-            {/if}
+            <slot />
         </div>
         {#if counts}
             <p class="example-work" aria-live="polite">
