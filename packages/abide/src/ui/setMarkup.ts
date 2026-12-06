@@ -10,12 +10,19 @@ import { RawRun, refillRun, textToMarkup } from './RawRun.ts'
  * the binding holds whichever the last write made.
  *
  * THE COMPARE IS `setText`'s: markup that landed on the same string is not parsed again, and a run
- * the server painted keeps its nodes (see `RawRun`).
+ * the server painted keeps its nodes (see `RawRun`) — where `painted`, which a row's update is not.
  */
-export function setMarkup(target: Text | RawRun, markup: string): RawRun {
+export function setMarkup(
+    target: Text | RawRun,
+    markup: string,
+    painted = true,
+): RawRun {
     WORK.bindingRuns += 1
     if (!(target instanceof RawRun)) return textToMarkup(target, markup)
-    if (target.html === undefined) target.html = markup
+    // 32.118 — a run nothing has written yet is the server's paint of this very markup, save in a
+    // row's update, which finds the run afresh while it still holds the row's last item: there it
+    // is written, `painted` false.
+    if (target.html === undefined && painted) target.html = markup
     else if (target.html !== markup) refillRun(target, markup)
     return target
 }

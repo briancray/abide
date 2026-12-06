@@ -2956,6 +2956,9 @@ in the row's body and its `key`.
 it last wrote in place, as 32.23 leaves a template expression, and MUST NOT keep the spread's other
 members from being written.
 
+32.118 A slot of a row of a `{#for}` MUST render the value `raw` branded for the item the row stands
+for, whatever an item it stood for before rendered there.
+
 # 33. Props
 
 33.1 `props` MUST be callable from a `<script>` block only, and calling it from a `<script module>`

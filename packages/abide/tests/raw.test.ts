@@ -260,6 +260,39 @@ let rows = reactive([{ id: 'a' }, { id: 'c' }])
     )
 })
 
+// A ROW KEPT BY ITS PLACE WHOSE ITEM MOVES writes its raw slot again. Unkeyed, a row stands at its
+// index and a new item at that index is the row's `update`, which finds the run afresh: the run the
+// server painted holds the old item's markup, so a write that takes an unrecorded run for one the
+// server just painted keeps the old markup on the screen while the item it was drawn from has gone.
+// THE REVERT: drop `false` from the row update's `setMarkup` in `emitClient`'s `textUnit`; the rows
+// read `b(a)`, `b(c)` after the flip, where `i(a)`, `i(c)` are due.
+test('a raw slot in a row kept by its place writes its new item — 32.118', async () => {
+    const { said } = await mountCounted(`<script>
+import { raw, reactive } from '@abide/abide'
+
+let tag = reactive('b')
+const rows = ['a', 'c']
+function cells(tagged: string): string[] {
+    return rows.map((row) => '<' + tagged + '>' + row + '</' + tagged + '>')
+}
+</script>
+
+<ul id="out">{#for cell of cells(tag)}<li>{raw(cell)}</li>{/for}</ul>
+<button id="tag" onclick={() => { tag = 'i' }}>tag</button>`)
+    expect(said).toEqual([])
+    const items = (): string[] =>
+        [...out().querySelectorAll('li')].map((li) => shapeOf(li))
+    expect(items()).toEqual([
+        '<!--{-->,b(a),<!--}-->',
+        '<!--{-->,b(c),<!--}-->',
+    ])
+    click('#tag')
+    expect(items()).toEqual([
+        '<!--{-->,i(a),<!--}-->',
+        '<!--{-->,i(c),<!--}-->',
+    ])
+})
+
 // 32.93 — THE FIRST RAW RENDER IN A PROCESS COUNTS WHAT EVERY LATER ONE DOES. The template markup is
 // parsed in was made by whichever op parsed first, so under `--parallel` a count over a `raw()`
 // render moved by one with whether an earlier file in the same worker had parsed markup. Taken in

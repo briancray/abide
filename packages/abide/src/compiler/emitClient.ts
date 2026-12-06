@@ -682,7 +682,8 @@ function readsOwnItem(
 
 /**
  * One text run's write: the run recomputed whole, as markup where a part is `Raw` (32.26) and as
- * text otherwise — kept written by a watch where `watched`, and written once for a row's `update`.
+ * text otherwise — kept written by a watch where `watched`, and written once for a row's `update`,
+ * whose run holds the row's last item rather than the server's paint of this one (32.118).
  *
  * RESOLVED ONCE, and the binding closes over what it resolved to. The node a position lands on is
  * the same one on every run while the run holds text — the walk put a blank run's back and
@@ -705,7 +706,7 @@ function textUnit(
     )
     const text = `${lowering.use('setText')}(__t${slot}, ${parts.text.join(' + ')})`
     const write = `    const ${parts.assigned.join(', ')}
-    __t${slot} = ${parts.raw.length === 0 ? text : `${parts.raw.join(' || ')} ? ${lowering.use('setMarkup')}(__t${slot}, ${parts.markup.join(' + ')}) : ${text}`}`
+    __t${slot} = ${parts.raw.length === 0 ? text : `${parts.raw.join(' || ')} ? ${lowering.use('setMarkup')}(__t${slot}, ${parts.markup.join(' + ')}${watched === null ? ', false' : ''}) : ${text}`}`
     const found = `let __t${slot} = ${lowering.use('textHere')}(${at.name})`
     return watched === null
         ? `{\n${found}\n${write}\n}`
