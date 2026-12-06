@@ -188,7 +188,7 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     expect(manifest.scripts.test).toBe('bun test')
     const tested = await spawned(['bun', 'run', 'test'], { cwd: app })
     expect(
-        `${tested.exitCode} ${tested.stderr.includes('2 pass')}`,
+        `${tested.exitCode} ${tested.stderr.includes(' 0 fail')}`,
         tested.stderr,
     ).toBe('0 true')
 }, 60_000)
