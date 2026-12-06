@@ -702,10 +702,6 @@
         @apply self-start rounded-md border border-rule bg-raised px-4 py-1.5 font-mono text-chrome text-ink hover:border-signal;
     }
 
-    .editor-url {
-        @apply min-w-0 flex-1 rounded-md border border-rule bg-raised px-3 py-1 font-mono text-chrome;
-    }
-
     .editor-learn {
         @apply m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule px-4 py-2 text-chrome text-muted;
     }

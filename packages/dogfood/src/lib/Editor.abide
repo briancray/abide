@@ -179,7 +179,6 @@ let address = reactive('/')
 let framed = reactive('/')
 let handlerOpen = reactive(false)
 let answeredBody = reactive('')
-let typed = reactive('/')
 let showing = reactive('response')
 let markup = reactive('')
 let answered = reactive('')
@@ -360,7 +359,6 @@ function open(method: string, to: string): void {
     if (method === 'GET') {
         writing = undefined
         address = to
-        typed = to
         const file = fileAnswering(to)
         if (file !== undefined) chosen = file
         handlerOpen = file?.endsWith('.rpc.ts') === true
@@ -369,7 +367,6 @@ function open(method: string, to: string): void {
         return
     }
     writing = { method, address: to }
-    typed = `${method} ${to}`
     const schema =
         operations[to]?.[method.toLowerCase()]?.requestBody?.content?.[
             'application/json'
@@ -431,7 +428,6 @@ watch([which], () => {
     visited = {}
     operations = {}
     address = '/'
-    typed = '/'
     framed = '/'
     markup = ''
     if (typeof document === 'undefined') return
@@ -469,7 +465,6 @@ function watchFrame(element: Element): () => void {
         // The frame went somewhere of its own accord, or where it was sent: it is what shows now.
         framed = at
         handlerOpen = false
-        typed = at
         const file = fileAnswering(at)
         if (file !== undefined) chosen = file
         // Where it stood, kept for the route with a parameter that answered it.
@@ -575,16 +570,6 @@ function watchFrame(element: Element): () => void {
         <!-- Hidden rather than taken away while the code shows, so the starter keeps where it was. -->
         <div class="editor-live" {...modes.tab('live').panel}>
             <div class="editor-browser">
-                <form class="stage-bar" onsubmit={(event) => {
-                    event.preventDefault()
-                    if (writing !== undefined) send()
-                    else open('GET', typed.startsWith('/') ? typed : `/${typed}`)
-                }}>
-                    <span class="live">Live</span>
-                    <!-- A write open shows its method and address here, to send rather than to go to. -->
-                    <input aria-label="Address" class="editor-url" readonly={writing !== undefined} bind:value={typed}>
-                    <button type="submit">Go</button>
-                </form>
                 {#if writing}
                     <!-- A write cannot be navigated to: it is sent, with a body the reader edits. -->
                     <form class="editor-request" onsubmit={(event) => {
