@@ -677,8 +677,24 @@
         @apply text-warm;
     }
 
+    /* THE DRAWER'S TOGGLE stands at the end of its bar, after Copy where Copy shows. */
     .inspect-toggle {
-        @apply flex cursor-pointer items-center gap-tight rounded-none border-0 border-r border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+        @apply ml-auto flex cursor-pointer items-center gap-tight rounded-none border-0 border-l border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .file-copy + .inspect-toggle {
+        @apply ml-0;
+    }
+
+    /* SHUT, THE DRAWER'S PANELS ARE KEPT and hidden, so each tab still names a panel there. */
+    .inspect:not([data-open]) > .file-panel,
+    .editor-inspect:not([data-open]) > .editor-inspect-body {
+        @apply hidden;
+    }
+
+    /* SHUT, THE DRAWER'S TABS STAND FADED, so what it holds is named before it is opened. */
+    :is(.inspect, .editor-inspect):not([data-open]) .file-tabs {
+        @apply opacity-50 transition-opacity hover:opacity-100;
     }
 
     .inspect-toggle svg {
