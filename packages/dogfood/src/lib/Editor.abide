@@ -207,9 +207,10 @@ function record(heard: Call, pagesOwn: boolean): void {
     calls = [heard, ...calls].slice(0, KEPT_CALLS)
     if (pagesOwn) picked = heard
 }
-/** Shows `heard`, marks the file answering it, and shows the page that made it. */
+/** Shows `heard`'s response, marks the file answering it, and shows the page that made it. */
 function pick(heard: Call): void {
     picked = heard
+    showing = 'response'
     const [method, to] = heard.line.split(' ')
     const file = to === undefined ? undefined : fileAnswering(to, method)
     if (file !== undefined) chosen = file
