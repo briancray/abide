@@ -234,6 +234,16 @@ const WRITTEN: readonly {
                 where: 'topic',
             },
             {
+                route: '/pages',
+                title: 'Organizing a site by its files',
+                nav: 'Organizing a site',
+                description:
+                    "Lay out an app's directories so its pages, layouts, handlers and private code each land where a reader of the tree expects them.",
+                tagline: 'Where each file of an app goes.',
+                where: 'component',
+                guide: true,
+            },
+            {
                 route: '/pages/routes',
                 title: 'Routes',
                 description:
@@ -509,17 +519,6 @@ const WRITTEN: readonly {
                     "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
                 tagline: "A component as a document's bytes.",
                 where: 'server',
-                subgroup: 'Pages',
-            },
-            {
-                route: '/pages',
-                title: 'Organizing a site by its files',
-                nav: 'Organizing a site',
-                description:
-                    "Lay out an app's directories so its pages, layouts, handlers and private code each land where a reader of the tree expects them.",
-                tagline: 'Where each file of an app goes.',
-                where: 'component',
-                guide: true,
                 subgroup: 'Pages',
             },
             {
