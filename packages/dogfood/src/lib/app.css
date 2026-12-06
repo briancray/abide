@@ -671,8 +671,21 @@
         @apply flex h-full min-h-0 flex-col gap-snug p-4;
     }
 
-    .editor-request code {
-        @apply rounded-none border-0 bg-transparent p-0 font-mono text-chrome text-muted;
+    .editor-request pre {
+        @apply m-0 min-h-0 w-auto flex-none rounded-none border-0 bg-transparent p-0;
+    }
+
+    .editor-note {
+        @apply m-0 px-4 pb-4 text-chrome text-muted;
+    }
+
+    /* a read's request as tall as its lines, the note under it in view */
+    .editor-asked :is(.snippet, pre) {
+        @apply min-h-0;
+    }
+
+    .editor-request .editor-note {
+        @apply p-0;
     }
 
     .editor-waiting {
