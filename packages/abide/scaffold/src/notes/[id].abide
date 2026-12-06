@@ -10,5 +10,5 @@ const note = reactive(() => getNote({ id: Number(route.params.id) }))
 
 <main class="flex flex-col gap-2">
     <h1 class="text-2xl font-semibold">{note.text}</h1>
-    <p class="text-sm text-gray-500">Added {note.addedAt}</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">Added {note.addedAt}</p>
 </main>

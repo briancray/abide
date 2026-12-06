@@ -22,8 +22,10 @@ import { url } from '@abide/abide'
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <!-- The reader's light or dark, which the dark: classes below follow too. -->
+        <meta name="color-scheme" content="light dark" />
     </head>
-    <body class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+    <body class="mx-auto flex max-w-xl flex-col gap-6 bg-white p-8 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
         <nav class="flex gap-4 text-sm underline">
             <a href={url('/')}>Notes</a>
             <a href={url('/admin')}>Admin</a>

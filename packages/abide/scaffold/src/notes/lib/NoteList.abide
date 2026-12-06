@@ -5,7 +5,7 @@ const { notes } = props<{ notes: readonly { id: number; text: string }[] }>()
 </script>
 
 {#if notes.length === 0}
-    <p class="text-gray-500">No notes yet.</p>
+    <p class="text-gray-500 dark:text-gray-400">No notes yet.</p>
 {/if}
 <ul class="flex flex-col gap-1">
     {#for note of notes key note.id}

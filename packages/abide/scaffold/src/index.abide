@@ -22,8 +22,8 @@ async function add() {
         event.preventDefault()
         add()
     }}>
-        <input class="flex-1 rounded border px-3 py-2" aria-label="Note" bind:value={text}>
-        <button class="rounded bg-black px-4 py-2 text-white" disabled={!text}>Add</button>
+        <input class="flex-1 rounded border border-gray-300 bg-transparent px-3 py-2 dark:border-gray-700" aria-label="Note" bind:value={text}>
+        <button class="rounded bg-black px-4 py-2 text-white disabled:opacity-50 dark:bg-white dark:text-black" disabled={!text}>Add</button>
     </form>
     <NoteList notes={notes} />
 </main>
