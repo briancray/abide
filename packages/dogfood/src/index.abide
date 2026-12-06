@@ -1,5 +1,5 @@
 <script>
-import { raw, reactive } from '@abide/abide'
+import { raw, reactive, url } from '@abide/abide'
 
 import Command from '#src/lib/Command.abide'
 import Doc from '#src/lib/Doc.abide'
@@ -37,8 +37,9 @@ function measure(header: Element): () => void {
                 {/for}
             </p>
             <div class="hero-explore">
-                <div>
-                    <button onclick={() => (exploring = true)} inert={exploring}>Explore an app</button>
+                <div inert={exploring}>
+                    <button onclick={() => (exploring = true)}>Explore an app</button>
+                    <a href={url('/reactivity')}>See the docs</a>
                 </div>
             </div>
         </header>

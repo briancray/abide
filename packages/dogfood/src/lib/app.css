@@ -868,15 +868,24 @@
     }
 
     .hero-explore > div {
-        @apply min-h-0 overflow-hidden;
+        @apply flex min-h-0 flex-wrap justify-center gap-4 overflow-hidden;
     }
 
     .hero[data-exploring] .hero-explore {
         @apply grid-rows-[0fr] opacity-0;
     }
 
+    .hero-explore :is(button, a) {
+        @apply mt-6 mb-2 cursor-pointer rounded-xl border px-8 py-4 text-title font-medium no-underline shadow-xl;
+    }
+
     .hero-explore button {
-        @apply mt-6 mb-2 cursor-pointer rounded-xl border-0 bg-signal px-8 py-4 text-title font-medium text-paper shadow-xl hover:brightness-110;
+        @apply border-transparent bg-signal text-paper hover:brightness-110;
+    }
+
+    /* the second way in: the ground's own colour, ringed, beside the one the hero asks for */
+    .hero-explore a {
+        @apply border-rule bg-paper text-ink hover:border-ink/40;
     }
 
     @media (prefers-reduced-motion: reduce) {
