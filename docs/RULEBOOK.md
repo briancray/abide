@@ -4406,7 +4406,7 @@ of them run by what 40.41 shows with the frame.
 40.43 An exchange MUST show a request a page names and the answer the example app gives it when the
 page is loaded, sent to the site's own origin, with no header that changes between two answers. An
 exchange of an example's handler MUST stand in that example's drawer, its request and its answer
-each under a tab of its own, and every drawer MUST open and shut as one, kept across pages.
+each under a tab of its own, the drawer shut until the reader opens it.
 
 40.44 A directory of the example app a page shows MUST list each file in it, what its place and its
 name make that file, and the address it answers at, read from the example app's files as the page

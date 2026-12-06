@@ -162,7 +162,6 @@ import {
 import Code from './Code.abide'
 import Exchange from './Exchange.abide'
 import { highlight } from './highlight.ts'
-import { inspectKept, keepInspect } from './inspectKept.ts'
 import { hooksOf, markupOf } from './markupOf.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
@@ -190,19 +189,11 @@ const links = reactive(() => {
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
 const seen = new Set<string>()
-// THE DRAWER under the code and the example: one setting for every drawer (`inspectKept`), shut
-// until the reader opens one, on the tab last chosen where this drawer has it — an example calling a
-// handler shows its request and its answer first.
+// THE DRAWER under the code and the example, collapsed until the reader opens it — an example
+// calling a handler on its answer first.
 const TABS = exchange ? ['request', 'response', 'html', 'css'] : ['html', 'css']
-const kept = reactive(() => inspectKept())
-const open = reactive(() => kept !== null && kept !== 'shut')
-let inspecting = reactive(
-    kept !== null && TABS.includes(kept)
-        ? kept
-        : exchange
-          ? 'response'
-          : 'html',
-)
+let open = reactive(false)
+let inspecting = reactive(exchange ? 'response' : 'html')
 const inspector = tabs({ items: TABS, selected: inspecting })
 
 // THE SOURCE PANE'S FILES as tabs: the example's own, then each file it imports from beside it.
@@ -395,7 +386,7 @@ function counted(count: number, one: string, many: string): string {
     <div class="pane files inspect" data-open={open ? '' : undefined} bind:element={holdDrawer}>
         <!-- Shut, the tabs stand faded, and a press of one opens the inspector on it. -->
         <header class="file-bar">
-            <div class="file-tabs" {...inspector.list} onclick={() => keepInspect(inspecting)}>
+            <div class="file-tabs" {...inspector.list} onclick={() => (open = true)}>
                 {#if exchange}
                     <button data-file="ts" {...inspector.tab('request').button}>Request</button>
                     <button data-file="css" {...inspector.tab('response').button}>Response</button>
@@ -403,7 +394,7 @@ function counted(count: number, one: string, many: string): string {
                 <button data-file="html" {...inspector.tab('html').button}>Live DOM</button>
                 <button data-file="css" {...inspector.tab('css').button}>Styles</button>
             </div>
-            <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => keepInspect(open ? 'shut' : inspecting)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
+            <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => (open = !open)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
         </header>
         <!-- The tab showing, copied from the code's own corner, as the file above is. -->
         <button class="group code-copy" aria-label="Copy what the tab shows" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
