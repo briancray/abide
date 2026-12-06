@@ -339,6 +339,8 @@ function watchFrame(element: Element): () => void {
         const pathname = location?.pathname ?? ''
         const search = location?.search ?? ''
         if (pathname + search === standing) return
+        // 'about:blank' paints the browser's own white: the frame shows once the starter is in it.
+        if (pathname.startsWith(base)) frame.dataset.loaded = ''
         standing = pathname + search
         // The address below the starter, its query kept: what a read with args was opened at.
         const below = pathname.startsWith(base)

@@ -533,6 +533,10 @@
         @apply min-h-0;
     }
 
+    .editor-browser iframe:not([data-loaded]) {
+        @apply invisible;
+    }
+
     .editor-browser iframe[hidden] {
         @apply hidden;
     }
