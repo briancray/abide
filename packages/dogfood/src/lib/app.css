@@ -400,6 +400,11 @@
         @apply col-span-full;
     }
 
+    /* A pane's copy stands under its bar of tabs, at the code's corner. */
+    .playground > .files > .code-copy {
+        @apply top-13;
+    }
+
     /* A FILE LONGER THAN ITS PANE FADES at the edge it still scrolls toward, marked by scrollEdges. */
     .playground .scroll {
         @apply max-h-128 overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
@@ -566,7 +571,7 @@
         @apply m-0 flex items-center gap-tight py-0.5 text-muted;
     }
 
-    .editor-copy {
+    .code-copy {
         @apply absolute top-3 right-3 z-1 flex cursor-pointer items-center justify-center rounded-md border border-rule bg-raised p-1.5 text-muted shadow-none hover:bg-raised hover:text-ink data-copied:text-signal;
     }
 
@@ -680,7 +685,8 @@
     }
 
     /* the code sunk a shade below the bars and tabs around it */
-    .editor .file-panel {
+    .editor .file-panel,
+    .playground .file-panel {
         @apply min-h-0 bg-[light-dark(color-mix(in_oklab,var(--color-raised),black_3%),color-mix(in_oklab,var(--color-raised),black_28%))];
     }
 
