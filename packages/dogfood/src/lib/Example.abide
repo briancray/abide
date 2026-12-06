@@ -267,14 +267,17 @@ function counted(count: number, one: string, many: string): string {
     <!-- The code on the left and the example running on the right, so a press and the line that
          answers it are read side by side; the inspector under both. -->
     <div class="pane files">
-        <header class="file-bar">
-            <div class="file-tabs" {...files.list}>
-                <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
-                {#for file of imported key file.name}
-                    <button data-file={kindOf(file.name).language} {...files.tab(file.name).button}>{file.name}</button>
-                {/for}
-            </div>
-        </header>
+        <!-- The files as tabs where there are several; one file is its code alone. -->
+        {#if imported.length > 0}
+            <header class="file-bar">
+                <div class="file-tabs" {...files.list}>
+                    <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
+                    {#for file of imported key file.name}
+                        <button data-file={kindOf(file.name).language} {...files.tab(file.name).button}>{file.name}</button>
+                    {/for}
+                </div>
+            </header>
+        {/if}
         <!-- The file showing, copied from the code's own corner: two sheets, a tick once copied. -->
         <button class="group code-copy" aria-label="Copy the file" {...sourceCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
         <div class="file-panel" {...files.tab('abide').panel}>

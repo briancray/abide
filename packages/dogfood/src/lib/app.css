@@ -403,8 +403,8 @@
         @apply col-span-full;
     }
 
-    /* A pane's copy stands under its bar of tabs, at the code's corner. */
-    .playground > .files > .code-copy {
+    /* A pane's copy stands under its bar of tabs, where it has one, at the code's corner. */
+    .playground > .files > .file-bar + .code-copy {
         @apply top-13;
     }
 
