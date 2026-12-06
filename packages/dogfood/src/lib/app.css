@@ -251,17 +251,28 @@
        site bar as the page scrolls, on the page's own ground, so the trail, the Types switch and the
        way back to the top are always at hand. */
     .crumbs {
-        @apply sticky top-bar z-1 mb-2 flex flex-row flex-nowrap items-center justify-between gap-6 bg-paper py-2 text-[.875rem]/6;
+        @apply sticky top-bar z-1 mb-2 flex flex-row flex-nowrap items-center justify-between gap-6 py-2 text-[.875rem]/6;
     }
 
-    /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: a
-       band of the page's ground thinning to nothing below the trail. The page scrolls the window,
+    /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: the
+       trail's ground a little clear and blurring what is behind it, and a band below thinning to
+       nothing, its blur with it. The page scrolls the window,
        which `scrollEdges` reads no scroll of, so the band is always there; at the top of a page it
        lies over the space above the title, and shows only once something scrolls under it. */
+    /* The trail's ground and its blur stand behind it on a layer of their own rather than on the trail:
+       an element blurring its backdrop is a backdrop root, and the band below, its child, would
+       blur only what is inside the trail. */
+    .crumbs::before {
+        content: '';
+        @apply pointer-events-none absolute inset-0 -z-1 bg-paper/85 backdrop-blur-md;
+    }
+
     .crumbs::after {
         content: '';
-        @apply pointer-events-none absolute inset-x-0 top-full h-6;
-        background: linear-gradient(var(--color-paper), transparent);
+        @apply pointer-events-none absolute inset-x-0 top-full h-12 backdrop-blur-sm;
+        background: linear-gradient(color-mix(in srgb, var(--color-paper) 80%, transparent), transparent);
+        /* the blur thins with the ground, so what passes under dissolves rather than meets an edge */
+        mask-image: linear-gradient(black, transparent);
     }
 
     /* One line: the trail gives way first, its crumbs clipped before the tools at the end wrap. */
