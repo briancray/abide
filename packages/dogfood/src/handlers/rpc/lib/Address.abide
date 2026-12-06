@@ -1,0 +1,5 @@
+<script>
+import listPeople from '../listPeople.rpc.ts'
+</script>
+
+<a href={listPeople.url()}>{listPeople.url()}</a>

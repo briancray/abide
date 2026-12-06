@@ -1,0 +1,11 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import countTo from '../countTo.rpc.ts'
+
+let asked = reactive(false)
+const numbers = reactive(() => (asked ? countTo() : []))
+</script>
+
+<button onclick={() => (asked = true)}><code>countTo()</code></button>
+<p aria-busy={numbers.busy()}>Numbers: {numbers.join(', ') || 'none'}</p>

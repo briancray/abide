@@ -1,0 +1,11 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import square from '../square.rpc.ts'
+
+let n = reactive(0)
+const squared = reactive(() => (n ? square({ n }) : 0))
+</script>
+
+<button onclick={() => (n += 1)}><code>n += 1</code></button>
+<p aria-busy={squared.busy()}>Square of {n}: {squared}</p>

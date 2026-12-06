@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import seats from '../seats.rpc.ts'
+
+const held = reactive(() => seats())
+</script>
+
+<button onclick={() => seats.patch((value) => (value.seats += 1))}>
+    <code>seats.patch</code>
+</button>
+<p>Seats: {held.seats}</p>

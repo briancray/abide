@@ -1,0 +1,18 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import mintId from '../mintId.rpc.ts'
+import readId from '../readId.rpc.ts'
+
+let read = reactive('none')
+let minted = reactive('none')
+</script>
+
+<button onclick={async () => (read = await readId())}>
+    <code>readId()</code>
+</button>
+<button onclick={async () => (minted = await mintId())}>
+    <code>mintId()</code>
+</button>
+<p>Read: {read}</p>
+<p>Minted: {minted}</p>

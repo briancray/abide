@@ -1,0 +1,11 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import addOne from '../addOne.rpc.ts'
+import getCount from '../getCount.rpc.ts'
+
+const count = reactive(() => getCount())
+</script>
+
+<button onclick={() => addOne()}><code>addOne()</code></button>
+<p>Count: {count}</p>
