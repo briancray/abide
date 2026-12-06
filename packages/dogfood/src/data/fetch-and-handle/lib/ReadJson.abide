@@ -1,13 +1,15 @@
 <script>
-import { fetchAndHandle, reactive } from '@abide/abide'
+import { fetchAndHandle, reactive, url } from '@abide/abide'
 
 let read = reactive(false)
-const health = reactive(() =>
-    read ? fetchAndHandle<{ database: string }>('/__abide/health') : undefined,
+const people = reactive(() =>
+    read ? fetchAndHandle<{ name: string }[]>(url('/people.json')) : [],
 )
 </script>
 
 <button onclick={() => (read = true)}>
-    <code>fetchAndHandle('/__abide/health')</code>
+    <code>fetchAndHandle(url('/people.json'))</code>
 </button>
-<p aria-busy={health.busy()}>Database: {health?.database ?? 'none'}</p>
+<p aria-busy={people.busy()}>
+    List: {people.map((person) => person.name).join(', ') || 'none'}
+</p>

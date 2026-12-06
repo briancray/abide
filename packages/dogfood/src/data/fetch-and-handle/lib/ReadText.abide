@@ -1,11 +1,11 @@
 <script>
-import { fetchAndHandle, reactive } from '@abide/abide'
+import { fetchAndHandle, reactive, url } from '@abide/abide'
 
 let read = reactive(false)
-const health = reactive(() =>
-    read ? fetchAndHandle('/__abide/health', { as: 'text' }) : 'none',
+const people = reactive(() =>
+    read ? fetchAndHandle(url('/people.json'), { as: 'text' }) : 'none',
 )
 </script>
 
 <button onclick={() => (read = true)}><code>{"{ as: 'text' }"}</code></button>
-<p aria-busy={health.busy()}>Text: {health.slice(0, 32)}</p>
+<p aria-busy={people.busy()}>Text: {people.slice(0, 32)}</p>

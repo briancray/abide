@@ -1,9 +1,9 @@
 <script>
-import { fetchAndHandle, reactive } from '@abide/abide'
+import { fetchAndHandle, reactive, url } from '@abide/abide'
 
 let value = reactive('none')
 async function load() {
-    const answer = await fetchAndHandle('/robots.txt', { as: 'response' })
+    const answer = await fetchAndHandle(url('/people.json'), { as: 'response' })
     value = answer.headers.get('content-type') ?? 'none'
 }
 </script>

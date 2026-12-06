@@ -4,7 +4,7 @@ import { fetchAndHandle, reactive } from '@abide/abide'
 let value = reactive('none')
 async function load() {
     try {
-        await fetchAndHandle('/missing.json')
+        await fetchAndHandle('missing.json')
     } catch (failed) {
         if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
         value = `${failed.data.status} ${failed.data.reason}`
@@ -12,5 +12,5 @@ async function load() {
 }
 </script>
 
-<button onclick={load}><code>fetchAndHandle('/missing.json')</code></button>
+<button onclick={load}><code>fetchAndHandle('missing.json')</code></button>
 <p>Refused: {value}</p>

@@ -1,17 +1,18 @@
 <script>
-import { fetchAndHandle, reactive } from '@abide/abide'
+import { fetchAndHandle, reactive, url } from '@abide/abide'
 
 let value = reactive('none')
 async function load() {
     try {
-        const health = await fetchAndHandle('/__abide/health', {
+        const people = await fetchAndHandle(url('/people.json'), {
             schema: (body) => {
-                const { uptime } = body as { uptime: unknown }
-                if (typeof uptime !== 'number') throw new Error('no uptime')
-                return { uptime }
+                const [first] = body as { email?: unknown }[]
+                if (typeof first?.email !== 'string')
+                    throw new Error('no email')
+                return body as { email: string }[]
             },
         })
-        value = `${health.uptime}`
+        value = people[0]?.email ?? 'none'
     } catch (failed) {
         if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
         value = `refused, ${failed.data.reason}`
@@ -20,4 +21,4 @@ async function load() {
 </script>
 
 <button onclick={load}><code>{'{ schema }'}</code></button>
-<p>Uptime: {value}</p>
+<p>Email: {value}</p>
