@@ -471,6 +471,22 @@
         @apply text-ink;
     }
 
+    /* A LEVEL OF THE TREE IS 0.75rem, and each directory a line is in draws a guide down it, under
+       that directory's icon: a hairline every level, as many as the line's depth. The rows stand
+       flush, so the guides run unbroken. */
+    .editor-directory,
+    .editor-file {
+        padding-left: calc(var(--depth, 0) * 0.75rem);
+        background-image: repeating-linear-gradient(
+            to right,
+            var(--color-rule) 0 1px,
+            transparent 1px 0.75rem
+        );
+        background-position: 0.4rem 0;
+        background-size: calc(var(--depth, 0) * 0.75rem) 100%;
+        background-repeat: no-repeat;
+    }
+
     .editor-address {
         @apply text-muted;
     }
