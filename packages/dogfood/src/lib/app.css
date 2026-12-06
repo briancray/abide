@@ -1352,6 +1352,20 @@
 
     /* A PAGE'S RULES AND ITS SEE ALSO, as its other tables: a clause by its number, the link to it, and
        its text; a page by its name, the link to it, and what it is for. */
+    /* A LIST AS A TABLE — Rules, See also: columns that line up and nothing else, no header, no
+       stripe and a short row. */
+    table.list td + td {
+        @apply pl-4;
+    }
+
+    table.list td {
+        @apply px-0 py-1;
+    }
+
+    table.list tbody tr {
+        background: none;
+    }
+
     .rules td:first-child a {
         @apply font-mono text-chrome whitespace-nowrap text-signal;
     }

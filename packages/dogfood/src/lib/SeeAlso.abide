@@ -13,8 +13,7 @@ const pages = routes.map((route) => pageAt(route))
 
 {#if pages.length > 0}
     <Section title="See also" filed={false}>
-        <table class="reference see-also">
-            <thead><tr><th>Page</th><th>What it is for</th></tr></thead>
+        <table class="reference list see-also">
             <tbody>
                 {#for page of pages}
                     <tr><td><a href={url(page.route as RouteLiteral)}>{raw(inline(page.nav))}</a></td><td>{raw(inline(page.description))}</td></tr>

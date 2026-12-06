@@ -946,8 +946,7 @@ test("a page's rules are every clause its rows cite", async () => {
         if (section === undefined) continue
         const rules = body.split('\n## Rules\n')[1] ?? ''
         const listed = new Set<string>()
-        // A clause a row of the Rules table, its number the link in its first cell.
-        for (const [, id] of rules.matchAll(/^\| \[(\d+\.\d+)\]/gm))
+        for (const [, id] of rules.matchAll(/^- \[(\d+\.\d+)\]/gm))
             listed.add(id as string)
         const expected = [...(cited.get(section) ?? [])].sort()
         if ([...listed].sort().join() !== expected.join())

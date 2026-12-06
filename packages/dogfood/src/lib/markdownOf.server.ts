@@ -220,6 +220,18 @@ function blocks(element: Element, out: string[], mount: string): void {
                     }
                 }
                 walk(child)
+                // A table with no header is a list laid out in columns (Rules, See also): a row an item,
+                // its cells read in turn.
+                if (find(child, (node) => node.tag === 'thead') === undefined) {
+                    if (rows.length > 0)
+                        out.push(
+                            rows
+                                .map((row) => `- ${row.join(' — ').replaceAll('\\|', '|')}`)
+                                .join('\n'),
+                        )
+                    for (const detail of details) blocks(detail, out, mount)
+                    break
+                }
                 const [head, ...body] = rows
                 if (head === undefined) break
                 let table = `| ${head.join(' | ')} |\n|${' --- |'.repeat(head.length)}`

@@ -24,8 +24,7 @@ const clauses = reactive(() => clauseTexts({ ids: [...ids] }))
 
 {#if ids.length > 0}
     <Section title="Rules" filed={false}>
-        <table class="reference rules">
-            <thead><tr><th>Clause</th><th>Rule</th></tr></thead>
+        <table class="reference list rules">
             <tbody>
                 {#for clause of clauses key clause.id}
                     <tr><td><a href="{rulebook}#{clause.id}">{clause.id}</a></td><td>{raw(inline(clause.text))}</td></tr>
