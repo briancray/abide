@@ -15,6 +15,7 @@ const {
     caption = '',
     foldClasses = false,
     lineNumbers = false,
+    links = {} as Record<string, string>,
 } = props<{
     code: string
     language?: string
@@ -23,6 +24,8 @@ const {
     foldClasses?: boolean
     /** Number each line in a gutter, a wrapped line keeping its one number. */
     lineNumbers?: boolean
+    /** Each name an import from abide brings in, to the address of its page: the name links there. */
+    links?: Record<string, string>
 }>()
 
 // Written inside an indented template literal, the code is shown flush: its first and last blank
@@ -71,8 +74,25 @@ function numbered(highlighted: string): string {
 // its classes inside it for a press to show. Copy still copies the file as written.
 const FOLDABLE =
     /class=<span class="t-string">&quot;([^<]{24,}?)&quot;<\/span>/g
+// THE NAMES BETWEEN AN IMPORT'S BRACES, where it imports from abide: each one `links` names is a link
+// to its page, in the code as written.
+const IMPORTED =
+    /(<span class="t-key">import<\/span>(?:\s+type)?\s*\{)([^}<]*)(?=\}\s*<span class="t-key">from<\/span>\s*<span class="t-string">'@abide\/)/g
+function linked(highlighted: string): string {
+    return highlighted.replace(
+        IMPORTED,
+        (_whole, opening: string, names: string) =>
+            opening +
+            names.replace(/[\w$]+/g, (name) =>
+                links[name] === undefined
+                    ? name
+                    : `<a class="code-link" href="${links[name]}">${name}</a>`,
+            ),
+    )
+}
+
 const shownCode = reactive(() => {
-    const highlighted = highlight(flush)
+    const highlighted = linked(highlight(flush))
     const folded = foldClasses
         ? highlighted.replace(
               FOLDABLE,

@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 
 import { crmDirectory, workspaceDirectory } from './exampleDirectory.server.ts'
+import { pagesImported } from './pagesImported.ts'
 
 // A file an example imports from beside it: a name in its own `lib`, or an rpc file beside the
 // page holding that `lib` — never a path off either.
@@ -92,11 +93,28 @@ export const exampleFacts = ({
 }: {
     route: string
     code: string
-}) => ({
-    imported: importedFiles(route, code),
-    fileName: exampleFile(route, code),
-    utilities: utilitiesFor(code),
-})
+}) => {
+    const imported = importedFiles(route, code)
+    return {
+        imported,
+        fileName: exampleFile(route, code),
+        utilities: utilitiesFor(code),
+        linked: linkedNames(route, [
+            code,
+            ...imported.map((file) => file.code),
+        ]),
+    }
+}
+
+// THE ABIDE NAMES AN EXAMPLE'S FILES IMPORT, each to the route of the page documenting it, so the
+// name in the code is a link there — all but the page's own, which the reader is already on.
+function linkedNames(route: string, texts: string[]) {
+    const linked: Record<string, string> = {}
+    for (const text of texts)
+        for (const page of pagesImported(text))
+            if (page.route !== route) linked[page.name] = page.route
+    return linked
+}
 </script>
 
 <script>
@@ -119,6 +137,7 @@ import {
     route,
     scrollEdges,
     tabs,
+    url,
 } from '@abide/abide'
 
 import Code from './Code.abide'
@@ -130,6 +149,13 @@ import { type Work, workNow, workSince } from './work.ts'
 const { code, counts = false } = props<{ code: string; counts?: boolean }>()
 const facts = reactive(() => exampleFacts({ route: route.name, code }))
 const imported = reactive(() => facts.imported)
+// The abide names the files import, each to its page's address under the app's base.
+const links = reactive(() => {
+    const hrefs: Record<string, string> = {}
+    for (const [name, to] of Object.entries(facts.linked))
+        hrefs[name] = url(to as Parameters<typeof url>[0])
+    return hrefs
+})
 
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
@@ -282,13 +308,13 @@ function counted(count: number, one: string, many: string): string {
         <button class="group code-copy" aria-label="Copy the file" {...sourceCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
         <div class="file-panel" {...files.tab('abide').panel}>
             <div class="scroll" {...scrollEdges()}>
-                <Code language="abide" caption="abide" code={code} lineNumbers={true} />
+                <Code language="abide" caption="abide" code={code} lineNumbers={true} links={links} />
             </div>
         </div>
         {#for file of imported key file.name}
             <div class="file-panel" {...files.tab(file.name).panel}>
                 <div class="scroll" {...scrollEdges()}>
-                    <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} lineNumbers={true} />
+                    <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} lineNumbers={true} links={links} />
                 </div>
             </div>
         {/for}

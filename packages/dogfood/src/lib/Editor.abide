@@ -1,4 +1,5 @@
 <script server>
+import { pagesImported } from './pagesImported.ts'
 import { SITE } from './SITE.ts'
 import { STARTERS } from './STARTERS.ts'
 
@@ -8,18 +9,6 @@ const STARTERS_DIRECTORY = new URL('../../.starters/', import.meta.url).pathname
 // What a build, a run and an install leave beside the files, none of it the app's.
 const LEFT_BESIDE = /^(?:\.abide|\.data|node_modules)\//
 const ROUTE_LINE = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+(\S+)$/
-const IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'(@abide\/[^']+)'/g
-
-// Each page by the name it documents, a name two pages document read by the module it came from.
-const PAGES_BY_NAME = new Map<string, { route: string; nav: string }[]>()
-for (const group of SITE)
-    for (const page of group.pages) {
-        const name = /^`([^`]+)`$/.exec(page.title)?.[1]
-        if (name === undefined) continue
-        const pages = PAGES_BY_NAME.get(name) ?? []
-        pages.push({ route: page.route, nav: page.nav })
-        PAGES_BY_NAME.set(name, pages)
-    }
 
 // What a `.abide` writes that a page of `.abide` files documents.
 const CONSTRUCTS: [RegExp, string][] = [
@@ -39,19 +28,8 @@ function learnedFrom(
     text: string,
 ): { route: string; nav: string }[] {
     const routes: string[] = []
-    for (const [, names, from] of text.matchAll(IMPORT))
-        for (const part of (names as string).split(',')) {
-            const imported = part.trim().replace(/^type\s+/, '')
-            const pages = PAGES_BY_NAME.get(imported)
-            if (pages === undefined || /^[A-Z]/.test(imported)) continue
-            const harness = (from as string).startsWith('@abide/harness')
-            const page =
-                pages.find(
-                    (one) => one.route.startsWith('/harness/') === harness,
-                ) ?? pages[0]
-            if (page !== undefined && !routes.includes(page.route))
-                routes.push(page.route)
-        }
+    for (const page of pagesImported(text))
+        if (!routes.includes(page.route)) routes.push(page.route)
     if (name.endsWith('.abide'))
         for (const [construct, route] of CONSTRUCTS)
             if (construct.test(text) && !routes.includes(route))

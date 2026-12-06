@@ -403,6 +403,12 @@
         @apply col-span-full;
     }
 
+    /* AN ABIDE NAME IN THE CODE links to its page, marked only by a faint dotted line until pointed at,
+       so the code still reads as code. */
+    .code-link {
+        @apply text-current underline decoration-[color-mix(in_srgb,currentColor_40%,transparent)] decoration-dotted decoration-1 underline-offset-3 hover:text-signal hover:decoration-signal;
+    }
+
     /* A pane's copy stands under its bar of tabs, where it has one, at the code's corner. */
     .playground > .files > .file-bar + .code-copy {
         @apply top-13;
