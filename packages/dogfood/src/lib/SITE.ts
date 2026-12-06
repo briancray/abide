@@ -166,6 +166,7 @@ export type Form =
  * reader works in together, and the nav lists only the groups of the section the page shown is in.
  */
 export const SECTIONS = [
+    'Anatomy',
     'Reactivity',
     '.abide files',
     'Behaviors',
@@ -207,6 +208,68 @@ const WRITTEN: readonly {
     form: Form
     pages: readonly WrittenPage[]
 }[] = [
+    {
+        group: 'Anatomy',
+        section: 'Anatomy',
+        description:
+            'What an app is made of: the files it writes, the addresses they answer at, what it is set with, and the command it is run by.',
+        form: 'authoring',
+        pages: [
+            {
+                route: '/anatomy',
+                title: 'Anatomy',
+                description:
+                    'The essentials of an app at a glance: its files, its addresses, its environment and its command.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/pages/files',
+                title: 'Files abide reads',
+                nav: 'Files',
+                description:
+                    "Lay out the app so each file's path decides its address, its side and its role, and configure the build in `bunfig.toml`.",
+                registry: 'Files',
+                tagline: 'Every file name abide reads.',
+                where: 'topic',
+            },
+            {
+                route: '/pages/routes',
+                title: 'Routes',
+                description:
+                    'Answer many addresses with one page through dynamic, optional and rest segments, and turn away a segment a matcher refuses.',
+                tagline: 'A file at the address its path spells.',
+                where: 'topic',
+            },
+            {
+                route: '/handlers/mount-paths',
+                title: 'Mount paths',
+                description:
+                    "Find the address a handler answers at from its file's path, its `[param]` segments and its `<script server>`.",
+                where: 'topic',
+                tagline: "The address a file's path spells.",
+            },
+            {
+                route: '/app/environment',
+                title: 'Environment variables',
+                nav: 'Environment',
+                description:
+                    'Set the port, public URL, secrets, logging, offline mode and telemetry export with environment variables.',
+                where: 'serverHook',
+                tagline: 'Port, URL, secrets and logging, set outside.',
+            },
+            {
+                route: '/cli/commands',
+                title: 'The `abide` command',
+                nav: 'Commands',
+                description:
+                    'Scaffold, develop, check, build, serve, call, watch, compile and upgrade an abide app from the terminal.',
+                registry: 'Commands',
+                where: 'terminal',
+                tagline: 'Create, run, check and build an app.',
+            },
+        ],
+    },
     {
         group: 'Reactivity',
         section: 'Reactivity',
@@ -438,26 +501,6 @@ const WRITTEN: readonly {
                 tagline: 'The head, the window and the document.',
                 where: 'component',
                 subgroup: 'Components',
-            },
-            {
-                route: '/pages/routes',
-                title: 'Routes',
-                description:
-                    'Answer many addresses with one page through dynamic, optional and rest segments, and turn away a segment a matcher refuses.',
-                tagline: 'A file at the address its path spells.',
-                where: 'topic',
-                subgroup: 'Pages',
-            },
-            {
-                route: '/pages/files',
-                title: 'Files abide reads',
-                nav: 'Files',
-                description:
-                    "Lay out the app so each file's path decides its address, its side and its role, and configure the build in `bunfig.toml`.",
-                registry: 'Files',
-                tagline: 'Every file name abide reads.',
-                where: 'topic',
-                subgroup: 'Pages',
             },
             {
                 route: '/pages/render',
@@ -1092,14 +1135,6 @@ const WRITTEN: readonly {
                 tagline: 'A function or a value, given an address.',
             },
             {
-                route: '/handlers/mount-paths',
-                title: 'Mount paths',
-                description:
-                    "Find the address a handler answers at from its file's path, its `[param]` segments and its `<script server>`.",
-                where: 'topic',
-                tagline: "The address a file's path spells.",
-            },
-            {
                 route: '/handlers/headers',
                 title: 'Headers abide generates',
                 nav: 'Headers',
@@ -1314,15 +1349,6 @@ const WRITTEN: readonly {
                     'Start the app in-process with no port, and drive it through `fetch` and `run` from a test or a host.',
                 where: 'topic',
                 tagline: 'The app in-process, driven with no port.',
-            },
-            {
-                route: '/app/environment',
-                title: 'Environment variables',
-                nav: 'Environment',
-                description:
-                    'Set the port, public URL, secrets, logging, offline mode and telemetry export with environment variables.',
-                where: 'serverHook',
-                tagline: 'Port, URL, secrets and logging, set outside.',
             },
             {
                 route: '/app/on-start',
@@ -2176,16 +2202,6 @@ const WRITTEN: readonly {
             'The `abide` command and the bridge that connects Claude Code to a site.',
         form: 'transcript',
         pages: [
-            {
-                route: '/cli/commands',
-                title: 'The `abide` command',
-                nav: 'Commands',
-                description:
-                    'Scaffold, develop, check, build, serve, call, watch, compile and upgrade an abide app from the terminal.',
-                registry: 'Commands',
-                where: 'terminal',
-                tagline: 'Create, run, check and build an app.',
-            },
             {
                 route: '/cli/bridge',
                 title: '`abide-bridge`',
