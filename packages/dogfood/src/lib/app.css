@@ -715,12 +715,22 @@
         @apply max-w-176;
     }
 
-    /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, then the editor
-       across the page, and under it where to start — the command — centered. */
-    /* The hero's ground: two soft glows from the top, the signal's over the name and the cool's
-       lower, fading out past the editor — so the running example stands inside the hero. */
+    /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, and the editor
+       across the page under them, all on one ground — two soft glows from the top, the signal's over
+       the name and the cool's lower behind the editor. Where to start, the command, follows it,
+       off the ground. */
+    /* The hero meets the bar: its ground starts at the page's top edge, the room above the name
+       inside it rather than a band of bare page over it. */
     main.home {
-        @apply gap-flow rounded-xl px-8 pt-4 max-lg:px-4;
+        padding-top: 0;
+    }
+
+    main.home > .flow > .hero {
+        margin-top: 0;
+    }
+
+    .hero {
+        @apply flex flex-col gap-flow rounded-b-xl px-8 pt-12 pb-8 max-lg:px-4;
         background:
             radial-gradient(
                 45% 30rem at 50% 0,
@@ -734,22 +744,18 @@
             );
     }
 
-    main.home > header {
+    .hero > header {
         @apply flex flex-col items-center gap-snug pt-8 pb-2 text-center;
     }
 
-    main.home > header h1 {
+    .hero > header h1 {
         /* the hero's own step, above the scale every page's title is set on */
         font-size: 4.5rem;
         line-height: 1;
         letter-spacing: -0.02em;
     }
 
-    main.home :is(header, .flow) > p {
-        @apply max-w-none;
-    }
-
-    main.home > header .intent {
+    .hero > header .intent {
         @apply max-w-2xl text-title/8;
     }
 

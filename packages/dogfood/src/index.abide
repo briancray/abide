@@ -1,11 +1,25 @@
 <script>
+import { raw } from '@abide/abide'
+
 import Command from '#src/lib/Command.abide'
 import Doc from '#src/lib/Doc.abide'
 import Editor from '#src/lib/Editor.abide'
+import { inline } from '#src/lib/inline.ts'
+import { pageAt } from '#src/lib/sitePages.ts'
+
+// The hero's words are the home page's own, as `SITE` keeps them for every page.
+const home = pageAt('/')
 </script>
 
 <Doc>
-    <Editor />
+    <!-- THE HERO: the name and what it is, and the starter running under them, on one ground. -->
+    <section class="hero">
+        <header>
+            <h1>{raw(inline(home.title))}</h1>
+            <p class="intent">{raw(inline(home.description))}</p>
+        </header>
+        <Editor />
+    </section>
 
     <div class="start">
         <p>Start by scaffolding an app</p>

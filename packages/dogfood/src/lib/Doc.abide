@@ -109,6 +109,8 @@ const toc = scrollSpy({
     : wide
       ? 'wide col-span-full w-full max-w-384 justify-self-center rail:col-[1/3] rail:justify-self-end'
       : 'w-full justify-self-center rail:col-2'}>
+    <!-- The home page writes its own hero, its title and its line inside it. -->
+    {#if !home}
     <header>
         {#if group}
             <p class="eyebrow">
@@ -121,6 +123,7 @@ const toc = scrollSpy({
             <p class="intent">{raw(inline(page.description))}</p>
         {/if}
     </header>
+    {/if}
     {#if documents}
         <Registry />
         <Styling route={page.route} />
