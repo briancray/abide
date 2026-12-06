@@ -197,6 +197,7 @@ type Call = {
     status: number
     requested: string
     answered: string
+    body: string
 }
 const KEPT_CALLS = 30
 let calls = reactive<Call[]>([])
@@ -206,14 +207,16 @@ function record(heard: Call, pagesOwn: boolean): void {
     calls = [heard, ...calls].slice(0, KEPT_CALLS)
     if (pagesOwn) picked = heard
 }
-/** Shows `heard`, and opens the code of the file answering it. */
+/** Shows `heard`, marks the file answering it, and shows the page that made it. */
 function pick(heard: Call): void {
     picked = heard
     const [method, to] = heard.line.split(' ')
     const file = to === undefined ? undefined : fileAnswering(to, method)
-    if (file === undefined) return
-    chosen = file
-    mode = 'code'
+    if (file !== undefined) chosen = file
+    mode = 'live'
+    writing = undefined
+    handlerOpen = false
+    address = framed
 }
 
 const panes = tabs({
@@ -391,6 +394,7 @@ async function ask(method: string, to: string, sent?: string): Promise<void> {
             status: answer.status,
             requested,
             answered: `${text}\n${read}`,
+            body: read,
         },
         true,
     )
@@ -433,6 +437,7 @@ function hearCalls(frameWindow: {
                     status: answer.status,
                     requested: sent === '' ? head : `${head}\n${sent}`,
                     answered: `${text}\n${read}`,
+                    body: read,
                 },
                 false,
             ),
@@ -485,11 +490,23 @@ function open(method: string, to: string): void {
             'application/json'
         ]?.schema
     body = JSON.stringify(sample(schema), null, 2)
-    answeredBody = ''
-    // A write is written before it is sent: the drawer opens on the request to write it in.
+    // A write the page has made already shows as it was answered; one it has not is written in
+    // the drawer before it is sent.
+    const heard = calls.find((one) => one.line === `${method} ${to}`)
+    answeredBody = heard?.body ?? ''
     inspecting = true
-    showing = 'request'
+    if (heard === undefined) {
+        showing = 'request'
+        return
+    }
+    picked = heard
+    showing = 'response'
 }
+/** Whether the write open has been heard, made by the page or sent from the drawer. */
+const writeHeard = reactive(() => {
+    const line = `${writing?.method} ${writing?.address}`
+    return calls.some((one) => one.line === line)
+})
 
 /**
  * Chooses a file from the tree. Live, the frame follows it to the first address it answers — a read
@@ -696,10 +713,12 @@ function watchFrame(element: Element): () => void {
             <div class="editor-browser">
                 {#if handlerOpen || writing !== undefined}
                     <!-- A handler's answer, as its body: what a page calling it is handed. A write's
-                         waits for it to be sent, from the request in the drawer. -->
+                         waits for it to be made, by the page or from the request in the drawer. -->
                     <div class="editor-body" aria-busy={answering}>
-                        {#if writing !== undefined && answeredBody === '' && !answering}
+                        {#if writing !== undefined && !writeHeard && !answering}
                             <p class="editor-waiting">Write the body under Request, below, and Send it.</p>
+                        {:else if answeredBody === '' && !answering}
+                            <p class="editor-waiting">No body</p>
                         {:else}
                             <div class="scroll" {...scrollEdges()}>
                                 <Code language="json" caption="body" code={answeredBody} />
