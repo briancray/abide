@@ -117,6 +117,37 @@ function cellsShown(
     return shown
 }
 
+// A `###` NAMING THE TYPE OF THE EXPORT'S OWN `options` is that parameter's table, so it stands as a
+// subheading of the Syntax, titled as a table 40.33 spells out is, rather than a part of its own.
+const exported = page.registry.replaceAll('`', '')
+const ownSignatures: string[] = []
+for (const section of shown)
+    if (section.heading === page.registry)
+        for (const table of section.tables) {
+            const at = table.header.indexOf(SIGNATURE)
+            if (at >= 0)
+                for (const row of table.rows)
+                    ownSignatures.push(row.cells[at] ?? '')
+        }
+/**
+ * Whether `heading` names the type the export's own `options` parameter takes: named in its signature,
+ * or named for the export where the signature reaches it through an alias (`ReactiveOptions`).
+ */
+function isOwnOptions(heading: string): boolean {
+    const type = /^`([A-Z]\w*)`$/.exec(heading)?.[1]
+    if (type === undefined) return false
+    if (
+        type ===
+        `${exported.charAt(0).toUpperCase()}${exported.slice(1)}Options`
+    )
+        return true
+    const taking = new RegExp(`options\\??:[^)]*\\b${type}\\b`)
+    for (const signature of ownSignatures)
+        if (taking.test(signature)) return true
+    return false
+}
+const OWN_OPTIONS = `\`${exported}\`'s \`options\``
+
 /** The id of a run's heading (40.61): its section's, then its label, so two sections' runs differ. */
 function runId(heading: string, label: string): string {
     const title = heading === page.registry ? SYNTAX : heading
@@ -128,9 +159,17 @@ const headings = docHeadings()
 const filed: Heading[] = []
 if (!types)
     for (const section of shown) {
-        const title =
-            section.heading === page.registry ? SYNTAX : section.heading
-        filed.push({ id: slugify(title), title, level: 2 })
+        const own = isOwnOptions(section.heading)
+        const title = own
+            ? OWN_OPTIONS
+            : section.heading === page.registry
+              ? SYNTAX
+              : section.heading
+        filed.push({
+            id: slugify(title.replaceAll('`', '')),
+            title,
+            level: own ? 3 : 2,
+        })
         for (const table of section.tables) {
             if (table.label)
                 filed.push({
@@ -154,7 +193,7 @@ headings = [...headings, ...filed]
                 {/if}
                 {#for table of section.tables}
                     <table class="reference signatures">
-                        <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
+                        <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}
                                 <tr>{#for cell of cellsShown(table.header, table.rows, row.cells)}<td>{raw(inline(cell))}</td>{/for}</tr>
@@ -168,7 +207,9 @@ headings = [...headings, ...filed]
     <div class="syntax-part">
         {#for section of shown}
             <section><div class="flow">
-                    {#if section.heading === page.registry}
+                    {#if isOwnOptions(section.heading)}
+                        <h3 id={slugify(OWN_OPTIONS.replaceAll('`', ''))}>{raw(inline(OWN_OPTIONS))}</h3>
+                    {:else if section.heading === page.registry}
                         <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
                     {:else}
                         <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
@@ -178,7 +219,7 @@ headings = [...headings, ...filed]
                             <h3 id={runId(section.heading, table.label)}>{table.label}</h3>
                         {/if}
                         <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
-                            <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
+                            <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
                             <tbody>
                                 {#for row of table.rows}
                                     <tr>{#for cell of cellsShown(table.header, table.rows, row.cells)}<td>{raw(inline(cell))}</td>{/for}</tr>

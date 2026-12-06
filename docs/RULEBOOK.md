@@ -4473,6 +4473,10 @@ two runs as its static and its instance members where a table holds both, and MU
 its methods and its properties, each under its heading, where it holds both and either holds five
 rows or more or stands beside the other run.
 
+40.62 A page MUST show a REGISTRY `###` naming the type its export's `options` parameter takes as
+that parameter's table beneath its Syntax, titled as 40.33 titles one, and MUST head a `Signature`
+column `Type`.
+
 # 41. Rendering and hydration
 
 41.1 `render` MUST send nothing until the page and every layout around it are set up and built, and a

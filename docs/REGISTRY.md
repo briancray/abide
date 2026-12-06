@@ -1213,17 +1213,17 @@ type Reached = { readonly [REACHED]: true }
 | `ConfigDefaults` | `(env: Env) => unknown` | The defaults function, synchronous by contract. | 27.4, 27.11 |
 | `ConfigField` | `{ name: string; label: string; description: string \| undefined; input: 'text' \| 'number' \| 'checkbox' \| 'password' \| 'url' \| 'select'; options: string[] \| undefined; required: boolean; value: string }` | One input the start form asks for. | 38.72 |
 
-### `ConfigOptions`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `schema` | `Schema<Config>` | The gate over the whole configuration document. | 27.7 |
-
 ## `onConfig`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `onConfig` | `(fn: ConfigDefaults \| null, options?: ConfigOptions) => () => void` | The app's config defaults and their schema. | 27.3, 27.4, 27.6, 27.10, 27.13, 37.7, 37.13, 11.82 |
+
+### `ConfigOptions`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `schema` | `Schema<Config>` | The gate over the whole configuration document. | 27.7 |
 
 ## `onStart`
 

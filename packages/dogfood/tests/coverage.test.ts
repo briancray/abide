@@ -661,27 +661,26 @@ test('every registry row is on exactly one page', async () => {
     const key = (cells: string[]): string =>
         cells.join(' | ').replace(/\s+/g, ' ')
     const written = new Map<string, number>()
+    // A row whose table carries a signature is shortened above the Examples, so read in Types alone.
+    const signed = new Set<string>()
     for (const row of REGISTRY_ROWS) {
         const cells = key(row.cells.slice(0, -1))
         written.set(cells, (written.get(cells) ?? 0) + 1)
+        if (row.header.includes('Signature')) signed.add(cells)
     }
     const found = new Map<string, string[]>()
     for (const [route, body] of await renderedMarkdown()) {
         let typed = false
-        let shortened = false
         const lines = body.split('\n')
         for (let at = 0; at < lines.length; at += 1) {
             const line = lines[at] as string
             if (line === '## Types') typed = true
             if (!line.startsWith('| ') || line.startsWith('| ---')) continue
-            // A header is the row the separator follows, whatever its first cell — a `Spelling`
-            // table after a `Signature` one is not shortened.
-            if (lines[at + 1]?.startsWith('| ---')) {
-                shortened = !typed && cellsOf(line).includes('Signature')
-                continue
-            }
+            // A header is the row the separator follows.
+            if (lines[at + 1]?.startsWith('| ---')) continue
             const cells = key(cellsOf(line))
-            if (!shortened && written.has(cells))
+            if (!typed && signed.has(cells)) continue
+            if (written.has(cells))
                 found.set(cells, [...(found.get(cells) ?? []), route])
         }
     }

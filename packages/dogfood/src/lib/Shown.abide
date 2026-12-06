@@ -55,7 +55,7 @@ function excerpt(text: string, from: string | undefined): string {
 {:else if show.kind === 'name'}
     {#if rows.length > 0}
         <table class="shown-rows">
-            <thead><tr><th>Name</th><th>Signature</th><th>Meaning</th></tr></thead>
+            <thead><tr><th>Name</th><th>Type</th><th>Meaning</th></tr></thead>
             <tbody>
                 {#for row of rows}
                     <tr>
