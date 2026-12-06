@@ -131,7 +131,8 @@ export function checkPopover(name: string, popover: Element): void {
     }, 0)
 }
 
-function warnOnce(name: string, problem: string): void {
+/** Warns `problem` on `abide:parts` under `name`, once for the page. Development only. */
+export function warnOnce(name: string, problem: string): void {
     const message = `${name}: ${problem}.`
     if (warned.has(message)) return
     warned.add(message)

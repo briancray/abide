@@ -1,0 +1,20 @@
+<script>
+import { resizeIframe } from '@abide/abide'
+
+const email = `<body style="margin:0;padding:0 12px;font:14px system-ui">
+<p>Thanks for the call today — notes below.</p>
+<details>
+  <summary>Quoted reply</summary>
+  <p>Can we move the renewal to March?</p>
+  <p>Legal wants a week with the new terms.</p>
+  <p>I'll send the redline Friday.</p>
+</details>
+</body>`
+</script>
+
+<iframe
+    title="Email preview"
+    class="w-full rounded border border-rule"
+    srcdoc={email}
+    {...resizeIframe()}
+></iframe>

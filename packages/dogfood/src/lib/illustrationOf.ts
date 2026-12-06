@@ -845,6 +845,14 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(48, 44, 64, 16, 0) +
         text(58, 52, 40) +
         text(58, 70, 32),
+    '/behaviors/resize-iframe':
+        box(24, 10, 96, 76) +
+        rect(32, 18, 80, 56, 'fill-none stroke-signal', 3) +
+        text(40, 28, 56) +
+        text(40, 40, 64) +
+        text(40, 52, 44) +
+        tint(40, 62, 64, 6, 2) +
+        stroke('M132 18V74M128 23l4 -5l4 5M128 69l4 5l4 -5'),
     '/behaviors/element-rect':
         stroke('M12 12H148M12 12V88', 'stroke-ink/30') +
         box(44, 30, 76, 44) +

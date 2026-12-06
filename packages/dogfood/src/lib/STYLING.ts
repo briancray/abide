@@ -2687,6 +2687,17 @@ export const STYLING: Readonly<
             },
         ],
     },
+    '/behaviors/resize-iframe': {
+        sources: ['shared/element/resizeIframe.ts'],
+        absent: [],
+        rows: [
+            {
+                selector: '`[data-resize-iframe-host]`',
+                marks: 'The frame whose height is written, as a `style` property in pixels.',
+                styled: 'Nothing for the mark: the frame keeps its own width and border, and drops its height.',
+            },
+        ],
+    },
     '/behaviors/element-visible': {
         sources: ['shared/element/elementVisible.ts'],
         absent: [],

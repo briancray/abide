@@ -1,0 +1,35 @@
+<script>
+import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
+import Section from '#src/lib/Section.abide'
+
+import EmailPreview from './lib/EmailPreview.abide'
+import emailPreview from './lib/EmailPreview.abide' with { type: 'text' }
+</script>
+
+<Doc
+    seeAlso={['/behaviors/element-size', '/middleware/csp']}
+    tests={[
+        {
+            path: 'packages/abide/tests/resizeIframe.test.ts',
+            from: [
+                "test('the frame takes its document root’s height, once per change",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/resizeIframe.test.ts',
+            from: [
+                "test('a load watches the new document’s root and stops watching the old",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/resizeIframe.test.ts',
+            from: ["test('a frame of another origin warns once per address"],
+        },
+    ]}
+>
+    <Section level={3} title="Fit a frame to the document it holds">
+        <p>Open Quoted reply inside the frame: the frame grows to show it, and shrinks when it closes.</p>
+        <Example code={emailPreview}><EmailPreview /></Example>
+    </Section>
+</Doc>

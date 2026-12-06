@@ -2814,11 +2814,11 @@ or of the root 32.89 names, at each observation.
 and every `elementVisible` measured against one root with one `rootMargin` and one `threshold` by
 one other per root, margin and threshold, the viewport being one root.
 
-32.82 An `elementSize` or an `elementVisible` MUST NOT write its target before the first
-observation of its element, and MUST NOT read the element's layout to write it.
+32.82 An `elementSize` or an `elementVisible` MUST NOT write its target, and a `resizeIframe` its
+frame's height, before the first observation of its element, and MUST NOT read the element's layout to write it.
 
-32.83 The `Disposer` the element binding of an `elementSize`, an `elementVisible` or an
-`elementRect` hands back MUST stop observing its element.
+32.83 The `Disposer` the element binding of an `elementSize`, an `elementVisible`, an
+`elementRect` or a `resizeIframe` hands back MUST stop observing its element.
 
 32.84 `elementRect` MUST write the element's rectangle in the viewport — `x`, `y`, `top`, `left`,
 `right`, `bottom`, `width` and `height`, as `getBoundingClientRect` reports them — as one record,
@@ -2859,8 +2859,8 @@ MUST be watched, so a change of the box observes the element again.
 attribute, MUST be a build error naming the `elementSize`, `elementVisible` or `elementRect` that
 measures it.
 
-32.92 An `elementSize`, an `elementVisible` or an `elementRect` bound to an element that another of
-the same name is observing MUST throw.
+32.92 An `elementSize`, an `elementVisible`, an `elementRect` or a `resizeIframe` bound
+to an element that another of the same name is observing MUST throw.
 
 32.93 In a browser, a slot rendering a value branded by `raw` into the document the runtime loaded in
 MUST create no node but those its markup parses to, whatever was parsed before it.
@@ -7574,6 +7574,20 @@ has not.
 binding 53.1-53.9 match, and a behavior of abide's own MUST take that listener alone.
 
 # 54. Guards, fetches and jobs
+
+53.113 `resizeIframe` MUST write the `height` of the `<iframe>` its part is spread on, as a `style`
+property in pixels, making the frame's content box as tall as the border box of the root element of
+the document the frame holds, at each observation of that root's height, where it differs from what
+the frame's `height` holds, and MUST NOT write its width.
+
+53.114 `resizeIframe` MUST observe the root element of each document the frame holds from that
+document's `load`, or from its binding where that document had loaded before it, MUST stop observing
+the root of the document before it, and MUST NOT observe the root of a document its own document
+cannot read.
+
+53.115 `resizeIframe` MUST, in development, warn once on `abide:parts` for each address a frame it
+is bound to loads a document its own document cannot read from, and a build MUST NOT carry the
+check.
 
 ## Rungs
 

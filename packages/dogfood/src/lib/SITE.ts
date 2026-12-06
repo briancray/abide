@@ -890,7 +890,7 @@ const WRITTEN: readonly {
         group: 'Element behaviors',
         section: 'Behaviors',
         description:
-            'One capability added to an element that would stand without it: dismissing, copying, keys, scroll edges and observing.',
+            'One capability added to an element that would stand without it: dismissing, copying, keys, scroll edges, observing and fitting a frame.',
         form: 'anatomy',
         pages: [
             {
@@ -979,6 +979,14 @@ const WRITTEN: readonly {
             {
                 route: '/handlers/rpc',
                 title: '`rpc`',
+            {
+                route: '/behaviors/resize-iframe',
+                title: '`resizeIframe`',
+                description:
+                    'Keep an iframe as tall as the page it holds, as that page grows, shrinks and is replaced, with no scrollbar of its own.',
+                where: 'component',
+                tagline: 'An iframe as tall as its page.',
+            },
                 description:
                     'Give a function or a value an address, call it from a page by name, and answer the verbs it does: a read to follow, a write, or a value to change.',
                 where: 'server',

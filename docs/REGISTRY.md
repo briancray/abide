@@ -925,6 +925,12 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `elementRect` | `(target: (rect: { x: number; y: number; top: number; left: number; right: number; bottom: number; width: number; height: number }) => void) => { readonly 'data-element-rect-host': ''; readonly 'bind:element': (element: Element) => Disposer }` | The callback form, handing each rectangle to a function. | 32.81, 32.83, 32.84, 32.85, 32.86, 32.87, 32.88, 32.91, 32.92, 32.98, 32.99, 49.3, 49.12 |
 | `elementRect` | `() => { readonly host: { readonly 'data-element-rect-host': ''; readonly 'bind:element': (element: Element) => Disposer }; readonly x: number \| undefined; readonly y: number \| undefined; readonly top: number \| undefined; readonly left: number \| undefined; readonly right: number \| undefined; readonly bottom: number \| undefined; readonly width: number \| undefined; readonly height: number \| undefined }` | The held form, the part as `host` beside each of the eight read by name. | 32.81, 32.83, 32.84, 32.85, 32.86, 32.87, 32.88, 32.91, 32.92, 32.98, 32.99, 49.3, 49.12, 32.110 |
 
+## `resizeIframe`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `resizeIframe` | `() => { readonly 'data-resize-iframe-host': ''; readonly 'bind:element': (element: Element) => Disposer }` | The part setting the height of the `<iframe>` it is spread on to the height of the document the frame holds. | 32.82, 32.83, 32.92, 32.99, 53.113, 53.114, 53.115, 49.3, 49.5, 49.12 |
+
 # Handlers
 
 ## `rpc`

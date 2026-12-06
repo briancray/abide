@@ -167,6 +167,8 @@ export { navigate } from './navigate.ts'
 export { elementRect } from './element/elementRect.ts'
 export { elementSize } from './element/elementSize.ts'
 export { elementVisible } from './element/elementVisible.ts'
+// 53.113-53.115 — an `<iframe>` as tall as the document it holds.
+export { resizeIframe } from './element/resizeIframe.ts'
 export { online } from './online.ts'
 export { outbox, type QueuedCall } from './outbox.ts'
 // 37.16 — the browser's `onError`. `@abide/abide/server` exports the server's over it.
