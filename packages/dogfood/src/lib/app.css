@@ -715,9 +715,33 @@
         @apply max-w-176;
     }
 
-    /* The home page's line under its title runs the width of the editor under it. */
+    /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, then where to
+       start — the command — centered under it, and the editor across the page below. */
+    main.home > header {
+        @apply flex flex-col items-center gap-flow pt-16 pb-6 text-center;
+    }
+
+    main.home > header h1 {
+        /* the hero's own step, above the scale every page's title is set on */
+        font-size: 4.5rem;
+        line-height: 1;
+        letter-spacing: -0.02em;
+    }
+
     main.home :is(header, .flow) > p {
         @apply max-w-none;
+    }
+
+    main.home > header .intent {
+        @apply max-w-2xl text-title/8;
+    }
+
+    .start {
+        @apply mx-auto flex w-full max-w-2xl flex-col items-center gap-snug pb-6;
+    }
+
+    .start > p {
+        @apply m-0 font-mono text-chrome tracking-caps text-muted uppercase;
     }
 
     /* AN EXCHANGE: the request, then the answer under it, one block. */
