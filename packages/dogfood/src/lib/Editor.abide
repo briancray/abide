@@ -206,6 +206,13 @@ function record(heard: Call): void {
     calls = [heard, ...calls].slice(0, KEPT_CALLS)
     picked = 0
 }
+/** Shows the call at `at`, and marks the file answering it in the tree. */
+function pick(at: number): void {
+    picked = at
+    const [method, to] = (calls[at]?.line ?? '').split(' ')
+    const file = to === undefined ? undefined : fileAnswering(to, method)
+    if (file !== undefined) chosen = file
+}
 
 const panes = tabs({
     items: ['request', 'response', 'html'],
@@ -431,13 +438,13 @@ function hearCalls(frameWindow: {
  * routes answer, the one with fewer parameters does, as the router decides: `/notes/getNote` is the
  * handler's, not `/notes/[id]`'s.
  */
-function fileAnswering(at: string): string | undefined {
+function fileAnswering(at: string, method = 'GET'): string | undefined {
     const pathname = at.split('?')[0] as string
     let found: string | undefined
     let fewest = Number.POSITIVE_INFINITY
     for (const file of files)
         for (const row of file.addresses) {
-            if (row.method !== 'GET' || !answers(row.address, pathname))
+            if (row.method !== method || !answers(row.address, pathname))
                 continue
             const parameters = row.address.split('[').length - 1
             if (parameters < fewest) {
@@ -715,7 +722,7 @@ function watchFrame(element: Element): () => void {
                         {#if showing !== 'html'}
                             <ol class="editor-calls">
                                 {#for heard, at of calls key at}
-                                    <li><button type="button" aria-pressed={at === picked} onclick={() => (picked = at)}><span data-status={heard.status >= 400 ? 'failed' : 'ok'}>{heard.status}</span>{heard.line}</button></li>
+                                    <li><button type="button" aria-pressed={at === picked} onclick={() => pick(at)}><span data-status={heard.status >= 400 ? 'failed' : 'ok'}>{heard.status}</span>{heard.line}</button></li>
                                 {/for}
                             </ol>
                         {/if}
