@@ -399,10 +399,11 @@
         @apply col-span-full;
     }
 
-    /* A SIGNATURE IN A TABLE (40.62): its types set back, its parameters' names in the code's ink, and
-       a type a page documents a link there, marked only by a faint dotted line until pointed at. */
+    /* A SIGNATURE IN A TABLE (40.62): its types in the highlighter's type hue, its parameters' names in
+       the code's ink, so the two read apart without the types reading as less, and a type a page
+       documents a link there, marked only by a faint dotted line until pointed at. */
     code.signature {
-        @apply text-muted;
+        @apply text-syn-tag;
     }
 
     code.signature .sig-name {

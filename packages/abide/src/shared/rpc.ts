@@ -107,7 +107,9 @@ export type Method = (typeof METHODS)[number]
  * answer a browser could not get (16.81).
  */
 export type CallOptions<Args = unknown, Value = unknown> = {
+    /** What ends the call's load where it aborts. */
     signal?: AbortSignal | undefined
+    /** What the call settles to where a browser could not get its answer. */
     offline?(args: Args): Value
 }
 

@@ -1,5 +1,5 @@
 // A SIGNATURE AS A PAGE SETS IT (40.62): its parameters' names in the code's own ink, and every type
-// around them set back, so a reader scanning a Syntax reads the names first. A type REGISTRY documents
+// around them in a hue of its own, so a reader tells a name from its type at a glance. A type REGISTRY documents
 // is a link to where it does. What the markup holds is the signature's text and nothing else, so a
 // page's markdown twin, which reads a `code`'s text, reads the signature as written.
 
