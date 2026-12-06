@@ -488,11 +488,13 @@ function watchFrame(element: Element): () => void {
 
 <div class="editor">
     <nav class="editor-files" aria-label="Files of the starter">
-        <div {...starters.group} class="editor-starters">
-            {#for name of STARTERS.map((one) => one.name) key name}
-                <button {...starters.item(name)}>{labelOf(name)}</button>
-            {/for}
-        </div>
+        <header class="file-bar">
+            <div {...starters.group} class="file-tabs">
+                {#for name of STARTERS.map((one) => one.name) key name}
+                    <button data-file="abide" {...starters.item(name)}>{labelOf(name)}</button>
+                {/for}
+            </div>
+        </header>
         <div class="scroll editor-tree" {...scrollEdges()}>
             {#for directory of directories key directory}
                 {#if directory}

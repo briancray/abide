@@ -422,8 +422,9 @@
         @apply size-2 flex-none rounded-full bg-(--kind);
     }
 
-    .file-tabs button[data-selected],
-    .file-tabs button[data-selected]:hover:not(:disabled) {
+    /* Selected as a tab is, or picked as a toggle group's item is — the editor's starters. */
+    .file-tabs button:is([data-selected], [data-checked]),
+    .file-tabs button:is([data-selected], [data-checked]):hover:not(:disabled) {
         @apply bg-raised text-ink;
         box-shadow: inset 0 2px 0 var(--color-signal);
     }
@@ -520,14 +521,6 @@
         @apply flex items-center gap-x-2 border-l border-rule pl-4 whitespace-nowrap;
     }
 
-    /* Which starter the files are, as tabs over them. */
-    .editor-starters {
-        @apply flex gap-0 border-b border-rule px-3;
-    }
-
-    .editor-starters button {
-        @apply -mb-px cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-3 py-2.5 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink data-checked:border-signal data-checked:text-ink;
-    }
 
     .editor-file,
     .editor-address {
