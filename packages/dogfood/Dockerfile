@@ -6,4 +6,4 @@ RUN bun install --frozen-lockfile
 WORKDIR /app/packages/dogfood
 RUN bun run build
 ENV NODE_ENV=production
-CMD ["bun", "../abide/bin/abide.ts", "start"]
+CMD ["bun", "scripts/front.ts"]
