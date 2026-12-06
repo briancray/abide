@@ -11,10 +11,11 @@ import {
 } from './shortSignature.ts'
 
 const CASES: [string, string][] = [
-    // A call: each parameter by its name and its type, generics dropped, a long type by its name.
+    // A call: the type parameters it names, then each parameter by its name and its type, a long
+    // type by its name — `Shaped`, read only inside one, is left out.
     [
         '`<Accepted, Shaped = Accepted>(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<Accepted, Kept<Shaped>, never>) => Reactive<Kept<Shaped>, Accepted, Refused<Shaped> | Gated<Gate, Accepted>>`',
-        '`(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<…>) => Reactive<…>`',
+        '`<Accepted>(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<…>) => Reactive<…>`',
     ],
     // An arrow's return runs to the end, a union included.
     ['`() => void | Disposer`', '`() => void | Disposer`'],
@@ -36,7 +37,7 @@ const CASES: [string, string][] = [
     ],
     [
         '`<Name extends string>(error: unknown, name: Name) => error is Extract<Failures, { name: Name }>`',
-        '`(error: unknown, name: Name) => boolean`',
+        '`<Name>(error: unknown, name: Name) => boolean`',
     ],
     // A conditional type is the union of its branches.
     [
@@ -61,6 +62,16 @@ test('a signature is shown by its names and their short types, its full form lef
             wrong.push(`${full}\n  -> ${shown}\n  want ${short}`)
     }
     expect(wrong).toEqual([])
+})
+
+// THE REVERT: thread `typed` no further than `shortSignature`, and the call keeps its types.
+test('a signature untyped is its parameters by name alone — 40.62', () => {
+    expect(
+        shortSignature(
+            '`<Accepted>(initial: Accepted | Promise<Accepted>, options?: ReactiveOptions<Accepted>) => Reactive<Accepted>`',
+            false,
+        ),
+    ).toBe('`(initial, options?) => Reactive<Accepted>`')
 })
 
 // THE REVERT: return `true` from `inSyntax`, and the two types are named.

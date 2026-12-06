@@ -4346,7 +4346,7 @@ full, under the heading it sits under; a page whose section carries no `Signatur
 Types. Of the rows carrying a `Signature` cell directly under the section, the Syntax MUST show only
 the name the page documents and every name that is not a type and is called, and a Syntax left with
 no row MUST NOT be rendered. The short form MUST keep each parameter of a call with its type, itself
-in short form.
+in short form, after the type parameters of the call it names, by name.
 
 40.33 Where a row a page's Syntax or a heading under it shows declares, in its `Signature` cell, a
 parameter or a return type that is an object spelled in the cell, a row of the same section spelling
@@ -4476,7 +4476,8 @@ rows or more or stands beside the other run; a run under no heading MUST stand i
 40.62 A page MUST show a REGISTRY `###` naming the type its export's `options` parameter takes
 beneath its Syntax under that type's name, MUST head a `Signature` column `Type`, and MUST set each
 type a signature names apart from the parameters' names around it, linking each type REGISTRY
-documents to where it does.
+documents to where it does. A page's Syntax MUST offer its signatures by their parameters' names
+alone, and MUST keep the reader's choice across pages.
 
 # 41. Rendering and hydration
 

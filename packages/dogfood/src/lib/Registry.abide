@@ -59,12 +59,15 @@ export function clausesOf(registry: string): string[] {
 
 <script>
 import {
+    cookies,
     props,
     raw,
     reactive,
     route,
     type RouteLiteral,
+    toggle,
     url,
+    watch,
 } from '@abide/abide'
 
 import type { Heading } from './Heading.ts'
@@ -76,6 +79,20 @@ const { types = false } = props<{
     types?: boolean
 }>()
 const page = pageAt(route.name)
+
+// SHOWN WITH ITS TYPES, OR BY ITS NAMES ALONE (40.62): the reader's choice, kept across pages in a
+// cookie the server reads, so a page is painted as the reader left the last one. Types read in full
+// further down whichever is chosen.
+const TYPES_KEPT = 'abide-docs-types'
+let typesShown = reactive(cookies().get(TYPES_KEPT) !== 'hidden')
+const typesSwitch = toggle({ role: 'switch', pressed: typesShown })
+watch([typesShown], () => {
+    if (typeof document === 'undefined') return
+    cookies().set(TYPES_KEPT, typesShown ? 'shown' : 'hidden', {
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 24 * 365,
+    })
+})
 const SYNTAX = 'Syntax'
 const TYPES = 'Types'
 const sections = sectionsOf(ROWS, page.registry)
@@ -112,6 +129,7 @@ const docs = reactive(() =>
 function cellsShown(
     header: readonly string[],
     cells: readonly string[],
+    typed: boolean,
 ): string[] {
     const at = header.indexOf(SIGNATURE)
     const shown: string[] = []
@@ -119,7 +137,7 @@ function cellsShown(
         const cell = cells[index] ?? ''
         shown.push(
             index === at
-                ? signatureCell(types ? cell : shortSignature(cell))
+                ? signatureCell(types ? cell : shortSignature(cell, typed))
                 : inline(cell),
         )
     }
@@ -249,7 +267,7 @@ headings = [...headings, ...filed]
                         <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
                         <tbody>
                             {#for row of table.rows}
-                                <tr>{#for cell of cellsShown(table.header, row.cells)}<td>{raw(cell)}</td>{/for}</tr>
+                                <tr>{#for cell of cellsShown(table.header, row.cells, true)}<td>{raw(cell)}</td>{/for}</tr>
                             {/for}
                         </tbody>
                     </table>
@@ -263,7 +281,10 @@ headings = [...headings, ...filed]
                     {#if isOwnOptions(section.heading)}
                         <h3 id={slugify(section.heading)}>{raw(inline(section.heading))}</h3>
                     {:else if section.heading === page.registry}
-                        <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
+                        <div class="syntax-head">
+                            <h2 id={slugify(SYNTAX)}>{SYNTAX}</h2>
+                            <button class="types-switch" data-result {...typesSwitch.button}>Types</button>
+                        </div>
                     {:else}
                         <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
                     {/if}
@@ -273,11 +294,21 @@ headings = [...headings, ...filed]
                         {/if}
                         <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
                             <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell === SIGNATURE ? 'Type' : cell}</th>{/for}</tr></thead>
-                            <tbody>
-                                {#for row of table.rows}
-                                    <tr>{#for cell of cellsShown(table.header, row.cells)}<td>{raw(cell)}</td>{/for}</tr>
-                                {/for}
-                            </tbody>
+                            <!-- Branched on the switch rather than handed it: a `{#for}` whose source reads it in a
+                                 call is not run again when it moves. -->
+                            {#if typesShown}
+                                <tbody>
+                                    {#for row of table.rows}
+                                        <tr>{#for cell of cellsShown(table.header, row.cells, true)}<td>{raw(cell)}</td>{/for}</tr>
+                                    {/for}
+                                </tbody>
+                            {:else}
+                                <tbody>
+                                    {#for row of table.rows}
+                                        <tr>{#for cell of cellsShown(table.header, row.cells, false)}<td>{raw(cell)}</td>{/for}</tr>
+                                    {/for}
+                                </tbody>
+                            {/if}
                         </table>
                         {#for option of optioned.get(table) ?? []}
                             <h3 id={option.id}>{raw(inline(option.title))}</h3>

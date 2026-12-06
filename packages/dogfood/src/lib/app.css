@@ -399,6 +399,32 @@
         @apply col-span-full;
     }
 
+    /* THE SYNTAX'S HEADING, with the switch that shows its signatures with their types or by their
+       names alone at its end. */
+    .syntax-head {
+        @apply flex items-baseline justify-between gap-flow;
+    }
+
+    .types-switch {
+        @apply flex cursor-pointer items-center gap-tight rounded-full border border-rule bg-transparent px-3 py-1 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    /* The switch's track and knob, drawn before its label; the knob slides over when it is on. */
+    .types-switch::before {
+        content: '';
+        @apply h-3.5 w-6 flex-none rounded-full bg-rule transition-colors;
+        background-image: radial-gradient(circle at 0.4375rem 50%, var(--color-paper) 0.3125rem, transparent 0.34rem);
+    }
+
+    .types-switch[data-checked] {
+        @apply text-ink;
+    }
+
+    .types-switch[data-checked]::before {
+        @apply bg-signal;
+        background-image: radial-gradient(circle at 1.0625rem 50%, var(--color-paper) 0.3125rem, transparent 0.34rem);
+    }
+
     /* A SIGNATURE IN A TABLE (40.62): its types in the highlighter's type hue, its parameters' names in
        the code's ink, so the two read apart without the types reading as less, and a type a page
        documents a link there, marked only by a faint dotted line until pointed at. */

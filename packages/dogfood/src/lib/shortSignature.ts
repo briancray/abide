@@ -1,17 +1,22 @@
 // A SIGNATURE'S SHORT FORM, derived from REGISTRY's full one so the two cannot drift (40.32): a call
-// by its parameters' names and their types, an object by its keys, a generic by its name and what it
-// is given — in short form too, or `…` where even that runs long. The full form is the page's Types.
+// by the type parameters it shows, then its parameters' names and their types, an object by its keys,
+// a generic by its name and what it is given — in short form too, or `…` where even that runs long.
+// Untyped, a call is its parameters' names alone, as a reader who hides types asks. The full form is
+// the page's Types.
 
 const OPENERS = '(<[{'
 const CLOSERS = ')>]}'
 /** The longest a generic stays spelled out, its arguments already short; past it, `Name<…>`. */
 const GENERIC_LENGTH = 40
 
-/** Every backticked span of a REGISTRY cell, in its short form; the prose around them as written. */
-export function shortSignature(cell: string): string {
+/**
+ * Every backticked span of a REGISTRY cell, in its short form; the prose around them as written.
+ * `typed` false gives each call by its parameters' names alone.
+ */
+export function shortSignature(cell: string, typed = true): string {
     return cell.replace(
         /`([^`]+)`/g,
-        (_, code: string) => `\`${shortType(code)}\``,
+        (_, code: string) => `\`${shortType(code, typed)}\``,
     )
 }
 
@@ -131,7 +136,7 @@ function joined(parts: string[], separator: string): string {
     return [...new Set(parts)].join(separator)
 }
 
-function shortType(source: string): string {
+function shortType(source: string, typed = true): string {
     const text = source.trim()
 
     const assigned = topLevel(text, '=').find((at) => text[at + 1] !== '>')
@@ -139,16 +144,31 @@ function shortType(source: string): string {
         return `${shortType(text.slice(0, assigned))} = ${shortType(text.slice(assigned + 1))}`
 
     let callable = text
+    // The call's own type parameters, by name: shown where the short form names them, so a type it
+    // reads by (`Args`, `Result`) says where it comes from.
+    let declared: string[] = []
     if (callable.startsWith('<')) {
-        const after = callable.slice(closing(callable, 0) + 1).trim()
-        if (after !== '' && !after.startsWith('(')) return shortType(after)
-        if (after !== '') callable = after
+        const end = closing(callable, 0)
+        const after = callable.slice(end + 1).trim()
+        if (after !== '' && !after.startsWith('(')) return shortType(after, typed)
+        if (after !== '') {
+            declared = splitTop(callable.slice(1, end), ',').map((one) =>
+                nameOf(one).replace(/^const\s+/, ''),
+            )
+            callable = after
+        }
     }
     if (callable.startsWith('(')) {
         const end = closing(callable, 0)
         const rest = callable.slice(end + 1).trim()
-        if (rest.startsWith('=>'))
-            return `${parametersOf(callable.slice(1, end), true)} => ${shortType(rest.slice(2))}`
+        if (rest.startsWith('=>')) {
+            const call = `${parametersOf(callable.slice(1, end), typed)} => ${shortType(rest.slice(2), typed)}`
+            if (!typed) return call
+            const named: string[] = []
+            for (const name of declared)
+                if (new RegExp(`\\b${name}\\b`).test(call)) named.push(name)
+            return named.length === 0 ? call : `<${named.join(', ')}>${call}`
+        }
     }
 
     const asked = topLevel(text, '?')[0]
@@ -165,9 +185,9 @@ function shortType(source: string): string {
     }
 
     const members = splitTop(text, '|')
-    if (members.length > 1) return joined(members.map(shortType), ' | ')
+    if (members.length > 1) return joined(members.map((one) => shortType(one, typed)), ' | ')
     const parts = splitTop(text, '&')
-    if (parts.length > 1) return joined(parts.map(shortType), ' & ')
+    if (parts.length > 1) return joined(parts.map((one) => shortType(one, typed)), ' & ')
 
     if (/^\w+\s+is\s/.test(text)) return 'boolean'
     const prefix = /^(readonly|keyof|typeof|unique|interface|class)\s+/.exec(
@@ -191,7 +211,7 @@ function shortType(source: string): string {
     if (text.startsWith('(') && closing(text, 0) === text.length - 1)
         return `(${shortType(text.slice(1, -1))})`
     if (text.startsWith('[') && closing(text, 0) === text.length - 1)
-        return `[${splitTop(text.slice(1, -1), ',').map(shortType).join(', ')}]`
+        return `[${splitTop(text.slice(1, -1), ',').map((one) => shortType(one, typed)).join(', ')}]`
 
     const generic = text.indexOf('<')
     if (generic > 0 && closing(text, generic) === text.length - 1) {
