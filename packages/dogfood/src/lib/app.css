@@ -628,6 +628,35 @@
         @apply flex-[0_0_40%];
     }
 
+    /* The calls heard beside the one shown, as a network panel lists them. */
+    .editor-inspect-body {
+        @apply flex min-h-0 flex-1;
+    }
+
+    .editor-inspect-body > .file-panel {
+        @apply min-w-0;
+    }
+
+    .editor-calls {
+        @apply m-0 flex w-64 flex-none list-none flex-col overflow-y-auto border-r border-rule p-1 font-mono text-chrome;
+    }
+
+    .editor-calls li {
+        @apply m-0 p-0;
+    }
+
+    .editor-calls button {
+        @apply flex w-full cursor-pointer items-center gap-2 truncate rounded-sm border-0 bg-transparent px-2 py-1 text-left font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink aria-pressed:bg-paper aria-pressed:text-ink;
+    }
+
+    .editor-calls [data-status] {
+        @apply flex-none text-signal;
+    }
+
+    .editor-calls [data-status=failed] {
+        @apply text-warm;
+    }
+
     .editor-inspect-toggle {
         @apply flex cursor-pointer items-center gap-tight rounded-none border-0 border-r border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
     }

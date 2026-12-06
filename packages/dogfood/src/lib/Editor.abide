@@ -179,11 +179,26 @@ let framed = reactive('/')
 let handlerOpen = reactive(false)
 let answeredBody = reactive('')
 let showing = reactive('response')
-// The request the last ask sent, as a server reads it: its line, the headers set on it, its body.
-let requested = reactive('')
 let markup = reactive('')
-let answered = reactive('')
 let answering = reactive(false)
+// EVERY CALL HEARD, newest first, as a network panel keeps them: the editor's own asks and each
+// call a page of the starter made, its request as sent and its response as answered. The newest is
+// the one shown until an earlier one is picked; a cap keeps the list a glance, not a history.
+type Call = {
+    line: string
+    status: number
+    requested: string
+    answered: string
+}
+const KEPT_CALLS = 30
+let calls = reactive<Call[]>([])
+let picked = reactive(0)
+const call = reactive(() => calls[picked])
+/** Keeps `heard` as the newest call, and shows it. */
+function record(heard: Call): void {
+    calls = [heard, ...calls].slice(0, KEPT_CALLS)
+    picked = 0
+}
 
 const panes = tabs({
     items: ['request', 'response', 'html'],
@@ -197,9 +212,9 @@ const answerCopier = copy({
             ? markup
             : showing === 'request'
               ? writing === undefined
-                  ? requested
+                  ? (call?.requested ?? '')
                   : body
-              : answered,
+              : (call?.answered ?? ''),
 })
 
 // Each directory the files stand in, in order, and the files directly in it.
@@ -315,6 +330,25 @@ const BODY_TYPE = 'content-type: application/json\n'
 const BROWSER_ADDS =
     "The browser adds its own too: a cache-control for abide's no-cache, the abide-caller cookie, accept and user-agent, and origin on a write."
 
+/** What came back, as the Response tab shows it: the status, the headers that say something, the body. */
+async function described(
+    answer: Response,
+): Promise<{ text: string; read: string }> {
+    let text = `HTTP ${answer.status} ${answer.statusText}\n`
+    for (const [name, value] of answer.headers)
+        if (!VOLATILE.has(name)) text += `${name}: ${value}\n`
+    const type = answer.headers.get('content-type') ?? ''
+    // A stream may never end: its headers say what it is, and reading it to its end would wait forever.
+    if (/ndjson|event-stream/.test(type)) return { text, read: '(a stream)' }
+    let read = await answer.text()
+    if (type.includes('json'))
+        try {
+            read = JSON.stringify(JSON.parse(read), null, 2)
+        } catch {}
+    if (read.length > LONGEST_BODY) read = `${read.slice(0, LONGEST_BODY)}\n…`
+    return { text, read }
+}
+
 /**
  * Asks `to` of the starter as a page of it would, and reads what came back: the status, the headers
  * that say something, the body.
@@ -322,7 +356,7 @@ const BROWSER_ADDS =
 async function ask(method: string, to: string, sent?: string): Promise<void> {
     const ticket = (asked += 1)
     answering = true
-    requested =
+    const requested =
         sent === undefined
             ? `${method} ${to} HTTP/1.1\n`
             : `${method} ${to} HTTP/1.1\n${BODY_TYPE}\n${sent}`
@@ -338,19 +372,55 @@ async function ask(method: string, to: string, sent?: string): Promise<void> {
                   redirect: 'manual',
               },
     )
-    let text = `HTTP ${answer.status} ${answer.statusText}\n`
-    for (const [name, value] of answer.headers)
-        if (!VOLATILE.has(name)) text += `${name}: ${value}\n`
-    let read = await answer.text()
-    if ((answer.headers.get('content-type') ?? '').includes('json'))
-        try {
-            read = JSON.stringify(JSON.parse(read), null, 2)
-        } catch {}
-    if (read.length > LONGEST_BODY) read = `${read.slice(0, LONGEST_BODY)}\n…`
+    const { text, read } = await described(answer)
+    record({
+        line: `${method} ${to}`,
+        status: answer.status,
+        requested,
+        answered: `${text}\n${read}`,
+    })
     if (ticket !== asked) return
-    answered = `${text}\n${read}`
     answeredBody = read
     answering = false
+}
+
+/**
+ * THE STARTER'S OWN CALLS, heard: its `fetch` wrapped, so each call a page of it makes — a todo
+ * ticked, a row dragged — shows in Request and Response as it was sent and answered, its headers
+ * the ones the page set. Once per window: a navigation the frame loads is a window of its own.
+ */
+function hearCalls(frameWindow: {
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+}): void {
+    const heard = frameWindow as unknown as { abideDocsHeard?: true }
+    if (heard.abideDocsHeard) return
+    heard.abideDocsHeard = true
+    const own = frameWindow.fetch.bind(frameWindow)
+    frameWindow.fetch = async (input, init) => {
+        const request = new Request(input, init)
+        const path = new URL(request.url).pathname
+        const below = path.startsWith(base)
+            ? path.slice(base.length) || '/'
+            : path
+        const search = new URL(request.url).search
+        let head = `${request.method} ${below}${search} HTTP/1.1\n`
+        for (const [name, value] of request.headers)
+            head += `${name}: ${value}\n`
+        const sent =
+            init?.body === undefined || init.body === null
+                ? ''
+                : String(init.body)
+        const answer = await own(input, init)
+        void described(answer.clone()).then(({ text, read }) =>
+            record({
+                line: `${request.method} ${below}${search}`,
+                status: answer.status,
+                requested: sent === '' ? head : `${head}\n${sent}`,
+                answered: `${text}\n${read}`,
+            }),
+        )
+        return answer
+    }
 }
 
 /**
@@ -398,7 +468,6 @@ function open(method: string, to: string): void {
             'application/json'
         ]?.schema
     body = JSON.stringify(sample(schema), null, 2)
-    answered = ''
     answeredBody = ''
     // A write is written before it is sent: the drawer opens on the request to write it in.
     inspecting = true
@@ -460,6 +529,7 @@ watch([which], () => {
     address = '/'
     framed = '/'
     markup = ''
+    calls = []
     if (typeof document === 'undefined') return
     readOperations()
     void ask('GET', '/')
@@ -482,7 +552,10 @@ function watchFrame(element: Element): () => void {
         const search = location?.search ?? ''
         // 'about:blank' paints the browser's own white: the frame shows once the starter is in it,
         // whatever else has landed.
-        if (pathname.startsWith(base)) frame.dataset.loaded = ''
+        if (pathname.startsWith(base)) {
+            frame.dataset.loaded = ''
+            if (frame.contentWindow !== null) hearCalls(frame.contentWindow)
+        }
         // The files name the one answering; until they land there is nothing to choose from.
         if (!files.ready()) return
         if (pathname + search === standing) return
@@ -523,9 +596,6 @@ function watchFrame(element: Element): () => void {
         })
         read()
     }
-    // What the first address answered, asked once the frame is in a browser.
-    void ask('GET', address)
-    readOperations()
     frame.addEventListener('load', arrived)
     // The starter's first load has usually landed before the page's code runs, and no load is
     // heard twice: read where it stands now rather than on the first tick.
@@ -630,33 +700,43 @@ function watchFrame(element: Element): () => void {
                     {/if}
                 </header>
                 {#if inspecting}
-                    <div class="file-panel" {...panes.tab('request').panel}>
-                        {#if writing}
-                            <!-- A write cannot be navigated to: it is sent, with a body the reader edits. -->
-                            <form class="editor-request" onsubmit={(event) => {
-                                event.preventDefault()
-                                send()
-                            }}>
-                                <Code language="http" code={`${writing.method} ${writing.address} HTTP/1.1\n${BODY_TYPE}`} />
-                                <textarea aria-label="Body" spellcheck="false" bind:value={body}></textarea>
-                                <button type="submit">Send</button>
-                                <p class="editor-note">{BROWSER_ADDS}</p>
-                            </form>
-                        {:else}
-                            <div class="scroll editor-asked" {...scrollEdges()}>
-                                <Code language="http" caption="request" code={requested} />
-                                <p class="editor-note">{BROWSER_ADDS}</p>
-                            </div>
+                    <div class="editor-inspect-body">
+                        <!-- The calls heard, newest first: a press shows one's request and response. -->
+                        {#if showing !== 'html'}
+                            <ol class="editor-calls">
+                                {#for heard, at of calls key at}
+                                    <li><button type="button" aria-pressed={at === picked} onclick={() => (picked = at)}><span data-status={heard.status >= 400 ? 'failed' : 'ok'}>{heard.status}</span>{heard.line}</button></li>
+                                {/for}
+                            </ol>
                         {/if}
-                    </div>
-                    <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
-                        <div class="scroll" {...scrollEdges()}>
-                            <Code language="http" caption="response" code={answered} />
+                        <div class="file-panel" {...panes.tab('request').panel}>
+                            {#if writing}
+                                <!-- A write cannot be navigated to: it is sent, with a body the reader edits. -->
+                                <form class="editor-request" onsubmit={(event) => {
+                                    event.preventDefault()
+                                    send()
+                                }}>
+                                    <Code language="http" code={`${writing.method} ${writing.address} HTTP/1.1\n${BODY_TYPE}`} />
+                                    <textarea aria-label="Body" spellcheck="false" bind:value={body}></textarea>
+                                    <button type="submit">Send</button>
+                                    <p class="editor-note">{BROWSER_ADDS}</p>
+                                </form>
+                            {:else}
+                                <div class="scroll editor-asked" {...scrollEdges()}>
+                                    <Code language="http" caption="request" code={call?.requested ?? ''} />
+                                    <p class="editor-note">{BROWSER_ADDS}</p>
+                                </div>
+                            {/if}
                         </div>
-                    </div>
-                    <div class="file-panel" {...panes.tab('html').panel}>
-                        <div class="scroll" {...scrollEdges()}>
-                            <Code language="html" caption="live DOM" code={markup} />
+                        <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
+                            <div class="scroll" {...scrollEdges()}>
+                                <Code language="http" caption="response" code={call?.answered ?? ''} />
+                            </div>
+                        </div>
+                        <div class="file-panel" {...panes.tab('html').panel}>
+                            <div class="scroll" {...scrollEdges()}>
+                                <Code language="html" caption="live DOM" code={markup} />
+                            </div>
                         </div>
                     </div>
                 {/if}
