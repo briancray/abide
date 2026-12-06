@@ -546,8 +546,8 @@ function watchFrame(element: Element): () => void {
                 <div class="editor-pane">
                     <header class="file-bar">
                         <div class="file-tabs" {...panes.list}>
-                            <button data-file="css" {...panes.tab('response').button}>response</button>
-                            <button data-file="html" {...panes.tab('html').button}>rendered.html</button>
+                            <button data-file="css" {...panes.tab('response').button}>Response</button>
+                            <button data-file="html" {...panes.tab('html').button}>Live DOM</button>
                         </div>
                         <button class="group file-copy" {...answerCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
                     </header>
@@ -558,7 +558,7 @@ function watchFrame(element: Element): () => void {
                     </div>
                     <div class="file-panel" {...panes.tab('html').panel}>
                         <div class="scroll" {...scrollEdges()}>
-                            <Code language="html" caption="rendered.html" code={markup} />
+                            <Code language="html" caption="live DOM" code={markup} />
                         </div>
                     </div>
                 </div>
