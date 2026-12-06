@@ -164,7 +164,7 @@ test('a page a reader navigated to reads its tests and rules', async ({
     await expect(
         page.locator('#tests ~ table tr[data-detail]:visible figure').first(),
     ).toContainText("test('")
-    await expect(page.locator('ul.rules li').first()).toContainText('12.1')
+    await expect(page.locator('table.rules tbody tr').first()).toContainText('12.1')
 })
 
 // EVERY PAGE, on a direct hit: the page renders on the server, adopts on the client and its

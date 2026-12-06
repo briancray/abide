@@ -1350,17 +1350,18 @@
         @apply text-syn-num;
     }
 
-    /* A PAGE'S RULES: each clause quoted under its number, the number the link to it. */
-    .rules {
-        @apply m-0 flex list-none flex-col gap-snug p-0 text-chrome;
+    /* A PAGE'S RULES AND ITS SEE ALSO, as its other tables: a clause by its number, the link to it, and
+       its text; a page by its name, the link to it, and what it is for. */
+    .rules td:first-child a {
+        @apply font-mono text-chrome whitespace-nowrap text-signal;
     }
 
-    .rules a {
-        @apply mr-tight font-mono text-signal;
+    .rules td:nth-child(2) {
+        @apply text-chrome;
     }
 
-    .see-also {
-        @apply m-0 flex list-none flex-col gap-tight p-0;
+    .see-also td:first-child a {
+        @apply whitespace-nowrap font-medium;
     }
 
     /* What a test or bench file last reported, above its source: the file's render. */
