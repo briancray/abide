@@ -333,14 +333,15 @@ function watchFrame(element: Element): () => void {
         markup = markupOf(inside.body)
     }
     const arrived = () => {
-        // The files name the one answering; until they land there is nothing to choose from.
-        if (!files.ready()) return
         const location = frame.contentWindow?.location
         const pathname = location?.pathname ?? ''
         const search = location?.search ?? ''
-        if (pathname + search === standing) return
-        // 'about:blank' paints the browser's own white: the frame shows once the starter is in it.
+        // 'about:blank' paints the browser's own white: the frame shows once the starter is in it,
+        // whatever else has landed.
         if (pathname.startsWith(base)) frame.dataset.loaded = ''
+        // The files name the one answering; until they land there is nothing to choose from.
+        if (!files.ready()) return
+        if (pathname + search === standing) return
         standing = pathname + search
         // The address below the starter, its query kept: what a read with args was opened at.
         const below = pathname.startsWith(base)
@@ -378,6 +379,9 @@ function watchFrame(element: Element): () => void {
             operations = document.paths ?? {}
         })
     frame.addEventListener('load', arrived)
+    // The starter's first load has usually landed before the page's code runs, and no load is
+    // heard twice: read where it stands now rather than on the first tick.
+    arrived()
     // A navigation inside the starter is its own router's, which no load announces.
     const watching = setInterval(arrived, 300)
     return () => {
