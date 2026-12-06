@@ -255,7 +255,7 @@
     }
 
     /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: ONE
-       layer behind the trail, reaching 3rem past it, the page's ground a little clear and blurring
+       layer behind the trail, reaching 6rem past it, the page's ground a little clear and blurring
        what is behind it through the trail and thinning — its blur with it, by the same mask — to
        nothing below, so nothing marks where the trail ends. It is a layer of its own rather than the
        trail's own ground, since an element blurring its backdrop is a backdrop root. The page
@@ -263,9 +263,9 @@
        top of a page it lies over the space above the title. */
     .crumbs::before {
         content: '';
-        @apply pointer-events-none absolute inset-x-0 top-0 -bottom-12 -z-1 backdrop-blur-md;
+        @apply pointer-events-none absolute inset-x-0 top-0 -bottom-24 -z-1 backdrop-blur-md;
         background: color-mix(in srgb, var(--color-paper) 88%, transparent);
-        mask-image: linear-gradient(black calc(100% - 3rem), transparent);
+        mask-image: linear-gradient(black calc(100% - 6rem), transparent);
     }
 
     /* One line: the trail gives way first, its crumbs clipped before the tools at the end wrap. */
