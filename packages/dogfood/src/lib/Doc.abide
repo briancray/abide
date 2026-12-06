@@ -166,6 +166,8 @@ const toc = scrollSpy({
         {#if group && sitePage}
             <!-- THE PAGE'S TRAIL, kept under the site bar as the page scrolls, with what reads it differently. -->
             <header class="crumbs">
+                <!-- The fade under the trail, its blur easing over three layers (`.crumbs-fade`). -->
+                <span class="crumbs-fade" aria-hidden="true"><span></span><span></span><span></span></span>
                 <nav aria-label="Breadcrumb">
                     <ol>
                         <li><a href={url('/')}>abide</a></li>
