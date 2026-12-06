@@ -837,6 +837,19 @@ test('a signature is short above the examples and whole in Types', async () => {
 // `(handler, options?) => Rpc<…>`. So the parameter whose type tells them apart keeps it. Read off
 // each page's tables above its Examples, as a reader sees them. THE REVERT: pass no `typed` to
 // `shortSignature` in `Registry.abide`'s `cellsShown`, and `/handlers/rpc` is named.
+// 40.61 — A PAGE PARTS ITS MEMBERS INTO RUNS where there are enough of both kinds: `rpc`'s handler
+// members under Methods and Properties, a page with a handful left whole. THE REVERT: hand back
+// `[table]` from `inRuns` in `pageSyntax.ts`, and the handler's runs are one table again.
+test('a run of members is parted into methods and properties where it holds enough of both', async () => {
+    const bodies = await renderedMarkdown()
+    const rpc = syntaxOf(bodies.get('/handlers/rpc') ?? '')
+    expect(rpc).toContain('### Methods')
+    expect(rpc).toContain('### Properties')
+    expect(rpc).toContain('`handler.invalidate`')
+    const reactive = syntaxOf(bodies.get('/reactive/reactive') ?? '')
+    expect(reactive).not.toContain('### Methods')
+})
+
 test('no two overloads of a name read the same in a short form', async () => {
     const same: string[] = []
     for (const [route, body] of await renderedMarkdown()) {

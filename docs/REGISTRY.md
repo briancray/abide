@@ -1024,19 +1024,6 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `rpc.PUT` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'PUT'>` | `rpc` over a function answering `PUT`. | 16.122 |
 | `rpc.PATCH` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'PATCH'>` | `rpc` over a function answering `PATCH`. | 16.122 |
 | `rpc.DELETE` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(handler: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'DELETE'>` | `rpc` over a function answering `DELETE`. | 16.122 |
-| `rpc.invalidate` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void` | `invalidate` narrowed to the handler's matching entries. | 7.2, 7.3, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
-| `rpc.refresh` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void`, `Sends<'POST', …>` over a `memo` where `methods` names its verb | `refresh` narrowed to the handler's matching entries. | 7.4, 7.5, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
-| `rpc.isError` | `<Name extends string>(error: unknown, name: Name) => error is Extract<Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, { name: Name }>` | Whether a caught failure is the one named. | 16.8 |
-| `rpc.set` | `(args: Args, value: Value) => void`, `Sends<'PUT', …>` where `methods` names its verb | The owner's write of the handler's value for those args, past every rung — over a value or a `memo`, only where `methods` names `PUT`. | 11.76, 11.80, 16.111 |
-| `rpc.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
-| `rpc.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
-| `rpc.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
-| `rpc.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.214 |
-| `rpc.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
-| `rpc.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
-| `rpc.address` | `string \| undefined` | Where the handler answers. | 16.88 |
-| `rpc.tool` | `string \| undefined` | The name MCP and OpenAPI list the handler by. | 20.13, 20.24 |
-| `rpc.description` | `string \| undefined` | The human description. | 16.28 |
 | `PatchOp` | `{ op: 'add' \| 'replace' \| 'test'; path: string; value: unknown } \| { op: 'remove'; path: string } \| { op: 'move' \| 'copy'; from: string; path: string }` | One JSON Patch operation (RFC 6902), its paths JSON Pointers, as a followed `GET` is sent what an `s.patch` wrote. | 18.11, 18.13 |
 
 The aliases a call's failures, a plain handler's options and a built value's `Rpc` are spelled
@@ -1073,6 +1060,24 @@ type Reached = { readonly [REACHED]: true }
 | `maxBodySize` | `number` | The largest request body a mutation will accept, in bytes. | 16.13, 16.54, 16.55 |
 | `refreshes` | `readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| ((args: Args) => readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| PromiseLike<readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[]>)` | The tags and selections a run of a mutation refreshes once it answers. | 16.89, 16.90, 16.91, 16.92, 16.101, 16.102, 16.103, 16.104 |
 | `Clients` | `{ ui?: boolean; mcp?: boolean; cli?: boolean; openapi?: boolean }` | Which surfaces carry a handler. | 20.1, 20.2, 20.3, 20.4 |
+
+### A handler
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `handler.invalidate` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void` | `invalidate` narrowed to the handler's matching entries. | 7.2, 7.3, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
+| `handler.refresh` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void`, `Sends<'POST', …>` over a `memo` where `methods` names its verb | `refresh` narrowed to the handler's matching entries. | 7.4, 7.5, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
+| `handler.isError` | `<Name extends string>(error: unknown, name: Name) => error is Extract<Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, { name: Name }>` | Whether a caught failure is the one named. | 16.8 |
+| `handler.set` | `(args: Args, value: Value) => void`, `Sends<'PUT', …>` where `methods` names its verb | The owner's write of the handler's value for those args, past every rung — over a value or a `memo`, only where `methods` names `PUT`. | 11.76, 11.80, 16.111 |
+| `handler.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
+| `handler.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
+| `handler.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
+| `handler.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.214 |
+| `handler.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
+| `handler.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
+| `handler.address` | `string \| undefined` | Where the handler answers. | 16.88 |
+| `handler.tool` | `string \| undefined` | The name MCP and OpenAPI list the handler by. | 20.13, 20.24 |
+| `handler.description` | `string \| undefined` | The human description. | 16.28 |
 
 ## `render`
 
@@ -1365,7 +1370,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `outbox` | `(handler?: Rpc<any, any, any, any>, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
-| `rpc.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
+| `handler.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
 | `QueuedCall` | `{ id: string; method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; args: Record<string, JsonValue> \| undefined; queuedAt: number; attempts: number; value: Reactive<Value, Value, Failed<string, unknown>>; retry: () => void; discard: () => void }` | One call `outbox` holds. | 46.1, 46.10, 46.22 |
 | `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
 | `call.retry` | `() => void` | Sends a queued call again. | 46.6, 46.12 |

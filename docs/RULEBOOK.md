@@ -1179,10 +1179,10 @@ declared, the undeclared `Failed` named `HttpError` per 17.4, with no data, whic
 may answer any call with, and, wherever the `Schema` 19.9 derives from its `Args` is an object's,
 the undeclared `ValidationError` of 15.8 with `Issues` of the `Args` as its data.
 
-16.9 `rpc.url` MUST take the `Args`, MUST write each parameter of its route into the path, and MUST
+16.9 `handler.url` MUST take the `Args`, MUST write each parameter of its route into the path, and MUST
 carry the rest in the query on a `GET` or a `DELETE` alone.
 
-16.10 `rpc.url` MUST resolve a mount-relative address at run time, and the build MUST NOT bake an
+16.10 `handler.url` MUST resolve a mount-relative address at run time, and the build MUST NOT bake an
 absolute one.
 
 ## Middleware and arguments
@@ -1272,7 +1272,7 @@ the handler and the path to it.
 
 16.41 A throw that is not a `Failed` MUST be answered 500.
 
-16.42 `rpc.raw` MUST issue the call the `Rpc` issues, differing only in handing back the
+16.42 `handler.raw` MUST issue the call the `Rpc` issues, differing only in handing back the
 `Response`. On a server it MUST be answered in process by the `App` answering the request it is made
 in, and by the `App` built last only outside every request, until that `App` stops, after which
 such a call MUST NOT reach it.
@@ -1419,7 +1419,7 @@ declaration, and a rung naming no refusal, one typed to answer anything or a `Mi
 16.87 A handler whose parameter carries no annotation MUST take its `Args` from the `args` its options
 declare.
 
-16.88 An rpc file's `rpc.address` MUST be its route (23.14) under the mount (16.10) once the file is
+16.88 An rpc file's `handler.address` MUST be its route (23.14) under the mount (16.10) once the file is
 loaded in a process serving the app's compilation, `bun test`'s under `@abide/abide/test` included
 (38.109), whether or not `createApp` has run.
 
@@ -1477,7 +1477,7 @@ the handler and the failure.
 from being refreshed.
 
 16.104 An entry of a mutation's `refreshes` naming an `Rpc`, a pattern and options MUST refresh as
-`rpc.refresh` given that pattern and those options does.
+`handler.refresh` given that pattern and those options does.
 
 16.105 A handler whose value may hold `undefined` as an array or tuple item MUST be a compile error
 naming the handler and the path to it.
@@ -1493,7 +1493,7 @@ one, MUST adopt the handler's value for those `Args` (11.12), as it would the va
 
 16.109 A handler declared over a `Reactive` MUST throw at construction, and a handler whose body
 answers a `Reactive` MUST throw on the run that answers it, each naming a `memo`'s value, written
-with `rpc.set` and `rpc.patch`, as the way to serve a value the server writes.
+with `handler.set` and `handler.patch`, as the way to serve a value the server writes.
 
 16.110 A handler MUST take a `memo`'s value options, `throttle` and `debounce` among them, and a
 `GET`'s browser copy MUST keep the pace they declare as a `memo` does (5.18-5.25).
@@ -1696,13 +1696,13 @@ while `outbox` holds a call not yet delivered, and MUST read the value again onc
 18.36 A subscription to `/__abide/pairing` MUST be sent a trigger meant for the browser and the
 sign-in the upgrade of its connection carried, and MUST NOT be sent one meant for any other.
 
-18.37 `rpc.refresh` and `rpc.invalidate` given a `caller` MUST send their trigger only to the
+18.37 `handler.refresh` and `handler.invalidate` given a `caller` MUST send their trigger only to the
 subscriptions whose connection's upgrade carried that `principal.caller`, and MUST act on the values
 the server holds as they would given none.
 
-18.38 `rpc.refresh` and `rpc.invalidate` given a `caller` MUST throw in a browser.
+18.38 `handler.refresh` and `handler.invalidate` given a `caller` MUST throw in a browser.
 
-18.39 A `caller` of `true` given to `rpc.refresh` or `rpc.invalidate` MUST stand for the
+18.39 A `caller` of `true` given to `handler.refresh` or `handler.invalidate` MUST stand for the
 `principal.caller` of the request it is given in, and MUST send the trigger to no subscription where
 that request carries none.
 
@@ -1919,8 +1919,8 @@ refused, its text naming the tool and the image's type, and MUST be logged per 2
 tool's input declares, a rest's on each of its items, MUST carry the pattern its segment takes a part
 by, anchored, and a matcher's name MUST be no part of the path, the operation or the tool.
 
-20.24 `rpc.tool` MUST be the name 20.13 gives its handler, read from its `rpc.address` with the mount
-(16.10) taken off, and MUST be `undefined` while its `rpc.address` is.
+20.24 `handler.tool` MUST be the name 20.13 gives its handler, read from its `handler.address` with the mount
+(16.10) taken off, and MUST be `undefined` while its `handler.address` is.
 
 # 21. Generated headers
 
@@ -4466,6 +4466,12 @@ panel, a section, the rest of a text — the page around it staying where it is.
 a feature of more than one control — a conversation and its composer, a carousel in a dialog —
 whatever run 40.48-40.53, 40.58 or 40.59 would file it under alone. One control built on others,
 as a field on a list in a popover, is filed as that control.
+
+40.61 A page's Syntax MUST show each table's rows the export first, then the rows whose `Name` cell
+names a member of the export itself, then those naming a member of a value it makes, MUST head those
+two runs as its static and its instance members where a table holds both, and MUST part a run into
+its methods and its properties, each under its heading, where it holds both and either holds five
+rows or more or stands beside the other run.
 
 # 41. Rendering and hydration
 
@@ -7621,7 +7627,7 @@ for.
 54.5 `readOnly` MUST hand a `GET`, a `HEAD` or an `OPTIONS` request to `next`, and MUST answer a
 request of any other method with a refusal named `ReadOnly`, at status 403, save one 54.6 admits.
 
-54.6 `readOnly` MUST hand to `next` a request addressed to the `rpc.address` of a handler its
+54.6 `readOnly` MUST hand to `next` a request addressed to the `handler.address` of a handler its
 `allow` lists.
 
 ## Fetches

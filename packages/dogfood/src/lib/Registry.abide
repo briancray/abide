@@ -117,6 +117,12 @@ function cellsShown(
     return shown
 }
 
+/** The id of a run's heading (40.61): its section's, then its label, so two sections' runs differ. */
+function runId(heading: string, label: string): string {
+    const title = heading === page.registry ? SYNTAX : heading
+    return `${slugify(title)}-${slugify(label)}`
+}
+
 // Types is filed by `Doc` with the parts after Examples, so only the Syntax side files its own.
 const headings = docHeadings()
 const filed: Heading[] = []
@@ -125,9 +131,16 @@ if (!types)
         const title =
             section.heading === page.registry ? SYNTAX : section.heading
         filed.push({ id: slugify(title), title, level: 2 })
-        for (const table of section.tables)
+        for (const table of section.tables) {
+            if (table.label)
+                filed.push({
+                    id: runId(section.heading, table.label),
+                    title: table.label,
+                    level: 3,
+                })
             for (const option of optioned.get(table) ?? [])
                 filed.push({ id: option.id, title: option.title, level: 3 })
+        }
     }
 headings = [...headings, ...filed]
 </script>
@@ -161,6 +174,9 @@ headings = [...headings, ...filed]
                         <h2 id={slugify(section.heading)}>{raw(inline(section.heading))}</h2>
                     {/if}
                     {#for table of section.tables}
+                        {#if table.label}
+                            <h3 id={runId(section.heading, table.label)}>{table.label}</h3>
+                        {/if}
                         <table class={table.header.includes(SIGNATURE) ? 'reference syntax' : undefined}>
                             <thead><tr>{#for cell of table.header.slice(0, -1)}<th>{cell}</th>{/for}</tr></thead>
                             <tbody>

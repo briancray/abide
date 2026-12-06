@@ -83,7 +83,12 @@ export function registryRows(registry: string): RegistryRow[] {
 /** One heading on a page, and the REGISTRY tables under it. */
 export type RegistrySection = {
     heading: string
-    tables: { header: string[]; rows: RegistryRow[] }[]
+    /** A table's rows; `label`, where a page parts one table into runs (40.61), heads its run. */
+    tables: {
+        header: string[]
+        rows: RegistryRow[]
+        label?: string | undefined
+    }[]
 }
 
 /** The rows of the REGISTRY section headed `registry`, under the `###` headings they sit under. */

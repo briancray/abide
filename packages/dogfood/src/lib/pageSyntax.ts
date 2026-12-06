@@ -14,6 +14,85 @@ import {
 
 export const SIGNATURE = 'Signature'
 
+// 40.61 — A RUN IS PARTED INTO METHODS AND PROPERTIES only past this many members: under it, a
+// heading over each kind is more to read than the table it heads.
+const PARTED_FROM = 5
+
+/** Whether `signature` is a function's: a parameter list, after any type parameters. */
+function isMethod(signature: string): boolean {
+    let at = 0
+    const text = signature.replaceAll('`', '').trim()
+    if (text.startsWith('<')) {
+        let depth = 0
+        for (; at < text.length; at += 1) {
+            if (text[at] === '<') depth += 1
+            else if (text[at] === '>' && text[at - 1] !== '=') depth -= 1
+            if (depth === 0) break
+        }
+        at += 1
+    }
+    return text.slice(at).trimStart().startsWith('(')
+}
+
+/**
+ * 40.61 — A TABLE AS A PAGE SHOWS IT: the export first, then the members named for the export itself
+ * (static), then those named for a value it makes (instance, a stand-in like `s.` or `handler.`),
+ * each run headed where the table holds both, and a run parted into its methods and its properties
+ * where it holds both and enough of them.
+ */
+function inRuns(
+    table: { header: string[]; rows: RegistryRow[] },
+    registry: string,
+): RegistrySection['tables'] {
+    const at = table.header.indexOf(SIGNATURE)
+    if (table.header[0] !== 'Name' || at < 0) return [table]
+    const exported = registry.replaceAll('`', '')
+    const own: RegistryRow[] = []
+    const statics: RegistryRow[] = []
+    const instances: RegistryRow[] = []
+    for (const row of table.rows) {
+        const prefix = /^`([\w$]+)\.[\w$]+`$/.exec(row.cells[0] ?? '')?.[1]
+        if (prefix === undefined) own.push(row)
+        else if (prefix === exported) statics.push(row)
+        else instances.push(row)
+    }
+    const both = statics.length > 0 && instances.length > 0
+    const runs: RegistrySection['tables'] = []
+    if (own.length > 0) runs.push({ header: table.header, rows: own })
+    for (const [members, scope] of [
+        [statics, 'Static'],
+        [instances, 'Instance'],
+    ] as const) {
+        if (members.length === 0) continue
+        const methods = members.filter((row) => isMethod(row.cells[at] ?? ''))
+        const properties = members.filter((row) => !methods.includes(row))
+        const parted =
+            methods.length > 0 &&
+            properties.length > 0 &&
+            (both || members.length >= PARTED_FROM)
+        if (parted) {
+            runs.push({
+                header: table.header,
+                rows: methods,
+                label: both ? `${scope} methods` : 'Methods',
+            })
+            runs.push({
+                header: table.header,
+                rows: properties,
+                label: both ? `${scope} properties` : 'Properties',
+            })
+        } else
+            runs.push({
+                header: table.header,
+                rows: members,
+                label: both
+                    ? `${scope} ${methods.length > 0 ? 'methods' : 'properties'}`
+                    : undefined,
+            })
+    }
+    return runs
+}
+
 /** An object a row's parameter is typed by, or its call returns, spelled out beneath its table (40.33). */
 export type PageOption = {
     id: string
@@ -50,7 +129,10 @@ export function syntaxSections(
     const shown: RegistrySection[] = []
     for (const section of sectionsOf(rows, registry)) {
         if (section.heading !== registry) {
-            shown.push(section)
+            const tables: RegistrySection['tables'] = []
+            for (const table of section.tables)
+                tables.push(...inRuns(table, registry))
+            shown.push({ heading: section.heading, tables })
             continue
         }
         const tables: RegistrySection['tables'] = []
@@ -67,7 +149,9 @@ export function syntaxSections(
                           ),
                       )
             if (kept.length > 0)
-                tables.push({ header: table.header, rows: kept })
+                tables.push(
+                    ...inRuns({ header: table.header, rows: kept }, registry),
+                )
         }
         if (tables.length > 0) shown.push({ heading: section.heading, tables })
     }
