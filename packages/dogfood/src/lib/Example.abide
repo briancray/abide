@@ -160,12 +160,23 @@ import {
 } from '@abide/abide'
 
 import Code from './Code.abide'
+import Exchange from './Exchange.abide'
 import { highlight } from './highlight.ts'
+import { inspectKept, keepInspect } from './inspectKept.ts'
 import { hooksOf, markupOf } from './markupOf.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
 // `counts` shows what the reader's last interaction woke, where the work is what the example proves.
-const { code, counts = false } = props<{ code: string; counts?: boolean }>()
+const {
+    code,
+    counts = false,
+    exchange,
+} = props<{
+    code: string
+    counts?: boolean
+    /** The request the example's handler answers, shown with its answer in the drawer (40.43). */
+    exchange?: { method?: string; path: string; body?: string }
+}>()
 const facts = reactive(() => exampleFacts({ route: route.name, code }))
 const imported = reactive(() => facts.imported)
 // The abide names the files import, each to its page's address under the app's base.
@@ -179,10 +190,20 @@ const links = reactive(() => {
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
 const seen = new Set<string>()
-let inspecting = reactive('html')
-// The inspector under the code and the example, shut until the reader opens it.
-let open = reactive(false)
-const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
+// THE DRAWER under the code and the example: one setting for every drawer (`inspectKept`), shut
+// until the reader opens one, on the tab last chosen where this drawer has it — an example calling a
+// handler shows its request and its answer first.
+const TABS = exchange ? ['request', 'response', 'html', 'css'] : ['html', 'css']
+const kept = reactive(() => inspectKept())
+const open = reactive(() => kept !== null && kept !== 'shut')
+let inspecting = reactive(
+    kept !== null && TABS.includes(kept)
+        ? kept
+        : exchange
+          ? 'response'
+          : 'html',
+)
+const inspector = tabs({ items: TABS, selected: inspecting })
 
 // THE SOURCE PANE'S FILES as tabs: the example's own, then each file it imports from beside it.
 const fileName = reactive(() => facts.fileName)
@@ -290,7 +311,24 @@ const css = reactive(() => {
         ? `/* the selectors its parts and states carry */\n${selectors}`
         : `/* the selectors its parts and states carry */\n${selectors}\n\n/* crm.css · the rules for the classes it writes */\n${rules.join('\n\n')}`
 })
-const copier = copy({ value: () => (inspecting === 'html' ? markup : css) })
+const copier = copy({
+    value: () =>
+        inspecting === 'html'
+            ? markup
+            : inspecting === 'css'
+              ? css
+              : (drawer?.querySelector(
+                    `[data-exchange-part="${inspecting}"] pre`,
+                )?.textContent ?? ''),
+})
+// The drawer's own element, so a copy of a request reads this example's and no other's.
+let drawer: Element | undefined
+function holdDrawer(element: Element): () => void {
+    drawer = element
+    return () => {
+        drawer = undefined
+    }
+}
 // A `.ts` is an rpc file's, a server file's or a shared one's; anything else is a `.abide`.
 function kindOf(name: string): { language: string; caption: string } {
     if (name.endsWith('.rpc.ts') || name.endsWith('.server.ts'))
@@ -352,23 +390,41 @@ function counted(count: number, one: string, many: string): string {
             </p>
         {/if}
     </div>
-    <div class="pane files inspect" data-result data-open={open ? '' : undefined}>
+    <!-- What the example made is its result, kept out of the page's twin; a request it calls is the
+         page's own words, and stays in (40.43). -->
+    <div class="pane files inspect" data-open={open ? '' : undefined} bind:element={holdDrawer}>
         <!-- Shut, the tabs stand faded, and a press of one opens the inspector on it. -->
         <header class="file-bar">
-            <div class="file-tabs" {...inspector.list} onclick={() => (open = true)}>
+            <div class="file-tabs" {...inspector.list} onclick={() => keepInspect(inspecting)}>
+                {#if exchange}
+                    <button data-file="ts" {...inspector.tab('request').button}>Request</button>
+                    <button data-file="css" {...inspector.tab('response').button}>Response</button>
+                {/if}
                 <button data-file="html" {...inspector.tab('html').button}>Live DOM</button>
                 <button data-file="css" {...inspector.tab('css').button}>Styles</button>
             </div>
-            <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => (open = !open)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
+            <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => keepInspect(open ? 'shut' : inspecting)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
         </header>
         <!-- The tab showing, copied from the code's own corner, as the file above is. -->
         <button class="group code-copy" aria-label="Copy what the tab shows" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
-        <div class="file-panel" {...inspector.tab('html').panel}>
+        {#if exchange}
+            <div class="file-panel" data-exchange-part="request" {...inspector.tab('request').panel}>
+                <div class="scroll" {...scrollEdges()}>
+                    <Exchange method={exchange.method} path={exchange.path} body={exchange.body} part="request" />
+                </div>
+            </div>
+            <div class="file-panel" data-exchange-part="response" data-result {...inspector.tab('response').panel}>
+                <div class="scroll" {...scrollEdges()}>
+                    <Exchange method={exchange.method} path={exchange.path} body={exchange.body} part="response" />
+                </div>
+            </div>
+        {/if}
+        <div class="file-panel" data-result {...inspector.tab('html').panel}>
             <div class="scroll" {...scrollEdges()}>
                 <pre><code>{raw(shownMarkup)}</code></pre>
             </div>
         </div>
-        <div class="file-panel" {...inspector.tab('css').panel}>
+        <div class="file-panel" data-result {...inspector.tab('css').panel}>
             <div class="scroll" {...scrollEdges()}>
                 <Code language="css" code={css} />
             </div>

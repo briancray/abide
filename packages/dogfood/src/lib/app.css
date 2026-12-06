@@ -879,7 +879,6 @@
         @apply m-0 min-h-0 w-auto flex-none rounded-none border-0 bg-transparent p-0;
     }
 
-
     .editor-waiting {
         @apply m-0 grid h-full place-items-center p-6 text-center text-chrome text-muted;
     }
@@ -1177,17 +1176,6 @@
     /* AN EXCHANGE: the request, then the answer under it, one block. */
     .exchange {
         @apply flex flex-col gap-tight;
-    }
-
-    /* AN EXCHANGE UNDER AN EXAMPLE is a band of its own across the card, the request
-       beside the answer as the code stands beside the example above — not the inspector's contents,
-       which it would read as flush under the inspector's bar. Narrow, the answer goes under. */
-    .flow:has(> .playground) > .exchange {
-        @apply grid grid-cols-2 items-start gap-snug px-6 pt-2 pb-6 max-xl:grid-cols-1;
-    }
-
-    .flow:has(> .playground) > .exchange > .exchange:empty {
-        @apply hidden;
     }
 
     /* A DIRECTORY OF THE CRM AS ITS ADDRESSES: the file, what it is, where it answers. */

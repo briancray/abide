@@ -117,11 +117,12 @@ const {
     body,
     headers = [],
     pick,
+    part = 'both',
 } = props<{
-    method?: string
+    method?: string | undefined
     path: string
     /** The request's body, JSON unless a `content-type` among `headers` says otherwise. */
-    body?: string
+    body?: string | undefined
     /** Each `Name: value`. */
     headers?: readonly string[]
     /**
@@ -129,6 +130,8 @@ const {
      * a `[key=value]` token picks a list's item by a field, e.g. `/result/tools/[name=get_deals_getDeal]`.
      */
     pick?: readonly string[]
+    /** One half alone — an example's drawer shows each under a tab of its own — or both. */
+    part?: 'request' | 'response' | 'both'
 }>()
 
 const answer = reactive(() =>
@@ -158,14 +161,18 @@ const answered = reactive(() =>
 </script>
 
 <div class="exchange">
-    <Code language="http" caption="browser" code={requested} />
+    {#if part !== 'response'}
+        <Code language="http" caption="browser" code={requested} />
+    {/if}
     <!-- The answer is the browser's own call (41.5), so it is drawn like an example's result:
          a page's twin carries the request alone, and never a copy that depends on timing. -->
-    <div class="exchange" data-result>
-        {#if answer.error()}
-            <p class="shown-missing">The CRM did not answer <code>{method} {path}</code>.</p>
-        {:else if answer}
-            <Code language="http" caption="server" code={answered} />
-        {/if}
-    </div>
+    {#if part !== 'request'}
+        <div class="exchange" data-result>
+            {#if answer.error()}
+                <p class="shown-missing">The CRM did not answer <code>{method} {path}</code>.</p>
+            {:else if answer}
+                <Code language="http" caption="server" code={answered} />
+            {/if}
+        </div>
+    {/if}
 </div>
