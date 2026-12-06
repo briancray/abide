@@ -505,7 +505,7 @@
 
     /* The file that answered beside what it answered, parted by a hairline as the editor's halves are. */
     .editor-panes {
-        @apply grid flex-2 grid-cols-2 gap-px border-t border-rule bg-rule max-xl:grid-cols-1;
+        @apply grid min-h-0 flex-2 grid-cols-2 grid-rows-[minmax(0,1fr)] gap-px border-t border-rule bg-rule max-xl:grid-cols-1 max-xl:grid-rows-2;
     }
 
     .editor-pane {
