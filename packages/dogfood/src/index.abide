@@ -5,10 +5,10 @@ import Editor from '#src/lib/Editor.abide'
 </script>
 
 <Doc>
+    <Editor />
+
     <div class="start">
         <p>Start by scaffolding an app</p>
         <Command command="bunx @abide/abide scaffold my-app" />
     </div>
-
-    <Editor />
 </Doc>

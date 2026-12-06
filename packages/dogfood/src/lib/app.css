@@ -715,8 +715,8 @@
         @apply max-w-176;
     }
 
-    /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, then where to
-       start — the command — centered under it, and the editor across the page below. */
+    /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, then the editor
+       across the page, and under it where to start — the command — centered. */
     main.home > header {
         @apply flex flex-col items-center gap-flow pt-16 pb-6 text-center;
     }
@@ -737,7 +737,7 @@
     }
 
     .start {
-        @apply mx-auto flex w-full max-w-2xl flex-col items-center gap-snug pb-6;
+        @apply mx-auto flex w-full max-w-2xl flex-col items-center gap-snug pt-10 pb-16;
     }
 
     .start > p {
