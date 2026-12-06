@@ -24,6 +24,7 @@ packages/dogfood/abide-docs
 
 # The starter the docs' home page runs, scaffolded and built by packages/dogfood/scripts/starter.ts.
 packages/dogfood/.starter/
+packages/dogfood/.starter-data/
 
 # `abide native` in the docs app: the native app, written where it was run (RULEBOOK 38.79).
 packages/dogfood/abide-docs.app/

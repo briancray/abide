@@ -222,7 +222,9 @@ run(
         PATH: process.env.PATH ?? '',
         HOME: process.env.HOME ?? '',
         APP_URL: `${appUrl.origin}${mount}${BELOW}`,
-        APP_DATA_DIR: `${DOGFOOD}.starter/.data`,
+        // Beside the starter, not in it: a build scaffolds `.starter` fresh, and would take the
+        // database a running starter holds open with it.
+        APP_DATA_DIR: `${DOGFOOD}.starter-data`,
         NODE_ENV: 'production',
     },
 )
