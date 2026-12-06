@@ -20,6 +20,8 @@
     --color-syn-num: #6B4A8F;
     /* a signature's types: a gold of their own, apart from a tag's blue and the server's orange */
     --color-syn-type: #76661A;
+    /* code's ground, sunk a shade below the bars and tabs around it — the site bar's too */
+    --color-sunk: light-dark(color-mix(in oklab, var(--color-raised), black 3%), color-mix(in oklab, var(--color-raised), black 28%));
 
     /* the site bar's height, and so where everything sticky below it stops */
     --spacing-bar: 3.5rem;
@@ -841,7 +843,7 @@
     /* the code sunk a shade below the bars and tabs around it */
     .editor .file-panel,
     .playground .file-panel {
-        @apply min-h-0 bg-[light-dark(color-mix(in_oklab,var(--color-raised),black_3%),color-mix(in_oklab,var(--color-raised),black_28%))];
+        @apply min-h-0 bg-sunk;
     }
 
     .editor-browser iframe:not([data-loaded]) {
