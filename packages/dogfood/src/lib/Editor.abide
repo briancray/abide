@@ -1,9 +1,10 @@
 <script server>
 import { SITE } from './SITE.ts'
+import { STARTERS } from './STARTERS.ts'
 
 // THE STARTER AS IT WAS SCAFFOLDED (`scripts/starter.ts`): every file of it, and every address it
 // answers with the file answering, as `abide routes` printed them beside its build.
-const STARTER = new URL('../../.starter/', import.meta.url).pathname
+const STARTERS_DIRECTORY = new URL('../../.starters/', import.meta.url).pathname
 // What a build, a run and an install leave beside the files, none of it the app's.
 const LEFT_BESIDE = /^(?:\.abide|\.data|node_modules)\//
 const ROUTE_LINE = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+(\S+)$/
@@ -75,7 +76,11 @@ function treeOrder(one: string, two: string): number {
     }
 }
 
-export const starter = async () => {
+export const starter = async ({ name: which }: { name: string }) => {
+    // Only a starter the home page runs: the name is a directory read off the disk.
+    if (!STARTERS.some((one) => one.name === which))
+        throw new Error(`docs: ${which} is not a starter`)
+    const STARTER = `${STARTERS_DIRECTORY}${which}/`
     const addresses = new Map<string, { method: string; address: string }[]>()
     const printed = await Bun.file(`${STARTER}.abide/routes.txt`).text()
     for (const line of printed.split('\n')) {
@@ -115,11 +120,21 @@ export const starter = async () => {
 // address, and under it the file chosen, the markup the frame holds and what the address answered —
 // with the pages that teach what the chosen file uses. The frame is the real starter (`/starter`,
 // `scripts/front.ts`), so a press in it runs the starter's own handlers.
-import { copy, raw, reactive, scrollEdges, tabs, url } from '@abide/abide'
+import {
+    copy,
+    raw,
+    reactive,
+    scrollEdges,
+    tabs,
+    toggleGroup,
+    url,
+    watch,
+} from '@abide/abide'
 
 import Code from './Code.abide'
 import { inline } from './inline.ts'
 import { markupOf } from './markupOf.ts'
+import { STARTERS } from './STARTERS.ts'
 
 // What a response shows changes on every answer and says nothing about the app.
 const VOLATILE = new Set([
@@ -133,8 +148,19 @@ const VOLATILE = new Set([
 ])
 const LONGEST_BODY = 2400
 
-const files = reactive(() => starter())
-const base = `${url('/').replace(/\/$/, '')}/starter`
+// WHICH STARTER SHOWS, picked from the tabs over its files: the least an app is, or the todo app.
+let which = reactive<string | undefined>('todos')
+const starters = toggleGroup({
+    items: STARTERS.map((one) => one.name),
+    value: which,
+    label: 'Starter',
+})
+const labelOf = (name: string) =>
+    STARTERS.find((one) => one.name === name)?.label ?? name
+const files = reactive(() => starter({ name: which ?? 'todos' }))
+const base = reactive(
+    () => `${url('/').replace(/\/$/, '')}/starter/${which ?? 'todos'}`,
+)
 
 // What the right side shows: a file's source, or the starter at an address and what it answered.
 let viewing = reactive<'file' | 'address'>('address')
@@ -349,6 +375,41 @@ function send(): void {
     if (writing !== undefined) void ask(writing.method, writing.address, body)
 }
 
+/** The starter's own OpenAPI document, read for the handlers' shapes (`askable`, `open`). */
+function readOperations(): void {
+    void fetch(`${base}/__abide/openapi.json`)
+        .then((answer) => answer.json())
+        .then(
+            (document: {
+                paths?: Record<string, Record<string, Operation>>
+            }) => {
+                operations = document.paths ?? {}
+            },
+        )
+        // A starter with no handler has no document to read, and nothing to sample from.
+        .catch(() => {
+            operations = {}
+        })
+}
+
+// ANOTHER STARTER IS ANOTHER APP: everything read off the one before is let go, and the frame opens
+// the new one at its home page.
+watch([which], () => {
+    viewing = 'address'
+    chosen = 'src/index.abide'
+    writing = undefined
+    handlerOpen = false
+    visited = {}
+    operations = {}
+    address = '/'
+    typed = '/'
+    framed = '/'
+    markup = ''
+    if (typeof document === 'undefined') return
+    readOperations()
+    void ask('GET', '/')
+})
+
 // The frame's own navigations, read back: the address it stands at, the file answering it, and its
 // markup as it changes. The starter shares the docs' origin, so the frame's document is readable.
 function watchFrame(element: Element): () => void {
@@ -410,15 +471,7 @@ function watchFrame(element: Element): () => void {
     }
     // What the first address answered, asked once the frame is in a browser.
     void ask('GET', address)
-    void fetch(`${base}/__abide/openapi.json`)
-        .then((answer) => answer.json())
-        .then(
-            (document: {
-                paths?: Record<string, Record<string, Operation>>
-            }) => {
-                operations = document.paths ?? {}
-            },
-        )
+    readOperations()
     frame.addEventListener('load', arrived)
     // The starter's first load has usually landed before the page's code runs, and no load is
     // heard twice: read where it stands now rather than on the first tick.
@@ -435,11 +488,19 @@ function watchFrame(element: Element): () => void {
 
 <div class="editor">
     <nav class="editor-files" aria-label="Files of the starter">
+        <div {...starters.group} class="editor-starters">
+            {#for name of STARTERS.map((one) => one.name) key name}
+                <button {...starters.item(name)}>{labelOf(name)}</button>
+            {/for}
+        </div>
         <div class="scroll editor-tree" {...scrollEdges()}>
             {#for directory of directories key directory}
                 {#if directory}
                     <!-- Its depth, read off its path: the indent and a guide line per directory it is in. -->
-                    <p class="editor-directory" style:--depth={depthOf(directory) - 1}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M1.5 2.5h5l1.5 2h6.5v9h-13z" /></svg>{directory.slice(directoryOf(directory.slice(0, -1)).length)}</p>
+                    <div class="editor-row">
+                        <p class="editor-directory" style:--depth={depthOf(directory) - 1}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M1.5 2.5h5l1.5 2h6.5v9h-13z" /></svg>{directory.slice(directoryOf(directory.slice(0, -1)).length)}</p>
+                        <span class="editor-addresses"></span>
+                    </div>
                 {/if}
                 {#for file of files.filter((one) => directoryOf(one.name) === directory) key file.name}
                     <!-- A row of the tree's two columns: the file at its depth, and what it answers at, aligned with every other file's. -->

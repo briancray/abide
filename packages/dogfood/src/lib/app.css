@@ -493,29 +493,40 @@
     }
 
     .editor-files {
-        @apply min-h-0 min-w-0 bg-raised font-mono text-chrome max-lg:max-h-60;
+        @apply flex min-h-0 min-w-0 flex-col bg-raised font-mono text-chrome max-lg:max-h-60;
     }
 
     .editor-files .scroll {
-        @apply p-3;
+        @apply min-h-0 flex-1 p-3;
     }
 
     /* The tree in two columns: each file at its depth, then what it answers at, every address
        starting at one edge. A row's wrapper lends its two cells to the grid; a directory spans both. */
     .editor-tree {
-        @apply grid grid-cols-[max-content_max-content] content-start gap-x-4;
+        @apply grid grid-cols-[max-content_max-content] content-start;
     }
 
     .editor-directory {
-        @apply col-span-full m-0 flex items-center gap-tight py-0.5 text-muted;
+        @apply m-0 flex items-center gap-tight py-0.5 text-muted;
     }
 
     .editor-row {
         @apply contents;
     }
 
+    /* The addresses' column, parted from the files' by a hairline down the whole tree: every row
+       carries the cell, a directory's empty, so the line runs unbroken. */
     .editor-addresses {
-        @apply flex items-center gap-x-2 whitespace-nowrap;
+        @apply flex items-center gap-x-2 border-l border-rule pl-4 whitespace-nowrap;
+    }
+
+    /* Which starter the files are, as tabs over them. */
+    .editor-starters {
+        @apply flex gap-0 border-b border-rule px-3;
+    }
+
+    .editor-starters button {
+        @apply -mb-px cursor-pointer border-0 border-b-2 border-transparent bg-transparent px-3 py-2.5 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink data-checked:border-signal data-checked:text-ink;
     }
 
     .editor-file,
@@ -533,6 +544,7 @@
     .editor-directory,
     .editor-file {
         padding-left: calc(var(--depth, 0) * 0.75rem);
+        padding-right: 1rem;
         background-image: repeating-linear-gradient(
             to right,
             /* the text's own color, faint: the rule's is lost against the panel */

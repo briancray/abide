@@ -1,13 +1,16 @@
-// THE DOCS AND THE STARTER BEHIND ONE ORIGIN: the docs app and the starter `abide scaffold` writes
-// (built into `.starter` by `scripts/starter.ts`), each started as the process it is, and one server
+// THE DOCS AND THE STARTERS BEHIND ONE ORIGIN: the docs app and each starter `abide scaffold` writes
+// (built into `.starters` by `scripts/starter.ts`), each started as the process it is, and one server
 // in front forwarding by path — HTTP and the WebSocket both, which a middleware cannot carry — so the
-// home page frames the real starter, its own document, links, handlers and socket, at `/starter`.
+// home page frames the real starters, their own documents, links, handlers and sockets, each at
+// `/starter/<name>`.
 //
 // `bun scripts/front.ts [--dev] [--port N]`: under `--dev` the docs run `abide dev`, else `abide
 // start`. The port is `--port`, else `PORT`, else — as `abide dev` and `abide start` choose — 3000
-// and the next free one under `--dev`, 3131 otherwise. The docs and the starter take free ones
+// and the next free one under `--dev`, 3131 otherwise. The docs and the starters take free ones
 // behind it, and print nothing but what goes wrong: the address to open is the front's.
 import type { ServerWebSocket, Subprocess } from 'bun'
+
+import { STARTERS } from '../src/lib/STARTERS.ts'
 
 const DOGFOOD = new URL('..', import.meta.url).pathname
 const ABIDE = new URL('../../abide/bin/abide.ts', import.meta.url).pathname
@@ -63,14 +66,18 @@ process.on('SIGTERM', () => {
 })
 
 const docsPort = freePort()
-const starterPort = freePort()
+// Each starter's own port, by its name.
+const starterPorts = new Map<string, number>()
+for (const { name } of STARTERS) starterPorts.set(name, freePort())
 
-/** The process answering `pathname`: the starter below `/starter`, else the docs. */
+/** The process answering `pathname`: a starter below `/starter/<name>`, else the docs. */
 function backendOf(pathname: string): number {
     const below = pathname.slice(mount.length)
-    return below === BELOW || below.startsWith(`${BELOW}/`)
-        ? starterPort
-        : docsPort
+    for (const [name, port] of starterPorts) {
+        const at = `${BELOW}/${name}`
+        if (below === at || below.startsWith(`${at}/`)) return port
+    }
+    return docsPort
 }
 
 type Piped = {
@@ -94,9 +101,11 @@ async function answering(port: number): Promise<void> {
     }
 }
 
-// A REQUEST WAITS FOR BOTH TO ANSWER, rather than failing while they start: the front binds first,
-// so a tab left open is answered by it before either has listened.
-const ready = Promise.all([answering(docsPort), answering(starterPort)])
+// A REQUEST WAITS FOR EVERY PROCESS TO ANSWER, rather than failing while they start: the front binds
+// first, so a tab left open is answered by it before any has listened.
+const ready = Promise.all(
+    [docsPort, ...starterPorts.values()].map((port) => answering(port)),
+)
 
 const serveOn = (port: number) =>
     Bun.serve<Piped, never>({
@@ -150,7 +159,7 @@ const serveOn = (port: number) =>
             headers.delete('content-length')
             // The starter's documents refuse every frame; the docs frame it on their own pages.
             const policy = headers.get('content-security-policy')
-            if (backend === starterPort && policy !== null)
+            if (backend !== docsPort && policy !== null)
                 headers.set(
                     'content-security-policy',
                     policy.replace(
@@ -213,22 +222,24 @@ run(
     DOGFOOD,
     { ...process.env, APP_URL: appUrl.href },
 )
-run(
-    ['bun', ABIDE, 'start', '--port', String(starterPort)],
-    `${DOGFOOD}.starter`,
-    // The starter is a reader's app, and is handed nothing of the docs' environment: no secret,
-    // no setting, only where it answers and keeps its data, and the path its `bun` is found on.
-    {
-        PATH: process.env.PATH ?? '',
-        HOME: process.env.HOME ?? '',
-        APP_URL: `${appUrl.origin}${mount}${BELOW}`,
-        // Beside the starter, not in it: a build scaffolds `.starter` fresh, and would take the
-        // database a running starter holds open with it.
-        APP_DATA_DIR: `${DOGFOOD}.starter-data`,
-        NODE_ENV: 'production',
-    },
-)
+for (const [name, port] of starterPorts)
+    run(
+        ['bun', ABIDE, 'start', '--port', String(port)],
+        `${DOGFOOD}.starters/${name}`,
+        // A starter is a reader's app, and is handed nothing of the docs' environment: no secret,
+        // no setting, only where it answers and keeps its data, and the path its `bun` is found on.
+        {
+            PATH: process.env.PATH ?? '',
+            HOME: process.env.HOME ?? '',
+            APP_URL: `${appUrl.origin}${mount}${BELOW}/${name}`,
+            // Beside the starters, not in them: a build scaffolds `.starters` fresh, and would take
+            // the database a running starter holds open with it.
+            APP_DATA_DIR: `${DOGFOOD}.starter-data/${name}`,
+            NODE_ENV: 'production',
+        },
+    )
 
-console.log(
-    `\n  docs     ${appUrl.href}\n  starter  ${appUrl.origin}${mount}${BELOW}\n`,
-)
+let printed = `\n  docs     ${appUrl.href}\n`
+for (const name of starterPorts.keys())
+    printed += `  ${name.padEnd(8)} ${appUrl.origin}${mount}${BELOW}/${name}\n`
+console.log(printed)

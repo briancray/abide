@@ -1,35 +1,42 @@
-// THE STARTER THE HOME PAGE RUNS: exactly what `abide scaffold` writes, scaffolded fresh into
-// `.starter` and built, so `scripts/front.ts` can start it. Run ahead of the docs' own build and dev,
-// so the starter shown is always the one this checkout's scaffold writes.
-import { rm } from 'node:fs/promises' // bun has no recursive remove of its own
+// THE STARTERS THE HOME PAGE RUNS: exactly what `abide scaffold` writes — the todo app, and with
+// `--bare` the least an app is — each scaffolded fresh into `.starters/<name>` and built, so
+// `scripts/front.ts` can start it. Run ahead of the docs' own build and dev, so the starters shown are
+// always the ones this checkout's scaffold writes.
+import { mkdir, rm } from 'node:fs/promises' // bun has no recursive remove or make of its own
+
+import { STARTERS } from '../src/lib/STARTERS.ts'
 
 const DOGFOOD = new URL('..', import.meta.url).pathname
 const ABIDE = new URL('../../abide/bin/abide.ts', import.meta.url).pathname
-const STARTER = '.starter'
+const ROOT = `${DOGFOOD}.starters`
 
-// A scaffold skips a file already there (38.1), so last build's files are removed rather than kept.
-await rm(`${DOGFOOD}${STARTER}`, { recursive: true, force: true })
-for (const [argv, cwd] of [
-    [['bun', ABIDE, 'scaffold', STARTER], DOGFOOD],
-    [['bun', ABIDE, 'build'], `${DOGFOOD}${STARTER}`],
-] as const) {
-    const run = Bun.spawn([...argv], { cwd, stdout: 'ignore', stderr: 'pipe' })
+async function ran(
+    argv: string[],
+    cwd: string,
+    stdout: 'ignore' | 'pipe' = 'ignore',
+) {
+    const run = Bun.spawn(argv, { cwd, stdout, stderr: 'pipe' })
+    const printed =
+        stdout === 'pipe' ? await new Response(run.stdout).text() : ''
     if ((await run.exited) !== 0)
         throw new Error(
             `starter: ${argv.join(' ')} failed\n${await new Response(run.stderr).text()}`,
         )
+    return printed
 }
 
-// 38.108 — every address the starter answers and the file answering it, as `abide routes` prints
-// them, beside the build: what the home page's editor reads each file's addresses off.
-const routes = Bun.spawn(['bun', ABIDE, 'routes'], {
-    cwd: `${DOGFOOD}${STARTER}`,
-    stdout: 'pipe',
-    stderr: 'pipe',
-})
-const printed = await new Response(routes.stdout).text()
-if ((await routes.exited) !== 0)
-    throw new Error(
-        `starter: abide routes failed\n${await new Response(routes.stderr).text()}`,
+// A scaffold skips a file already there (38.1), so last build's files are removed rather than kept.
+await rm(ROOT, { recursive: true, force: true })
+await mkdir(ROOT, { recursive: true })
+for (const { name, flags } of STARTERS) {
+    await ran(['bun', ABIDE, 'scaffold', name, ...flags], ROOT)
+    await ran(['bun', ABIDE, 'build'], `${ROOT}/${name}`)
+    // 38.108 — every address the starter answers and the file answering it, as `abide routes` prints
+    // them, beside the build: what the home page's editor reads each file's addresses off.
+    const printed = await ran(
+        ['bun', ABIDE, 'routes'],
+        `${ROOT}/${name}`,
+        'pipe',
     )
-await Bun.write(`${DOGFOOD}${STARTER}/.abide/routes.txt`, printed)
+    await Bun.write(`${ROOT}/${name}/.abide/routes.txt`, printed)
+}
