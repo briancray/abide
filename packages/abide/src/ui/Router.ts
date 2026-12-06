@@ -10,6 +10,7 @@ import { OFFLINE_SAVED } from '#shared/OFFLINE_CACHES.ts'
 import { REACHED_MESSAGE } from '#shared/REACHED_MESSAGE.ts'
 import { arrive, route } from '#shared/route.ts'
 import { rankRoutes, type Segment } from '#shared/routePattern.ts'
+import { SCROLL_KEY } from '#shared/SCROLL_KEY.ts'
 import { paintedCallsLanded } from '#shared/takeEarlyCall.ts'
 
 import { LAYER_NAVIGATE } from './LAYER_NAMES.ts'
@@ -379,10 +380,19 @@ export class Router {
      */
     remember(scroll: Scroll = [scrollX, scrollY]): void {
         this.left(scroll)
-        history.replaceState(
-            entryAt(this.index, this.scrolls[this.index] ?? null),
-            '',
-        )
+        const kept = this.scrolls[this.index] ?? null
+        history.replaceState(entryAt(this.index, kept), '')
+        // AND IN `sessionStorage`, which a reload keeps in every browser — where a `replaceState`
+        // made as the document leaves is not kept in all of them — for the script `render` writes
+        // after the page's markup to read as it parses.
+        try {
+            if (kept === null) sessionStorage.removeItem(scrollKey(this.index))
+            else
+                sessionStorage.setItem(
+                    scrollKey(this.index),
+                    JSON.stringify(kept),
+                )
+        } catch {}
     }
 
     /**
@@ -548,8 +558,12 @@ export class Router {
         } finally {
             endHydration()
         }
-        // 30.30 — A RELOAD lands on an entry that carries the scroll `remember` wrote on the way out.
-        const scroll = (history.state as Partial<Entry> | null)?.scroll
+        // 30.30 — A RELOAD lands on the scroll `remember` wrote on the way out. The script after the
+        // page's markup put it there as the page parsed; this is again for what streamed in since,
+        // which a scroll into a page shorter than it is now could not reach.
+        const scroll =
+            (history.state as Partial<Entry> | null)?.scroll ??
+            storedScroll(this.index)
         if (scroll != null) scrollTo(scroll[0], scroll[1])
     }
 
@@ -653,6 +667,21 @@ async function ask(
 
 function entryAt(index: number, scroll: Scroll | null): Entry {
     return { index, scroll }
+}
+
+/** 30.30 — the `sessionStorage` key the scroll of the entry at `index` is kept under, at this address. */
+function scrollKey(index: number): string {
+    return `${SCROLL_KEY}${index}:${location.href}`
+}
+
+/** The scroll `remember` kept for the entry at `index`, or `undefined`. */
+function storedScroll(index: number): Scroll | undefined {
+    try {
+        const kept = sessionStorage.getItem(scrollKey(index))
+        return kept === null ? undefined : (JSON.parse(kept) as Scroll)
+    } catch {
+        return undefined
+    }
 }
 
 /**

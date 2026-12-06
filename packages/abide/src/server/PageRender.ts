@@ -13,6 +13,7 @@ import type { HandlerRoute } from '#shared/HandlerRoute.ts'
 import { isStreaming } from '#shared/reactive/producer.ts'
 import type { Rpc } from '#shared/rpc.ts'
 import { type RpcRequest, rpcRequest } from '#shared/rpcRequest.ts'
+import { SCROLL_KEY } from '#shared/SCROLL_KEY.ts'
 
 import { callerOf, callerOrMint } from './callerOf.ts'
 import { CONTINUE_HEADER } from './CONTINUE_HEADER.ts'
@@ -208,3 +209,16 @@ export const EARLY_CALL_RUNNER = `(function(s,c,w){for(var i=0;i<c.length;i++)(f
 
 /** The early-call runner's hash, as `script-src` names it. 29.9. */
 export const EARLY_CALL_HASH = `'sha256-${new Bun.CryptoHasher('sha256').update(EARLY_CALL_RUNNER).digest('base64')}'`
+
+/**
+ * 30.30 — THE SCROLL A RELOADED PAGE WAS LEFT AT, put back as its markup is parsed: written after the
+ * page's region, so it runs once the content it scrolls into is in the document and before the
+ * browser paints that content, rather than once the page hydrates — painted at the top, then a jump.
+ * Read from `sessionStorage`, which a reload keeps in every browser, where a `replaceState` made as
+ * the document leaves is not kept in all of them. Constant bytes, so `csp` permits it by its hash
+ * (29.9).
+ */
+export const SCROLL_RUNNER = `(function(){try{var e=history.state,v=sessionStorage.getItem('${SCROLL_KEY}'+(e&&e.index)+':'+location.href);if(v){v=JSON.parse(v);scrollTo(v[0],v[1])}}catch(x){}})()`
+
+/** 29.9 — the scroll runner's hash, permitted beside the early calls'. */
+export const SCROLL_HASH = `'sha256-${new Bun.CryptoHasher('sha256').update(SCROLL_RUNNER).digest('base64')}'`

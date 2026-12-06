@@ -416,7 +416,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `navigate` | `(url?: URL \| string, options?: { replace?: boolean, keepScroll?: boolean }) => Promise<void>` | Navigates to an address. | 30.7, 30.9, 30.10, 30.11, 30.12, 30.13, 30.14, 30.15, 30.16, 30.17, 30.18, 30.20, 30.21, 30.22, 30.23, 30.24, 30.25, 30.27, 30.29, 30.30, 30.31, 30.32, 45.12, 45.24 |
+| `navigate` | `(url?: URL \| string, options?: { replace?: boolean, keepScroll?: boolean }) => Promise<void>` | Navigates to an address. | 30.7, 30.9, 30.10, 30.11, 30.12, 30.13, 30.14, 30.15, 30.16, 30.17, 30.18, 30.20, 30.21, 30.22, 30.23, 30.24, 30.25, 30.27, 30.29, 30.30, 30.52, 30.31, 30.32, 45.12, 45.24 |
 | `navigate` | `(by: number) => Promise<void>` | The stepping form, through the history by a number of entries. | 30.38, 30.39 |
 | `view-transition-name` | `view-transition-name: <custom-ident>` | What turns view transitions on, for the routes whose page or layouts carry it in their styles. | 39.7, 39.8, 39.9, 39.10, 39.18, 39.19 |
 

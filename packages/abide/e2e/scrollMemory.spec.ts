@@ -109,6 +109,25 @@ test('a reload inside a step keeps the scroll its entry held — 30.29, 30.30', 
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(900)
 })
 
+// 30.52 — A RELOADED PAGE IS AT ITS SCROLL AS IT PAINTS, not once it hydrates: the client's code is held
+// back here, and the page is at 1200 all the same, put there by the script after its markup. THE REVERT:
+// write no script after the page's region in `render`; the page stands at 0 until the bundle lands —
+// and in Chromium for good, where `remember`'s `replaceState` on the way out is not kept.
+test('a reloaded page lands at its scroll as its markup is parsed, before it hydrates — 30.30, 30.52', async ({
+    page,
+}) => {
+    await page.goto(`${base}/one`)
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(() => scrollTo(0, 1200))
+    await page.route(/\/__abide\/client\/.*\.js$/, async (asked) => {
+        await new Promise((done) => setTimeout(done, 3_000))
+        await asked.continue().catch(() => {})
+    })
+    await page.reload({ waitUntil: 'commit' })
+    await page.waitForSelector('#one')
+    expect(await page.evaluate(() => scrollY)).toBe(1200)
+})
+
 // 30.18, 30.27 — THE REVERT: assign `location.href` alone; the address standing, with a fragment, is a jump
 // and the document is the one that was there: `loaded again: false`.
 test('a document load of the address standing loads it, fragment or none — 30.27', async ({

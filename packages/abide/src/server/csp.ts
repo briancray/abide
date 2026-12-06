@@ -9,7 +9,7 @@ import { essenceOf } from '#shared/framing.ts'
 import type { Rung } from '#shared/Middleware.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
-import { EARLY_CALL_HASH } from './PageRender.ts'
+import { EARLY_CALL_HASH, SCROLL_HASH } from './PageRender.ts'
 import { within } from './requestScope.ts'
 
 // 29.5.
@@ -47,10 +47,10 @@ function policy(
     for (const [name, values] of Object.entries(sources ?? {}))
         if (values.length === 0) delete merged[name]
         else merged[name] = values
-    // 29.9 — the inline `render` emits is permitted by its hash, whatever `script-src` became.
+    // 29.9 — the inlines `render` emits are permitted by their hashes, whatever `script-src` became.
     const script = merged['script-src']
     if (script !== undefined)
-        merged['script-src'] = [...script, EARLY_CALL_HASH]
+        merged['script-src'] = [...script, EARLY_CALL_HASH, SCROLL_HASH]
     const directives = Object.entries(merged)
     return (given) => {
         let header = ''

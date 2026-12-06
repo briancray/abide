@@ -2479,6 +2479,10 @@ non-empty list its defaults name as its name once, its values joined by that `se
 30.51 A write to the value `route.query` answers whose `navigate` rejects MUST leave the rejection
 unhandled, as a link's navigation leaves it.
 
+30.52 A document load of a page at an entry left at a scroll MUST land at that scroll as the page's
+markup is parsed, before the page hydrates, in every browser, by a script `render` writes after the
+page's region.
+
 # 31. Reading and writing by name
 
 31.1 Inside a `.abide` file a name bound to a `Reactive` MUST be read wherever 31.3 does not hold it.
@@ -4476,7 +4480,7 @@ the block's key once it lands, keeping each painted row whose key the value hold
 MUST NOT be appended to.
 
 41.9 `render` MUST delimit a dynamic region with a comment anchor, and MUST NOT add a node, an
-attribute or a wrapper to the document for any other purpose than 41.20's script.
+attribute or a wrapper to the document for any other purpose than 41.20's script and 30.52's.
 
 41.10 A hydration mismatch MUST rebuild the enclosing block and MUST NOT rebuild the page, warning
 on `abide:hydrate`.

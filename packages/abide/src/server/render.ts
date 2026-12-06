@@ -13,6 +13,7 @@ import { setUpLevels } from '#shared/setUpLevels.ts'
 
 import { buildDeferred } from './deferredBuilds.ts'
 import { buildFiledLoads } from './filedLoads.ts'
+import { SCROLL_RUNNER } from './PageRender.ts'
 import { currentRequestScope, inReleasedRender } from './requestScope.ts'
 
 /**
@@ -370,6 +371,11 @@ async function documentOf(
     // makes is known, and a script in the head starts each one as the request the browser's own
     // `Rpc` would make — while the rest of the document and the bundle are still on their way.
     const early = currentRequestScope()?.page?.earlyCallScript() ?? ''
+    // 30.30 — AND A PAGE'S SCROLL IS PUT BACK RIGHT AFTER ITS MARKUP, as the browser parses it.
+    const scroll =
+        currentRequestScope()?.page === undefined
+            ? ''
+            : `<script>${SCROLL_RUNNER}</script>`
     // 39.4 — THE SHELL IS THE OUTERMOST CONTRIBUTOR, so its head is merged with the page's in the
     // one pass that merges the levels'.
     //
@@ -387,7 +393,7 @@ async function documentOf(
         between = withAttributes(between, 'body', rendered.document.body)
     }
     return ENCODER.encode(
-        `${opening}${between}${regionMarkup(body)}${given.slice(bodyAt)}`,
+        `${opening}${between}${regionMarkup(body)}${scroll}${given.slice(bodyAt)}`,
     )
 }
 
