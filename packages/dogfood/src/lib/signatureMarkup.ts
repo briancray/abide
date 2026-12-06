@@ -1,5 +1,6 @@
-// A SIGNATURE AS A PAGE SETS IT (40.62): its parameters' names in the code's own ink, and every type
-// around them in a hue of its own, so a reader tells a name from its type at a glance. A type REGISTRY documents
+// A SIGNATURE AS A PAGE SETS IT (40.62): the words of its types in a hue of their own, and its
+// parameters' names and the punctuation between — parentheses, arrows, braces — in the code's own
+// ink, so a reader tells a name from its type at a glance and the shape reads as code. A type REGISTRY documents
 // is a link to where it does. What the markup holds is the signature's text and nothing else, so a
 // page's markdown twin, which reads a `code`'s text, reads the signature as written.
 
@@ -24,8 +25,8 @@ function previousSignificant(code: string, at: number): string {
 }
 
 /**
- * `code`, a signature, as HTML: each parameter's name in a `sig-name` span, everything else as it
- * stands, and each word `hrefOf` places a link to it.
+ * `code`, a signature, as HTML: each word of a type in a `sig-type` span — a link where `hrefOf`
+ * places one — and the parameters' names and the punctuation between as they stand.
  */
 export function signatureMarkup(
     code: string,
@@ -47,17 +48,24 @@ export function signatureMarkup(
             continue
         }
         const after = code[at + word.length] === '?' ? at + word.length + 1 : at + word.length
-        // A parameter's name: in a call's parentheses, first in its slot, and declared there.
+        // A name, not a type: a parameter, first in its slot of a call's parentheses and declared
+        // there, or a key of an object type, first in its slot of the braces — `{ status, headers }`,
+        // a method's `call(name)` included.
+        const before = previousSignificant(code, at)
+        const next = nextSignificant(code, after)
         const named =
-            open.at(-1) === '(' &&
-            ['(', ','].includes(previousSignificant(code, at)) &&
-            [':', ',', ')'].includes(nextSignificant(code, after))
+            (open.at(-1) === '(' &&
+                ['(', ','].includes(before) &&
+                [':', ',', ')'].includes(next)) ||
+            (open.at(-1) === '{' &&
+                ['{', ',', ';'].includes(before) &&
+                [':', ',', ';', '}', '('].includes(next))
         const href = named ? undefined : hrefOf(word)
         html += named
-            ? `<span class="sig-name">${word}</span>`
+            ? word
             : href === undefined
-              ? word
-              : `<a href="${escapeHtml(href)}">${word}</a>`
+              ? `<span class="sig-type">${word}</span>`
+              : `<a class="sig-type" href="${escapeHtml(href)}">${word}</a>`
         at += word.length
     }
     return html

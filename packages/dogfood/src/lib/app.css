@@ -462,15 +462,11 @@
         background-image: radial-gradient(circle at 1.0625rem 50%, var(--color-paper) 0.3125rem, transparent 0.34rem);
     }
 
-    /* A SIGNATURE IN A TABLE (40.62): its types in the highlighter's type hue, its parameters' names in
-       the code's ink, so the two read apart without the types reading as less, and a type a page
-       documents a link there, marked only by a faint dotted line until pointed at. */
-    code.signature {
+    /* A SIGNATURE IN A TABLE (40.62): the words of its types in a hue of their own, its parameters'
+       names and its punctuation in the code's ink, so the two read apart without the types reading
+       as less, and a type a page documents a link there, a faint dotted line until pointed at. */
+    code.signature .sig-type {
         @apply text-syn-tag;
-    }
-
-    code.signature .sig-name {
-        @apply text-ink;
     }
 
     code.signature a {
