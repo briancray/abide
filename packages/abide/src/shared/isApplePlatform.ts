@@ -4,7 +4,7 @@
 // platform: a job in the native app labels its keys as the Mac it runs on.
 
 import { isServer } from './isServer.ts'
-import { visitorAgent } from './native.ts'
+import { visitorAgent } from './isNative.ts'
 
 const APPLE = /Mac|iPhone|iPad|iPod/
 

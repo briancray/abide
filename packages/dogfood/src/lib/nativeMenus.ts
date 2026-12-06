@@ -31,7 +31,7 @@ export const MENUS: readonly MenuItem[] = [
         label: 'Help',
         items: [
             { label: 'Rulebook', href: '/rulebook' },
-            { label: 'The native app', href: '/native-app/native' },
+            { label: 'The native app', href: '/native-app/is-native' },
         ],
     },
 ]

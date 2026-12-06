@@ -4,17 +4,17 @@
 
 import { expect, test } from 'bun:test'
 
-import { native, rpc } from '#server'
+import { isNative, rpc } from '#server'
 import { nativeUserAgent } from '#server/nativeUserAgent.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 
 // THE REVERT is the server slot left unfilled in `installServer`: every request reads '' and the
 // window's answers `"none"` where `"1.4.0"` is due.
-test('native() answers per request, and nothing outside one — 38.141', async () => {
+test('isNative() answers per request, and nothing outside one — 38.141', async () => {
     await using app = await inMemoryApp({
         'probe/shell.rpc.ts': {
-            default: rpc(() => native()?.version ?? 'none'),
+            default: rpc(() => isNative()?.version ?? 'none'),
         },
     })
     const asked = (agent: string): Promise<string> =>
@@ -29,23 +29,23 @@ test('native() answers per request, and nothing outside one — 38.141', async (
         asked(nativeUserAgent('1.4.0', 'Faster')),
         asked('Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15'),
     ])
-    const outside = await app.run(() => native()?.version ?? 'none')
+    const outside = await app.run(() => isNative()?.version ?? 'none')
     expect(`window ${window}, browser ${browser}, outside ${outside}`).toBe(
         'window 1.4.0, browser none, outside none',
     )
 })
 
-// THE REVERT is `native` reading the server slot on both sides: outside a request it reads ''
+// THE REVERT is `isNative` reading the server slot on both sides: outside a request it reads ''
 // and the page answers `undefined` where the window's `navigator.userAgent` names `2.0.1`.
 test('a page reads the user agent of the window it is in — 38.141', () => {
     const agent = Object.getOwnPropertyDescriptor(navigator, 'userAgent')
     try {
-        expect(native()).toBeUndefined()
+        expect(isNative()).toBeUndefined()
         Object.defineProperty(navigator, 'userAgent', {
             value: nativeUserAgent('2.0.1', 'Faster (beta) \\'),
             configurable: true,
         })
-        expect(native()).toEqual({ version: '2.0.1', name: 'Faster (beta) \\' })
+        expect(isNative()).toEqual({ version: '2.0.1', name: 'Faster (beta) \\' })
     } finally {
         if (agent === undefined)
             delete (navigator as { userAgent?: string }).userAgent

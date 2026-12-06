@@ -127,7 +127,7 @@
     "packages/abide/tests/observeRect.test.ts": 268,
     "packages/abide/tests/appBuild.test.ts": 263,
     "packages/abide/tests/pairing.test.ts": 263,
-    "packages/abide/tests/native.test.ts": 249,
+    "packages/abide/tests/isNative.test.ts": 249,
     "packages/abide/tests/seams.test.ts": 246,
     "packages/abide/tests/trackingAwait.test.ts": 245,
     "packages/abide/tests/media.test.ts": 241,

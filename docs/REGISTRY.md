@@ -1449,11 +1449,11 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 # The native app
 
-## `native`
+## `isNative`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `native` | `() => { version: string; name: string } \| undefined` | The version and shown name of the native app whose window the work running is for, a hint any client can claim. | 38.87, 38.140, 38.141 |
+| `isNative` | `() => { version: string; name: string } \| undefined` | The version and shown name of the native app whose window the work running is for, a hint any client can claim. | 38.87, 38.140, 38.141 |
 | `data-abide-titlebar` | `attribute` | The element a press drags the native app's window by. | 38.155, 38.164 |
 | `--abide-titlebar-height` | `<length>` | The height of the titlebar the native app's page is drawn under. | 38.153 |
 | `--abide-titlebar-inset` | `<length>` | The width the native app's window controls take from the page's start edge. | 38.153 |

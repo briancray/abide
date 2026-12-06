@@ -106,7 +106,7 @@ test("a menu item's key runs it in a page with no menu bar, while it is answered
     expect(printed).toBe(1)
 })
 
-// THE REVERT: drop the `native()` check in `listen` — the window's own menu bar and the page both
+// THE REVERT: drop the `isNative()` check in `listen` — the window's own menu bar and the page both
 // run the item, `printed: 1` where `0` is due from the page.
 test("in the native app's window the key is the menu bar's alone — 38.207", () => {
     Object.defineProperty(navigator, 'userAgent', {

@@ -94,7 +94,7 @@ export {
     dropzone,
 } from './dropzone.ts'
 // 38.141 — which native window the work running is for.
-export { native } from './native.ts'
+export { isNative } from './isNative.ts'
 // 38.148 — the update the native app's window has staged.
 export { pendingUpdate, type StagedUpdate } from './pendingUpdate.ts'
 export { type Failed, isFailed } from './Failed.ts'

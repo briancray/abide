@@ -13,8 +13,8 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/abide/tests/native.test.ts',
-            from: ["test('native() answers per request, and nothing outside one"],
+            path: 'packages/abide/tests/isNative.test.ts',
+            from: ["test('isNative() answers per request, and nothing outside one"],
         },
         {
             path: 'packages/abide/tests/launcher.test.ts',
@@ -23,15 +23,15 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Show a print button in a browser and not in the native window">
-        <p><code>native()</code> answers the window's version and name, and
+        <p><code>isNative()</code> answers the window's version and name, and
             <code>undefined</code> in a browser. The server reads the same answer from the
             request, so the button is never drawn in the window and taken away.</p>
         <Code language="abide" caption="abide" code={`
             <script>
-            import { native } from '@abide/abide'
+            import { isNative } from '@abide/abide'
             </script>
 
-            {#if !native()}
+            {#if !isNative()}
                 <button onclick={() => window.print()}>Print report</button>
             {/if}
         `} />

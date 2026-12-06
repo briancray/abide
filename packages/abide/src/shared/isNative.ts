@@ -30,7 +30,7 @@ export function visitorAgent(): string {
  * The version of the native app whose window the work is for, and the name its menu bar shows, or
  * `undefined` where none is.
  */
-export function native(): { version: string; name: string } | undefined {
+export function isNative(): { version: string; name: string } | undefined {
     const tagged = TAGGED.exec(visitorAgent())
     if (tagged === null) return undefined
     return {

@@ -1,5 +1,5 @@
 <script>
-import { menuItem, native, onMenu } from '@abide/abide'
+import { isNative, menuItem, onMenu } from '@abide/abide'
 
 import ClosedTiles from './lib/ClosedTiles.abide'
 import DealsExport from './lib/DealsExport.abide'
@@ -32,7 +32,7 @@ printReport.on(() => print())
 <main>
     <UpdateNotice />
     <h1>Reports</h1>
-    {#if !native()}
+    {#if !isNative()}
         <button onclick={() => print()}>Print report</button>
     {/if}
     <PipelineSummary />

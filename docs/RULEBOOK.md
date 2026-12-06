@@ -3846,7 +3846,7 @@ prints it and fail the command, and MUST NOT be printed as a stack.
 `abide-native/` and the version of the app it was built from, then a comment holding the name 38.87
 gives it, to the user agent of every request each makes.
 
-38.141 `native` MUST answer the version and the name 38.140 names in the user agent of the request
+38.141 `isNative` MUST answer the version and the name 38.140 names in the user agent of the request
 being served, and in a browser those named in its own, and MUST answer `undefined` where the user agent names
 none or no request is being served.
 

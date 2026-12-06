@@ -1497,7 +1497,7 @@ const DRAWN: Readonly<Record<string, string>> = {
         text(114, 37, 28) +
         stroke('M64 48H96') +
         dot(80, 48, 7, 'fill-signal'),
-    '/native-app/native':
+    '/native-app/is-native':
         box(14, 10, 132, 76) +
         tint(14, 10, 132, 18, 4) +
         dot(24, 19, 2.5, 'fill-bad') +

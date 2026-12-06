@@ -20,7 +20,7 @@
 //
 // NOT OVER A PAGE OF THE CRM (40.24), which is that app rather than the site — and with no bar, the
 // body lays it out as that app's page rather than as the site's grid (`app.css`).
-import { native, route, type RouteLiteral, tooltip, url } from '@abide/abide'
+import { isNative, route, type RouteLiteral, tooltip, url } from '@abide/abide'
 
 import Ask from './Ask.abide'
 import { SECTIONS } from './SITE.ts'
@@ -45,11 +45,11 @@ const linkClass = (active: boolean): string =>
             <a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)} aria-current={route.name === '/rulebook' ? 'page' : undefined}>Rulebook</a>
         </nav>
         <div class="pr-4 pl-8 max-xl:px-3"><Ask /></div>
-        {#if native() !== undefined}
+        {#if isNative() !== undefined}
             <span class="px-4 font-mono text-micro text-muted" tabindex="0" {...tooltip.tip("The native app's version", {
                 side: 'bottom',
                 align: 'end',
-            })}>v{native()?.version}</span>
+            })}>v{isNative()?.version}</span>
         {/if}
     </header>
 {/if}

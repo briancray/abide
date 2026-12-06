@@ -9,7 +9,7 @@
 import { hotkeyBinding } from './hotkeyBinding.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import { isServer } from './isServer.ts'
-import { native } from './native.ts'
+import { isNative } from './isNative.ts'
 import { owned } from './reactive/watch.ts'
 
 /** What the platform performs for a menu item, where an address or a page's own answer could not. 38.89. */
@@ -103,7 +103,7 @@ export class MenuEntry {
     // holding a modifier is the item's in a field too, as the menu bar's is; a bare one is the field's.
     private listen(): void {
         if (this.listener !== undefined || this.key === undefined) return
-        if (isServer() || native() !== undefined) return
+        if (isServer() || isNative() !== undefined) return
         const written = this.key.replace(/\b(?:cmd|command)\b/gi, 'mod')
         const { ctrl, meta, alt, mod } = hotkeyBinding(written)
         this.listener = hotkeyListener({

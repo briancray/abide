@@ -1574,8 +1574,8 @@ const WRITTEN: readonly {
         form: 'reference',
         pages: [
             {
-                route: '/native-app/native',
-                title: '`native`',
+                route: '/native-app/is-native',
+                title: '`isNative`',
                 description:
                     "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
                 where: 'anywhere',
