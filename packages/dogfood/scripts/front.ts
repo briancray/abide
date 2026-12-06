@@ -30,10 +30,14 @@ function freePort(): number {
 
 const children: Subprocess[] = []
 
-function run(argv: string[], cwd: string, env: Record<string, string>) {
+function run(
+    argv: string[],
+    cwd: string,
+    env: Record<string, string | undefined>,
+) {
     const child = Bun.spawn(argv, {
         cwd,
-        env: { ...process.env, ...env },
+        env,
         stdout: 'inherit',
         stderr: 'inherit',
     })
@@ -62,12 +66,16 @@ const starterPort = freePort()
 run(
     ['bun', ABIDE, dev ? 'dev' : 'start', '--port', String(docsPort)],
     DOGFOOD,
-    { APP_URL: appUrl.href },
+    { ...process.env, APP_URL: appUrl.href },
 )
 run(
     ['bun', ABIDE, 'start', '--port', String(starterPort)],
     `${DOGFOOD}.starter`,
+    // The starter is a reader's app, and is handed nothing of the docs' environment: no secret,
+    // no setting, only where it answers and keeps its data, and the path its `bun` is found on.
     {
+        PATH: process.env.PATH ?? '',
+        HOME: process.env.HOME ?? '',
         APP_URL: `${appUrl.origin}${mount}${BELOW}`,
         APP_DATA_DIR: `${DOGFOOD}.starter/.data`,
         NODE_ENV: 'production',
@@ -82,7 +90,7 @@ function backendOf(pathname: string): number {
         : docsPort
 }
 
-type Piped = { backend: WebSocket; queued: (string | Buffer)[] }
+type Piped = { backend: WebSocket; queued: (string | Uint8Array<ArrayBuffer>)[] }
 
 // 1005 and 1006 say no code was sent, and are refused as one to send on.
 const sendable = (code: number): number =>
@@ -96,6 +104,8 @@ Bun.serve<Piped, never>({
         const backend = backendOf(asked.pathname)
         if (request.headers.get('upgrade')?.toLowerCase() === 'websocket') {
             const protocols = request.headers.get('sec-websocket-protocol')
+            // Bun's own client takes headers, which the DOM's type does not declare: the cookie
+            // and the origin the starter reads its caller and its check off.
             const socket = new WebSocket(
                 `ws://127.0.0.1:${backend}${asked.pathname}${asked.search}`,
                 {
@@ -104,18 +114,17 @@ Bun.serve<Piped, never>({
                         origin: request.headers.get('origin') ?? '',
                     },
                     protocols: protocols?.split(',').map((one) => one.trim()),
-                },
+                } as unknown as string[],
             )
-            const upgraded = server.upgrade(request, {
-                data: { backend: socket, queued: [] },
-                headers: protocols
-                    ? {
-                          'sec-websocket-protocol': protocols.split(
-                              ',',
-                          )[0] as string,
-                      }
-                    : undefined,
-            })
+            const data: Piped = { backend: socket, queued: [] }
+            const chosen = protocols?.split(',')[0]?.trim()
+            const upgraded =
+                chosen === undefined
+                    ? server.upgrade(request, { data })
+                    : server.upgrade(request, {
+                          data,
+                          headers: { 'sec-websocket-protocol': chosen },
+                      })
             return upgraded
                 ? undefined
                 : new Response('Expected a WebSocket.', { status: 400 })
@@ -152,13 +161,13 @@ Bun.serve<Piped, never>({
     websocket: {
         open(socket: ServerWebSocket<Piped>) {
             const { backend, queued } = socket.data
-            backend.binaryType = 'nodebuffer'
+            backend.binaryType = 'arraybuffer'
             backend.addEventListener('open', () => {
                 for (const message of queued) backend.send(message)
                 queued.length = 0
             })
             backend.addEventListener('message', (event) =>
-                socket.send(event.data as string | Buffer),
+                socket.send(event.data as string | ArrayBuffer),
             )
             backend.addEventListener('close', (event) =>
                 socket.close(sendable(event.code), event.reason),
@@ -166,8 +175,10 @@ Bun.serve<Piped, never>({
         },
         message(socket: ServerWebSocket<Piped>, message) {
             const { backend, queued } = socket.data
-            if (backend.readyState === WebSocket.OPEN) backend.send(message)
-            else queued.push(message)
+            const sent =
+                typeof message === 'string' ? message : new Uint8Array(message)
+            if (backend.readyState === WebSocket.OPEN) backend.send(sent)
+            else queued.push(sent)
         },
         close(socket: ServerWebSocket<Piped>, code, reason) {
             socket.data.backend.close(sendable(code), reason)

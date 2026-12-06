@@ -1,45 +1,14 @@
 <script>
-import { raw, type RouteLiteral, url } from '@abide/abide'
-
+import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
-import { docHeadings } from '#src/lib/docHeadings.ts'
-import type { Heading } from '#src/lib/Heading.ts'
-import { inline, slugify } from '#src/lib/inline.ts'
-import { SITE } from '#src/lib/SITE.ts'
-import { runsOf } from '#src/lib/sitePages.ts'
-
-// THE RAIL'S HEADINGS, filed here rather than by a `<Section>` per group: the groups are a loop, and
-// a heading filed from inside one lands after `<Doc>` has decided whether there is a rail.
-const headings = docHeadings()
-const filed: Heading[] = []
-for (const group of SITE)
-    filed.push({ id: slugify(group.group), title: group.group, level: 2 })
-headings = filed
+import Editor from '#src/lib/Editor.abide'
 </script>
 
 <Doc>
-    <p>In abide a value on the server is something a page reads, and reading it loads it. The
-        handler you would have written anyway is the whole of the API, its type is the same on both
-        sides, and loading, reloading, streaming and failing are all one type.</p>
+    <p>One command writes a whole app: pages, handlers, a table, a guarded section and their tests.
+        This is that app, running. Pick a file to read it, and an address to open it.</p>
 
-    <p>Every primitive has a page of its own: what it is for, examples of what it does, the
-        tests that prove them, and every row REGISTRY gives it. Ask the bar at the top how to do something,
-        and the answer is written from these pages, with their examples running inside it.</p>
+    <Code language="sh" caption="terminal" code="bunx @abide/abide scaffold my-app" />
 
-    {#for group of SITE}
-        <section><div class="flow">
-                <h2 id={slugify(group.group)}>{raw(inline(group.group))}</h2>
-                <p>{raw(inline(group.description))}</p>
-                {#for run of runsOf(group)}
-                    {#if run.label}
-                        <h3>{run.label}</h3>
-                    {/if}
-                    <ul class="index">
-                        {#for page of run.pages}
-                            <li><a href={url(page.route as RouteLiteral)}>{raw(inline(page.title))}</a> — {raw(inline(page.description))}</li>
-                        {/for}
-                    </ul>
-                {/for}
-            </div></section>
-    {/for}
+    <Editor />
 </Doc>

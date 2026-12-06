@@ -411,6 +411,66 @@
         @apply m-0 min-h-full w-max min-w-full overflow-visible rounded-none border-0 bg-transparent p-4;
     }
 
+    /* THE HOME PAGE'S EDITOR: the starter's files down the side, the running starter in a browser
+       frame, and under it the chosen file, the frame's markup and the address's answer — a playground
+       laid out as an editor, parted by hairlines as one is. Where the page is narrow the three stack. */
+    .editor {
+        @apply grid grid-cols-[15rem_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:grid-cols-1;
+    }
+
+    .editor-files {
+        @apply row-span-2 min-w-0 bg-raised font-mono text-chrome max-lg:row-span-1;
+    }
+
+    .editor .scroll {
+        @apply overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
+    }
+
+    .editor-files .scroll {
+        @apply max-h-200 p-3 max-lg:max-h-60;
+    }
+
+    .editor-directory {
+        @apply m-0 py-0.5 text-muted;
+    }
+
+    .editor-file,
+    .editor-address {
+        @apply block w-full cursor-pointer truncate rounded-sm border-0 bg-transparent px-1.5 py-0.5 text-left font-mono text-chrome shadow-none hover:bg-transparent hover:text-signal aria-pressed:text-signal;
+    }
+
+    .editor-file {
+        @apply text-ink;
+    }
+
+    .editor-address {
+        @apply pl-4 text-muted;
+    }
+
+    .editor-browser {
+        @apply flex min-w-0 flex-col bg-paper;
+    }
+
+    .editor-browser iframe {
+        @apply h-96 w-full border-0;
+    }
+
+    .editor-url {
+        @apply min-w-0 flex-1 rounded-md border border-rule bg-raised px-3 py-1 font-mono text-chrome;
+    }
+
+    .editor-panes {
+        @apply flex min-w-0 flex-col bg-raised;
+    }
+
+    .editor-panes .scroll {
+        @apply h-96;
+    }
+
+    .editor-learn {
+        @apply m-0 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule px-4 py-2 text-chrome text-muted;
+    }
+
     /* AN EXAMPLE OF A PLAYGROUND IS ONE CARD: the section's heading and prose its header, the
        playground its body. Read off the section holding a playground, so the markup and the page's
        twin stay a section like any other. */

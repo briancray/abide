@@ -11,7 +11,7 @@
 // keyed by where it is served. A document — a page read off a file in `docs/` — is not in `SITE`,
 // so it hands over its own words as `documentPage`, and has no neighbors to thread to and no markdown twin.
 //
-// A PAGE OF A GROUP IS WIDE: an example is a stage over two panes side by side (40.41), so it takes the
+// A PAGE OF A GROUP IS WIDE, and the home page: an example is a stage over two panes side by side (40.41), so it takes the
 // margin before its column too, and the rail stands after it as on every page.
 //
 // THE RAIL IS A `scrollSpy` over the headings the page files, each found by its id: the link of the
@@ -66,7 +66,8 @@ const { previous, next } =
     sitePage === undefined
         ? { previous: undefined, next: undefined }
         : neighborsOf(sitePage.route)
-const wide = group !== undefined
+// The home page's editor takes the width a playground does.
+const wide = group !== undefined || sitePage?.route === '/'
 const plain = page.title.replaceAll('`', '')
 const markdown =
     sitePage === undefined
