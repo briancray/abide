@@ -148,14 +148,8 @@ let answering = reactive(false)
 
 const panes = tabs({ items: ['response', 'html'], selected: showing })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
-const copier = copy({
-    value: () =>
-        viewing === 'file'
-            ? (chosenFile?.text ?? '')
-            : showing === 'html'
-              ? markup
-              : answered,
-})
+const fileCopier = copy({ value: () => chosenFile?.text ?? '' })
+const answerCopier = copy({ value: () => (showing === 'html' ? markup : answered) })
 
 // Each directory the files stand in, in order, and the files directly in it.
 const directoryOf = (name: string) => name.slice(0, name.lastIndexOf('/') + 1)
@@ -397,7 +391,7 @@ function watchFrame(element: Element): () => void {
                     <div class="file-tabs">
                         <button data-file={chosen.endsWith('.ts') ? 'ts' : 'abide'} data-selected>{chosen}</button>
                     </div>
-                    <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+                    <button class="group file-copy" {...fileCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
                 </header>
                 <div class="file-panel">
                     <div class="scroll" {...scrollEdges()}>
@@ -440,22 +434,38 @@ function watchFrame(element: Element): () => void {
                      Hidden while a write is open, so the starter keeps where it was. -->
                 <iframe title="The starter, running" hidden={writing !== undefined} src={`${base}${address === '/' ? '' : address}`} bind:element={watchFrame}></iframe>
             </div>
+            <!-- Under the starter, side by side: the file that answered the address, and what it answered. -->
             <div class="editor-panes">
-                <header class="file-bar">
-                    <div class="file-tabs" {...panes.list}>
-                        <button data-file="css" {...panes.tab('response').button}>response</button>
-                        <button data-file="html" {...panes.tab('html').button}>rendered.html</button>
-                    </div>
-                    <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
-                </header>
-                <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
-                    <div class="scroll" {...scrollEdges()}>
-                        <Code language="http" caption="response" code={answered} />
+                <div class="editor-pane">
+                    <header class="file-bar">
+                        <div class="file-tabs">
+                            <button data-file={chosen.endsWith('.ts') ? 'ts' : 'abide'} data-selected>{chosen}</button>
+                        </div>
+                        <button class="group file-copy" {...fileCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+                    </header>
+                    <div class="file-panel">
+                        <div class="scroll" {...scrollEdges()}>
+                            <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} />
+                        </div>
                     </div>
                 </div>
-                <div class="file-panel" {...panes.tab('html').panel}>
-                    <div class="scroll" {...scrollEdges()}>
-                        <Code language="html" caption="rendered.html" code={markup} />
+                <div class="editor-pane">
+                    <header class="file-bar">
+                        <div class="file-tabs" {...panes.list}>
+                            <button data-file="css" {...panes.tab('response').button}>response</button>
+                            <button data-file="html" {...panes.tab('html').button}>rendered.html</button>
+                        </div>
+                        <button class="group file-copy" {...answerCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+                    </header>
+                    <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
+                        <div class="scroll" {...scrollEdges()}>
+                            <Code language="http" caption="response" code={answered} />
+                        </div>
+                    </div>
+                    <div class="file-panel" {...panes.tab('html').panel}>
+                        <div class="scroll" {...scrollEdges()}>
+                            <Code language="html" caption="rendered.html" code={markup} />
+                        </div>
                     </div>
                 </div>
             </div>

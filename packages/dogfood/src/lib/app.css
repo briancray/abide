@@ -478,8 +478,7 @@
     .editor-view,
     .editor-source,
     .editor-live,
-    .editor-browser,
-    .editor-panes {
+    .editor-browser {
         @apply flex min-h-0 min-w-0 flex-col;
     }
 
@@ -504,8 +503,13 @@
         @apply min-h-0 w-full flex-1 border-0;
     }
 
+    /* The file that answered beside what it answered, parted by a hairline as the editor's halves are. */
     .editor-panes {
-        @apply flex-2 border-t border-rule;
+        @apply grid flex-2 grid-cols-2 gap-px border-t border-rule bg-rule max-xl:grid-cols-1;
+    }
+
+    .editor-pane {
+        @apply flex min-h-0 min-w-0 flex-col bg-raised;
     }
 
     .editor .file-panel {
