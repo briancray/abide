@@ -1166,14 +1166,6 @@ const WRITTEN: readonly {
                 where: 'rpc',
                 tagline: 'A function or a value, given an address.',
             },
-            {
-                route: '/handlers/clients',
-                title: '`clients`',
-                description:
-                    'Choose which surfaces a handler is on: the page, OpenAPI, MCP and the command line.',
-                where: 'server',
-                tagline: 'Choose the surfaces a handler is on.',
-            },
         ],
     },
     {

@@ -13,7 +13,6 @@ import Section from '#src/lib/Section.abide'
         '/handlers/rpc',
         '/handlers/openapi',
         '/handlers/mcp',
-        '/handlers/clients',
         '/cli/commands',
     ]}
 >
@@ -141,7 +140,7 @@ import Section from '#src/lib/Section.abide'
 
     <Section title="Keep a handler off one surface">
         <p>Set the surface to <code>false</code> in
-            <a href={url('/handlers/clients')}><code>clients</code></a>. The contacts export
+            <a href={url('/handlers/rpc')}><code>clients</code></a>. The contacts export
             answers the page's button and is no tool, so a model asking for it is told there is
             none. <code>clients</code> withholds a surface, and guards nothing.</p>
         <Code language="ts" caption="server" code={`

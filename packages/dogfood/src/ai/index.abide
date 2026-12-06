@@ -25,7 +25,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         '/ai/assistant-message',
         '/behaviors/chat',
         '/handlers/mcp',
-        '/handlers/clients',
+        '/handlers/rpc',
         '/app/on-pairing',
         '/cli/bridge',
     ]}
@@ -105,7 +105,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
     <Section title="Keep a handler off the model's tool list">
         <p>Set <code>mcp</code> to <code>false</code> in
-            <a href={url('/handlers/clients')}><code>clients</code></a>. The CRM's assistant
+            <a href={url('/handlers/rpc')}><code>clients</code></a>. The CRM's assistant
             handler withholds itself, so the model cannot call the assistant from inside a
             conversation. <code>clients</code> withholds a surface and guards nothing: the
             address still answers a page.</p>

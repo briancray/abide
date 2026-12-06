@@ -1111,14 +1111,6 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(28, 58, 104, 14, 4) +
         rect(32, 63, 24, 5, 'fill-cool', 2) +
         on(62, 63, 46, 4, 2),
-    '/handlers/clients':
-        box(10, 30, 46, 36) +
-        on(20, 46, 26, 5, 2.5) +
-        stroke('M56 42L100 18M56 46L100 40', 'stroke-signal') +
-        rect(104, 10, 42, 16, 'fill-signal/20 stroke-signal', 3) +
-        rect(104, 32, 42, 16, 'fill-signal/20 stroke-signal', 3) +
-        rect(104, 54, 42, 16, 'fill-ink/10', 3) +
-        rect(104, 76, 42, 16, 'fill-ink/10', 3),
     '/handlers/openapi':
         box(10, 14, 30, 18) +
         box(10, 39, 30, 18) +
