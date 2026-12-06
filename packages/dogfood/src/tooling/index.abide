@@ -4,5 +4,5 @@ import Gallery from '#src/lib/Gallery.abide'
 </script>
 
 <Doc>
-    <Gallery groups={['Testing and measurement', 'CLI']} />
+    <Gallery groups={['Testing components', 'Gates', 'Measuring', 'Test results', 'CLI']} />
 </Doc>

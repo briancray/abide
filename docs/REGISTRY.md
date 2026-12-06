@@ -1068,54 +1068,20 @@ type Reached = { readonly [REACHED]: true }
 | `description` | `string` | The human description carried onto every generated surface. | 16.28 |
 | `middleware` | `{ [At in keyof Answers]: (next: (ctx?: { request: Request; args: () => Args }) => Promise<Reached>, ctx: { request: Request; args: () => Args }) => Answers[At] \| Promise<Answers[At]> } \| readonly ((next: (ctx?: { request: Request; args: () => NoInfer<Args> }) => Promise<Reached>, ctx: { request: Request; args: () => NoInfer<Args> }) => unknown)[]` | The rungs run per call. | 16.8, 16.11, 16.12, 16.16, 16.17, 16.18, 16.19, 16.20, 16.86 |
 | `timeout` | `number` | How long the call may go without its answer, or a stream without its first chunk. | 16.22, 16.58, 16.59, 16.60, 16.61, 16.77 |
-| `clients` | `Clients` | Which surfaces carry this handler. | 16.37, 20.3 |
+| `clients` | `Clients` | Which surfaces carry this handler. | 16.37, 20.3, 20.4 |
 | `crossOrigin` | `boolean \| string[]` | Whether other origins may call it, or follow it over the mux. | 16.24, 18.2, 21.19 |
 | `maxBodySize` | `number` | The largest request body a mutation will accept, in bytes. | 16.13, 16.54, 16.55 |
 | `refreshes` | `readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| ((args: Args) => readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| PromiseLike<readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[]>)` | The tags and selections a run of a mutation refreshes once it answers. | 16.89, 16.90, 16.91, 16.92, 16.101, 16.102, 16.103, 16.104 |
 | `Clients` | `{ ui?: boolean; mcp?: boolean; cli?: boolean; openapi?: boolean }` | Which surfaces carry a handler. | 20.1, 20.2, 20.3, 20.4 |
-| `clients` | `Clients` | The option a handler withholds a surface with. | 16.37, 20.3, 20.4 |
 
-# Middleware and guards
-
-## `middleware`
+## `render`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `middleware` | `(...rungs: ((next: (ctx?: { request: Request }) => Promise<Response>, ctx: { request: Request; lane: Lane }) => Response \| Failed<string, unknown> \| Promise<Response \| Failed<string, unknown>>)[]) => () => void` | The per-request lane at the calling file's route. | 18.26, 37.2, 37.3, 37.13, 37.14, 37.15, 37.19, 37.20 |
-| `Lane` | `'page' \| 'handler' \| 'file' \| 'openapi' \| 'mcp' \| 'bridge' \| 'socket' \| 'abide'` | What answers a request a `middleware` rung is handed. | 37.19 |
+| `Component` | `interface Component {}` | A component bound to its props. | 32.17, 34.16, 35.4, 38.202 |
+| `render` | `(component: Component) => Promise<Uint8Array>` | Renders a component bound to its props into a document, as its bytes. | 29.10, 35.4, 35.5, 35.6, 35.15, 35.16, 41.1, 41.2, 41.3, 41.4, 41.9, 41.13, 41.16, 41.17, 41.18, 41.19, 41.20, 41.28, 35.11, 41.29, 41.30, 41.31, 41.34, 41.35, 41.36 |
 
-## `signedIn`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `signedIn` | `Middleware<never, object, Failed<'SignedOut', undefined>>` | A rung admitting a caller the server authenticated, from `@abide/abide/server`. | 15.9, 54.1 |
-
-## `authorize`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `authorize` | `(admits: Partial<Principal> \| ((principal: Principal) => boolean \| Promise<boolean>), options?: { message?: string; status?: 403 \| 404 }) => Middleware<never, object, Failed<'SignedOut', undefined> \| Failed<'Forbidden', undefined> \| Failed<'NotFound', { path: string; method: string }>>` | A rung admitting a signed-in caller whose claims hold the ones it names, or whom a function passes, from `@abide/abide/server`. | 13.12, 15.7, 15.9, 54.2, 54.3, 54.4, 54.21 |
-
-## `trustedIdentity`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
-
-## `readOnly`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `readOnly` | `(options?: { allow?: readonly { address: string \| undefined }[]; message?: string }) => Middleware<never, object, Failed<'ReadOnly', undefined>>` | A rung refusing every write but one to a handler it allows, from `@abide/abide/server`. | 15.9, 54.5, 54.6 |
-
-## `csp`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `csp` | `(sources?: Record<string, string[]>) => (next: (ctx?: { request: Request }) => Promise<Response>, ctx: { request: Request }) => Response \| Promise<Response>` | The rung that sets `content-security-policy`. | 29.1, 29.2, 29.5, 29.6, 29.7, 29.8 |
-| `csp.nonce` | `() => string` | This response's nonce, for the app's own inline script. | 29.3, 29.4, 29.9, 29.11 |
-
-# Ambients
+# The request
 
 ## `request`
 
@@ -1146,6 +1112,14 @@ type Reached = { readonly [REACHED]: true }
 | `cookies` | `() => Cookies` | The cookies of the request being served, live and mutable. | 22.2, 22.3, 22.4, 22.5, 22.6, 22.7, 22.8, 22.10 |
 | `Cookies` | `class Cookies implements Iterable<[string, string]> { get(name: string): string \| null; has(name: string): boolean; set(name: string, value: string, options?: CookieInit): void; set(options: CookieInit): void; delete(name: string, options?: Omit<CookieStoreDeleteOptions, 'name'>): void; delete(options: CookieStoreDeleteOptions): void; size: number; toJSON(): Record<string, string>; toSetCookieHeaders(): string[] }` | A cookie jar shaped like Bun's `CookieMap`. | 22.4, 22.5, 22.6 |
 
+## `abortSignal`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `abortSignal` | `() => AbortSignal` | The signal that says stop to the work it is called in, from the innermost owner that work runs under. | 7.20, 7.21, 7.22, 7.23, 7.24, 7.25, 7.26, 54.32, 57.25 |
+
+# Who is calling
+
 ## `principal`
 
 | Name | Signature | Meaning | Rules |
@@ -1162,6 +1136,66 @@ type Reached = { readonly [REACHED]: true }
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |
 | `error` | `Failed<string, unknown> \| undefined` | The app's resolver having failed. | 26.3 |
+
+## `onPrincipal`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onPrincipal` | `(resolve: (claims: unknown) => unknown \| Promise<unknown>) => () => void` | Turns the sealed claims into the fields `principal.resolved` holds in their place. | 26.4, 26.26, 37.7, 37.13 |
+
+## `trustedIdentity`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `trustedIdentity` | `(options: { header: string; proxies: readonly string[] \| ((peer: { address: string; family: 'IPv4' \| 'IPv6'; port: number }, request: Request) => boolean); claims: (value: string) => Record<string, unknown> }) => Middleware` | A rung signing in the caller a trusted proxy names in a header, from `@abide/abide/server`. | 54.28, 54.29, 54.30 |
+
+## `signedIn`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `signedIn` | `Middleware<never, object, Failed<'SignedOut', undefined>>` | A rung admitting a caller the server authenticated, from `@abide/abide/server`. | 15.9, 54.1 |
+
+## `authorize`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `authorize` | `(admits: Partial<Principal> \| ((principal: Principal) => boolean \| Promise<boolean>), options?: { message?: string; status?: 403 \| 404 }) => Middleware<never, object, Failed<'SignedOut', undefined> \| Failed<'Forbidden', undefined> \| Failed<'NotFound', { path: string; method: string }>>` | A rung admitting a signed-in caller whose claims hold the ones it names, or whom a function passes, from `@abide/abide/server`. | 13.12, 15.7, 15.9, 54.2, 54.3, 54.4, 54.21 |
+
+# Guards
+
+## `middleware`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `middleware` | `(...rungs: ((next: (ctx?: { request: Request }) => Promise<Response>, ctx: { request: Request; lane: Lane }) => Response \| Failed<string, unknown> \| Promise<Response \| Failed<string, unknown>>)[]) => () => void` | The per-request lane at the calling file's route. | 18.26, 37.2, 37.3, 37.13, 37.14, 37.15, 37.19, 37.20 |
+| `Lane` | `'page' \| 'handler' \| 'file' \| 'openapi' \| 'mcp' \| 'bridge' \| 'socket' \| 'abide'` | What answers a request a `middleware` rung is handed. | 37.19 |
+
+## `readOnly`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `readOnly` | `(options?: { allow?: readonly { address: string \| undefined }[]; message?: string }) => Middleware<never, object, Failed<'ReadOnly', undefined>>` | A rung refusing every write but one to a handler it allows, from `@abide/abide/server`. | 15.9, 54.5, 54.6 |
+
+## `csp`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `csp` | `(sources?: Record<string, string[]>) => (next: (ctx?: { request: Request }) => Promise<Response>, ctx: { request: Request }) => Response \| Promise<Response>` | The rung that sets `content-security-policy`. | 29.1, 29.2, 29.5, 29.6, 29.7, 29.8 |
+| `csp.nonce` | `() => string` | This response's nonce, for the app's own inline script. | 29.3, 29.4, 29.9, 29.11 |
+
+# The app process
+
+## `createApp`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `createApp` | `() => Promise<App>` | The app built and booted, with no socket bound. | 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
+| `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
+| `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |
+| `App.listen` | `(options?: { port?: number; hostname?: string; unix?: string }) => Promise<void>` | The socket, bound. | 42.9, 16.23, 16.56, 18.28, 18.29, 18.30, 54.11 |
+| `App.stop` | `() => Promise<void>` | The drain and the teardown. | 42.10, 42.11, 42.15, 42.17, 37.4, 7.20, 54.40 |
+| `App[Symbol.asyncDispose]` | `() => Promise<void>` | `App.stop`, under the name `await using` calls. | 42.14 |
 
 ## `config`
 
@@ -1180,17 +1214,29 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- | --- |
 | `schema` | `Schema<Config>` | The gate over the whole configuration document. | 27.7 |
 
+## `onConfig`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onConfig` | `(fn: ConfigDefaults \| null, options?: ConfigOptions) => () => void` | The app's config defaults and their schema. | 27.3, 27.4, 27.6, 27.10, 27.13, 37.7, 37.13, 11.82 |
+
+## `onStart`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onStart` | `(fn: (start: () => Promise<void>) => void \| Promise<void>) => () => void` | Wraps the app's boot, run once before it answers any request. | 37.4, 37.6, 37.13 |
+
+## `onStop`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onStop` | `(fn: (stop: () => Promise<void>) => void \| Promise<void>) => () => void` | Wraps the app's teardown, run after in-flight requests drain. | 37.4, 37.6, 37.13, 38.180 |
+
 ## `server`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `server` | `<WebSocketData>() => Server<WebSocketData>` | The listening server. | 22.1, 42.9 |
-
-## `reachable`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `reachable` | `(host: string) => Promise<boolean>` | Whether a host answers at all. | 23.10, 23.11, 23.12, 23.13 |
 
 ## `isServer`
 
@@ -1198,13 +1244,7 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- | --- |
 | `isServer` | `() => boolean` | Whether the work running is a server's. | 22.11, 12.7, 23.7, 23.8 |
 
-## `abortSignal`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `abortSignal` | `() => AbortSignal` | The signal that says stop to the work it is called in, from the innermost owner that work runs under. | 7.20, 7.21, 7.22, 7.23, 7.24, 7.25, 7.26, 54.32, 57.25 |
-
-# Data and I/O
+# Storage
 
 ## `store`
 
@@ -1238,15 +1278,6 @@ type Reached = { readonly [REACHED]: true }
 | `Match` | `<Row>{ [Column in keyof Row]?: ColumnMatch<Row[Column]> }` | The columns a `table` call matches, each by a `ColumnMatch`. | 47.32, 47.33 |
 | `ColumnMatch` | `<Value>Value \| null \| readonly (Value \| null)[] \| { gt?: Value; gte?: Value; lt?: Value; lte?: Value; ne?: Value \| null; like?: string }` | What a `table` call matches one column against, all of it JSON. | 47.33 |
 | `Change` | `<Row>{ op: 'insert' \| 'update' \| 'delete'; row: Row \| undefined; previous: Row \| undefined }` | One change to a row: what it is now and what it was. | 47.24 |
-
-## `fetchAndHandle`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `fetchAndHandle` | `<T = unknown>(url: string \| URL, options?: FetchOptions<T>) => Promise<T>` | A URL's body, read as its type says or as `as` names, asked once, on either side. | 54.7, 54.8, 54.9, 54.10, 54.24, 54.27, 54.23, 54.25, 54.26 |
-| `fetchAndHandle.isError` | `(error: unknown, name: 'FetchFailed') => error is FetchFailed` | Whether a caught failure is the refusal a fetch was refused with. | 54.37 |
-| `FetchOptions<T>` | `RequestInit & { as?: 'json' \| 'text' \| 'blob' \| 'response'; schema?: Schema<T> }` | `fetch`'s own options, with the reading and the gate beside them. | 54.8, 54.10 |
-| `FetchFailed` | `Failed<'FetchFailed', { status: number \| null; reason: 'network' \| 'status' \| 'shape' }>` | The refusal a refused fetch rejects with. | 15.9, 15.19, 54.9, 54.10, 54.24, 54.27 |
 
 # Orchestration
 
@@ -1304,81 +1335,41 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `JobOptions` | `{ name?: string; store?: Store<JobStatus>; throttle?: number; delay?: number; paused?: Reactive<boolean> \| (() => boolean) } & ({ every: number \| (() => number); from?: 'end' \| 'start' } \| { cron: string; timeZone?: string })` | What a job takes beside its work: its name, where its status is kept and the pace it is written at, what holds it and how long after the app opens it first looks, beside its schedule — an interval measured from a run's end or start, or the times a cron expression names in a zone. | 54.11, 54.12, 54.14, 54.16, 54.18, 54.22, 54.31, 54.33, 54.34, 54.35, 54.39, 54.41, 54.43 |
 | `JobStatus` | `{ running: boolean; lastRun: string \| null; nextRun: string \| null; lastTook: number \| null; lastResult: unknown; lastError: string \| null; progress: unknown }` | Whether a run is going, when the last ended and the next is due, the last run's failure, and how far the run going has got. | 54.15, 54.16, 54.17, 54.18, 54.20, 54.38, 54.42 |
 
-# App and lifecycle
+# Other services
 
-## `createApp`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `createApp` | `() => Promise<App>` | The app built and booted, with no socket bound. | 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
-| `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
-| `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
-| `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |
-| `App.listen` | `(options?: { port?: number; hostname?: string; unix?: string }) => Promise<void>` | The socket, bound. | 42.9, 16.23, 16.56, 18.28, 18.29, 18.30, 54.11 |
-| `App.stop` | `() => Promise<void>` | The drain and the teardown. | 42.10, 42.11, 42.15, 42.17, 37.4, 7.20, 54.40 |
-| `App[Symbol.asyncDispose]` | `() => Promise<void>` | `App.stop`, under the name `await using` calls. | 42.14 |
-
-## `onStart`
+## `fetchAndHandle`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onStart` | `(fn: (start: () => Promise<void>) => void \| Promise<void>) => () => void` | Wraps the app's boot, run once before it answers any request. | 37.4, 37.6, 37.13 |
+| `fetchAndHandle` | `<T = unknown>(url: string \| URL, options?: FetchOptions<T>) => Promise<T>` | A URL's body, read as its type says or as `as` names, asked once, on either side. | 54.7, 54.8, 54.9, 54.10, 54.24, 54.27, 54.23, 54.25, 54.26 |
+| `fetchAndHandle.isError` | `(error: unknown, name: 'FetchFailed') => error is FetchFailed` | Whether a caught failure is the refusal a fetch was refused with. | 54.37 |
+| `FetchOptions<T>` | `RequestInit & { as?: 'json' \| 'text' \| 'blob' \| 'response'; schema?: Schema<T> }` | `fetch`'s own options, with the reading and the gate beside them. | 54.8, 54.10 |
+| `FetchFailed` | `Failed<'FetchFailed', { status: number \| null; reason: 'network' \| 'status' \| 'shape' }>` | The refusal a refused fetch rejects with. | 15.9, 15.19, 54.9, 54.10, 54.24, 54.27 |
 
-## `onStop`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onStop` | `(fn: (stop: () => Promise<void>) => void \| Promise<void>) => () => void` | Wraps the app's teardown, run after in-flight requests drain. | 37.4, 37.6, 37.13, 38.180 |
-
-## `onError`
+## `reachable`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onError` | `(fn: (error: unknown) => unknown) => () => void` | Runs on an unexpected error at the calling file's route, or in the browser while the calling component stands. | 37.5, 37.8, 37.13, 37.16, 37.17, 37.18, 37.21, 37.28, 37.29, 37.30, 37.31, 12.6 |
+| `reachable` | `(host: string) => Promise<boolean>` | Whether a host answers at all. | 23.10, 23.11, 23.12, 23.13 |
 
-## `onRefusal`
+# Offline
 
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onRefusal` | `(fn: (refusal: Failed<string, unknown>, call: { method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; trace: string \| undefined }) => unknown) => () => void` | What the browser hands each refusal a call over http is answered with, below the calling component. | 37.13, 37.22, 37.23, 37.24, 37.25, 37.26, 37.27, 37.31 |
-
-## `onConfig`
+## `online`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onConfig` | `(fn: ConfigDefaults \| null, options?: ConfigOptions) => () => void` | The app's config defaults and their schema. | 27.3, 27.4, 27.6, 27.10, 27.13, 37.7, 37.13, 11.82 |
+| `online` | `Reactive<boolean>` | Whether the caller can reach the app. | 23.7, 23.8, 18.33, 18.34, 41.32 |
 
-## `onHealth`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onHealth` | `(report: () => unknown \| Promise<unknown>) => () => void` | The app's health reporter, merged over the baseline. | 25.2, 37.7, 37.13 |
-
-## `onPrincipal`
+## `outbox`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onPrincipal` | `(resolve: (claims: unknown) => unknown \| Promise<unknown>) => () => void` | Turns the sealed claims into the fields `principal.resolved` holds in their place. | 26.4, 26.26, 37.7, 37.13 |
-
-## `onPairing`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onPairing` | `(args: () => readonly string[]) => () => void` | The Claude Code arguments every pairing's command and install carry after `--`, for the person asking. | 37.7, 37.13, 44.76, 44.78 |
-
-## `onReport`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onReport` | `(send: (report: Report) => void \| Promise<void>) => () => void` | Where the app's problem reports go. | 37.7, 37.13, 48.6, 48.8 |
-
-## `onLauncher`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
-| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
-| `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101 |
+| `outbox` | `(handler?: Rpc<any, any, any, any>, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
+| `rpc.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
+| `QueuedCall` | `{ id: string; method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; args: Record<string, JsonValue> \| undefined; queuedAt: number; attempts: number; value: Reactive<Value, Value, Failed<string, unknown>>; retry: () => void; discard: () => void }` | One call `outbox` holds. | 46.1, 46.10, 46.22 |
+| `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
+| `call.retry` | `() => void` | Sends a queued call again. | 46.6, 46.12 |
+| `call.discard` | `() => void` | Drops a queued call. | 46.13 |
 
 # Assistant
 
@@ -1442,6 +1433,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `pairing` | `(options?: { slowAfter?: number }) => { status: Reactive<BridgeStatus \| undefined, BridgeStatus \| undefined, Failed<'HttpError', undefined>>; step: Reactive<PairingStep>; copied: Reactive<boolean>; start: () => void; retry: () => void; copyInstall: () => Promise<void>; stop: () => void; [Symbol.dispose]: () => void }` | This browser's pairing with a Claude Code bridge, and the click that pairs one. | 44.69, 44.70, 44.71, 44.72, 44.73, 44.102, 53.41, 53.42, 53.48, 53.49 |
 | `PairingStep` | `'connecting' \| 'slow' \| 'offline' \| 'unavailable' \| 'click' \| 'waiting' \| 'install' \| 'paired'` | Where a pairing stands, as the one thing a page shows for it. | 53.41, 53.42, 53.48, 53.49 |
 
+## `onPairing`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onPairing` | `(args: () => readonly string[]) => () => void` | The Claude Code arguments every pairing's command and install carry after `--`, for the person asking. | 37.7, 37.13, 44.76, 44.78 |
+
 # The native app
 
 ## `isNative`
@@ -1478,6 +1475,14 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `MenuEntry` | `class MenuEntry { label: string; key: string \| undefined; href: string \| undefined }` | What `menuItem` makes. | 38.91 |
 | `MenuEntry.on` | `(answer: () => unknown) => () => void` | Files a function run each time the item is picked. | 38.91, 38.207, 38.208 |
 
+## `onLauncher`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
+| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
+| `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101 |
+
 # Operating
 
 ## `log`
@@ -1508,14 +1513,6 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:watch` | `warning` | A `watch` effect or `Disposer` that threw. | 12.6, 28.8 |
 | `abide:hydrate` / `abide:navigate` | `warning` | A hydration or a client-side navigation that went wrong in the browser. | 28.8, 41.10, 41.15, 41.24, 45.10 |
 
-## `report`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `report` | `(options?: { trace?: string; failure?: unknown }) => ReportDraft` | A problem report a person can read, write and send. | 37.24, 48.1, 48.2, 48.3, 48.4, 48.5 |
-| `ReportDraft` | `class ReportDraft { id: string; summary: Reactive<string>; description: Reactive<string>; traces: string[]; lines: Reactive<LogRecord[]>; markdown: Reactive<string>; open(): Promise<boolean>; send(): Promise<string> }` | A report not yet sent. | 48.6, 48.7, 48.8, 48.9, 48.12, 48.13, 48.14 |
-| `Report` | `{ id: string; summary: string; description: string; version: string; platform: string; route: string; traces: string[]; lines: LogRecord[]; markdown: string }` | What `onReport` is handed. | 48.7, 48.10, 48.11, 48.12 |
-
 ## `trace`
 
 | Name | Signature | Meaning | Rules |
@@ -1524,6 +1521,20 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `trace.sampled` | `() => boolean` | The caller's sampling decision, carried through verbatim. | 24.2 |
 | `trace.span` | `<T>(name: string, body: () => T, options?: { timing?: boolean }) => T` | Opens a child span around a body. | 24.3, 24.4, 24.6, 24.7, 24.8, 24.9 |
 | `trace.headers` | `() => Record<string, string>` | What an outbound request carries. | 24.5 |
+
+## `report`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `report` | `(options?: { trace?: string; failure?: unknown }) => ReportDraft` | A problem report a person can read, write and send. | 37.24, 48.1, 48.2, 48.3, 48.4, 48.5 |
+| `ReportDraft` | `class ReportDraft { id: string; summary: Reactive<string>; description: Reactive<string>; traces: string[]; lines: Reactive<LogRecord[]>; markdown: Reactive<string>; open(): Promise<boolean>; send(): Promise<string> }` | A report not yet sent. | 48.6, 48.7, 48.8, 48.9, 48.12, 48.13, 48.14 |
+| `Report` | `{ id: string; summary: string; description: string; version: string; platform: string; route: string; traces: string[]; lines: LogRecord[]; markdown: string }` | What `onReport` is handed. | 48.7, 48.10, 48.11, 48.12 |
+
+## `onReport`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onReport` | `(send: (report: Report) => void \| Promise<void>) => () => void` | Where the app's problem reports go. | 37.7, 37.13, 48.6, 48.8 |
 
 ## `health`
 
@@ -1534,6 +1545,24 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |
+
+## `onHealth`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onHealth` | `(report: () => unknown \| Promise<unknown>) => () => void` | The app's health reporter, merged over the baseline. | 25.2, 37.7, 37.13 |
+
+## `onError`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onError` | `(fn: (error: unknown) => unknown) => () => void` | Runs on an unexpected error at the calling file's route, or in the browser while the calling component stands. | 37.5, 37.8, 37.13, 37.16, 37.17, 37.18, 37.21, 37.28, 37.29, 37.30, 37.31, 12.6 |
+
+## `onRefusal`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onRefusal` | `(fn: (refusal: Failed<string, unknown>, call: { method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; trace: string \| undefined }) => unknown) => () => void` | What the browser hands each refusal a call over http is answered with, below the calling component. | 37.13, 37.22, 37.23, 37.24, 37.25, 37.26, 37.27, 37.31 |
 
 # Helpers
 
@@ -1632,28 +1661,11 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | --- | --- | --- | --- |
 | `copyToClipboard` | `(value: string \| Record<string, string \| Blob>) => Promise<boolean>` | Text, or a record of MIME type to what it holds, written to the clipboard, settling whether it landed. | 53.22, 53.54, 53.55, 53.103, 53.104 |
 
-## `online`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `online` | `Reactive<boolean>` | Whether the caller can reach the app. | 23.7, 23.8, 18.33, 18.34, 41.32 |
-
 ## `media`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `media` | `(query: string) => Reactive<boolean>` | Whether the document matches a media query. | 23.30, 23.31, 23.32, 38.213, 41.32 |
-
-## `outbox`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `outbox` | `(handler?: Rpc<any, any, any, any>, pattern?: Partial<Args>) => QueuedCall[]` | The calls a browser has queued and not delivered, the refused ones included. | 46.1, 46.2, 46.3, 46.4, 46.5, 46.6, 46.7, 46.8, 46.9, 46.10, 46.14, 46.15, 46.16, 46.17, 13.12, 46.20, 46.21, 18.35 |
-| `rpc.outbox` | `(pattern?: Partial<Args>) => QueuedCall[]` | `outbox` narrowed to the handler's calls. | 46.1, 13.12 |
-| `QueuedCall` | `{ id: string; method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; args: Record<string, JsonValue> \| undefined; queuedAt: number; attempts: number; value: Reactive<Value, Value, Failed<string, unknown>>; retry: () => void; discard: () => void }` | One call `outbox` holds. | 46.1, 46.10, 46.22 |
-| `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
-| `call.retry` | `() => void` | Sends a queued call again. | 46.6, 46.12 |
-| `call.discard` | `() => void` | Drops a queued call. | 46.13 |
 
 ## `route`
 
@@ -1697,17 +1709,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `navigate` | `(by: number) => Promise<void>` | The stepping form, through the history by a number of entries. | 30.38, 30.39 |
 | `view-transition-name` | `view-transition-name: <custom-ident>` | What turns view transitions on, for the routes whose page or layouts carry it in their styles. | 39.7, 39.8, 39.9, 39.10, 39.18, 39.19 |
 
-## `render`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `Component` | `interface Component {}` | A component bound to its props. | 32.17, 34.16, 35.4, 38.202 |
-| `render` | `(component: Component) => Promise<Uint8Array>` | Renders a component bound to its props into a document, as its bytes. | 29.10, 35.4, 35.5, 35.6, 35.15, 35.16, 41.1, 41.2, 41.3, 41.4, 41.9, 41.13, 41.16, 41.17, 41.18, 41.19, 41.20, 41.28, 35.11, 41.29, 41.30, 41.31, 41.34, 41.35, 41.36 |
-
-# Testing and measurement
-
-`@abide/harness`, a package of its own: three lanes, the report and gate vocabulary they share, the
-rows a runner prints, and an adapter for an abide app.
+# Testing components
 
 ## `mount`
 
@@ -1727,6 +1729,51 @@ rows a runner prints, and an adapter for an abide app.
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `flushSync` | `() => void` | Ends the turn: every `Effect` a write woke runs now. | 9.10, 12.11, 12.12 |
+
+## `measure` — `@abide/harness/abide`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `measure` | `{ (body: () => PromiseLike<unknown>): Promise<AbideWork>; (body: () => void): AbideWork }` | The work an op did to the DOM, with abide's own counters beside it. | 43.1, 43.19, 43.20, 43.23, 43.50, 43.51 |
+| `AbideWork` | `Work & { wakes: number \| null; bindingRuns: number \| null; descents: number \| null }` | What `measure` hands back. | 43.23 |
+
+## `@abide/harness/abide/preload`
+
+| Name | Meaning | Rules |
+| --- | --- | --- |
+| `preload = ["@abide/harness/abide/preload"]` | The `[test]` preload that registers a DOM a test mounts into and measures, then abide's own. | 38.109, 38.119, 38.133, 38.212, 38.213 |
+
+# Gates
+
+## `gate` — `@abide/harness/gate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `gate` | `(name: string, spec: GateSpec, body: () => void \| Promise<void>) => void` | A test with a runnable revert. | 43.9 |
+| `GateSpec` | `{ revert: () => unknown; worth: Record<string, number \| string> }` | A gate's revert and what the broken arm reports. | 43.9 |
+
+## `atMost` — `@abide/harness/gate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `atMost` | `<Counted extends object>(record: Counted, ceilings: { [Field in keyof Counted as Counted[Field] extends number \| null ? Field : never]?: number }) => void` | An assertion that each named field of a record is at most its ceiling. | 43.40, 43.41, 43.42 |
+
+## `spawned` — `@abide/harness/gate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `spawned` | `(command: string[], options?: { cwd?: string; env?: Record<string, string \| undefined>; deadline?: number }) => Promise<{ exitCode: number; stdout: string; stderr: string }>` | A child process run to its end, awaited. | 43.24 |
+
+## `inAFreshProcess` — `@abide/harness/gate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `inAFreshProcess` | `(source: string, workerId?: string, timeoutMilliseconds?: number) => Promise<{ ok: boolean; output: string }>` | Source run in a child bun with no DOM preloaded. | 43.25 |
+
+# Measuring
+
+`@abide/harness`, a package of its own: its three lanes and the report vocabulary they share. Its
+gates, the rows a runner prints and its adapter for an abide app are the groups beside this one.
 
 ## `measure` — `@abide/harness/measure`
 
@@ -1858,30 +1905,7 @@ rows a runner prints, and an adapter for an abide app.
 | --- | --- | --- | --- |
 | `THRESHOLDS` | `{ readonly frame: 16700000; readonly interaction: 100000000 }` | Where a cost crosses perception, in nanoseconds. | 43.14, 43.46 |
 
-## `gate` — `@abide/harness/gate`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `gate` | `(name: string, spec: GateSpec, body: () => void \| Promise<void>) => void` | A test with a runnable revert. | 43.9 |
-| `GateSpec` | `{ revert: () => unknown; worth: Record<string, number \| string> }` | A gate's revert and what the broken arm reports. | 43.9 |
-
-## `spawned` — `@abide/harness/gate`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `spawned` | `(command: string[], options?: { cwd?: string; env?: Record<string, string \| undefined>; deadline?: number }) => Promise<{ exitCode: number; stdout: string; stderr: string }>` | A child process run to its end, awaited. | 43.24 |
-
-## `atMost` — `@abide/harness/gate`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `atMost` | `<Counted extends object>(record: Counted, ceilings: { [Field in keyof Counted as Counted[Field] extends number \| null ? Field : never]?: number }) => void` | An assertion that each named field of a record is at most its ceiling. | 43.40, 43.41, 43.42 |
-
-## `inAFreshProcess` — `@abide/harness/gate`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `inAFreshProcess` | `(source: string, workerId?: string, timeoutMilliseconds?: number) => Promise<{ ok: boolean; output: string }>` | Source run in a child bun with no DOM preloaded. | 43.25 |
+# Test results
 
 ## `inScope` — `@abide/harness/rows`
 
@@ -1924,19 +1948,6 @@ rows a runner prints, and an adapter for an abide app.
 | --- | --- | --- |
 | `harness-bench [word]` | The command that runs `runBenches` over the directory it runs in and prints each bench. | 43.33, 43.34 |
 
-## `measure` — `@abide/harness/abide`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `measure` | `{ (body: () => PromiseLike<unknown>): Promise<AbideWork>; (body: () => void): AbideWork }` | The work an op did to the DOM, with abide's own counters beside it. | 43.1, 43.19, 43.20, 43.23, 43.50, 43.51 |
-| `AbideWork` | `Work & { wakes: number \| null; bindingRuns: number \| null; descents: number \| null }` | What `measure` hands back. | 43.23 |
-
-## `@abide/harness/abide/preload`
-
-| Name | Meaning | Rules |
-| --- | --- | --- |
-| `preload = ["@abide/harness/abide/preload"]` | The `[test]` preload that registers a DOM a test mounts into and measures, then abide's own. | 38.109, 38.119, 38.133, 38.212, 38.213 |
-
 # CLI
 
 ## `abide-bridge`
@@ -1950,3 +1961,4 @@ site's `provider.claudeCode`.
 | `abide-bridge install [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | What opens a site's `abide-bridge` links on this machine, registered. | 44.41, 44.42, 44.43, 44.44, 44.62, 44.64, 44.65, 44.86, 44.87, 44.88, 44.89, 44.90, 44.91, 44.92 |
 | `abide-bridge uninstall` | `abide-bridge install`, undone. | 44.43 |
 | `abide-bridge forget [<site>]` | The sites a link pairs with unasked, made to ask again. | 44.62, 44.66 |
+

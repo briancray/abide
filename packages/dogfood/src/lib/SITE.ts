@@ -1147,7 +1147,7 @@ const WRITTEN: readonly {
         group: 'Handlers',
         section: 'Server',
         description:
-            'An `rpc` is a server function a page calls by name, with its type the same on both sides, and the same handler is an OpenAPI operation, an MCP tool and a CLI command.',
+            "An `rpc` is a server function a page calls by name, with its type the same on both sides, and the same handler is an OpenAPI operation, an MCP tool and a CLI command; `render` turns a component into a document's bytes.",
         form: 'exchange',
         pages: [
             {
@@ -1166,70 +1166,21 @@ const WRITTEN: readonly {
                 where: 'rpc',
                 tagline: 'A function or a value, given an address.',
             },
-        ],
-    },
-    {
-        group: 'Middleware and guards',
-        section: 'Server',
-        description:
-            'Rungs run around the requests a route answers: who is signed in, the role they hold, the identities a server trusts, and what a page may write and load.',
-        form: 'exchange',
-        pages: [
             {
-                route: '/middleware/middleware',
-                title: '`middleware`',
+                route: '/pages/render',
+                title: '`render`',
                 description:
-                    'Run code around every request under a route, to guard a section, gate pages or answer before routing.',
-                where: 'serverHook',
-                tagline: 'Code run around every request under a route.',
-            },
-            {
-                route: '/middleware/signed-in',
-                title: '`signedIn`',
-                description:
-                    'Refuse a handler to anyone not signed in, answering `SignedOut` at 401 before the body runs.',
+                    "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
+                tagline: "A component as a document's bytes.",
                 where: 'server',
-                tagline: 'Refuse anyone not signed in.',
-            },
-            {
-                route: '/middleware/authorize',
-                title: '`authorize`',
-                description:
-                    'Admit only signed-in callers whose claims hold the ones you name, or that a test of the principal passes, refusing the rest `Forbidden` at 403.',
-                where: 'server',
-                tagline: 'Admit only callers whose claims hold.',
-            },
-            {
-                route: '/middleware/trusted-identity',
-                title: '`trustedIdentity`',
-                description:
-                    'Sign in the caller a single sign-on proxy in front of the app names in a header, believed from that proxy alone.',
-                where: 'server',
-                tagline: 'The caller a sign-on proxy names.',
-            },
-            {
-                route: '/middleware/read-only',
-                title: '`readOnly`',
-                description:
-                    'Refuse every write below a route or to a handler, keeping open the handlers you allow.',
-                where: 'server',
-                tagline: 'Refuse every write below a route.',
-            },
-            {
-                route: '/middleware/csp',
-                title: '`csp`',
-                description:
-                    "Admit only the app's own scripts and styles with a content security policy, and read the nonce for an inline script.",
-                where: 'anywhere',
-                tagline: "Only the app's own scripts and styles run.",
             },
         ],
     },
     {
-        group: 'Ambients',
+        group: 'The request',
         section: 'Server',
         description:
-            'What is true of the work being done — the request, the response, the cookies, the person, the signal that says stop — read without passing it in.',
+            'What is true of the request being answered — what it asked, what will be answered, its cookies, and the signal that says stop — read without passing it in.',
         form: 'exchange',
         pages: [
             {
@@ -1257,46 +1208,6 @@ const WRITTEN: readonly {
                 tagline: 'Cookies read and written on both sides.',
             },
             {
-                route: '/ambients/principal',
-                title: '`principal`',
-                description:
-                    'Sign a caller in and out, read who they are, and decide in a handler what they see.',
-                where: 'anywhere',
-                tagline: 'Who is calling, signed in and out.',
-            },
-            {
-                route: '/ambients/config',
-                title: '`config`',
-                description:
-                    'Read typed settings, defaulted by `onConfig` and overridden by the environment, validated once at start.',
-                where: 'server',
-                tagline: 'Typed settings, overridden by the environment.',
-            },
-            {
-                route: '/ambients/server',
-                title: '`server`',
-                description:
-                    'Reach the listening Bun server for what abide does not carry, such as requests in flight.',
-                where: 'server',
-                tagline: 'The listening Bun server itself.',
-            },
-            {
-                route: '/ambients/reachable',
-                title: '`reachable`',
-                description:
-                    'Ask whether another host answers, so a handler can refuse at once while it is down.',
-                where: 'server',
-                tagline: 'Does another host answer?',
-            },
-            {
-                route: '/ambients/is-server',
-                title: '`isServer`',
-                description:
-                    "Tell whether code is running in a server's request or render or in the browser, to guard browser-only APIs.",
-                where: 'anywhere',
-                tagline: 'Running on the server, or in the browser?',
-            },
-            {
                 route: '/ambients/abort-signal',
                 title: '`abortSignal`',
                 description:
@@ -1307,10 +1218,92 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'App and lifecycle',
+        group: 'Who is calling',
+        section: 'Server',
+        description:
+            'The person behind a call: who they are, how a signed-in cookie becomes them, the identity a sign-on proxy names, and the rungs that admit only some.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/ambients/principal',
+                title: '`principal`',
+                description:
+                    'Sign a caller in and out, read who they are, and decide in a handler what they see.',
+                where: 'anywhere',
+                tagline: 'Who is calling, signed in and out.',
+            },
+            {
+                route: '/app/on-principal',
+                title: '`onPrincipal`',
+                description:
+                    'Turn the claims in a signed-in cookie into the member a page and a handler read.',
+                where: 'serverHook',
+                tagline: 'Claims in a cookie, turned into a member.',
+            },
+            {
+                route: '/middleware/trusted-identity',
+                title: '`trustedIdentity`',
+                description:
+                    'Sign in the caller a single sign-on proxy in front of the app names in a header, believed from that proxy alone.',
+                where: 'server',
+                tagline: 'The caller a sign-on proxy names.',
+            },
+            {
+                route: '/middleware/signed-in',
+                title: '`signedIn`',
+                description:
+                    'Refuse a handler to anyone not signed in, answering `SignedOut` at 401 before the body runs.',
+                where: 'server',
+                tagline: 'Refuse anyone not signed in.',
+            },
+            {
+                route: '/middleware/authorize',
+                title: '`authorize`',
+                description:
+                    'Admit only signed-in callers whose claims hold the ones you name, or that a test of the principal passes, refusing the rest `Forbidden` at 403.',
+                where: 'server',
+                tagline: 'Admit only callers whose claims hold.',
+            },
+        ],
+    },
+    {
+        group: 'Guards',
+        section: 'Server',
+        description:
+            'Rungs run around the requests a route answers, and the guards abide ships for writes and for what a page may load.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/middleware/middleware',
+                title: '`middleware`',
+                description:
+                    'Run code around every request under a route, to guard a section, gate pages or answer before routing.',
+                where: 'serverHook',
+                tagline: 'Code run around every request under a route.',
+            },
+            {
+                route: '/middleware/read-only',
+                title: '`readOnly`',
+                description:
+                    'Refuse every write below a route or to a handler, keeping open the handlers you allow.',
+                where: 'server',
+                tagline: 'Refuse every write below a route.',
+            },
+            {
+                route: '/middleware/csp',
+                title: '`csp`',
+                description:
+                    "Admit only the app's own scripts and styles with a content security policy, and read the nonce for an inline script.",
+                where: 'anywhere',
+                tagline: "Only the app's own scripts and styles run.",
+            },
+        ],
+    },
+    {
+        group: 'The app process',
         section: 'App',
         description:
-            'The app object, its environment, and the functions it registers to run around its boot, its errors, its config and its people.',
+            'The app as a process: driven in-process, its typed settings, the work around its start and stop, and the Bun server it listens with.',
         form: 'reference',
         pages: [
             {
@@ -1330,6 +1323,22 @@ const WRITTEN: readonly {
                 tagline: 'The app in-process, driven with no port.',
             },
             {
+                route: '/ambients/config',
+                title: '`config`',
+                description:
+                    'Read typed settings, defaulted by `onConfig` and overridden by the environment, validated once at start.',
+                where: 'server',
+                tagline: 'Typed settings, overridden by the environment.',
+            },
+            {
+                route: '/app/on-config',
+                title: '`onConfig`',
+                description:
+                    'Give config settings defaults a deployment overrides, and check the whole document with a schema before the app starts.',
+                where: 'serverHook',
+                tagline: 'Config defaults, checked before start.',
+            },
+            {
                 route: '/app/on-start',
                 title: '`onStart`',
                 description:
@@ -1346,76 +1355,28 @@ const WRITTEN: readonly {
                 tagline: 'Close what was opened, once requests drain.',
             },
             {
-                route: '/app/on-error',
-                title: '`onError`',
+                route: '/ambients/server',
+                title: '`server`',
                 description:
-                    'Send an unexpected error to a tracker, on the server under a route or in the browser under a component.',
-                where: 'hook',
-                tagline: 'Send an unexpected error to a tracker.',
+                    'Reach the listening Bun server for what abide does not carry, such as requests in flight.',
+                where: 'server',
+                tagline: 'The listening Bun server itself.',
             },
             {
-                route: '/app/on-refusal',
-                title: '`onRefusal`',
+                route: '/ambients/is-server',
+                title: '`isServer`',
                 description:
-                    "Hear every refusal a browser call gets while a component stands, with the call's method, URL and trace.",
-                where: 'browser',
-                tagline: 'Hear every refusal a browser call gets.',
-            },
-            {
-                route: '/app/on-config',
-                title: '`onConfig`',
-                description:
-                    'Give config settings defaults a deployment overrides, and check the whole document with a schema before the app starts.',
-                where: 'serverHook',
-                tagline: 'Config defaults, checked before start.',
-            },
-            {
-                route: '/app/on-health',
-                title: '`onHealth`',
-                description:
-                    "Add the app's own fields, such as a database's state, to the health check at `/__abide/health`.",
-                where: 'serverHook',
-                tagline: "The app's own fields in its health check.",
-            },
-            {
-                route: '/app/on-principal',
-                title: '`onPrincipal`',
-                description:
-                    'Turn the claims in a signed-in cookie into the member a page and a handler read.',
-                where: 'serverHook',
-                tagline: 'Claims in a cookie, turned into a member.',
-            },
-            {
-                route: '/app/on-pairing',
-                title: '`onPairing`',
-                description:
-                    "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
-                where: 'serverHook',
-                tagline: 'The Claude Code arguments a pairing carries.',
-            },
-            {
-                route: '/app/on-report',
-                title: '`onReport`',
-                description:
-                    'Send each problem report a person files to your tracker, refusing the send when the tracker fails.',
-                where: 'serverHook',
-                tagline: "Where a person's problem reports go.",
-            },
-            {
-                route: '/app/on-launcher',
-                title: '`onLauncher`',
-                description:
-                    "Set the native app's window, launcher forms, menu bar extra and update feed.",
-                where: 'serverHook',
-                tagline: 'The native window and its launcher forms.',
+                    "Tell whether code is running in a server's request or render or in the browser, to guard browser-only APIs.",
+                where: 'anywhere',
+                tagline: 'Running on the server, or in the browser?',
             },
         ],
     },
     {
-        group: 'Data and I/O',
+        group: 'Storage',
         section: 'Data',
         description:
-            'Where a value is kept past the process, the database and its tables as streams of changes, and fetches of other services read as their content type says.',
+            "Where a value is kept past the process: a store, the app's SQLite database, and its tables as streams of changes.",
         form: 'reference',
         pages: [
             {
@@ -1450,21 +1411,13 @@ const WRITTEN: readonly {
                 where: 'server',
                 tagline: "A table's rows, and each change as a stream.",
             },
-            {
-                route: '/data/fetch-and-handle',
-                title: '`fetchAndHandle`',
-                description:
-                    'Fetch a URL once, read its body as its type says, and catch the FetchFailed it is refused with; a pipe asks again.',
-                where: 'anywhere',
-                tagline: "A URL's body, read as its type says.",
-            },
         ],
     },
     {
         group: 'Orchestration',
         section: 'Data',
         description:
-            'Values kept per set of args, and work run in steps a few items at a time, on a schedule, or in a thread of its own.',
+            'Values kept per set of args, entries appended and read back in order, and work run a few items at a time or on a schedule.',
         form: 'authoring',
         pages: [
             {
@@ -1502,10 +1455,60 @@ const WRITTEN: readonly {
         ],
     },
     {
+        group: 'Other services',
+        section: 'Data',
+        description:
+            'Other hosts: whether one answers, and what it answers read as its content type says.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/data/fetch-and-handle',
+                title: '`fetchAndHandle`',
+                description:
+                    'Fetch a URL once, read its body as its type says, and catch the FetchFailed it is refused with; a pipe asks again.',
+                where: 'anywhere',
+                tagline: "A URL's body, read as its type says.",
+            },
+            {
+                route: '/ambients/reachable',
+                title: '`reachable`',
+                description:
+                    'Ask whether another host answers, so a handler can refuse at once while it is down.',
+                where: 'server',
+                tagline: 'Does another host answer?',
+            },
+        ],
+    },
+    {
+        group: 'Offline',
+        section: 'Data',
+        description:
+            'Whether the browser has a network, and the writes made while it had none, sent in order once it does.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/browser/online',
+                title: '`online`',
+                description:
+                    'Tell the reader the browser has lost its network, and catch up when it returns.',
+                tagline: 'Whether the browser has a network.',
+                where: 'browser',
+            },
+            {
+                route: '/browser/outbox',
+                title: '`outbox`',
+                description:
+                    'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
+                tagline: 'Writes made offline, sent in order later.',
+                where: 'browser',
+            },
+        ],
+    },
+    {
         group: 'Assistant',
         section: 'App',
         description:
-            'A conversation with a model that calls your handlers as tools, as the same person who asked.',
+            "A conversation with a model that calls your handlers as tools, as the same person who asked, and the pairing that lends it the visitor's Claude Code.",
         form: 'reference',
         pages: [
             {
@@ -1556,13 +1559,21 @@ const WRITTEN: readonly {
                 where: 'browser',
                 tagline: 'This browser paired with Claude Code.',
             },
+            {
+                route: '/app/on-pairing',
+                title: '`onPairing`',
+                description:
+                    "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
+                where: 'serverHook',
+                tagline: 'The Claude Code arguments a pairing carries.',
+            },
         ],
     },
     {
         group: 'The native app',
         section: 'App',
         description:
-            'The desktop app an abide app compiles to: its window, its menu bar and its updates.',
+            'The desktop app an abide app compiles to: its window, its launcher, its menu bar and its updates.',
         form: 'reference',
         pages: [
             {
@@ -1597,13 +1608,21 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 tagline: 'A menu entry that runs your function.',
             },
+            {
+                route: '/app/on-launcher',
+                title: '`onLauncher`',
+                description:
+                    "Set the native app's window, launcher forms, menu bar extra and update feed.",
+                where: 'serverHook',
+                tagline: 'The native window and its launcher forms.',
+            },
         ],
     },
     {
         group: 'Operating',
         section: 'App',
         description:
-            'Logs, problem reports, traces and health checks for an app that is running.',
+            'Logs, traces, problem reports and health checks for an app that is running, and the hooks that hear its errors and refusals.',
         form: 'exchange',
         pages: [
             {
@@ -1615,6 +1634,14 @@ const WRITTEN: readonly {
                 tagline: 'Leveled lines under a namespace.',
             },
             {
+                route: '/operating/trace',
+                title: '`trace`',
+                description:
+                    'Follow one request through every handler, log line and outbound call with one trace id, and time its spans.',
+                where: 'server',
+                tagline: 'One request followed by one id.',
+            },
+            {
                 route: '/operating/report',
                 title: '`report`',
                 description:
@@ -1623,12 +1650,12 @@ const WRITTEN: readonly {
                 tagline: 'A problem report a person reads and sends.',
             },
             {
-                route: '/operating/trace',
-                title: '`trace`',
+                route: '/app/on-report',
+                title: '`onReport`',
                 description:
-                    'Follow one request through every handler, log line and outbound call with one trace id, and time its spans.',
-                where: 'server',
-                tagline: 'One request followed by one id.',
+                    'Send each problem report a person files to your tracker, refusing the send when the tracker fails.',
+                where: 'serverHook',
+                tagline: "Where a person's problem reports go.",
             },
             {
                 route: '/operating/health',
@@ -1638,13 +1665,37 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 tagline: 'The report a load balancer polls.',
             },
+            {
+                route: '/app/on-health',
+                title: '`onHealth`',
+                description:
+                    "Add the app's own fields, such as a database's state, to the health check at `/__abide/health`.",
+                where: 'serverHook',
+                tagline: "The app's own fields in its health check.",
+            },
+            {
+                route: '/app/on-error',
+                title: '`onError`',
+                description:
+                    'Send an unexpected error to a tracker, on the server under a route or in the browser under a component.',
+                where: 'hook',
+                tagline: 'Send an unexpected error to a tracker.',
+            },
+            {
+                route: '/app/on-refusal',
+                title: '`onRefusal`',
+                description:
+                    "Hear every refusal a browser call gets while a component stands, with the call's method, URL and trace.",
+                where: 'browser',
+                tagline: 'Hear every refusal a browser call gets.',
+            },
         ],
     },
     {
         group: 'Helpers',
         section: 'Helpers',
         description:
-            'Functions a component calls: formatting, comparing and checking, files and the clipboard, the browser, addresses and navigation, and rendering a document.',
+            'Functions a component calls: formatting, comparing and checking, files and the clipboard, the browser, and addresses and navigation.',
         form: 'authoring',
         pages: [
             {
@@ -1763,29 +1814,11 @@ const WRITTEN: readonly {
                 subgroup: 'Files and clipboard',
             },
             {
-                route: '/browser/online',
-                title: '`online`',
-                description:
-                    'Tell the reader the browser has lost its network, and catch up when it returns.',
-                tagline: 'Whether the browser has a network.',
-                where: 'browser',
-                subgroup: 'The browser',
-            },
-            {
                 route: '/browser/media',
                 title: '`media`',
                 description:
                     'Follow a CSS media query, such as a width or reduced motion, from script as a value a page reads.',
                 tagline: 'A CSS media query as a value.',
-                where: 'browser',
-                subgroup: 'The browser',
-            },
-            {
-                route: '/browser/outbox',
-                title: '`outbox`',
-                description:
-                    'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
-                tagline: 'Writes made offline, sent in order later.',
                 where: 'browser',
                 subgroup: 'The browser',
             },
@@ -1816,22 +1849,13 @@ const WRITTEN: readonly {
                 where: 'browser',
                 subgroup: 'Addresses',
             },
-            {
-                route: '/pages/render',
-                title: '`render`',
-                description:
-                    "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
-                tagline: "A component as a document's bytes.",
-                where: 'server',
-                subgroup: 'Rendering',
-            },
         ],
     },
     {
-        group: 'Testing and measurement',
+        group: 'Testing components',
         section: 'Tooling',
         description:
-            'Mount a component in `bun test`, wait for what it loads, and count, time and gate what it does with the harness abide is measured with.',
+            'Mount a component in `bun test`, press it, wait for what it loads, and count what abide did while it ran.',
         form: 'reference',
         pages: [
             {
@@ -1849,7 +1873,6 @@ const WRITTEN: readonly {
                     'Render and hydrate a component in `bun test`, then click it and read what it rendered.',
                 where: 'test',
                 tagline: 'Render a component in a test, then press it.',
-                subgroup: 'Components in tests',
             },
             {
                 route: '/testing/settled',
@@ -1858,7 +1881,6 @@ const WRITTEN: readonly {
                     'Wait in a test until every load and effect a click started has finished, instead of sleeping.',
                 where: 'test',
                 tagline: 'Wait for every load a press started.',
-                subgroup: 'Components in tests',
             },
             {
                 route: '/testing/flush-sync',
@@ -1867,8 +1889,80 @@ const WRITTEN: readonly {
                     'Run every effect a write woke right now, so a test or a layout read sees the updated page.',
                 where: 'anywhere',
                 tagline: 'Run the effects a write woke, right now.',
-                subgroup: 'Components in tests',
             },
+            {
+                route: '/harness/abide/measure',
+                title: '`measure`',
+                nav: '`measure` for abide',
+                description:
+                    "Count the DOM work an op did in a test, with abide's wakes, binding runs and descents beside it.",
+                registry: '`measure` — `@abide/harness/abide`',
+                where: 'test',
+                tagline: "DOM counts, with abide's work beside them.",
+            },
+            {
+                route: '/harness/abide/preload',
+                title: '`@abide/harness/abide/preload`',
+                nav: '`abide/preload`',
+                description:
+                    'Add one `bunfig.toml` line so tests can import `.abide` files, mount them and measure their work.',
+                where: 'preload',
+                tagline: 'Test .abide files with one config line.',
+            },
+        ],
+    },
+    {
+        group: 'Gates',
+        section: 'Tooling',
+        description:
+            'Tests that prove they fail without the fix, ceilings on what an op does, and child processes run with a deadline.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/harness/gate/gate',
+                title: '`gate`',
+                description:
+                    'Write a test that carries its own revert, and prove it fails reporting the number the old version did.',
+                registry: '`gate` — `@abide/harness/gate`',
+                where: 'test',
+                tagline: 'A test that proves it fails without the fix.',
+            },
+            {
+                route: '/harness/gate/at-most',
+                title: '`atMost`',
+                description:
+                    'Hold a measured op to a ceiling per counter, failing from your line with every field that went over.',
+                registry: '`atMost` — `@abide/harness/gate`',
+                where: 'test',
+                tagline: 'A ceiling on each counter an op reports.',
+            },
+            {
+                route: '/harness/gate/spawned',
+                title: '`spawned`',
+                description:
+                    'Run a child process from a test, awaited, killed at a deadline that fails the test naming the command.',
+                registry: '`spawned` — `@abide/harness/gate`',
+                where: 'test',
+                tagline: 'A child process with a deadline.',
+            },
+            {
+                route: '/harness/gate/in-a-fresh-process',
+                title: '`inAFreshProcess`',
+                description:
+                    'Run source in a child bun with no DOM preloaded and no worker mark, for a check the test process would skew.',
+                registry: '`inAFreshProcess` — `@abide/harness/gate`',
+                where: 'test',
+                tagline: 'Run a check in a clean bun process.',
+            },
+        ],
+    },
+    {
+        group: 'Measuring',
+        section: 'Tooling',
+        description:
+            "The harness abide is measured with: the DOM calls an op makes, the browser engine's work, what a server call costs, and timing read as a ratio.",
+        form: 'reference',
+        pages: [
             {
                 route: '/harness/measure/measure',
                 title: '`measure`',
@@ -2069,46 +2163,15 @@ const WRITTEN: readonly {
                 tagline: 'A frame and the interaction budget.',
                 subgroup: 'Clock and ratios',
             },
-            {
-                route: '/harness/gate/gate',
-                title: '`gate`',
-                description:
-                    'Write a test that carries its own revert, and prove it fails reporting the number the old version did.',
-                registry: '`gate` — `@abide/harness/gate`',
-                where: 'test',
-                tagline: 'A test that proves it fails without the fix.',
-                subgroup: 'Test gates',
-            },
-            {
-                route: '/harness/gate/spawned',
-                title: '`spawned`',
-                description:
-                    'Run a child process from a test, awaited, killed at a deadline that fails the test naming the command.',
-                registry: '`spawned` — `@abide/harness/gate`',
-                where: 'test',
-                tagline: 'A child process with a deadline.',
-                subgroup: 'Test gates',
-            },
-            {
-                route: '/harness/gate/at-most',
-                title: '`atMost`',
-                description:
-                    'Hold a measured op to a ceiling per counter, failing from your line with every field that went over.',
-                registry: '`atMost` — `@abide/harness/gate`',
-                where: 'test',
-                tagline: 'A ceiling on each counter an op reports.',
-                subgroup: 'Test gates',
-            },
-            {
-                route: '/harness/gate/in-a-fresh-process',
-                title: '`inAFreshProcess`',
-                description:
-                    'Run source in a child bun with no DOM preloaded and no worker mark, for a check the test process would skew.',
-                registry: '`inAFreshProcess` — `@abide/harness/gate`',
-                where: 'test',
-                tagline: 'Run a check in a clean bun process.',
-                subgroup: 'Test gates',
-            },
+        ],
+    },
+    {
+        group: 'Test results',
+        section: 'Tooling',
+        description:
+            'Test and bench results as rows a runner prints and a reader picks from.',
+        form: 'reference',
+        pages: [
             {
                 route: '/harness/rows/in-scope',
                 title: '`inScope`',
@@ -2117,7 +2180,6 @@ const WRITTEN: readonly {
                 registry: '`inScope` — `@abide/harness/rows`',
                 where: 'test',
                 tagline: 'Rows picked by section or item.',
-                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/rows/matches-filter',
@@ -2127,7 +2189,6 @@ const WRITTEN: readonly {
                 registry: '`matchesFilter` — `@abide/harness/rows`',
                 where: 'test',
                 tagline: 'Rows picked by typed text.',
-                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/runner/rows-command',
@@ -2137,7 +2198,6 @@ const WRITTEN: readonly {
                 registry: '`rowsCommand` — `@abide/harness/runner`',
                 where: 'test',
                 tagline: 'A runner command over a list of items.',
-                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/runner/test-rows',
@@ -2147,7 +2207,6 @@ const WRITTEN: readonly {
                 registry: '`testRows` — `@abide/harness/runner`',
                 where: 'test',
                 tagline: 'One result row per test file.',
-                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/runner/run-benches',
@@ -2157,28 +2216,6 @@ const WRITTEN: readonly {
                 registry: '`runBenches` — `@abide/harness/runner`',
                 where: 'test',
                 tagline: "Every bench's time per op, and its ceilings.",
-                subgroup: 'Test result rows',
-            },
-            {
-                route: '/harness/abide/measure',
-                title: '`measure`',
-                nav: '`measure` for abide',
-                description:
-                    "Count the DOM work an op did in a test, with abide's wakes, binding runs and descents beside it.",
-                registry: '`measure` — `@abide/harness/abide`',
-                where: 'test',
-                tagline: "DOM counts, with abide's work beside them.",
-                subgroup: 'The abide adapter',
-            },
-            {
-                route: '/harness/abide/preload',
-                title: '`@abide/harness/abide/preload`',
-                nav: '`abide/preload`',
-                description:
-                    'Add one `bunfig.toml` line so tests can import `.abide` files, mount them and measure their work.',
-                where: 'preload',
-                tagline: 'Test .abide files with one config line.',
-                subgroup: 'The abide adapter',
             },
         ],
     },
