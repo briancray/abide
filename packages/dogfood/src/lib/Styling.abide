@@ -1,18 +1,107 @@
 <script>
-// 40.57 — a behavior's or an element behavior's Styling: a row per attribute a stylesheet selects
-// on, read from `STYLING` by the page's route.
-import { props, raw } from '@abide/abide'
+// 40.57 — a behavior's or an element behavior's Styling: its ANATOMY first — the markup the first of
+// the page's examples to carry its parts made, read live and trimmed to what a stylesheet selects on, each attribute the
+// table names a button that says what it marks — then a row per selector, read from `STYLING` by
+// the page's route. The anatomy is drawn from the running example, so a page's twin keeps the table.
+import { props, raw, reactive } from '@abide/abide'
 
+import { anatomyOf, attributesOf, shownIn } from './anatomyOf.ts'
 import { inline } from './inline.ts'
 import Section from './Section.abide'
 import { STYLING } from './STYLING.ts'
 
 const { route } = props<{ route: string }>()
 const styling = STYLING[route]
+
+// Every attribute a row of the table names.
+const named = new Set<string>()
+for (const row of styling?.rows ?? [])
+    for (const name of attributesOf(row.selector)) named.add(name)
+
+let anatomy = reactive('')
+let shown = reactive<readonly string[]>([])
+let picked = reactive<string | undefined>(undefined)
+// The rows naming the attribute picked: what it marks and how it is commonly drawn.
+const explained = reactive(() =>
+    picked === undefined
+        ? []
+        : (styling?.rows ?? []).filter((row) =>
+              attributesOf(row.selector).includes(picked as string),
+          ),
+)
+// What the example never shows as it stands — a state it reaches by a press, or one it never takes.
+const elsewhere = reactive(() =>
+    [...named].filter((name) => !shown.includes(name)),
+)
+
+/** Follows the first example showing the parts, drawing its anatomy afresh as the reader works it. */
+function follow(host: Element): () => void {
+    // The first example whose markup carries an attribute the table names: a part some examples
+    // draw in the page's own host (a toast, a prompt) leaves theirs bare.
+    let frame: Element | null = null
+    for (const one of host.ownerDocument.querySelectorAll(
+        'main .example .result',
+    ))
+        if (shownIn(one, named).size > 0) {
+            frame = one
+            break
+        }
+    if (frame === null) return () => {}
+    const following = frame
+    const draw = () => {
+        anatomy = anatomyOf(following, named)
+        shown = [...shownIn(following, named)]
+    }
+    draw()
+    const watcher = new MutationObserver(draw)
+    watcher.observe(following, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+    })
+    return () => watcher.disconnect()
+}
+
+/** Picks the attribute pressed in the anatomy, or lets it go on a second press; marks it pressed. */
+function pick(event: Event): void {
+    const name = (event.target as Element)
+        .closest('[data-attribute]')
+        ?.getAttribute('data-attribute')
+    if (name === undefined || name === null) return
+    picked = picked === name ? undefined : name
+    const host = event.currentTarget as Element
+    for (const button of host.querySelectorAll('[data-attribute]'))
+        button.setAttribute(
+            'aria-pressed',
+            String(button.getAttribute('data-attribute') === picked),
+        )
+}
 </script>
 
 {#if styling}
     <Section title="Styling">
+        <!-- The anatomy is the running example's, so the twin reads the table alone. -->
+        <div class="anatomy" data-result bind:element={follow} onclick={pick}>
+            {#if anatomy}
+                <pre><code>{raw(anatomy)}</code></pre>
+                {#if elsewhere.length > 0}
+                    <p class="anatomy-elsewhere">In other states:
+                        {#for name of elsewhere key name}
+                            <button type="button" class="anatomy-attr" data-attribute={name}>{name}</button>
+                        {/for}
+                    </p>
+                {/if}
+                <div class="anatomy-explained" aria-live="polite">
+                    {#if picked !== undefined}
+                        {#for row of explained key row.selector}
+                            <p><span class="anatomy-selector">{raw(inline(row.selector))}</span> {raw(inline(row.marks))} <span class="anatomy-styled">Usually styled as: {raw(inline(row.styled))}</span></p>
+                        {/for}
+                    {:else}
+                        <p class="anatomy-hint">Press an attribute to see what it marks.</p>
+                    {/if}
+                </div>
+            {/if}
+        </div>
         <table class="reference">
             <thead><tr><th>Selector</th><th>Marks</th><th>Usually styled as</th></tr></thead>
             <tbody>

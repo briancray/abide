@@ -511,6 +511,49 @@
         background-image: radial-gradient(circle at 1.0625rem 50%, var(--color-paper) 0.3125rem, transparent 0.34rem);
     }
 
+    /* A BEHAVIOR'S ANATOMY (`anatomyOf`): its example's markup, trimmed, on the code's ground, each
+       attribute a stylesheet selects on a button, and under it what the one pressed marks. */
+    .anatomy {
+        @apply overflow-hidden rounded-lg border border-rule bg-raised;
+    }
+
+    .anatomy pre {
+        @apply m-0 overflow-x-auto bg-sunk px-4 py-3 font-mono text-chrome/6;
+    }
+
+    .anatomy-attr {
+        @apply inline cursor-pointer rounded-sm border-0 bg-transparent p-0 font-mono text-[length:inherit]/[inherit] text-signal underline decoration-signal/40 decoration-dotted underline-offset-3 shadow-none hover:bg-transparent hover:decoration-signal;
+    }
+
+    .anatomy-attr[aria-pressed='true'] {
+        @apply bg-signal/15 no-underline;
+    }
+
+    .anatomy-name {
+        @apply text-muted;
+    }
+
+    .anatomy-elsewhere {
+        @apply m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-rule px-4 py-2 font-mono text-chrome text-muted;
+    }
+
+    .anatomy-explained {
+        @apply flex flex-col gap-2 border-t border-rule px-4 py-3 text-chrome;
+    }
+
+    .anatomy-explained p {
+        @apply m-0;
+    }
+
+    .anatomy-selector {
+        @apply mr-1;
+    }
+
+    .anatomy-styled,
+    .anatomy-hint {
+        @apply text-muted;
+    }
+
     /* A SIGNATURE IN A TABLE (40.62): the words of its types in a hue of their own, its parameters'
        names and its punctuation in the code's ink, so the two read apart without the types reading
        as less, and a type a page documents a link there, a faint dotted line until pointed at. */
@@ -924,6 +967,7 @@
     }
 
     /* A name in a first cell keeps one line — a code block in one (a test's, opened) keeps its own. */
+    .reference td:first-child > code,
     .reference td:first-child :not(pre) > code {
         @apply whitespace-nowrap;
     }

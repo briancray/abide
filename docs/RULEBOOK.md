@@ -4460,7 +4460,9 @@ with its section.
 attribute MUST render, after its Syntax and before its Examples, a Styling table: a row per selector
 a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
 them, its own and those of each component it is built on — with what the selector marks and how a
-stylesheet commonly draws it.
+stylesheet commonly draws it. Above the table, the page MUST show the markup the first of its examples to carry one of those
+attributes made, read as it runs and cut to the elements carrying them and those holding them, each
+attribute a row names pressable for what the rows naming it say.
 
 40.58 A behavior MUST be filed under `Feedback` where it tells the reader what happened or asks
 them to answer, whether or not what it shows opens over the page.
