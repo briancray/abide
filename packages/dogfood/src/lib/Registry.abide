@@ -68,6 +68,7 @@ import {
 } from '@abide/abide'
 
 import { escapeHtml } from './escapeHtml.ts'
+import { formatType } from './formatType.ts'
 import type { Heading } from './Heading.ts'
 import { inline, slugify } from './inline.ts'
 import { pageAt, routeOfSection } from './sitePages.ts'
@@ -175,7 +176,11 @@ function signatureCell(cell: string, typed: boolean): string {
     for (const span of cell.matchAll(/`([^`]+)`/g)) {
         html += inline(cell.slice(last, span.index))
         // By its names alone it holds no type to set apart: what it hands back is a name too.
-        html += `<code class="signature">${typed ? signatureMarkup(span[1] as string, typeHref) : escapeHtml(span[1] as string)}</code>`
+        // In Types, a long object type opens a member to a line (`formatType`), as it would be written.
+        const shown = types
+            ? formatType(span[1] as string)
+            : (span[1] as string)
+        html += `<code class="signature">${typed ? signatureMarkup(shown, typeHref) : escapeHtml(shown)}</code>`
         last = span.index + span[0].length
     }
     return html + inline(cell.slice(last))

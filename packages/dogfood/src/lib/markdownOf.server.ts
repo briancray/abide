@@ -210,8 +210,10 @@ function blocks(element: Element, out: string[], mount: string): void {
                             const cells: string[] = []
                             for (const cell of part.children)
                                 if (typeof cell !== 'string')
+                                    // A cell is one line: a type laid out over lines is read as spelled.
                                     cells.push(
                                         inline(cell, mount)
+                                            .replace(/\s+/g, ' ')
                                             .trim()
                                             .replaceAll('|', '\\|'),
                                     )

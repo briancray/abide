@@ -20,19 +20,21 @@ const KEYWORDS = new Set([
     'unique',
     'asserts',
     'new',
+    'get',
+    'set',
 ])
 
 /** The next character past `at` that is not a space, or `''` at the end. */
 function nextSignificant(code: string, at: number): string {
     for (let index = at; index < code.length; index += 1)
-        if (code[index] !== ' ') return code[index] as string
+        if (!/\s/.test(code[index] as string)) return code[index] as string
     return ''
 }
 
 /** The last character before `at` that is not a space, or `''` at the start. */
 function previousSignificant(code: string, at: number): string {
     for (let index = at - 1; index >= 0; index -= 1)
-        if (code[index] !== ' ') return code[index] as string
+        if (!/\s/.test(code[index] as string)) return code[index] as string
     return ''
 }
 
@@ -82,7 +84,12 @@ export function signatureMarkup(
         // A name, not a type: a parameter, first in its slot of a call's parentheses and declared
         // there, or a key of an object type, first in its slot of the braces — `{ status, headers }`,
         // a method's `call(name)` included.
-        const before = previousSignificant(code, at)
+        // A key's modifiers stand before it — `readonly form:`, `get dirty()` — so its slot opens before them.
+        const modifiers = /(?:^|[\s{;,(])((?:(?:readonly|get|set|static)\s+)+)$/.exec(code.slice(0, at))
+        const before = previousSignificant(
+            code,
+            modifiers === null ? at : at - (modifiers[1] as string).length,
+        )
         const next = nextSignificant(code, after)
         const named =
             (open.at(-1) === '(' &&
