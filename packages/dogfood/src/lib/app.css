@@ -254,25 +254,18 @@
         @apply sticky top-bar z-1 mb-2 flex flex-row flex-nowrap items-center justify-between gap-6 py-2 text-[.875rem]/6;
     }
 
-    /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: the
-       trail's ground a little clear and blurring what is behind it, and a band below thinning to
-       nothing, its blur with it. The page scrolls the window,
-       which `scrollEdges` reads no scroll of, so the band is always there; at the top of a page it
-       lies over the space above the title, and shows only once something scrolls under it. */
-    /* The trail's ground and its blur stand behind it on a layer of their own rather than on the trail:
-       an element blurring its backdrop is a backdrop root, and the band below, its child, would
-       blur only what is inside the trail. */
+    /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: ONE
+       layer behind the trail, reaching 3rem past it, the page's ground a little clear and blurring
+       what is behind it through the trail and thinning — its blur with it, by the same mask — to
+       nothing below, so nothing marks where the trail ends. It is a layer of its own rather than the
+       trail's own ground, since an element blurring its backdrop is a backdrop root. The page
+       scrolls the window, which `scrollEdges` reads no scroll of, so the layer is always there; at the
+       top of a page it lies over the space above the title. */
     .crumbs::before {
         content: '';
-        @apply pointer-events-none absolute inset-0 -z-1 bg-paper/85 backdrop-blur-md;
-    }
-
-    .crumbs::after {
-        content: '';
-        @apply pointer-events-none absolute inset-x-0 top-full h-12 backdrop-blur-sm;
-        background: linear-gradient(color-mix(in srgb, var(--color-paper) 80%, transparent), transparent);
-        /* the blur thins with the ground, so what passes under dissolves rather than meets an edge */
-        mask-image: linear-gradient(black, transparent);
+        @apply pointer-events-none absolute inset-x-0 top-0 -bottom-12 -z-1 backdrop-blur-md;
+        background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+        mask-image: linear-gradient(black calc(100% - 3rem), transparent);
     }
 
     /* One line: the trail gives way first, its crumbs clipped before the tools at the end wrap. */
