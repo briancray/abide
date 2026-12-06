@@ -135,8 +135,8 @@ let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
 const seen = new Set<string>()
 let inspecting = reactive('html')
-// The inspector under the code and the example, open until the reader shuts it.
-let open = reactive(true)
+// The inspector under the code and the example, shut until the reader opens it.
+let open = reactive(false)
 const inspector = tabs({ items: ['html', 'css'], selected: inspecting })
 
 // THE SOURCE PANE'S FILES as tabs: the example's own, then each file it imports from beside it.
