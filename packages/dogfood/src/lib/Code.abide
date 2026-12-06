@@ -14,12 +14,15 @@ const {
     language = '',
     caption = '',
     foldClasses = false,
+    lineNumbers = false,
 } = props<{
     code: string
     language?: string
     caption?: string
     /** Fold each long `class="…"` to an ellipsis a press opens, so the markup reads first. */
     foldClasses?: boolean
+    /** Number each line in a gutter, a wrapped line keeping its one number. */
+    lineNumbers?: boolean
 }>()
 
 // Written inside an indented template literal, the code is shown flush: its first and last blank
@@ -43,19 +46,41 @@ const shown =
 // the twin, which reads a figure's `pre`, carries no button text.
 const copier = copy({ value: () => flush })
 
+// A TAG THE HIGHLIGHTER OR THE FOLD OPENS OR CLOSES. A comment or a string can run over several lines,
+// so a line that starts inside one reopens it and closes it at its end, each line whole on its own.
+const TAG = /<(\/?)(span|button)\b[^>]*>/g
+
+/** The highlighted code a line to a `<span class="line">`, which the gutter numbers. */
+function numbered(highlighted: string): string {
+    const open: string[] = []
+    let out = ''
+    for (const line of highlighted.split('\n')) {
+        let wrapped = `<span class="line">${open.join('')}${line}`
+        for (const tag of line.matchAll(TAG)) {
+            if (tag[1] === '/') open.pop()
+            else open.push(tag[0])
+        }
+        for (let at = open.length - 1; at >= 0; at -= 1)
+            wrapped += open[at]!.startsWith('<button') ? '</button>' : '</span>'
+        out += `${wrapped}</span>`
+    }
+    return out
+}
+
 // A CLASS LIST LONGER THAN A FEW NAMES, FOLDED: the highlighted value becomes a button showing `…`,
 // its classes inside it for a press to show. Copy still copies the file as written.
 const FOLDABLE =
     /class=<span class="t-string">&quot;([^<]{24,}?)&quot;<\/span>/g
 const shownCode = reactive(() => {
     const highlighted = highlight(flush)
-    return foldClasses
+    const folded = foldClasses
         ? highlighted.replace(
               FOLDABLE,
               (_whole, classes: string) =>
                   `class=<span class="t-string">&quot;<button type="button" class="fold" aria-expanded="false" aria-label="Show the classes"><span class="fold-short">…</span><span class="fold-full">${classes}</span></button>&quot;</span>`,
           )
         : highlighted
+    return lineNumbers ? numbered(folded) : folded
 })
 
 /** Opens or closes the folded class list pressed. */
@@ -70,8 +95,8 @@ function unfold(event: Event): void {
 {#if caption}
     <figure class="snippet" data-side={sideOf(caption)} data-caption={caption}>
         <figcaption>{shown}<button class="group ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button></figcaption>
-        <pre onclick={unfold}><code class="language-{language}">{raw(shownCode)}</code></pre>
+        <pre onclick={unfold}><code class="language-{language}" class:numbered={lineNumbers}>{raw(shownCode)}</code></pre>
     </figure>
 {:else}
-    <pre onclick={unfold}><code class="language-{language}">{raw(shownCode)}</code></pre>
+    <pre onclick={unfold}><code class="language-{language}" class:numbered={lineNumbers}>{raw(shownCode)}</code></pre>
 {/if}

@@ -469,6 +469,22 @@
     }
 
     /* A FOLDED CLASS LIST: an ellipsis on a faint chip, which a press opens to the classes. */
+    /* A numbered line: its number in a gutter of its own, a wrapped line indented under the text. */
+    code.numbered {
+        counter-reset: line;
+    }
+
+    code.numbered .line {
+        @apply relative block pl-[5ch];
+        min-height: 1lh;
+        counter-increment: line;
+    }
+
+    code.numbered .line::before {
+        @apply absolute left-0 w-[3ch] text-right text-muted/60 select-none;
+        content: counter(line);
+    }
+
     .fold {
         @apply inline cursor-pointer rounded-sm border-0 bg-ink/10 px-1 py-0 font-mono text-inherit shadow-none hover:bg-ink/20;
     }
@@ -824,8 +840,9 @@
         margin-top: 0;
     }
 
+    /* its own stacking context: the words stand over the editor's cover, never over the site bar */
     .hero {
-        @apply flex flex-col gap-flow rounded-b-xl px-8 pt-12 pb-8 max-lg:px-4;
+        @apply isolate flex flex-col gap-flow rounded-b-xl px-8 pt-12 pb-8 max-lg:px-4;
         background:
             radial-gradient(
                 45% 30rem at 50% 0,
