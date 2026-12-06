@@ -7,8 +7,9 @@ import Editor from '#src/lib/Editor.abide'
 import { inline } from '#src/lib/inline.ts'
 import { pageAt } from '#src/lib/sitePages.ts'
 
-// The hero's words are the home page's own, as `SITE` keeps them for every page.
+// The hero's words are the home page's own, as `SITE` keeps them for every page, a sentence a line.
 const home = pageAt('/')
+const sentences = home.description.split(/(?<=\.)\s+/)
 </script>
 
 <Doc>
@@ -16,7 +17,11 @@ const home = pageAt('/')
     <section class="hero">
         <header>
             <h1>{raw(inline(home.title))}</h1>
-            <p class="intent">{raw(inline(home.description))}</p>
+            <p class="intent">
+                {#for sentence of sentences}
+                    <span>{raw(inline(sentence))}</span>
+                {/for}
+            </p>
         </header>
         <Editor />
     </section>

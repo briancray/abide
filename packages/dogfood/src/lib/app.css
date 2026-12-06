@@ -756,7 +756,21 @@
     }
 
     .hero > header .intent {
-        @apply max-w-2xl text-title/8;
+        @apply max-w-none text-title/8;
+    }
+
+    .hero > header .intent > span {
+        @apply block;
+    }
+
+    /* The running example floats on the ground: a wide soft shadow under it, and a tighter one at
+       its edge, deeper than any card of a page — the hero's one raised thing. */
+    .hero .editor {
+        /* on a dark ground a shadow alone sinks: a faint light edge lifts the panel off it */
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--color-ink) 10%, transparent),
+            0 4px 12px -2px rgb(0 0 0 / 0.5),
+            0 48px 120px -24px rgb(0 0 0 / 0.95);
     }
 
     .start {
