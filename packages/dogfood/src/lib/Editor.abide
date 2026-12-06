@@ -189,8 +189,9 @@ let showing = reactive(
 let markup = reactive('')
 let answering = reactive(false)
 // EVERY CALL HEARD, newest first, as a network panel keeps them: the editor's own asks and each
-// call a page of the starter made, its request as sent and its response as answered. The newest is
-// the one shown until an earlier one is picked; a cap keeps the list a glance, not a history.
+// call a page of the starter made, its request as sent and its response as answered. The one shown
+// is the page's own — the editor's ask for what the frame shows — until another is picked, and the
+// next page shows its own again; a cap keeps the list a glance, not a history.
 type Call = {
     line: string
     status: number
@@ -199,17 +200,16 @@ type Call = {
 }
 const KEPT_CALLS = 30
 let calls = reactive<Call[]>([])
-let picked = reactive(0)
-const call = reactive(() => calls[picked])
-/** Keeps `heard` as the newest call, and shows it. */
-function record(heard: Call): void {
+let picked = reactive<Call | undefined>(undefined)
+/** Keeps `heard` as the newest call, and shows it where it is the page's own. */
+function record(heard: Call, pagesOwn: boolean): void {
     calls = [heard, ...calls].slice(0, KEPT_CALLS)
-    picked = 0
+    if (pagesOwn) picked = heard
 }
-/** Shows the call at `at`, and marks the file answering it in the tree. */
-function pick(at: number): void {
-    picked = at
-    const [method, to] = (calls[at]?.line ?? '').split(' ')
+/** Shows `heard`, and marks the file answering it in the tree. */
+function pick(heard: Call): void {
+    picked = heard
+    const [method, to] = heard.line.split(' ')
     const file = to === undefined ? undefined : fileAnswering(to, method)
     if (file !== undefined) chosen = file
 }
@@ -226,9 +226,9 @@ const answerCopier = copy({
             ? markup
             : showing === 'request'
               ? writing === undefined
-                  ? (call?.requested ?? '')
+                  ? (picked?.requested ?? '')
                   : body
-              : (call?.answered ?? ''),
+              : (picked?.answered ?? ''),
 })
 
 // Each directory the files stand in, in order, and the files directly in it.
@@ -383,12 +383,15 @@ async function ask(method: string, to: string, sent?: string): Promise<void> {
               },
     )
     const { text, read } = await described(answer)
-    record({
-        line: `${method} ${to}`,
-        status: answer.status,
-        requested,
-        answered: `${text}\n${read}`,
-    })
+    record(
+        {
+            line: `${method} ${to}`,
+            status: answer.status,
+            requested,
+            answered: `${text}\n${read}`,
+        },
+        true,
+    )
     if (ticket !== asked) return
     answeredBody = read
     answering = false
@@ -422,12 +425,15 @@ function hearCalls(frameWindow: {
                 : String(init.body)
         const answer = await own(input, init)
         void described(answer.clone()).then(({ text, read }) =>
-            record({
-                line: `${request.method} ${below}${search}`,
-                status: answer.status,
-                requested: sent === '' ? head : `${head}\n${sent}`,
-                answered: `${text}\n${read}`,
-            }),
+            record(
+                {
+                    line: `${request.method} ${below}${search}`,
+                    status: answer.status,
+                    requested: sent === '' ? head : `${head}\n${sent}`,
+                    answered: `${text}\n${read}`,
+                },
+                false,
+            ),
         )
         return answer
     }
@@ -547,6 +553,7 @@ watch([which], () => {
     framed = '/'
     markup = ''
     calls = []
+    picked = undefined
     if (typeof document === 'undefined') return
     readOperations()
     void ask('GET', '/')
@@ -722,7 +729,7 @@ function watchFrame(element: Element): () => void {
                         {#if showing !== 'html'}
                             <ol class="editor-calls">
                                 {#for heard, at of calls key at}
-                                    <li><button type="button" aria-pressed={at === picked} onclick={() => pick(at)}><span data-status={heard.status >= 400 ? 'failed' : 'ok'}>{heard.status}</span>{heard.line}</button></li>
+                                    <li><button type="button" aria-pressed={heard === picked} onclick={() => pick(heard)}><span data-status={heard.status >= 400 ? 'failed' : 'ok'}>{heard.status}</span>{heard.line}</button></li>
                                 {/for}
                             </ol>
                         {/if}
@@ -739,13 +746,13 @@ function watchFrame(element: Element): () => void {
                                 </form>
                             {:else}
                                 <div class="scroll" {...scrollEdges()}>
-                                    <Code language="http" caption="request" code={call?.requested ?? ''} />
+                                    <Code language="http" caption="request" code={picked?.requested ?? ''} />
                                 </div>
                             {/if}
                         </div>
                         <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
                             <div class="scroll" {...scrollEdges()}>
-                                <Code language="http" caption="response" code={call?.answered ?? ''} />
+                                <Code language="http" caption="response" code={picked?.answered ?? ''} />
                             </div>
                         </div>
                         <div class="file-panel" {...panes.tab('html').panel}>
