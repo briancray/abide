@@ -58,46 +58,46 @@ async function clear() {
 
 <main class="flex flex-col gap-4">
     <form {...adding.form} class="flex gap-2">
-        <input {...adding.field('text').input} aria-label="New todo" placeholder="What needs doing?" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-indigo-500/20">
-        <button {...adding.submit} class="rounded-xl bg-indigo-500 px-5 font-medium text-white shadow-sm hover:bg-indigo-600 disabled:opacity-50">Add</button>
+        <input {...adding.field('text').input} aria-label="New todo" placeholder="What needs doing?" class="field">
+        <button {...adding.submit} class="button primary">Add</button>
     </form>
-    <p {...adding.error} class="text-sm text-rose-500">{adding.message}</p>
+    <p {...adding.error} class="error">{adding.message}</p>
 
-    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
-        <header class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-            <div {...filters.group} class="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+    <section class="card">
+        <header class="card-header">
+            <div {...filters.group} class="segmented">
                 {#for each of FILTERS key each}
-                    <button {...filters.item(each)} class="rounded-md px-3 py-1 text-sm text-slate-500 data-checked:bg-white data-checked:text-slate-900 data-checked:shadow-sm dark:text-slate-400 dark:data-checked:bg-slate-700 dark:data-checked:text-white">{each}</button>
+                    <button {...filters.item(each)}>{each}</button>
                 {/for}
             </div>
-            <span class="text-sm text-slate-500 dark:text-slate-400">{left} left</span>
+            <span class="muted">{left} left</span>
         </header>
 
         {#if shown.length === 0}
-            <p class="px-4 py-10 text-center text-slate-400">{todos.length === 0 ? 'Nothing to do yet.' : 'Nothing here.'}</p>
+            <p class="empty">{todos.length === 0 ? 'Nothing to do yet.' : 'Nothing here.'}</p>
         {/if}
-        <ul {...list.list} aria-label="Todos" class="divide-y divide-slate-100 outline-none dark:divide-slate-800">
+        <ul {...list.list} aria-label="Todos" class="todos">
             {#for todo of list.items key todo.id}
-                <li {...list.item(todo).item} class="group flex items-center gap-3 px-4 py-3 data-active:bg-indigo-50/60 data-grabbed:bg-indigo-50 data-grabbed:shadow-lg dark:data-active:bg-slate-800/60 dark:data-grabbed:bg-slate-800">
-                    <span {...list.item(todo).handle} class="cursor-grab text-slate-300 opacity-0 group-hover:opacity-100 dark:text-slate-600">⠿</span>
+                <li {...list.item(todo).item} class="todo">
+                    <span {...list.item(todo).handle} class="grip">⠿</span>
                     <TodoRow todo={todo} />
                 </li>
             {/for}
         </ul>
 
         {#if done > 0}
-            <footer class="flex justify-end border-t border-slate-100 px-4 py-2 dark:border-slate-800">
-                <button onclick={() => (confirming.open = true)} class="rounded-md px-3 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">Clear {done} done</button>
+            <footer class="card-footer">
+                <button onclick={() => (confirming.open = true)} class="button quiet">Clear {done} done</button>
             </footer>
         {/if}
     </section>
 
-    <dialog {...confirming.dialog} aria-label="Clear done todos" class="m-auto w-80 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl backdrop:bg-slate-900/30 backdrop:backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+    <dialog {...confirming.dialog} aria-label="Clear done todos" class="dialog">
         <p class="font-medium">Clear {done} done {done === 1 ? 'todo' : 'todos'}?</p>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">They are deleted for good.</p>
-        <div class="mt-6 flex justify-end gap-2">
-            <button onclick={() => (confirming.open = false)} class="rounded-lg px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-            <button onclick={clear} class="rounded-lg bg-rose-500 px-4 py-2 text-sm font-medium text-white hover:bg-rose-600">Clear</button>
+        <p class="muted">They are deleted for good.</p>
+        <div class="actions">
+            <button onclick={() => (confirming.open = false)} class="button">Cancel</button>
+            <button onclick={clear} class="button danger">Clear</button>
         </div>
     </dialog>
 </main>

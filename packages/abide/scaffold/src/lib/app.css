@@ -1,3 +1,193 @@
 @import "tailwindcss" source("..");
 /* 34.36 — the classes a `class:name` directive writes, which the scan above cannot read. */
 @source "../../.abide/classes.txt";
+
+/* THE APP'S LOOK, named once here so the pages read as markup. Each class is built from Tailwind's
+   utilities, light and dark; a behavior's state is styled by the attributes it writes. */
+@layer components {
+    /* The ground: a gradient per scheme, written out — `from-`/`to-` under @apply set one gradient's
+       stops, and a dark: pair applied with them does not take over the light pair's. */
+    body {
+        @apply min-h-dvh text-slate-900 antialiased dark:text-slate-100;
+        background: linear-gradient(to bottom, var(--color-indigo-50), var(--color-white));
+
+        @media (prefers-color-scheme: dark) {
+            background: linear-gradient(to bottom, var(--color-slate-900), var(--color-slate-950));
+        }
+    }
+
+    .page {
+        @apply mx-auto flex max-w-xl flex-col gap-8 px-4 py-10;
+    }
+
+    .header {
+        @apply flex items-center justify-between;
+    }
+
+    .brand {
+        @apply flex items-center gap-2 text-lg font-semibold tracking-tight;
+    }
+
+    .brand-mark {
+        @apply grid size-7 place-items-center rounded-lg bg-indigo-500 text-white;
+    }
+
+    .nav {
+        @apply flex gap-1 text-sm;
+    }
+
+    .nav a {
+        @apply rounded-md px-3 py-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white;
+    }
+
+    .nav a[aria-current='page'] {
+        @apply bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white;
+    }
+
+    .card {
+        @apply overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none;
+    }
+
+    .card-body {
+        @apply flex flex-col gap-3 p-6;
+    }
+
+    .card-header,
+    .card-footer {
+        @apply flex items-center justify-between gap-2 px-4 py-3;
+    }
+
+    .card-header {
+        @apply border-b border-slate-100 dark:border-slate-800;
+    }
+
+    .card-footer {
+        @apply justify-end border-t border-slate-100 py-2 dark:border-slate-800;
+    }
+
+    .title {
+        @apply text-2xl font-semibold;
+    }
+
+    .muted {
+        @apply text-sm text-slate-500 dark:text-slate-400;
+    }
+
+    .link {
+        @apply text-sm text-indigo-500 hover:underline;
+    }
+
+    .field {
+        @apply min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-indigo-500/20;
+    }
+
+    .button {
+        @apply rounded-lg px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800;
+    }
+
+    .button.primary {
+        @apply rounded-xl bg-indigo-500 px-5 text-base font-medium text-white shadow-sm hover:bg-indigo-600 disabled:opacity-50;
+    }
+
+    .button.danger {
+        @apply bg-rose-500 font-medium text-white hover:bg-rose-600;
+    }
+
+    .button.quiet {
+        @apply rounded-md px-3 py-1 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white;
+    }
+
+    .error {
+        @apply text-sm text-rose-500;
+    }
+
+    .empty {
+        @apply px-4 py-10 text-center text-slate-400;
+    }
+
+    /* `toggleGroup`'s parts: the group, and each item marked `data-checked` while it is picked. */
+    .segmented {
+        @apply flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800;
+    }
+
+    .segmented button {
+        @apply rounded-md px-3 py-1 text-sm text-slate-500 dark:text-slate-400;
+    }
+
+    .segmented button[data-checked] {
+        @apply bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white;
+    }
+
+    /* `sortableList`'s parts: the list, each item — `data-active` under the keys, `data-grabbed` while
+       it is moved — and the grip it is dragged by. */
+    .todos {
+        @apply divide-y divide-slate-100 outline-none dark:divide-slate-800;
+    }
+
+    .todo {
+        @apply flex items-center gap-3 px-4 py-3;
+    }
+
+    .todo[data-active] {
+        @apply bg-indigo-50/60 dark:bg-slate-800/60;
+    }
+
+    .todo[data-grabbed] {
+        @apply bg-indigo-50 shadow-lg dark:bg-slate-800;
+    }
+
+    .grip,
+    .todo-action {
+        @apply text-slate-300 opacity-0 dark:text-slate-600;
+    }
+
+    .grip {
+        @apply cursor-grab;
+    }
+
+    .todo:hover :is(.grip, .todo-action) {
+        @apply opacity-100;
+    }
+
+    .todo-action:hover {
+        @apply text-indigo-500;
+    }
+
+    .todo-action.delete {
+        @apply text-lg leading-none hover:text-rose-500;
+    }
+
+    .check {
+        @apply size-5 shrink-0 cursor-pointer accent-indigo-500;
+    }
+
+    /* `inlineEdit`'s parts: the button showing the text, and the input editing it. */
+    .todo-text {
+        @apply min-w-0 flex-1 truncate text-left;
+    }
+
+    .todo-text[data-done] {
+        @apply text-slate-400 line-through;
+    }
+
+    .todo-input {
+        @apply min-w-0 flex-1 rounded-md border border-indigo-300 bg-transparent px-2 py-1 outline-none;
+    }
+
+    /* `dialog`'s part: a native modal, and the page dimmed behind it. */
+    .dialog {
+        @apply m-auto w-80 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100;
+    }
+
+    .dialog::backdrop {
+        @apply bg-slate-900/30 backdrop-blur-sm;
+    }
+
+    .actions {
+        @apply mt-6 flex justify-end gap-2;
+    }
+
+    .status {
+        @apply text-5xl font-semibold text-indigo-500;
+    }
+}

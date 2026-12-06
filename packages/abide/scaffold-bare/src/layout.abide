@@ -8,7 +8,7 @@ import '#src/lib/app.css'
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
     </head>
-    <body class="grid min-h-dvh place-items-center bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+    <body>
         <slot />
     </body>
 </html>
