@@ -22,6 +22,13 @@ const NAV_OF = new Map<string, string>()
 for (const group of SITE)
     for (const page of group.pages) NAV_OF.set(page.route, page.nav)
 
+/** Each abide name `text` imports, to the route of its page: the name links there in the code. */
+function linkedIn(text: string): Record<string, string> {
+    const linked: Record<string, string> = {}
+    for (const page of pagesImported(text)) linked[page.name] = page.route
+    return linked
+}
+
 /** The pages that teach what `text`, a file of the starter, uses: its abide names, then its constructs. */
 function learnedFrom(
     name: string,
@@ -74,6 +81,7 @@ export const starter = async ({ name: which }: { name: string }) => {
         text: string
         addresses: { method: string; address: string }[]
         learn: { route: string; nav: string }[]
+        linked: Record<string, string>
     }[] = []
     for (const name of new Bun.Glob('**/*').scanSync({
         cwd: STARTER,
@@ -86,6 +94,7 @@ export const starter = async ({ name: which }: { name: string }) => {
             text,
             addresses: addresses.get(name) ?? [],
             learn: learnedFrom(name, text),
+            linked: linkedIn(text),
         })
     }
     files.sort((one, two) => treeOrder(one.name, two.name))
@@ -225,6 +234,13 @@ const panes = tabs({
     selected: showing,
 })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
+// The abide names the chosen file imports, each to its page's address under the docs' base.
+const links = reactive(() => {
+    const hrefs: Record<string, string> = {}
+    for (const [name, to] of Object.entries(chosenFile?.linked ?? {}))
+        hrefs[name] = url(to as Parameters<typeof url>[0])
+    return hrefs
+})
 const fileCopier = copy({ value: () => chosenFile?.text ?? '' })
 const answerCopier = copy({
     value: () =>
@@ -709,7 +725,7 @@ function watchFrame(element: Element): () => void {
         <div class="editor-source" hidden={mode !== 'code'}>
             <div class="file-panel">
                 <div class="scroll" {...scrollEdges()}>
-                    <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} lineNumbers={true} />
+                    <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} lineNumbers={true} links={links} />
                 </div>
                 <!-- The file as written, copied from the code's own corner: two sheets, a tick once copied. -->
                 <button class="group code-copy" aria-label="Copy the file" {...fileCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
