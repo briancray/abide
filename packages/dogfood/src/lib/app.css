@@ -340,10 +340,11 @@
         @apply rounded-b-none;
     }
 
-    /* A PLAYGROUND (40.41) is the body of its section's card: the stage across the
-       top, then the source beside the inspector, parted by hairlines — the gap is the rule showing
-       through. The bottom row is as tall as its taller file up to a cap, past which the file scrolls,
-       so a short example spends no space and a long file never stretches the card. Where the page is narrow the three stack. */
+    /* A PLAYGROUND (40.41) is the body of its section's card: the source on the left beside the
+       stage, the inspector under both, parted by hairlines — the gap is the rule showing through. A
+       site's card keeps its stage across the top, over its files beside their source. A file is as
+       tall as its row up to a cap, past which it scrolls, so a short example spends no space and a
+       long file never stretches the card. Where the page is narrow they stack, the stage first. */
     .playground {
         @apply grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-xl:grid-cols-1;
     }
@@ -388,6 +389,15 @@
 
     .playground > .pane {
         @apply relative min-h-0 min-w-0 bg-raised;
+    }
+
+    /* A stage after the source stands beside it rather than across the top. */
+    .playground > .pane + .stage {
+        @apply col-span-1 max-xl:order-first;
+    }
+
+    .playground > .inspect {
+        @apply col-span-full;
     }
 
     /* A FILE LONGER THAN ITS PANE FADES at the edge it still scrolls toward, marked by scrollEdges. */
@@ -657,15 +667,15 @@
         @apply text-warm;
     }
 
-    .editor-inspect-toggle {
+    .inspect-toggle {
         @apply flex cursor-pointer items-center gap-tight rounded-none border-0 border-r border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
     }
 
-    .editor-inspect-toggle svg {
+    .inspect-toggle svg {
         @apply transition-transform;
     }
 
-    .editor-inspect-toggle[aria-expanded=true] svg {
+    .inspect-toggle[aria-expanded=true] svg {
         @apply rotate-180;
     }
 

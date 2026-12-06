@@ -108,7 +108,8 @@ export const visit = async ({
 </script>
 
 <script>
-// A SITE AS AN EXAMPLE'S CARD (40.41): the stage across the top is a browser — the address in its bar,
+// A SITE AS AN EXAMPLE'S CARD: a playground as a file's example is (40.41), save that its stage
+// stands across the top, a browser — the address in its bar,
 // what answered under it, asked of the docs app's own router so the answer is the one a browser gets —
 // and under it the site's files as the directory they stand in, each with addresses to open, beside the
 // files' source in tabs. `show` is how an answer is drawn: the page a route drew, the document's bytes

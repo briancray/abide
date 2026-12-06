@@ -771,7 +771,7 @@ function watchFrame(element: Element): () => void {
              with the calls still beside it. -->
         <div class="editor-inspect" data-open={inspecting ? '' : undefined}>
             <header class="file-bar">
-                <button type="button" class="editor-inspect-toggle" aria-expanded={inspecting} onclick={() => (inspecting = !inspecting)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
+                <button type="button" class="inspect-toggle" aria-expanded={inspecting} onclick={() => (inspecting = !inspecting)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
                 {#if inspecting}
                     <div class="file-tabs" {...panes.list}>
                         <button data-file="ts" {...panes.tab('request').button}>Request</button>

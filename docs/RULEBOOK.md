@@ -4332,7 +4332,7 @@ link to an address other than a page of the site, an anchor, a web address or a 
 grouped as the sidebar groups them.
 
 40.31 An example shown from a `.abide` file MUST mount that same file beside its fence — beneath it,
-or above it on a stage under 40.41 — and the page's `.md` twin MUST carry the fence and nothing the
+or beside it under 40.41 — and the page's `.md` twin MUST carry the fence and nothing the
 file renders.
 
 40.32 A page's Syntax and the headings under it MUST show each row's `Signature` cell in a short form
@@ -4385,15 +4385,15 @@ rather than listed beneath it.
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example shown from a `.abide` file MUST show its running frame across the top, and beneath the frame its fence, with a fence for each file it
-imports from beside it, beside the markup the mounted file made, read from the live document, and the CSS reaching that markup — each part and state its
+40.41 An example shown from a `.abide` file MUST show its fence, with a fence for each file it imports from beside it, beside its running frame, and
+beneath both the markup the mounted file made, read from the live document, and the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
 file writes. A page of a group MUST take the margin before its column as well as the column, and
 show the rail after it as every page does.
 
 40.42 An example whose page asks for its work to be counted MUST show, under its running frame, the bindings, the effects and
 the values the reader's last interaction with it ran, read from the counters 43.21 publishes, none
-of them run by what 40.41 shows beside the frame.
+of them run by what 40.41 shows with the frame.
 
 40.43 An exchange MUST show a request a page names and the answer the example app gives it when the
 page is loaded, sent to the site's own origin, with no header that changes between two answers.
