@@ -1,0 +1,14 @@
+<script>
+// A COMMAND TO RUN, as a field a reader selects or copies whole: read-only, so a press selects
+// rather than edits, and Copy at its end.
+import { copy, props } from '@abide/abide'
+
+const { command } = props<{ command: string }>()
+
+const copier = copy({ value: () => command })
+</script>
+
+<div class="command">
+    <input aria-label="Command" readonly value={command} onfocus={(event) => (event.currentTarget as HTMLInputElement).select()}>
+    <button class="group" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+</div>

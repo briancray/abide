@@ -1,14 +1,11 @@
 <script>
-import Code from '#src/lib/Code.abide'
+import Command from '#src/lib/Command.abide'
 import Doc from '#src/lib/Doc.abide'
 import Editor from '#src/lib/Editor.abide'
 </script>
 
 <Doc>
-    <p>One command writes a whole app: pages, handlers, a table, a guarded section and their tests.
-        This is that app, running. Pick a file to read it, and an address to open it.</p>
-
-    <Code language="sh" caption="terminal" code="bunx @abide/abide scaffold my-app" />
+    <Command command="bunx @abide/abide scaffold my-app" />
 
     <Editor />
 </Doc>

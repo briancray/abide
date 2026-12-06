@@ -82,11 +82,28 @@ type Piped = {
 const sendable = (code: number): number =>
     code === 1005 || code === 1006 ? 1000 : code
 
+/** Settles once the process on `port` answers anything at all. */
+async function answering(port: number): Promise<void> {
+    for (;;) {
+        try {
+            await fetch(`http://127.0.0.1:${port}/`, { redirect: 'manual' })
+            return
+        } catch {
+            await Bun.sleep(100)
+        }
+    }
+}
+
+// A REQUEST WAITS FOR BOTH TO ANSWER, rather than failing while they start: the front binds first,
+// so a tab left open is answered by it before either has listened.
+const ready = Promise.all([answering(docsPort), answering(starterPort)])
+
 const serveOn = (port: number) =>
     Bun.serve<Piped, never>({
         port,
         idleTimeout: 0,
         async fetch(request, server) {
+            await ready
             const asked = new URL(request.url)
             const backend = backendOf(asked.pathname)
             if (request.headers.get('upgrade')?.toLowerCase() === 'websocket') {

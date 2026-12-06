@@ -411,6 +411,19 @@
         @apply m-0 min-h-full w-max min-w-full overflow-visible rounded-none border-0 bg-transparent p-4;
     }
 
+    /* A COMMAND TO RUN: one line in the code face, as wide as it is, and Copy at its end. */
+    .command {
+        @apply flex w-full max-w-xl items-stretch overflow-hidden rounded-lg border border-rule bg-raised;
+    }
+
+    .command input {
+        @apply min-w-0 flex-1 border-0 bg-transparent px-4 py-2.5 font-mono text-chrome text-ink outline-none;
+    }
+
+    .command button {
+        @apply flex-none cursor-pointer border-0 border-l border-rule bg-transparent px-4 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
     /* THE HOME PAGE'S EDITOR: the starter's files down the side, the running starter in a browser
        frame, and under it the chosen file, the frame's markup and the address's answer — a playground
        laid out as an editor, parted by hairlines as one is. Where the page is narrow the three stack. */

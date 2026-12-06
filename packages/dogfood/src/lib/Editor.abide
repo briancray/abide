@@ -33,7 +33,10 @@ for (const group of SITE)
     for (const page of group.pages) NAV_OF.set(page.route, page.nav)
 
 /** The pages that teach what `text`, a file of the starter, uses: its abide names, then its constructs. */
-function learnedFrom(name: string, text: string): { route: string; nav: string }[] {
+function learnedFrom(
+    name: string,
+    text: string,
+): { route: string; nav: string }[] {
     const routes: string[] = []
     for (const [, names, from] of text.matchAll(IMPORT))
         for (const part of (names as string).split(',')) {
@@ -42,16 +45,19 @@ function learnedFrom(name: string, text: string): { route: string; nav: string }
             if (pages === undefined || /^[A-Z]/.test(imported)) continue
             const harness = (from as string).startsWith('@abide/harness')
             const page =
-                pages.find((one) => one.route.startsWith('/harness/') === harness) ??
-                pages[0]
+                pages.find(
+                    (one) => one.route.startsWith('/harness/') === harness,
+                ) ?? pages[0]
             if (page !== undefined && !routes.includes(page.route))
                 routes.push(page.route)
         }
     if (name.endsWith('.abide'))
         for (const [construct, route] of CONSTRUCTS)
-            if (construct.test(text) && !routes.includes(route)) routes.push(route)
+            if (construct.test(text) && !routes.includes(route))
+                routes.push(route)
     const learned: { route: string; nav: string }[] = []
-    for (const route of routes) learned.push({ route, nav: NAV_OF.get(route) ?? route })
+    for (const route of routes)
+        learned.push({ route, nav: NAV_OF.get(route) ?? route })
     return learned
 }
 
@@ -86,7 +92,10 @@ export const starter = async () => {
         addresses: { method: string; address: string }[]
         learn: { route: string; nav: string }[]
     }[] = []
-    for (const name of new Bun.Glob('**/*').scanSync({ cwd: STARTER, dot: true })) {
+    for (const name of new Bun.Glob('**/*').scanSync({
+        cwd: STARTER,
+        dot: true,
+    })) {
         if (LEFT_BESIDE.test(name)) continue
         const text = await Bun.file(`${STARTER}${name}`).text()
         files.push({
@@ -157,7 +166,8 @@ const directories = reactive(() => {
     for (const file of files) {
         const parts = directoryOf(file.name).split('/')
         for (let at = 0; at < parts.length; at += 1) {
-            const directory = parts.slice(0, at).join('/') + (at === 0 ? '' : '/')
+            const directory =
+                parts.slice(0, at).join('/') + (at === 0 ? '' : '/')
             if (!seen.includes(directory)) seen.push(directory)
         }
     }
@@ -178,7 +188,8 @@ function answers(pattern: string, pathname: string): boolean {
     const have = pathname.split('/')
     if (want.length !== have.length) return false
     for (let at = 0; at < want.length; at += 1)
-        if (!(want[at] as string).startsWith('[') && want[at] !== have[at]) return false
+        if (!(want[at] as string).startsWith('[') && want[at] !== have[at])
+            return false
     return true
 }
 
@@ -236,11 +247,14 @@ function watchFrame(element: Element): () => void {
         const pathname = frame.contentWindow?.location.pathname ?? ''
         if (pathname === standing) return
         standing = pathname
-        const at = pathname.startsWith(base) ? pathname.slice(base.length) || '/' : pathname
+        const at = pathname.startsWith(base)
+            ? pathname.slice(base.length) || '/'
+            : pathname
         typed = at
         for (const file of files)
             for (const row of file.addresses)
-                if (row.method === 'GET' && answers(row.address, at)) chosen = file.name
+                if (row.method === 'GET' && answers(row.address, at))
+                    chosen = file.name
         if (at !== address) {
             address = at
             void ask('GET', at)
@@ -268,7 +282,6 @@ function watchFrame(element: Element): () => void {
         frame.removeEventListener('load', arrived)
     }
 }
-
 </script>
 
 <div class="editor">
