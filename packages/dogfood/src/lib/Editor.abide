@@ -231,9 +231,23 @@ function sample(schema: Schema | undefined): unknown {
             : ''
 }
 
-/** The address a read answers at, with each query arg it requires filled with a sample. */
+// The address the frame last stood at for each route with a parameter — a real note, once one was
+// opened — which the tree offers for that route in place of a sample.
+let visited = reactive<Record<string, string>>({})
+
+/**
+ * The address a read answers at: where the frame last stood for a route with a parameter, else the
+ * route with each parameter filled with a sample and each query arg it requires.
+ */
 function askable(method: string, at: string): string {
     if (method !== 'GET') return at
+    const stood = visited[at]
+    if (stood !== undefined) return stood
+    const filled =
+        at
+            .replace(/\/\[\[[^\]]+\]\]/g, '')
+            .replace(/\[(?:\.\.\.)?[^\]]+\]/g, '1') || '/'
+    if (filled !== at) return filled
     const query: string[] = []
     for (const parameter of operations[at]?.get?.parameters ?? [])
         if (parameter.in === 'query' && parameter.required)
@@ -368,6 +382,15 @@ function watchFrame(element: Element): () => void {
         typed = at
         const file = fileAnswering(at)
         if (file !== undefined) chosen = file
+        // Where it stood, kept for the route with a parameter that answered it.
+        for (const one of files)
+            if (one.name === file)
+                for (const row of one.addresses)
+                    if (
+                        row.address.includes('[') &&
+                        answers(row.address, below)
+                    )
+                        visited = { ...visited, [row.address]: at }
         if (at !== address) {
             writing = undefined
             address = at
@@ -426,22 +449,20 @@ function watchFrame(element: Element): () => void {
                             viewing = 'file'
                         }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3" /></svg>{baseName(file.name)}</button>
                         <span class="editor-addresses">
-                            {#if file.addresses.some((row) => !row.address.includes('['))}
+                            {#if file.addresses.length > 0}
                                 <svg aria-label="answers at" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current text-muted"><path d="M1.5 8h12 M9.5 4l4 4-4 4" /></svg>
                             {/if}
                             {#for row of file.addresses key `${row.method} ${row.address}`}
-                                {#if !row.address.includes('[')}
-                                    <button type="button" class="editor-address" aria-pressed={viewing === 'address' &&
-                                        (writing === undefined
-                                            ? row.method === 'GET' &&
-                                              address === askable(row.method, row.address)
-                                            : writing.address === row.address)} onclick={() => {
-                                                chosen = file.name
-                                                open(row.method, askable(row.method, row.address))
-                                            }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET'
-                                                ? askable(row.method, row.address)
-                                                : `${row.method} ${row.address}`}</button>
-                                {/if}
+                                <button type="button" class="editor-address" aria-pressed={viewing === 'address' &&
+                                    (writing === undefined
+                                        ? row.method === 'GET' &&
+                                          address === askable(row.method, row.address)
+                                        : writing.address === row.address)} onclick={() => {
+                                            chosen = file.name
+                                            open(row.method, askable(row.method, row.address))
+                                        }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET'
+                                            ? askable(row.method, row.address)
+                                            : `${row.method} ${row.address}`}</button>
                             {/for}
                         </span>
                     </div>
