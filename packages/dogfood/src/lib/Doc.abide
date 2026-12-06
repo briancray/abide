@@ -227,7 +227,8 @@ const toc = scrollSpy({
             <slot />
         </div>
     {/if}
-    {#if previous || next}
+    <!-- The home page is no page of a run: its way in is the hero, not a pager. -->
+    {#if !home && (previous || next)}
         <footer class="pager">
             <nav aria-label="Pages">
                 {#if previous}

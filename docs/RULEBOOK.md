@@ -4449,9 +4449,10 @@ its `SITE` entry's `tagline`. Every section MUST open with a gallery of its grou
 with no subgroup of its own headed by its group's name save in a group named as the section, and a
 gallery MUST show nothing else.
 
-40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the first
-page of a section, which MUST link the first page of the section before it, or the home page where
-none is, and the first page of the section after it, labeled each with its section.
+40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the home
+page, which MUST NOT, and the first page of a section, which MUST link the first page of the section
+before it, or the home page where none is, and the first page of the section after it, labeled each
+with its section.
 
 40.57 A page of the groups `Behaviors` and `Element behaviors` whose name writes a `data-`
 attribute MUST render, after its Syntax and before its Examples, a Styling table: a row per selector
