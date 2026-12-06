@@ -561,9 +561,9 @@
         @apply flex min-w-0 items-center gap-x-4 overflow-hidden px-4 whitespace-nowrap;
     }
 
-    /* Code or Live, at the bar's far end — after Copy where it shows — in the tabs' own style. */
+    /* Code or Live, a toggle at the bar's far end — after Copy where it shows. */
     .editor-modes {
-        @apply ml-auto flex items-stretch gap-0 rounded-none bg-transparent p-0;
+        @apply mx-3 ml-auto flex items-center gap-0.5 self-center rounded-md border border-rule bg-paper p-0.5;
     }
 
     .file-copy + .editor-modes {
@@ -571,12 +571,12 @@
     }
 
     .editor-modes button {
-        @apply relative -mb-px flex cursor-pointer items-center rounded-none border-0 border-l border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+        @apply cursor-pointer rounded-sm border-0 bg-transparent px-3 py-0.5 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
     }
 
-    .editor-modes button[data-selected] {
-        @apply bg-raised text-ink;
-        box-shadow: inset 0 2px 0 var(--color-signal);
+    .editor-modes button[data-checked],
+    .editor-modes button[data-checked]:hover {
+        @apply bg-raised text-ink shadow-sm;
     }
 
     .editor-file,

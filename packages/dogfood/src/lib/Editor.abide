@@ -168,8 +168,12 @@ const base = reactive(
 // over it the page would stop scrolling; covered, the wheel is the page's, and nothing in it takes
 // focus.
 const { exploring } = props<{ exploring: boolean }>()
-let mode = reactive('live')
-const modes = tabs({ items: ['code', 'live'], selected: mode })
+let mode = reactive<string | undefined>('live')
+const modes = toggleGroup({
+    items: ['code', 'live'],
+    value: mode,
+    label: 'View',
+})
 // The drawer under the frame: what the address answered, and the frame's markup. Shut until asked.
 let inspecting = reactive(false)
 let chosen = reactive('src/index.abide')
@@ -548,12 +552,12 @@ function watchFrame(element: Element): () => void {
             {#if mode === 'code'}
                 <button class="group file-copy" {...fileCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
             {/if}
-            <div class="editor-modes" {...modes.list}>
-                <button {...modes.tab('code').button}>Code</button>
-                <button {...modes.tab('live').button}>Live</button>
+            <div class="editor-modes" {...modes.group}>
+                <button {...modes.item('code')}>Code</button>
+                <button {...modes.item('live')}>Live</button>
             </div>
         </header>
-        <div class="editor-source" {...modes.tab('code').panel}>
+        <div class="editor-source" hidden={mode !== 'code'}>
             <div class="file-panel">
                 <div class="scroll" {...scrollEdges()}>
                     <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} lineNumbers={true} />
@@ -568,7 +572,7 @@ function watchFrame(element: Element): () => void {
             {/if}
         </div>
         <!-- Hidden rather than taken away while the code shows, so the starter keeps where it was. -->
-        <div class="editor-live" {...modes.tab('live').panel}>
+        <div class="editor-live" hidden={mode === 'code'}>
             <div class="editor-browser">
                 {#if writing}
                     <!-- A write cannot be navigated to: it is sent, with a body the reader edits. -->
