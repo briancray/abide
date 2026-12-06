@@ -38,7 +38,7 @@ function measure(header: Element): () => void {
             </p>
             <div class="hero-explore">
                 <div inert={exploring}>
-                    <button onclick={() => (exploring = true)}>Learn from a built app</button>
+                    <button onclick={() => (exploring = true)}>Inspect a built app</button>
                     <a href={url('/anatomy')}>See the docs</a>
                 </div>
             </div>
