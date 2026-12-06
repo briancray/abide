@@ -624,6 +624,11 @@
         @apply max-w-176;
     }
 
+    /* The home page's line under its title runs the width of the editor under it. */
+    main.home :is(header, .flow) > p {
+        @apply max-w-none;
+    }
+
     /* AN EXCHANGE: the request, then the answer under it, one block. */
     .exchange {
         @apply flex flex-col gap-tight;
