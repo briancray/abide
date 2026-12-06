@@ -286,19 +286,20 @@ function watchFrame(element: Element): () => void {
 
 <div class="editor">
     <nav class="editor-files" aria-label="Files of the starter">
-        <div class="scroll" {...scrollEdges()}>
+        <div class="scroll editor-tree" {...scrollEdges()}>
             {#for directory of directories key directory}
                 {#if directory}
                     <!-- 0.75rem a level: the depth is the directory's, read off its path. -->
                     <p class="editor-directory" style:padding-left="{(depthOf(directory) - 1) * 0.75}rem"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M1.5 2.5h5l1.5 2h6.5v9h-13z" /></svg>{directory.slice(directoryOf(directory.slice(0, -1)).length)}</p>
                 {/if}
                 {#for file of files.filter((one) => directoryOf(one.name) === directory) key file.name}
-                    <!-- The file's addresses sit beside it, after an arrow: what it answers at, not a file below it. -->
-                    <div class="editor-row" style:padding-left="{depthOf(file.name) * 0.75}rem">
-                        <button type="button" class="editor-file" aria-pressed={chosen === file.name} onclick={() => {
+                    <!-- A row of the tree's two columns: the file at its depth, and what it answers at, aligned with every other file's. -->
+                    <div class="editor-row">
+                        <button type="button" class="editor-file" style:padding-left="{depthOf(file.name) * 0.75}rem" aria-pressed={chosen === file.name} onclick={() => {
                             chosen = file.name
                             showing = 'source'
                         }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3" /></svg>{baseName(file.name)}</button>
+                        <span class="editor-addresses">
                         {#if file.addresses.some((row) => !row.address.includes('['))}
                             <svg aria-label="answers at" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current text-muted"><path d="M1.5 8h12 M9.5 4l4 4-4 4" /></svg>
                         {/if}
@@ -310,6 +311,7 @@ function watchFrame(element: Element): () => void {
                                 }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET' ? row.address : `${row.method} ${row.address}`}</button>
                             {/if}
                         {/for}
+                        </span>
                     </div>
                 {/for}
             {/for}
