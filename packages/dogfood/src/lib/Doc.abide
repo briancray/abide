@@ -186,7 +186,12 @@ const toc = scrollSpy({
                         </p>
                     {/if}
                     {#if documents && hasTypes(page.registry)}
-                        <button class="types-switch" data-result {...typesSwitch.button}>Types</button>
+                        <button class="types-switch" data-result {...typesSwitch.button} {...tooltip.tip(
+                            typesShown
+                                ? "Hide the types, and read each signature by its parameters' names alone"
+                                : "Show each signature's types: its type parameters, and each parameter's type",
+                            TIP,
+                        )}>Types</button>
                     {/if}
                     <button type="button" class="to-top" data-result onclick={toTop}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M8 13V3 M4 7l4-4 4 4" /></svg>Top</button>
                 </div>
