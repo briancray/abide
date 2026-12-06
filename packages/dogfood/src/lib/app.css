@@ -548,26 +548,36 @@
         @apply h-auto flex-1 overflow-visible p-3;
     }
 
-    /* The tree in two columns: each file at its depth, then what it answers at, every address
-       starting at one edge. A row's wrapper lends its two cells to the grid; a directory spans both. */
     .editor-tree {
-        @apply grid grid-cols-[max-content_max-content] content-start;
+        @apply flex flex-col;
     }
 
     .editor-directory {
         @apply m-0 flex items-center gap-tight py-0.5 text-muted;
     }
 
-    .editor-row {
-        @apply contents;
+    /* What the chosen file answers at, beside its name: a press opens it live. */
+    .editor-answers {
+        @apply flex min-w-0 items-center gap-x-4 overflow-hidden px-4 whitespace-nowrap;
     }
 
-    /* The addresses' column, parted from the files' by a hairline down the whole tree: every row
-       carries the cell, a directory's empty, so the line runs unbroken. */
-    .editor-addresses {
-        @apply flex items-center gap-x-2 border-l border-rule pl-4 whitespace-nowrap;
+    /* Code or Live, at the bar's far end — after Copy where it shows — in the tabs' own style. */
+    .editor-modes {
+        @apply ml-auto flex items-stretch gap-0 rounded-none bg-transparent p-0;
     }
 
+    .file-copy + .editor-modes {
+        @apply ml-0;
+    }
+
+    .editor-modes button {
+        @apply relative -mb-px flex cursor-pointer items-center rounded-none border-0 border-l border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .editor-modes button[data-selected] {
+        @apply bg-raised text-ink;
+        box-shadow: inset 0 2px 0 var(--color-signal);
+    }
 
     .editor-file,
     .editor-address {
@@ -619,25 +629,38 @@
         @apply flex-1;
     }
 
+    .editor-source[hidden],
     .editor-live[hidden] {
         @apply hidden;
     }
 
     .editor-browser {
-        @apply flex-3 bg-paper;
+        @apply flex-1 bg-paper;
     }
 
     .editor-browser iframe {
         @apply min-h-0 w-full flex-1 border-0;
     }
 
-    /* The file that answered beside what it answered, parted by a hairline as the editor's halves are. */
-    .editor-panes {
-        @apply grid min-h-0 flex-2 grid-cols-2 grid-rows-[minmax(0,1fr)] gap-px border-t border-rule bg-rule max-xl:grid-cols-1 max-xl:grid-rows-2;
+    /* THE DRAWER under the frame: its bar alone until opened, then two fifths of the height. */
+    .editor-inspect {
+        @apply flex min-h-0 flex-none flex-col border-t border-rule bg-raised;
     }
 
-    .editor-pane {
-        @apply flex min-h-0 min-w-0 flex-col bg-raised;
+    .editor-inspect[data-open] {
+        @apply flex-[0_0_40%];
+    }
+
+    .editor-inspect-toggle {
+        @apply flex cursor-pointer items-center gap-tight rounded-none border-0 border-r border-rule bg-transparent px-4 py-0 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    }
+
+    .editor-inspect-toggle svg {
+        @apply transition-transform;
+    }
+
+    .editor-inspect-toggle[aria-expanded=true] svg {
+        @apply rotate-180;
     }
 
     /* the code sunk a shade below the bars and tabs around it */
