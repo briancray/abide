@@ -4374,12 +4374,12 @@ rather than listed beneath it.
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
 `authoring`.
 
-40.41 An example shown from a `.abide` file in a group of the sections `Reactivity`, `.abide files`, `Behaviors` or `Helpers` MUST show its running frame across the top, under the states
+40.41 An example shown from a `.abide` file MUST show its running frame across the top, under the states
 its parts hold as the reader works it, and beneath the frame its fence, with a fence for each file it
 imports from beside it, beside the markup the mounted file made, read from the live document, and the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
-file writes. A page of those sections MUST take the margin before its column as well as the column,
-and show the rail after it as every page does.
+file writes. A page of a group MUST take the margin before its column as well as the column, and
+show the rail after it as every page does.
 
 40.42 An example whose page asks for its work to be counted MUST show, under its running frame, the bindings, the effects and
 the values the reader's last interaction with it ran, read from the counters 43.21 publishes, none
@@ -4427,9 +4427,8 @@ nav MUST list only the groups of that section, or every group on a page in none,
 
 40.55 A gallery MUST show a card per page of what it lists but the page it is on, in the runs of
 40.37, each linked to its page and showing a drawing of what the page documents, its nav label and
-its `SITE` entry's `tagline`. The guides the groups `Reactivity`, `` `.abide` files ``, `Behaviors`
-and `Helpers` open with MUST each be a gallery of their group, `Behaviors`' of `Element behaviors`
-too as a run of its own after its runs, and MUST show nothing else.
+its `SITE` entry's `tagline`. Every section MUST open with a gallery of its groups — its first
+group's runs, then each group after it as a run of its own — and a gallery MUST show nothing else.
 
 40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the first
 page of a section, which MUST link the first page of the section before it, or the home page where

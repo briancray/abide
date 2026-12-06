@@ -68,21 +68,6 @@ export function sectionOf(route: string): Section | undefined {
     return GROUP_OF.get(route)?.section
 }
 
-/**
- * Whether a group's examples are playgrounds and its pages wide (40.41): every group of a section in
- * `PLAYGROUNDS`, whatever its form.
- */
-export function isPlayground(group: SiteGroup | undefined): boolean {
-    return group !== undefined && PLAYGROUNDS.has(group.section)
-}
-
-const PLAYGROUNDS: ReadonlySet<Section> = new Set([
-    'Reactivity',
-    '.abide files',
-    'Behaviors',
-    'Helpers',
-])
-
 /** Where a section's link in the site bar lands: the first page of its first group. */
 export function landingOf(section: Section): string {
     return LANDING_OF.get(section) ?? '/'

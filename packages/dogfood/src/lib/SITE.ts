@@ -959,12 +959,21 @@ const WRITTEN: readonly {
         form: 'exchange',
         pages: [
             {
+                route: '/server',
+                title: 'Server',
+                description:
+                    'Every name for answering a request on the server, at a glance.',
+                where: 'server',
+                guide: true,
+            },
+            {
                 route: '/handlers',
                 title: 'One handler, every surface',
                 nav: 'Handler surfaces',
                 description:
                     "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
                 where: 'server',
+                tagline: 'One handler, called from every surface.',
                 guide: true,
             },
             {
@@ -973,6 +982,7 @@ const WRITTEN: readonly {
                 description:
                     'Give a function or a value an address, call it from a page by name, and answer the verbs it does: a read to follow, a write, or a value to change.',
                 where: 'server',
+                tagline: 'A function or a value, given an address.',
             },
             {
                 route: '/handlers/mount-paths',
@@ -980,6 +990,7 @@ const WRITTEN: readonly {
                 description:
                     "Find the address a handler answers at from its file's path, its `[param]` segments and its `<script server>`.",
                 where: 'server',
+                tagline: "The address a file's path spells.",
             },
             {
                 route: '/handlers/headers',
@@ -988,6 +999,7 @@ const WRITTEN: readonly {
                 description:
                     'See the headers every answer carries without you writing them, and replace a default from a handler.',
                 where: 'server',
+                tagline: 'Headers every answer carries, and their defaults.',
             },
             {
                 route: '/handlers/clients',
@@ -995,6 +1007,7 @@ const WRITTEN: readonly {
                 description:
                     'Choose which surfaces a handler is on: the page, OpenAPI, MCP and the command line.',
                 where: 'server',
+                tagline: 'Choose the surfaces a handler is on.',
             },
             {
                 route: '/handlers/openapi',
@@ -1002,6 +1015,7 @@ const WRITTEN: readonly {
                 description:
                     'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
                 where: 'server',
+                tagline: 'An OpenAPI document written from your handlers.',
             },
             {
                 route: '/handlers/mcp',
@@ -1009,6 +1023,7 @@ const WRITTEN: readonly {
                 description:
                     'Offer your handlers as the tools of an MCP server a model calls as the person asking.',
                 where: 'server',
+                tagline: "Your handlers as a model's tools.",
             },
         ],
     },
@@ -1026,6 +1041,7 @@ const WRITTEN: readonly {
                 description:
                     'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
                 where: 'server',
+                tagline: 'Rungs that guard every page below them.',
                 guide: true,
             },
             {
@@ -1034,6 +1050,7 @@ const WRITTEN: readonly {
                 description:
                     'Run code around every request under a route, to guard a section, gate pages or answer before routing.',
                 where: 'server',
+                tagline: 'Code run around every request under a route.',
             },
             {
                 route: '/middleware/signed-in',
@@ -1041,6 +1058,7 @@ const WRITTEN: readonly {
                 description:
                     'Refuse a handler to anyone not signed in, answering `SignedOut` at 401 before the body runs.',
                 where: 'server',
+                tagline: 'Refuse anyone not signed in.',
             },
             {
                 route: '/middleware/authorize',
@@ -1048,6 +1066,7 @@ const WRITTEN: readonly {
                 description:
                     'Admit only signed-in callers whose claims hold the ones you name, or that a test of the principal passes, refusing the rest `Forbidden` at 403.',
                 where: 'server',
+                tagline: 'Admit only callers whose claims hold.',
             },
             {
                 route: '/middleware/trusted-identity',
@@ -1055,6 +1074,7 @@ const WRITTEN: readonly {
                 description:
                     'Sign in the caller a single sign-on proxy in front of the app names in a header, believed from that proxy alone.',
                 where: 'server',
+                tagline: 'The caller a sign-on proxy names.',
             },
             {
                 route: '/middleware/read-only',
@@ -1062,6 +1082,7 @@ const WRITTEN: readonly {
                 description:
                     'Refuse every write below a route or to a handler, keeping open the handlers you allow.',
                 where: 'server',
+                tagline: 'Refuse every write below a route.',
             },
             {
                 route: '/middleware/csp',
@@ -1069,6 +1090,7 @@ const WRITTEN: readonly {
                 description:
                     "Admit only the app's own scripts and styles with a content security policy, and read the nonce for an inline script.",
                 where: 'anywhere',
+                tagline: "Only the app's own scripts and styles run.",
             },
         ],
     },
@@ -1085,6 +1107,7 @@ const WRITTEN: readonly {
                 description:
                     "Read the request being answered, its headers, signal and caller's address, from anywhere in the code answering it.",
                 where: 'server',
+                tagline: 'The request being answered, from anywhere.',
             },
             {
                 route: '/ambients/response',
@@ -1092,6 +1115,7 @@ const WRITTEN: readonly {
                 description:
                     'Set the status and headers of the answer, or fix it as a page, JSON, a redirect, or a stream.',
                 where: 'server',
+                tagline: 'The status and headers of the answer.',
             },
             {
                 route: '/ambients/cookies',
@@ -1099,6 +1123,7 @@ const WRITTEN: readonly {
                 description:
                     'Read and write cookies by name on both sides, so the server paints what the browser chose.',
                 where: 'anywhere',
+                tagline: 'Cookies read and written on both sides.',
             },
             {
                 route: '/ambients/principal',
@@ -1106,6 +1131,7 @@ const WRITTEN: readonly {
                 description:
                     'Sign a caller in and out, read who they are, and decide in a handler what they see.',
                 where: 'anywhere',
+                tagline: 'Who is calling, signed in and out.',
             },
             {
                 route: '/ambients/config',
@@ -1113,6 +1139,7 @@ const WRITTEN: readonly {
                 description:
                     'Read typed settings, defaulted by `onConfig` and overridden by the environment, validated once at start.',
                 where: 'server',
+                tagline: 'Typed settings, overridden by the environment.',
             },
             {
                 route: '/ambients/server',
@@ -1120,6 +1147,7 @@ const WRITTEN: readonly {
                 description:
                     'Reach the listening Bun server for what abide does not carry, such as requests in flight.',
                 where: 'server',
+                tagline: 'The listening Bun server itself.',
             },
             {
                 route: '/ambients/reachable',
@@ -1127,6 +1155,7 @@ const WRITTEN: readonly {
                 description:
                     'Ask whether another host answers, so a handler can refuse at once while it is down.',
                 where: 'server',
+                tagline: 'Does another host answer?',
             },
             {
                 route: '/ambients/is-server',
@@ -1134,6 +1163,7 @@ const WRITTEN: readonly {
                 description:
                     "Tell whether code is running in a server's request or render or in the browser, to guard browser-only APIs.",
                 where: 'anywhere',
+                tagline: 'Running on the server, or in the browser?',
             },
             {
                 route: '/ambients/abort-signal',
@@ -1141,6 +1171,7 @@ const WRITTEN: readonly {
                 description:
                     "Read the signal that says stop, so a memo's superseded run, a caller who hung up or a stopping app ends its fetch early.",
                 where: 'anywhere',
+                tagline: 'The signal that says stop.',
             },
         ],
     },
@@ -1153,11 +1184,20 @@ const WRITTEN: readonly {
         pages: [
             {
                 route: '/app',
+                title: 'App',
+                description:
+                    "Every name for an app's lifecycle, its assistant, its native app and its running, at a glance.",
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/app/lifecycle',
                 title: 'An app from start to stop',
                 nav: 'App lifecycle',
                 description:
                     'Follow the CRM from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
                 where: 'server',
+                tagline: 'Which hook runs, from start to stop.',
                 guide: true,
             },
             {
@@ -1166,6 +1206,7 @@ const WRITTEN: readonly {
                 description:
                     'Start the app in-process with no port, and drive it through `fetch` and `run` from a test or a host.',
                 where: 'server',
+                tagline: 'The app in-process, driven with no port.',
             },
             {
                 route: '/app/environment',
@@ -1174,6 +1215,7 @@ const WRITTEN: readonly {
                 description:
                     'Set the port, public URL, secrets, logging, offline mode and telemetry export with environment variables.',
                 where: 'server',
+                tagline: 'Port, URL, secrets and logging, set outside.',
             },
             {
                 route: '/app/on-start',
@@ -1181,6 +1223,7 @@ const WRITTEN: readonly {
                 description:
                     "Run work around the app's boot, such as connecting a pool or migrating, before the first request is answered.",
                 where: 'server',
+                tagline: 'Work done before the first request.',
             },
             {
                 route: '/app/on-stop',
@@ -1188,6 +1231,7 @@ const WRITTEN: readonly {
                 description:
                     'Close what the app opened once in-flight requests drain, on a signal, a quit or `App.stop`.',
                 where: 'server',
+                tagline: 'Close what was opened, once requests drain.',
             },
             {
                 route: '/app/on-error',
@@ -1195,6 +1239,7 @@ const WRITTEN: readonly {
                 description:
                     'Send an unexpected error to a tracker, on the server under a route or in the browser under a component.',
                 where: 'anywhere',
+                tagline: 'Send an unexpected error to a tracker.',
             },
             {
                 route: '/app/on-refusal',
@@ -1202,6 +1247,7 @@ const WRITTEN: readonly {
                 description:
                     "Hear every refusal a browser call gets while a component stands, with the call's method, URL and trace.",
                 where: 'browser',
+                tagline: 'Hear every refusal a browser call gets.',
             },
             {
                 route: '/app/on-config',
@@ -1209,6 +1255,7 @@ const WRITTEN: readonly {
                 description:
                     'Give config settings defaults a deployment overrides, and check the whole document with a schema before the app starts.',
                 where: 'server',
+                tagline: 'Config defaults, checked before start.',
             },
             {
                 route: '/app/on-health',
@@ -1216,6 +1263,7 @@ const WRITTEN: readonly {
                 description:
                     "Add the app's own fields, such as a database's state, to the health check at `/__abide/health`.",
                 where: 'server',
+                tagline: "The app's own fields in its health check.",
             },
             {
                 route: '/app/on-principal',
@@ -1223,6 +1271,7 @@ const WRITTEN: readonly {
                 description:
                     'Turn the claims in a signed-in cookie into the member a page and a handler read.',
                 where: 'server',
+                tagline: 'Claims in a cookie, turned into a member.',
             },
             {
                 route: '/app/on-pairing',
@@ -1230,6 +1279,7 @@ const WRITTEN: readonly {
                 description:
                     "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
                 where: 'server',
+                tagline: 'The Claude Code arguments a pairing carries.',
             },
             {
                 route: '/app/on-report',
@@ -1237,6 +1287,7 @@ const WRITTEN: readonly {
                 description:
                     'Send each problem report a person files to your tracker, refusing the send when the tracker fails.',
                 where: 'server',
+                tagline: "Where a person's problem reports go.",
             },
             {
                 route: '/app/on-launcher',
@@ -1244,6 +1295,7 @@ const WRITTEN: readonly {
                 description:
                     "Set the native app's window, launcher forms, menu bar extra and update feed.",
                 where: 'server',
+                tagline: 'The native window and its launcher forms.',
             },
         ],
     },
@@ -1256,11 +1308,20 @@ const WRITTEN: readonly {
         pages: [
             {
                 route: '/data',
+                title: 'Data',
+                description:
+                    'Every name for keeping records, reading other services and running work, at a glance.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/data/records',
                 title: "Keeping the CRM's records",
                 nav: 'Records and I/O',
                 description:
                     "Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on the CRM's own data.",
                 where: 'server',
+                tagline: 'Records in a database, behind a handler.',
                 guide: true,
             },
             {
@@ -1269,6 +1330,7 @@ const WRITTEN: readonly {
                 description:
                     'Keep a reactive value somewhere that outlives the process: Web Storage, a cookie, IndexedDB, SQLite, Redis, or your own.',
                 where: 'anywhere',
+                tagline: 'A value kept past the process.',
             },
             {
                 route: '/data/database',
@@ -1276,6 +1338,7 @@ const WRITTEN: readonly {
                 description:
                     "Open the app's SQLite file where the deployment keeps its data, and run each migration once, in order.",
                 where: 'server',
+                tagline: "The app's SQLite file, migrated once.",
             },
             {
                 route: '/data/table',
@@ -1283,6 +1346,7 @@ const WRITTEN: readonly {
                 description:
                     'Read every change committed to a SQLite table as a stream, keep its rpc current, and upsert rows in batches.',
                 where: 'server',
+                tagline: "A table's rows, and each change as a stream.",
             },
             {
                 route: '/data/fetch-and-handle',
@@ -1290,6 +1354,7 @@ const WRITTEN: readonly {
                 description:
                     'Fetch a URL once, read its body as its type says, and catch the FetchFailed it is refused with; a pipe asks again.',
                 where: 'anywhere',
+                tagline: "A URL's body, read as its type says.",
             },
         ],
     },
@@ -1306,6 +1371,7 @@ const WRITTEN: readonly {
                 description:
                     'Keep one value per set of args, computed when that set is first reached.',
                 where: 'anywhere',
+                tagline: 'One value kept per set of args.',
             },
             {
                 route: '/orchestration/pipe',
@@ -1313,6 +1379,7 @@ const WRITTEN: readonly {
                 description:
                     'Run each item through steps in order and at once, a few at a time, retried, timed out and paused, as a function or a stream.',
                 where: 'anywhere',
+                tagline: 'Items through steps, a few at a time.',
             },
             {
                 route: '/orchestration/ledger',
@@ -1320,6 +1387,7 @@ const WRITTEN: readonly {
                 description:
                     'Append events that are never coalesced, and read them in order from a position or a named cursor that resumes.',
                 where: 'anywhere',
+                tagline: 'Entries appended, read back in order.',
             },
             {
                 route: '/orchestration/job',
@@ -1327,6 +1395,7 @@ const WRITTEN: readonly {
                 description:
                     'Run work on the server on a schedule, one run at a time, with a status every page can read.',
                 where: 'server',
+                tagline: 'Work the server runs on a schedule.',
             },
             {
                 route: '/orchestration/worker-files',
@@ -1334,6 +1403,7 @@ const WRITTEN: readonly {
                 description:
                     'Run heavy work in a thread of its own by naming its file `<name>.worker.ts`, and call its exports as async functions on the server, in the browser and in a compiled executable.',
                 where: 'anywhere',
+                tagline: 'Heavy work in a thread of its own.',
             },
         ],
     },
@@ -1351,6 +1421,7 @@ const WRITTEN: readonly {
                 description:
                     "Put a model behind the CRM's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
                 where: 'server',
+                tagline: 'A model with your handlers as its tools.',
                 guide: true,
             },
             {
@@ -1359,6 +1430,7 @@ const WRITTEN: readonly {
                 description:
                     'Stream a conversation with a model whose tools are your handlers, from a handler you write.',
                 where: 'server',
+                tagline: 'A conversation with a model, streamed.',
             },
             {
                 route: '/ai/results-of',
@@ -1366,6 +1438,7 @@ const WRITTEN: readonly {
                 description:
                     "Read what a stored conversation's calls to one handler answered, typed as that handler's value.",
                 where: 'anywhere',
+                tagline: "What a conversation's calls answered, typed.",
             },
             {
                 route: '/ai/assistant-message',
@@ -1373,6 +1446,7 @@ const WRITTEN: readonly {
                 description:
                     "Turn a question and the files attached to it into the person's message, or a streamed answer into the messages it amounts to, as the Messages API holds them.",
                 where: 'anywhere',
+                tagline: 'A question and its files as one message.',
             },
             {
                 route: '/ai/attachable',
@@ -1380,6 +1454,7 @@ const WRITTEN: readonly {
                 description:
                     'Take every file a model reads in a file picker of your own, or widen what the composer takes.',
                 where: 'anywhere',
+                tagline: 'Every file a model reads.',
             },
             {
                 route: '/ai/provider',
@@ -1387,6 +1462,7 @@ const WRITTEN: readonly {
                 description:
                     "Run the conversation on the Claude API, or on the visitor's own Claude Code through the bridge.",
                 where: 'server',
+                tagline: "The Claude API, or the visitor's Claude Code.",
             },
             {
                 route: '/ai/pairing',
@@ -1394,6 +1470,7 @@ const WRITTEN: readonly {
                 description:
                     "Pair this browser with the visitor's Claude Code with a click, and follow the pairing's status.",
                 where: 'browser',
+                tagline: 'This browser paired with Claude Code.',
             },
         ],
     },
@@ -1410,6 +1487,7 @@ const WRITTEN: readonly {
                 description:
                     "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
                 where: 'anywhere',
+                tagline: 'Tell the native window from a browser.',
             },
             {
                 route: '/native-app/pending-update',
@@ -1417,6 +1495,7 @@ const WRITTEN: readonly {
                 description:
                     'Show the update the native window has staged, and restart into it.',
                 where: 'browser',
+                tagline: 'A staged update, a restart away.',
             },
             {
                 route: '/native-app/on-menu',
@@ -1424,6 +1503,7 @@ const WRITTEN: readonly {
                 description:
                     "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
                 where: 'component',
+                tagline: 'Menus a page adds to the menu bar.',
             },
             {
                 route: '/native-app/menu-item',
@@ -1431,6 +1511,7 @@ const WRITTEN: readonly {
                 description:
                     'Make a menu bar entry that runs your function when picked, or one the platform performs by role.',
                 where: 'component',
+                tagline: 'A menu entry that runs your function.',
             },
         ],
     },
@@ -1447,6 +1528,7 @@ const WRITTEN: readonly {
                 description:
                     'Write leveled lines under a named namespace, turned on with `DEBUG` on the server and in the browser.',
                 where: 'anywhere',
+                tagline: 'Leveled lines under a namespace.',
             },
             {
                 route: '/operating/report',
@@ -1454,6 +1536,7 @@ const WRITTEN: readonly {
                 description:
                     "Start a problem report from a failed call's trace, let the person read every word, and send it to `onReport`.",
                 where: 'anywhere',
+                tagline: 'A problem report a person reads and sends.',
             },
             {
                 route: '/operating/trace',
@@ -1461,6 +1544,7 @@ const WRITTEN: readonly {
                 description:
                     'Follow one request through every handler, log line and outbound call with one trace id, and time its spans.',
                 where: 'server',
+                tagline: 'One request followed by one id.',
             },
             {
                 route: '/operating/health',
@@ -1468,6 +1552,7 @@ const WRITTEN: readonly {
                 description:
                     "Read the app's health report, the same one a load balancer polls, with your own fields beside the baseline.",
                 where: 'anywhere',
+                tagline: 'The report a load balancer polls.',
             },
         ],
     },
@@ -1630,11 +1715,21 @@ const WRITTEN: readonly {
         form: 'reference',
         pages: [
             {
+                route: '/tooling',
+                title: 'Tooling',
+                description:
+                    'Every name for testing and measuring an app, and the commands it runs, at a glance.',
+                where: 'test',
+                guide: true,
+            },
+            {
                 route: '/testing/mount',
                 title: '`mount`',
                 description:
                     'Render and hydrate a component in `bun test`, then click it and read what it rendered.',
                 where: 'test',
+                tagline: 'Render a component in a test, then press it.',
+                subgroup: 'Components in tests',
             },
             {
                 route: '/testing/settled',
@@ -1642,6 +1737,8 @@ const WRITTEN: readonly {
                 description:
                     'Wait in a test until every load and effect a click started has finished, instead of sleeping.',
                 where: 'test',
+                tagline: 'Wait for every load a press started.',
+                subgroup: 'Components in tests',
             },
             {
                 route: '/testing/flush-sync',
@@ -1649,6 +1746,8 @@ const WRITTEN: readonly {
                 description:
                     'Run every effect a write woke right now, so a test or a layout read sees the updated page.',
                 where: 'anywhere',
+                tagline: 'Run the effects a write woke, right now.',
+                subgroup: 'Components in tests',
             },
             {
                 route: '/harness/measure/measure',
@@ -1657,6 +1756,8 @@ const WRITTEN: readonly {
                     'Count what an op did to the DOM, rows moved, nodes created, text and class writes, and what your own code published while it ran.',
                 registry: '`measure` — `@abide/harness/measure`',
                 where: 'test',
+                tagline: 'Count what an op did to the DOM.',
+                subgroup: 'DOM calls counted',
             },
             {
                 route: '/harness/measure/published-by',
@@ -1665,6 +1766,8 @@ const WRITTEN: readonly {
                     "Read one source's published counters off a `Work`, or `null` when nothing was published.",
                 registry: '`publishedBy` — `@abide/harness/measure`',
                 where: 'test',
+                tagline: "One source's counters, read off a count.",
+                subgroup: 'DOM calls counted',
             },
             {
                 route: '/harness/measure/published-work-key',
@@ -1673,6 +1776,8 @@ const WRITTEN: readonly {
                     'Publish your own counters under this global so `measure` zeroes them per case and copies them into its result.',
                 registry: '`PUBLISHED_WORK_KEY` — `@abide/harness/measure`',
                 where: 'test',
+                tagline: 'Where your code publishes its own counters.',
+                subgroup: 'DOM calls counted',
             },
             {
                 route: '/harness/measure/time',
@@ -1681,6 +1786,8 @@ const WRITTEN: readonly {
                     'Time several arms of an op in one interleaved batch, refused while counting and on an emulated DOM.',
                 registry: '`time` — `@abide/harness/measure`',
                 where: 'test',
+                tagline: 'Time the arms of an op, interleaved.',
+                subgroup: 'DOM calls counted',
             },
             {
                 route: '/harness/measure/patch-set',
@@ -1689,6 +1796,8 @@ const WRITTEN: readonly {
                     'List every DOM member the measure lane patches, by `Interface.member`, so you know what a count covers.',
                 registry: '`patchSet` — `@abide/harness/measure`',
                 where: 'test',
+                tagline: 'Every DOM member a count covers.',
+                subgroup: 'DOM calls counted',
             },
             {
                 route: '/harness/preload',
@@ -1697,6 +1806,8 @@ const WRITTEN: readonly {
                 description:
                     "Give every `bun test` process a DOM with the measure lane's counters installed, while `fetch` and the wire stay bun's own.",
                 where: 'test',
+                tagline: 'A counted DOM in every test process.',
+                subgroup: 'DOM calls counted',
             },
             {
                 route: '/harness/engine/trace-op',
@@ -1705,6 +1816,8 @@ const WRITTEN: readonly {
                     'Trace one op in a Chromium page from Playwright, and read its style, layout, paint and forced-layout counts and its user timing.',
                 registry: '`traceOp` — `@abide/harness/engine`',
                 where: 'test',
+                tagline: 'Style, layout and paint for one op.',
+                subgroup: "The browser engine's work",
             },
             {
                 route: '/harness/engine/shares',
@@ -1713,6 +1826,8 @@ const WRITTEN: readonly {
                     'Find what fraction of a whole op one measured layer took, and whether a person would see the saving.',
                 registry: '`shares` — `@abide/harness/engine`',
                 where: 'test',
+                tagline: "One layer's fraction of the whole op.",
+                subgroup: "The browser engine's work",
             },
             {
                 route: '/harness/engine/measures-named',
@@ -1721,6 +1836,8 @@ const WRITTEN: readonly {
                     'List every user-timing measure in a trace with one name, in trace order.',
                 registry: '`measuresNamed` — `@abide/harness/engine`',
                 where: 'test',
+                tagline: 'Every timing measure with one name.',
+                subgroup: "The browser engine's work",
             },
             {
                 route: '/harness/engine/duration-of',
@@ -1729,6 +1846,8 @@ const WRITTEN: readonly {
                     'Sum the nanoseconds of every measure with one name in a trace.',
                 registry: '`durationOf` — `@abide/harness/engine`',
                 where: 'test',
+                tagline: 'The summed time of one named measure.',
+                subgroup: "The browser engine's work",
             },
             {
                 route: '/harness/server/bytes',
@@ -1737,6 +1856,8 @@ const WRITTEN: readonly {
                     "Measure what a response, string or buffer sends, or estimate an object's memory, to compare a render across sizes.",
                 registry: '`bytes` — `@abide/harness/server`',
                 where: 'test',
+                tagline: 'What a response or a value weighs.',
+                subgroup: 'Server costs',
             },
             {
                 route: '/harness/server/ticks',
@@ -1745,6 +1866,8 @@ const WRITTEN: readonly {
                     "Count the microtask turns a call's result takes to settle.",
                 registry: '`ticks` — `@abide/harness/server`',
                 where: 'test',
+                tagline: 'Microtask turns until a result settles.',
+                subgroup: 'Server costs',
             },
             {
                 route: '/harness/server/retained',
@@ -1753,6 +1876,8 @@ const WRITTEN: readonly {
                     'Diff the live objects a call leaves behind, by engine type, in a process with no DOM.',
                 registry: '`retained` — `@abide/harness/server`',
                 where: 'test',
+                tagline: 'The objects a call leaves behind.',
+                subgroup: 'Server costs',
             },
             {
                 route: '/harness/server/retained-per-run',
@@ -1761,6 +1886,8 @@ const WRITTEN: readonly {
                     'Find what each run of a call keeps reachable, as a batch mean, and whether that grows across the batch.',
                 registry: '`retainedPerRun` — `@abide/harness/server`',
                 where: 'test',
+                tagline: 'What each run keeps, and whether it grows.',
+                subgroup: 'Server costs',
             },
             {
                 route: '/harness/server/closures',
@@ -1769,6 +1896,8 @@ const WRITTEN: readonly {
                     'Count the functions and scopes a call leaves behind, as the pair the engine reports a closure as.',
                 registry: '`closures` — `@abide/harness/server`',
                 where: 'test',
+                tagline: 'The functions and scopes a call keeps.',
+                subgroup: 'Server costs',
             },
             {
                 route: '/harness/report/batch',
@@ -1777,6 +1906,8 @@ const WRITTEN: readonly {
                     'Time each arm of an op in interleaved batches sized to the clock, with an A/A floor that says how much difference is noise.',
                 registry: '`batch` — `@abide/harness/report`',
                 where: 'test',
+                tagline: 'Interleaved timing above a noise floor.',
+                subgroup: 'Clock and ratios',
             },
             {
                 route: '/harness/report/ratio',
@@ -1785,6 +1916,8 @@ const WRITTEN: readonly {
                     "Divide one arm's time by another's, getting a number only when the difference clears the floor and a frame.",
                 registry: '`ratio` — `@abide/harness/report`',
                 where: 'test',
+                tagline: 'One arm over another, or no claim.',
+                subgroup: 'Clock and ratios',
             },
             {
                 route: '/harness/report/claim-of',
@@ -1793,6 +1926,8 @@ const WRITTEN: readonly {
                     'Print a `ratio` verdict as the one line a bench report shows: a ratio, or why there is none.',
                 registry: '`claimOf` — `@abide/harness/report`',
                 where: 'test',
+                tagline: "A ratio's verdict as one report line.",
+                subgroup: 'Clock and ratios',
             },
             {
                 route: '/harness/report/emulated-dom',
@@ -1801,6 +1936,8 @@ const WRITTEN: readonly {
                     'Tell `batch` whether a timed op touched an emulated DOM, so a happy-dom duration is refused rather than quoted.',
                 registry: '`emulatedDom` — `@abide/harness/report`',
                 where: 'test',
+                tagline: 'Refuse a time taken on an emulated DOM.',
+                subgroup: 'Clock and ratios',
             },
             {
                 route: '/harness/report/thresholds',
@@ -1809,6 +1946,8 @@ const WRITTEN: readonly {
                     'Judge a cost against one frame and the interaction budget, the two lines where a wait becomes visible.',
                 registry: '`THRESHOLDS` — `@abide/harness/report`',
                 where: 'test',
+                tagline: 'A frame and the interaction budget.',
+                subgroup: 'Clock and ratios',
             },
             {
                 route: '/harness/gate/gate',
@@ -1817,6 +1956,8 @@ const WRITTEN: readonly {
                     'Write a test that carries its own revert, and prove it fails reporting the number the old version did.',
                 registry: '`gate` — `@abide/harness/gate`',
                 where: 'test',
+                tagline: 'A test that proves it fails without the fix.',
+                subgroup: 'Test gates',
             },
             {
                 route: '/harness/gate/spawned',
@@ -1825,6 +1966,8 @@ const WRITTEN: readonly {
                     'Run a child process from a test, awaited, killed at a deadline that fails the test naming the command.',
                 registry: '`spawned` — `@abide/harness/gate`',
                 where: 'test',
+                tagline: 'A child process with a deadline.',
+                subgroup: 'Test gates',
             },
             {
                 route: '/harness/gate/at-most',
@@ -1833,6 +1976,8 @@ const WRITTEN: readonly {
                     'Hold a measured op to a ceiling per counter, failing from your line with every field that went over.',
                 registry: '`atMost` — `@abide/harness/gate`',
                 where: 'test',
+                tagline: 'A ceiling on each counter an op reports.',
+                subgroup: 'Test gates',
             },
             {
                 route: '/harness/gate/in-a-fresh-process',
@@ -1841,6 +1986,8 @@ const WRITTEN: readonly {
                     'Run source in a child bun with no DOM preloaded and no worker mark, for a check the test process would skew.',
                 registry: '`inAFreshProcess` — `@abide/harness/gate`',
                 where: 'test',
+                tagline: 'Run a check in a clean bun process.',
+                subgroup: 'Test gates',
             },
             {
                 route: '/harness/rows/in-scope',
@@ -1849,6 +1996,8 @@ const WRITTEN: readonly {
                     'Select runner rows by `--scope`: all of them, one section, or one item.',
                 registry: '`inScope` — `@abide/harness/rows`',
                 where: 'test',
+                tagline: 'Rows picked by section or item.',
+                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/rows/matches-filter',
@@ -1857,6 +2006,8 @@ const WRITTEN: readonly {
                     'Filter rows by typed text, matched case-insensitively against section and name, the same way the runner selects.',
                 registry: '`matchesFilter` — `@abide/harness/rows`',
                 where: 'test',
+                tagline: 'Rows picked by typed text.',
+                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/runner/rows-command',
@@ -1865,6 +2016,8 @@ const WRITTEN: readonly {
                     'Turn a list of items into a runner command that lists its catalog or streams one JSON row per result.',
                 registry: '`rowsCommand` — `@abide/harness/runner`',
                 where: 'test',
+                tagline: 'A runner command over a list of items.',
+                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/runner/test-rows',
@@ -1873,6 +2026,8 @@ const WRITTEN: readonly {
                     "Run an app's test files one process each, printing a `TestRow` per file as it finishes.",
                 registry: '`testRows` — `@abide/harness/runner`',
                 where: 'test',
+                tagline: 'One result row per test file.',
+                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/runner/run-benches',
@@ -1881,6 +2036,8 @@ const WRITTEN: readonly {
                     "Run every `*.bench.ts` under an app's `src`, with each arm's time per operation and every ceiling it broke.",
                 registry: '`runBenches` — `@abide/harness/runner`',
                 where: 'test',
+                tagline: "Every bench's time per op, and its ceilings.",
+                subgroup: 'Test result rows',
             },
             {
                 route: '/harness/abide/measure',
@@ -1890,6 +2047,8 @@ const WRITTEN: readonly {
                     "Count the DOM work an op did in a test, with abide's wakes, binding runs and descents beside it.",
                 registry: '`measure` — `@abide/harness/abide`',
                 where: 'test',
+                tagline: "DOM counts, with abide's work beside them.",
+                subgroup: 'The abide adapter',
             },
             {
                 route: '/harness/abide/preload',
@@ -1898,6 +2057,8 @@ const WRITTEN: readonly {
                 description:
                     'Add one `bunfig.toml` line so tests can import `.abide` files, mount them and measure their work.',
                 where: 'test',
+                tagline: 'Test .abide files with one config line.',
+                subgroup: 'The abide adapter',
             },
         ],
     },
@@ -1916,6 +2077,7 @@ const WRITTEN: readonly {
                     'Scaffold, develop, check, build, serve, call, watch, compile and upgrade an abide app from the terminal.',
                 registry: 'Commands',
                 where: 'terminal',
+                tagline: 'Create, run, check and build an app.',
             },
             {
                 route: '/cli/bridge',
@@ -1923,6 +2085,7 @@ const WRITTEN: readonly {
                 description:
                     "Pair your own Claude Code with an abide site's assistant, register its pairing links, and make allowed sites ask again.",
                 where: 'terminal',
+                tagline: 'Your Claude Code, paired with a site.',
             },
         ],
     },

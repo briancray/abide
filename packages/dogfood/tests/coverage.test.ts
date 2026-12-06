@@ -495,34 +495,26 @@ test('behaviors are filed in the runs 40.47 names, in its order', () => {
     expect(wrong).toEqual([])
 })
 
-// 40.55 — EVERY PAGE A GALLERY LISTS IS A CARD ON IT, with a drawing and a tagline, and the gallery's
-// page links each. THE REVERT: drop `/behaviors/pie` from `illustrationOf`'s drawings, or its
-// `tagline` from `SITE`, and it is named; render the gallery with no cards, and every page is.
-test('every page of a gallery is a card on it, drawn and taglined', async () => {
+// 40.55 — EVERY SECTION OPENS WITH A GALLERY, and every page of the section is a card on it, with a
+// drawing and a tagline, and the gallery's page links each. THE REVERT: drop `/behaviors/pie` from
+// `illustrationOf`'s drawings, or its `tagline` from `SITE`, and it is named; render a gallery with no
+// cards, and every page of its section is; open `Server` with `/handlers`, and every page is.
+test('every section opens with a gallery, every page of it a card, drawn and taglined', async () => {
     const bodies = await renderedMarkdown()
-    const galleries: Record<string, (group: (typeof SITE)[number]) => boolean> =
-        {
-            '/reactivity': (group) => group.group === 'Reactivity',
-            '/abide-files': (group) => group.group === '`.abide` files',
-            '/behaviors': (group) =>
-                group.group === 'Behaviors' ||
-                group.group === 'Element behaviors',
-            '/helpers': (group) => group.group === 'Helpers',
-        }
     const bare: string[] = []
-    for (const [route, lists] of Object.entries(galleries)) {
-        const body = bodies.get(route) ?? ''
-        for (const group of SITE) {
-            if (!lists(group)) continue
+    for (const section of SECTIONS) {
+        const groups = SITE.filter((group) => group.section === section)
+        const gallery = groups[0]?.pages[0]?.route ?? ''
+        const body = bodies.get(gallery) ?? ''
+        for (const group of groups)
             for (const page of group.pages) {
-                if (page.route === route) continue
+                if (page.route === gallery) continue
                 if (illustrationOf(page.route) === undefined)
                     bare.push(`${page.route}: no drawing`)
                 if (!page.tagline) bare.push(`${page.route}: no tagline`)
                 if (!body.includes(`${page.route}.md)`))
-                    bare.push(`${page.route}: no card on ${route}`)
+                    bare.push(`${page.route}: no card on ${gallery}`)
             }
-        }
     }
     expect(bare).toEqual([])
 })

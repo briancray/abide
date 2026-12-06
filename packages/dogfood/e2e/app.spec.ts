@@ -129,7 +129,7 @@ test('a section link lands on its section, and the nav lists only its groups', a
 // measured against its own headings, not the ones they arrived on. THE REVERT: measure once as the host
 // is bound rather than a frame on, and the rail of a navigated page marks nothing it scrolls to.
 test('the rail follows the page a reader navigated to', async ({ page }) => {
-    // The home page's index links every page; one whose examples are playgrounds has no rail.
+    // The home page's index links every page.
     await page.goto(underMount('/'))
     await page.click(`main a[href="${underMount('/handlers/rpc')}"]`)
     await expect(page.locator('main h1')).toHaveText('rpc')

@@ -85,20 +85,17 @@ function utilitiesFor(code: string) {
 }
 
 // WHAT THE FRAME READS OFF THE EXAMPLE'S SOURCE, as ONE call: three were three requests per example on
-// every navigation, and a `fetch` costs the page's main thread ~0.2 ms before anything is sent. The
-// file's name and its CRM rules are the playground's alone.
+// every navigation, and a `fetch` costs the page's main thread ~0.2 ms before anything is sent.
 export const exampleFacts = ({
     route,
     code,
-    playground,
 }: {
     route: string
     code: string
-    playground: boolean
 }) => ({
     imported: importedFiles(route, code),
-    fileName: playground ? exampleFile(route, code) : '',
-    utilities: playground ? utilitiesFor(code) : [],
+    fileName: exampleFile(route, code),
+    utilities: utilitiesFor(code),
 })
 </script>
 
@@ -108,8 +105,7 @@ export const exampleFacts = ({
 // once as its text (34.21), once as the component — and the frame holds the component. Everything
 // under the fence is `data-result`, drawn from the running file, so the page's twin is the fence alone.
 //
-// WHAT ELSE IT SHOWS IS ITS SECTION'S (40.41, 40.42). In a playground section (`isPlayground`)
-// it is a playground: the frame on a stage across the top, under a bar naming the states its parts hold right now; then
+// IT IS A PLAYGROUND (40.41, 40.42): the frame on a stage across the top, under a bar naming the states its parts hold right now; then
 // the fence beside an inspector of the markup the example made, read off the live DOM, and the CSS
 // that reaches it — the selectors its parts and states carry, and the CRM's own rules for the classes
 // the file writes. A reader working the frame watches the states, the markup and the selectors move. In
@@ -128,16 +124,11 @@ import {
 import Code from './Code.abide'
 import { highlight } from './highlight.ts'
 import { hooksOf, markupOf, statesOf } from './markupOf.ts'
-import { groupOf, isPlayground } from './sitePages.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
 // `counts` shows what the reader's last interaction woke, where the work is what the example proves.
 const { code, counts = false } = props<{ code: string; counts?: boolean }>()
-const group = groupOf(route.name)
-const playground = isPlayground(group)
-const facts = reactive(() =>
-    exampleFacts({ route: route.name, code, playground }),
-)
+const facts = reactive(() => exampleFacts({ route: route.name, code }))
 const imported = reactive(() => facts.imported)
 
 let markup = reactive('')
@@ -288,86 +279,74 @@ function counted(count: number, one: string, many: string): string {
 }
 </script>
 
-{#if playground}
     <div class="example playground">
-        <div class="stage" data-result>
-            <div class="stage-bar">
-                <span class="live">Live</span>
-                <ul class="states" aria-label="States held">
-                    {#for state of states key state}
-                        <li>{state}</li>
-                    {/for}
-                </ul>
-                <button type="button" onclick={restart}>Restart</button>
-            </div>
-            <div class="result" bind:element={watchFrame}>
-                {#if restarts % 2 === 0}
-                    <slot />
-                {:else}
-                    <slot />
-                {/if}
-            </div>
-            {#if counts}
-                <p class="example-work" aria-live="polite">
-                    {#if work}
-                        Your last interaction: {counted(work.bindingRuns, 'binding', 'bindings')} ran, {counted(work.wakes, 'effect', 'effects')} woke, {counted(work.descents, 'value', 'values')} visited.
-                    {:else}
-                        Use the example to count the work it does.
-                    {/if}
-                </p>
+    <div class="stage" data-result>
+        <div class="stage-bar">
+            <span class="live">Live</span>
+            <ul class="states" aria-label="States held">
+                {#for state of states key state}
+                    <li>{state}</li>
+                {/for}
+            </ul>
+            <button type="button" onclick={restart}>Restart</button>
+        </div>
+        <div class="result" bind:element={watchFrame}>
+            {#if restarts % 2 === 0}
+                <slot />
+            {:else}
+                <slot />
             {/if}
         </div>
-        <div class="pane files">
-            <header class="file-bar">
-                <div class="file-tabs" {...files.list}>
-                    <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
-                    {#for file of imported key file.name}
-                        <button data-file={kindOf(file.name).language} {...files.tab(file.name).button}>{file.name}</button>
-                    {/for}
-                </div>
-                <button class="group file-copy" {...sourceCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
-            </header>
-            <div class="file-panel" {...files.tab('abide').panel}>
-                <div class="scroll" {...scrollEdges()}>
-                    <Code language="abide" caption="abide" code={code} />
-                </div>
-            </div>
-            {#for file of imported key file.name}
-                <div class="file-panel" {...files.tab(file.name).panel}>
-                    <div class="scroll" {...scrollEdges()}>
-                        <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
-                    </div>
-                </div>
-            {/for}
-        </div>
-        <div class="pane files" data-result>
-            <header class="file-bar">
-                <div class="file-tabs" {...inspector.list}>
-                    <button data-file="html" {...inspector.tab('html').button}>rendered.html</button>
-                    <button data-file="css" {...inspector.tab('css').button}>styles.css</button>
-                </div>
-                <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
-            </header>
-            <div class="file-panel" {...inspector.tab('html').panel}>
-                <div class="scroll" {...scrollEdges()}>
-                    <pre><code>{raw(shownMarkup)}</code></pre>
-                </div>
-            </div>
-            <div class="file-panel" {...inspector.tab('css').panel}>
-                <div class="scroll" {...scrollEdges()}>
-                    <Code language="css" code={css} />
-                </div>
-            </div>
-        </div>
+        {#if counts}
+            <p class="example-work" aria-live="polite">
+                {#if work}
+                    Your last interaction: {counted(work.bindingRuns, 'binding', 'bindings')} ran, {counted(work.wakes, 'effect', 'effects')} woke, {counted(work.descents, 'value', 'values')} visited.
+                {:else}
+                    Use the example to count the work it does.
+                {/if}
+            </p>
+        {/if}
     </div>
-{:else}
-    <div class="example">
-        <Code language="abide" caption="abide" code={code} />
+    <div class="pane files">
+        <header class="file-bar">
+            <div class="file-tabs" {...files.list}>
+                <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
+                {#for file of imported key file.name}
+                    <button data-file={kindOf(file.name).language} {...files.tab(file.name).button}>{file.name}</button>
+                {/for}
+            </div>
+            <button class="group file-copy" {...sourceCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+        </header>
+        <div class="file-panel" {...files.tab('abide').panel}>
+            <div class="scroll" {...scrollEdges()}>
+                <Code language="abide" caption="abide" code={code} />
+            </div>
+        </div>
         {#for file of imported key file.name}
-            <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
+            <div class="file-panel" {...files.tab(file.name).panel}>
+                <div class="scroll" {...scrollEdges()}>
+                    <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
+                </div>
+            </div>
         {/for}
-        <div class="result" data-result>
-            <slot />
+    </div>
+    <div class="pane files" data-result>
+        <header class="file-bar">
+            <div class="file-tabs" {...inspector.list}>
+                <button data-file="html" {...inspector.tab('html').button}>rendered.html</button>
+                <button data-file="css" {...inspector.tab('css').button}>styles.css</button>
+            </div>
+            <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+        </header>
+        <div class="file-panel" {...inspector.tab('html').panel}>
+            <div class="scroll" {...scrollEdges()}>
+                <pre><code>{raw(shownMarkup)}</code></pre>
+            </div>
+        </div>
+        <div class="file-panel" {...inspector.tab('css').panel}>
+            <div class="scroll" {...scrollEdges()}>
+                <Code language="css" code={css} />
+            </div>
         </div>
     </div>
-{/if}
+</div>
