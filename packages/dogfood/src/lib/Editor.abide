@@ -289,21 +289,25 @@ function watchFrame(element: Element): () => void {
         <div class="scroll" {...scrollEdges()}>
             {#for directory of directories key directory}
                 {#if directory}
-                    <p class="editor-directory" style:padding-left="{(depthOf(directory) - 1) * 0.75}rem">{directory.slice(directoryOf(directory.slice(0, -1)).length)}</p>
+                    <!-- 0.75rem a level: the depth is the directory's, read off its path. -->
+                    <p class="editor-directory" style:padding-left="{(depthOf(directory) - 1) * 0.75}rem"><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M1.5 2.5h5l1.5 2h6.5v9h-13z" /></svg>{directory.slice(directoryOf(directory.slice(0, -1)).length)}</p>
                 {/if}
                 {#for file of files.filter((one) => directoryOf(one.name) === directory) key file.name}
-                    <!-- Indented a step per directory it stands in: the depth is read off its path. -->
-                    <div style:padding-left="{depthOf(file.name) * 0.75}rem">
+                    <!-- The file's addresses sit beside it, after an arrow: what it answers at, not a file below it. -->
+                    <div class="editor-row" style:padding-left="{depthOf(file.name) * 0.75}rem">
                         <button type="button" class="editor-file" aria-pressed={chosen === file.name} onclick={() => {
                             chosen = file.name
                             showing = 'source'
-                        }}>{baseName(file.name)}</button>
+                        }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3" /></svg>{baseName(file.name)}</button>
+                        {#if file.addresses.some((row) => !row.address.includes('['))}
+                            <svg aria-label="answers at" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current text-muted"><path d="M1.5 8h12 M9.5 4l4 4-4 4" /></svg>
+                        {/if}
                         {#for row of file.addresses key `${row.method} ${row.address}`}
                             {#if !row.address.includes('[')}
                                 <button type="button" class="editor-address" aria-pressed={row.method === 'GET' && address === row.address} onclick={() => {
                                     chosen = file.name
                                     open(row.method, row.address)
-                                }}>{row.method === 'GET' ? row.address : `${row.method} ${row.address}`}</button>
+                                }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET' ? row.address : `${row.method} ${row.address}`}</button>
                             {/if}
                         {/for}
                     </div>

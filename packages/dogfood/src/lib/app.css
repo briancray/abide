@@ -428,7 +428,7 @@
        frame, and under it the chosen file, the frame's markup and the address's answer — a playground
        laid out as an editor, parted by hairlines as one is. Where the page is narrow the three stack. */
     .editor {
-        @apply grid grid-cols-[15rem_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:grid-cols-1;
+        @apply grid grid-cols-[24rem_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:grid-cols-1;
     }
 
     .editor-files {
@@ -444,12 +444,16 @@
     }
 
     .editor-directory {
-        @apply m-0 py-0.5 text-muted;
+        @apply m-0 flex items-center gap-tight py-0.5 text-muted;
+    }
+
+    .editor-row {
+        @apply flex flex-wrap items-center gap-x-2;
     }
 
     .editor-file,
     .editor-address {
-        @apply block w-full cursor-pointer truncate rounded-sm border-0 bg-transparent px-1.5 py-0.5 text-left font-mono text-chrome shadow-none hover:bg-transparent hover:text-signal aria-pressed:text-signal;
+        @apply flex cursor-pointer items-center gap-tight rounded-sm border-0 bg-transparent p-0 py-0.5 text-left font-mono text-chrome shadow-none hover:bg-transparent hover:text-signal aria-pressed:text-signal;
     }
 
     .editor-file {
@@ -457,7 +461,7 @@
     }
 
     .editor-address {
-        @apply pl-4 text-muted;
+        @apply text-muted;
     }
 
     .editor-browser {
