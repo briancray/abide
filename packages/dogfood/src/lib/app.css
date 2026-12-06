@@ -1005,7 +1005,13 @@
     }
 
     .reference.tests td > button {
-        @apply flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-sans text-[0.9375rem]/6 text-ink shadow-none hover:bg-transparent hover:text-signal;
+        @apply flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-sans text-[0.9375rem]/6 text-ink shadow-none;
+    }
+
+    /* The row is what lights under the pointer; its title keeps the row's ground and its ink. */
+    .reference.tests td > button:is(:hover, :focus-visible, :active) {
+        background: transparent;
+        color: var(--color-ink);
     }
 
     /* a chevron, turning down as the case opens */
