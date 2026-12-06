@@ -882,23 +882,32 @@
     }
 
     .hero-explore > div {
-        @apply flex min-h-0 flex-wrap justify-center gap-4 overflow-hidden;
+        @apply flex min-h-0 flex-col items-center overflow-hidden;
+    }
+
+    .hero-actions {
+        @apply flex flex-wrap justify-center gap-4;
+    }
+
+    /* the scaffold command under the buttons, the way in that needs no browser */
+    .hero-explore .start {
+        @apply pt-6 pb-4;
     }
 
     .hero[data-exploring] .hero-explore {
         @apply grid-rows-[0fr] opacity-0;
     }
 
-    .hero-explore :is(button, a) {
+    .hero-actions :is(button, a) {
         @apply mt-6 mb-2 cursor-pointer rounded-xl border px-8 py-4 text-title font-medium no-underline shadow-xl;
     }
 
-    .hero-explore button {
+    .hero-actions button {
         @apply border-transparent bg-signal text-paper hover:brightness-110;
     }
 
     /* the second way in: the ground's own colour, ringed, beside the one the hero asks for */
-    .hero-explore a {
+    .hero-actions a {
         @apply border-rule bg-paper text-ink hover:border-ink/40;
     }
 

@@ -44,16 +44,25 @@ function measure(header: Element): () => void {
             </p>
             <div class="hero-explore">
                 <div inert={exploring}>
-                    <button onclick={explore}>Inspect a built app</button>
-                    <a href={url('/anatomy')}>See the docs</a>
+                    <div class="hero-actions">
+                        <button onclick={explore}>Inspect a built app</button>
+                        <a href={url('/anatomy')}>See the docs</a>
+                    </div>
+                    <div class="start">
+                        <p>Or start by scaffolding one</p>
+                        <Command command="bunx @abide/abide scaffold my-app" />
+                    </div>
                 </div>
             </div>
         </header>
         <Editor exploring={exploring} />
     </section>
 
-    <div class="start">
-        <p>Start by scaffolding an app</p>
-        <Command command="bunx @abide/abide scaffold my-app" />
-    </div>
+    <!-- The command the hero offered, kept below the editor once the hero has folded it away. -->
+    {#if exploring}
+        <div class="start">
+            <p>Start by scaffolding an app</p>
+            <Command command="bunx @abide/abide scaffold my-app" />
+        </div>
+    {/if}
 </Doc>
