@@ -18,6 +18,8 @@
     --color-syn-key: #0A6B62;
     --color-syn-tag: #2C5C8F;
     --color-syn-num: #6B4A8F;
+    /* a signature's types: a gold of their own, apart from a tag's blue and the server's orange */
+    --color-syn-type: #76661A;
 
     /* the site bar's height, and so where everything sticky below it stops */
     --spacing-bar: 3.5rem;
@@ -88,6 +90,7 @@
             --color-syn-key: #7BE0D0;
             --color-syn-tag: #92BEEE;
             --color-syn-num: #CFAFE8;
+            --color-syn-type: #E2CE7E;
         }
     }
 
@@ -466,7 +469,7 @@
        names and its punctuation in the code's ink, so the two read apart without the types reading
        as less, and a type a page documents a link there, a faint dotted line until pointed at. */
     code.signature .sig-type {
-        @apply text-syn-tag;
+        @apply text-syn-type;
     }
 
     code.signature a {
