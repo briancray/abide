@@ -585,6 +585,16 @@ watch([inspecting, showing], () => {
     })
 })
 
+// The frame's markup is a page's: a handler's answer or a write has none, so its tab goes, and the
+// drawer stands on the response in its place.
+const framing = reactive(() => {
+    const writes = writing !== undefined
+    return !handlerOpen && !writes
+})
+watch([framing], () => {
+    if (!framing && showing === 'html') showing = 'response'
+})
+
 // ANOTHER STARTER IS ANOTHER APP: everything read off the one before is let go, and the frame opens
 // the new one at its home page.
 watch([which], () => {
@@ -766,7 +776,9 @@ function watchFrame(element: Element): () => void {
                     <div class="file-tabs" {...panes.list}>
                         <button data-file="ts" {...panes.tab('request').button}>Request</button>
                         <button data-file="css" {...panes.tab('response').button}>Response</button>
-                        <button data-file="html" {...panes.tab('html').button}>Live DOM</button>
+                        {#if framing}
+                            <button data-file="html" {...panes.tab('html').button}>Live DOM</button>
+                        {/if}
                     </div>
                     <button class="group file-copy" {...answerCopier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
                 {/if}
