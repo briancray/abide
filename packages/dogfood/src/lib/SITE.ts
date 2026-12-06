@@ -419,7 +419,7 @@ const WRITTEN: readonly {
         group: '`.abide` files',
         section: '.abide files',
         description:
-            'What a `.abide` file is written with: markup that reads values, components, and pages at addresses.',
+            'What a `.abide` file is written with: markup that reads values, and components.',
         form: 'authoring',
         pages: [
             {
@@ -511,42 +511,6 @@ const WRITTEN: readonly {
                 tagline: 'The head, the window and the document.',
                 where: 'component',
                 subgroup: 'Components',
-            },
-            {
-                route: '/pages/render',
-                title: '`render`',
-                description:
-                    "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
-                tagline: "A component as a document's bytes.",
-                where: 'server',
-                subgroup: 'Pages',
-            },
-            {
-                route: '/pages/url',
-                title: '`url`',
-                description:
-                    'Build a typed address from the route a page is filed under, with its query, right under any mount path.',
-                tagline: 'A typed address under any mount path.',
-                where: 'anywhere',
-                subgroup: 'Navigation',
-            },
-            {
-                route: '/pages/route',
-                title: '`route`',
-                description:
-                    "Read the page's address, its params and its query as reactive values, and keep page state in the address.",
-                tagline: 'The address, its params and its query.',
-                where: 'anywhere',
-                subgroup: 'Navigation',
-            },
-            {
-                route: '/pages/navigate',
-                title: '`navigate`',
-                description:
-                    'Go to another page from script without reloading, step back and forward through the history, and animate one page into the next.',
-                tagline: 'Go to a page from script, or step back.',
-                where: 'browser',
-                subgroup: 'Navigation',
             },
         ],
     },
@@ -1692,7 +1656,7 @@ const WRITTEN: readonly {
         group: 'Helpers',
         section: 'Helpers',
         description:
-            'Functions a component calls: formatting, comparing and checking, files and the clipboard, and the browser.',
+            'Functions a component calls: formatting, comparing and checking, files and the clipboard, the browser, addresses and navigation, and rendering a document.',
         form: 'authoring',
         pages: [
             {
@@ -1836,6 +1800,42 @@ const WRITTEN: readonly {
                 tagline: 'Writes made offline, sent in order later.',
                 where: 'browser',
                 subgroup: 'The browser',
+            },
+            {
+                route: '/pages/url',
+                title: '`url`',
+                description:
+                    'Build a typed address from the route a page is filed under, with its query, right under any mount path.',
+                tagline: 'A typed address under any mount path.',
+                where: 'anywhere',
+                subgroup: 'Addresses',
+            },
+            {
+                route: '/pages/route',
+                title: '`route`',
+                description:
+                    "Read the page's address, its params and its query as reactive values, and keep page state in the address.",
+                tagline: 'The address, its params and its query.',
+                where: 'anywhere',
+                subgroup: 'Addresses',
+            },
+            {
+                route: '/pages/navigate',
+                title: '`navigate`',
+                description:
+                    'Go to another page from script without reloading, step back and forward through the history, and animate one page into the next.',
+                tagline: 'Go to a page from script, or step back.',
+                where: 'browser',
+                subgroup: 'Addresses',
+            },
+            {
+                route: '/pages/render',
+                title: '`render`',
+                description:
+                    "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
+                tagline: "A component as a document's bytes.",
+                where: 'server',
+                subgroup: 'Rendering',
             },
         ],
     },
