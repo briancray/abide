@@ -7579,8 +7579,6 @@ has not.
 53.112 `hotkeys` MUST hand back a part carrying `data-hotkeys-host` and an `onkeydown` running the
 binding 53.1-53.9 match, and a behavior of abide's own MUST take that listener alone.
 
-# 54. Guards, fetches and jobs
-
 53.113 `resizeIframe` MUST write the `height` of the `<iframe>` its part is spread on, as a `style`
 property in pixels, making the frame's content box as tall as the border box of the root element of
 the document the frame holds, at each observation of that root's height, where it differs from what
@@ -7594,6 +7592,8 @@ cannot read.
 53.115 `resizeIframe` MUST, in development, warn once on `abide:parts` for each address a frame it
 is bound to loads a document its own document cannot read from, and a build MUST NOT carry the
 check.
+
+# 54. Guards, fetches and jobs
 
 ## Rungs
 

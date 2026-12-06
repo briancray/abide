@@ -265,7 +265,7 @@ const WRITTEN: readonly {
                 nav: 'Environment',
                 description:
                     'Set the port, public URL, secrets, logging, offline mode and telemetry export with environment variables.',
-                where: 'serverHook',
+                where: 'topic',
                 tagline: 'Port, URL, secrets and logging, set outside.',
             },
             {
@@ -978,17 +978,6 @@ const WRITTEN: readonly {
                 where: 'component',
                 subgroup: 'Patterns',
             },
-            {
-                route: '/behaviors/styling',
-                title: 'Styling a behavior',
-                nav: 'Styling',
-                description:
-                    "Style the parts a behavior spreads by the `data-` and ARIA attributes they carry, with Tailwind's variants or plain CSS.",
-                tagline: 'A part styled by the attributes it carries.',
-                where: 'component',
-                subgroup: 'Styling',
-                guide: true,
-            },
         ],
     },
     {
@@ -1054,6 +1043,14 @@ const WRITTEN: readonly {
                 where: 'component',
                 tagline: 'Where an element stands.',
             },
+            {
+                route: '/behaviors/resize-iframe',
+                title: '`resizeIframe`',
+                description:
+                    'Keep an iframe as tall as the page it holds, as that page grows, shrinks and is replaced, with no scrollbar of its own.',
+                where: 'component',
+                tagline: 'An iframe as tall as its page.',
+            },
         ],
     },
     {
@@ -1077,24 +1074,16 @@ const WRITTEN: readonly {
                 nav: 'Handler surfaces',
                 description:
                     "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
-                where: 'rpc',
+                where: 'server',
                 tagline: 'One handler, called from every surface.',
                 guide: true,
             },
             {
                 route: '/handlers/rpc',
                 title: '`rpc`',
-            {
-                route: '/behaviors/resize-iframe',
-                title: '`resizeIframe`',
-                description:
-                    'Keep an iframe as tall as the page it holds, as that page grows, shrinks and is replaced, with no scrollbar of its own.',
-                where: 'component',
-                tagline: 'An iframe as tall as its page.',
-            },
                 description:
                     'Give a function or a value an address, call it from a page by name, and answer the verbs it does: a read to follow, a write, or a value to change.',
-                where: 'topic',
+                where: 'rpc',
                 tagline: 'A function or a value, given an address.',
             },
             {
@@ -1103,7 +1092,7 @@ const WRITTEN: readonly {
                 nav: 'Headers',
                 description:
                     'See the headers every answer carries without you writing them, and replace a default from a handler.',
-                where: 'server',
+                where: 'topic',
                 tagline: 'Headers every answer carries, and their defaults.',
             },
             {
@@ -1111,7 +1100,7 @@ const WRITTEN: readonly {
                 title: '`clients`',
                 description:
                     'Choose which surfaces a handler is on: the page, OpenAPI, MCP and the command line.',
-                where: 'topic',
+                where: 'server',
                 tagline: 'Choose the surfaces a handler is on.',
             },
             {
@@ -1127,7 +1116,7 @@ const WRITTEN: readonly {
                 title: 'MCP',
                 description:
                     'Offer your handlers as the tools of an MCP server a model calls as the person asking.',
-                where: 'server',
+                where: 'topic',
                 tagline: "Your handlers as a model's tools.",
             },
         ],
@@ -1145,7 +1134,7 @@ const WRITTEN: readonly {
                 nav: 'Guarding the app',
                 description:
                     'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
-                where: 'serverHook',
+                where: 'server',
                 tagline: 'Rungs that guard every page below them.',
                 guide: true,
             },
@@ -1154,7 +1143,7 @@ const WRITTEN: readonly {
                 title: '`middleware`',
                 description:
                     'Run code around every request under a route, to guard a section, gate pages or answer before routing.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Code run around every request under a route.',
             },
             {
@@ -1301,7 +1290,7 @@ const WRITTEN: readonly {
                 nav: 'App lifecycle',
                 description:
                     'Follow the CRM from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
-                where: 'app',
+                where: 'server',
                 tagline: 'Which hook runs, from start to stop.',
                 guide: true,
             },
@@ -1310,7 +1299,7 @@ const WRITTEN: readonly {
                 title: '`createApp`',
                 description:
                     'Start the app in-process with no port, and drive it through `fetch` and `run` from a test or a host.',
-                where: 'topic',
+                where: 'app',
                 tagline: 'The app in-process, driven with no port.',
             },
             {
@@ -1326,7 +1315,7 @@ const WRITTEN: readonly {
                 title: '`onStop`',
                 description:
                     'Close what the app opened once in-flight requests drain, on a signal, a quit or `App.stop`.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Close what was opened, once requests drain.',
             },
             {
@@ -1482,7 +1471,7 @@ const WRITTEN: readonly {
                 title: '`ledger`',
                 description:
                     'Append events that are never coalesced, and read them in order from a position or a named cursor that resumes.',
-                where: 'worker',
+                where: 'anywhere',
                 tagline: 'Entries appended, read back in order.',
             },
             {
@@ -1498,7 +1487,7 @@ const WRITTEN: readonly {
                 title: 'Worker files',
                 description:
                     'Run heavy work in a thread of its own by naming its file `<name>.worker.ts`, and call its exports as async functions on the server, in the browser and in a compiled executable.',
-                where: 'anywhere',
+                where: 'worker',
                 tagline: 'Heavy work in a thread of its own.',
             },
         ],
@@ -1598,7 +1587,7 @@ const WRITTEN: readonly {
                 title: '`onMenu`',
                 description:
                     "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
-                where: 'anywhere',
+                where: 'component',
                 tagline: 'Menus a page adds to the menu bar.',
             },
             {
@@ -1606,7 +1595,7 @@ const WRITTEN: readonly {
                 title: '`menuItem`',
                 description:
                     'Make a menu bar entry that runs your function when picked, or one the platform performs by role.',
-                where: 'component',
+                where: 'anywhere',
                 tagline: 'A menu entry that runs your function.',
             },
         ],
@@ -1927,7 +1916,7 @@ const WRITTEN: readonly {
                 description:
                     'List every DOM member the measure lane patches, by `Interface.member`, so you know what a count covers.',
                 registry: '`patchSet` — `@abide/harness/measure`',
-                where: 'preload',
+                where: 'test',
                 tagline: 'Every DOM member a count covers.',
                 subgroup: 'DOM calls counted',
             },
@@ -1937,7 +1926,7 @@ const WRITTEN: readonly {
                 nav: '`preload`',
                 description:
                     "Give every `bun test` process a DOM with the measure lane's counters installed, while `fetch` and the wire stay bun's own.",
-                where: 'test',
+                where: 'preload',
                 tagline: 'A counted DOM in every test process.',
                 subgroup: 'DOM calls counted',
             },
@@ -2178,7 +2167,7 @@ const WRITTEN: readonly {
                 description:
                     "Count the DOM work an op did in a test, with abide's wakes, binding runs and descents beside it.",
                 registry: '`measure` — `@abide/harness/abide`',
-                where: 'preload',
+                where: 'test',
                 tagline: "DOM counts, with abide's work beside them.",
                 subgroup: 'The abide adapter',
             },
@@ -2188,7 +2177,7 @@ const WRITTEN: readonly {
                 nav: '`abide/preload`',
                 description:
                     'Add one `bunfig.toml` line so tests can import `.abide` files, mount them and measure their work.',
-                where: 'test',
+                where: 'preload',
                 tagline: 'Test .abide files with one config line.',
                 subgroup: 'The abide adapter',
             },

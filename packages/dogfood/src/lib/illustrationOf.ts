@@ -113,12 +113,6 @@ const keyCap = (x: number, y: number, width: number): string =>
     rect(x + 4, y + 3, width - 8, 17, 'fill-paper stroke-rule', 3)
 
 const DRAWN: Readonly<Record<string, string>> = {
-    '/behaviors/styling':
-        box(16, 34, 56, 28) +
-        text(30, 46, 28) +
-        arrow(76, 48, 90) +
-        on(96, 34, 48, 28, 4) +
-        rect(108, 46, 24, 4, 'fill-paper', 2),
     '/behaviors/dialog':
         page() +
         rect(0, 0, 160, 96, 'fill-ink/10', 0) +
@@ -845,6 +839,12 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(48, 44, 64, 16, 0) +
         text(58, 52, 40) +
         text(58, 70, 32),
+    '/behaviors/element-rect':
+        stroke('M12 12H148M12 12V88', 'stroke-ink/30') +
+        box(44, 30, 76, 44) +
+        dot(44, 30, 4, 'fill-signal') +
+        dot(120, 74, 4, 'fill-signal') +
+        text(54, 46, 40),
     '/behaviors/resize-iframe':
         box(24, 10, 96, 76) +
         rect(32, 18, 80, 56, 'fill-none stroke-signal', 3) +
@@ -853,12 +853,6 @@ const DRAWN: Readonly<Record<string, string>> = {
         text(40, 52, 44) +
         tint(40, 62, 64, 6, 2) +
         stroke('M132 18V74M128 23l4 -5l4 5M128 69l4 5l4 -5'),
-    '/behaviors/element-rect':
-        stroke('M12 12H148M12 12V88', 'stroke-ink/30') +
-        box(44, 30, 76, 44) +
-        dot(44, 30, 4, 'fill-signal') +
-        dot(120, 74, 4, 'fill-signal') +
-        text(54, 46, 40),
     '/behaviors/highlight':
         text(16, 26, 128) +
         text(16, 46, 40) +

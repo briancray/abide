@@ -134,31 +134,31 @@ const toc = scrollSpy({
       : 'w-full justify-self-center rail:col-2'}>
     <!-- The home page writes its own hero, its title and its line inside it. -->
     {#if !home}
-    <header>
-        {#if group && sitePage}
-            <div class="crumbs">
-                <nav aria-label="Breadcrumb">
-                    <ol>
-                        <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
-                        {#if group.group.replaceAll('`', '') !== group.section}
-                            <li><a href={url(group.pages[0]!.route as RouteLiteral)}>{raw(inline(group.group))}</a></li>
-                        {/if}
-                        {#if sitePage.subgroup}<li>{raw(inline(sitePage.subgroup))}</li>{/if}
-                    </ol>
-                </nav>
-                {#if where && written}
-                    <p class="reach">
-                        {#for pattern of written}<code tabindex="0" data-file={fileOf(pattern.label)} {...tooltip.tip(pattern.tip, TIP)}>{pattern.label}</code>{/for}
-                        {#for side of where.runs ?? []}<span tabindex="0" data-side={sideOf(side.label)} {...tooltip.tip(side.tip, TIP)}>{raw(inline(side.label))}</span>{/for}
-                    </p>
-                {/if}
-            </div>
-        {/if}
-        <h1>{raw(inline(page.title))}</h1>
-        {#if page.description}
-            <p class="intent">{raw(inline(page.description))}</p>
-        {/if}
-    </header>
+        <header>
+            {#if group && sitePage}
+                <div class="crumbs">
+                    <nav aria-label="Breadcrumb">
+                        <ol>
+                            <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
+                            {#if group.group.replaceAll('`', '') !== group.section}
+                                <li><a href={url(group.pages[0]!.route as RouteLiteral)}>{raw(inline(group.group))}</a></li>
+                            {/if}
+                            {#if sitePage.subgroup}<li>{raw(inline(sitePage.subgroup))}</li>{/if}
+                        </ol>
+                    </nav>
+                    {#if where && written}
+                        <p class="reach">
+                            {#for pattern of written}<code tabindex="0" data-file={fileOf(pattern.label)} {...tooltip.tip(pattern.tip, TIP)}>{pattern.label}</code>{/for}
+                            {#for side of where.runs ?? []}<span tabindex="0" data-side={sideOf(side.label)} {...tooltip.tip(side.tip, TIP)}>{raw(inline(side.label))}</span>{/for}
+                        </p>
+                    {/if}
+                </div>
+            {/if}
+            <h1>{raw(inline(page.title))}</h1>
+            {#if page.description}
+                <p class="intent">{raw(inline(page.description))}</p>
+            {/if}
+        </header>
     {/if}
     {#if documents}
         <Registry />
