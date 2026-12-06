@@ -65,7 +65,9 @@ function numbered(highlighted: string): string {
         }
         for (let at = open.length - 1; at >= 0; at -= 1)
             wrapped += open[at]!.startsWith('<button') ? '</button>' : '</span>'
-        out += `${wrapped}</span>`
+        // The line break kept inside the line, where it draws nothing: the code's text, read off the
+        // page as its markdown twin is, keeps its lines.
+        out += `${wrapped}\n</span>`
     }
     return out
 }
