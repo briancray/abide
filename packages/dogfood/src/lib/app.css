@@ -468,6 +468,20 @@
         @apply m-0 min-h-full w-max min-w-full overflow-visible rounded-none border-0 bg-transparent p-4;
     }
 
+    /* A FOLDED CLASS LIST: an ellipsis on a faint chip, which a press opens to the classes. */
+    .fold {
+        @apply inline cursor-pointer rounded-sm border-0 bg-ink/10 px-1 py-0 font-mono text-inherit shadow-none hover:bg-ink/20;
+    }
+
+    .fold[data-open] {
+        @apply bg-transparent px-0 hover:bg-transparent;
+    }
+
+    .fold:not([data-open]) .fold-full,
+    .fold[data-open] .fold-short {
+        @apply hidden;
+    }
+
     /* A COMMAND TO RUN: one line in the code face, as wide as what it sits over, and Copy at its end. */
     .command {
         @apply flex w-full items-stretch overflow-hidden rounded-lg border border-rule bg-raised;

@@ -544,7 +544,7 @@ function watchFrame(element: Element): () => void {
                 </header>
                 <div class="file-panel">
                     <div class="scroll" {...scrollEdges()}>
-                        <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} />
+                        <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} />
                     </div>
                 </div>
                 {#if chosenFile && chosenFile.learn.length > 0}
@@ -602,7 +602,7 @@ function watchFrame(element: Element): () => void {
                     </header>
                     <div class="file-panel">
                         <div class="scroll" {...scrollEdges()}>
-                            <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} />
+                            <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} />
                         </div>
                     </div>
                 </div>

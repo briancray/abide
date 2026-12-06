@@ -13,7 +13,14 @@ const {
     code,
     language = '',
     caption = '',
-} = props<{ code: string; language?: string; caption?: string }>()
+    foldClasses = false,
+} = props<{
+    code: string
+    language?: string
+    caption?: string
+    /** Fold each long `class="…"` to an ellipsis a press opens, so the markup reads first. */
+    foldClasses?: boolean
+}>()
 
 // Written inside an indented template literal, the code is shown flush: its first and last blank
 // lines dropped and the margin every line shares taken off. A memo, since an example's live
@@ -35,13 +42,36 @@ const shown =
 // The block as written, copied by `copy` from the button in its caption — the caption alone, so
 // the twin, which reads a figure's `pre`, carries no button text.
 const copier = copy({ value: () => flush })
+
+// A CLASS LIST LONGER THAN A FEW NAMES, FOLDED: the highlighted value becomes a button showing `…`,
+// its classes inside it for a press to show. Copy still copies the file as written.
+const FOLDABLE =
+    /class=<span class="t-string">&quot;([^<]{24,}?)&quot;<\/span>/g
+const shownCode = reactive(() => {
+    const highlighted = highlight(flush)
+    return foldClasses
+        ? highlighted.replace(
+              FOLDABLE,
+              (_whole, classes: string) =>
+                  `class=<span class="t-string">&quot;<button type="button" class="fold" aria-expanded="false" aria-label="Show the classes"><span class="fold-short">…</span><span class="fold-full">${classes}</span></button>&quot;</span>`,
+          )
+        : highlighted
+})
+
+/** Opens or closes the folded class list pressed. */
+function unfold(event: Event): void {
+    const fold = (event.target as Element).closest('.fold')
+    if (fold === null) return
+    const open = fold.toggleAttribute('data-open')
+    fold.setAttribute('aria-expanded', String(open))
+}
 </script>
 
 {#if caption}
     <figure class="snippet" data-side={sideOf(caption)} data-caption={caption}>
         <figcaption>{shown}<button class="group ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button></figcaption>
-        <pre><code class="language-{language}">{raw(highlight(flush))}</code></pre>
+        <pre onclick={unfold}><code class="language-{language}">{raw(shownCode)}</code></pre>
     </figure>
 {:else}
-    <pre><code class="language-{language}">{raw(highlight(flush))}</code></pre>
+    <pre onclick={unfold}><code class="language-{language}">{raw(shownCode)}</code></pre>
 {/if}
