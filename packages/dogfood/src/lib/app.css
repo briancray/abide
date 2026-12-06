@@ -717,8 +717,25 @@
 
     /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, then the editor
        across the page, and under it where to start — the command — centered. */
+    /* The hero's ground: two soft glows from the top, the signal's over the name and the cool's
+       lower, fading out past the editor — so the running example stands inside the hero. */
+    main.home {
+        @apply gap-flow rounded-xl px-8 pt-4 max-lg:px-4;
+        background:
+            radial-gradient(
+                45% 30rem at 50% 0,
+                color-mix(in srgb, var(--color-signal) 30%, transparent),
+                transparent 80%
+            ),
+            radial-gradient(
+                75% 65% at 50% 50%,
+                color-mix(in srgb, var(--color-cool) 16%, transparent),
+                transparent 75%
+            );
+    }
+
     main.home > header {
-        @apply flex flex-col items-center gap-flow pt-16 pb-6 text-center;
+        @apply flex flex-col items-center gap-snug pt-8 pb-2 text-center;
     }
 
     main.home > header h1 {
