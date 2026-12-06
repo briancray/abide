@@ -4355,9 +4355,11 @@ side its code runs on.
 exports, or a file beside it under its page's `lib` that its page shows: a server file as the
 example's server, a `.abide` as an example's code.
 
-40.36 Every page MUST say, in the line above its title, where the name it documents is written and
-on which side it runs, and a page whose name runs on one side only MUST carry a mark naming that
-side beside its nav label. A page documenting a name `@abide/abide/server` exports and `@abide/abide` does not MUST
+40.36 Every page documenting a name an app writes MUST say, in the line above its title, where that
+name is written and on which side it runs, and a page documenting a concept or what abide does on
+its own — routing, the headers it sets, the surfaces it generates — MUST NOT, since there is nothing
+written to place. A page whose name runs on one side only MUST carry a mark naming that side beside
+its nav label. A page documenting a name `@abide/abide/server` exports and `@abide/abide` does not MUST
 say it runs on the server, and a page documenting a name `@abide/abide` exports MUST NOT.
 
 40.37 A group MAY list its pages in runs, each under the label its pages' `SITE` entries name as

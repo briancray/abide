@@ -1,6 +1,7 @@
 <script>
-// THE BAR OVER EVERY PAGE, the layout's: the brand, the prompt, and the way
-// to the native app. Where you are comes from the route, for the reason `DocsNav` gives.
+// THE BAR OVER EVERY PAGE, the layout's: the brand, the sections and the prompt, which runs to
+// the end edge — in the native app, up to its version. Where you are comes from the route, for the
+// reason `DocsNav` gives.
 //
 // SPANS EVERY COLUMN of the body grid. Sticky, which is why the rail stops at `bar` rather than at
 // the top of the viewport.
@@ -11,8 +12,8 @@
 // THE SECTIONS ARE ITS LINKS (40.54), each landing on its section's first page and marked while a page
 // of it shows; where the bar is too narrow for one row, they take a second (`--spacing-bar`).
 //
-// THE TWO HINTS ARE `tooltip`s rather than `title`s: a keyboard reaches them, and they wear the site's
-// type rather than the platform's.
+// THE VERSION'S HINT IS A `tooltip` rather than a `title`: a keyboard reaches it, and it wears the
+// site's type rather than the platform's.
 //
 // `site` and `brand` carry no rule — they are what `e2e/dev.spec.ts` finds the bar by, and it
 // edits the brand's markup as written, which is why its span is styled from the link.
@@ -43,16 +44,8 @@ const linkClass = (active: boolean): string =>
             {/for}
             <a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)} aria-current={route.name === '/rulebook' ? 'page' : undefined}>Rulebook</a>
         </nav>
-        <div class="px-8 max-xl:px-3"><Ask /></div>
-        {#if native() === undefined}
-            <a class="px-4 text-chrome text-muted no-underline hover:text-ink" href={url('/native-app/native' as RouteLiteral)} {...tooltip.tip(
-                'These docs as a native app, with Claude Code paired already',
-                {
-                    side: 'bottom',
-                    align: 'end',
-                },
-            )}>Native app</a>
-        {:else}
+        <div class="pr-4 pl-8 max-xl:px-3"><Ask /></div>
+        {#if native() !== undefined}
             <span class="px-4 font-mono text-micro text-muted" tabindex="0" {...tooltip.tip("The native app's version", {
                 side: 'bottom',
                 align: 'end',

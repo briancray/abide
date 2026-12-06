@@ -241,6 +241,70 @@
         @apply bg-transparent p-0 text-[length:inherit] text-[color:inherit];
     }
 
+    /* THE LINE ABOVE A PAGE'S TITLE: the trail to it — its section, its group where that is named
+       apart, and the run it is listed in — and, across from it, where its name is written and the
+       side it runs on (40.36), a server-only name in the server's color. */
+    .crumbs {
+        @apply mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[.875rem]/6;
+    }
+
+    .crumbs ol {
+        @apply m-0 flex list-none flex-row flex-wrap items-baseline gap-0 p-0 font-medium text-muted;
+    }
+
+    .crumbs li + li::before {
+        content: '/';
+        @apply px-2 text-rule;
+    }
+
+    .crumbs a {
+        @apply text-muted no-underline hover:text-ink;
+    }
+
+    /* The patterns of the files the name is written in, then the sides it runs on, each a chip: a
+       pattern in mono behind the dot the example's file tabs give its type (`.file-tabs`), a side
+       in the nav's mark color for it (`DocsNav`). */
+    .reach {
+        @apply m-0 flex flex-wrap items-center gap-1.5;
+    }
+
+    .reach > * {
+        @apply flex items-center gap-1.5 rounded-full border border-rule bg-transparent px-2.5 py-0.5 text-[.8125rem]/5 text-muted;
+    }
+
+    .reach > code[data-file]::before {
+        content: '';
+        @apply size-1.5 flex-none rounded-full bg-(--kind);
+    }
+
+    .reach > [data-file=abide] {
+        --kind: var(--color-signal);
+    }
+
+    .reach > [data-file=ts] {
+        --kind: var(--color-warm);
+    }
+
+    .reach > code + span {
+        @apply ml-1.5;
+    }
+
+    .reach > span {
+        @apply font-medium;
+    }
+
+    .reach > span code {
+        @apply bg-transparent p-0 text-[length:inherit] text-[color:inherit];
+    }
+
+    .reach [data-side=server] {
+        @apply border-warm/40 text-warm;
+    }
+
+    .reach [data-side=browser] {
+        @apply border-cool/40 text-cool;
+    }
+
     /* The signature: a snippet's spine names the side it runs on. */
     .snippet {
         @apply overflow-hidden rounded-lg border border-l-2 border-rule border-l-(--side) bg-raised;
@@ -983,6 +1047,60 @@ html:has(> body > .site)::view-transition-new(root) {
 
     .ask kbd {
         @apply font-mono text-micro text-muted max-sm:hidden;
+    }
+
+    /* The palette the bar opens: `commandPalette`'s parts, styled by what they write, high on the
+       page so its list grows downward as it narrows. Each option is its name over what it is; an option that asks Claude Code is marked
+       `data-ask`; where nothing matches, the pairing sits under the input. */
+    .omnibar {
+        @apply mx-auto mt-[12vh] mb-auto w-full max-w-3xl overflow-hidden rounded-lg border border-rule bg-paper p-0 text-ink shadow-xl;
+    }
+
+    .omnibar::backdrop {
+        @apply bg-ink/20;
+    }
+
+    .omnibar [data-command-palette-input] {
+        @apply w-full rounded-none border-0 border-b border-rule bg-transparent px-5 py-4 font-sans text-title shadow-none outline-none;
+    }
+
+    .omnibar [data-command-palette-listbox] {
+        @apply m-0 max-h-[min(64vh,40rem)] min-w-0 list-none overflow-y-auto rounded-none border-0 bg-transparent p-2 empty:hidden data-[scrollable~=top]:mask-t-from-90% data-[scrollable~=bottom]:mask-b-from-90%;
+    }
+
+    .omnibar [data-command-palette-option] {
+        @apply flex cursor-default flex-col gap-1 rounded-md px-4 py-3 text-prose font-medium;
+    }
+
+    /* What the option is: the page's one sentence, or what asking does. */
+    .omnibar [data-command-palette-option] small {
+        @apply line-clamp-2 text-[.9375rem]/6 font-normal text-muted;
+    }
+
+    .omnibar [data-command-palette-option] small code {
+        @apply text-[.875em];
+    }
+
+    .omnibar [data-command-palette-option][data-active] {
+        @apply bg-signal/12 text-signal;
+    }
+
+    /* A palette's selected option is the active one, which its background already marks: no
+       tick, which the column of name over description would put on a line of its own. */
+    .omnibar [data-command-palette-option]::after {
+        @apply hidden;
+    }
+
+    .omnibar [data-command-palette-option][data-ask] {
+        @apply font-medium text-signal;
+    }
+
+    .omnibar [data-command-palette-match] {
+        @apply rounded-xs bg-signal/15 text-inherit;
+    }
+
+    .omnibar [data-command-palette-empty] {
+        @apply p-5 text-prose;
     }
 
     /* `popover`'s panel, placed under the bar and as wide as it (`--anchor-width`). Hidden rather

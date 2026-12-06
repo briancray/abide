@@ -25,6 +25,7 @@ import {
     route,
     type RouteLiteral,
     scrollSpy,
+    tooltip,
     url,
 } from '@abide/abide'
 
@@ -36,7 +37,13 @@ import Rules from './Rules.abide'
 import Section from './Section.abide'
 import SeeAlso from './SeeAlso.abide'
 import { type SitePage, WHERE } from './SITE.ts'
-import { groupOf, markdownAddressOf, neighborsOf, pageAt } from './sitePages.ts'
+import {
+    groupOf,
+    landingOf,
+    markdownAddressOf,
+    neighborsOf,
+    pageAt,
+} from './sitePages.ts'
 import Styling from './Styling.abide'
 import Tests from './Tests.abide'
 
@@ -56,11 +63,27 @@ const sitePage = documentPage === undefined ? pageAt(route.name) : undefined
 const page = documentPage ?? (sitePage as SitePage)
 const group = sitePage && groupOf(sitePage.route)
 const guide = sitePage?.guide === true
-// Where the name is reached for (40.36): a page of a group says it, the home page and a document do not.
+// Where the name is reached for (40.36): a page of a group says it, a topic, the home page and a document do not.
 const where =
     sitePage !== undefined && group !== undefined && !guide
         ? WHERE[sitePage.where]
         : undefined
+const written = where?.written
+// The type a file pattern is, for its dot — the colors the example's file tabs give the same files.
+const fileOf = (pattern: string): string | undefined =>
+    pattern.includes('.abide') || pattern.startsWith('<script')
+        ? 'abide'
+        : pattern.endsWith('.ts')
+          ? 'ts'
+          : undefined
+// The side a chip names, for its color — the nav's mark for that side; `SSR` is not one.
+const sideOf = (side: string): string | undefined =>
+    side === 'server' || side === 'server only'
+        ? 'server'
+        : side === 'browser' || side === 'browser only'
+          ? 'browser'
+          : undefined
+const TIP = { side: 'bottom', align: 'end' } as const
 const documents = sitePage !== undefined && page.registry !== ''
 const { previous, next } =
     sitePage === undefined
@@ -112,11 +135,24 @@ const toc = scrollSpy({
     <!-- The home page writes its own hero, its title and its line inside it. -->
     {#if !home}
     <header>
-        {#if group}
-            <p class="eyebrow">
-                {raw(inline(group.group))}{#if where}
-                    · {raw(inline(where.written))} · {raw(inline(where.runs))}{/if}
-            </p>
+        {#if group && sitePage}
+            <div class="crumbs">
+                <nav aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
+                        {#if group.group.replaceAll('`', '') !== group.section}
+                            <li><a href={url(group.pages[0]!.route as RouteLiteral)}>{raw(inline(group.group))}</a></li>
+                        {/if}
+                        {#if sitePage.subgroup}<li>{raw(inline(sitePage.subgroup))}</li>{/if}
+                    </ol>
+                </nav>
+                {#if where && written}
+                    <p class="reach">
+                        {#for pattern of written}<code tabindex="0" data-file={fileOf(pattern.label)} {...tooltip.tip(pattern.tip, TIP)}>{pattern.label}</code>{/for}
+                        {#for side of where.runs ?? []}<span tabindex="0" data-side={sideOf(side.label)} {...tooltip.tip(side.tip, TIP)}>{raw(inline(side.label))}</span>{/for}
+                    </p>
+                {/if}
+            </div>
         {/if}
         <h1>{raw(inline(page.title))}</h1>
         {#if page.description}

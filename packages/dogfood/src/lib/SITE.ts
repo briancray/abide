@@ -6,33 +6,132 @@
 
 /** Where a page's name is written and where it runs (40.36). */
 export type Where =
-    'component' | 'browser' | 'server' | 'anywhere' | 'test' | 'terminal'
+    | 'component'
+    | 'browser'
+    | 'server'
+    | 'rpc'
+    | 'serverHook'
+    | 'hook'
+    | 'worker'
+    | 'preload'
+    | 'app'
+    | 'topic'
+    | 'anywhere'
+    | 'test'
+    | 'terminal'
+
+/** One chip of the line above a page's title, and what its tooltip says of it. */
+export type Chip = { label: string; tip: string }
+
+const chip = (label: string, tip: string): Chip => ({ label, tip })
+
+// The files a name is written in, as their patterns.
+const ABIDE = chip('*.abide', 'A component, page or layout.')
+const TS = chip('*.ts', 'Any TypeScript module.')
+const SCRIPT_SERVER = chip(
+    '<script server>',
+    "A .abide file's server block, which runs on the server and is never sent to the browser.",
+)
+const RPC_FILE = chip('*.rpc.ts', 'An rpc file: a handler with an address.')
+const SERVER_FILE = chip(
+    '*.server.ts',
+    'A server file, which is never sent to the browser.',
+)
+const TEST_FILE = chip('*.test.ts', 'A test file, run by bun test.')
+const WORKER_FILE = chip(
+    'lib/*.worker.ts',
+    'A worker file: each export runs in a worker thread.',
+)
+const BUNFIG = chip('bunfig.toml', "Bun's config, listed under [test] preload.")
+
+// The sides a name runs on.
+const BROWSER = chip('browser', 'Runs in the browser.')
+const SERVER = chip('server', 'Runs on the server.')
+const SSR = chip(
+    'SSR',
+    "Rendered into the page's HTML on the server, so it shows before any script loads.",
+)
+const BROWSER_ONLY = chip(
+    'browser only',
+    'Runs in the browser, and does nothing on the server.',
+)
+const SERVER_ONLY = chip(
+    'server only',
+    'Runs on the server alone, imported from @abide/abide/server.',
+)
 
 /**
- * What a page's eyebrow says of where it is reached for, after its group — where its name is
- * written, then the side it runs on — and the nav's mark for it.
+ * What the line above a page's title says of where it is reached for — the files its name is
+ * written in, as their patterns, then the sides it runs on, a chip each — and the nav's mark for it.
+ * A topic says neither (40.36), and a command is written in no file.
  */
 export const WHERE: Readonly<
-    Record<Where, { written: string; runs: string; mark: string | undefined }>
+    Record<
+        Where,
+        {
+            written: readonly Chip[] | undefined
+            runs: readonly Chip[] | undefined
+            mark: string | undefined
+        }
+    >
 > = {
+    // Markup runs in the browser, and the server renders it into the page rather than running it
+    // as server code — `SSR`, apart from a name that runs there.
     component: {
-        written: '`.abide`',
-        runs: 'browser and server',
+        written: [ABIDE],
+        runs: [BROWSER, SSR],
         mark: undefined,
     },
-    browser: { written: '`.abide`', runs: 'browser', mark: 'browser' },
+    browser: { written: [ABIDE, TS], runs: [BROWSER_ONLY], mark: 'browser' },
     server: {
-        written: '`<script server>`, `.rpc.ts` or `.server.ts`',
-        runs: 'server',
+        written: [SCRIPT_SERVER, RPC_FILE, SERVER_FILE],
+        runs: [SERVER_ONLY],
         mark: 'server',
     },
-    anywhere: {
-        written: 'any module',
-        runs: 'browser and server',
+    // 16.2 — an `rpc` is an rpc file's default export, and written nowhere else.
+    rpc: { written: [RPC_FILE], runs: [SERVER_ONLY], mark: 'server' },
+    // 37.13 — a hook is called in a `.abide` or an rpc file, which give it the route it is filed at.
+    serverHook: {
+        written: [SCRIPT_SERVER, RPC_FILE],
+        runs: [SERVER_ONLY],
+        mark: 'server',
+    },
+    hook: {
+        written: [ABIDE, RPC_FILE],
+        runs: [BROWSER, SERVER],
         mark: undefined,
     },
-    test: { written: 'a test file', runs: '`bun test`', mark: undefined },
-    terminal: { written: 'a shell', runs: 'terminal', mark: undefined },
+    worker: {
+        written: [WORKER_FILE],
+        runs: [
+            chip('worker thread', 'Runs in a worker thread, off the main one.'),
+            BROWSER,
+            SERVER,
+        ],
+        mark: undefined,
+    },
+    app: { written: [TEST_FILE, TS], runs: [SERVER_ONLY], mark: 'server' },
+    topic: { written: undefined, runs: undefined, mark: undefined },
+    preload: {
+        written: [BUNFIG],
+        runs: [chip('`bun test`', 'Runs under bun test.')],
+        mark: undefined,
+    },
+    anywhere: {
+        written: [ABIDE, TS],
+        runs: [BROWSER, SERVER],
+        mark: undefined,
+    },
+    test: {
+        written: [TEST_FILE],
+        runs: [chip('`bun test`', 'Runs under bun test.')],
+        mark: undefined,
+    },
+    terminal: {
+        written: [],
+        runs: [chip('terminal', 'Run from a terminal.')],
+        mark: undefined,
+    },
 }
 
 export type SitePage = {
@@ -147,7 +246,7 @@ const WRITTEN: readonly {
                 description:
                     'Which reads subscribe, which do not, and how to read a value without following it.',
                 tagline: 'Which reads follow a value, and which do not.',
-                where: 'anywhere',
+                where: 'topic',
                 subgroup: 'Values',
             },
             {
@@ -346,7 +445,7 @@ const WRITTEN: readonly {
                 description:
                     'Answer many addresses with one page through dynamic, optional and rest segments, and turn away a segment a matcher refuses.',
                 tagline: 'A file at the address its path spells.',
-                where: 'component',
+                where: 'topic',
                 subgroup: 'Pages',
             },
             {
@@ -357,7 +456,7 @@ const WRITTEN: readonly {
                     "Lay out the app so each file's path decides its address, its side and its role, and configure the build in `bunfig.toml`.",
                 registry: 'Files',
                 tagline: 'Every file name abide reads.',
-                where: 'component',
+                where: 'topic',
                 subgroup: 'Pages',
             },
             {
@@ -972,7 +1071,7 @@ const WRITTEN: readonly {
                 nav: 'Handler surfaces',
                 description:
                     "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
-                where: 'server',
+                where: 'rpc',
                 tagline: 'One handler, called from every surface.',
                 guide: true,
             },
@@ -989,7 +1088,7 @@ const WRITTEN: readonly {
             },
                 description:
                     'Give a function or a value an address, call it from a page by name, and answer the verbs it does: a read to follow, a write, or a value to change.',
-                where: 'server',
+                where: 'topic',
                 tagline: 'A function or a value, given an address.',
             },
             {
@@ -997,7 +1096,7 @@ const WRITTEN: readonly {
                 title: 'Mount paths',
                 description:
                     "Find the address a handler answers at from its file's path, its `[param]` segments and its `<script server>`.",
-                where: 'server',
+                where: 'topic',
                 tagline: "The address a file's path spells.",
             },
             {
@@ -1014,7 +1113,7 @@ const WRITTEN: readonly {
                 title: '`clients`',
                 description:
                     'Choose which surfaces a handler is on: the page, OpenAPI, MCP and the command line.',
-                where: 'server',
+                where: 'topic',
                 tagline: 'Choose the surfaces a handler is on.',
             },
             {
@@ -1022,7 +1121,7 @@ const WRITTEN: readonly {
                 title: 'OpenAPI',
                 description:
                     'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
-                where: 'server',
+                where: 'topic',
                 tagline: 'An OpenAPI document written from your handlers.',
             },
             {
@@ -1048,7 +1147,7 @@ const WRITTEN: readonly {
                 nav: 'Guarding the app',
                 description:
                     'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Rungs that guard every page below them.',
                 guide: true,
             },
@@ -1204,7 +1303,7 @@ const WRITTEN: readonly {
                 nav: 'App lifecycle',
                 description:
                     'Follow the CRM from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
-                where: 'server',
+                where: 'app',
                 tagline: 'Which hook runs, from start to stop.',
                 guide: true,
             },
@@ -1213,7 +1312,7 @@ const WRITTEN: readonly {
                 title: '`createApp`',
                 description:
                     'Start the app in-process with no port, and drive it through `fetch` and `run` from a test or a host.',
-                where: 'server',
+                where: 'topic',
                 tagline: 'The app in-process, driven with no port.',
             },
             {
@@ -1222,7 +1321,7 @@ const WRITTEN: readonly {
                 nav: 'Environment',
                 description:
                     'Set the port, public URL, secrets, logging, offline mode and telemetry export with environment variables.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Port, URL, secrets and logging, set outside.',
             },
             {
@@ -1230,7 +1329,7 @@ const WRITTEN: readonly {
                 title: '`onStart`',
                 description:
                     "Run work around the app's boot, such as connecting a pool or migrating, before the first request is answered.",
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Work done before the first request.',
             },
             {
@@ -1246,7 +1345,7 @@ const WRITTEN: readonly {
                 title: '`onError`',
                 description:
                     'Send an unexpected error to a tracker, on the server under a route or in the browser under a component.',
-                where: 'anywhere',
+                where: 'hook',
                 tagline: 'Send an unexpected error to a tracker.',
             },
             {
@@ -1262,7 +1361,7 @@ const WRITTEN: readonly {
                 title: '`onConfig`',
                 description:
                     'Give config settings defaults a deployment overrides, and check the whole document with a schema before the app starts.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Config defaults, checked before start.',
             },
             {
@@ -1270,7 +1369,7 @@ const WRITTEN: readonly {
                 title: '`onHealth`',
                 description:
                     "Add the app's own fields, such as a database's state, to the health check at `/__abide/health`.",
-                where: 'server',
+                where: 'serverHook',
                 tagline: "The app's own fields in its health check.",
             },
             {
@@ -1278,7 +1377,7 @@ const WRITTEN: readonly {
                 title: '`onPrincipal`',
                 description:
                     'Turn the claims in a signed-in cookie into the member a page and a handler read.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'Claims in a cookie, turned into a member.',
             },
             {
@@ -1286,7 +1385,7 @@ const WRITTEN: readonly {
                 title: '`onPairing`',
                 description:
                     "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'The Claude Code arguments a pairing carries.',
             },
             {
@@ -1294,7 +1393,7 @@ const WRITTEN: readonly {
                 title: '`onReport`',
                 description:
                     'Send each problem report a person files to your tracker, refusing the send when the tracker fails.',
-                where: 'server',
+                where: 'serverHook',
                 tagline: "Where a person's problem reports go.",
             },
             {
@@ -1302,7 +1401,7 @@ const WRITTEN: readonly {
                 title: '`onLauncher`',
                 description:
                     "Set the native app's window, launcher forms, menu bar extra and update feed.",
-                where: 'server',
+                where: 'serverHook',
                 tagline: 'The native window and its launcher forms.',
             },
         ],
@@ -1394,7 +1493,7 @@ const WRITTEN: readonly {
                 title: '`ledger`',
                 description:
                     'Append events that are never coalesced, and read them in order from a position or a named cursor that resumes.',
-                where: 'anywhere',
+                where: 'worker',
                 tagline: 'Entries appended, read back in order.',
             },
             {
@@ -1510,7 +1609,7 @@ const WRITTEN: readonly {
                 title: '`onMenu`',
                 description:
                     "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
-                where: 'component',
+                where: 'anywhere',
                 tagline: 'Menus a page adds to the menu bar.',
             },
             {
@@ -1803,7 +1902,7 @@ const WRITTEN: readonly {
                 description:
                     'List every DOM member the measure lane patches, by `Interface.member`, so you know what a count covers.',
                 registry: '`patchSet` — `@abide/harness/measure`',
-                where: 'test',
+                where: 'preload',
                 tagline: 'Every DOM member a count covers.',
                 subgroup: 'DOM calls counted',
             },
@@ -2054,7 +2153,7 @@ const WRITTEN: readonly {
                 description:
                     "Count the DOM work an op did in a test, with abide's wakes, binding runs and descents beside it.",
                 registry: '`measure` — `@abide/harness/abide`',
-                where: 'test',
+                where: 'preload',
                 tagline: "DOM counts, with abide's work beside them.",
                 subgroup: 'The abide adapter',
             },

@@ -1,27 +1,33 @@
 <script>
-// THE PROMPT AT THE TOP OF EVERY PAGE: a question to the visitor's own Claude Code, answered from the
-// docs' tools and rendered as it is written — prose, code, and the live things a `show` block names.
-// The bar opens the answers, `pairing`'s step says what pairing still needs, and `Conversation` is
-// the conversation: its composer, its messages, its prompts.
+// THE PROMPT AT THE TOP OF EVERY PAGE: a `commandPalette` over every page of the docs, and, past the
+// pages, a question to the visitor's own Claude Code, answered from the docs' tools and rendered as it
+// is written — prose, code, and the live things a `show` block names. Unpaired, a search nothing
+// matches offers the pairing; paired, the palette's last command asks what was typed, in the answers.
+// `pairing`'s step says what pairing still needs, and `Conversation` is the conversation: its
+// composer, its messages, its prompts.
 //
 // THE CONVERSATION OUTLIVES A NAVIGATION: the bar is the layout's, and a layout outlives the page it
 // wraps (41.11), so a `show open` block can move the page under an answer without ending it. The
 // panel is hidden rather than unmounted, so closing it ends no answer, and the messages are bound here.
 //
-// THE PANEL IS A `popover` OF THE BAR: the bar is its trigger, so it says whether the answers are
-// open (`aria-expanded`), and Escape or a press outside closes them as the Close button does.
+// THE ANSWERS ARE A `popover` ANCHORED ON THE BAR, opened by asking from the palette, and Escape or a
+// press outside closes them as the Close button does.
 //
 // THE TRANSCRIPT IS THE WORDS, the rendering is not: each turn sends every earlier question and the
 // text Claude wrote for it (44.4), and what was rendered from that text stays here.
 import {
     type AssistantMessage,
+    type Command,
+    commandPalette,
     copy,
     keyLabel,
     navigate,
     pairing,
     popover,
+    raw,
     reactive,
     type RouteLiteral,
+    scrollEdges,
     url,
     watch,
 } from '@abide/abide'
@@ -30,8 +36,10 @@ import answer from '#src/ask/answer.rpc.ts'
 import permit from '#src/ask/permit.rpc.ts'
 
 import Conversation from './Conversation.abide'
+import { inline } from './inline.ts'
 import { ASK_ITEM } from './nativeMenus.ts'
 import { openedIn } from './showFence.ts'
+import { groupOf, PAGES } from './sitePages.ts'
 
 // Whether the composer can ask yet, and the steps that get it there.
 const { status, step, copied, start, retry, copyInstall } = pairing()
@@ -51,10 +59,131 @@ const WORDS = {
     paired: '',
 }
 
+const plain = (text: string) => text.replaceAll('`', '')
+
+// Every page a command, listed by what the nav calls it — the group after it where two share that —
+// and found by its title and its sentence too, which the option shows under its name.
+const NAMED = new Map<string, number>()
+for (const page of PAGES)
+    NAMED.set(plain(page.nav), (NAMED.get(plain(page.nav)) ?? 0) + 1)
+type Searched = {
+    command: Command
+    name: string
+    // Where a word of the name starts — its first letter, one after a space or a dot, and an
+    // uppercase letter inside it (`isReactive`) — lowercased with the name.
+    starts: Set<number>
+    title: string
+    description: string
+}
+const SEARCHED: Searched[] = []
+const PAGE_COMMANDS: Command[] = []
+const DESCRIPTION_OF = new Map<string, string>()
+for (const page of PAGES) {
+    const name = plain(page.nav)
+    const group = groupOf(page.route)?.group
+    const label =
+        (NAMED.get(name) ?? 0) > 1 && group !== undefined
+            ? `${name} · ${plain(group)}`
+            : name
+    const command: Command = {
+        label,
+        keywords: [plain(page.title), page.description],
+        run: () => navigate(url(page.route as RouteLiteral)),
+    }
+    const starts = new Set<number>([0])
+    for (let at = 1; at < name.length; at++)
+        if (
+            /[^A-Za-z0-9]/.test(name[at - 1]!) ||
+            (/[A-Z]/.test(name[at]!) && /[a-z]/.test(name[at - 1]!))
+        )
+            starts.add(at)
+    DESCRIPTION_OF.set(label, inline(page.description))
+    PAGE_COMMANDS.push(command)
+    SEARCHED.push({
+        command,
+        name: name.toLowerCase(),
+        starts,
+        title: plain(page.title).toLowerCase(),
+        description: plain(page.description).toLowerCase(),
+    })
+}
+
+// How well one typed word names a page, best first: the name itself, the name's start, a word inside
+// the name, anywhere in the name, the title, and last the sentence — a word's start before its middle.
+function rankOf(page: Searched, word: string): number {
+    if (page.name === word) return 0
+    if (page.name.startsWith(word)) return 1
+    let at = page.name.indexOf(word)
+    if (at !== -1) {
+        for (; at !== -1; at = page.name.indexOf(word, at + 1))
+            if (page.starts.has(at)) return 2
+        return 3
+    }
+    if (page.title.includes(word)) return 4
+    at = page.description.indexOf(word)
+    if (at === -1) return 7
+    return at === 0 || !/[a-z0-9]/.test(page.description[at - 1]!) ? 5 : 6
+}
+
+// The pages for what was typed, best first: each word's rank summed, then the shorter name, then the
+// site's order. The palette narrows what it is handed and keeps the order.
+function ranked(text: string): Command[] {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean)
+    if (words.length === 0) return PAGE_COMMANDS
+    const scored: { searched: Searched; rank: number; order: number }[] = []
+    for (let order = 0; order < SEARCHED.length; order++) {
+        const searched = SEARCHED[order]!
+        let rank = 0
+        for (const word of words) rank += rankOf(searched, word)
+        scored.push({ searched, rank, order })
+    }
+    scored.sort(
+        (one, other) =>
+            one.rank - other.rank ||
+            one.searched.name.length - other.searched.name.length ||
+            one.order - other.order,
+    )
+    const commands: Command[] = []
+    for (const each of scored) commands.push(each.searched.command)
+    return commands
+}
+const ASK_DESCRIPTION =
+    'Answered by your own Claude Code, from these docs, in the panel under the bar.'
+
 let open = reactive(false)
 let messages = reactive<AssistantMessage[]>([])
+let draft = reactive<AssistantMessage>({ role: 'user', content: [] })
 const answers = popover({ open, align: 'start' })
 
+// The palette's text, kept here too: the question its last command asks.
+let searching = reactive(false)
+let query = reactive('')
+watch(() => {
+    if (searching) query = ''
+})
+const ASK_PREFIX = 'Ask Claude Code: '
+const palette = commandPalette({
+    label: 'Search the docs or ask Claude Code',
+    open: searching,
+    items: () => {
+        const question = query.trim()
+        const pages = ranked(question)
+        return question === '' || !status?.paired
+            ? pages
+            : [
+                  ...pages,
+                  {
+                      label: ASK_PREFIX + question,
+                      run: () => askClaude(question),
+                  },
+              ]
+    },
+})
+
+function typing(event: Event) {
+    query = (event.currentTarget as HTMLInputElement).value
+    palette.input.oninput(event)
+}
 // A `show open` block moves the page under the answer once, as its fence closes: counted per answer,
 // so the same answer read again moves nothing — by the message its words are in.
 let opened = { message: -1, count: 0 }
@@ -83,24 +212,77 @@ function focusComposer(event: ToggleEvent) {
     if (event.newState === 'open') composer()?.focus()
 }
 
+// The palette has shut by the time a command runs, so the answers open over the page and the
+// composer sends the question as though it had been typed there.
+function askClaude(question: string) {
+    open = true
+    draft = { role: 'user', content: [{ type: 'text', text: question }] }
+    document
+        .getElementById(answers.id)
+        ?.querySelector<HTMLFormElement>('[data-chat-composer]')
+        ?.requestSubmit()
+}
+
 function clear() {
     messages = []
     opened = { message: -1, count: 0 }
 }
 
-// ⌘K (Ctrl+K off a Mac) opens the answers: the native app's Ask menu item, whose key a page in a
-// browser answers itself, from anywhere, a field included (38.207) — and, open already, it goes
-// back to the composer.
+// ⌘K (Ctrl+K off a Mac) opens the palette: the palette's own key in a page, and the native app's
+// Ask menu item, whose key the menu bar takes before the page sees it (38.207).
 ASK_ITEM.on(() => {
-    if (open) composer()?.focus()
-    else open = true
+    searching = true
 })
 </script>
 
-<button type="button" class="ask" aria-label="Ask Claude about abide" {...answers.trigger}>
-    <span>Ask how to do anything in abide…</span>
+<button type="button" class="ask" aria-label="Search the docs or ask Claude Code"
+    {...answers.anchor} onclick={() => (searching = true)}>
+    <span>Search the docs or ask how to do anything…</span>
     <kbd>{keyLabel('mod+k')}</kbd>
 </button>
+
+<dialog {...palette.dialog} class="omnibar">
+    <input {...palette.input} oninput={typing}
+        placeholder="Search the docs or ask how to do anything…">
+    <ul {...palette.listbox} {...scrollEdges()}>
+        {#for item of palette.items key item.label}
+            <li {...palette.command(item).option}
+                data-ask={item.label.startsWith(ASK_PREFIX) ? '' : undefined}>
+                <span {...palette.command(item).label}>
+                    {#for run of palette.command(item).runs}
+                        {#if run.match}<mark {...run.match}>{run.text}</mark>{:else}{run.text}{/if}
+                    {/for}
+                </span>
+                <small>{raw(DESCRIPTION_OF.get(item.label) ?? ASK_DESCRIPTION)}</small>
+            </li>
+        {/for}
+    </ul>
+    {#if palette.items.length === 0}
+        <div {...palette.empty} class="pairing" data-step={step}>
+            <p>Nothing in the docs matches that. Connect your Claude Code to answer any abide
+                question.</p>
+            {#if step === 'click' || step === 'waiting'}
+                <pre data-pairing="command">{status?.command}</pre>
+                <button type="button" data-pairing="copy"
+                    {...copy({ value: command })}>Copy</button>
+                <button type="button" data-pairing="pair" disabled={step === 'waiting'}
+                    onclick={start}>
+                    {step === 'waiting' ? 'Pairing…' : 'Pair with a click'}</button>
+            {:else if step === 'install'}
+                <p data-pairing="message">{WORDS[step]}</p>
+                <pre data-pairing="command">{status?.install}</pre>
+                <button type="button" data-pairing="copy" onclick={copyInstall}>
+                    {copied ? 'Copied' : 'Copy'}</button>
+                <button type="button" data-pairing="pair" onclick={start}>Pair again</button>
+            {:else if step === 'slow'}
+                <p data-pairing="message">{WORDS[step]}</p>
+                <button type="button" data-pairing="retry" onclick={retry}>Try again</button>
+            {:else if step !== 'paired'}
+                <p data-pairing="message">{WORDS[step]}</p>
+            {/if}
+        </div>
+    {/if}
+</dialog>
 
 <section class="answers" aria-label="Answers" {...answers.popover} ontoggle={focusComposer}>
     <header>
@@ -139,7 +321,7 @@ ASK_ITEM.on(() => {
                 <p data-pairing="missing">Claude Code here cannot use
                     {status.missing.join(', ')}.</p>
             {/if}
-            <Conversation ask={answer} permit={permit} bind:messages={messages}
+            <Conversation ask={answer} permit={permit} bind:messages={messages} bind:draft={draft}
                 placeholder="Ask how to do anything in abide…"
                 label="Ask Claude about abide" />
             <button type="button" data-pairing="pair" onclick={start}>Reconnect</button>

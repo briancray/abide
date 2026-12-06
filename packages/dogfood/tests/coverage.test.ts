@@ -14,7 +14,7 @@ import {
     membersOf,
     shortSignature,
 } from '../src/lib/shortSignature.ts'
-import { SECTIONS, SITE } from '../src/lib/SITE.ts'
+import { SECTIONS, SITE, WHERE } from '../src/lib/SITE.ts'
 import { sitePageAt } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
 import { declaredExports, scopeOf } from './declaredExports.ts'
@@ -444,7 +444,13 @@ test('a page says it runs on the server exactly where its name is server-only', 
             const entry = name === undefined ? undefined : entryOf.get(name)
             if (entry === undefined) continue
             const serverOnly = entry === '@abide/abide/server'
-            if (serverOnly !== (page.where === 'server'))
+            if (
+                serverOnly !==
+                (WHERE[page.where].runs?.some(
+                    (side) => side.label === 'server only',
+                ) ===
+                    true)
+            )
                 wrong.push(`${page.route}: ${page.where}, exported by ${entry}`)
         }
     expect(wrong).toEqual([])

@@ -16,12 +16,14 @@ const {
     ask,
     permit,
     messages = [],
+    draft = { role: 'user', content: [] },
     placeholder = 'Ask anything',
     label = 'Message',
 } = props<{
     ask: ChatOptions['ask']
     permit?: ChatOptions['permit']
     messages?: AssistantMessage[]
+    draft?: AssistantMessage
     placeholder?: string
     label?: string
 }>()
@@ -30,6 +32,7 @@ const talk = chat({
     ask,
     permit,
     messages,
+    draft,
     label: () => label,
 })
 </script>
