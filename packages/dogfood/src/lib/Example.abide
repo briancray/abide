@@ -340,11 +340,10 @@ function counted(count: number, one: string, many: string): string {
                 <button data-file="html" {...inspector.tab('html').button}>Live DOM</button>
                 <button data-file="css" {...inspector.tab('css').button}>Styles</button>
             </div>
-            {#if open}
-                <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
-            {/if}
             <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => (open = !open)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
         </header>
+        <!-- The tab showing, copied from the code's own corner, as the file above is. -->
+        <button class="group code-copy" aria-label="Copy what the tab shows" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
         <div class="file-panel" {...inspector.tab('html').panel}>
             <div class="scroll" {...scrollEdges()}>
                 <pre><code>{raw(shownMarkup)}</code></pre>
