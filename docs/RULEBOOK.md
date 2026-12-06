@@ -4437,8 +4437,9 @@ nav MUST list only the groups of that section, or every group on a page in none,
 
 40.55 A gallery MUST show a card per page of what it lists but the page it is on, in the runs of
 40.37, each linked to its page and showing a drawing of what the page documents, its nav label and
-its `SITE` entry's `tagline`. Every section MUST open with a gallery of its groups — its first
-group's runs, then each group after it as a run of its own — and a gallery MUST show nothing else.
+its `SITE` entry's `tagline`. Every section MUST open with a gallery of its groups' runs, a run
+with no subgroup of its own headed by its group's name save in a group named as the section, and a
+gallery MUST show nothing else.
 
 40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the first
 page of a section, which MUST link the first page of the section before it, or the home page where

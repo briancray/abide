@@ -12,20 +12,20 @@ import { inline, slugify } from './inline.ts'
 import { SITE, type SitePage } from './SITE.ts'
 import { runsOf } from './sitePages.ts'
 
-// The groups the gallery lists, in order; a run after the first group's with no label of its own is
-// headed by its group's name, so `Element behaviors` stands apart from the behaviors' runs.
+// The groups the gallery lists, in order; a run with no label of its own is headed by its group's
+// name, save in a group named as its section, whose name the page's title already says.
 const { groups } = props<{ groups: readonly string[] }>()
 const runs: { label: string | undefined; pages: SitePage[] }[] = []
 for (const written of SITE) {
     if (!groups.includes(written.group)) continue
-    const first = written.group === groups[0]
+    const named = written.group.replaceAll('`', '') !== written.section
     for (const run of runsOf(written)) {
         const pages: SitePage[] = []
         for (const page of run.pages)
             if (page.route !== route.name) pages.push(page)
         if (pages.length > 0)
             runs.push({
-                label: run.label ?? (first ? undefined : written.group),
+                label: run.label ?? (named ? written.group : undefined),
                 pages,
             })
     }
