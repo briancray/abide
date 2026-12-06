@@ -4471,7 +4471,7 @@ as a field on a list in a popover, is filed as that control.
 names a member of the export itself, then those naming a member of a value it makes, MUST head those
 two runs as its static and its instance members where a table holds both, and MUST part a run into
 its methods and its properties, each under its heading, where it holds both and either holds five
-rows or more or stands beside the other run.
+rows or more or stands beside the other run; a run under no heading MUST stand in the table before it.
 
 40.62 A page MUST show a REGISTRY `###` naming the type its export's `options` parameter takes
 beneath its Syntax under that type's name, MUST head a `Signature` column `Type`, and MUST set each

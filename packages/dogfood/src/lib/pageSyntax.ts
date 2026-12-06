@@ -90,7 +90,23 @@ function inRuns(
                     : undefined,
             })
     }
-    return runs
+    // A run with no heading of its own is no part of its own: it stands in the table before it, so a
+    // table is split only where a heading says why.
+    const merged: RegistrySection['tables'] = []
+    for (const run of runs) {
+        const last = merged.at(-1)
+        if (
+            last !== undefined &&
+            last.label === undefined &&
+            run.label === undefined
+        )
+            merged[merged.length - 1] = {
+                ...last,
+                rows: [...last.rows, ...run.rows],
+            }
+        else merged.push(run)
+    }
+    return merged
 }
 
 /** An object a row's parameter is typed by, or its call returns, spelled out beneath its table (40.33). */
