@@ -472,6 +472,14 @@
         @apply text-syn-type;
     }
 
+    code.signature .sig-string {
+        @apply text-syn-string;
+    }
+
+    code.signature .sig-key {
+        @apply text-syn-key;
+    }
+
     code.signature a {
         @apply text-current underline decoration-[color-mix(in_srgb,currentColor_40%,transparent)] decoration-dotted decoration-1 underline-offset-3 hover:text-signal hover:decoration-signal;
     }

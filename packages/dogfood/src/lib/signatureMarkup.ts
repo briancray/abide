@@ -9,6 +9,18 @@ import { escapeHtml } from './escapeHtml.ts'
 const OPENERS = '(<[{'
 const CLOSERS = ')>]}'
 const WORD = /[A-Za-z_$][\w$]*/y
+// A type's keywords, set as the highlighter sets keywords rather than as types.
+const KEYWORDS = new Set([
+    'readonly',
+    'keyof',
+    'typeof',
+    'extends',
+    'infer',
+    'is',
+    'unique',
+    'asserts',
+    'new',
+])
 
 /** The next character past `at` that is not a space, or `''` at the end. */
 function nextSignificant(code: string, at: number): string {
@@ -26,7 +38,8 @@ function previousSignificant(code: string, at: number): string {
 
 /**
  * `code`, a signature, as HTML: each word of a type in a `sig-type` span — a link where `hrefOf`
- * places one — and the parameters' names and the punctuation between as they stand.
+ * places one — each string literal in a `sig-string` span, and the parameters' names and the
+ * punctuation between as they stand.
  */
 export function signatureMarkup(
     code: string,
@@ -36,6 +49,24 @@ export function signatureMarkup(
     let html = ''
     let at = 0
     while (at < code.length) {
+        // A string literal is a value a type admits, set in the highlighter's string color whole.
+        // A quoted key of an object type is a name, as a bare one is: in the braces, after no `:` or
+        // `|` that would make it a value.
+        const quote = code[at] as string
+        if (quote === "'" || quote === '"') {
+            const end = code.indexOf(quote, at + 1)
+            const literal = code.slice(at, end === -1 ? code.length : end + 1)
+            const keyed =
+                open.at(-1) === '{' &&
+                ![':', '|', '&', '<', '=', '?', '('].includes(
+                    previousSignificant(code, at),
+                )
+            html += keyed
+                ? escapeHtml(literal)
+                : `<span class="sig-string">${escapeHtml(literal)}</span>`
+            at += literal.length
+            continue
+        }
         WORD.lastIndex = at
         const word = WORD.exec(code)?.[0]
         if (word === undefined) {
@@ -60,6 +91,11 @@ export function signatureMarkup(
             (open.at(-1) === '{' &&
                 ['{', ',', ';'].includes(before) &&
                 [':', ',', ';', '}', '('].includes(next))
+        if (!named && KEYWORDS.has(word)) {
+            html += `<span class="sig-key">${word}</span>`
+            at += word.length
+            continue
+        }
         const href = named ? undefined : hrefOf(word)
         html += named
             ? word
