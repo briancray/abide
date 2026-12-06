@@ -136,19 +136,21 @@ const LONGEST_BODY = 2400
 const files = reactive(() => starter())
 const base = `${url('/').replace(/\/$/, '')}/starter`
 
+// What the right side shows: a file's source, or the starter at an address and what it answered.
+let viewing = reactive<'file' | 'address'>('address')
 let chosen = reactive('src/index.abide')
 let address = reactive('/')
 let typed = reactive('/')
-let showing = reactive('source')
+let showing = reactive('response')
 let markup = reactive('')
 let answered = reactive('')
 let answering = reactive(false)
 
-const panes = tabs({ items: ['source', 'html', 'response'], selected: showing })
+const panes = tabs({ items: ['response', 'html'], selected: showing })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
 const copier = copy({
     value: () =>
-        showing === 'source'
+        viewing === 'file'
             ? (chosenFile?.text ?? '')
             : showing === 'html'
               ? markup
@@ -221,8 +223,9 @@ async function ask(method: string, to: string): Promise<void> {
     answering = false
 }
 
-/** Opens `to` in the frame, or — for a write — asks it alone. */
+/** Opens `to` in the frame, or — for a write — asks it alone, the frame left where it stands. */
 function open(method: string, to: string): void {
+    viewing = 'address'
     if (method === 'GET') {
         address = to
         typed = to
@@ -295,9 +298,9 @@ function watchFrame(element: Element): () => void {
                 {#for file of files.filter((one) => directoryOf(one.name) === directory) key file.name}
                     <!-- A row of the tree's two columns: the file at its depth, and what it answers at, aligned with every other file's. -->
                     <div class="editor-row">
-                        <button type="button" class="editor-file" style:padding-left="{depthOf(file.name) * 0.75}rem" aria-pressed={chosen === file.name} onclick={() => {
+                        <button type="button" class="editor-file" style:padding-left="{depthOf(file.name) * 0.75}rem" aria-pressed={viewing === 'file' && chosen === file.name} onclick={() => {
                             chosen = file.name
-                            showing = 'source'
+                            viewing = 'file'
                         }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><path d="M3.5 1.5h6l3 3v10h-9z M9.5 1.5v3h3" /></svg>{baseName(file.name)}</button>
                         <span class="editor-addresses">
                         {#if file.addresses.some((row) => !row.address.includes('['))}
@@ -305,7 +308,7 @@ function watchFrame(element: Element): () => void {
                         {/if}
                         {#for row of file.addresses key `${row.method} ${row.address}`}
                             {#if !row.address.includes('[')}
-                                <button type="button" class="editor-address" aria-pressed={row.method === 'GET' && address === row.address} onclick={() => {
+                                <button type="button" class="editor-address" aria-pressed={viewing === 'address' && row.method === 'GET' && address === row.address} onclick={() => {
                                     chosen = file.name
                                     open(row.method, row.address)
                                 }}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET' ? row.address : `${row.method} ${row.address}`}</button>
@@ -317,48 +320,62 @@ function watchFrame(element: Element): () => void {
             {/for}
         </div>
     </nav>
-    <div class="editor-browser">
-        <form class="stage-bar" onsubmit={(event) => {
-            event.preventDefault()
-            open('GET', typed.startsWith('/') ? typed : `/${typed}`)
-        }}>
-            <span class="live">Live</span>
-            <input aria-label="Address" class="editor-url" bind:value={typed}>
-            <button type="submit">Go</button>
-        </form>
-        <!-- The starter is its own app on the docs' origin: same-origin, so its markup is read. -->
-        <iframe title="The starter, running" src={`${base}${address === '/' ? '' : address}`} bind:element={watchFrame}></iframe>
-    </div>
-    <div class="editor-panes">
-        <header class="file-bar">
-            <div class="file-tabs" {...panes.list}>
-                <button data-file={chosen.endsWith('.ts') ? 'ts' : 'abide'} {...panes.tab('source').button}>{baseName(chosen)}</button>
-                <button data-file="html" {...panes.tab('html').button}>rendered.html</button>
-                <button data-file="css" {...panes.tab('response').button}>response</button>
+    <div class="editor-view">
+        {#if viewing === 'file'}
+            <div class="editor-source">
+                <header class="file-bar">
+                    <div class="file-tabs">
+                        <button data-file={chosen.endsWith('.ts') ? 'ts' : 'abide'} data-selected>{chosen}</button>
+                    </div>
+                    <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+                </header>
+                <div class="file-panel">
+                    <div class="scroll" {...scrollEdges()}>
+                        <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} />
+                    </div>
+                </div>
+                {#if chosenFile && chosenFile.learn.length > 0}
+                    <p class="editor-learn">Learn more:
+                        {#for page of chosenFile.learn key page.route}
+                            <a href={url(page.route as Parameters<typeof url>[0])}>{raw(inline(page.nav))}</a>
+                        {/for}
+                    </p>
+                {/if}
             </div>
-            <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
-        </header>
-        <div class="file-panel" {...panes.tab('source').panel}>
-            <div class="scroll" {...scrollEdges()}>
-                <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} />
-            </div>
-        </div>
-        <div class="file-panel" {...panes.tab('html').panel}>
-            <div class="scroll" {...scrollEdges()}>
-                <Code language="html" caption="rendered.html" code={markup} />
-            </div>
-        </div>
-        <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
-            <div class="scroll" {...scrollEdges()}>
-                <Code language="http" caption="response" code={answered} />
-            </div>
-        </div>
-        {#if chosenFile && chosenFile.learn.length > 0}
-            <p class="editor-learn">Learn more:
-                {#for page of chosenFile.learn key page.route}
-                    <a href={url(page.route as Parameters<typeof url>[0])}>{raw(inline(page.nav))}</a>
-                {/for}
-            </p>
         {/if}
+        <!-- Hidden rather than taken away while a file shows, so the starter keeps where it was. -->
+        <div class="editor-live" hidden={viewing !== 'address'}>
+            <div class="editor-browser">
+                <form class="stage-bar" onsubmit={(event) => {
+                    event.preventDefault()
+                    open('GET', typed.startsWith('/') ? typed : `/${typed}`)
+                }}>
+                    <span class="live">Live</span>
+                    <input aria-label="Address" class="editor-url" bind:value={typed}>
+                    <button type="submit">Go</button>
+                </form>
+                <!-- The starter is its own app on the docs' origin: same-origin, so its markup is read. -->
+                <iframe title="The starter, running" src={`${base}${address === '/' ? '' : address}`} bind:element={watchFrame}></iframe>
+            </div>
+            <div class="editor-panes">
+                <header class="file-bar">
+                    <div class="file-tabs" {...panes.list}>
+                        <button data-file="css" {...panes.tab('response').button}>response</button>
+                        <button data-file="html" {...panes.tab('html').button}>rendered.html</button>
+                    </div>
+                    <button class="group file-copy" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+                </header>
+                <div class="file-panel" {...panes.tab('response').panel} aria-busy={answering}>
+                    <div class="scroll" {...scrollEdges()}>
+                        <Code language="http" caption="response" code={answered} />
+                    </div>
+                </div>
+                <div class="file-panel" {...panes.tab('html').panel}>
+                    <div class="scroll" {...scrollEdges()}>
+                        <Code language="html" caption="rendered.html" code={markup} />
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>

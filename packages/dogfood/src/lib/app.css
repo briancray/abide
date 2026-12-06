@@ -424,23 +424,24 @@
         @apply flex-none cursor-pointer border-0 border-l border-rule bg-transparent px-4 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
     }
 
-    /* THE HOME PAGE'S EDITOR: the starter's files down the side, the running starter in a browser
-       frame, and under it the chosen file, the frame's markup and the address's answer — a playground
-       laid out as an editor, parted by hairlines as one is. Where the page is narrow the three stack. */
+    /* THE HOME PAGE'S EDITOR: the starter's files down the side, and beside them either the file
+       chosen or the running starter over what its address answered — parted by hairlines as a
+       playground is. As tall as the viewport leaves it, the frame and the answer splitting it; the
+       files as wide as their rows. Where the page is narrow the two stack. */
     .editor {
-        @apply grid grid-cols-[max-content_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:grid-cols-1;
-    }
-
-    .editor-files {
-        @apply row-span-2 min-w-0 bg-raised font-mono text-chrome max-lg:row-span-1;
+        @apply grid h-[85dvh] grid-cols-[max-content_minmax(0,1fr)] gap-px overflow-hidden rounded-xl border border-rule bg-rule shadow-sm max-lg:h-auto max-lg:grid-cols-1 max-lg:grid-rows-[auto_85dvh];
     }
 
     .editor .scroll {
-        @apply overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
+        @apply h-full overflow-auto data-[scrollable~=top]:mask-t-from-85% data-[scrollable~=bottom]:mask-b-from-85%;
+    }
+
+    .editor-files {
+        @apply min-h-0 min-w-0 bg-raised font-mono text-chrome max-lg:max-h-60;
     }
 
     .editor-files .scroll {
-        @apply max-h-200 p-3 max-lg:max-h-60;
+        @apply p-3;
     }
 
     /* The tree in two columns: each file at its depth, then what it answers at, every address
@@ -474,24 +475,45 @@
         @apply text-muted;
     }
 
+    .editor-view,
+    .editor-source,
+    .editor-live,
+    .editor-browser,
+    .editor-panes {
+        @apply flex min-h-0 min-w-0 flex-col;
+    }
+
+    .editor-view {
+        @apply bg-raised;
+    }
+
+    .editor-source,
+    .editor-live {
+        @apply flex-1;
+    }
+
+    .editor-live[hidden] {
+        @apply hidden;
+    }
+
     .editor-browser {
-        @apply flex min-w-0 flex-col bg-paper;
+        @apply flex-3 bg-paper;
     }
 
     .editor-browser iframe {
-        @apply h-96 w-full border-0;
+        @apply min-h-0 w-full flex-1 border-0;
+    }
+
+    .editor-panes {
+        @apply flex-2 border-t border-rule;
+    }
+
+    .editor .file-panel {
+        @apply min-h-0;
     }
 
     .editor-url {
         @apply min-w-0 flex-1 rounded-md border border-rule bg-raised px-3 py-1 font-mono text-chrome;
-    }
-
-    .editor-panes {
-        @apply flex min-w-0 flex-col bg-raised;
-    }
-
-    .editor-panes .scroll {
-        @apply h-96;
     }
 
     .editor-learn {
