@@ -1064,12 +1064,12 @@
         background:
             radial-gradient(
                 100vw 30rem at 50% 0,
-                color-mix(in srgb, var(--color-signal) 30%, transparent),
+                color-mix(in srgb, var(--color-signal) 16%, transparent),
                 transparent 80%
             ),
             radial-gradient(
                 100vw 65% at 50% 50%,
-                color-mix(in srgb, var(--color-cool) 16%, transparent),
+                color-mix(in srgb, var(--color-cool) 10%, transparent),
                 transparent 75%
             );
     }
