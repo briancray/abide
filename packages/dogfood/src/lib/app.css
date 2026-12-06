@@ -638,7 +638,7 @@
     }
 
     .editor-calls {
-        @apply m-0 flex w-64 flex-none list-none flex-col overflow-y-auto border-r border-rule p-3 font-mono text-chrome;
+        @apply m-0 flex w-64 flex-none list-none flex-col gap-0 overflow-y-auto border-r border-rule p-3 font-mono text-chrome;
     }
 
     .editor-calls li {
