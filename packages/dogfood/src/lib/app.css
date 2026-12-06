@@ -260,7 +260,7 @@
        site bar as the page scrolls, on the page's own ground, so the trail, the Types switch and the
        way back to the top are always at hand. */
     .crumbs {
-        @apply sticky top-bar z-1 mb-2 flex flex-row flex-nowrap items-center justify-between gap-6 py-2 text-[.875rem]/6;
+        @apply sticky top-bar z-1 -mt-13 mb-12 flex flex-row flex-nowrap items-center justify-between gap-6 py-2 text-[.875rem]/6 max-lg:-mt-8;
     }
 
     /* WHAT SCROLLS UNDER THE TRAIL FADES into it, as `scrollEdges` fades a pane's scrolled edge: the
@@ -315,6 +315,9 @@
     .crumbs ol {
         @apply flex-nowrap whitespace-nowrap;
     }
+
+    /* THE TRAIL STANDS FLUSH UNDER THE BAR, where it stays once scrolled: it takes back the page's top
+       padding (`main`'s, 3.25rem and 2rem narrow), and keeps the title below past its fade (6rem). */
 
     .crumb-tools {
         @apply ml-auto flex flex-none items-center gap-2;
