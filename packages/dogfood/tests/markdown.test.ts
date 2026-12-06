@@ -108,14 +108,18 @@ test('the bundle carries every page, in reading order', () => {
     expect(markers).toEqual(expected)
 })
 
-// The rail carries the downloads on EVERY page, and the head names the twin as an alternate.
+// The rail carries the downloads on every page with one — the home page, the editor across it, has
+// none — and the head of every page names its twin as an alternate.
 test('every page offers its own markdown and the bundle', async () => {
     const missing: string[] = []
     for (const [route, document] of await renderedHtml()) {
         const twin = route === '/' ? '/index.md' : `${route}.md`
-        if (!document.includes(`<a href="${twin}" download>`))
+        if (route !== '/' && !document.includes(`<a href="${twin}" download>`))
             missing.push(`${route}: page`)
-        if (!document.includes('<a href="/abide.md" download>'))
+        if (
+            route !== '/' &&
+            !document.includes('<a href="/abide.md" download>')
+        )
             missing.push(`${route}: bundle`)
         if (
             !document.includes(
