@@ -556,36 +556,12 @@
         @apply m-0 flex items-center gap-tight py-0.5 text-muted;
     }
 
-    /* What the chosen file answers at, beside its name: a press opens it live. */
-    .editor-answers {
-        @apply flex min-w-0 items-center gap-x-4 overflow-hidden px-4 whitespace-nowrap;
-    }
-
-    /* Code or Live, a toggle at the bar's far end — after Copy where it shows. */
-    .editor-modes {
-        @apply mx-3 ml-auto flex items-center gap-0.5 self-center rounded-md border border-rule bg-paper p-0.5;
-    }
-
     .editor-copy {
         @apply absolute top-3 right-3 z-1 flex cursor-pointer items-center justify-center rounded-md border border-rule bg-raised p-1.5 text-muted shadow-none hover:bg-raised hover:text-ink data-copied:text-signal;
     }
 
-    .editor-modes button {
-        @apply cursor-pointer rounded-sm border-0 bg-transparent px-3 py-0.5 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
-    }
-
-    .editor-modes button[data-checked],
-    .editor-modes button[data-checked]:hover {
-        @apply bg-raised text-ink shadow-sm;
-    }
-
-    .editor-file,
-    .editor-address {
-        @apply flex cursor-pointer items-center gap-tight rounded-sm border-0 bg-transparent p-0 py-0.5 text-left font-mono text-chrome shadow-none hover:bg-transparent hover:text-signal aria-pressed:text-signal;
-    }
-
     .editor-file {
-        @apply text-ink;
+        @apply flex cursor-pointer items-center gap-tight rounded-sm border-0 bg-transparent p-0 py-0.5 text-left font-mono text-chrome text-ink shadow-none hover:bg-transparent hover:text-signal aria-pressed:text-signal;
     }
 
     /* A LEVEL OF THE TREE IS 0.75rem, and each directory a line is in draws a guide down it, under
@@ -606,8 +582,9 @@
         background-repeat: no-repeat;
     }
 
-    .editor-address {
-        @apply text-muted;
+    /* An address tab carries its globe where a file tab carries its dot. */
+    .file-tabs .editor-address::before {
+        content: none;
     }
 
     .editor-view,

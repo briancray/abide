@@ -168,12 +168,7 @@ const base = reactive(
 // over it the page would stop scrolling; covered, the wheel is the page's, and nothing in it takes
 // focus.
 const { exploring } = props<{ exploring: boolean }>()
-let mode = reactive<string | undefined>('live')
-const modes = toggleGroup({
-    items: ['code', 'live'],
-    value: mode,
-    label: 'View',
-})
+let mode = reactive<'code' | 'live'>('live')
 // The drawer under the frame: what the address answered, and the frame's markup. Shut until asked.
 let inspecting = reactive(false)
 let chosen = reactive('src/index.abide')
@@ -537,21 +532,20 @@ function watchFrame(element: Element): () => void {
         </div>
     </nav>
     <div class="editor-view" inert={!exploring}>
-        <!-- The file chosen, what it answers at, and which of its two views shows. -->
+        <!-- THE TABS ARE THE VIEWS: the file's name opens its code, and each address it answers at opens
+             it live there. A file answering at none offers where the frame stands. -->
         <header class="file-bar">
             <div class="file-tabs">
-                <button data-file={chosen.endsWith('.ts') ? 'ts' : 'abide'} data-selected>{chosen}</button>
-            </div>
-            <span class="editor-answers">
-                {#for row of chosenFile?.addresses ?? [] key `${row.method} ${row.address}`}
-                    <button type="button" class="editor-address" aria-pressed={isOpen(row)} onclick={() => open(row.method, askable(row.method, row.address))}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET'
-                        ? askable(row.method, row.address)
-                        : `${row.method} ${row.address}`}</button>
-                {/for}
-            </span>
-            <div class="editor-modes" {...modes.group}>
-                <button {...modes.item('code')}>Code</button>
-                <button {...modes.item('live')}>Live</button>
+                <button type="button" data-file={chosen.endsWith('.ts') ? 'ts' : 'abide'} data-selected={mode === 'code' ? '' : undefined} aria-pressed={mode === 'code'} onclick={() => (mode = 'code')}>{chosen}</button>
+                {#if (chosenFile?.addresses.length ?? 0) > 0}
+                    {#for row of chosenFile?.addresses ?? [] key `${row.method} ${row.address}`}
+                        <button type="button" class="editor-address" data-selected={isOpen(row) ? '' : undefined} aria-pressed={isOpen(row)} onclick={() => open(row.method, askable(row.method, row.address))}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{row.method === 'GET'
+                            ? askable(row.method, row.address)
+                            : `${row.method} ${row.address}`}</button>
+                    {/for}
+                {:else}
+                    <button type="button" class="editor-address" data-selected={mode === 'live' ? '' : undefined} aria-pressed={mode === 'live'} onclick={() => (mode = 'live')}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5 flex-none fill-none stroke-current"><circle cx="8" cy="8" r="6.5" /><path d="M1.5 8h13 M8 1.5c-2 2-2.75 4.25-2.75 6.5s.75 4.5 2.75 6.5 M8 1.5c2 2 2.75 4.25 2.75 6.5s-.75 4.5-2.75 6.5" /></svg>{writing === undefined ? address : `${writing.method} ${writing.address}`}</button>
+                {/if}
             </div>
         </header>
         <div class="editor-source" hidden={mode !== 'code'}>
