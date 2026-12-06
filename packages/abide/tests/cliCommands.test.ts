@@ -69,13 +69,16 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
         'src/error.abide',
         'src/admin/layout.abide',
         'src/admin/index.abide',
-        'src/notes/[id].abide',
-        'src/notes/addNote.rpc.ts',
-        'src/notes/addNote.test.ts',
-        'src/notes/getNote.rpc.ts',
-        'src/notes/listNotes.rpc.ts',
-        'src/notes/lib/notes.server.ts',
-        'src/notes/lib/NoteList.abide',
+        'src/todos/[id].abide',
+        'src/todos/addTodo.rpc.ts',
+        'src/todos/addTodo.test.ts',
+        'src/todos/clearDone.rpc.ts',
+        'src/todos/deleteTodo.rpc.ts',
+        'src/todos/listTodos.rpc.ts',
+        'src/todos/reorderTodos.rpc.ts',
+        'src/todos/updateTodo.rpc.ts',
+        'src/todos/lib/todos.server.ts',
+        'src/todos/lib/TodoRow.abide',
         'src/index.test.ts',
         'src/lib/app.css',
         'package.json',
@@ -177,7 +180,7 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     // stylesheet. THE REVERT: drop the plugin from the bunfig, and bun's own CSS parser refuses the
     // stylesheet's `source(…)`; drop the layout's import, and no stylesheet is built at all.
     const stylesheet = await builtStylesheet(app)
-    expect(stylesheet).toContain('.bg-black')
+    expect(stylesheet).toContain('.bg-indigo-500')
     // 34.36 — and the class the build listed at `.abide/classes.txt` for it. THE REVERT: drop the
     // starter stylesheet's `@source "../../.abide/classes.txt"`, and `.line-through` is not built.
     expect(stylesheet).toContain('.line-through')

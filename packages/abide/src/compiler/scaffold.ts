@@ -1,8 +1,8 @@
 // 38.1 — `abide scaffold <name>`: THE LAYOUT EVERY ABIDE APP HAS, written into `<name>`. There is
-// nothing to choose, because what is scaffolded is a small app with every kind of file one has: a
-// root layout filing hooks, pages and a dynamic one, rpc files over a table in a server file, a
-// component, a guarded section and an error page — with a test calling a handler, and a test that
-// mounts the page and counts the work a click does.
+// nothing to choose, because what is scaffolded is a small todo app with every kind of file one has:
+// a root layout filing hooks, pages and a dynamic one, rpc files over a table in a server file, a
+// component, behaviors on the app's own markup, a guarded section and an error page — with a test
+// calling its handlers, and a test that mounts the page and counts the work an add does.
 // A file that is already there is left as it is and reported skipped, so a scaffold run over a
 // half-made project finishes it rather than overwriting it.
 
