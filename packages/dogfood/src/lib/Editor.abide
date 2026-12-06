@@ -197,6 +197,7 @@ type Call = {
     status: number
     requested: string
     answered: string
+    sent: string
     body: string
 }
 const KEPT_CALLS = 30
@@ -207,17 +208,38 @@ function record(heard: Call, pagesOwn: boolean): void {
     calls = [heard, ...calls].slice(0, KEPT_CALLS)
     if (pagesOwn) picked = heard
 }
-/** Shows `heard`'s response, marks the file answering it, and shows the page that made it. */
+/**
+ * Opens `heard` where its address's tab opens it — a page in the frame, a handler's answer, a write
+ * with the body it was sent — shown as it was answered rather than asked again.
+ */
 function pick(heard: Call): void {
     picked = heard
     showing = 'response'
-    const [method, to] = heard.line.split(' ')
-    const file = to === undefined ? undefined : fileAnswering(to, method)
-    if (file !== undefined) chosen = file
     mode = 'live'
+    const [method = 'GET', to = '/'] = heard.line.split(' ')
+    const file = fileAnswering(to, method)
+    if (file !== undefined) chosen = file
+    // An ask still out would answer over the call picked.
+    asked += 1
+    answering = false
+    answeredBody = heard.body
+    if (method !== 'GET') {
+        writing = { method, address: to }
+        body = pretty(heard.sent)
+        return
+    }
     writing = undefined
-    handlerOpen = false
-    address = framed
+    address = to
+    handlerOpen = file?.endsWith('.rpc.ts') === true
+    if (!handlerOpen) framed = to
+}
+/** `sent` laid out as JSON is, or as it came where it is not JSON. */
+function pretty(sent: string): string {
+    try {
+        return JSON.stringify(JSON.parse(sent), null, 2)
+    } catch {
+        return sent
+    }
 }
 
 const panes = tabs({
@@ -395,6 +417,7 @@ async function ask(method: string, to: string, sent?: string): Promise<void> {
             status: answer.status,
             requested,
             answered: `${text}\n${read}`,
+            sent: sent ?? '',
             body: read,
         },
         true,
@@ -438,6 +461,7 @@ function hearCalls(frameWindow: {
                     status: answer.status,
                     requested: sent === '' ? head : `${head}\n${sent}`,
                     answered: `${text}\n${read}`,
+                    sent,
                     body: read,
                 },
                 false,
