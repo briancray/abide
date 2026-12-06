@@ -640,8 +640,9 @@
         @apply flex min-h-0 min-w-0 flex-col bg-raised;
     }
 
+    /* the code sunk a shade below the bars and tabs around it */
     .editor .file-panel {
-        @apply min-h-0;
+        @apply min-h-0 bg-[light-dark(color-mix(in_oklab,var(--color-raised),black_3%),color-mix(in_oklab,var(--color-raised),black_28%))];
     }
 
     .editor-browser iframe:not([data-loaded]) {
