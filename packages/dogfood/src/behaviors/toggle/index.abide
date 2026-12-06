@@ -29,7 +29,7 @@ import stayPressed from './lib/StayPressed.abide' with { type: 'text' }
         <Example code={startPressed}><StartPressed /></Example>
     </Section>
     <Section level={3} title="Turn a setting on and off with `role: 'switch'`">
-        <p>Press Notifications: rendered.html reads <code>role="switch"</code> and
+        <p>Press Notifications: Live DOM reads <code>role="switch"</code> and
             <code>aria-checked="true"</code>.</p>
         <Example code={onOffSwitch}><OnOffSwitch /></Example>
     </Section>
