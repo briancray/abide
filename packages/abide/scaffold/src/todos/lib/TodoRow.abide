@@ -14,8 +14,8 @@ const edit = inlineEdit({
 })
 </script>
 
-<input type="checkbox" aria-label="Done" checked={todo.done} onchange={() => updateTodo({ id: todo.id, done: !todo.done })} class="check">
-<button {...edit.view} data-done={todo.done ? '' : undefined} class="todo-text">{text}</button>
-<input {...edit.input} aria-label="Todo" class="todo-input">
-<a href={url('/todos/[id]', { id: String(todo.id) })} aria-label="Open" class="todo-action">↗</a>
-<button aria-label="Delete" onclick={() => deleteTodo({ id: todo.id })} class="todo-action delete">×</button>
+<input type="checkbox" aria-label="Done" checked={todo.done} onchange={() => updateTodo({ id: todo.id, done: !todo.done })} class="size-5 shrink-0 cursor-pointer rounded-full accent-indigo-500">
+<button {...edit.view} class="min-w-0 flex-1 truncate text-left data-[done]:text-slate-400 data-[done]:line-through" data-done={todo.done ? '' : undefined}>{text}</button>
+<input {...edit.input} aria-label="Todo" class="min-w-0 flex-1 rounded-md border border-indigo-300 bg-transparent px-2 py-1 outline-none">
+<a href={url('/todos/[id]', { id: String(todo.id) })} aria-label="Open" class="text-slate-300 opacity-0 group-hover:opacity-100 hover:text-indigo-500 dark:text-slate-600">↗</a>
+<button aria-label="Delete" onclick={() => deleteTodo({ id: todo.id })} class="text-lg leading-none text-slate-300 opacity-0 group-hover:opacity-100 hover:text-rose-500 dark:text-slate-600">×</button>

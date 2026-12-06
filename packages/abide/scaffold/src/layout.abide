@@ -22,16 +22,19 @@ import { route, url } from '@abide/abide'
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <!-- The reader's light or dark, which app.css's dark: styles follow too. -->
+        <!-- The reader's light or dark, which the dark: classes follow too. -->
         <meta name="color-scheme" content="light dark" />
     </head>
-    <body>
-        <div class="page">
-            <header class="header">
-                <a href={url('/')} class="brand"><span class="brand-mark">✓</span>Todos</a>
-                <nav class="nav">
-                    <a href={url('/')} aria-current={route.name === '/' ? 'page' : undefined}>Todos</a>
-                    <a href={url('/admin')} aria-current={route.name === '/admin' ? 'page' : undefined}>Admin</a>
+    <body class="min-h-dvh bg-linear-to-b from-indigo-50 to-white text-slate-900 antialiased dark:from-slate-900 dark:to-slate-950 dark:text-slate-100">
+        <div class="mx-auto flex max-w-xl flex-col gap-8 px-4 py-10">
+            <header class="flex items-center justify-between">
+                <a href={url('/')} class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+                    <span class="grid size-7 place-items-center rounded-lg bg-indigo-500 text-white">✓</span>
+                    Todos
+                </a>
+                <nav class="flex gap-1 text-sm">
+                    <a href={url('/')} aria-current={route.name === '/' ? 'page' : undefined} class="rounded-md px-3 py-1.5 text-slate-500 hover:text-slate-900 aria-[current=page]:bg-white aria-[current=page]:text-slate-900 aria-[current=page]:shadow-sm dark:text-slate-400 dark:hover:text-white dark:aria-[current=page]:bg-slate-800 dark:aria-[current=page]:text-white">Todos</a>
+                    <a href={url('/admin')} aria-current={route.name === '/admin' ? 'page' : undefined} class="rounded-md px-3 py-1.5 text-slate-500 hover:text-slate-900 aria-[current=page]:bg-white aria-[current=page]:text-slate-900 aria-[current=page]:shadow-sm dark:text-slate-400 dark:hover:text-white dark:aria-[current=page]:bg-slate-800 dark:aria-[current=page]:text-white">Admin</a>
                 </nav>
             </header>
             <slot />

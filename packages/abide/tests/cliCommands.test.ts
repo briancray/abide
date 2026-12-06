@@ -176,14 +176,11 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
         expect(manifest.devDependencies[name]).toBe(
             dogfood.devDependencies[name] ?? dogfood.dependencies[name],
         )
-    // 38.131 — the starter's page styled by tailwind: a class it writes is a rule in the built
+    // 38.131 — the starter's page styled by tailwind: a utility it writes is a rule in the built
     // stylesheet. THE REVERT: drop the plugin from the bunfig, and bun's own CSS parser refuses the
     // stylesheet's `source(…)`; drop the layout's import, and no stylesheet is built at all.
     const stylesheet = await builtStylesheet(app)
-    // A class the starter names, built from Tailwind's utilities by `@apply`, every one resolved.
-    expect(stylesheet).toContain('.card')
-    expect(stylesheet).toContain('--color-indigo-500')
-    expect(stylesheet).not.toContain('@apply')
+    expect(stylesheet).toContain('.bg-indigo-500')
     // 34.36 — and the class the build listed at `.abide/classes.txt` for it. THE REVERT: drop the
     // starter stylesheet's `@source "../../.abide/classes.txt"`, and `.line-through` is not built.
     expect(stylesheet).toContain('.line-through')
