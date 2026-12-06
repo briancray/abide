@@ -923,7 +923,8 @@
         @apply w-px;
     }
 
-    .reference td:first-child code {
+    /* A name in a first cell keeps one line — a code block in one (a test's, opened) keeps its own. */
+    .reference td:first-child :not(pre) > code {
         @apply whitespace-nowrap;
     }
 
@@ -995,17 +996,40 @@
         @apply w-px whitespace-nowrap;
     }
 
-    .reference.tests td > button {
-        @apply flex items-baseline gap-tight border-0 bg-transparent p-0 text-left font-sans text-prose/6 text-ink shadow-none;
+    .reference.tests :is(th, td) {
+        @apply py-2 align-middle;
     }
 
+    .reference.tests tbody tr:not([data-detail]):hover > td {
+        background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+    }
+
+    .reference.tests td > button {
+        @apply flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left font-sans text-[0.9375rem]/6 text-ink shadow-none hover:bg-transparent hover:text-signal;
+    }
+
+    /* a chevron, turning down as the case opens */
     .reference.tests td > button::before {
-        content: '▸';
-        @apply text-chrome text-muted transition-transform;
+        content: '';
+        @apply size-1.5 flex-none rotate-[-45deg] border-r-[1.5px] border-b-[1.5px] border-current text-muted transition-transform;
     }
 
     .reference.tests td > button[aria-expanded='true']::before {
-        @apply rotate-90;
+        @apply rotate-45;
+    }
+
+    /* the status a dot and a word, in its color */
+    .reference.tests td:nth-child(3) {
+        @apply text-chrome;
+    }
+
+    .reference.tests td:nth-child(3)::before {
+        content: '';
+        @apply mr-2 inline-block size-1.5 rounded-full bg-current align-middle;
+    }
+
+    .reference.tests td:nth-child(4) {
+        @apply text-right font-mono text-chrome text-muted;
     }
 
     .reference.tests tr[data-status='passed'] td:nth-child(3) {
@@ -1020,8 +1044,13 @@
         @apply text-muted;
     }
 
-    .reference.tests tr[data-detail] > td {
-        @apply bg-transparent px-0 pt-0;
+    .reference.tests tbody tr[data-detail] > td {
+        @apply px-0 pt-0 pb-3;
+        background: transparent;
+    }
+
+    .reference.tests tr[data-detail] pre {
+        @apply bg-sunk;
     }
 
     /* `hidden="until-found"` keeps a box, and a table row ignores the containment it hides with, so
