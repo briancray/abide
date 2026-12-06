@@ -704,18 +704,6 @@
         @apply m-0 min-h-0 w-auto flex-none rounded-none border-0 bg-transparent p-0;
     }
 
-    .editor-note {
-        @apply m-0 px-4 pb-4 text-chrome text-muted;
-    }
-
-    /* a read's request as tall as its lines, the note under it in view */
-    .editor-asked :is(.snippet, pre) {
-        @apply min-h-0;
-    }
-
-    .editor-request .editor-note {
-        @apply p-0;
-    }
 
     .editor-waiting {
         @apply m-0 grid h-full place-items-center p-6 text-center text-chrome text-muted;

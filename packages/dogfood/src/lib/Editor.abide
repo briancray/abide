@@ -323,12 +323,8 @@ let body = reactive('{}')
 // Only the latest ask writes its answer: an earlier one landing after it would show the wrong one.
 let asked = 0
 
-// AS ABIDE'S OWN CLIENT ASKS (`rpcRequest`): a body's type where there is one, and `no-cache`, which
-// each browser spells as a header of its own — WebKit `max-age=0`, Chromium `no-cache` — so it is
-// named with what the browser adds, which a page cannot read back.
+// As abide's own client asks (`rpcRequest`): a body's type only where there is one.
 const BODY_TYPE = 'content-type: application/json\n'
-const BROWSER_ADDS =
-    "The browser adds its own too: a cache-control for abide's no-cache, the abide-caller cookie, accept and user-agent, and origin on a write."
 
 /** What came back, as the Response tab shows it: the status, the headers that say something, the body. */
 async function described(
@@ -719,12 +715,10 @@ function watchFrame(element: Element): () => void {
                                     <Code language="http" code={`${writing.method} ${writing.address} HTTP/1.1\n${BODY_TYPE}`} />
                                     <textarea aria-label="Body" spellcheck="false" bind:value={body}></textarea>
                                     <button type="submit">Send</button>
-                                    <p class="editor-note">{BROWSER_ADDS}</p>
                                 </form>
                             {:else}
-                                <div class="scroll editor-asked" {...scrollEdges()}>
+                                <div class="scroll" {...scrollEdges()}>
                                     <Code language="http" caption="request" code={call?.requested ?? ''} />
-                                    <p class="editor-note">{BROWSER_ADDS}</p>
                                 </div>
                             {/if}
                         </div>
