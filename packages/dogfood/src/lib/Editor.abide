@@ -206,12 +206,14 @@ function record(heard: Call, pagesOwn: boolean): void {
     calls = [heard, ...calls].slice(0, KEPT_CALLS)
     if (pagesOwn) picked = heard
 }
-/** Shows `heard`, and marks the file answering it in the tree. */
+/** Shows `heard`, and opens the code of the file answering it. */
 function pick(heard: Call): void {
     picked = heard
     const [method, to] = heard.line.split(' ')
     const file = to === undefined ? undefined : fileAnswering(to, method)
-    if (file !== undefined) chosen = file
+    if (file === undefined) return
+    chosen = file
+    mode = 'code'
 }
 
 const panes = tabs({
