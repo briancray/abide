@@ -5,7 +5,7 @@
 // the page's route. The anatomy is drawn from the running example, so a page's twin keeps the table.
 import { props, raw, reactive } from '@abide/abide'
 
-import { anatomyOf, attributesOf, shownIn } from './anatomyOf.ts'
+import { anatomyOf, attributesOf, shownIn, spreadsIn } from './anatomyOf.ts'
 import { inline } from './inline.ts'
 import Section from './Section.abide'
 import { STYLING } from './STYLING.ts'
@@ -48,8 +48,15 @@ function follow(host: Element): () => void {
         }
     if (frame === null) return () => {}
     const following = frame
+    // The source beside the example, every file of it, for where each part was spread.
+    let source = ''
+    for (const code of frame
+        .closest('.playground')
+        ?.querySelectorAll('.pane.files:not(.inspect) .file-panel code') ?? [])
+        source += `${code.textContent ?? ''}\n`
+    const spreads = spreadsIn(source)
     const draw = () => {
-        anatomy = anatomyOf(following, named)
+        anatomy = anatomyOf(following, named, spreads)
         shown = [...shownIn(following, named)]
     }
     draw()
