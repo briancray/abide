@@ -1,5 +1,57 @@
 # @abide/abide
 
+## 0.163.0
+
+### Minor Changes
+
+- eed0cbc: `abide scaffold --bare` writes the least an app is (38.220) ([`0a5f4ff`](https://github.com/briancray/abide/commit/0a5f4ff7bb80ee343663c50f9cb8222e285370a1))
+- eed0cbc: Breaking: the starter is a small notes app with every kind of file an app has ([`391e70d`](https://github.com/briancray/abide/commit/391e70de099a8cecb33605f8b20b5a1863775571))
+- eed0cbc: the starters' look is named classes in app.css, so their pages read as markup ([`42c885c`](https://github.com/briancray/abide/commit/42c885cb9c7a6d5ad17ee15e2cafc86ff25e1c6c))
+- eed0cbc: resizeIframe keeps an iframe as tall as the document it holds (53.113-53.115) ([`44fb66d`](https://github.com/briancray/abide/commit/44fb66d61dadf384de10bd4f125394acb7c4d976))
+- eed0cbc: every behavior's parts are typed as what they put on the element ([`519945e`](https://github.com/briancray/abide/commit/519945ed28103be3bdc44ffcac02d47d51b8eff6))
+- eed0cbc: the starter refuses a note with no text, with a 422 that says why ([`844cadc`](https://github.com/briancray/abide/commit/844cadc3d538d8d28ff42733148c5e092614dbae))
+- eed0cbc: Breaking: the starter is a todo app, styled, with behaviors on its own markup ([`93ea7ed`](https://github.com/briancray/abide/commit/93ea7ed8f11635bc0df3d4c9ab8e7e80cea5b103))
+- eed0cbc: its parts are typed as what they put on the element ([`a1557c0`](https://github.com/briancray/abide/commit/a1557c073fe40b3453dd2bdec174e6805f23dc1a))
+- eed0cbc: the starter follows the reader's light or dark ([`b1cda50`](https://github.com/briancray/abide/commit/b1cda5094492b3ffe598203e70eff034c560f87b))
+- eed0cbc: Breaking: an accordion takes its items, as every behavior over a list does (49.16, 51.120, 51.219) ([`bf7e1e7`](https://github.com/briancray/abide/commit/bf7e1e7c134c3e0bcd60c063f1a6db3959f39c1c))
+- eed0cbc: Breaking: hotkeys hands back a part, spread on <window> or an element (53.112, 39.22, 39.23) ([`f4e789b`](https://github.com/briancray/abide/commit/f4e789b6c60dd00ef4a6e3295c25f250f022aec1))
+- 6ef823f: `native` is renamed `isNative`: the same call, answering the version and name of the native app whose window the work is for, or `undefined` in a browser (38.141). Rename the import and its calls.
+- 60a61d6: `abide scaffold <name>` now writes the least an app is — a layout, a page, its stylesheet and the test that mounts it (38.220) — and `--todo` writes the todo app with its handlers and their tests (38.112). `--bare` is gone: the least an app is, is the default.
+- fdd6aa7: `tabs` takes `orientation: 'vertical'` for a tab list that runs down: ↓ and ↑ move between its tabs in place of → and ← (51.36), and its `list` part carries the orientation as `aria-orientation`, `horizontal` where none is given (51.220).
+
+### Patch Changes
+
+- eed0cbc: an Escape no one prevented puts the crosshair away on a chart with no tip spread (52.69, 50.25) ([`14fce15`](https://github.com/briancray/abide/commit/14fce151522876d7fb054f377030a9ad2b00a37d))
+- eed0cbc: a spread on a bound input is read for a type by its own type (32.78) ([`23e731d`](https://github.com/briancray/abide/commit/23e731d7534cacd9375a87a85ea80ff11bf1b4b7))
+- c8359d4: view transitions are decided per route, not per app: a navigation is one where the page leaving or arriving reaches a style naming one, and a rule in a root layout turns them on everywhere (39.8) ([`24569c7`](https://github.com/briancray/abide/commit/24569c7eb3f01f7e03ae11b6be8ff467864c831e))
+- eed0cbc: a reloaded page lands at its scroll as it paints, in every browser (30.52, 41.9) ([`254bf17`](https://github.com/briancray/abide/commit/254bf1775501fb6232c864790c399d007082deca))
+- eed0cbc: a call's attempts counts every send, refused ones included (46.22) ([`2702cef`](https://github.com/briancray/abide/commit/2702ceffd79805f89be7297b87a2a1123160d6d5))
+- eed0cbc: rpc's parameters are body, source and value — handler is what it returns — and the Types switch reads its loop again ([`3471332`](https://github.com/briancray/abide/commit/3471332403a555b02ab6f51ef8b7ba8228d2cce2))
+- eed0cbc: Safari's missing device-pixel box no longer throws the page's hydration (32.90) ([`434b45d`](https://github.com/briancray/abide/commit/434b45dc5c76bf20271d7b6e583c2dcbc6dbe644))
+- eed0cbc: a spread's declared type is read for its value, not only its presence (32.78) ([`4dea6f1`](https://github.com/briancray/abide/commit/4dea6f113cc1e0cb9bd8868e2a5c82cc873cfddd))
+- eed0cbc: a signature's types take the highlighter's type hue rather than being dimmed; a handler's call is a row of its own, offline among its options; the built form of rpc names what it is given ([`6dec1f2`](https://github.com/briancray/abide/commit/6dec1f28ee9a49745e7db14d5b986bd929d329c4))
+- eed0cbc: Breaking: a headless component is a behavior ([`78cc004`](https://github.com/briancray/abide/commit/78cc004baa505d7bab7f23d2463d764d89a5dbb4))
+- eed0cbc: the behavior tests the CRM example held move into abide's own suite ([`78f5928`](https://github.com/briancray/abide/commit/78f59281dad71706279792678d3c887c615403a9))
+- eed0cbc: an object a call takes or returns in place is spelled out under its Syntax too (40.33) ([`799c15c`](https://github.com/briancray/abide/commit/799c15ccbf2f5e4c0bafe6c7f04bfcacab33e06a))
+- eed0cbc: format.bytes' and database's spelled-out options accept undefined (59.2) ([`7c16c44`](https://github.com/briancray/abide/commit/7c16c441d4dbc37f4e68c2e8b2f04e7c7b7d876c))
+- eed0cbc: every member of an option table has a description, and a gate that keeps it so (40.33) ([`7c3eb79`](https://github.com/briancray/abide/commit/7c3eb79e1a3c7560b4c7e8f16529432f43808455))
+- eed0cbc: error() is typed to hold what a producer threw, not only its refusals (3.19) ([`91db6e6`](https://github.com/briancray/abide/commit/91db6e63be12c1985f47c64e149a6f7f71696450))
+- eed0cbc: an item a pause holds is counted waiting, not running (57.21) ([`96a988a`](https://github.com/briancray/abide/commit/96a988a3fa5eecc818b6eb86bc0421f974fdb672))
+- eed0cbc: a field read by name from elementSize(), elementVisible() or elementRect() moves in the template (32.110, 14.2) ([`9a89cdf`](https://github.com/briancray/abide/commit/9a89cdf34c4e378a4ab9e26cf4cedc3992f7c191))
+- eed0cbc: what a call returns is spelled out under its Syntax, as its options are (40.33) ([`9d95ae2`](https://github.com/briancray/abide/commit/9d95ae2c6c74bc68c82036993c33d12e956fff06))
+- eed0cbc: Revert "feat(scaffold): the starters' look is named classes in app.css, so their pages read as markup" ([`bc2d50f`](https://github.com/briancray/abide/commit/bc2d50ff7f9ad89795be56d0f510e29bd6fc4e20))
+- eed0cbc: LabelRun's members described in plain words ([`c8fc4ea`](https://github.com/briancray/abide/commit/c8fc4ea02d16d1897a96f5701603f6822fa4ff09))
+- eed0cbc: two gates read what they mean again ([`dcaa2f5`](https://github.com/briancray/abide/commit/dcaa2f5bc99b32471c1b06b82aea658f17e91f7b))
+- eed0cbc: a refusal's Problem Details cite 15.21, the clause that states them ([`e9c22c2`](https://github.com/briancray/abide/commit/e9c22c251c1906c54a47f08fd6f6d43d45014ff1))
+- eed0cbc: a list a call returns is spelled out by its item, from whichever section names it (40.33) ([`fc07066`](https://github.com/briancray/abide/commit/fc07066f4d26dc854b12f63dcfee9d1224999a9e))
+- d10d239: a chart's crosshair adds its Escape layer as it appears and takes it down as it leaves, rather than once per x the pointer scrubs across.
+- 63444e6: `abide dev` reloads a page once for a burst of saves — a formatter's pass, a tool writing several files — rather than once per file, waiting 150 ms for the tree to settle where it waited 25, and no longer reloads for a file a build only read: an event that leaves a file's modification time and size as they were is not a change.
+- a192710: `abide dev` no longer restarts an app that dies before it is ready over and over — each death reloaded every open tab, so a page refreshed rapid-fire and never finished. It waits for the next save and answers every request with why meanwhile (38.41). Run from a checkout of abide rather than an install, it also rebuilds when abide's own source changes (38.221).
+- 2487b9d: `abide dev` and `abide lsp` no longer stat every file under the app — `node_modules` included — when they start watching: a file heard for the first time is a change only where its change time is after the watch began, so a file a build copied is still no change, and an install or a save still is.
+- 777f226: A `raw()` slot in a `{#for}` row kept by its place now renders the row's new item when the item at that place changes; it kept the markup of the item it was first drawn with (32.118).
+- 818edda: the router keeps the scroll each history entry was left at in `sessionStorage` alone, rather than in `history.state` as well: `history.state` now holds only the entry's `{ index }`, and a back, a forward and a reload restore from the one store (30.29, 30.30).
+- d64cc80: `scrollSpy` marks a section current a quarter of its scroller's view before the section reaches where a link lands it, so the rail follows where a reader is looking rather than waiting for the heading to pass under a sticky header; a jump still lands with its own section current, a short one included (51.169).
+
 ## 0.162.1
 
 ### Patch Changes
