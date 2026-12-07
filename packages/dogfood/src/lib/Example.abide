@@ -163,6 +163,7 @@ import Code from './Code.abide'
 import Exchange from './Exchange.abide'
 import { highlight } from './highlight.ts'
 import { hooksOf, markupOf } from './markupOf.ts'
+import { groupOf } from './sitePages.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
 // `counts` shows what the reader's last interaction woke, where the work is what the example proves.
@@ -191,7 +192,15 @@ let hooks = reactive<readonly string[]>([])
 const seen = new Set<string>()
 // THE DRAWER under the code and the example, collapsed until the reader opens it — an example
 // calling a handler on its answer first.
-const TABS = exchange ? ['request', 'response', 'html', 'css'] : ['html', 'css']
+// Styles — the selectors the markup's parts carry — is a behavior's matter alone (40.57).
+const styled = ['Behaviors', 'Element behaviors'].includes(
+    groupOf(route.name)?.group ?? '',
+)
+const TABS = [
+    ...(exchange ? ['request', 'response'] : []),
+    'html',
+    ...(styled ? ['css'] : []),
+]
 let open = reactive(false)
 let inspecting = reactive(exchange ? 'response' : 'html')
 const inspector = tabs({ items: TABS, selected: inspecting })
@@ -392,7 +401,9 @@ function counted(count: number, one: string, many: string): string {
                     <button data-file="css" {...inspector.tab('response').button}>Response</button>
                 {/if}
                 <button data-file="html" {...inspector.tab('html').button}>Live DOM</button>
-                <button data-file="css" {...inspector.tab('css').button}>Styles</button>
+                {#if styled}
+                    <button data-file="css" {...inspector.tab('css').button}>Styles</button>
+                {/if}
             </div>
             <button type="button" class="inspect-toggle" aria-expanded={open} onclick={() => (open = !open)}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-3 flex-none fill-none stroke-current"><path d="M4 10l4-4 4 4" /></svg>Inspect</button>
         </header>
@@ -415,10 +426,12 @@ function counted(count: number, one: string, many: string): string {
                 <pre><code>{raw(shownMarkup)}</code></pre>
             </div>
         </div>
-        <div class="file-panel" data-result {...inspector.tab('css').panel}>
-            <div class="scroll" {...scrollEdges()}>
-                <Code language="css" code={css} />
+        {#if styled}
+            <div class="file-panel" data-result {...inspector.tab('css').panel}>
+                <div class="scroll" {...scrollEdges()}>
+                    <Code language="css" code={css} />
+                </div>
             </div>
-        </div>
+        {/if}
     </div>
 </div>
