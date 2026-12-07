@@ -1852,7 +1852,7 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Testing components',
+        group: 'Testing',
         section: 'Tooling',
         description:
             'Mount a component in `bun test`, press it, wait for what it loads, and count what abide did while it ran.',
@@ -1971,7 +1971,7 @@ const WRITTEN: readonly {
                 registry: '`measure` — `@abide/harness/measure`',
                 where: 'test',
                 tagline: 'Count what an op did to the DOM.',
-                subgroup: 'DOM calls counted',
+                subgroup: 'DOM',
             },
             {
                 route: '/harness/measure/published-by',
@@ -1981,7 +1981,7 @@ const WRITTEN: readonly {
                 registry: '`publishedBy` — `@abide/harness/measure`',
                 where: 'test',
                 tagline: "One source's counters, read off a count.",
-                subgroup: 'DOM calls counted',
+                subgroup: 'DOM',
             },
             {
                 route: '/harness/measure/published-work-key',
@@ -1991,7 +1991,7 @@ const WRITTEN: readonly {
                 registry: '`PUBLISHED_WORK_KEY` — `@abide/harness/measure`',
                 where: 'test',
                 tagline: 'Where your code publishes its own counters.',
-                subgroup: 'DOM calls counted',
+                subgroup: 'DOM',
             },
             {
                 route: '/harness/measure/time',
@@ -2001,7 +2001,7 @@ const WRITTEN: readonly {
                 registry: '`time` — `@abide/harness/measure`',
                 where: 'test',
                 tagline: 'Time the arms of an op, interleaved.',
-                subgroup: 'DOM calls counted',
+                subgroup: 'DOM',
             },
             {
                 route: '/harness/measure/patch-set',
@@ -2011,7 +2011,7 @@ const WRITTEN: readonly {
                 registry: '`patchSet` — `@abide/harness/measure`',
                 where: 'test',
                 tagline: 'Every DOM member a count covers.',
-                subgroup: 'DOM calls counted',
+                subgroup: 'DOM',
             },
             {
                 route: '/harness/preload',
@@ -2021,7 +2021,7 @@ const WRITTEN: readonly {
                     "Give every `bun test` process a DOM with the measure lane's counters installed, while `fetch` and the wire stay bun's own.",
                 where: 'preload',
                 tagline: 'A counted DOM in every test process.',
-                subgroup: 'DOM calls counted',
+                subgroup: 'DOM',
             },
             {
                 route: '/harness/engine/trace-op',
@@ -2031,7 +2031,7 @@ const WRITTEN: readonly {
                 registry: '`traceOp` — `@abide/harness/engine`',
                 where: 'test',
                 tagline: 'Style, layout and paint for one op.',
-                subgroup: "The browser engine's work",
+                subgroup: 'Engine',
             },
             {
                 route: '/harness/engine/shares',
@@ -2041,7 +2041,7 @@ const WRITTEN: readonly {
                 registry: '`shares` — `@abide/harness/engine`',
                 where: 'test',
                 tagline: "One layer's fraction of the whole op.",
-                subgroup: "The browser engine's work",
+                subgroup: 'Engine',
             },
             {
                 route: '/harness/engine/measures-named',
@@ -2051,7 +2051,7 @@ const WRITTEN: readonly {
                 registry: '`measuresNamed` — `@abide/harness/engine`',
                 where: 'test',
                 tagline: 'Every timing measure with one name.',
-                subgroup: "The browser engine's work",
+                subgroup: 'Engine',
             },
             {
                 route: '/harness/engine/duration-of',
@@ -2061,7 +2061,7 @@ const WRITTEN: readonly {
                 registry: '`durationOf` — `@abide/harness/engine`',
                 where: 'test',
                 tagline: 'The summed time of one named measure.',
-                subgroup: "The browser engine's work",
+                subgroup: 'Engine',
             },
             {
                 route: '/harness/server/bytes',
@@ -2071,7 +2071,7 @@ const WRITTEN: readonly {
                 registry: '`bytes` — `@abide/harness/server`',
                 where: 'test',
                 tagline: 'What a response or a value weighs.',
-                subgroup: 'Server costs',
+                subgroup: 'Costs',
             },
             {
                 route: '/harness/server/ticks',
@@ -2081,7 +2081,7 @@ const WRITTEN: readonly {
                 registry: '`ticks` — `@abide/harness/server`',
                 where: 'test',
                 tagline: 'Microtask turns until a result settles.',
-                subgroup: 'Server costs',
+                subgroup: 'Costs',
             },
             {
                 route: '/harness/server/retained',
@@ -2091,7 +2091,7 @@ const WRITTEN: readonly {
                 registry: '`retained` — `@abide/harness/server`',
                 where: 'test',
                 tagline: 'The objects a call leaves behind.',
-                subgroup: 'Server costs',
+                subgroup: 'Costs',
             },
             {
                 route: '/harness/server/retained-per-run',
@@ -2101,7 +2101,7 @@ const WRITTEN: readonly {
                 registry: '`retainedPerRun` — `@abide/harness/server`',
                 where: 'test',
                 tagline: 'What each run keeps, and whether it grows.',
-                subgroup: 'Server costs',
+                subgroup: 'Costs',
             },
             {
                 route: '/harness/server/closures',
@@ -2111,7 +2111,7 @@ const WRITTEN: readonly {
                 registry: '`closures` — `@abide/harness/server`',
                 where: 'test',
                 tagline: 'The functions and scopes a call keeps.',
-                subgroup: 'Server costs',
+                subgroup: 'Costs',
             },
             {
                 route: '/harness/report/batch',
@@ -2121,7 +2121,7 @@ const WRITTEN: readonly {
                 registry: '`batch` — `@abide/harness/report`',
                 where: 'test',
                 tagline: 'Interleaved timing above a noise floor.',
-                subgroup: 'Clock and ratios',
+                subgroup: 'Timing',
             },
             {
                 route: '/harness/report/ratio',
@@ -2131,7 +2131,7 @@ const WRITTEN: readonly {
                 registry: '`ratio` — `@abide/harness/report`',
                 where: 'test',
                 tagline: 'One arm over another, or no claim.',
-                subgroup: 'Clock and ratios',
+                subgroup: 'Timing',
             },
             {
                 route: '/harness/report/claim-of',
@@ -2141,7 +2141,7 @@ const WRITTEN: readonly {
                 registry: '`claimOf` — `@abide/harness/report`',
                 where: 'test',
                 tagline: "A ratio's verdict as one report line.",
-                subgroup: 'Clock and ratios',
+                subgroup: 'Timing',
             },
             {
                 route: '/harness/report/emulated-dom',
@@ -2151,7 +2151,7 @@ const WRITTEN: readonly {
                 registry: '`emulatedDom` — `@abide/harness/report`',
                 where: 'test',
                 tagline: 'Refuse a time taken on an emulated DOM.',
-                subgroup: 'Clock and ratios',
+                subgroup: 'Timing',
             },
             {
                 route: '/harness/report/thresholds',
@@ -2161,12 +2161,12 @@ const WRITTEN: readonly {
                 registry: '`THRESHOLDS` — `@abide/harness/report`',
                 where: 'test',
                 tagline: 'A frame and the interaction budget.',
-                subgroup: 'Clock and ratios',
+                subgroup: 'Timing',
             },
         ],
     },
     {
-        group: 'Test results',
+        group: 'Results',
         section: 'Tooling',
         description:
             'Test and bench results as rows a runner prints and a reader picks from.',

@@ -1712,7 +1712,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `navigate` | `(by: number) => Promise<void>` | The stepping form, through the history by a number of entries. | 30.38, 30.39 |
 | `view-transition-name` | `view-transition-name: <custom-ident>` | What turns view transitions on, for the routes whose page or layouts carry it in their styles. | 39.7, 39.8, 39.9, 39.10, 39.18, 39.19 |
 
-# Testing components
+# Testing
 
 ## `mount`
 
@@ -1908,7 +1908,7 @@ gates, the rows a runner prints and its adapter for an abide app are the groups 
 | --- | --- | --- | --- |
 | `THRESHOLDS` | `{ readonly frame: 16700000; readonly interaction: 100000000 }` | Where a cost crosses perception, in nanoseconds. | 43.14, 43.46 |
 
-# Test results
+# Results
 
 ## `inScope` — `@abide/harness/rows`
 
