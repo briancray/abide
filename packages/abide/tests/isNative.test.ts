@@ -45,7 +45,10 @@ test('a page reads the user agent of the window it is in — 38.141', () => {
             value: nativeUserAgent('2.0.1', 'Faster (beta) \\'),
             configurable: true,
         })
-        expect(isNative()).toEqual({ version: '2.0.1', name: 'Faster (beta) \\' })
+        expect(isNative()).toEqual({
+            version: '2.0.1',
+            name: 'Faster (beta) \\',
+        })
     } finally {
         if (agent === undefined)
             delete (navigator as { userAgent?: string }).userAgent

@@ -3,8 +3,8 @@
 // key a binding matches. 53.3 — A SERVER ANSWERING NO REQUEST HAS NO VISITOR, and reads its own
 // platform: a job in the native app labels its keys as the Mac it runs on.
 
-import { isServer } from './isServer.ts'
 import { visitorAgent } from './isNative.ts'
+import { isServer } from './isServer.ts'
 
 const APPLE = /Mac|iPhone|iPad|iPod/
 

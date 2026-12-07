@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test'
 
 import { follow, nextChange } from '#shared/clock.ts'
+import { time } from '#shared/time.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -149,4 +150,14 @@ test('a label a month from its change arms a wait setTimeout holds — 52.73', (
     const leave = follow(now - 45 * DAY)
     expect(standing()[0]?.wait).toBe(2 ** 31 - 1)
     leave()
+})
+
+// 52.72 — A TIME STILL TO COME READS HOW SOON IT IS, on a `<time>` carrying it for a machine and in full.
+// THE REVERT: measure the gap from the time to now rather than now to the time — the label reads
+// `2 days ago`.
+test('a time still to come reads how soon it is — 52.72', () => {
+    const seen = time({ timeZone: 'UTC' }).at(Date.now() + 2 * DAY)
+    expect(seen.text).toBe('in 2 days')
+    expect(seen.time.datetime).toBe('2026-11-22T12:00:00.000Z')
+    expect(seen.time.title).toBe('Nov 22, 2026, 12:00 PM')
 })

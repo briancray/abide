@@ -8,8 +8,8 @@
 
 import { hotkeyBinding } from './hotkeyBinding.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
-import { isServer } from './isServer.ts'
 import { isNative } from './isNative.ts'
+import { isServer } from './isServer.ts'
 import { owned } from './reactive/watch.ts'
 
 /** What the platform performs for a menu item, where an address or a page's own answer could not. 38.89. */

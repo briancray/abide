@@ -41,6 +41,18 @@ test('the arrow keys step it as its carousel buttons do, stopping at the ends �
     expect(viewer.carousel.current).toBe('side')
 })
 
+// THE REVERT: build the carousel from the items alone rather than every option, and ArrowRight on the
+// last photo leaves it there.
+test('a lightbox given loop steps from the last item to the first, and back — 50.65, 50.66', () => {
+    const viewer = lightbox({ items: PHOTOS, loop: true })
+    viewer.show('back')
+    flushSync()
+    key(viewer, 'ArrowRight')
+    expect(viewer.carousel.current).toBe('front')
+    key(viewer, 'ArrowLeft')
+    expect(viewer.carousel.current).toBe('back')
+})
+
 // THE REVERT: leave `backdrop` off the lightbox's parts, and a viewer filling the screen has nothing
 // around its picture a click closes it by.
 test("its backdrop is its dialog's: a click on it closes the lightbox, a click inside it does not — 50.65, 50.3", () => {
