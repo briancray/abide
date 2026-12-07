@@ -913,21 +913,25 @@ export function chart(options: ChartOptions): ChartParts {
                 // 50.47 — a readout is never the pointer's target.
                 interactive: false,
             })
-            // 50.25 — an Escape no one prevented takes the crosshair down, as it does a hint.
-            const unstack = dismissing(scrubbing.leave, { outside: false })(
-                anchor,
-            )
-            return () => {
-                unstack()
-                stop()
-            }
+            return stop
         })
     }
 
     const measure = sizeBinding(size)
     const bindRoot = (element: Element): Disposer => {
         svgRoot.set(element.localName === 'svg')
-        return measure(element)
+        const unmeasure = measure(element)
+        // 52.69, 50.25 — an Escape no one prevented takes the crosshair down, as it does a hint: a
+        // layer on the dismiss stack while one stands, whichever of the chart's parts the app spread.
+        const unwatch = watch(() =>
+            readout.get() === undefined
+                ? undefined
+                : dismissing(scrubbing.leave, { outside: false })(element),
+        )
+        return () => {
+            unwatch()
+            unmeasure()
+        }
     }
 
     return {

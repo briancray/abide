@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test'
 import { chart } from '../src/shared/chart/chart.ts'
 import { pie } from '../src/shared/chart/pie.ts'
 import { sparkline } from '../src/shared/chart/sparkline.ts'
-import { reactive } from '../src/shared/reactive/index.ts'
+import { flushSync, reactive } from '../src/shared/reactive/index.ts'
+import { bindPart } from './bindPart.ts'
 
 const press = (svg: Record<string, unknown>, key: string) =>
     (svg.onkeydown as (event: KeyboardEvent) => void)(
@@ -51,6 +52,31 @@ test('the crosshair carries one binding at every x, and the chart is described b
     expect(plot.crosshair?.line['bind:element']).toBe(first)
     expect(plot.root['aria-describedby']).toBe(plot.tip.id)
     expect(plot.tip.role).toBe('tooltip')
+})
+
+// 52.69, 50.25 — AN ESCAPE PUTS THE CROSSHAIR AWAY on a chart with no tip spread: the dismissal stands on
+// the root while a crosshair does, not on the readout an app may never draw.
+// THE REVERT: register the dismissal in the tip's binding again — the crosshair stays at 0 after Escape.
+test('an Escape no one prevented puts the crosshair away, with no tip spread — 52.69', () => {
+    const plot = chart({
+        label: 'Items',
+        series: () => [{ label: 'Items', values: [10, 20, 30] }],
+    })
+    const root = document.createElement('div')
+    document.body.append(root)
+    const unbind = bindPart(plot.root, root)
+    try {
+        press(plot.root, 'ArrowRight')
+        flushSync()
+        expect(plot.crosshair?.index).toBe(0)
+        root.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+        )
+        expect(plot.crosshair?.index).toBeUndefined()
+    } finally {
+        unbind()
+        root.remove()
+    }
 })
 
 // 52.80 — A SLICE'S HINT IS BOUND ONCE WHILE ITS WORDS STAND: a sweep that eases rewrites the slice's
@@ -340,4 +366,110 @@ test('a sparkline of bars draws no line, area or dot — 52.33', () => {
     ])
     expect(trend.dot.style).toBeUndefined()
     expect(trend.bars.d).not.toBe('')
+})
+
+// 52.39 — A DISABLED INDEX IS MARKED on its bars and on the readout while the crosshair stands on it, and a
+// pie marks such a slice. THE REVERT: write the tip's `data-disabled` as `undefined` whatever the readout
+// reads — the readout at the second item carries none where `''` is due.
+test('a disabled index is marked on its bars, the readout and its slice — 52.39', () => {
+    const plot = chart({
+        label: 'Items',
+        series: () => [
+            { label: 'Items', values: [10, 20, 30], kind: 'column' as const },
+        ],
+        disabled: (index) => index === 1,
+    })
+    expect(plot.bars.map((bar) => bar.rect['data-disabled'])).toEqual([
+        undefined,
+        '',
+        undefined,
+    ])
+    press(plot.root, 'ArrowRight')
+    expect(plot.readout?.disabled).toBe(false)
+    expect(plot.tip['data-disabled']).toBeUndefined()
+    press(plot.root, 'ArrowRight')
+    expect(plot.readout?.disabled).toBe(true)
+    expect(plot.tip['data-disabled']).toBe('')
+    const ring = pie({
+        label: 'Items',
+        slices: [
+            { label: 'Item 1', value: 1 },
+            { label: 'Item 2', value: 2 },
+        ],
+        disabled: (index) => index === 1,
+    })
+    expect(ring.slices.map((slice) => slice.circle['data-disabled'])).toEqual([
+        undefined,
+        '',
+    ])
+})
+
+// 52.105 — A STACKED AREA DECLARING `curve` CURVES through its values, and the area above it closes back
+// along that same curve. THE REVERT: hand `chart.path` `curve: false` whatever the series declares — the
+// lower area's top is straight, no `C` in it.
+test('curved stacked areas curve, each floor along the curve of the area under it — 52.105', () => {
+    const plot = chart({
+        label: 'Items',
+        series: () => [
+            {
+                label: 'Item 1',
+                values: [3, 7, 4, 9, 6],
+                kind: 'area' as const,
+                curve: true,
+            },
+            {
+                label: 'Item 2',
+                values: [2, 1, 3, 2, 4],
+                kind: 'area' as const,
+                curve: true,
+            },
+        ],
+        stack: true,
+    })
+    const [lower = '', upper = ''] = plot.areas.map((area) => area.d)
+    // The lower area's top, from its first value to its last: four cubics.
+    const top = lower.slice(0, lower.indexOf('L'))
+    expect(top.match(/C/g)).toHaveLength(4)
+    // Walked back, each cubic's two control points swap and it ends where it began.
+    const [start = '', ...cubics] = top.slice(1).split('C')
+    const ends = [start, ...cubics.map((cubic) => cubic.split(' ')[2])]
+    let back = ''
+    for (let at = cubics.length - 1; at >= 0; at -= 1) {
+        const [first, second] = (cubics[at] as string).split(' ')
+        back += `C${second} ${first} ${ends[at]}`
+    }
+    expect(upper.endsWith(`${back}Z`)).toBe(true)
+})
+
+// 52.65 — A VALUE OF ZERO IS NO SLICE, and the slices after it keep their own index. THE REVERT: skip only a
+// missing or negative value — the zero is a slice of no share, indexes [0, 1, 4] where [0, 4] are due.
+test('a pie draws no slice for a zero, a missing or a negative value — 52.65', () => {
+    const ring = pie({
+        label: 'Items',
+        slices: [
+            { label: 'Item 1', value: 3 },
+            { label: 'Item 2', value: 0 },
+            { label: 'Item 3', value: null },
+            { label: 'Item 4', value: -2 },
+            { label: 'Item 5', value: 1 },
+        ],
+    })
+    expect(ring.slices.map((slice) => slice.index)).toEqual([0, 4])
+    expect(ring.slices.map((slice) => slice.share)).toEqual([0.75, 0.25])
+})
+
+// 52.81 — A SPARKLINE REDRAWS IN PLACE: its parts are the same records however its values change, each
+// attribute read off the drawing as it stands, so an element spread from one is written, never rebuilt.
+// THE REVERT: hand `line` back as a getter building a fresh record per read — the line read after the
+// change is an equal record, not the one read before.
+test('a sparkline redraws in place, its parts the same records as its values change', () => {
+    const values = reactive([1, 2, 3])
+    const trend = sparkline({ values: () => values.get(), label: 'Items' })
+    const line = trend.line
+    const before = String(line.d)
+    expect(trend.svg['data-trend']).toBe('up')
+    values.set([3, 2, 1])
+    expect(trend.line).toBe(line)
+    expect(String(line.d)).not.toBe(before)
+    expect(trend.svg['data-trend']).toBe('down')
 })
