@@ -43,10 +43,10 @@ type Compiled = Route & { segments: Segment[] }
 type Scroll = readonly [number, number]
 
 /**
- * What the router writes to `history.state`: the entry's place in this document's history, and the
- * scroll it was left at where the router could write it before leaving (30.29, 30.30).
+ * What the router writes to `history.state`: the entry's place in this document's history. The
+ * scroll it was left at is kept in `sessionStorage` under that place (30.29, 30.30).
  */
-type Entry = { index: number; scroll: Scroll | null }
+type Entry = { index: number }
 
 /**
  * How a navigation arrives at its entry: the view transition type it carries (39.18), and the scroll
@@ -151,7 +151,7 @@ export class Router {
         if (typeof state?.index === 'number') this.index = state.index
         else {
             this.index = 0
-            history.replaceState(entryAt(this.index, null), '')
+            history.replaceState(entryAt(this.index), '')
         }
         this.arrived = this.index
         this.scrolls = []
@@ -363,36 +363,24 @@ export class Router {
         if (typeof state?.index !== 'number') {
             this.index += 1
             this.scrolls.length = this.index
-            history.replaceState(entryAt(this.index, null), '')
+            history.replaceState(entryAt(this.index), '')
             return PUSHED
         }
         const direction = state.index < this.index ? 'back' : 'forward'
         this.index = state.index
-        // What an earlier document left in it is kept here too: `remember` may write this entry again before
-        // its page is arrived at.
-        this.scrolls[state.index] ??= state.scroll ?? undefined
+        // What an earlier document left for it is kept here too: `remember` may write this entry again
+        // before its page is arrived at.
+        this.scrolls[state.index] ??= storedScroll(state.index)
         return { direction, scroll: this.scrolls[state.index] }
     }
 
     /**
-     * Writes the scroll the standing entry is at into its `history.state`, where a reload finds it
-     * (30.30) — the one way out of an entry the router cannot write to after it leaves.
+     * Keeps the scroll the standing entry is at, where a reload finds it (30.30) — the one way out of
+     * an entry the router cannot write to after it leaves.
      */
     remember(scroll: Scroll = [scrollX, scrollY]): void {
         this.left(scroll)
-        const kept = this.scrolls[this.index] ?? null
-        history.replaceState(entryAt(this.index, kept), '')
-        // AND IN `sessionStorage`, which a reload keeps in every browser — where a `replaceState`
-        // made as the document leaves is not kept in all of them — for the script `render` writes
-        // after the page's markup to read as it parses.
-        try {
-            if (kept === null) sessionStorage.removeItem(scrollKey(this.index))
-            else
-                sessionStorage.setItem(
-                    scrollKey(this.index),
-                    JSON.stringify(kept),
-                )
-        } catch {}
+        keepScroll(this.index, this.scrolls[this.index])
     }
 
     /**
@@ -437,17 +425,14 @@ export class Router {
             target.pathname !== location.pathname ||
             target.search !== location.search
         // A step's entry keeps the scroll it is put back at: a reload may come before anything else writes it.
-        if (replace)
-            history.replaceState(
-                entryAt(this.index, step.scroll ?? null),
-                '',
-                full,
-            )
-        else {
+        if (replace) {
+            history.replaceState(entryAt(this.index), '', full)
+            if (step.scroll !== undefined) keepScroll(this.index, step.scroll)
+        } else {
             this.remember(left)
             this.index += 1
             this.scrolls.length = this.index
-            history.pushState(entryAt(this.index, null), '', full)
+            history.pushState(entryAt(this.index), '', full)
         }
         if (moved) reached(target)
     }
@@ -561,10 +546,8 @@ export class Router {
         // 30.30 — A RELOAD lands on the scroll `remember` wrote on the way out. The script after the
         // page's markup put it there as the page parsed; this is again for what streamed in since,
         // which a scroll into a page shorter than it is now could not reach.
-        const scroll =
-            (history.state as Partial<Entry> | null)?.scroll ??
-            storedScroll(this.index)
-        if (scroll != null) scrollTo(scroll[0], scroll[1])
+        const scroll = storedScroll(this.index)
+        if (scroll !== undefined) scrollTo(scroll[0], scroll[1])
     }
 
     /**
@@ -665,8 +648,8 @@ async function ask(
     }
 }
 
-function entryAt(index: number, scroll: Scroll | null): Entry {
-    return { index, scroll }
+function entryAt(index: number): Entry {
+    return { index }
 }
 
 /** 30.30 — the `sessionStorage` key the scroll of the entry at `index` is kept under, at this address. */
@@ -674,7 +657,20 @@ function scrollKey(index: number): string {
     return `${SCROLL_KEY}${index}:${location.href}`
 }
 
-/** The scroll `remember` kept for the entry at `index`, or `undefined`. */
+/**
+ * Keeps `scroll` for the entry at `index`, or forgets it where there is none. In `sessionStorage`,
+ * which a reload keeps in every browser — where a `replaceState` made as the document leaves is not
+ * kept in all of them — and which the script `render` writes after the page's markup reads as it
+ * parses.
+ */
+function keepScroll(index: number, scroll: Scroll | undefined): void {
+    try {
+        if (scroll === undefined) sessionStorage.removeItem(scrollKey(index))
+        else sessionStorage.setItem(scrollKey(index), JSON.stringify(scroll))
+    } catch {}
+}
+
+/** The scroll kept for the entry at `index`, or `undefined`. */
 function storedScroll(index: number): Scroll | undefined {
     try {
         const kept = sessionStorage.getItem(scrollKey(index))

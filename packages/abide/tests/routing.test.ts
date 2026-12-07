@@ -26,6 +26,7 @@ import {
     parseRoutePattern,
     type Segment,
 } from '#shared/routePattern.ts'
+import { SCROLL_KEY } from '#shared/SCROLL_KEY.ts'
 import { reconcileHead } from '#ui/reconcileHead.ts'
 import { pageRegion } from '#ui/regions.ts'
 import { listenForRoutes, type PageMount, startRouter } from '#ui/routing.ts'
@@ -2059,11 +2060,11 @@ test('back and forward restore the scroll each entry was left at — 30.29', asy
         expect((history.state as { index: number }).index).toBe(home.index + 1)
         scrollTo(0, 120)
 
-        await step({ index: home.index, scroll: null }, '/')
+        await step({ index: home.index }, '/')
         expect(document.querySelector('#home h1')?.textContent).toBe('Home')
         expect(scrollY).toBe(300)
 
-        await step({ index: home.index + 1, scroll: null }, '/invoices/42')
+        await step({ index: home.index + 1 }, '/invoices/42')
         expect(document.querySelector('#invoice h1')?.textContent).toBe(
             'Invoice',
         )
@@ -2075,17 +2076,18 @@ test('back and forward restore the scroll each entry was left at — 30.29', asy
     expect(history.scrollRestoration).toBe('auto')
 })
 
-// 30.30 THROUGH A RELOAD: the scroll the entry was written with on the way out is where the
+// 30.30 THROUGH A RELOAD: the scroll the entry was kept with on the way out is where the
 // hydrated page lands, and the entry keeps its place: the next push is the one after it. THE
 // REVERT, run: drop the restore from `hydrate`; the page stays at 0.
 test('a reloaded entry hydrates at the scroll it was left at — 30.30', async () => {
-    history.replaceState({ index: 4, scroll: [0, 250] }, '', '/')
+    history.replaceState({ index: 4 }, '', '/')
+    sessionStorage.setItem(`${SCROLL_KEY}4:${location.href}`, '[0,250]')
     const r = router(await pages())
     await r.hydrate()
     expect(scrollY).toBe(250)
     scrollTo(0, 0)
     await r.go('/invoices/42')
-    expect(history.state).toEqual({ index: 5, scroll: null })
+    expect(history.state).toEqual({ index: 5 })
 })
 
 // 30.31 — A SUPERSEDED NAVIGATION'S REQUEST IS ABORTED, not left to finish for nobody. THE REVERT,
@@ -2136,15 +2138,11 @@ test('a view transition carries the direction it moved in — 39.18, 39.19', asy
         const going = navigate('/invoices/42')
         await released(1)
         await going
-        history.replaceState({ index: home, scroll: null }, '', '/')
+        history.replaceState({ index: home }, '', '/')
         dispatchEvent(new PopStateEvent('popstate'))
         await released(2)
         await until(() => document.querySelector('#home') !== null)
-        history.replaceState(
-            { index: home + 1, scroll: null },
-            '',
-            '/invoices/42',
-        )
+        history.replaceState({ index: home + 1 }, '', '/invoices/42')
         dispatchEvent(new PopStateEvent('popstate'))
         await released(3)
         await until(() => document.querySelector('#invoice') !== null)
@@ -2184,13 +2182,13 @@ test('route.index follows the entry the address bar stands at — 23.28', async 
         await until(() => route.index.get() === 2)
         expect(route.index.get()).toBe(2)
         // A step back arrives at the index its entry was written with.
-        await step({ index: 0, scroll: null }, '/')
+        await step({ index: 0 }, '/')
         expect(route.index.get()).toBe(0)
     } finally {
         stop()
     }
     // A reload arrives at the index its entry carries.
-    history.replaceState({ index: 4, scroll: null }, '', '/')
+    history.replaceState({ index: 4 }, '', '/')
     await router(await pages()).hydrate()
     expect(route.index.get()).toBe(4)
 })
