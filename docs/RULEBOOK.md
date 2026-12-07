@@ -4462,7 +4462,7 @@ a stylesheet names one of its parts or states by — every `data-` attribute its
 them, its own and those of each component it is built on — with what the selector marks and how a
 stylesheet commonly draws it. Above the table, the page MUST show the markup the first of its examples to carry one of those
 attributes made, read as it runs and cut to the elements carrying them and those holding them, each
-attribute a row names pressable for what the rows naming it say, and each element under the spread
+attribute a row names pressable to narrow the table beside it to the rows naming it, and each element under the spread
 of the example's source that put its parts on it; once that markup is shown, the table MUST NOT be.
 
 40.58 A behavior MUST be filed under `Feedback` where it tells the reader what happened or asks

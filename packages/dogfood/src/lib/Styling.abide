@@ -21,10 +21,10 @@ for (const row of styling?.rows ?? [])
 let anatomy = reactive('')
 let shown = reactive<readonly string[]>([])
 let picked = reactive<string | undefined>(undefined)
-// The rows naming the attribute picked: what it marks and how it is commonly drawn.
+// Every row, or the rows naming the attribute picked: the table filtered by a press.
 const explained = reactive(() =>
     picked === undefined
-        ? []
+        ? (styling?.rows ?? [])
         : (styling?.rows ?? []).filter((row) =>
               attributesOf(row.selector).includes(picked as string),
           ),
@@ -111,7 +111,7 @@ function pick(event: Event): void {
         <!-- The anatomy is the running example's, so the twin reads the table alone; once drawn, the
              section is a card as an example's is, its title and this line its header. -->
         {#if anatomy}
-            <p class="anatomy-lede" data-result>Press an attribute to see what it marks.</p>
+            <p class="anatomy-lede" data-result>Press an attribute to show only its selectors; press it again for them all.</p>
         {/if}
         <div class="anatomy" data-result bind:element={follow} onclick={pick}>
             {#if anatomy}
@@ -123,8 +123,8 @@ function pick(event: Event): void {
                         {/for}
                     </p>
                 {/if}
-                <div class="anatomy-explained" aria-live="polite" hidden={picked === undefined}>
-                    {#if picked !== undefined}
+                <div class="anatomy-explained" aria-live="polite">
+                    {#if explained.length > 0}
                         <table class="anatomy-rows">
                             <thead><tr><th>Selector</th><th>Marks</th><th>Usually styled as</th></tr></thead>
                             <tbody>
