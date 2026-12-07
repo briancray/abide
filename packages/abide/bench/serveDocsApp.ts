@@ -9,6 +9,8 @@
 
 // The CLI-driving helpers are the framework tests' own: the bench and `packDocs` reuse them so
 // "build, start on port 0, read the origin back" has one spelling, not a second to disagree with.
+import { spawned } from '@abide/harness/gate'
+
 import { buildApp, startApp } from '../tests/builtApp.ts'
 
 const DOGFOOD = new URL('../../dogfood/', import.meta.url).pathname
@@ -26,6 +28,10 @@ export type DocsApp = {
  * bound, and a fixed port is the one way a script that works alone fails on a busy machine.
  */
 export async function serveDocsApp(): Promise<DocsApp> {
+    // The step of the docs' own `build` that `abide build` is not: a page's option tables read it.
+    const memberDocs = await spawned(['bun', `${DOGFOOD}scripts/memberDocs.ts`])
+    if (memberDocs.exitCode !== 0)
+        throw new Error(`memberDocs failed: ${memberDocs.stderr}`)
     const built = await buildApp(`${DOGFOOD}src`, `${DOGFOOD}.abide`)
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
