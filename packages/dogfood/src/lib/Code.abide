@@ -15,6 +15,7 @@ const {
     caption = '',
     foldClasses = false,
     lineNumbers = false,
+    cornerCopy = false,
     links = {} as Record<string, string>,
 } = props<{
     code: string
@@ -24,6 +25,8 @@ const {
     foldClasses?: boolean
     /** Number each line in a gutter, a wrapped line keeping its one number. */
     lineNumbers?: boolean
+    /** Copy from an icon at the code's corner, as an example's code does, rather than the caption. */
+    cornerCopy?: boolean
     /** Each name an import from abide brings in, to the address of its page: the name links there. */
     links?: Record<string, string>
 }>()
@@ -116,7 +119,12 @@ function unfold(event: Event): void {
 
 {#if caption}
     <figure class="snippet" data-side={sideOf(caption)} data-caption={caption}>
-        <figcaption>{shown}<button class="group ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button></figcaption>
+        {#if cornerCopy}
+            <figcaption>{shown}</figcaption>
+            <button class="group code-copy" aria-label="Copy the code" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+        {:else}
+            <figcaption>{shown}<button class="group ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button></figcaption>
+        {/if}
         <pre onclick={unfold}><code class="language-{language}" class:numbered={lineNumbers}>{raw(shownCode)}</code></pre>
     </figure>
 {:else}

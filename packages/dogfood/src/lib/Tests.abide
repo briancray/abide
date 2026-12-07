@@ -122,7 +122,7 @@ const rows = accordion({
                     <tr data-detail>
                         <td colspan="4">
                             <div {...rows.item(one).region}>
-                                <Code code={one.code} language={languageOf(one.path)} caption="{one.path}{EXCERPT}" lineNumbers={true} />
+                                <Code code={one.code} language={languageOf(one.path)} caption="{one.path}{EXCERPT}" lineNumbers={true} cornerCopy={true} />
                             </div>
                         </td>
                     </tr>
