@@ -30,9 +30,10 @@ function hrefsOf(items: readonly MenuItem[], into: string[] = []): string[] {
 }
 
 // 40.30 — EVERY PAGE IN THE MENU BAR, GROUPED AS THE SIDEBAR GROUPS THEM: a submenu of Reference per
-// sidebar section, holding the pages that section links, and the menus filed by the root layout
-// through `onMenu`, the one way a page reaches the native window's menu bar (38.88).
-// THE REVERT: build `REFERENCE` in `nativeMenus.ts` from `group.pages.slice(1)`; 18 groups read their first page missing where the sidebar lists it.
+// site section, and in it one per sidebar group, holding the pages that group links, and the menus
+// filed by the root layout through `onMenu`, the one way a page reaches the native window's menu
+// bar (38.88).
+// THE REVERT: build `REFERENCE` in `nativeMenus.ts` from `group.pages.slice(1)`; 28 groups read their first page missing where the sidebar lists it.
 test('the native menu bar files every page, grouped as the sidebar groups them — 40.30', async () => {
     const layout = await Bun.file(`${DOGFOOD}src/layout.abide`).text()
     expect(layout).toContain('onMenu(() => MENUS)')
@@ -59,10 +60,18 @@ test('the native menu bar files every page, grouped as the sidebar groups them �
     const reference = MENUS.find(
         (menu) => typeof menu !== 'string' && menu.label === 'Reference',
     ) as { items: MenuItem[] }
+    // A submenu per section, a submenu per group inside it: the sections' groups share names, as
+    // their `Guides` do, and the home page's sidebar lists the groups in the same order.
     const menuBar: [string, string[]][] = []
-    for (const item of reference.items)
-        if (typeof item !== 'string' && 'items' in item && item.items)
-            menuBar.push([item.label, hrefsOf(item.items).sort()])
+    for (const section of reference.items)
+        if (typeof section !== 'string' && 'items' in section && section.items)
+            for (const group of section.items)
+                if (
+                    typeof group !== 'string' &&
+                    'items' in group &&
+                    group.items
+                )
+                    menuBar.push([group.label, hrefsOf(group.items).sort()])
     expect(sidebar.length).toBeGreaterThan(0)
     expect(menuBar).toEqual(sidebar)
 
