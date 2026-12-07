@@ -1,5 +1,4 @@
-// bun exposes no file watcher of its own, nor a synchronous stat that tells a file gone from empty
-import { type FSWatcher, statSync, watch } from 'node:fs'
+import { type FSWatcher, statSync, watch } from 'node:fs' // bun exposes no file watcher of its own, nor a synchronous stat that tells a file gone from empty
 
 import { type AppChecker, openChecker } from './compileApp.ts'
 

@@ -18,7 +18,9 @@ const IMAGE_DRAWER = 'could not be drawn as one a model is shown'
 // keeps it from being one module is that each member is a module of its own behind `export * as`.
 // THE REVERT: write the three members' bodies into `shared/stores.ts` itself, and the page reading
 // `store.web` loads `indexedDB` and `cookies` with it — `{ indexedDB: true, cookies: true }`.
-const WEB_STORE = 'sessionStorage'
+// `storageArea`, the property the web store's cross-tab listener reads, and not a storage's name: the
+// router keeps a page's scroll in `sessionStorage` on every page, and the log reads `localStorage`.
+const WEB_STORE = 'storageArea'
 const INDEXED_STORE = 'abide_store'
 const COOKIE_STORE = 'past the'
 
