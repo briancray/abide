@@ -11,10 +11,10 @@
         ]
     },
     "scripts": {
-        "build": "bun scripts/starter.ts && abide build",
+        "build": "bun scripts/starter.ts && bun scripts/memberDocs.ts && abide build",
         "compile": "abide compile",
         "start": "bun scripts/front.ts --port 3131",
-        "dev": "bun scripts/starter.ts && bun scripts/front.ts --dev",
+        "dev": "bun scripts/starter.ts && bun scripts/memberDocs.ts && bun scripts/front.ts --dev",
         "check": "abide check",
         "test": "bun test --isolate --parallel",
         "typecheck": "bun check",

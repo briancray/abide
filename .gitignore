@@ -24,6 +24,8 @@ packages/dogfood/abide-docs
 
 # The starters the docs' home page runs, scaffolded and built by packages/dogfood/scripts/starter.ts.
 packages/dogfood/.starters/
+# What each member of abide's types is for, read by the checker in packages/dogfood/scripts/memberDocs.ts.
+packages/dogfood/.member-docs.json
 packages/dogfood/.starter-data/
 
 # `abide native` in the docs app: the native app, written where it was run (RULEBOOK 38.79).
