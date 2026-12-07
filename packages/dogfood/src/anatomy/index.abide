@@ -1,8 +1,0 @@
-<script>
-import Doc from '#src/lib/Doc.abide'
-import Gallery from '#src/lib/Gallery.abide'
-</script>
-
-<Doc>
-    <Gallery groups={['Anatomy', 'Guides']} />
-</Doc>

@@ -1,10 +1,12 @@
 <script>
 import { cookies, raw, reactive, url } from '@abide/abide'
 
+import BuildSteps from '#src/lib/BuildSteps.abide'
 import Command from '#src/lib/Command.abide'
 import Doc from '#src/lib/Doc.abide'
 import Editor from '#src/lib/Editor.abide'
 import { inline } from '#src/lib/inline.ts'
+import { SCAFFOLDS } from '#src/lib/SCAFFOLDS.ts'
 import { pageAt } from '#src/lib/sitePages.ts'
 
 // The hero's words are the home page's own, as `SITE` keeps them for every page, a sentence a line.
@@ -46,11 +48,11 @@ function measure(header: Element): () => void {
                 <div inert={exploring}>
                     <div class="hero-actions">
                         <button onclick={explore}>Inspect a built app</button>
-                        <a href={url('/anatomy')}>See the docs</a>
+                        <a href={url('/app')}>See the docs</a>
                     </div>
                     <div class="start">
                         <p>Or start by scaffolding one</p>
-                        <Command command="bunx @abide/abide scaffold my-app" />
+                        <Command choices={SCAFFOLDS} />
                     </div>
                 </div>
             </div>
@@ -58,11 +60,6 @@ function measure(header: Element): () => void {
         <Editor exploring={exploring} />
     </section>
 
-    <!-- The command the hero offered, kept below the editor once the hero has folded it away. -->
-    {#if exploring}
-        <div class="start">
-            <p>Start by scaffolding an app</p>
-            <Command command="bunx @abide/abide scaffold my-app" />
-        </div>
-    {/if}
+    <!-- What follows the command: building an app step by step, from scaffolding it to monitoring it. -->
+    <BuildSteps />
 </Doc>

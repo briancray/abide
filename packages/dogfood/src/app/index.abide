@@ -4,5 +4,13 @@ import Gallery from '#src/lib/Gallery.abide'
 </script>
 
 <Doc>
-    <Gallery groups={['The app process', 'Assistant', 'The native app', 'Operating']} />
+    <Gallery groups={[
+        'Anatomy',
+        'Surfaces',
+        'AI',
+        'Native',
+        'CLI',
+        'The app process',
+        'Operating',
+    ]} />
 </Doc>

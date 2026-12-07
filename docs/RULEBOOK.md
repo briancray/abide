@@ -141,7 +141,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | matcher | What a param file declares, and what a segment naming it matches by. |
 | private handler | A value a `<script server>` exports. |
 | menu bar extra | The item `menuBarExtra` puts in the platform's menu bar. |
-| example app | The app every page's Tests, requests and commands are set in, kept whole so a reader can download it and run it. |
+| documentation site | The app 40.1 names, whose pages, examples, tests, handlers and commands are one app. |
 | behavior | A function `@abide/abide` exports handing back parts an app spreads onto elements it writes. |
 | option | A property an object handed to a name a public entry point exports may leave out. |
 
@@ -4298,7 +4298,7 @@ opens.
 40.16 Several slice prefixes separated by an elision MUST render as one fence in file order, with the
 gap marked rather than closed.
 
-40.17 A slice's caption, language and spine MUST be derived from its `path`.
+40.17 A slice's caption and language MUST be derived from its `path`.
 
 40.18 A prefix in a page's `tests` matching none or matching two MUST fail the page as it renders.
 
@@ -4316,16 +4316,14 @@ MUST NOT carry a relative link.
 40.23 The documentation site MUST serve `docs/RULEBOOK.md` at `/rulebook`, read from the file as the
 site builds, with each clause and each group anchored by its own number.
 
-40.24 The documentation site MUST serve each feature directory of the example app at the address the
-example app serves it at, with none of the site's chrome around its pages, and a request one of
-those pages makes MUST be answered by the example app's own handlers.
+40.24 A test file mounting an example MUST be a file under that example's page's `lib`, and MUST
+mount only the `.abide` files that page shows.
 
-40.25 The example app MUST be a package directly under the documentation site's `examples`, and MUST
-pass its own tests and its own `abide check` run from its own directory.
+40.25 The documentation site MUST pass its own tests and its own `abide check`, run from its own
+directory under its own `bunfig.toml`.
 
-40.26 The documentation site MUST serve the example app as a gzipped tarball at
-`/examples/<app>.tar.gz`, holding every file of the app save its `node_modules` and `.abide`, with
-each workspace dependency naming the published version it stands for.
+40.26 The handler an exchange asks, the directory a page lists and the directory a command runs in
+MUST be the documentation site's own.
 
 40.27 The documentation site MUST put above every page a prompt that asks the visitor's Claude Code
 through `provider.claudeCode`, with the site's own documentation tools as its only tools.
@@ -4364,9 +4362,8 @@ the cell.
 40.34 An example MUST NOT call a name its fence neither imports nor declares, save a global of the
 side its code runs on.
 
-40.35 An example's relative import MUST name a file of the example app, and a name that file
-exports, or a file beside it under its page's `lib` that its page shows: a server file as the
-example's server, a `.abide` as an example's code.
+40.35 An example's relative import MUST name a file of the documentation site, and a name that file
+exports.
 
 40.36 Every page documenting a name an app writes MUST say, in the line above its title, where that
 name is written and on which side it runs, and a page documenting a concept or what abide does on
@@ -4396,7 +4393,7 @@ rather than listed beneath it.
 40.41 An example shown from a `.abide` file MUST show its fence, with a fence for each file it imports from beside it, beside its running frame, and
 beneath both the markup the mounted file made, read from the live document, and, on a page of the
 groups `Behaviors` and `Element behaviors`, the CSS reaching that markup — each part and state its
-`data-` attributes carry as a selector, and the example app's stylesheet's rule for each class the
+`data-` attributes carry as a selector, and `examples.css`'s rule for each class the
 file writes. A page of a group MUST take the margin before its column as well as the column, and
 show the rail after it as every page does.
 
@@ -4404,22 +4401,21 @@ show the rail after it as every page does.
 the values the reader's last interaction with it ran, read from the counters 43.21 publishes, none
 of them run by what 40.41 shows with the frame.
 
-40.43 An exchange MUST show a request a page names and the answer the example app gives it when the
+40.43 An exchange MUST show a request a page names and the answer it is given when the
 page is loaded, sent to the site's own origin, with no header that changes between two answers. An
 exchange of an example's handler MUST stand in that example's drawer, its request and its answer
 each under a tab of its own, the drawer shut until the reader opens it.
 
-40.44 A directory of the example app a page shows MUST list each file in it, what its place and its
-name make that file, and the address it answers at, read from the example app's files as the page
-renders, and MUST link each page whose address has no dynamic segment and answers a reader with
+40.44 A directory a page shows MUST list each file in it, what its place and its name make that
+file, and the address it answers at, read from the files as the page renders, and MUST link each page whose address has no dynamic segment and answers a reader with
 nothing more than the site gives them.
 
 40.45 An example of a `transcript` group MUST show, after its fence, a command its page names and what
-it printed and the code it exited with when the example app's directory ran it, aimed at the site's
-own app, with no path or origin that changes between two sites.
+it printed and the code it exited with when it ran, aimed at the site's
+own origin, with no path or origin that changes between two sites.
 
 40.46 The documentation site MUST run only the commands it lists, each as its argv with no shell, and
-MUST list none that writes a file or calls a handler that changes what the example app holds.
+MUST list none that writes a file or calls a handler that changes what the site holds.
 
 40.47 `Behaviors` MUST list every page but its guides in runs per 40.37, and only in
 `Overlays`, `Feedback`, `Inputs`, `Data`, `Disclosure`, `Navigation`, `Layout`, `Charts` and
@@ -4449,7 +4445,8 @@ nav MUST list only the groups of that section, or every group on a page in none,
 40.55 A gallery MUST show a card per page of what it lists but the page it is on, in the runs of
 40.37, each linked to its page and showing a drawing of what the page documents, its nav label and
 its `SITE` entry's `tagline`. Every section MUST open with a gallery of its groups' runs, a run
-with no subgroup of its own headed by its group's name save in a group named as the section, and a
+with no subgroup of its own headed by its group's name save in a group named as the section, the first
+such run of a group carrying its `SITE` entry's `description` under that heading, and a
 gallery MUST show nothing else.
 
 40.56 A page MUST link the page before it and the page after it in `SITE`'s order, save the home
@@ -6812,11 +6809,11 @@ item of the group of `groups` before the one holding the active item, or of the 
 it.
 
 51.219 On an `accordion` item's `button`, ↓ and ↑ MUST move the focus to the button of the item after
-51.220 `tabs`'s `list` part MUST carry its `orientation` as `aria-orientation`, `horizontal` where
-none is given.
-
 and before it in `items`' order, wrapping, and Home and End to the first and the last, opening and
 closing nothing.
+
+51.220 `tabs`'s `list` part MUST carry its `orientation` as `aria-orientation`, `horizontal` where
+none is given.
 
 # 52. Formatting, markdown and charts
 

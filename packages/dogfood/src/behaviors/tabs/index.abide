@@ -7,6 +7,8 @@ import KeepDraft from './lib/KeepDraft.abide'
 import keepDraft from './lib/KeepDraft.abide' with { type: 'text' }
 import SelectFromCode from './lib/SelectFromCode.abide'
 import selectFromCode from './lib/SelectFromCode.abide' with { type: 'text' }
+import StackTheTabs from './lib/StackTheTabs.abide'
+import stackTheTabs from './lib/StackTheTabs.abide' with { type: 'text' }
 import SwitchPanels from './lib/SwitchPanels.abide'
 import switchPanels from './lib/SwitchPanels.abide' with { type: 'text' }
 </script>
@@ -19,27 +21,33 @@ import switchPanels from './lib/SwitchPanels.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealTabs.test.ts',
+            path: 'packages/dogfood/src/behaviors/tabs/lib/SwitchPanels.test.ts',
             from: [
                 "test('the arrow keys move between tabs, and the panel follows'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealTabs.test.ts',
+            path: 'packages/dogfood/src/behaviors/tabs/lib/SwitchPanels.test.ts',
             from: [
-                "test('switching tabs rebuilds the panel, and none of the tabs'",
+                "test('switching tabs rewrites the panel, and none of the tabs'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageTabs.test.ts',
+            path: 'packages/dogfood/src/behaviors/tabs/lib/SwitchPanels.test.ts',
             from: [
                 "test('the tabs share one panel, labelled by whichever is selected'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageTabs.test.ts',
+            path: 'packages/dogfood/src/behaviors/tabs/lib/SwitchPanels.test.ts',
             from: [
-                "test('the listing is the panel, and its rows follow the tab — 51.35'",
+                "test('a clicked tab writes its key to `selected`, and the panel follows — 51.35'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/tabs/lib/StackTheTabs.test.ts',
+            from: [
+                "test('tabs that run down move on ArrowDown and ArrowUp, and not on ArrowRight'",
             ],
         },
         {
@@ -61,6 +69,10 @@ import switchPanels from './lib/SwitchPanels.abide' with { type: 'text' }
     <Section level={3} title="Select a tab from code with `selected`">
         <p>Press <code>tab = 2</code>: Tab 2 is selected and the panel reads Panel 2.</p>
         <Example code={selectFromCode}><SelectFromCode /></Example>
+    </Section>
+    <Section level={3} title="Run the tabs down the side with `orientation`">
+        <p>Focus Tab 1 and press ↓: the panel reads Panel 2. → does nothing; ↑ goes back.</p>
+        <Example code={stackTheTabs}><StackTheTabs /></Example>
     </Section>
     <Section level={3} title="Keep what a panel holds with `tab(item).panel`">
         <p>Type in Tab 2's box, press Tab 1, then Tab 2: the text is still there.</p>

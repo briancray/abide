@@ -4,14 +4,12 @@
    was started from — the plugin's default is the working directory, and from the repo root that is
    every package. */
 @import "tailwindcss" source("..");
-/* The CRM's tokens, element defaults and example vocabulary, which the CRM ships too. */
-@import "../../examples/crm/src/lib/crm.css";
-/* The CRM the cards render, which sits beside `src` rather than in it. */
-@source "../../examples";
+/* The tokens, element defaults and the vocabulary the examples write. */
+@import "./examples.css";
 /* 34.36 — the classes a `class:name` directive writes, which the scan above cannot read. */
 @source "../../.abide/classes.txt";
 
-/* THE SITE'S OWN TOKENS, beside the CRM's: syntax colors, the site bar and the rail. */
+/* THE SITE'S OWN TOKENS, beside the examples': syntax colors, the site bar and the rail. */
 @theme {
     --color-syn-comment: #7A8781;
     --color-syn-string: #2F6B44;
@@ -72,7 +70,7 @@
     src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2');
 }
 
-/* WHAT IS GLOBAL BECAUSE NOTHING CAN CARRY A CLASS, beyond the CRM's element defaults: the docs
+/* WHAT IS GLOBAL BECAUSE NOTHING CAN CARRY A CLASS, beyond the element defaults `examples.css` sets: the docs
    content `Doc` and its parts write. A `.flow` is prose, one block to the next, and
    a `Section` stands in its parent's flow, so it takes the region's gap (a top-level section) or
    the section's (a subsection) over the flow's. In `base`, so any utility on an element outranks
@@ -388,34 +386,14 @@
         @apply border-cool/40 text-cool;
     }
 
-    /* The signature: a snippet's spine names the side it runs on. */
+    /* THE ONE CODE STYLE: every block on code's sunk ground, its copy at the corner — no header and
+       no edge, whatever the code is. A pane that draws its own copy hides this one. */
     .snippet {
-        @apply overflow-hidden rounded-lg border border-l-2 border-rule border-l-(--side) bg-raised;
-    }
-
-    .snippet[data-side=server] {
-        --side: var(--color-warm);
-    }
-
-    .snippet[data-side=browser] {
-        --side: var(--color-cool);
-    }
-
-    .snippet[data-side=abide] {
-        --side: var(--color-signal);
-    }
-
-    .snippet figcaption {
-        @apply flex items-center gap-tight border-b border-rule px-4 py-3 font-mono text-chrome/3 font-medium text-muted;
-    }
-
-    .snippet figcaption::before {
-        content: '';
-        @apply size-2 flex-none rounded-full bg-(--side);
+        @apply relative m-0 overflow-hidden rounded-lg border border-rule bg-sunk;
     }
 
     .snippet pre {
-        @apply rounded-none border-0 bg-transparent;
+        @apply m-0 rounded-none border-0 bg-transparent pr-12;
     }
 
     /* AN EXAMPLE THAT RUNS: its fence, then the same file mounted in a frame joined to it. */
@@ -654,7 +632,7 @@
         @apply flex min-h-10 flex-none items-stretch border-b border-rule bg-[color-mix(in_srgb,var(--color-ink)_6%,var(--color-raised))];
     }
 
-    /* The CRM draws every tab list as a segmented control; these are file tabs, so none of it. */
+    /* `examples.css` draws every tab list as a segmented control; these are file tabs, so none of it. */
     .file-tabs {
         @apply flex items-stretch gap-0 rounded-none bg-transparent p-0;
     }
@@ -706,7 +684,8 @@
         @apply min-h-full overflow-visible rounded-none border-0 bg-transparent;
     }
 
-    .file-panel .snippet figcaption {
+    /* A pane draws its own caption and its own copy, fixed while the code scrolls under it. */
+    .file-panel .snippet > .code-copy {
         @apply hidden;
     }
 
@@ -731,6 +710,15 @@
         content: counter(line);
     }
 
+    /* A marked line: the lines a snippet is about, washed in the signal with a bar in the gutter. */
+    code.numbered .line[data-marked] {
+        @apply bg-signal/10 shadow-[inset_2px_0_0_var(--color-signal)];
+    }
+
+    code.numbered .line[data-marked]::before {
+        @apply text-signal;
+    }
+
     .fold {
         @apply inline cursor-pointer rounded-sm border-0 bg-ink/10 px-1 py-0 font-mono text-inherit shadow-none hover:bg-ink/20;
     }
@@ -746,15 +734,23 @@
 
     /* A COMMAND TO RUN: one line in the code face, as wide as what it sits over, and Copy at its end. */
     .command {
-        @apply flex w-full items-stretch overflow-hidden rounded-lg border border-rule bg-raised;
+        @apply flex w-full items-stretch overflow-hidden rounded-lg border border-rule bg-sunk;
     }
 
     .command input {
         @apply min-w-0 flex-1 border-0 bg-transparent px-4 py-2.5 font-mono text-chrome text-ink outline-none;
     }
 
-    .command button {
-        @apply flex-none cursor-pointer border-0 border-l border-rule bg-transparent px-4 font-mono text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink;
+    /* Copy, quiet beside the command: muted until pointed at, so the page's one filled button is the
+       hero's own. */
+    .command > button {
+        @apply m-1 flex-none cursor-pointer rounded-md border border-rule bg-transparent px-4 font-mono text-chrome text-muted shadow-none hover:bg-ink/5 hover:text-ink;
+    }
+
+    /* The choice of command, after Copy: the site's segmented control for every radio group
+       (`examples.css`), set off from the field and from Copy by its own track. */
+    .command-choices {
+        @apply my-1 mr-1 flex-none self-center;
     }
 
     /* THE HOME PAGE'S EDITOR: the starter's files down the side, and beside them either the file
@@ -945,7 +941,7 @@
         @apply relative min-h-0 flex-1;
     }
 
-    .editor-body .snippet figcaption {
+    .editor-body .snippet > .code-copy {
         @apply hidden;
     }
 
@@ -1211,13 +1207,6 @@
         @apply relative m-0 rounded-t-none rounded-b-lg border border-t-rule border-l border-l-rule;
     }
 
-    .reference.tests tr[data-detail] figcaption {
-        @apply sr-only;
-    }
-
-    .reference.tests tr[data-detail] pre {
-        @apply bg-sunk;
-    }
 
     /* `hidden="until-found"` keeps a box, and a table row ignores the containment it hides with, so
        the region is a block in the row's cell and the row goes while it is shut. */
@@ -1228,6 +1217,24 @@
     /* A WIDE PAGE'S PROSE keeps the measure a narrow page's has; its examples take the width. */
     main.wide :is(header, .flow) > p {
         @apply max-w-176;
+    }
+
+    /* A PEEK: the home page's editor made small — a few files as tabs over the code of the one chosen,
+       its numbers and its copy kept; its tab says its name. */
+    .peek {
+        @apply flex max-h-[28rem] flex-col overflow-hidden rounded-xl border border-rule bg-raised shadow-sm;
+    }
+
+    .peek-code {
+        @apply min-h-0 flex-1 overflow-auto bg-sunk;
+    }
+
+    .peek-code .snippet {
+        @apply m-0 min-h-full rounded-none border-0 bg-transparent;
+    }
+
+    .peek-code pre {
+        @apply m-0 w-max min-w-full rounded-none border-0 bg-transparent p-4;
     }
 
     /* THE HOME PAGE OPENS ON A HERO: the name large and centered over what it is, and the editor
@@ -1292,8 +1299,10 @@
     }
 
     /* The button folds away as the words rise: its row's height eased to nothing, so the editor rises too. */
+    /* As wide as the hero, so the command under the buttons takes its own width rather than its input's
+       default: the hero centers its children, which would otherwise shrink to what they hold. */
     .hero-explore {
-        @apply grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-500;
+        @apply grid w-full grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-500;
     }
 
     .hero-explore > div {
@@ -1368,12 +1377,110 @@
         @apply m-0 font-mono text-chrome tracking-caps text-muted uppercase;
     }
 
+    /* BUILDING AN APP, under the editor: the steps in the docs' reading column, the editor's width. */
+    .steps {
+        @apply mx-auto flex w-full max-w-[64rem] flex-col gap-8 px-8 pt-12 pb-16 max-lg:px-4;
+    }
+
+    .steps-lead {
+        @apply flex flex-col items-center gap-snug text-center;
+    }
+
+    .steps-lead h2 {
+        @apply m-0;
+    }
+
+    .steps-lead p {
+        @apply m-0 max-w-[40rem] text-muted;
+    }
+
+    /* A STEP IS A CARD: the feature of abide it shows as its numbered heading, then the essentials
+       and the starter showing them. */
+    /* The card is two columns under its header: the feature's sides listed down the left, the side
+       picked beside them. Narrow, the list goes back above the panel. */
+    /* The sheet a selected tab opens into is LIFTED off the card: a step lighter in dark; in light,
+       where the card is already white, the same white with a shadow under it. */
+    .step {
+        --lifted: light-dark(var(--color-raised), color-mix(in oklab, var(--color-raised), white 6%));
+        @apply grid grid-cols-[12rem_minmax(0,1fr)] gap-x-0 gap-y-snug rounded-2xl border border-rule bg-raised p-8 shadow-sm max-lg:grid-cols-1 max-lg:p-5;
+    }
+
+    .step > header {
+        @apply col-span-full;
+    }
+
+    .step > header {
+        @apply flex flex-col gap-tight pb-2;
+    }
+
+    .step-number {
+        @apply grid size-7 flex-none place-items-center rounded-full bg-signal font-mono text-chrome text-paper;
+    }
+
+    /* The feature the step shows is its heading, its number set before it — beside it rather than in
+       it, so the heading's text is the feature alone. */
+    .step-title {
+        @apply flex items-center gap-snug;
+    }
+
+    .step h2 {
+        @apply m-0;
+    }
+
+    /* The claim the step makes, true whichever tab is open: body type, in ink. */
+    .step > header > p {
+        @apply m-0 max-w-[44rem] text-ink;
+    }
+
+    /* Where a tab is taught in full, after what it shows. */
+    .step-see {
+        @apply m-0 text-chrome/5 text-muted;
+    }
+
+    .step-see code {
+        @apply px-1 py-0 text-[1em];
+    }
+
+    /* A step's tabs: the facets of its one feature, a tab list running down the card's left (stacked
+       by the default every vertical tab list has), its first tab level with the panel's top. The
+       selected tab and its panel are one sheet: the tab takes the panel's ground and its border round
+       its rounded left, and runs a pixel into the panel over its edge, so the tab opens into what it
+       shows. Not the segmented track other tab lists are. */
+    .step .step-sides {
+        @apply relative z-1 col-start-1 row-start-2 flex h-max gap-1 rounded-none bg-transparent p-0 max-lg:row-start-auto max-lg:flex-row max-lg:flex-wrap max-lg:pt-0;
+    }
+
+    .step .step-sides button {
+        @apply -mr-px w-[calc(100%+1px)] cursor-pointer rounded-l-lg rounded-r-none border border-r-0 border-transparent bg-transparent px-4 py-2.5 text-left text-chrome text-muted shadow-none hover:bg-transparent hover:text-ink aria-selected:border-rule aria-selected:bg-(--lifted) aria-selected:font-medium aria-selected:text-ink aria-selected:shadow-none max-lg:mr-0 max-lg:w-auto max-lg:rounded-lg max-lg:border-r;
+    }
+
+    .step-panel {
+        @apply col-start-2 row-start-2 min-h-full min-w-0 rounded-lg rounded-tl-none border border-rule bg-(--lifted) p-6 shadow-sm max-lg:col-start-1 max-lg:row-start-auto max-lg:p-4;
+    }
+
+    .step-panel[hidden] {
+        @apply hidden;
+    }
+
+    .step-panel > :first-child {
+        @apply mt-0;
+    }
+
     /* AN EXCHANGE: the request, then the answer under it, one block. */
     .exchange {
         @apply flex flex-col gap-tight;
     }
 
-    /* A DIRECTORY OF THE CRM AS ITS ADDRESSES: the file, what it is, where it answers. */
+    /* A request and its answer are a transcript, not a file: no line numbers. */
+    .exchange code.numbered .line {
+        @apply pl-0;
+    }
+
+    .exchange code.numbered .line::before {
+        content: none;
+    }
+
+    /* A DIRECTORY OF THE DOCS APP AS ITS ADDRESSES: the file, what it is, where it answers. */
     .site-tree caption {
         @apply pb-tight text-left font-mono text-chrome font-medium text-muted;
     }
@@ -1559,16 +1666,7 @@
     }
 }
 
-/* A PAGE OF THE CRM is that app, which the site bar is not drawn over (40.24): with no
-   bar, the body is that page's column rather than the site's grid. Unlayered, so it beats `grid`. */
-body:not(:has(> .site)) {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-flow);
-    padding: 1.25rem;
-}
-
-/* THE SITE'S OWN PAGES DO NOT ANIMATE. A navigation out of a CRM page that names a view transition is
+/* THE SITE'S OWN PAGES DO NOT ANIMATE. A navigation an example starts that names a view transition is
    one (39.8), and the root crossfade it would play onto a docs page is that example's, not the docs'. */
 html:has(> body > .site)::view-transition-old(root),
 html:has(> body > .site)::view-transition-new(root) {

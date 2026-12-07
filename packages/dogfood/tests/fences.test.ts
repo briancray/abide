@@ -6,8 +6,8 @@ import { SyntaxKind } from 'typescript/unstable/ast'
 import { tokenize } from '../../abide/src/compiler/tokenize.ts'
 import { docsPages, fencesOf } from './docsPages.ts'
 
-// 40.14 — AN EXAMPLE IS CAPTIONED WITH ITS SIDE: one of BRAND's four side words, which is what colors
-// the spine. An ADDRESS a reader cannot open is a claim: a page's Tests derive their captions from a
+// 40.14 — AN EXAMPLE IS CAPTIONED WITH ITS SIDE: one of BRAND's four side words, which the markdown
+// twin's fence carries. An ADDRESS a reader cannot open is a claim: a page's Tests derive their captions from a
 // file the build reads, and a hand-written fence captioned with a path derives nothing. A fence with
 // no language — a shell command, a tree — has no side, and carries no caption. THE REVERT: caption a
 // `ts` fence of `/reactive/watch` "watch.ts", or "#server/watch.ts", and it is named.
@@ -116,19 +116,19 @@ test('every example calls only names its fence imports or declares, or a global'
     expect(unnamed).toEqual([])
 })
 
-// 40.35 — AN EXAMPLE IMPORTS WHAT THE APP HAS: a relative import is the example app's, and one naming
-// a file the CRM never had teaches a function nobody can open. A fence has no address (40.14), so a
+// 40.35 — AN EXAMPLE IMPORTS WHAT THE APP HAS: a relative import is a file of the docs app, and one
+// naming a file it never had teaches a function nobody can open. A fence has no address (40.14), so a
 // path is matched by its FILE NAME against every file of the app, and the name it imports against
-// what one of them exports — a `.abide` exports its component as its default. A name the CRM does not
+// what one of them exports — a `.abide` exports its component as its default. A name the app does not
 // have is declared in the fence, where the reader sees it is the example's own. THE REVERT: import
 // `track` from `'../lib/analytics.ts'` in `/behaviors/toasts` and it is named.
-const CRM = new URL('../examples/crm/', import.meta.url).pathname
+const APP = new URL('../', import.meta.url).pathname
 
-/** Every file of the example app, by file name. */
+/** Every file of the docs app, by file name. */
 async function appFilesByName(): Promise<Map<string, string[]>> {
     const byName = new Map<string, string[]>()
-    for await (const file of new Glob('{src,e2e,tests}/**/*.{ts,abide}').scan({
-        cwd: CRM,
+    for await (const file of new Glob('{src,e2e}/**/*.{ts,abide}').scan({
+        cwd: APP,
     })) {
         const name = file.slice(file.lastIndexOf('/') + 1)
         const files = byName.get(name) ?? []
@@ -154,7 +154,7 @@ const RELATIVE_IMPORT =
     /\bimport\s+(?:type\s+)?([\w$]+)?\s*,?\s*(\{[^}]*\})?\s*from\s*'(\.{1,2}\/[^']+)'/g
 
 /**
- * 40.35 — each relative import in `code` that names no file of the example app, or a name none of
+ * 40.35 — each relative import in `code` that names no file of the docs app, or a name none of
  * those files exports, as `<where>: <name> from <path>`. `skip` passes over an import the caller
  * answers itself.
  */
@@ -190,7 +190,7 @@ async function inventedImports(
             for (const file of files) {
                 let source = sources.get(file)
                 if (source === undefined) {
-                    source = await Bun.file(`${CRM}${file}`).text()
+                    source = await Bun.file(`${APP}${file}`).text()
                     sources.set(file, source)
                 }
                 if (exportsName(file, source, name)) found = true
@@ -204,7 +204,7 @@ async function inventedImports(
     return invented
 }
 
-test("every example's relative import names a file of the example app and a name it exports", async () => {
+test("every example's relative import names a file of the docs app and a name it exports", async () => {
     const byName = await appFilesByName()
     const sources = new Map<string, string>()
     const invented: string[] = []
@@ -226,12 +226,12 @@ const DOCS = new URL('../src/', import.meta.url).pathname
 const BESIDE = /^\.\/[\w-]+(?:\.[\w-]+)*\.(?:abide|ts)$/
 
 // 40.35 — AND AN EXAMPLE KEPT AS A FILE UNDER ITS PAGE'S `lib` (40.14) is held to it too: each relative
-// import names a file of the example app and a name it exports, or a file its page shows — an
-// file beside it or an rpc file beside the page, each shown as one of the example's tabs (40.41).
+// import names a file of the docs app and a name it exports — a file beside it or an rpc file beside
+// the page, each shown as one of the example's tabs (40.41), checked first by its own path.
 // THE REVERTS: read only `<Code>` fences, as this file did before; a lib example importing a file the
-// CRM never had passes, `[]` where its line is due. Check only that the file exists, as this test
+// app never had passes, `[]` where its line is due. Check only that the file exists, as this test
 // once did; an import of `INVENTED_NAME` from `./WEBHOOK.ts` passes.
-test("every lib example's relative import names a file of the example app and a name it exports, or a file its page shows", async () => {
+test("every lib example's relative import names a file of the docs app and a name it exports", async () => {
     const byName = await appFilesByName()
     const sources = new Map<string, string>()
     const invented: string[] = []

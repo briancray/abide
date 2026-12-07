@@ -109,7 +109,8 @@ for (const page of PAGES) {
 }
 
 // How well one typed word names a page, best first: the name itself, the name's start, a word inside
-// the name, anywhere in the name, the title, and last the sentence — a word's start before its middle.
+// the name, anywhere in the name, a word of the title, a word of the sentence, and inside a word of
+// either.
 function rankOf(page: Searched, word: string): number {
     if (page.name === word) return 0
     if (page.name.startsWith(word)) return 1
@@ -119,11 +120,24 @@ function rankOf(page: Searched, word: string): number {
             if (page.starts.has(at)) return 2
         return 3
     }
-    if (page.title.includes(word)) return 4
-    at = page.description.indexOf(word)
-    if (at === -1) return 7
-    return at === 0 || !/[a-z0-9]/.test(page.description[at - 1]!) ? 5 : 6
+    if (startsAWord(page.title, word)) return 4
+    if (startsAWord(page.description, word)) return 5
+    return page.title.includes(word) || page.description.includes(word) ? 6 : 7
 }
+
+function startsAWord(text: string, word: string): boolean {
+    for (
+        let at = text.indexOf(word);
+        at !== -1;
+        at = text.indexOf(word, at + 1)
+    )
+        if (at === 0 || !/[a-z0-9]/.test(text[at - 1]!)) return true
+    return false
+}
+
+// A word found only inside a word of the sentence — `how` in `shown`, `i` in nearly any — is not the
+// page being named, so it drops the page rather than ranking it last.
+const INSIDE_A_WORD = 6
 
 // The pages for what was typed, best first: each word's rank summed, then the shorter name, then the
 // site's order. The palette narrows what it is handed and keeps the order.
@@ -134,8 +148,15 @@ function ranked(text: string): Command[] {
     for (let order = 0; order < SEARCHED.length; order++) {
         const searched = SEARCHED[order]!
         let rank = 0
-        for (const word of words) rank += rankOf(searched, word)
-        scored.push({ searched, rank, order })
+        for (const word of words) {
+            const wordRank = rankOf(searched, word)
+            if (wordRank >= INSIDE_A_WORD) {
+                rank = -1
+                break
+            }
+            rank += wordRank
+        }
+        if (rank !== -1) scored.push({ searched, rank, order })
     }
     scored.sort(
         (one, other) =>

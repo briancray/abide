@@ -1976,6 +1976,17 @@ const DRAWN: Readonly<Record<string, string>> = {
         text(30, 56, 66) +
         stroke('M20 66l4 4l-4 4') +
         on(30, 66, 6, 8, 1),
+    '/cli/call':
+        box(10, 10, 140, 76) +
+        rect(10, 10, 140, 13, 'fill-ink/10', 4) +
+        dot(18, 16.5, 2, 'fill-ink/30') +
+        dot(25, 16.5, 2, 'fill-ink/30') +
+        dot(32, 16.5, 2, 'fill-ink/30') +
+        stroke('M20 34l4 4l-4 4') +
+        on(30, 36, 60, 4, 2) +
+        rect(30, 50, 104, 26, 'fill-signal/15', 4) +
+        text(38, 60, 70) +
+        text(38, 68, 48),
     '/cli/bridge':
         box(6, 22, 60, 52) +
         stroke('M14 34l4 4l-4 4') +

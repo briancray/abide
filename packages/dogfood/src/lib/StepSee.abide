@@ -1,0 +1,16 @@
+<script>
+// WHERE A STEP'S TAB IS TAUGHT IN FULL: its reference pages, each linked under the label the nav
+// gives it, so a link never names a page differently from the page itself.
+import { props, raw, type RouteLiteral, url } from '@abide/abide'
+
+import { inline } from './inline.ts'
+import { pageAt } from './sitePages.ts'
+
+const { routes } = props<{ routes: readonly string[] }>()
+const linked = routes.map((route) => ({ route, nav: pageAt(route).nav }))
+/** What goes before the link at `at`: nothing, a comma, or "and" before the last. */
+const before = (at: number) =>
+    at === 0 ? '' : at === linked.length - 1 ? ' and ' : ', '
+</script>
+
+<p class="step-see">See {#for link, at of linked key link.route}{before(at)}<a href={url(link.route as RouteLiteral)}>{raw(inline(link.nav))}</a>{/for}.</p>

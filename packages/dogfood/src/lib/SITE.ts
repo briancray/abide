@@ -166,13 +166,12 @@ export type Form =
  * reader works in together, and the nav lists only the groups of the section the page shown is in.
  */
 export const SECTIONS = [
-    'Anatomy',
-    'Reactivity',
-    '.abide files',
-    'Behaviors',
-    'Server',
-    'Data',
     'App',
+    'Reactives',
+    '.abide files',
+    'RPCs',
+    'Data',
+    'Behaviors',
     'Helpers',
     'Tooling',
 ] as const
@@ -210,16 +209,16 @@ const WRITTEN: readonly {
 }[] = [
     {
         group: 'Anatomy',
-        section: 'Anatomy',
+        section: 'App',
         description:
             'What an app is made of: the files it writes, the addresses they answer at, what it is set with, and the command it is run by.',
         form: 'authoring',
         pages: [
             {
-                route: '/anatomy',
-                title: 'Anatomy',
+                route: '/app',
+                title: 'App',
                 description:
-                    'The essentials of an app at a glance: its files, its addresses, its environment and its command.',
+                    "Everything around an app's code: its files and addresses, the surfaces it is reached by — a browser, the native app, a model, a terminal — and the process that runs it.",
                 where: 'anywhere',
                 guide: true,
             },
@@ -273,7 +272,7 @@ const WRITTEN: readonly {
                 title: 'The `abide` command',
                 nav: 'Commands',
                 description:
-                    'Scaffold, develop, check, build, serve, call, watch, compile and upgrade an abide app from the terminal.',
+                    'Scaffold, develop, check, build, serve, compile and upgrade an abide app from the terminal.',
                 registry: 'Commands',
                 where: 'terminal',
                 tagline: 'Create, run, check and build an app.',
@@ -281,29 +280,12 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Guides',
-        section: 'Anatomy',
+        group: 'Surfaces',
+        section: 'App',
         description:
-            'The pages that explain rather than document one export: how the parts of an app work together.',
-        form: 'authoring',
+            'The handler a page calls is also an OpenAPI operation, an MCP tool and a CLI command, each derived from the same file.',
+        form: 'exchange',
         pages: [
-            {
-                route: '/reactive',
-                title: 'What a change runs',
-                description:
-                    'Count the bindings a change to a reactive value runs: those reading it, and none where a derived value comes out the same.',
-                tagline: 'The work one change does, counted.',
-                where: 'anywhere',
-                guide: true,
-            },
-            {
-                route: '/reactive/tracking',
-                title: 'Tracking',
-                description:
-                    'Which reads subscribe, which do not, and how to read a value without following it.',
-                tagline: 'Which reads follow a value, and which do not.',
-                where: 'topic',
-            },
             {
                 route: '/handlers',
                 title: 'One handler, every surface',
@@ -315,21 +297,31 @@ const WRITTEN: readonly {
                 guide: true,
             },
             {
-                route: '/handlers/headers',
-                title: 'Headers abide generates',
-                nav: 'Headers',
-                description:
-                    'See the headers every answer carries without you writing them, and replace a default from a handler.',
-                where: 'topic',
-                tagline: 'Headers every answer carries, and their defaults.',
-            },
-            {
                 route: '/handlers/openapi',
                 title: 'OpenAPI',
                 description:
                     'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
                 where: 'topic',
                 tagline: 'An OpenAPI document written from your handlers.',
+            },
+        ],
+    },
+    {
+        group: 'AI',
+        section: 'App',
+        description:
+            "Models at both ends: the app's handlers as tools a model calls, a visitor's Claude Code paired with the site, and an assistant inside the app calling those same handlers as the person who asked.",
+        form: 'reference',
+        pages: [
+            {
+                route: '/ai',
+                title: 'Putting an assistant in the app',
+                nav: 'Assistant setup',
+                description:
+                    "Put a model behind the app's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
+                where: 'server',
+                tagline: 'A model with your handlers as its tools.',
+                guide: true,
             },
             {
                 route: '/handlers/mcp',
@@ -340,67 +332,289 @@ const WRITTEN: readonly {
                 tagline: "Your handlers as a model's tools.",
             },
             {
-                route: '/middleware',
-                title: 'Guarding a section of the app',
-                nav: 'Guarding the app',
+                route: '/cli/bridge',
+                title: '`abide-bridge`',
                 description:
-                    'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
-                where: 'server',
-                tagline: 'Rungs that guard every page below them.',
-                guide: true,
+                    "Pair your own Claude Code with an abide site's assistant, register its pairing links, and make allowed sites ask again.",
+                where: 'terminal',
+                tagline: 'Your Claude Code, paired with a site.',
             },
+            {
+                route: '/ai/assistant',
+                title: '`assistant`',
+                description:
+                    'Stream a conversation with a model whose tools are your handlers, from a handler you write.',
+                where: 'server',
+                tagline: 'A conversation with a model, streamed.',
+            },
+            {
+                route: '/ai/results-of',
+                title: '`resultsOf`',
+                description:
+                    "Read what a stored conversation's calls to one handler answered, typed as that handler's value.",
+                where: 'anywhere',
+                tagline: "What a conversation's calls answered, typed.",
+            },
+            {
+                route: '/ai/assistant-message',
+                title: '`assistantMessage`',
+                description:
+                    "Turn a question and the files attached to it into the person's message, or a streamed answer into the messages it amounts to, as the Messages API holds them.",
+                where: 'anywhere',
+                tagline: 'A question and its files as one message.',
+            },
+            {
+                route: '/ai/attachable',
+                title: '`ATTACHABLE`',
+                description:
+                    'Take every file a model reads in a file picker of your own, or widen what the composer takes.',
+                where: 'anywhere',
+                tagline: 'Every file a model reads.',
+            },
+            {
+                route: '/ai/provider',
+                title: '`provider`',
+                description:
+                    "Run the conversation on the Claude API, or on the visitor's own Claude Code through the bridge.",
+                where: 'server',
+                tagline: "The Claude API, or the visitor's Claude Code.",
+            },
+            {
+                route: '/ai/pairing',
+                title: '`pairing`',
+                description:
+                    "Pair this browser with the visitor's Claude Code with a click, and follow the pairing's status.",
+                where: 'browser',
+                tagline: 'This browser paired with Claude Code.',
+            },
+            {
+                route: '/app/on-pairing',
+                title: '`onPairing`',
+                description:
+                    "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
+                where: 'serverHook',
+                tagline: 'The Claude Code arguments a pairing carries.',
+            },
+        ],
+    },
+    {
+        group: 'Native',
+        section: 'App',
+        description:
+            'The same pages as a desktop app, compiled from the same app: its own window, its launcher, its menu bar and its updates.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/native-app/is-native',
+                title: '`isNative`',
+                description:
+                    "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
+                where: 'anywhere',
+                tagline: 'Tell the native window from a browser.',
+            },
+            {
+                route: '/native-app/pending-update',
+                title: '`pendingUpdate`',
+                description:
+                    'Show the update the native window has staged, and restart into it.',
+                where: 'browser',
+                tagline: 'A staged update, a restart away.',
+            },
+            {
+                route: '/native-app/on-menu',
+                title: '`onMenu`',
+                description:
+                    "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
+                where: 'component',
+                tagline: 'Menus a page adds to the menu bar.',
+            },
+            {
+                route: '/native-app/menu-item',
+                title: '`menuItem`',
+                description:
+                    'Make a menu bar entry that runs your function when picked, or one the platform performs by role.',
+                where: 'anywhere',
+                tagline: 'A menu entry that runs your function.',
+            },
+            {
+                route: '/app/on-launcher',
+                title: '`onLauncher`',
+                description:
+                    "Set the native app's window, launcher forms, menu bar extra and update feed.",
+                where: 'serverHook',
+                tagline: 'The native window and its launcher forms.',
+            },
+        ],
+    },
+    {
+        group: 'CLI',
+        section: 'App',
+        description:
+            "The app's handlers from a terminal: one call, a value followed, or a shell on the running app — so a script or a CI job calls what a page calls.",
+        form: 'transcript',
+        pages: [
+            {
+                route: '/cli/call',
+                title: '`abide call`',
+                description:
+                    'Call a handler from a terminal, a script or a CI job, follow a value as it changes, or open a shell on the running app.',
+                where: 'terminal',
+                tagline: "A handler's answer, printed in a terminal.",
+            },
+        ],
+    },
+    {
+        group: 'The app process',
+        section: 'App',
+        description:
+            'The app as a process: its typed settings, the work around its start and stop, and the Bun server it listens with.',
+        form: 'reference',
+        pages: [
             {
                 route: '/app/lifecycle',
                 title: 'An app from start to stop',
                 nav: 'App lifecycle',
                 description:
-                    'Follow the CRM from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
+                    'Follow an app from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
                 where: 'server',
                 tagline: 'Which hook runs, from start to stop.',
                 guide: true,
             },
             {
-                route: '/data/records',
-                title: "Keeping the CRM's records",
-                nav: 'Records and I/O',
+                route: '/ambients/config',
+                title: '`config`',
                 description:
-                    "Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on the CRM's own data.",
+                    'Read typed settings, defaulted by `onConfig` and overridden by the environment, validated once at start.',
                 where: 'server',
-                tagline: 'Records in a database, behind a handler.',
-                guide: true,
+                tagline: 'Typed settings, overridden by the environment.',
             },
             {
-                route: '/orchestration/worker-files',
-                title: 'Worker files',
+                route: '/app/on-config',
+                title: '`onConfig`',
                 description:
-                    'Run heavy work in a thread of its own by naming its file `<name>.worker.ts`, and call its exports as async functions on the server, in the browser and in a compiled executable.',
-                where: 'worker',
-                tagline: 'Heavy work in a thread of its own.',
+                    'Give config settings defaults a deployment overrides, and check the whole document with a schema before the app starts.',
+                where: 'serverHook',
+                tagline: 'Config defaults, checked before start.',
             },
             {
-                route: '/ai',
-                title: 'Putting an assistant in the app',
-                nav: 'Assistant setup',
+                route: '/app/on-start',
+                title: '`onStart`',
                 description:
-                    "Put a model behind the CRM's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
+                    "Run work around the app's boot, such as connecting a pool or migrating, before the first request is answered.",
+                where: 'serverHook',
+                tagline: 'Work done before the first request.',
+            },
+            {
+                route: '/app/on-stop',
+                title: '`onStop`',
+                description:
+                    'Close what the app opened once in-flight requests drain, on a signal, a quit or `App.stop`.',
+                where: 'serverHook',
+                tagline: 'Close what was opened, once requests drain.',
+            },
+            {
+                route: '/ambients/server',
+                title: '`server`',
+                description:
+                    'Reach the listening Bun server for what abide does not carry, such as requests in flight.',
                 where: 'server',
-                tagline: 'A model with your handlers as its tools.',
-                guide: true,
+                tagline: 'The listening Bun server itself.',
+            },
+            {
+                route: '/ambients/is-server',
+                title: '`isServer`',
+                description:
+                    "Tell whether code is running in a server's request or render or in the browser, to guard browser-only APIs.",
+                where: 'anywhere',
+                tagline: 'Running on the server, or in the browser?',
             },
         ],
     },
     {
-        group: 'Reactivity',
-        section: 'Reactivity',
+        group: 'Operating',
+        section: 'App',
+        description:
+            'Logs, traces, problem reports and health checks for an app that is running, and the hooks that hear its errors and refusals.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/operating/log',
+                title: '`log`',
+                description:
+                    'Write leveled lines under a named namespace, turned on with `DEBUG` on the server and in the browser.',
+                where: 'anywhere',
+                tagline: 'Leveled lines under a namespace.',
+            },
+            {
+                route: '/operating/trace',
+                title: '`trace`',
+                description:
+                    'Follow one request through every handler, log line and outbound call with one trace id, and time its spans.',
+                where: 'server',
+                tagline: 'One request followed by one id.',
+            },
+            {
+                route: '/operating/report',
+                title: '`report`',
+                description:
+                    "Start a problem report from a failed call's trace, let the person read every word, and send it to `onReport`.",
+                where: 'anywhere',
+                tagline: 'A problem report a person reads and sends.',
+            },
+            {
+                route: '/app/on-report',
+                title: '`onReport`',
+                description:
+                    'Send each problem report a person files to your tracker, refusing the send when the tracker fails.',
+                where: 'serverHook',
+                tagline: "Where a person's problem reports go.",
+            },
+            {
+                route: '/operating/health',
+                title: '`health`',
+                description:
+                    "Read the app's health report, the same one a load balancer polls, with your own fields beside the baseline.",
+                where: 'anywhere',
+                tagline: 'The report a load balancer polls.',
+            },
+            {
+                route: '/app/on-health',
+                title: '`onHealth`',
+                description:
+                    "Add the app's own fields, such as a database's state, to the health check at `/__abide/health`.",
+                where: 'serverHook',
+                tagline: "The app's own fields in its health check.",
+            },
+            {
+                route: '/app/on-error',
+                title: '`onError`',
+                description:
+                    'Send an unexpected error to a tracker, on the server under a route or in the browser under a component.',
+                where: 'hook',
+                tagline: 'Send an unexpected error to a tracker.',
+            },
+            {
+                route: '/app/on-refusal',
+                title: '`onRefusal`',
+                description:
+                    "Hear every refusal a browser call gets while a component stands, with the call's method, URL and trace.",
+                where: 'browser',
+                tagline: 'Hear every refusal a browser call gets.',
+            },
+        ],
+    },
+    {
+        group: 'Reactives',
+        section: 'Reactives',
         description:
             'Values that update whatever reads them, the probes that ask about them, the triggers that load them again, and the refusals they fail with.',
         form: 'authoring',
         pages: [
             {
                 route: '/reactivity',
-                title: 'Reactivity',
+                title: 'Reactives',
                 description:
-                    'Every name for values that update what reads them, at a glance.',
+                    'A reactive wraps a value that changes — held, derived, loaded or streamed — and carries its own loading and its own failure.',
                 where: 'anywhere',
                 guide: true,
             },
@@ -408,7 +622,7 @@ const WRITTEN: readonly {
                 route: '/reactive/reactive',
                 title: '`reactive`',
                 description:
-                    'Hold a value the page owns, or derive, load or stream one from a body that runs again when what it read changes, and in a `.abide` file read and write it by its name.',
+                    'Hold a value the page owns, or derive, load or stream one from a body that runs again when what it read changes, and in a `.abide` file read and write it as a plain variable.',
                 tagline: 'A value held, derived, loaded or streamed.',
                 where: 'anywhere',
                 subgroup: 'Values',
@@ -503,20 +717,39 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 subgroup: 'Refusals',
             },
+            {
+                route: '/reactive',
+                title: 'What a change runs',
+                subgroup: 'Guides',
+                description:
+                    'Count the bindings a change to a reactive value runs: those reading it, and none where a derived value comes out the same.',
+                tagline: 'The work one change does, counted.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/reactive/tracking',
+                title: 'Tracking',
+                subgroup: 'Guides',
+                description:
+                    'Which reads subscribe, which do not, and how to read a value without following it.',
+                tagline: 'Which reads follow a value, and which do not.',
+                where: 'topic',
+            },
         ],
     },
     {
         group: '`.abide` files',
         section: '.abide files',
         description:
-            'What a `.abide` file is written with: markup that reads values, and components.',
+            'A component in one file — its script, its style and its markup — shown in a browser and in a native app.',
         form: 'authoring',
         pages: [
             {
                 route: '/abide-files',
                 title: '`.abide` files',
                 description:
-                    'Every construct a `.abide` file is written with, at a glance.',
+                    'A component in one file — its script, its style and its markup — shown in a browser and in a native app.',
                 where: 'component',
                 guide: true,
             },
@@ -605,6 +838,331 @@ const WRITTEN: readonly {
         ],
     },
     {
+        group: 'Handlers',
+        section: 'RPCs',
+        description:
+            "An `rpc` is a server function every surface calls — a page, an OpenAPI client, an MCP tool and the CLI — with no API layer between them and its type the same on both sides; `render` turns a component into a document's bytes.",
+        form: 'exchange',
+        pages: [
+            {
+                route: '/server',
+                title: 'RPCs',
+                description:
+                    'An `rpc` is a server function every surface calls, with no API layer between them: the handler, the request it reads, who is calling, and the guards around it.',
+                where: 'server',
+                guide: true,
+            },
+            {
+                route: '/handlers/rpc',
+                title: '`rpc`',
+                description:
+                    'Give a function or a value an address, call it from a page as a plain function, and answer the verbs it does: a read to follow, a write, or a value to change.',
+                where: 'rpc',
+                tagline: 'A function or a value, given an address.',
+            },
+            {
+                route: '/handlers/headers',
+                title: 'Headers abide generates',
+                nav: 'Headers',
+                description:
+                    'See the headers every answer carries without you writing them, and replace a default from a handler.',
+                where: 'topic',
+                tagline: 'Headers every answer carries, and their defaults.',
+            },
+            {
+                route: '/pages/render',
+                title: '`render`',
+                description:
+                    "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
+                tagline: "A component as a document's bytes.",
+                where: 'server',
+            },
+        ],
+    },
+    {
+        group: 'Request',
+        section: 'RPCs',
+        description:
+            'What is true of the request being answered — what it asked, what will be answered, its cookies, and the signal that says stop — read without passing it in.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/ambients/request',
+                title: '`request`',
+                description:
+                    "Read the request being answered, its headers, signal and caller's address, from anywhere in the code answering it.",
+                where: 'server',
+                tagline: 'The request being answered, from anywhere.',
+            },
+            {
+                route: '/ambients/response',
+                title: '`response`',
+                description:
+                    'Set the status and headers of the answer, or fix it as a page, JSON, a redirect, or a stream.',
+                where: 'server',
+                tagline: 'The status and headers of the answer.',
+            },
+            {
+                route: '/ambients/cookies',
+                title: '`cookies`',
+                description:
+                    'Read and write cookies on both sides, so the server paints what the browser chose.',
+                where: 'anywhere',
+                tagline: 'Cookies read and written on both sides.',
+            },
+            {
+                route: '/ambients/abort-signal',
+                title: '`abortSignal`',
+                description:
+                    "Read the signal that says stop, so a memo's superseded run, a caller who hung up or a stopping app ends its fetch early.",
+                where: 'anywhere',
+                tagline: 'The signal that says stop.',
+            },
+        ],
+    },
+    {
+        group: 'Principal',
+        section: 'RPCs',
+        description:
+            'The person behind a call: who they are, how a signed-in cookie becomes them, the identity a sign-on proxy names, and the rungs that admit only some.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/ambients/principal',
+                title: '`principal`',
+                description:
+                    'Sign a caller in and out, read who they are, and decide in a handler what they see.',
+                where: 'anywhere',
+                tagline: 'Who is calling, signed in and out.',
+            },
+            {
+                route: '/app/on-principal',
+                title: '`onPrincipal`',
+                description:
+                    'Turn the claims in a signed-in cookie into the member a page and a handler read.',
+                where: 'serverHook',
+                tagline: 'Claims in a cookie, turned into a member.',
+            },
+            {
+                route: '/middleware/trusted-identity',
+                title: '`trustedIdentity`',
+                description:
+                    'Sign in the caller a single sign-on proxy in front of the app names in a header, believed from that proxy alone.',
+                where: 'server',
+                tagline: 'The caller a sign-on proxy names.',
+            },
+            {
+                route: '/middleware/signed-in',
+                title: '`signedIn`',
+                description:
+                    'Refuse a handler to anyone not signed in, answering `SignedOut` at 401 before the body runs.',
+                where: 'server',
+                tagline: 'Refuse anyone not signed in.',
+            },
+            {
+                route: '/middleware/authorize',
+                title: '`authorize`',
+                description:
+                    'Admit only signed-in callers whose claims hold the ones you name, or that a test of the principal passes, refusing the rest `Forbidden` at 403.',
+                where: 'server',
+                tagline: 'Admit only callers whose claims hold.',
+            },
+        ],
+    },
+    {
+        group: 'Guards',
+        section: 'RPCs',
+        description:
+            'Rungs run around the requests a route answers, and the guards abide ships for writes and for what a page may load.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/middleware/middleware',
+                title: '`middleware`',
+                description:
+                    'Run code around every request under a route, to guard a section, gate pages or answer before routing.',
+                where: 'serverHook',
+                tagline: 'Code run around every request under a route.',
+            },
+            {
+                route: '/middleware/read-only',
+                title: '`readOnly`',
+                description:
+                    'Refuse every write below a route or to a handler, keeping open the handlers you allow.',
+                where: 'server',
+                tagline: 'Refuse every write below a route.',
+            },
+            {
+                route: '/middleware/csp',
+                title: '`csp`',
+                description:
+                    "Admit only the app's own scripts and styles with a content security policy, and read the nonce for an inline script.",
+                where: 'anywhere',
+                tagline: "Only the app's own scripts and styles run.",
+            },
+            {
+                route: '/middleware',
+                title: 'Guarding a section of the app',
+                nav: 'Guarding the app',
+                description:
+                    'Stack rungs around a directory, a handler or the whole app, in the order they run, so one rule guards every page and every surface below it.',
+                where: 'server',
+                tagline: 'Rungs that guard every page below them.',
+                guide: true,
+            },
+        ],
+    },
+    {
+        group: 'Storage',
+        section: 'Data',
+        description:
+            "Where a value is kept past the process: a store, the app's SQLite database, and its tables as streams of changes.",
+        form: 'reference',
+        pages: [
+            {
+                route: '/data',
+                title: 'Data',
+                description:
+                    'Where values are stored and how they move: tables and stores keep them, and `memo` holds, `job` schedules, `ledger` keeps track and `pipe` connects them.',
+                where: 'anywhere',
+                guide: true,
+            },
+            {
+                route: '/data/store',
+                title: '`store`',
+                description:
+                    'Keep a reactive value somewhere that outlives the process: Web Storage, a cookie, IndexedDB, SQLite, Redis, or your own.',
+                where: 'anywhere',
+                tagline: 'A value kept past the process.',
+            },
+            {
+                route: '/data/database',
+                title: '`database`',
+                description:
+                    "Open the app's SQLite file where the deployment keeps its data, and run each migration once, in order.",
+                where: 'server',
+                tagline: "The app's SQLite file, migrated once.",
+            },
+            {
+                route: '/data/table',
+                title: '`table`',
+                description:
+                    'Read every change committed to a SQLite table as a stream, keep its rpc current, and upsert rows in batches.',
+                where: 'server',
+                tagline: "A table's rows, and each change as a stream.",
+            },
+            {
+                route: '/data/records',
+                title: 'Keeping records',
+                nav: 'Records and I/O',
+                description:
+                    'Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on data the page keeps.',
+                where: 'server',
+                tagline: 'Records in a database, behind a handler.',
+                guide: true,
+            },
+        ],
+    },
+    {
+        group: 'Orchestration',
+        section: 'Data',
+        description:
+            'Values kept per set of args, entries appended and read back in order, and work run a few items at a time or on a schedule.',
+        form: 'authoring',
+        pages: [
+            {
+                route: '/orchestration/memo',
+                title: '`memo`',
+                description:
+                    'Keep one value per set of args, computed when that set is first reached.',
+                where: 'anywhere',
+                tagline: 'One value kept per set of args.',
+            },
+            {
+                route: '/orchestration/pipe',
+                title: '`pipe`',
+                description:
+                    'Run each item through steps in order and at once, a few at a time, retried, timed out and paused, as a function or a stream.',
+                where: 'anywhere',
+                tagline: 'Items through steps, a few at a time.',
+            },
+            {
+                route: '/orchestration/ledger',
+                title: '`ledger`',
+                description:
+                    'Append events that are never coalesced, and read them in order from a position or a named cursor that resumes.',
+                where: 'anywhere',
+                tagline: 'Entries appended, read back in order.',
+            },
+            {
+                route: '/orchestration/job',
+                title: '`job`',
+                description:
+                    'Run work on the server on a schedule, one run at a time, with a status every page can read.',
+                where: 'server',
+                tagline: 'Work the server runs on a schedule.',
+            },
+            {
+                route: '/orchestration/worker-files',
+                title: 'Worker files',
+                description:
+                    'Run heavy work in a thread of its own by naming its file `<name>.worker.ts`, and call its exports as async functions on the server, in the browser and in a compiled executable.',
+                where: 'worker',
+                tagline: 'Heavy work in a thread of its own.',
+            },
+        ],
+    },
+    {
+        group: 'Other services',
+        section: 'Data',
+        description:
+            'Other hosts: whether one answers, and what it answers read as its content type says.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/data/fetch-and-handle',
+                title: '`fetchAndHandle`',
+                description:
+                    'Fetch a URL once, read its body as its type says, and catch the FetchFailed it is refused with; a pipe asks again.',
+                where: 'anywhere',
+                tagline: "A URL's body, read as its type says.",
+            },
+            {
+                route: '/ambients/reachable',
+                title: '`reachable`',
+                description:
+                    'Ask whether another host answers, so a handler can refuse at once while it is down.',
+                where: 'server',
+                tagline: 'Does another host answer?',
+            },
+        ],
+    },
+    {
+        group: 'Offline',
+        section: 'Data',
+        description:
+            'Whether the browser has a network, and the writes made while it had none, sent in order once it does.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/browser/online',
+                title: '`online`',
+                description:
+                    'Tell the reader the browser has lost its network, and catch up when it returns.',
+                tagline: 'Whether the browser has a network.',
+                where: 'browser',
+            },
+            {
+                route: '/browser/outbox',
+                title: '`outbox`',
+                description:
+                    'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
+                tagline: 'Writes made offline, sent in order later.',
+                where: 'browser',
+            },
+        ],
+    },
+    {
         group: 'Behaviors',
         section: 'Behaviors',
         description:
@@ -614,7 +1172,8 @@ const WRITTEN: readonly {
             {
                 route: '/behaviors',
                 title: 'Behaviors',
-                description: 'Every behavior, at a glance.',
+                description:
+                    'Dialogs, menus, toasts, and more, spread on your markup and styled your way.',
                 where: 'component',
                 guide: true,
             },
@@ -1144,554 +1703,6 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Handlers',
-        section: 'Server',
-        description:
-            "An `rpc` is a server function a page calls by name, with its type the same on both sides, and the same handler is an OpenAPI operation, an MCP tool and a CLI command; `render` turns a component into a document's bytes.",
-        form: 'exchange',
-        pages: [
-            {
-                route: '/server',
-                title: 'Server',
-                description:
-                    'Every name for answering a request on the server, at a glance.',
-                where: 'server',
-                guide: true,
-            },
-            {
-                route: '/handlers/rpc',
-                title: '`rpc`',
-                description:
-                    'Give a function or a value an address, call it from a page by name, and answer the verbs it does: a read to follow, a write, or a value to change.',
-                where: 'rpc',
-                tagline: 'A function or a value, given an address.',
-            },
-            {
-                route: '/pages/render',
-                title: '`render`',
-                description:
-                    "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
-                tagline: "A component as a document's bytes.",
-                where: 'server',
-            },
-        ],
-    },
-    {
-        group: 'Request',
-        section: 'Server',
-        description:
-            'What is true of the request being answered — what it asked, what will be answered, its cookies, and the signal that says stop — read without passing it in.',
-        form: 'exchange',
-        pages: [
-            {
-                route: '/ambients/request',
-                title: '`request`',
-                description:
-                    "Read the request being answered, its headers, signal and caller's address, from anywhere in the code answering it.",
-                where: 'server',
-                tagline: 'The request being answered, from anywhere.',
-            },
-            {
-                route: '/ambients/response',
-                title: '`response`',
-                description:
-                    'Set the status and headers of the answer, or fix it as a page, JSON, a redirect, or a stream.',
-                where: 'server',
-                tagline: 'The status and headers of the answer.',
-            },
-            {
-                route: '/ambients/cookies',
-                title: '`cookies`',
-                description:
-                    'Read and write cookies by name on both sides, so the server paints what the browser chose.',
-                where: 'anywhere',
-                tagline: 'Cookies read and written on both sides.',
-            },
-            {
-                route: '/ambients/abort-signal',
-                title: '`abortSignal`',
-                description:
-                    "Read the signal that says stop, so a memo's superseded run, a caller who hung up or a stopping app ends its fetch early.",
-                where: 'anywhere',
-                tagline: 'The signal that says stop.',
-            },
-        ],
-    },
-    {
-        group: 'Principal',
-        section: 'Server',
-        description:
-            'The person behind a call: who they are, how a signed-in cookie becomes them, the identity a sign-on proxy names, and the rungs that admit only some.',
-        form: 'exchange',
-        pages: [
-            {
-                route: '/ambients/principal',
-                title: '`principal`',
-                description:
-                    'Sign a caller in and out, read who they are, and decide in a handler what they see.',
-                where: 'anywhere',
-                tagline: 'Who is calling, signed in and out.',
-            },
-            {
-                route: '/app/on-principal',
-                title: '`onPrincipal`',
-                description:
-                    'Turn the claims in a signed-in cookie into the member a page and a handler read.',
-                where: 'serverHook',
-                tagline: 'Claims in a cookie, turned into a member.',
-            },
-            {
-                route: '/middleware/trusted-identity',
-                title: '`trustedIdentity`',
-                description:
-                    'Sign in the caller a single sign-on proxy in front of the app names in a header, believed from that proxy alone.',
-                where: 'server',
-                tagline: 'The caller a sign-on proxy names.',
-            },
-            {
-                route: '/middleware/signed-in',
-                title: '`signedIn`',
-                description:
-                    'Refuse a handler to anyone not signed in, answering `SignedOut` at 401 before the body runs.',
-                where: 'server',
-                tagline: 'Refuse anyone not signed in.',
-            },
-            {
-                route: '/middleware/authorize',
-                title: '`authorize`',
-                description:
-                    'Admit only signed-in callers whose claims hold the ones you name, or that a test of the principal passes, refusing the rest `Forbidden` at 403.',
-                where: 'server',
-                tagline: 'Admit only callers whose claims hold.',
-            },
-        ],
-    },
-    {
-        group: 'Guards',
-        section: 'Server',
-        description:
-            'Rungs run around the requests a route answers, and the guards abide ships for writes and for what a page may load.',
-        form: 'exchange',
-        pages: [
-            {
-                route: '/middleware/middleware',
-                title: '`middleware`',
-                description:
-                    'Run code around every request under a route, to guard a section, gate pages or answer before routing.',
-                where: 'serverHook',
-                tagline: 'Code run around every request under a route.',
-            },
-            {
-                route: '/middleware/read-only',
-                title: '`readOnly`',
-                description:
-                    'Refuse every write below a route or to a handler, keeping open the handlers you allow.',
-                where: 'server',
-                tagline: 'Refuse every write below a route.',
-            },
-            {
-                route: '/middleware/csp',
-                title: '`csp`',
-                description:
-                    "Admit only the app's own scripts and styles with a content security policy, and read the nonce for an inline script.",
-                where: 'anywhere',
-                tagline: "Only the app's own scripts and styles run.",
-            },
-        ],
-    },
-    {
-        group: 'The app process',
-        section: 'App',
-        description:
-            'The app as a process: driven in-process, its typed settings, the work around its start and stop, and the Bun server it listens with.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/app',
-                title: 'App',
-                description:
-                    "Every name for an app's lifecycle, its assistant, its native app and its running, at a glance.",
-                where: 'anywhere',
-                guide: true,
-            },
-            {
-                route: '/app/create-app',
-                title: '`createApp`',
-                description:
-                    'Start the app in-process with no port, and drive it through `fetch` and `run` from a test or a host.',
-                where: 'app',
-                tagline: 'The app in-process, driven with no port.',
-            },
-            {
-                route: '/ambients/config',
-                title: '`config`',
-                description:
-                    'Read typed settings, defaulted by `onConfig` and overridden by the environment, validated once at start.',
-                where: 'server',
-                tagline: 'Typed settings, overridden by the environment.',
-            },
-            {
-                route: '/app/on-config',
-                title: '`onConfig`',
-                description:
-                    'Give config settings defaults a deployment overrides, and check the whole document with a schema before the app starts.',
-                where: 'serverHook',
-                tagline: 'Config defaults, checked before start.',
-            },
-            {
-                route: '/app/on-start',
-                title: '`onStart`',
-                description:
-                    "Run work around the app's boot, such as connecting a pool or migrating, before the first request is answered.",
-                where: 'serverHook',
-                tagline: 'Work done before the first request.',
-            },
-            {
-                route: '/app/on-stop',
-                title: '`onStop`',
-                description:
-                    'Close what the app opened once in-flight requests drain, on a signal, a quit or `App.stop`.',
-                where: 'serverHook',
-                tagline: 'Close what was opened, once requests drain.',
-            },
-            {
-                route: '/ambients/server',
-                title: '`server`',
-                description:
-                    'Reach the listening Bun server for what abide does not carry, such as requests in flight.',
-                where: 'server',
-                tagline: 'The listening Bun server itself.',
-            },
-            {
-                route: '/ambients/is-server',
-                title: '`isServer`',
-                description:
-                    "Tell whether code is running in a server's request or render or in the browser, to guard browser-only APIs.",
-                where: 'anywhere',
-                tagline: 'Running on the server, or in the browser?',
-            },
-        ],
-    },
-    {
-        group: 'Storage',
-        section: 'Data',
-        description:
-            "Where a value is kept past the process: a store, the app's SQLite database, and its tables as streams of changes.",
-        form: 'reference',
-        pages: [
-            {
-                route: '/data',
-                title: 'Data',
-                description:
-                    'Every name for keeping records, reading other services and running work, at a glance.',
-                where: 'anywhere',
-                guide: true,
-            },
-            {
-                route: '/data/store',
-                title: '`store`',
-                description:
-                    'Keep a reactive value somewhere that outlives the process: Web Storage, a cookie, IndexedDB, SQLite, Redis, or your own.',
-                where: 'anywhere',
-                tagline: 'A value kept past the process.',
-            },
-            {
-                route: '/data/database',
-                title: '`database`',
-                description:
-                    "Open the app's SQLite file where the deployment keeps its data, and run each migration once, in order.",
-                where: 'server',
-                tagline: "The app's SQLite file, migrated once.",
-            },
-            {
-                route: '/data/table',
-                title: '`table`',
-                description:
-                    'Read every change committed to a SQLite table as a stream, keep its rpc current, and upsert rows in batches.',
-                where: 'server',
-                tagline: "A table's rows, and each change as a stream.",
-            },
-        ],
-    },
-    {
-        group: 'Orchestration',
-        section: 'Data',
-        description:
-            'Values kept per set of args, entries appended and read back in order, and work run a few items at a time or on a schedule.',
-        form: 'authoring',
-        pages: [
-            {
-                route: '/orchestration/memo',
-                title: '`memo`',
-                description:
-                    'Keep one value per set of args, computed when that set is first reached.',
-                where: 'anywhere',
-                tagline: 'One value kept per set of args.',
-            },
-            {
-                route: '/orchestration/pipe',
-                title: '`pipe`',
-                description:
-                    'Run each item through steps in order and at once, a few at a time, retried, timed out and paused, as a function or a stream.',
-                where: 'anywhere',
-                tagline: 'Items through steps, a few at a time.',
-            },
-            {
-                route: '/orchestration/ledger',
-                title: '`ledger`',
-                description:
-                    'Append events that are never coalesced, and read them in order from a position or a named cursor that resumes.',
-                where: 'anywhere',
-                tagline: 'Entries appended, read back in order.',
-            },
-            {
-                route: '/orchestration/job',
-                title: '`job`',
-                description:
-                    'Run work on the server on a schedule, one run at a time, with a status every page can read.',
-                where: 'server',
-                tagline: 'Work the server runs on a schedule.',
-            },
-        ],
-    },
-    {
-        group: 'Other services',
-        section: 'Data',
-        description:
-            'Other hosts: whether one answers, and what it answers read as its content type says.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/data/fetch-and-handle',
-                title: '`fetchAndHandle`',
-                description:
-                    'Fetch a URL once, read its body as its type says, and catch the FetchFailed it is refused with; a pipe asks again.',
-                where: 'anywhere',
-                tagline: "A URL's body, read as its type says.",
-            },
-            {
-                route: '/ambients/reachable',
-                title: '`reachable`',
-                description:
-                    'Ask whether another host answers, so a handler can refuse at once while it is down.',
-                where: 'server',
-                tagline: 'Does another host answer?',
-            },
-        ],
-    },
-    {
-        group: 'Offline',
-        section: 'Data',
-        description:
-            'Whether the browser has a network, and the writes made while it had none, sent in order once it does.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/browser/online',
-                title: '`online`',
-                description:
-                    'Tell the reader the browser has lost its network, and catch up when it returns.',
-                tagline: 'Whether the browser has a network.',
-                where: 'browser',
-            },
-            {
-                route: '/browser/outbox',
-                title: '`outbox`',
-                description:
-                    'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
-                tagline: 'Writes made offline, sent in order later.',
-                where: 'browser',
-            },
-        ],
-    },
-    {
-        group: 'Assistant',
-        section: 'App',
-        description:
-            "A conversation with a model that calls your handlers as tools, as the same person who asked, and the pairing that lends it the visitor's Claude Code.",
-        form: 'reference',
-        pages: [
-            {
-                route: '/ai/assistant',
-                title: '`assistant`',
-                description:
-                    'Stream a conversation with a model whose tools are your handlers, from a handler you write.',
-                where: 'server',
-                tagline: 'A conversation with a model, streamed.',
-            },
-            {
-                route: '/ai/results-of',
-                title: '`resultsOf`',
-                description:
-                    "Read what a stored conversation's calls to one handler answered, typed as that handler's value.",
-                where: 'anywhere',
-                tagline: "What a conversation's calls answered, typed.",
-            },
-            {
-                route: '/ai/assistant-message',
-                title: '`assistantMessage`',
-                description:
-                    "Turn a question and the files attached to it into the person's message, or a streamed answer into the messages it amounts to, as the Messages API holds them.",
-                where: 'anywhere',
-                tagline: 'A question and its files as one message.',
-            },
-            {
-                route: '/ai/attachable',
-                title: '`ATTACHABLE`',
-                description:
-                    'Take every file a model reads in a file picker of your own, or widen what the composer takes.',
-                where: 'anywhere',
-                tagline: 'Every file a model reads.',
-            },
-            {
-                route: '/ai/provider',
-                title: '`provider`',
-                description:
-                    "Run the conversation on the Claude API, or on the visitor's own Claude Code through the bridge.",
-                where: 'server',
-                tagline: "The Claude API, or the visitor's Claude Code.",
-            },
-            {
-                route: '/ai/pairing',
-                title: '`pairing`',
-                description:
-                    "Pair this browser with the visitor's Claude Code with a click, and follow the pairing's status.",
-                where: 'browser',
-                tagline: 'This browser paired with Claude Code.',
-            },
-            {
-                route: '/app/on-pairing',
-                title: '`onPairing`',
-                description:
-                    "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
-                where: 'serverHook',
-                tagline: 'The Claude Code arguments a pairing carries.',
-            },
-        ],
-    },
-    {
-        group: 'The native app',
-        section: 'App',
-        description:
-            'The desktop app an abide app compiles to: its window, its launcher, its menu bar and its updates.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/native-app/is-native',
-                title: '`isNative`',
-                description:
-                    "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
-                where: 'anywhere',
-                tagline: 'Tell the native window from a browser.',
-            },
-            {
-                route: '/native-app/pending-update',
-                title: '`pendingUpdate`',
-                description:
-                    'Show the update the native window has staged, and restart into it.',
-                where: 'browser',
-                tagline: 'A staged update, a restart away.',
-            },
-            {
-                route: '/native-app/on-menu',
-                title: '`onMenu`',
-                description:
-                    "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
-                where: 'component',
-                tagline: 'Menus a page adds to the menu bar.',
-            },
-            {
-                route: '/native-app/menu-item',
-                title: '`menuItem`',
-                description:
-                    'Make a menu bar entry that runs your function when picked, or one the platform performs by role.',
-                where: 'anywhere',
-                tagline: 'A menu entry that runs your function.',
-            },
-            {
-                route: '/app/on-launcher',
-                title: '`onLauncher`',
-                description:
-                    "Set the native app's window, launcher forms, menu bar extra and update feed.",
-                where: 'serverHook',
-                tagline: 'The native window and its launcher forms.',
-            },
-        ],
-    },
-    {
-        group: 'Operating',
-        section: 'App',
-        description:
-            'Logs, traces, problem reports and health checks for an app that is running, and the hooks that hear its errors and refusals.',
-        form: 'exchange',
-        pages: [
-            {
-                route: '/operating/log',
-                title: '`log`',
-                description:
-                    'Write leveled lines under a named namespace, turned on with `DEBUG` on the server and in the browser.',
-                where: 'anywhere',
-                tagline: 'Leveled lines under a namespace.',
-            },
-            {
-                route: '/operating/trace',
-                title: '`trace`',
-                description:
-                    'Follow one request through every handler, log line and outbound call with one trace id, and time its spans.',
-                where: 'server',
-                tagline: 'One request followed by one id.',
-            },
-            {
-                route: '/operating/report',
-                title: '`report`',
-                description:
-                    "Start a problem report from a failed call's trace, let the person read every word, and send it to `onReport`.",
-                where: 'anywhere',
-                tagline: 'A problem report a person reads and sends.',
-            },
-            {
-                route: '/app/on-report',
-                title: '`onReport`',
-                description:
-                    'Send each problem report a person files to your tracker, refusing the send when the tracker fails.',
-                where: 'serverHook',
-                tagline: "Where a person's problem reports go.",
-            },
-            {
-                route: '/operating/health',
-                title: '`health`',
-                description:
-                    "Read the app's health report, the same one a load balancer polls, with your own fields beside the baseline.",
-                where: 'anywhere',
-                tagline: 'The report a load balancer polls.',
-            },
-            {
-                route: '/app/on-health',
-                title: '`onHealth`',
-                description:
-                    "Add the app's own fields, such as a database's state, to the health check at `/__abide/health`.",
-                where: 'serverHook',
-                tagline: "The app's own fields in its health check.",
-            },
-            {
-                route: '/app/on-error',
-                title: '`onError`',
-                description:
-                    'Send an unexpected error to a tracker, on the server under a route or in the browser under a component.',
-                where: 'hook',
-                tagline: 'Send an unexpected error to a tracker.',
-            },
-            {
-                route: '/app/on-refusal',
-                title: '`onRefusal`',
-                description:
-                    "Hear every refusal a browser call gets while a component stands, with the call's method, URL and trace.",
-                where: 'browser',
-                tagline: 'Hear every refusal a browser call gets.',
-            },
-        ],
-    },
-    {
         group: 'Helpers',
         section: 'Helpers',
         description:
@@ -1855,7 +1866,7 @@ const WRITTEN: readonly {
         group: 'Testing',
         section: 'Tooling',
         description:
-            'Mount a component in `bun test`, press it, wait for what it loads, and count what abide did while it ran.',
+            'Mount a component in `bun test`, or start the whole app in-process, press it, wait for what it loads, and count what abide did while it ran.',
         form: 'reference',
         pages: [
             {
@@ -1873,6 +1884,14 @@ const WRITTEN: readonly {
                     'Render and hydrate a component in `bun test`, then click it and read what it rendered.',
                 where: 'test',
                 tagline: 'Render a component in a test, then press it.',
+            },
+            {
+                route: '/app/create-app',
+                title: '`createApp`',
+                description:
+                    'Start the app in-process with no port, and drive it through `fetch` and `run` from a test or a host.',
+                where: 'app',
+                tagline: 'The app in-process, driven with no port.',
             },
             {
                 route: '/testing/settled',
@@ -2216,23 +2235,6 @@ const WRITTEN: readonly {
                 registry: '`runBenches` — `@abide/harness/runner`',
                 where: 'test',
                 tagline: "Every bench's time per op, and its ceilings.",
-            },
-        ],
-    },
-    {
-        group: 'CLI',
-        section: 'Tooling',
-        description:
-            'The `abide` command and the bridge that connects Claude Code to a site.',
-        form: 'transcript',
-        pages: [
-            {
-                route: '/cli/bridge',
-                title: '`abide-bridge`',
-                description:
-                    "Pair your own Claude Code with an abide site's assistant, register its pairing links, and make allowed sites ask again.",
-                where: 'terminal',
-                tagline: 'Your Claude Code, paired with a site.',
             },
         ],
     },

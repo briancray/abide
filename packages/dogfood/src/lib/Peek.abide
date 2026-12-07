@@ -1,0 +1,78 @@
+<script server>
+import { starterFiles } from './starterFiles.server.ts'
+
+export const starter = starterFiles
+</script>
+
+<script>
+// THE HOME PAGE'S EDITOR, SMALLER: a few files as tabs — the starter's, named by path, or one a step
+// writes beside it — the one chosen as code. The lines a step is about are found by their text, so
+// they cannot drift onto other lines.
+import { props, reactive } from '@abide/abide'
+
+import Code from './Code.abide'
+
+const {
+    files: listed,
+    starter: which = 'minimal',
+    marks = {} as Record<string, readonly [string, string] | readonly [string]>,
+} = props<{
+    files: readonly (string | { name: string; text: string })[]
+    /** Which starter the files named by path are read from: the least an app is, or the todo app. */
+    starter?: 'minimal' | 'todos'
+    /** Each file's marked run: the line starting the first text through the one starting the second. */
+    marks?: Record<string, readonly [string, string] | readonly [string]>
+}>()
+
+const all = reactive(() => starter({ name: which }))
+const names = listed.map((one) => (typeof one === 'string' ? one : one.name))
+let chosen = reactive(names[0] ?? '')
+const file = reactive(
+    () =>
+        listed.find(
+            (one): one is { name: string; text: string } =>
+                typeof one !== 'string' && one.name === chosen,
+        ) ?? all.find((one) => one.name === chosen),
+)
+
+const baseName = (name: string) => name.slice(name.lastIndexOf('/') + 1)
+// A file's tab dot, its language and the side its code runs on, read off its name.
+function kindOf(name: string): { tab: string; language: string; side: string } {
+    if (name.endsWith('.abide'))
+        return { tab: 'abide', language: 'abide', side: 'abide' }
+    if (name.endsWith('.css'))
+        return { tab: 'css', language: 'css', side: 'browser' }
+    if (/\.(?:rpc|server)\.ts$/.test(name))
+        return { tab: 'ts', language: 'ts', side: 'server' }
+    return { tab: 'ts', language: 'ts', side: 'shared' }
+}
+
+/** The line of `lines`, counted from 1, starting `prefix` once its indent is off, at or after `from`. */
+function lineOf(lines: readonly string[], prefix: string, from = 0): number {
+    for (let at = from; at < lines.length; at += 1)
+        if ((lines[at] as string).trimStart().startsWith(prefix)) return at + 1
+    throw new Error(`docs: no line of ${chosen} starts ${prefix}`)
+}
+const marked = reactive(() => {
+    const anchors = marks[chosen]
+    if (anchors === undefined || file === undefined) return []
+    const lines = file.text.split('\n')
+    const first = lineOf(lines, anchors[0])
+    const last =
+        anchors[1] === undefined ? first : lineOf(lines, anchors[1], first - 1)
+    return [[first, last] as const]
+})
+</script>
+
+<div class="peek">
+    <header class="file-bar">
+        <div class="file-tabs">
+            {#for name of names key name}
+                <button type="button" data-file={kindOf(name).tab} data-selected={chosen === name ? '' : undefined} aria-pressed={chosen === name} onclick={() => (chosen = name)}>{baseName(name)}</button>
+            {/for}
+        </div>
+    </header>
+    <div class="peek-code">
+        <Code language={kindOf(chosen).language} caption={kindOf(chosen).side} code={file?.text ?? ''} foldClasses={true} marked={marked} />
+    </div>
+</div>

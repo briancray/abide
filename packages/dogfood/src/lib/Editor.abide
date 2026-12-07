@@ -1,105 +1,7 @@
 <script server>
-import { pagesImported } from './pagesImported.ts'
-import { SITE } from './SITE.ts'
-import { STARTERS } from './STARTERS.ts'
+import { starterFiles } from './starterFiles.server.ts'
 
-// THE STARTER AS IT WAS SCAFFOLDED (`scripts/starter.ts`): every file of it, and every address it
-// answers with the file answering, as `abide routes` printed them beside its build.
-const STARTERS_DIRECTORY = new URL('../../.starters/', import.meta.url).pathname
-// What a build, a run and an install leave beside the files, none of it the app's.
-const LEFT_BESIDE = /^(?:\.abide|\.data|node_modules)\//
-const ROUTE_LINE = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+(\S+)$/
-
-// What a `.abide` writes that a page of `.abide` files documents.
-const CONSTRUCTS: [RegExp, string][] = [
-    [/<script server>/, '/abide-files/blocks'],
-    [/\{#(?:if|for|try)\b/, '/abide-files/control-flow'],
-    [/\bbind:/, '/abide-files/binding'],
-    [/<head>/, '/abide-files/head'],
-    [/import \w+ from '[^']+\.abide'/, '/abide-files/components'],
-]
-const NAV_OF = new Map<string, string>()
-for (const group of SITE)
-    for (const page of group.pages) NAV_OF.set(page.route, page.nav)
-
-/** Each abide name `text` imports, to the route of its page: the name links there in the code. */
-function linkedIn(text: string): Record<string, string> {
-    const linked: Record<string, string> = {}
-    for (const page of pagesImported(text)) linked[page.name] = page.route
-    return linked
-}
-
-/** The pages that teach what `text`, a file of the starter, uses: its abide names, then its constructs. */
-function learnedFrom(
-    name: string,
-    text: string,
-): { route: string; nav: string }[] {
-    const routes: string[] = []
-    for (const page of pagesImported(text))
-        if (!routes.includes(page.route)) routes.push(page.route)
-    if (name.endsWith('.abide'))
-        for (const [construct, route] of CONSTRUCTS)
-            if (construct.test(text) && !routes.includes(route))
-                routes.push(route)
-    const learned: { route: string; nav: string }[] = []
-    for (const route of routes)
-        learned.push({ route, nav: NAV_OF.get(route) ?? route })
-    return learned
-}
-
-/** An editor's order: segment by segment, a directory's files ahead of the directories in it. */
-function treeOrder(one: string, two: string): number {
-    const left = one.split('/')
-    const right = two.split('/')
-    for (let at = 0; ; at += 1) {
-        const leftFile = at === left.length - 1
-        const rightFile = at === right.length - 1
-        if (left[at] !== right[at] || leftFile || rightFile) {
-            if (leftFile !== rightFile) return leftFile ? -1 : 1
-            return (left[at] as string).localeCompare(right[at] as string)
-        }
-    }
-}
-
-export const starter = async ({ name: which }: { name: string }) => {
-    // Only a starter the home page runs: the name is a directory read off the disk.
-    if (!STARTERS.some((one) => one.name === which))
-        throw new Error(`docs: ${which} is not a starter`)
-    const STARTER = `${STARTERS_DIRECTORY}${which}/`
-    const addresses = new Map<string, { method: string; address: string }[]>()
-    const printed = await Bun.file(`${STARTER}.abide/routes.txt`).text()
-    for (const line of printed.split('\n')) {
-        const row = ROUTE_LINE.exec(line.trim())
-        if (row === null) continue
-        const file = `src/${row[3]}`
-        const answering = addresses.get(file) ?? []
-        answering.push({ method: row[1] as string, address: row[2] as string })
-        addresses.set(file, answering)
-    }
-    const files: {
-        name: string
-        text: string
-        addresses: { method: string; address: string }[]
-        learn: { route: string; nav: string }[]
-        linked: Record<string, string>
-    }[] = []
-    for (const name of new Bun.Glob('**/*').scanSync({
-        cwd: STARTER,
-        dot: true,
-    })) {
-        if (LEFT_BESIDE.test(name)) continue
-        const text = await Bun.file(`${STARTER}${name}`).text()
-        files.push({
-            name,
-            text,
-            addresses: addresses.get(name) ?? [],
-            learn: learnedFrom(name, text),
-            linked: linkedIn(text),
-        })
-    }
-    files.sort((one, two) => treeOrder(one.name, two.name))
-    return files
-}
+export const starter = starterFiles
 </script>
 
 <script>
@@ -121,6 +23,7 @@ import {
 } from '@abide/abide'
 
 import Code from './Code.abide'
+import { hearFetches } from './hearFetches.ts'
 import { inline } from './inline.ts'
 import { markupOf } from './markupOf.ts'
 import { STARTERS } from './STARTERS.ts'
@@ -137,8 +40,9 @@ const VOLATILE = new Set([
 ])
 const LONGEST_BODY = 2400
 
-// WHICH STARTER SHOWS, picked from the tabs over its files: the least an app is, or the todo app.
-let which = reactive<string | undefined>('todos')
+// WHICH STARTER SHOWS, picked from the tabs over its files: the least an app is, which shows first, or
+// the todo app.
+let which = reactive<string | undefined>('minimal')
 const starters = toggleGroup({
     items: STARTERS.map((one) => one.name),
     value: which,
@@ -146,9 +50,9 @@ const starters = toggleGroup({
 })
 const labelOf = (name: string) =>
     STARTERS.find((one) => one.name === name)?.label ?? name
-const files = reactive(() => starter({ name: which ?? 'todos' }))
+const files = reactive(() => starter({ name: which ?? 'minimal' }))
 const base = reactive(
-    () => `${url('/').replace(/\/$/, '')}/starter/${which ?? 'todos'}`,
+    () => `${url('/').replace(/\/$/, '')}/starter/${which ?? 'minimal'}`,
 )
 
 // What the right side shows: the chosen file's code, or the starter live at an address.
@@ -234,13 +138,6 @@ const panes = tabs({
     selected: showing,
 })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
-// The abide names the chosen file imports, each to its page's address under the docs' base.
-const links = reactive(() => {
-    const hrefs: Record<string, string> = {}
-    for (const [name, to] of Object.entries(chosenFile?.linked ?? {}))
-        hrefs[name] = url(to as Parameters<typeof url>[0])
-    return hrefs
-})
 const fileCopier = copy({ value: () => chosenFile?.text ?? '' })
 const answerCopier = copy({
     value: () =>
@@ -422,19 +319,11 @@ async function ask(method: string, to: string, sent?: string): Promise<void> {
 }
 
 /**
- * THE STARTER'S OWN CALLS, heard: its `fetch` wrapped, so each call a page of it makes — a todo
- * ticked, a row dragged — shows in Request and Response as it was sent and answered, its headers
- * the ones the page set. Once per window: a navigation the frame loads is a window of its own.
+ * THE STARTER'S OWN CALLS, heard: each call a page of it makes — a todo ticked, a row dragged — shows
+ * in Request and Response as it was sent and answered, its headers the ones the page set.
  */
-function hearCalls(frameWindow: {
-    fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
-}): void {
-    const heard = frameWindow as unknown as { abideDocsHeard?: true }
-    if (heard.abideDocsHeard) return
-    heard.abideDocsHeard = true
-    const own = frameWindow.fetch.bind(frameWindow)
-    frameWindow.fetch = async (input, init) => {
-        const request = new Request(input, init)
+function hearCalls(frameWindow: Window): void {
+    hearFetches(frameWindow, (request, sent, answer) => {
         const path = new URL(request.url).pathname
         const below = path.startsWith(base)
             ? path.slice(base.length) || '/'
@@ -443,11 +332,6 @@ function hearCalls(frameWindow: {
         let head = `${request.method} ${below}${search} HTTP/1.1\n`
         for (const [name, value] of request.headers)
             head += `${name}: ${value}\n`
-        const sent =
-            init?.body === undefined || init.body === null
-                ? ''
-                : String(init.body)
-        const answer = await own(input, init)
         void described(answer.clone()).then(({ text, read }) =>
             record(
                 {
@@ -461,8 +345,7 @@ function hearCalls(frameWindow: {
                 false,
             ),
         )
-        return answer
-    }
+    })
 }
 
 /**
@@ -530,13 +413,27 @@ const writeHeard = reactive(() => {
 /**
  * Chooses a file from the tree. Live, the frame follows it to the first address it answers — a read
  * ahead of a write — and a file answering none opens on its code, the frame left where it stands.
+ * The file already chosen, chosen again, turns between its code and the app live.
  */
 function choose(file: {
     name: string
     addresses: { method: string; address: string }[]
 }): void {
+    if (file.name === chosen) {
+        // A file answering at no address turns back to the app where the frame stands.
+        if (mode === 'live') mode = 'code'
+        else if (file.addresses.length === 0) mode = 'live'
+        else goLive(file)
+        return
+    }
     chosen = file.name
-    if (mode !== 'live') return
+    if (mode === 'live') goLive(file)
+}
+
+/** The app live at the first address `file` answers — a read ahead of a write — or its code where it answers none. */
+function goLive(file: {
+    addresses: { method: string; address: string }[]
+}): void {
     const row =
         file.addresses.find((one) => one.method === 'GET') ?? file.addresses[0]
     if (row === undefined) mode = 'code'
@@ -604,8 +501,14 @@ watch([which], () => {
     calls = []
     picked = undefined
     if (typeof document === 'undefined') return
-    readOperations()
     void ask('GET', '/')
+})
+
+// The starter's OpenAPI document, read once its files say it has a handler: one with none serves no
+// document, and asking would only log the 404 it answers.
+watch([files], () => {
+    if (typeof document === 'undefined' || !files.ready()) return
+    if (files.some((file) => file.name.endsWith('.rpc.ts'))) readOperations()
 })
 
 // The frame's own navigations, read back: the address it stands at, the file answering it, and its
@@ -621,22 +524,27 @@ function watchFrame(element: Element): () => void {
     }
     const arrived = () => {
         const location = frame.contentWindow?.location
-        const pathname = location?.pathname ?? ''
-        const search = location?.search ?? ''
-        // 'about:blank' paints the browser's own white: the frame shows once the starter is in it,
-        // whatever else has landed.
-        if (pathname.startsWith(base)) {
-            frame.dataset.loaded = ''
-            if (frame.contentWindow !== null) hearCalls(frame.contentWindow)
+        let pathname = ''
+        let search = ''
+        try {
+            pathname = location?.pathname ?? ''
+            search = location?.search ?? ''
+        } catch {
+            // A frame off this origin is no starter: a server with no `front.ts` before it proxies none.
+            return
         }
+        // A frame not yet at the starter — 'about:blank', whose path is `blank` — stands nowhere in
+        // it: read as an address, it sent the frame to `<base>blank` once the files were already in.
+        if (!pathname.startsWith(base)) return
+        // 'about:blank' paints the browser's own white: the frame shows once the starter is in it.
+        frame.dataset.loaded = ''
+        if (frame.contentWindow !== null) hearCalls(frame.contentWindow)
         // The files name the one answering; until they land there is nothing to choose from.
         if (!files.ready()) return
         if (pathname + search === standing) return
         standing = pathname + search
         // The address below the starter, its query kept: what a read with args was opened at.
-        const below = pathname.startsWith(base)
-            ? pathname.slice(base.length) || '/'
-            : pathname
+        const below = pathname.slice(base.length) || '/'
         const at = below + search
         // The frame went somewhere of its own accord, or where it was sent: it is what shows now.
         framed = at
@@ -725,7 +633,7 @@ function watchFrame(element: Element): () => void {
         <div class="editor-source" hidden={mode !== 'code'}>
             <div class="file-panel">
                 <div class="scroll" {...scrollEdges()}>
-                    <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} lineNumbers={true} links={links} />
+                    <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} />
                 </div>
                 <!-- The file as written, copied from the code's own corner: two sheets, a tick once copied. -->
                 <button class="group code-copy" aria-label="Copy the file" {...fileCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>

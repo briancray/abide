@@ -1,35 +1,48 @@
 <script>
-// A block of code a page writes out, highlighted, under the caption that says where it lives.
-//
-// THE CAPTION IS THE SYNTAX AND THE SPINE IS THE SIDE. A path says both by itself; one of the four
-// side words — `server`, `browser`, `shared`, `abide` — is shown beside the language, because "browser"
-// alone says where the code runs and leaves a reader guessing between a name read by name and `s.get()`.
-import { copy, props, raw, reactive } from '@abide/abide'
+// A block of code a page writes out, highlighted, in the one style every block has: code's sunk
+// ground, Copy at its corner, and its lines numbered where it is a file's code — a block with a
+// caption. The caption is not drawn: it is the side the code runs on, or the file it is, which the
+// page's markdown twin carries on the fence (`data-caption`) and the docs' checks read.
+import { copy, props, raw, reactive, route, url } from '@abide/abide'
 
 import { dedent } from './dedent.ts'
-import { highlight, sideOf } from './highlight.ts'
+import { highlight } from './highlight.ts'
+import { pagesImported } from './pagesImported.ts'
 
 const {
     code,
     language = '',
     caption = '',
     foldClasses = false,
-    lineNumbers = false,
-    cornerCopy = false,
-    links = {} as Record<string, string>,
+    marked = [],
+    twin = undefined,
 } = props<{
     code: string
     language?: string
     caption?: string
     /** Fold each long `class="…"` to an ellipsis a press opens, so the markup reads first. */
     foldClasses?: boolean
-    /** Number each line in a gutter, a wrapped line keeping its one number. */
-    lineNumbers?: boolean
-    /** Copy from an icon at the code's corner, as an example's code does, rather than the caption. */
-    cornerCopy?: boolean
-    /** Each name an import from abide brings in, to the address of its page: the name links there. */
-    links?: Record<string, string>
+    /** The lines a reader's eye is drawn to, counted from 1: one line, or the first and last of a run. */
+    marked?: readonly (number | readonly [number, number])[]
+    /** What the page's markdown twin writes in the fence, where it is not the code shown: the part that holds whatever the render. */
+    twin?: string | undefined
 }>()
+
+// EACH NAME AN IMPORT FROM ABIDE BRINGS IN links to the page documenting it, read off the code
+// itself — all but the page this block is on, which the reader is already reading.
+const links = reactive(() => {
+    const hrefs: Record<string, string> = {}
+    for (const page of pagesImported(code))
+        if (page.route !== route.name)
+            hrefs[page.name] = url(page.route as Parameters<typeof url>[0])
+    return hrefs
+})
+const isMarked = (line: number) =>
+    marked.some((one) =>
+        typeof one === 'number'
+            ? one === line
+            : line >= one[0] && line <= one[1],
+    )
 
 // Written inside an indented template literal, the code is shown flush: its first and last blank
 // lines dropped and the margin every line shares taken off. A memo, since an example's live
@@ -43,13 +56,8 @@ const flush = reactive(() =>
     ),
 )
 
-const shown =
-    caption.includes('/') || caption.startsWith('.') || language === ''
-        ? caption
-        : `.${language} · ${caption}`
-
-// The block as written, copied by `copy` from the button in its caption — the caption alone, so
-// the twin, which reads a figure's `pre`, carries no button text.
+// The block as written, copied by `copy` from the button at its corner — outside the `pre`, so the
+// twin, which reads a figure's `pre`, carries no button text.
 const copier = copy({ value: () => flush })
 
 // A TAG THE HIGHLIGHTER OR THE FOLD OPENS OR CLOSES. A comment or a string can run over several lines,
@@ -60,8 +68,11 @@ const TAG = /<(\/?)(span|button)\b[^>]*>/g
 function numbered(highlighted: string): string {
     const open: string[] = []
     let out = ''
+    let number = 0
     for (const line of highlighted.split('\n')) {
-        let wrapped = `<span class="line">${open.join('')}${line}`
+        number += 1
+        const mark = isMarked(number) ? ' data-marked' : ''
+        let wrapped = `<span class="line"${mark}>${open.join('')}${line}`
         for (const tag of line.matchAll(TAG)) {
             if (tag[1] === '/') open.pop()
             else open.push(tag[0])
@@ -105,7 +116,8 @@ const shownCode = reactive(() => {
                   `class=<span class="t-string">&quot;<button type="button" class="fold" aria-expanded="false" aria-label="Show the classes"><span class="fold-short">…</span><span class="fold-full">${classes}</span></button>&quot;</span>`,
           )
         : highlighted
-    return lineNumbers ? numbered(folded) : folded
+    // A captioned block is a file's code, its lines numbered; a bare one is a command or an output.
+    return caption ? numbered(folded) : folded
 })
 
 /** Opens or closes the folded class list pressed. */
@@ -117,16 +129,7 @@ function unfold(event: Event): void {
 }
 </script>
 
-{#if caption}
-    <figure class="snippet" data-side={sideOf(caption)} data-caption={caption}>
-        {#if cornerCopy}
-            <figcaption>{shown}</figcaption>
-            <button class="group code-copy" aria-label="Copy the code" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
-        {:else}
-            <figcaption>{shown}<button class="group ml-auto cursor-pointer border-0 bg-transparent p-0 font-mono text-chrome text-muted hover:text-ink" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button></figcaption>
-        {/if}
-        <pre onclick={unfold}><code class="language-{language}" class:numbered={lineNumbers}>{raw(shownCode)}</code></pre>
-    </figure>
-{:else}
-    <pre onclick={unfold}><code class="language-{language}" class:numbered={lineNumbers}>{raw(shownCode)}</code></pre>
-{/if}
+<figure class="snippet" data-caption={caption || undefined} data-twin={twin}>
+    <button class="group code-copy" aria-label="Copy the code" {...copier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
+    <pre onclick={unfold}><code class="language-{language}" class:numbered={caption !== ''}>{raw(shownCode)}</code></pre>
+</figure>

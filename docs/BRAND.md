@@ -13,7 +13,7 @@ question: *how do we talk about this?*
 | --- | --- | --- |
 | How we describe the product, and to whom | here | positioning is a decision about an audience |
 | Which word we use, and which we refuse | here | a vocabulary is a choice nothing else records |
-| What a reader sees — color, type, the code spine | here | an identity is a fact about the surface |
+| What a reader sees — color, type, the one code style | here | an identity is a fact about the surface |
 | What must hold | RULEBOOK.md | a requirement has a clause number |
 | What a name is | REGISTRY.md | a signature is not a claim |
 | A measurement | the harness | a number in prose is a number nothing reruns |
@@ -42,21 +42,20 @@ server, and you want it on screen. So you write a route, a handler, a fetch, a l
 an error branch, a cache key, and a type you keep in sync by hand. Seven artifacts, none of
 them the product, all of them yours to maintain.
 
-**Everything is a reactive value.** Declare what a value *is*; reading it loads it.
-There is one type, it carries its own loading and its own failure, and a handler is keyed by
+**A reactive wraps a value that changes.** Held, derived, loaded from the server or streamed:
+declare what the value *is*, and reading it loads it. A plain value stays plain. The wrapper is one
+type, it carries its own loading and its own failure, and a handler is keyed by
 its own arguments. That is the fetch, the loading flag, the error branch and the cache key —
 four of the seven, gone.
 
-**Same name, both sides.** The other three go with the API layer between them. `getInvoice({
-id })` calls a function on the server and fetches an endpoint in the browser, under one name;
-the build GENERATES the client from the same handler, so the route, the wrapper and the
-hand-synced type are not written twice and cannot drift.
-
-**And for machines.** The handler that serves a page already carries an address, a method,
-argument and result schemas, and a description — which is everything an OpenAPI operation, a
-tool definition and a command need. So the build derives those three from the same route table
-it derived the browser's client from: ONE HANDLER, FOUR SURFACES. Exposing an app to an agent
-is not a second API to build and keep in step; there is no second artifact to keep in step at
+**An `rpc` is a server function every surface calls.** The other three go with the API layer
+between them. `getInvoice({ id })` calls a function on the server and fetches an endpoint in the
+browser; the build GENERATES the client from the same handler, so the route, the wrapper and the
+hand-synced type are not written twice and cannot drift. And the handler already carries an
+address, a method, argument and result schemas, and a description — everything an OpenAPI
+operation, a tool definition and a command need — so the build derives those three from the same
+route table it derived the browser's client from: ONE HANDLER, FOUR SURFACES. Exposing an app to an
+agent is not a second API to build and keep in step; there is no second artifact to keep in step at
 all. This is the claim no framework built for humans alone can make, and it is the one to lead
 with where the audience knows what an MCP server costs to maintain.
 
@@ -118,36 +117,21 @@ package anyone can install, and the tests the docs show rerun it. What is not th
 production — so the rows above that wait on one still wait. Say so; being early in public is only
 a liability if the copy pretends otherwise.
 
-# The world a page's Tests are set in
+# What a page's Tests are set in
 
 An EXAMPLE is set in no world but its own few lines. It is the smallest file that proves its point,
 and it runs: the file shown is the file mounted beside it (40.31), so it carries its own data and
 nothing else.
 
-A page's TESTS are a tiny product, and a product needs a world. The docs have ONE: a CRM, the example
-app at `packages/dogfood/examples/crm`, which a reader can download and run whole. A test case on a
-page is a few lines of it — a contact loaded per id, a deal saved, a feed that grows — rather than a
-situation invented at the moment of writing.
+A page's TESTS are set in the same few lines. A test is a file beside the examples under the page's
+`lib`, and it mounts the very files the page shows (40.24), so what a reader presses on the page is
+what the Tests say holds. There is no second app to enter: the docs app is the app, and its
+handlers, its directories and the commands run in it are what a page's exchanges, listings and
+transcripts show (40.26).
 
-A CRM is the ordinary case, and that is the point: records loaded per id, forms over them, saves
-that can fail, fields not everyone may see. What a CRM does not obviously have, it grows a feature
-for — an activity feed is its live channel, a pipeline is its cached and patched list, an assistant
-is its surface for machines.
-
-**A pattern is a problem the app has, not a name the framework has.** "The record you are editing
+**A pattern is a problem the reader has, not a name the framework has.** "The record you are editing
 gets reloaded under you" is a pattern, and it is what a test is named for. "A write to a derived value
 stands until the next recompute" is the clause it lands on, and the clause is in the page's Rules.
-
-| CRM feature | Patterns it has | Where they land |
-| --- | --- | --- |
-| Contacts and their profile | Reopening a contact you already opened · a phone stored raw and shown formatted · your unsaved edit wiped by a reload · a save button that has to know in-flight from first-load | a keyed `memo`, `transform`, a write to a derived value, `busy` against `ready` |
-| Deals and the pipeline | A list that must not refetch because you sorted it · a total that follows its filter · a figure three tiles want and one load answers · a search that fires per keystroke | an unkeyed and a keyed `memo` body, `global`, `debounce`, `patch` |
-| The activity feed | A feed that grows without being rebuilt · one update every open tab sees · a summary streamed as it is written | a channel, `patch`, an async generator handler |
-| Companies, accounts and operations | A page per company · a field only some users see · a server an operator has to watch | routes and layouts, `principal`, `log`, `health` |
-
-**Why one world.** Tests drawn from several worlds make the reader enter a new world per test while
-the thing being held is the same one throughout, and tests from one app read as one app however the
-reader moves between pages.
 
 # What an example has to prove
 
@@ -228,8 +212,9 @@ it writes, grouped as REGISTRY groups them, and a prompt above every page that a
 | A group | the pages of one KIND of name — a behavior, an element behavior, a helper, a middleware rung — listed on the home page with each page's description, in labeled runs where the group is long (40.37) |
 | The prompt | the visitor's own Claude Code, answering from the pages, rendering the files, rows and clauses it names in the answer |
 
-The home page lists every group and every page's description from `SITE`; the constraint on a
-description is 40.20's. SOME OF WHAT IS BELOW IS GATED as well, in
+The home page runs the starter in an editor, then goes on from its scaffold command to building an
+app step by step — each step's essentials shown in the starter, and linked to the pages that teach
+the rest. A page's description is what an index lists under it; the constraint on one is 40.20's. SOME OF WHAT IS BELOW IS GATED as well, in
 `packages/dogfood/tests/coverage.test.ts`, `fences.test.ts` and `voice.test.ts` — the tests are the
 list, an enumeration here being a second copy of them that nothing reruns. A rule here that turns
 out to be checkable belongs in a test rather than in prose; what stays is what only a reader can
@@ -387,9 +372,9 @@ The full token set is `packages/dogfood/src/ui/app.css`; it is the source, not a
 | | |
 | --- | --- |
 | Ground | A deep green-black in dark, a cool paper in light. Calm and technical — never black-with-a-neon-accent — `--color-paper`, `--color-ink`, `--color-muted` |
-| Signal | Teal. Links, active nav, the BOTH-SIDES spine — `--color-signal` |
+| Signal | Teal. Links, active nav, the BOTH-SIDES mark — `--color-signal` |
 | Headings | Terracotta. Warm against a cold palette, and deliberately NOT the amber below — `--color-heading` |
-| Amber | The SERVER side — the spine, and the response arrow beside it — `--color-warm` |
+| Amber | The SERVER side — its mark, and the response arrow beside it — `--color-warm` |
 | Blue | The BROWSER side, the same way — `--color-cool` |
 | Type | Space Grotesk for headings, IBM Plex Sans for body, IBM Plex Mono for code, captions and status |
 
@@ -415,22 +400,18 @@ A stub marker takes `--color-muted`. It marks an ABSENCE, so it takes the ground
 tone rather than a reserved color, and it goes when its page is written — which is why it has
 no row here to inherit.
 
-**The signature is the code-block spine.** Every snippet of SOURCE carries a colored edge and a
-caption. THE EDGE IS THE SIDE AND THE CAPTION IS THE SYNTAX, and they are two facts rather than
-one: `.ts · browser` says which of the two spellings is on screen and where it runs, where
-`browser` alone said only the second and left a reader guessing between a name read by name and
-`s()` — which are the two forms this whole design is about. A file path says both by itself.
-Three colors over four seam words: `shared` and `abide` are BOTH SIDES, the seam deciding it
-rather than the extension, so a module that is not a `.server.ts` takes the same edge a `.abide` file does. A block
-that is not source — a shell transcript, a directory tree — carries no language and no caption,
-having no side to name. A caption showing part of a file says so: `— excerpt`, because an address
-a reader cannot open is a claim, and one that contradicts the same address on another page is a
-claim that has already broken. It is the framework's central idea made visible, and it is the one
-device to keep wherever the brand appears.
+**One code style.** Every block of code is drawn the same way: on code's sunk ground, its copy at
+the corner, a file's lines numbered — no header and no colored edge, whatever the code is. Where
+code lives and which side it runs on is said where a reader looks for it: a file's name on its tab,
+the prose around it, and the fence of the page's markdown twin, whose caption is a side word for an
+example and a path for a test — `shared` and `abide` being BOTH SIDES, the seam deciding it rather
+than the extension. A block that is not source — a shell transcript, a directory tree — carries no
+language and no caption, having no side to name. A caption showing part of a file says so:
+`— excerpt`, because an address a reader cannot open is a claim.
 
 An example is written on its page or beside it, so it carries a bare side word and never an address
 (40.14): a path on code nobody can open is a claim. A page's Tests name a real file and a line in it, and their
-caption, language, `— excerpt` and color are all DERIVED from the address (40.17) — so a test case
+caption, language and `— excerpt` are all DERIVED from the address (40.17) — so a test case
 cannot claim a seam its path contradicts, and one that drifts from its file fails the page as it
 renders rather than the reader (40.18).
 
@@ -438,6 +419,6 @@ renders rather than the reader (40.18).
 
 | | |
 | --- | --- |
-| Real today | `@abide/abide` on npm — the compiler, the rendering runtime, the server, the transports and the `abide` CLI — beside `@abide/harness` and `@abide/bridge`; `docs/REGISTRY.md`, `docs/RULEBOOK.md`; and the documentation site, whose example app passes its own tests |
+| Real today | `@abide/abide` on npm — the compiler, the rendering runtime, the server, the transports and the `abide` CLI — beside `@abide/harness` and `@abide/bridge`; `docs/REGISTRY.md`, `docs/RULEBOOK.md`; and the documentation site, which passes its own tests |
 | Not yet | Anybody's production, and a comparison to a named framework run on the same input in the same engine |
 | Therefore | A claim above is phrased as something a reader can run, and the example and the test beside it are the proof. The rows of What we do not say that wait on production or on a comparison still wait |

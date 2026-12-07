@@ -157,78 +157,15 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `abide dev [--port <n>] [--hostname <host>]` | Watches the project and keeps the app up. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11 |
 | `abide build` | Builds the client into content-hashed chunks and a manifest. | 38.43, 38.5, 38.18, 38.25, 38.26, 38.27, 38.30, 38.66, 38.94, 38.123, 38.139, 38.210 |
 | `abide start [--port <n>] [--hostname <host>]` | Boots the built app. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.100, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.58, 38.67, 38.68, 38.95, 38.97, 38.110, 38.123, 38.136, 38.139 |
-| `abide [--url <origin>] [--port <n>] [--hostname <host>]` | The interactive shell — on the built app it boots, or on the running app `--url` names. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.123, 38.136 |
-| `abide call <address> [args]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209 |
 | `abide openapi [--url <origin>]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123 |
 | `abide mcp [--url <origin>]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123 |
-| `abide watch <address> [args]` | A live subscription to one of the app's followed `GET`s. | 38.69 |
 | `abide compile [--target] [--out] [--platforms]` | One standalone executable. | 37.8, 37.10, 37.11, 37.12, 38.10, 38.25, 38.26, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.93, 38.97, 38.123, 38.136, 38.181 |
 | `abide native [--out] [--required] [--notes <file>]` | A native app for the host platform, with a window on the app, and the update that installs it. | 38.10, 38.25, 38.26, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.101, 38.102, 38.123, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.218, 38.219, 44.77, 44.80 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130 |
 | `--help` · `-h` · `abide help` | Usage, generated from the command list. | 38.12, 38.113, 38.114 |
 | `--version` · `-v` | The version of abide, or of the app a compiled executable holds. | 38.115 |
 
-# Guides
-
-## Tracking
-
-| Context | Meaning | Rules |
-| --- | --- | --- |
-| template expression | The flow itself. | 14.1, 14.2, 14.11, 14.17, 14.19, 32.25, 32.57 |
-| branch-local `<script>` | An item's own setup scope. | 14.8, 34.7, 34.8, 34.9, 34.10, 34.32 |
-| `memo` body, unkeyed | The unkeyed body's own scope. | 14.3, 14.11, 14.15, 14.16, 14.17, 14.19 |
-| `memo` body, keyed | The keyed body's own scope. | 14.4 |
-| block body binding | A live read, like a prop. | 14.5 |
-| `watch` effect, bare | The effect's own scope. | 14.6, 14.14, 14.16, 14.19 |
-| `watch` effect, over sources | The scope its sources narrow. | 12.3, 14.6 |
-| component `<script>` setup | The component's own setup scope. | 14.7, 14.12, 14.13, 34.32 |
-| event handler | Not the flow. | 14.9 |
-| `Transformer`, `Disposer`, middleware, lifecycle hooks | Not the flow. | 14.10 |
-
-## Headers abide generates
-
-| Header | On | Meaning | Rules |
-| --- | --- | --- | --- |
-| `x-content-type-options: nosniff` | everything | The declared content type, held against a browser's guess. | 21.1 |
-| `traceresponse` | everything | Correlates the answer, a failure included. | 21.2 |
-| `cache-control: private, no-store` | a page, an rpc answer, any refusal | The default a write through `response` overrides. | 21.3, 21.10 |
-| `cache-control: private, max-age=<ttl>` | a `GET` declaring `global` | The entry's own duration, answered rather than restated. | 21.8, 21.9, 21.11, 21.16, 21.17, 18.14 |
-| `cache-control: no-store` | `/__abide/openapi.json`, `/__abide/mcp` | Refuses caching for an answer about the app's surfaces. | 21.4 |
-| `cache-control: public, max-age=31536000, immutable` | the built bundle | A chunk addressed by its own content hash. | 21.5 |
-| `cache-control: public, max-age=0, must-revalidate` | a file under a `public` directory | A file at an address the build never chose. | 21.12 |
-| `cache-control: private, stale-while-revalidate=604800, stale-if-error=31536000` | a `GET`'s answer, where `ABIDE_OFFLINE` registers its worker | The default that lets a copy kept on the device stand in for the network. | 21.22, 21.11, 21.17 |
-| `cache-control: private, max-age=0, stale-if-error=31536000` | a page, where `ABIDE_OFFLINE` registers its worker | The default that keeps the browser's own cache from opening a page stale, and the worker's copy standing in for a year. | 21.25 |
-| `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
-| `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
-| `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
-| `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
-| `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
-| `content-security-policy: frame-ancestors 'none'` | a page | The default a write through `response` or `csp` overrides. | 21.18, 21.10 |
-| `access-control-allow-origin` | an rpc answer to another origin | The origin a handler admitted. | 21.19, 16.24 |
-| `allow: GET, HEAD` | a page, a public file or the bundle, asked by another method | The methods the address answers. | 15.17 |
-| `server-timing` | an rpc answer; `Middleware` and a `timing` span on any answer | The handler's duration, named `Direct`, `Seeded` from the render's run, `Cached` from a held `global` production, or `Started` to a stream's first chunk; the rungs' time; and each `timing` span. | 21.15, 21.20, 21.21, 24.6 |
-| `etag` | a `GET` answered from a `global` value | The version of the production answered. | 18.5, 18.6, 18.7, 18.9, 18.19, 18.20, 18.22, 18.23, 16.57 |
-
-## OpenAPI
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.5, 20.6, 20.7, 20.8, 20.11, 20.13, 20.15, 20.23, 36.7 |
-| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.6 |
-
-## MCP
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.5, 20.7, 20.8, 20.9, 20.10, 20.12, 20.13, 20.14, 20.16, 20.17, 20.19, 20.20, 20.21, 20.22, 20.23, 36.7, 16.78 |
-
-## Worker files
-
-| Path | Meaning | Rules |
-| --- | --- | --- |
-| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
-
-# Reactivity
+# Reactives
 
 ## `reactive`
 
@@ -410,6 +347,21 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | --- | --- | --- | --- |
 | `Failed<Name, Data>` | `Error & { name: Name; status: number; message: string; data: Data }` | The one refusal type, in-process and over a wire alike. | 15.1, 15.2, 15.6, 16.40, 16.41, 15.21, 15.24 |
 | `isFailed` | `(value: unknown) => value is Failed<string, unknown>` | Whether a value is a refusal. | 15.6 |
+
+## Tracking
+
+| Context | Meaning | Rules |
+| --- | --- | --- |
+| template expression | The flow itself. | 14.1, 14.2, 14.11, 14.17, 14.19, 32.25, 32.57 |
+| branch-local `<script>` | An item's own setup scope. | 14.8, 34.7, 34.8, 34.9, 34.10, 34.32 |
+| `memo` body, unkeyed | The unkeyed body's own scope. | 14.3, 14.11, 14.15, 14.16, 14.17, 14.19 |
+| `memo` body, keyed | The keyed body's own scope. | 14.4 |
+| block body binding | A live read, like a prop. | 14.5 |
+| `watch` effect, bare | The effect's own scope. | 14.6, 14.14, 14.16, 14.19 |
+| `watch` effect, over sources | The scope its sources narrow. | 12.3, 14.6 |
+| component `<script>` setup | The component's own setup scope. | 14.7, 14.12, 14.13, 34.32 |
+| event handler | Not the flow. | 14.9 |
+| `Transformer`, `Disposer`, middleware, lifecycle hooks | Not the flow. | 14.10 |
 
 # `.abide` files
 
@@ -1084,6 +1036,30 @@ type Reached = { readonly [REACHED]: true }
 | `Component` | `interface Component {}` | A component bound to its props. | 32.17, 34.16, 35.4, 38.202 |
 | `render` | `(component: Component) => Promise<Uint8Array>` | Renders a component bound to its props into a document, as its bytes. | 29.10, 35.4, 35.5, 35.6, 35.15, 35.16, 41.1, 41.2, 41.3, 41.4, 41.9, 41.13, 41.16, 41.17, 41.18, 41.19, 41.20, 41.28, 35.11, 41.29, 41.30, 41.31, 41.34, 41.35, 41.36 |
 
+## Headers abide generates
+
+| Header | On | Meaning | Rules |
+| --- | --- | --- | --- |
+| `x-content-type-options: nosniff` | everything | The declared content type, held against a browser's guess. | 21.1 |
+| `traceresponse` | everything | Correlates the answer, a failure included. | 21.2 |
+| `cache-control: private, no-store` | a page, an rpc answer, any refusal | The default a write through `response` overrides. | 21.3, 21.10 |
+| `cache-control: private, max-age=<ttl>` | a `GET` declaring `global` | The entry's own duration, answered rather than restated. | 21.8, 21.9, 21.11, 21.16, 21.17, 18.14 |
+| `cache-control: no-store` | `/__abide/openapi.json`, `/__abide/mcp` | Refuses caching for an answer about the app's surfaces. | 21.4 |
+| `cache-control: public, max-age=31536000, immutable` | the built bundle | A chunk addressed by its own content hash. | 21.5 |
+| `cache-control: public, max-age=0, must-revalidate` | a file under a `public` directory | A file at an address the build never chose. | 21.12 |
+| `cache-control: private, stale-while-revalidate=604800, stale-if-error=31536000` | a `GET`'s answer, where `ABIDE_OFFLINE` registers its worker | The default that lets a copy kept on the device stand in for the network. | 21.22, 21.11, 21.17 |
+| `cache-control: private, max-age=0, stale-if-error=31536000` | a page, where `ABIDE_OFFLINE` registers its worker | The default that keeps the browser's own cache from opening a page stale, and the worker's copy standing in for a year. | 21.25 |
+| `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
+| `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
+| `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
+| `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
+| `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
+| `content-security-policy: frame-ancestors 'none'` | a page | The default a write through `response` or `csp` overrides. | 21.18, 21.10 |
+| `access-control-allow-origin` | an rpc answer to another origin | The origin a handler admitted. | 21.19, 16.24 |
+| `allow: GET, HEAD` | a page, a public file or the bundle, asked by another method | The methods the address answers. | 15.17 |
+| `server-timing` | an rpc answer; `Middleware` and a `timing` span on any answer | The handler's duration, named `Direct`, `Seeded` from the render's run, `Cached` from a held `global` production, or `Started` to a stream's first chunk; the rungs' time; and each `timing` span. | 21.15, 21.20, 21.21, 24.6 |
+| `etag` | a `GET` answered from a `global` value | The version of the production answered. | 18.5, 18.6, 18.7, 18.9, 18.19, 18.20, 18.22, 18.23, 16.57 |
+
 # Request
 
 ## `request`
@@ -1187,18 +1163,6 @@ type Reached = { readonly [REACHED]: true }
 | `csp.nonce` | `() => string` | This response's nonce, for the app's own inline script. | 29.3, 29.4, 29.9, 29.11 |
 
 # The app process
-
-## `createApp`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `createApp` | `() => Promise<App>` | The app built and booted, with no socket bound. | 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
-| `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
-| `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
-| `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |
-| `App.listen` | `(options?: { port?: number; hostname?: string; unix?: string }) => Promise<void>` | The socket, bound. | 42.9, 16.23, 16.56, 18.28, 18.29, 18.30, 54.11 |
-| `App.stop` | `() => Promise<void>` | The drain and the teardown. | 42.10, 42.11, 42.15, 42.17, 37.4, 7.20, 54.40 |
-| `App[Symbol.asyncDispose]` | `() => Promise<void>` | `App.stop`, under the name `await using` calls. | 42.14 |
 
 ## `config`
 
@@ -1338,6 +1302,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `JobOptions` | `{ name?: string; store?: Store<JobStatus>; throttle?: number; delay?: number; paused?: Reactive<boolean> \| (() => boolean) } & ({ every: number \| (() => number); from?: 'end' \| 'start' } \| { cron: string; timeZone?: string })` | What a job takes beside its work: its name, where its status is kept and the pace it is written at, what holds it and how long after the app opens it first looks, beside its schedule — an interval measured from a run's end or start, or the times a cron expression names in a zone. | 54.11, 54.12, 54.14, 54.16, 54.18, 54.22, 54.31, 54.33, 54.34, 54.35, 54.39, 54.41, 54.43 |
 | `JobStatus` | `{ running: boolean; lastRun: string \| null; nextRun: string \| null; lastTook: number \| null; lastResult: unknown; lastError: string \| null; progress: unknown }` | Whether a run is going, when the last ended and the next is due, the last run's failure, and how far the run going has got. | 54.15, 54.16, 54.17, 54.18, 54.20, 54.38, 54.42 |
 
+## Worker files
+
+| Path | Meaning | Rules |
+| --- | --- | --- |
+| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
+
 # Other services
 
 ## `fetchAndHandle`
@@ -1373,118 +1343,6 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `call.value` | `Reactive<Value, Value, Failed<string, unknown>>` | The value a queued call settled. | 46.5, 46.7, 46.18, 46.19 |
 | `call.retry` | `() => void` | Sends a queued call again. | 46.6, 46.12 |
 | `call.discard` | `() => void` | Drops a queued call. | 46.13 |
-
-# Assistant
-
-## `assistant`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `assistant` | `(messages: AssistantMessage[], provider: Provider, options?: AssistantOptions) => AsyncGenerator<AssistantEvent>` | A conversation with a model, as the events it produces. | 44.1, 44.2, 44.3, 44.4, 44.21, 44.36, 44.37, 44.39, 44.57, 44.100, 44.101 |
-| `AssistantMessage` | `{ role: 'user' \| 'assistant'; content: string \| AssistantContent[] }` | One turn of the transcript, as the Messages API takes it: its words, or its blocks in order. | 44.3, 44.4 |
-| `AssistantContent` | `{ type: 'text'; text: string; citations?: Record<string, unknown>[]; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'image'; source: { type: 'base64'; media_type: 'image/png' \| 'image/jpeg' \| 'image/gif' \| 'image/webp'; data: string } \| { type: 'url'; url: string } \| { type: 'file'; file_id: string }; transformations?: { oversized_image?: 'downsize' \| 'error' }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'document'; source: { type: 'base64'; media_type: 'application/pdf'; data: string } \| { type: 'text'; media_type: 'text/plain'; data: string } \| { type: 'content'; content: string \| ({ type: 'text'; text: string; citations?: Record<string, unknown>[]; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'image'; source: { type: 'base64'; media_type: 'image/png' \| 'image/jpeg' \| 'image/gif' \| 'image/webp'; data: string } \| { type: 'url'; url: string } \| { type: 'file'; file_id: string }; transformations?: { oversized_image?: 'downsize' \| 'error' }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } })[] } \| { type: 'url'; url: string } \| { type: 'file'; file_id: string }; title?: string; context?: string; citations?: { enabled: boolean }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'search_result'; source: string; title: string; content: { type: 'text'; text: string; citations?: Record<string, unknown>[]; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } }[]; citations?: { enabled: boolean }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'tool_use'; id: string; name: string; input: unknown; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' }; [field: string]: unknown } \| { type: 'tool_result'; tool_use_id: string; content?: string \| Exclude<AssistantContent, { type: 'tool_use' \| 'tool_result' }>[]; is_error?: boolean; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'thinking'; thinking: string; signature: string; [field: string]: unknown } \| { type: 'redacted_thinking'; data: string; [field: string]: unknown } \| { type: 'server_tool_use' \| 'mcp_tool_use'; id: string; name: string; input: unknown; [field: string]: unknown } \| { type: 'web_search_tool_result' \| 'web_fetch_tool_result' \| 'code_execution_tool_result' \| 'bash_code_execution_tool_result' \| 'text_editor_code_execution_tool_result' \| 'tool_search_tool_result' \| 'advisor_tool_result' \| 'mcp_tool_result'; tool_use_id: string; content?: unknown; is_error?: boolean; [field: string]: unknown } \| { type: 'compaction' \| 'fallback'; [field: string]: unknown }` | A piece of a turn, as the Messages API's content block for it: words, an image, a document, a search result, a tool call the model made, what it answered, or what the API's own tools wrote — a block the model writes carrying whatever else the API adds to it. | 44.5, 44.36, 44.37, 44.38, 44.39, 44.55, 44.103, 44.105, 53.28 |
-| `AssistantEvent` | `{ type: 'message_start'; message: { id: string; type: 'message'; role: 'assistant'; model: string; content: AssistantContent[]; stop_reason: string \| null; stop_sequence: string \| null; usage: AssistantUsage } } \| { type: 'content_block_start'; index: number; content_block: AssistantContent } \| { type: 'content_block_delta'; index: number; delta: { type: 'text_delta'; text: string } \| { type: 'input_json_delta'; partial_json: string } \| { type: 'citations_delta'; citation: Record<string, unknown> } \| { type: 'thinking_delta'; thinking: string } \| { type: 'signature_delta'; signature: string } } \| { type: 'content_block_stop'; index: number } \| { type: 'message_delta'; delta: { stop_reason: string \| null; stop_sequence: string \| null }; usage: { output_tokens: number; input_tokens?: number \| null; cache_creation_input_tokens?: number \| null; cache_read_input_tokens?: number \| null; [field: string]: unknown } } \| { type: 'message_stop' } \| { type: 'ping' } \| { type: 'tool_result'; tool_use_id: string; content: AssistantContent[]; is_error: boolean; value: unknown } \| { type: 'permission'; id: string; name: string; input: unknown }` | What a conversation produces: each run as the Messages API streams it, what each tool call answered between runs with its value, and a permission prompt. | 44.2, 44.11, 44.28, 44.35, 44.48, 44.49, 44.81, 44.104 |
-| `AssistantUsage` | `{ input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number \| null; cache_read_input_tokens?: number \| null; [field: string]: unknown }` | What a run used, as the Messages API counts it, and whatever else the provider reports. | 44.11 |
-| `AssistantOptions` | `{ tools?: boolean; maxTurns?: number; signal?: AbortSignal }` | What `assistant` takes beside a provider. | 44.6, 44.8, 44.11, 44.57 |
-| `Provider` | `{ run(messages: (AssistantMessage & { content: AssistantContent[] })[], tools: Toolbox, limits: { maxTurns: number; signal: AbortSignal }): AsyncGenerator<ProviderEvent> }` | What runs a conversation. | 44.2, 44.28, 44.39, 44.50, 44.57 |
-| `ProviderEvent` | `Exclude<AssistantEvent, { type: 'tool_result' }> \| Omit<Extract<AssistantEvent, { type: 'tool_result' }>, 'value'>` | An `AssistantEvent` as a provider yields it, before `assistant` reads a call's value off the app's surface. | 44.2, 44.28, 44.35, 44.50, 44.104 |
-| `Toolbox` | `{ list: ToolDefinition[]; call(name: string, input: unknown): Promise<ToolAnswer> }` | The app's MCP tools, called as the asker. | 44.6, 44.7, 44.35 |
-| `ToolAnswer` | `{ content: ({ type: 'text'; text: string } \| { type: 'image'; data: string; mimeType: string })[]; isError: boolean }` | What a tool call answered, as MCP has it: its content, and whether it failed. | 20.21, 20.22, 44.35, 44.93 |
-| `ToolDefinition` | `{ name: string; description: string; inputSchema: unknown; annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean }; outputSchema: unknown }` | A tool as the app's MCP surface lists it. | 20.14, 20.16, 20.19, 44.6 |
-
-## `resultsOf`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `resultsOf` | `<Value>(messages: readonly AssistantMessage[], handler: ((...args: never) => Reactive<Value, never, unknown, unknown>) & { tool: string \| undefined }) => Value[]` | What a conversation's calls to one handler answered. | 20.13, 20.24, 44.51, 44.106 |
-
-## `assistantMessage`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `assistantMessage` | `(role: 'user' \| 'assistant', parts: readonly (string \| Blob \| URL \| AssistantContent)[]) => Promise<AssistantMessage & { content: AssistantContent[] }>` | A message as the Messages API holds it: what was written and attached, in the order given. | 44.37, 44.52, 44.53, 44.54, 44.55 |
-| `assistantMessage` | `(role: 'assistant', events: readonly AssistantEvent[]) => AssistantMessage[]` | The answer form, the messages an answer's events amount to. | 44.105, 44.106 |
-
-## `ATTACHABLE`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `ATTACHABLE` | `string` | Every file `assistantMessage` makes a block of, as an `<input accept>` writes it. | 44.55, 53.39 |
-
-## `provider`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `provider.claudeApi` | `(config: ClaudeApiConfig) => Provider` | The Claude Messages API as a provider. | 44.9, 44.10, 44.11, 44.12, 44.21, 44.35, 44.38, 44.104 |
-| `ClaudeApiConfig` | `{ apiKey: string; baseURL?: string; model: string; max_tokens: number; system?: string \| unknown[]; tools?: unknown[]; [field: string]: unknown }` | A Messages API request body, less `messages` and `stream`, with the client's key and origin. | 44.9, 44.10 |
-| `provider.claudeCode` | `(config?: ClaudeCodeConfig) => Provider` | The visitor's own Claude Code, reached through the bridge paired with their browser, as a provider. | 44.5, 44.13, 44.17, 44.18, 44.19, 44.33, 44.77, 44.78, 44.79, 44.81, 44.103, 44.124, 44.125 |
-| `ClaudeCodeConfig` | `{ model?: string; fallbackModel?: string; systemPrompt?: string; appendSystemPrompt?: string; effort?: 'low' \| 'medium' \| 'high' \| 'xhigh' \| 'max'; maxBudgetUsd?: number; betas?: string[]; disallowedTools?: string[]; tools?: string[] }` | The Claude Code options a site may set for a turn, and the tools of the visitor's machine it asks for. | 44.15, 44.16, 44.29, 44.58 |
-| `provider.claudeCode.bridge` | `(options?: { tools?: string[]; full?: boolean; note?: string }) => AsyncGenerator<BridgeStatus>` | This browser's pairing, as it changes. | 44.14, 44.20, 44.22, 44.32, 44.33, 44.34, 44.40, 44.56, 44.59, 44.60, 44.76, 44.85, 44.91 |
-| `provider.claudeCode.callTool` | `(tool: string, input: unknown, options?: { signal?: AbortSignal }) => Promise<ToolAnswer>` | What one MCP tool of the visitor's machine answered, called through the bridge paired with their browser with no model, or by a turn where the bridge cannot make the call. | 44.93, 44.94, 44.95, 44.96, 44.97, 44.98, 44.99, 44.107, 44.113, 44.116 |
-| `provider.claudeCode.connect` | `(server: string) => ToolConnection` | A connection to one MCP server of the visitor's machine, opened by its first call. | 44.108, 44.109, 44.112, 44.115 |
-| `provider.claudeCode.open` | `(config?: ClaudeCodeConfig) => Provider & { [Symbol.asyncDispose](): Promise<void> }` | The visitor's own Claude Code as a provider, kept running between the turns of one conversation. | 44.117, 44.118, 44.119, 44.120, 44.121, 44.122, 44.123 |
-| `ToolConnection` | `{ callTool(tool: string, input: unknown, options?: { signal?: AbortSignal }): Promise<ToolAnswer>; [Symbol.asyncDispose](): Promise<void> }` | One MCP server of the visitor's machine, kept open for the calls made on it. | 44.108, 44.109, 44.110, 44.111, 44.112, 44.113, 44.114, 44.115, 44.116 |
-| `provider.claudeCode.permit` | `(id: string, allow: boolean) => void` | The asking browser's answer to a `permission` event its bridge's turn is waiting on. | 44.83 |
-| `BridgeStatus` | `{ paired: boolean; missing: string[]; command: string; link: string; install: string }` | Whether a bridge is paired, the tools it cannot make available, and the command and the link that pair one, with the command that installs what opens the link. | 44.20, 44.40, 44.56, 44.59, 44.60, 44.78 |
-| `/__abide/bridge` | `'GET'`, `'POST'` | Where a bridge pairs, and is relayed its turns and calls. | 36.7, 44.14, 44.15, 44.19, 44.23, 44.26, 44.61, 44.63, 44.96, 44.97, 44.112, 16.57, 16.78 |
-| `/__abide/pairing` | `'GET'` | This browser's pairing, as it changes, for `pairing` to read. | 44.67, 44.68, 44.74, 44.75, 44.76, 18.36 |
-
-## `pairing`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `pairing` | `(options?: { slowAfter?: number }) => { status: Reactive<BridgeStatus \| undefined, BridgeStatus \| undefined, Failed<'HttpError', undefined>>; step: Reactive<PairingStep>; copied: Reactive<boolean>; start: () => void; retry: () => void; copyInstall: () => Promise<void>; stop: () => void; [Symbol.dispose]: () => void }` | This browser's pairing with a Claude Code bridge, and the click that pairs one. | 44.69, 44.70, 44.71, 44.72, 44.73, 44.102, 53.41, 53.42, 53.48, 53.49 |
-| `PairingStep` | `'connecting' \| 'slow' \| 'offline' \| 'unavailable' \| 'click' \| 'waiting' \| 'install' \| 'paired'` | Where a pairing stands, as the one thing a page shows for it. | 53.41, 53.42, 53.48, 53.49 |
-
-## `onPairing`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onPairing` | `(args: () => readonly string[]) => () => void` | The Claude Code arguments every pairing's command and install carry after `--`, for the person asking. | 37.7, 37.13, 44.76, 44.78 |
-
-# The native app
-
-## `isNative`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `isNative` | `() => { version: string; name: string } \| undefined` | The version and shown name of the native app whose window the work running is for, a hint any client can claim. | 38.87, 38.140, 38.141 |
-| `data-abide-titlebar` | `attribute` | The element a press drags the native app's window by. | 38.155, 38.164 |
-| `--abide-titlebar-height` | `<length>` | The height of the titlebar the native app's page is drawn under. | 38.153 |
-| `--abide-titlebar-inset` | `<length>` | The width the native app's window controls take from the page's start edge. | 38.153 |
-
-## `pendingUpdate`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
-| `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
-| `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |
-| `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; signature: string }` | The signed feed `abide native` writes beside the zipped `.app`, which a native app reads its update from. | 38.143, 38.146, 38.147 |
-
-## `onMenu`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onMenu` | `(read: () => readonly MenuItem[]) => () => void` | The menus a layout or a page adds to the native app's menu bar while it stands. | 38.88, 38.92, 38.170 |
-
-## `menuItem`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `MenuItem` | `'separator' \| MenuEntry \| { label: string; key?: string; role?: MenuRole; href?: string; items?: MenuItem[] }` | One entry in the menu bar or in a menu under it. | 38.89, 38.90, 53.9 |
-| `MenuRole` | `'about' \| 'hide' \| 'hideOthers' \| 'showAll' \| 'quit' \| 'connect' \| 'disconnect' \| 'close' \| 'undo' \| 'redo' \| 'cut' \| 'copy' \| 'paste' \| 'selectAll' \| 'reload' \| 'fullscreen' \| 'minimize' \| 'zoom' \| 'front' \| 'window' \| 'update'` | What the platform performs for a menu item. | 38.74, 38.89, 38.145, 38.149, 38.170, 38.177, 38.178 |
-| `menuItem` | `(item: { label: string; key?: string; href?: string }) => MenuEntry` | A menu item whose picks the page that filed it answers. | 38.91, 38.207 |
-| `MenuEntry` | `class MenuEntry { label: string; key: string \| undefined; href: string \| undefined }` | What `menuItem` makes. | 38.91 |
-| `MenuEntry.on` | `(answer: () => unknown) => () => void` | Files a function run each time the item is picked. | 38.91, 38.207, 38.208 |
-
-## `onLauncher`
-
-| Name | Signature | Meaning | Rules |
-| --- | --- | --- | --- |
-| `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
-| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
-| `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101 |
 
 # Operating
 
@@ -1566,6 +1424,155 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `onRefusal` | `(fn: (refusal: Failed<string, unknown>, call: { method: 'GET' \| 'POST' \| 'PUT' \| 'PATCH' \| 'DELETE'; url: string; trace: string \| undefined }) => unknown) => () => void` | What the browser hands each refusal a call over http is answered with, below the calling component. | 37.13, 37.22, 37.23, 37.24, 37.25, 37.26, 37.27, 37.31 |
+
+# Surfaces
+
+## OpenAPI
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.5, 20.6, 20.7, 20.8, 20.11, 20.13, 20.15, 20.23, 36.7 |
+| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.6 |
+
+# Native
+
+## `isNative`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `isNative` | `() => { version: string; name: string } \| undefined` | The version and shown name of the native app whose window the work running is for, a hint any client can claim. | 38.87, 38.140, 38.141 |
+| `data-abide-titlebar` | `attribute` | The element a press drags the native app's window by. | 38.155, 38.164 |
+| `--abide-titlebar-height` | `<length>` | The height of the titlebar the native app's page is drawn under. | 38.153 |
+| `--abide-titlebar-inset` | `<length>` | The width the native app's window controls take from the page's start edge. | 38.153 |
+
+## `pendingUpdate`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
+| `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
+| `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |
+| `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; signature: string }` | The signed feed `abide native` writes beside the zipped `.app`, which a native app reads its update from. | 38.143, 38.146, 38.147 |
+
+## `onMenu`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onMenu` | `(read: () => readonly MenuItem[]) => () => void` | The menus a layout or a page adds to the native app's menu bar while it stands. | 38.88, 38.92, 38.170 |
+
+## `menuItem`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `MenuItem` | `'separator' \| MenuEntry \| { label: string; key?: string; role?: MenuRole; href?: string; items?: MenuItem[] }` | One entry in the menu bar or in a menu under it. | 38.89, 38.90, 53.9 |
+| `MenuRole` | `'about' \| 'hide' \| 'hideOthers' \| 'showAll' \| 'quit' \| 'connect' \| 'disconnect' \| 'close' \| 'undo' \| 'redo' \| 'cut' \| 'copy' \| 'paste' \| 'selectAll' \| 'reload' \| 'fullscreen' \| 'minimize' \| 'zoom' \| 'front' \| 'window' \| 'update'` | What the platform performs for a menu item. | 38.74, 38.89, 38.145, 38.149, 38.170, 38.177, 38.178 |
+| `menuItem` | `(item: { label: string; key?: string; href?: string }) => MenuEntry` | A menu item whose picks the page that filed it answers. | 38.91, 38.207 |
+| `MenuEntry` | `class MenuEntry { label: string; key: string \| undefined; href: string \| undefined }` | What `menuItem` makes. | 38.91 |
+| `MenuEntry.on` | `(answer: () => unknown) => () => void` | Files a function run each time the item is picked. | 38.91, 38.207, 38.208 |
+
+## `onLauncher`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
+| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
+| `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101 |
+
+# AI
+
+## MCP
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.5, 20.7, 20.8, 20.9, 20.10, 20.12, 20.13, 20.14, 20.16, 20.17, 20.19, 20.20, 20.21, 20.22, 20.23, 36.7, 16.78 |
+
+## `abide-bridge`
+
+`@abide/bridge`, a package of its own: what a visitor runs to put their own Claude Code behind a
+site's `provider.claudeCode`.
+
+| Command | Meaning | Rules |
+| --- | --- | --- |
+| `abide-bridge <site> <code> [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | This machine's Claude Code, paired with the browser a site minted the code for. | 44.15, 44.16, 44.24, 44.25, 44.27, 44.29, 44.30, 44.44, 44.45, 44.46, 44.47, 44.58, 44.61, 44.81, 44.82, 44.84, 44.94, 44.95, 44.96, 44.97, 44.108, 44.111, 44.112, 44.121, 44.122, 44.123, 44.124, 44.125 |
+| `abide-bridge install [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | What opens a site's `abide-bridge` links on this machine, registered. | 44.41, 44.42, 44.43, 44.44, 44.62, 44.64, 44.65, 44.86, 44.87, 44.88, 44.89, 44.90, 44.91, 44.92 |
+| `abide-bridge uninstall` | `abide-bridge install`, undone. | 44.43 |
+| `abide-bridge forget [<site>]` | The sites a link pairs with unasked, made to ask again. | 44.62, 44.66 |
+
+## `assistant`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `assistant` | `(messages: AssistantMessage[], provider: Provider, options?: AssistantOptions) => AsyncGenerator<AssistantEvent>` | A conversation with a model, as the events it produces. | 44.1, 44.2, 44.3, 44.4, 44.21, 44.36, 44.37, 44.39, 44.57, 44.100, 44.101 |
+| `AssistantMessage` | `{ role: 'user' \| 'assistant'; content: string \| AssistantContent[] }` | One turn of the transcript, as the Messages API takes it: its words, or its blocks in order. | 44.3, 44.4 |
+| `AssistantContent` | `{ type: 'text'; text: string; citations?: Record<string, unknown>[]; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'image'; source: { type: 'base64'; media_type: 'image/png' \| 'image/jpeg' \| 'image/gif' \| 'image/webp'; data: string } \| { type: 'url'; url: string } \| { type: 'file'; file_id: string }; transformations?: { oversized_image?: 'downsize' \| 'error' }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'document'; source: { type: 'base64'; media_type: 'application/pdf'; data: string } \| { type: 'text'; media_type: 'text/plain'; data: string } \| { type: 'content'; content: string \| ({ type: 'text'; text: string; citations?: Record<string, unknown>[]; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'image'; source: { type: 'base64'; media_type: 'image/png' \| 'image/jpeg' \| 'image/gif' \| 'image/webp'; data: string } \| { type: 'url'; url: string } \| { type: 'file'; file_id: string }; transformations?: { oversized_image?: 'downsize' \| 'error' }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } })[] } \| { type: 'url'; url: string } \| { type: 'file'; file_id: string }; title?: string; context?: string; citations?: { enabled: boolean }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'search_result'; source: string; title: string; content: { type: 'text'; text: string; citations?: Record<string, unknown>[]; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } }[]; citations?: { enabled: boolean }; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'tool_use'; id: string; name: string; input: unknown; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' }; [field: string]: unknown } \| { type: 'tool_result'; tool_use_id: string; content?: string \| Exclude<AssistantContent, { type: 'tool_use' \| 'tool_result' }>[]; is_error?: boolean; cache_control?: { type: 'ephemeral'; ttl?: '5m' \| '1h' } } \| { type: 'thinking'; thinking: string; signature: string; [field: string]: unknown } \| { type: 'redacted_thinking'; data: string; [field: string]: unknown } \| { type: 'server_tool_use' \| 'mcp_tool_use'; id: string; name: string; input: unknown; [field: string]: unknown } \| { type: 'web_search_tool_result' \| 'web_fetch_tool_result' \| 'code_execution_tool_result' \| 'bash_code_execution_tool_result' \| 'text_editor_code_execution_tool_result' \| 'tool_search_tool_result' \| 'advisor_tool_result' \| 'mcp_tool_result'; tool_use_id: string; content?: unknown; is_error?: boolean; [field: string]: unknown } \| { type: 'compaction' \| 'fallback'; [field: string]: unknown }` | A piece of a turn, as the Messages API's content block for it: words, an image, a document, a search result, a tool call the model made, what it answered, or what the API's own tools wrote — a block the model writes carrying whatever else the API adds to it. | 44.5, 44.36, 44.37, 44.38, 44.39, 44.55, 44.103, 44.105, 53.28 |
+| `AssistantEvent` | `{ type: 'message_start'; message: { id: string; type: 'message'; role: 'assistant'; model: string; content: AssistantContent[]; stop_reason: string \| null; stop_sequence: string \| null; usage: AssistantUsage } } \| { type: 'content_block_start'; index: number; content_block: AssistantContent } \| { type: 'content_block_delta'; index: number; delta: { type: 'text_delta'; text: string } \| { type: 'input_json_delta'; partial_json: string } \| { type: 'citations_delta'; citation: Record<string, unknown> } \| { type: 'thinking_delta'; thinking: string } \| { type: 'signature_delta'; signature: string } } \| { type: 'content_block_stop'; index: number } \| { type: 'message_delta'; delta: { stop_reason: string \| null; stop_sequence: string \| null }; usage: { output_tokens: number; input_tokens?: number \| null; cache_creation_input_tokens?: number \| null; cache_read_input_tokens?: number \| null; [field: string]: unknown } } \| { type: 'message_stop' } \| { type: 'ping' } \| { type: 'tool_result'; tool_use_id: string; content: AssistantContent[]; is_error: boolean; value: unknown } \| { type: 'permission'; id: string; name: string; input: unknown }` | What a conversation produces: each run as the Messages API streams it, what each tool call answered between runs with its value, and a permission prompt. | 44.2, 44.11, 44.28, 44.35, 44.48, 44.49, 44.81, 44.104 |
+| `AssistantUsage` | `{ input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number \| null; cache_read_input_tokens?: number \| null; [field: string]: unknown }` | What a run used, as the Messages API counts it, and whatever else the provider reports. | 44.11 |
+| `AssistantOptions` | `{ tools?: boolean; maxTurns?: number; signal?: AbortSignal }` | What `assistant` takes beside a provider. | 44.6, 44.8, 44.11, 44.57 |
+| `Provider` | `{ run(messages: (AssistantMessage & { content: AssistantContent[] })[], tools: Toolbox, limits: { maxTurns: number; signal: AbortSignal }): AsyncGenerator<ProviderEvent> }` | What runs a conversation. | 44.2, 44.28, 44.39, 44.50, 44.57 |
+| `ProviderEvent` | `Exclude<AssistantEvent, { type: 'tool_result' }> \| Omit<Extract<AssistantEvent, { type: 'tool_result' }>, 'value'>` | An `AssistantEvent` as a provider yields it, before `assistant` reads a call's value off the app's surface. | 44.2, 44.28, 44.35, 44.50, 44.104 |
+| `Toolbox` | `{ list: ToolDefinition[]; call(name: string, input: unknown): Promise<ToolAnswer> }` | The app's MCP tools, called as the asker. | 44.6, 44.7, 44.35 |
+| `ToolAnswer` | `{ content: ({ type: 'text'; text: string } \| { type: 'image'; data: string; mimeType: string })[]; isError: boolean }` | What a tool call answered, as MCP has it: its content, and whether it failed. | 20.21, 20.22, 44.35, 44.93 |
+| `ToolDefinition` | `{ name: string; description: string; inputSchema: unknown; annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean }; outputSchema: unknown }` | A tool as the app's MCP surface lists it. | 20.14, 20.16, 20.19, 44.6 |
+
+## `resultsOf`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `resultsOf` | `<Value>(messages: readonly AssistantMessage[], handler: ((...args: never) => Reactive<Value, never, unknown, unknown>) & { tool: string \| undefined }) => Value[]` | What a conversation's calls to one handler answered. | 20.13, 20.24, 44.51, 44.106 |
+
+## `assistantMessage`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `assistantMessage` | `(role: 'user' \| 'assistant', parts: readonly (string \| Blob \| URL \| AssistantContent)[]) => Promise<AssistantMessage & { content: AssistantContent[] }>` | A message as the Messages API holds it: what was written and attached, in the order given. | 44.37, 44.52, 44.53, 44.54, 44.55 |
+| `assistantMessage` | `(role: 'assistant', events: readonly AssistantEvent[]) => AssistantMessage[]` | The answer form, the messages an answer's events amount to. | 44.105, 44.106 |
+
+## `ATTACHABLE`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `ATTACHABLE` | `string` | Every file `assistantMessage` makes a block of, as an `<input accept>` writes it. | 44.55, 53.39 |
+
+## `provider`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `provider.claudeApi` | `(config: ClaudeApiConfig) => Provider` | The Claude Messages API as a provider. | 44.9, 44.10, 44.11, 44.12, 44.21, 44.35, 44.38, 44.104 |
+| `ClaudeApiConfig` | `{ apiKey: string; baseURL?: string; model: string; max_tokens: number; system?: string \| unknown[]; tools?: unknown[]; [field: string]: unknown }` | A Messages API request body, less `messages` and `stream`, with the client's key and origin. | 44.9, 44.10 |
+| `provider.claudeCode` | `(config?: ClaudeCodeConfig) => Provider` | The visitor's own Claude Code, reached through the bridge paired with their browser, as a provider. | 44.5, 44.13, 44.17, 44.18, 44.19, 44.33, 44.77, 44.78, 44.79, 44.81, 44.103, 44.124, 44.125 |
+| `ClaudeCodeConfig` | `{ model?: string; fallbackModel?: string; systemPrompt?: string; appendSystemPrompt?: string; effort?: 'low' \| 'medium' \| 'high' \| 'xhigh' \| 'max'; maxBudgetUsd?: number; betas?: string[]; disallowedTools?: string[]; tools?: string[] }` | The Claude Code options a site may set for a turn, and the tools of the visitor's machine it asks for. | 44.15, 44.16, 44.29, 44.58 |
+| `provider.claudeCode.bridge` | `(options?: { tools?: string[]; full?: boolean; note?: string }) => AsyncGenerator<BridgeStatus>` | This browser's pairing, as it changes. | 44.14, 44.20, 44.22, 44.32, 44.33, 44.34, 44.40, 44.56, 44.59, 44.60, 44.76, 44.85, 44.91 |
+| `provider.claudeCode.callTool` | `(tool: string, input: unknown, options?: { signal?: AbortSignal }) => Promise<ToolAnswer>` | What one MCP tool of the visitor's machine answered, called through the bridge paired with their browser with no model, or by a turn where the bridge cannot make the call. | 44.93, 44.94, 44.95, 44.96, 44.97, 44.98, 44.99, 44.107, 44.113, 44.116 |
+| `provider.claudeCode.connect` | `(server: string) => ToolConnection` | A connection to one MCP server of the visitor's machine, opened by its first call. | 44.108, 44.109, 44.112, 44.115 |
+| `provider.claudeCode.open` | `(config?: ClaudeCodeConfig) => Provider & { [Symbol.asyncDispose](): Promise<void> }` | The visitor's own Claude Code as a provider, kept running between the turns of one conversation. | 44.117, 44.118, 44.119, 44.120, 44.121, 44.122, 44.123 |
+| `ToolConnection` | `{ callTool(tool: string, input: unknown, options?: { signal?: AbortSignal }): Promise<ToolAnswer>; [Symbol.asyncDispose](): Promise<void> }` | One MCP server of the visitor's machine, kept open for the calls made on it. | 44.108, 44.109, 44.110, 44.111, 44.112, 44.113, 44.114, 44.115, 44.116 |
+| `provider.claudeCode.permit` | `(id: string, allow: boolean) => void` | The asking browser's answer to a `permission` event its bridge's turn is waiting on. | 44.83 |
+| `BridgeStatus` | `{ paired: boolean; missing: string[]; command: string; link: string; install: string }` | Whether a bridge is paired, the tools it cannot make available, and the command and the link that pair one, with the command that installs what opens the link. | 44.20, 44.40, 44.56, 44.59, 44.60, 44.78 |
+| `/__abide/bridge` | `'GET'`, `'POST'` | Where a bridge pairs, and is relayed its turns and calls. | 36.7, 44.14, 44.15, 44.19, 44.23, 44.26, 44.61, 44.63, 44.96, 44.97, 44.112, 16.57, 16.78 |
+| `/__abide/pairing` | `'GET'` | This browser's pairing, as it changes, for `pairing` to read. | 44.67, 44.68, 44.74, 44.75, 44.76, 18.36 |
+
+## `pairing`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `pairing` | `(options?: { slowAfter?: number }) => { status: Reactive<BridgeStatus \| undefined, BridgeStatus \| undefined, Failed<'HttpError', undefined>>; step: Reactive<PairingStep>; copied: Reactive<boolean>; start: () => void; retry: () => void; copyInstall: () => Promise<void>; stop: () => void; [Symbol.dispose]: () => void }` | This browser's pairing with a Claude Code bridge, and the click that pairs one. | 44.69, 44.70, 44.71, 44.72, 44.73, 44.102, 53.41, 53.42, 53.48, 53.49 |
+| `PairingStep` | `'connecting' \| 'slow' \| 'offline' \| 'unavailable' \| 'click' \| 'waiting' \| 'install' \| 'paired'` | Where a pairing stands, as the one thing a page shows for it. | 53.41, 53.42, 53.48, 53.49 |
+
+## `onPairing`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onPairing` | `(args: () => readonly string[]) => () => void` | The Claude Code arguments every pairing's command and install carry after `--`, for the person asking. | 37.7, 37.13, 44.76, 44.78 |
+
+# CLI
+
+## `abide call`
+
+| Command | Meaning | Rules |
+| --- | --- | --- |
+| `abide call <address> [args]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209 |
+| `abide watch <address> [args]` | A live subscription to one of the app's followed `GET`s. | 38.69 |
+| `abide [--url <origin>] [--port <n>] [--hostname <host>]` | The interactive shell — on the built app it boots, or on the running app `--url` names. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.123, 38.136 |
 
 # Helpers
 
@@ -1720,6 +1727,18 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- | --- |
 | `mount` | `(component: Component) => Promise<Mounted>` | A bound component, rendered into the document's body and hydrated there. | 38.119, 38.121, 38.134, 38.201, 38.211, 38.212, 38.215, 38.216 |
 | `Mounted` | `{ stop(): void; [Symbol.dispose](): void }` | A component `mount` hydrated, until it is stopped. | 38.119 |
+
+## `createApp`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `createApp` | `() => Promise<App>` | The app built and booted, with no socket bound. | 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
+| `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
+| `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |
+| `App.listen` | `(options?: { port?: number; hostname?: string; unix?: string }) => Promise<void>` | The socket, bound. | 42.9, 16.23, 16.56, 18.28, 18.29, 18.30, 54.11 |
+| `App.stop` | `() => Promise<void>` | The drain and the teardown. | 42.10, 42.11, 42.15, 42.17, 37.4, 7.20, 54.40 |
+| `App[Symbol.asyncDispose]` | `() => Promise<void>` | `App.stop`, under the name `await using` calls. | 42.14 |
 
 ## `settled`
 
@@ -1950,18 +1969,3 @@ gates, the rows a runner prints and its adapter for an abide app are the groups 
 | Name | Meaning | Rules |
 | --- | --- | --- |
 | `harness-bench [word]` | The command that runs `runBenches` over the directory it runs in and prints each bench. | 43.33, 43.34 |
-
-# CLI
-
-## `abide-bridge`
-
-`@abide/bridge`, a package of its own: what a visitor runs to put their own Claude Code behind a
-site's `provider.claudeCode`.
-
-| Command | Meaning | Rules |
-| --- | --- | --- |
-| `abide-bridge <site> <code> [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | This machine's Claude Code, paired with the browser a site minted the code for. | 44.15, 44.16, 44.24, 44.25, 44.27, 44.29, 44.30, 44.44, 44.45, 44.46, 44.47, 44.58, 44.61, 44.81, 44.82, 44.84, 44.94, 44.95, 44.96, 44.97, 44.108, 44.111, 44.112, 44.121, 44.122, 44.123, 44.124, 44.125 |
-| `abide-bridge install [--full] [--claude <path>] [--env NAME=VALUE]… [-- <options>]` | What opens a site's `abide-bridge` links on this machine, registered. | 44.41, 44.42, 44.43, 44.44, 44.62, 44.64, 44.65, 44.86, 44.87, 44.88, 44.89, 44.90, 44.91, 44.92 |
-| `abide-bridge uninstall` | `abide-bridge install`, undone. | 44.43 |
-| `abide-bridge forget [<site>]` | The sites a link pairs with unasked, made to ask again. | 44.62, 44.66 |
-

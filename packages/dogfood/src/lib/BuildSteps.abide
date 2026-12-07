@@ -1,0 +1,392 @@
+<script server>
+import { slice } from './slice.ts'
+import { starterFiles } from './starterFiles.server.ts'
+
+// WHAT THE STEPS QUOTE, as the scaffold writes it: the least an app is — its files and its
+// Dockerfile — and the hooks the todo starter's layout files. A quote that no longer finds its text
+// throws as the page renders (40.18).
+// WHAT EACH FILE THE MINIMAL SCAFFOLD WRITES IS FOR, beside it in the tree step 1 draws. A file the
+// scaffold writes that is not here throws as the page renders, so the tree cannot leave one out.
+const WRITTEN_FOR: Record<string, string> = {
+    '.dockerignore': 'what the image build leaves out',
+    '.gitignore': 'what git leaves out: the install and the build',
+    'AGENTS.md': 'notes for a coding agent working on the app',
+    'bunfig.toml': 'Tailwind, the test DOM and the formatting',
+    'CLAUDE.md': 'points Claude Code at those notes',
+    Dockerfile: 'compiles the app into one small image',
+    'package.json': 'the scripts: dev, check, build, start, test',
+    'tsconfig.json': 'TypeScript, set for Bun',
+    'src/index.abide': 'the page at /',
+    'src/index.test.ts': "mounts the page and counts a press's work",
+    'src/layout.abide': 'wraps every page and imports the stylesheet',
+    'src/lib/app.css': 'the stylesheet: Tailwind over every class in src',
+}
+
+/** The files as a tree under the app's directory, each line beside what its file is for. */
+function treeOf(names: readonly string[]): string {
+    const lines: [string, string][] = [['my-app/', '']]
+    const walk = (directory: string, depth: string): void => {
+        const below = names.filter((name) => name.startsWith(directory))
+        const files = below.filter(
+            (name) => !name.slice(directory.length).includes('/'),
+        )
+        const folders = [
+            ...new Set(
+                below
+                    .map((name) => name.slice(directory.length))
+                    .filter((rest) => rest.includes('/'))
+                    .map((rest) => rest.slice(0, rest.indexOf('/'))),
+            ),
+        ]
+        const entries = [
+            ...files.map((name) => ({ name, folder: false })),
+            ...folders.map((name) => ({
+                name: `${directory}${name}/`,
+                folder: true,
+            })),
+        ]
+        entries.forEach((entry, at) => {
+            const last = at === entries.length - 1
+            const label = entry.name.slice(directory.length)
+            const said = entry.folder ? '' : WRITTEN_FOR[entry.name]
+            if (said === undefined)
+                throw new Error(
+                    `docs: the scaffold writes ${entry.name}, and step 1 says nothing of it`,
+                )
+            lines.push([`${depth}${last ? '└── ' : '├── '}${label}`, said])
+            if (entry.folder)
+                walk(entry.name, `${depth}${last ? '    ' : '│   '}`)
+        })
+    }
+    walk('', '')
+    const width = Math.max(...lines.map(([left]) => left.length)) + 2
+    return lines
+        .map(([left, said]) => (said ? left.padEnd(width) + said : left))
+        .join('\n')
+}
+
+export async function starterQuotes() {
+    const minimal = await starterFiles({ name: 'minimal' })
+    const todos = await starterFiles({ name: 'todos' })
+    const text = (files: { name: string; text: string }[], name: string) =>
+        files.find((file) => file.name === name)?.text ?? ''
+    return {
+        written: treeOf(minimal.map((file) => file.name)),
+        docker: `# Dockerfile\n${text(minimal, 'Dockerfile').trimEnd()}`,
+        hooks:
+            '<!-- src/layout.abide, in the todo starter -->\n' +
+            slice(
+                text(todos, 'src/layout.abide'),
+                ['<script server>'],
+                'hooks',
+            ),
+    }
+}
+</script>
+
+<script>
+// BUILDING AN APP, STEP BY STEP: the home page's scaffold command and what follows it, each step's
+// essentials shown in the starter the home page runs, and the pages that teach the rest.
+import { reactive, tabs } from '@abide/abide'
+
+import Code from './Code.abide'
+import Command from './Command.abide'
+import Exchange from './Exchange.abide'
+import Peek from './Peek.abide'
+import { SCAFFOLDS } from './SCAFFOLDS.ts'
+import StepSee from './StepSee.abide'
+
+const quotes = reactive(() => starterQuotes())
+
+// EACH STEP'S SIDES: the facets of the one feature it shows, as tabs listed down the card's left — a
+// tab list that runs down, moving on ↓ and ↑ (51.36) — the first selected.
+const STEP_SIDES = [
+    ['Create', 'What it writes'],
+    [
+        'Develop',
+        'Check and test',
+        'Build and serve',
+        'Standalone binary',
+        'Native app',
+    ],
+    ['The page', 'Layout and styles', 'A component with props'],
+    [
+        'Write an RPC',
+        'Call from the browser',
+        'MCP tool',
+        'CLI command',
+        'OpenAPI entry',
+    ],
+    ['Docker', 'Environment'],
+    ['Health', 'Logs', 'Errors', 'Traces and reports'],
+] as const
+/** A step's tabs, down the card's left, the first selected. */
+const sidesOf = (items: readonly string[]) =>
+    tabs<string>({
+        items,
+        selected: reactive<string | undefined>(items[0]),
+        orientation: 'vertical',
+    })
+const panes = [
+    sidesOf(STEP_SIDES[0]),
+    sidesOf(STEP_SIDES[1]),
+    sidesOf(STEP_SIDES[2]),
+    sidesOf(STEP_SIDES[3]),
+    sidesOf(STEP_SIDES[4]),
+    sidesOf(STEP_SIDES[5]),
+] as const
+
+// Step 3's component: a file of its own, handed what it shows as props.
+const GREETING = `<script>
+import { props } from '@abide/abide'
+
+const { name } = props<{ name: string }>()
+<\/script>
+
+<p>Welcome, {name}.</p>
+`
+
+// Step 4's handler, the first the minimal app has: a function on the server with an address.
+const HELLO = `import { rpc } from '@abide/abide/server'
+
+export default rpc(({ name }: { name: string }) => \`Hello, \${name}.\`, {
+    description: 'Greets someone by the name given.',
+})
+`
+
+// Step 4's page calling it: an example of its own, the scaffold's page left as it is.
+const GREET = `<script>
+import { reactive } from '@abide/abide'
+
+import hello from '#src/hello.rpc.ts'
+
+const greeting = reactive(() => hello({ name: 'Ada' }))
+<\/script>
+
+<h1>{greeting}</h1>
+`
+</script>
+
+<div class="steps">
+    <header class="steps-lead">
+        <h2 id="from-one-command-to-production">From one command to production</h2>
+        <p>Six steps from an empty directory to an app people, models and scripts all call — each one
+            a part of abide, built on the least an app is.</p>
+    </header>
+
+    <article class="step" aria-labelledby="one-command-to-a-working-app">
+        <header>
+            <div class="step-title"><span class="step-number" aria-hidden="true">1</span><h2 id="one-command-to-a-working-app">One command to a working app</h2></div>
+            <p>The scaffold writes the least an app is, which every step below builds on, and <code>--todo</code> a fuller one with handlers over a table and their tests.</p>
+        </header>
+        <div class="step-sides" {...panes[0].list}>
+            {#for item of STEP_SIDES[0] key item}<button {...panes[0].tab(item).button}>{item}</button>{/for}
+        </div>
+        <div class="step-panel flow" {...panes[0].tab('Create').panel}>
+            <Command choices={SCAFFOLDS} />
+            <Code code={`
+                cd my-app
+                bun install
+            `} />
+            <StepSee routes={['/cli/commands']} />
+        </div>
+        <div class="step-panel flow" {...panes[0].tab('What it writes').panel}>
+            {#if quotes.ready()}
+                <Code code={quotes.written} />
+            {/if}
+            <StepSee routes={['/pages/files', '/pages']} />
+        </div>
+    </article>
+
+    <article class="step" aria-labelledby="one-tool-to-run-check-and-build">
+        <header>
+            <div class="step-title"><span class="step-number" aria-hidden="true">2</span><h2 id="one-tool-to-run-check-and-build">One tool to run, check and build</h2></div>
+            <p>One <code>abide</code> command develops the app, checks it, builds it and serves it.</p>
+        </header>
+        <div class="step-sides" {...panes[1].list}>
+            {#for item of STEP_SIDES[1] key item}<button {...panes[1].tab(item).button}>{item}</button>{/for}
+        </div>
+        <div class="step-panel flow" {...panes[1].tab('Develop').panel}>
+            <Code code={`bun run dev`} />
+            <StepSee routes={['/cli/commands']} />
+        </div>
+        <div class="step-panel flow" {...panes[1].tab('Check and test').panel}>
+            <Code code={`abide check && abide format --check && bun test`} />
+            <StepSee routes={['/cli/commands', '/tooling']} />
+        </div>
+        <div class="step-panel flow" {...panes[1].tab('Build and serve').panel}>
+            <Code code={`
+                abide build
+                abide start --port 8080
+            `} />
+            <StepSee routes={['/cli/commands', '/app/environment']} />
+        </div>
+        <div class="step-panel flow" {...panes[1].tab('Standalone binary').panel}>
+            <Code code={`
+                abide compile               # one executable: client, server and runtime
+                ./my-app start --port 8080  # it is the abide command for the app
+                ./my-app                    # and a full interactive CLI on it
+            `} />
+            <StepSee routes={['/cli/commands', '/cli/call']} />
+        </div>
+        <div class="step-panel flow" {...panes[1].tab('Native app').panel}>
+            <Code code={`abide native`} />
+            <StepSee routes={['/native-app/is-native', '/native-app/on-menu']} />
+        </div>
+    </article>
+
+    <article class="step" aria-labelledby="single-file-components-file-based-routes">
+        <header>
+            <div class="step-title"><span class="step-number" aria-hidden="true">3</span><h2 id="single-file-components-file-based-routes">Single-file components, file-based routes</h2></div>
+            <p>A <code>.abide</code> file holds a component's script, style and markup together, and under <code>src</code> its path is its URL: <code>src/about.abide</code> answers <code>/about</code>.</p>
+        </header>
+        <div class="step-sides" {...panes[2].list}>
+            {#for item of STEP_SIDES[2] key item}<button {...panes[2].tab(item).button}>{item}</button>{/for}
+        </div>
+        <div class="step-panel flow" {...panes[2].tab('The page').panel}>
+            <Peek
+                files={['src/index.abide']}
+                marks={{ 'src/index.abide': ['let count = reactive(0)'] }} />
+            <StepSee routes={['/abide-files', '/pages/routes']} />
+        </div>
+        <div class="step-panel flow" {...panes[2].tab('Layout and styles').panel}>
+            <Peek
+                files={['src/layout.abide', 'src/lib/app.css']}
+                marks={{ 'src/layout.abide': ['<slot />'] }} />
+            <StepSee routes={['/pages']} />
+        </div>
+        <div class="step-panel flow" {...panes[2].tab('A component with props').panel}>
+            <Peek
+                files={[{ name: 'src/lib/Greeting.abide', text: GREETING }]}
+                marks={{ 'src/lib/Greeting.abide': ['const { name } = props'] }} />
+            <StepSee routes={['/abide-files/components', '/abide-files/props']} />
+        </div>
+    </article>
+
+    <article class="step" aria-labelledby="call-the-server-as-a-plain-function">
+        <header>
+            <div class="step-title"><span class="step-number" aria-hidden="true">4</span><h2 id="call-the-server-as-a-plain-function">Call the server as a plain function</h2></div>
+            <p>A <code>.rpc.ts</code> file's default export is a server function with an address, and every surface calls that same function, with no API layer between them.</p>
+        </header>
+        <div class="step-sides" {...panes[3].list}>
+            {#for item of STEP_SIDES[3] key item}<button {...panes[3].tab(item).button}>{item}</button>{/for}
+        </div>
+        <div class="step-panel flow" {...panes[3].tab('Write an RPC').panel}>
+            <Peek
+                files={[{ name: 'src/hello.rpc.ts', text: HELLO }]}
+                marks={{ 'src/hello.rpc.ts': ['export default rpc('] }} />
+            <StepSee routes={['/handlers/rpc']} />
+        </div>
+        <div class="step-panel flow" {...panes[3].tab('Call from the browser').panel}>
+            <Peek
+                files={[{ name: 'src/greet.abide', text: GREET }]}
+                marks={{
+                    'src/greet.abide': ['import hello from', 'const greeting = reactive('],
+                }} />
+            <StepSee routes={['/handlers/rpc', '/reactive/reactive']} />
+        </div>
+        <div class="step-panel flow" {...panes[3].tab('MCP tool').panel}>
+            <Code code={`
+                POST /__abide/mcp
+                content-type: application/json
+
+                {"jsonrpc":"2.0","id":1,"method":"tools/call",
+                 "params":{"name":"get_hello","arguments":{"name":"Ada"}}}
+
+                HTTP/1.1 200 OK
+                content-type: application/json
+
+                {"jsonrpc":"2.0","id":1,"result":{"content":[
+                  {"type":"text","text":"\\"Hello, Ada.\\""}],"isError":false}}
+            `} />
+            <StepSee routes={['/handlers/mcp']} />
+        </div>
+        <div class="step-panel flow" {...panes[3].tab('CLI command').panel}>
+            <Code code={`
+                $ abide call hello name=Ada
+                "Hello, Ada."
+            `} />
+            <StepSee routes={['/cli/call']} />
+        </div>
+        <div class="step-panel flow" {...panes[3].tab('OpenAPI entry').panel}>
+            <Code code={`
+                "/hello": {
+                  "get": {
+                    "operationId": "get_hello",
+                    "description": "Greets someone by the name given.",
+                    "parameters": [
+                      { "name": "name", "in": "query", "required": true,
+                        "schema": { "type": "string" } }
+                    ],
+                    "responses": {
+                      "200": { "content": { "application/json": {
+                        "schema": { "type": "string" } } } }
+                    }
+                  }
+                }
+            `} />
+            <StepSee routes={['/handlers/openapi']} />
+        </div>
+    </article>
+
+    <article class="step" aria-labelledby="deploy">
+        <header>
+            <div class="step-title"><span class="step-number" aria-hidden="true">5</span><h2 id="deploy">Deploy</h2></div>
+            <p>The app compiles into one file holding the built client, the server and the runtime, and ships in an image that holds nothing else.</p>
+        </header>
+        <div class="step-sides" {...panes[4].list}>
+            {#for item of STEP_SIDES[4] key item}<button {...panes[4].tab(item).button}>{item}</button>{/for}
+        </div>
+        <div class="step-panel flow" {...panes[4].tab('Docker').panel}>
+            {#if quotes.ready()}
+                <Code code={quotes.docker} />
+            {/if}
+            <Code code={`
+                docker build -t my-app .
+                docker run -p 3000:3000 -e APP_URL=https://my-app.example.com my-app
+            `} />
+            <StepSee routes={['/cli/commands']} />
+        </div>
+        <div class="step-panel flow" {...panes[4].tab('Environment').panel}>
+            <Code code={`
+                PORT=8080                          # the listen port
+                APP_URL=https://my-app.example.com # the app's public URL
+                ABIDE_PRINCIPAL_SECRET=…           # what seals the signed-in cookie
+            `} />
+            <StepSee routes={['/app/environment']} />
+        </div>
+    </article>
+
+    <article class="step" aria-labelledby="health-logs-and-traces-with-nothing-to-wire">
+        <header>
+            <div class="step-title"><span class="step-number" aria-hidden="true">6</span><h2 id="health-logs-and-traces-with-nothing-to-wire">Health, logs and traces with nothing to wire</h2></div>
+            <p>A health check, log lines, spans and problem reports come with the app.</p>
+        </header>
+        <div class="step-sides" {...panes[5].list}>
+            {#for item of STEP_SIDES[5] key item}<button {...panes[5].tab(item).button}>{item}</button>{/for}
+        </div>
+        <div class="step-panel flow" {...panes[5].tab('Health').panel}>
+            <Exchange path="/__abide/health" />
+            <StepSee routes={['/operating/health', '/app/on-health']} />
+        </div>
+        <div class="step-panel flow" {...panes[5].tab('Logs').panel}>
+            <Code code={`docker run -p 3000:3000 -e DEBUG=abide:request my-app`} />
+            <Code code={`
+                2026-12-07T14:29:13.677Z debug abide:request … GET / 200 118.6ms
+                2026-12-07T14:29:13.827Z debug abide:request … GET /__abide/health 200 10.5ms
+                2026-12-07T14:29:13.867Z debug abide:request … GET /nothing-here 404 1.0ms
+            `} />
+            <StepSee routes={['/operating/log']} />
+        </div>
+        <div class="step-panel flow" {...panes[5].tab('Errors').panel}>
+            {#if quotes.ready()}
+                <Code language="abide" caption="abide" code={quotes.hooks} />
+            {/if}
+            <StepSee routes={['/app/on-start', '/app/on-error']} />
+        </div>
+        <div class="step-panel flow" {...panes[5].tab('Traces and reports').panel}>
+            <Code code={`OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com abide start`} />
+            <StepSee routes={['/operating/trace', '/operating/report', '/app/on-report']} />
+        </div>
+    </article>
+</div>

@@ -6,19 +6,8 @@ import Terminal from '#src/lib/Terminal.abide'
 </script>
 
 <Doc
-    seeAlso={[
-        '/app/environment',
-        '/pages/files',
-        '/handlers/rpc',
-        '/cli/bridge',
-    ]}
+    seeAlso={['/app/environment', '/pages/files', '/cli/call', '/cli/bridge']}
     tests={[
-        {
-            path: 'packages/abide/tests/cliCommands.test.ts',
-            from: [
-                "test('call answers with the value, and exits 7 on a refusal and 8 on a fault",
-            ],
-        },
         {
             path: 'packages/abide/tests/routes.test.ts',
             from: ["test('abide routes prints the same map as text"],
@@ -30,14 +19,14 @@ import Terminal from '#src/lib/Terminal.abide'
             and a Dockerfile. <code>abide dev</code> serves it on port 3000, or the next free one,
             and reloads on every save.</p>
         <Code code={`
-            bunx @abide/abide scaffold crm
-            cd crm
+            bunx @abide/abide scaffold my-app
+            cd my-app
             bun install
             bun run dev
         `} />
     </Section>
 
-    <Section level={3} title="Check, build and serve the CRM in CI">
+    <Section level={3} title="Check, build and serve the app in CI">
         <p><code>abide check</code> type-checks the whole package, its <code>.abide</code> files
             and every <code>.ts</code> its <code>tsconfig.json</code> includes, and reports on the
             line you wrote. <code>abide start</code> serves what <code>abide build</code>
@@ -46,35 +35,16 @@ import Terminal from '#src/lib/Terminal.abide'
             abide check && abide format --check && abide build && bun test
             abide start --port 8080
         `} />
-        <p>The CRM's check, run when this page loaded:</p>
+        <p>This site's check, run when this page loaded:</p>
         <Terminal command="abide check" />
     </Section>
 
-    <Section level={3} title="Call a handler from the terminal">
-        <p>Give the handler's route without its leading <code>/</code>, and each argument as
-            <code>name=value</code>. It exits 0 on an answer, 7 on a refusal, and 8 where the app
-            faulted or asks you to call again later.</p>
-        <Code code={`
-            abide call assistant/searchContacts name=Ada
-        `} />
-        <p>Run in the CRM against this site, which <code>ABIDE_APP_URL</code> names, when this
-            page loaded. The answer, then a refusal of the same call without its argument:</p>
-        <Terminal command="abide call assistant/searchContacts name=Ada" />
-        <Terminal command="abide call assistant/searchContacts" />
-    </Section>
-
-    <Section level={3} title="Follow the activity feed from the terminal">
-        <p><code>abide watch</code> prints a followed <code>GET</code>'s value, then the value
-            again after each patch.</p>
-        <Code code={`abide watch activity/feed account=hopper-co --url http://localhost:3000`} />
-    </Section>
-
-    <Section level={3} title="Ship the CRM as one executable">
+    <Section level={3} title="Ship the app as one executable">
         <p><code>abide compile</code> writes one file holding the built client, the server and
             the runtime. The file is the <code>abide</code> command for that app.</p>
         <Code code={`
             abide compile
-            ./crm start --port 8080
+            ./my-app start --port 8080
         `} />
     </Section>
 </Doc>

@@ -38,34 +38,3 @@ export function languageOf(path: string): string {
 
 /** What a caption marks a slice of a file with, which is never part of its path. */
 export const EXCERPT = ' — excerpt'
-
-/** A caption without its excerpt mark: the path it names. */
-export function withoutExcerpt(caption: string): string {
-    return caption.endsWith(EXCERPT)
-        ? caption.slice(0, -EXCERPT.length)
-        : caption
-}
-
-/**
- * Which side a caption names, as the spine colors it: a file path, or one of four words.
- *
- * A FILE'S NAME DECIDES IT, as it decides what may import the file (16.29): a server file is the
- * server's, and everything else — a `.abide` file always — is BOTH SIDES.
- */
-export function sideOf(caption: string): 'server' | 'abide' | 'browser' {
-    const address = withoutExcerpt(caption)
-    if (
-        address.endsWith('.abide') ||
-        address === 'abide' ||
-        address === 'shared'
-    )
-        return 'abide'
-    if (
-        address === 'server' ||
-        address === '.env' ||
-        /[^/]\.server\.[^./]+$/.test(address)
-    )
-        return 'server'
-    if (address === 'browser') return 'browser'
-    return address.startsWith('src/') ? 'abide' : 'browser'
-}

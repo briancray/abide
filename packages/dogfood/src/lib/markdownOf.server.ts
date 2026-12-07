@@ -5,7 +5,7 @@
 // A READER FOR THE MARKUP `Doc` AND ITS PARTS WRITE, not for HTML at large: headings, prose, lists,
 // tables, and code under a caption.
 
-import { isFramed, markdownAddressOf } from './sitePages.ts'
+import { isPagelessAddress, markdownAddressOf } from './sitePages.ts'
 import { VOID_ELEMENTS } from './VOID_ELEMENTS.ts'
 
 const ENTITIES: Record<string, string> = {
@@ -133,14 +133,14 @@ function inline(node: Node, mount: string): string {
         case 'em':
             return `*${inner()}*`
         case 'a': {
-            // A page of the CRM is served by the site alone (40.24), so a twin read where it lies
-            // keeps its words and drops a link nobody could follow.
+            // An address with no page has no twin, so a twin read where it lies keeps its words and
+            // drops a link nobody could follow.
             const href = node.attributes.href ?? ''
             const path = href.split(/[?#]/)[0] as string
             if (
                 isUnder(href, mount) &&
                 !/\.\w+$/.test(path) &&
-                isFramed(path.slice(mount.length))
+                isPagelessAddress(path.slice(mount.length))
             )
                 return inner()
             return `[${inner()}](${twinOf(href, mount)})`
@@ -153,11 +153,16 @@ function inline(node: Node, mount: string): string {
 }
 
 /** A `<pre>` as a fence, in the language its code's class names. */
-function fence(caption: string, pre: Element | undefined): string {
+function fence(
+    caption: string,
+    pre: Element | undefined,
+    twin?: string,
+): string {
     const code = pre && find(pre, (node) => node.tag === 'code')
     const language =
         /\blanguage-(\w+)/.exec(code?.attributes.class ?? '')?.[1] ?? ''
-    const text = pre === undefined ? '' : textOf(pre)
+    // A block's own twin, where it names one: the part of what it shows that holds whatever the render.
+    const text = twin ?? (pre === undefined ? '' : textOf(pre))
     return `\`\`\`${language}${caption ? ` ${caption}` : ''}\n${text.replace(/\n$/, '')}\n\`\`\``
 }
 
@@ -228,7 +233,10 @@ function blocks(element: Element, out: string[], mount: string): void {
                     if (rows.length > 0)
                         out.push(
                             rows
-                                .map((row) => `- ${row.join(' — ').replaceAll('\\|', '|')}`)
+                                .map(
+                                    (row) =>
+                                        `- ${row.join(' — ').replaceAll('\\|', '|')}`,
+                                )
                                 .join('\n'),
                         )
                     for (const detail of details) blocks(detail, out, mount)
@@ -257,6 +265,7 @@ function blocks(element: Element, out: string[], mount: string): void {
                     fence(
                         child.attributes['data-caption'] ?? '',
                         find(child, (node) => node.tag === 'pre'),
+                        child.attributes['data-twin'],
                     ),
                 )
                 break

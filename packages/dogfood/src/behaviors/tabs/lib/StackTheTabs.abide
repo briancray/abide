@@ -1,0 +1,14 @@
+<script>
+import { tabs } from '@abide/abide'
+
+const view = tabs({ items: [1, 2, 3], orientation: 'vertical' })
+</script>
+
+<div class="row">
+    <div class="tabs" {...view.list}>
+        <button {...view.tab(1).button}>Tab 1</button>
+        <button {...view.tab(2).button}>Tab 2</button>
+        <button {...view.tab(3).button}>Tab 3</button>
+    </div>
+    <p {...view.panel}>Panel {view.selected}</p>
+</div>

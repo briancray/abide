@@ -3,7 +3,7 @@
 // page's markdown twin read the render (see `Tests.abide`).
 import { readdirSync, readFileSync } from 'node:fs'
 
-import { crmDirectory, workspaceDirectory } from './exampleDirectory.server.ts'
+import { docsDirectory } from './directories.server.ts'
 import { pagesImported } from './pagesImported.ts'
 import { sitePageAt } from './sitePages.ts'
 
@@ -37,7 +37,7 @@ function importedFiles(route: string, code: string) {
 }
 
 function libDirectory(route: string): string {
-    return `${workspaceDirectory()}/packages/dogfood/src${route === '/' ? '' : route}/lib`
+    return `${docsDirectory()}/src${route === '/' ? '' : route}/lib`
 }
 
 // THE NAME OF THE FILE AN EXAMPLE SHOWS, for its tab: the page hands over the file's text alone
@@ -62,14 +62,17 @@ function exampleFile(route: string, code: string) {
 
 let stylesheet: string | undefined
 
-// THE CRM'S RULES FOR THE CLASSES AN EXAMPLE WRITES (40.41): each `@utility` block of its stylesheet
+// THE RULES FOR THE CLASSES AN EXAMPLE WRITES (40.41): each `@utility` block of `examples.css`
 // whose name the example's markup writes in a `class`, as written there with its comments dropped —
 // the rules that style the example and nothing else.
 function utilitiesFor(code: string) {
     const written = new Set<string>()
     for (const [, classes] of code.matchAll(/\bclass="([^"]*)"/g))
         for (const name of (classes as string).split(/\s+/)) written.add(name)
-    stylesheet ??= readFileSync(`${crmDirectory()}/src/lib/crm.css`, 'utf8')
+    stylesheet ??= readFileSync(
+        `${docsDirectory()}/src/lib/examples.css`,
+        'utf8',
+    )
     const css = stylesheet
     const blocks: string[] = []
     for (const match of css.matchAll(/^@utility ([\w-]+) \{$/gm)) {
@@ -100,10 +103,6 @@ export const exampleFacts = ({
         imported,
         fileName: exampleFile(route, code),
         utilities: utilitiesFor(code),
-        linked: linkedNames(route, [
-            code,
-            ...imported.map((file) => file.code),
-        ]),
         opens: openingFile(route, code, imported),
     }
 }
@@ -124,16 +123,6 @@ function openingFile(
     for (const file of imported) if (writes(file.code)) return file.name
     return 'abide'
 }
-
-// THE ABIDE NAMES AN EXAMPLE'S FILES IMPORT, each to the route of the page documenting it, so the
-// name in the code is a link there — all but the page's own, which the reader is already on.
-function linkedNames(route: string, texts: string[]) {
-    const linked: Record<string, string> = {}
-    for (const text of texts)
-        for (const page of pagesImported(text))
-            if (page.route !== route) linked[page.name] = page.route
-    return linked
-}
 </script>
 
 <script>
@@ -144,7 +133,7 @@ function linkedNames(route: string, texts: string[]) {
 //
 // IT IS A PLAYGROUND (40.41, 40.42): the fence on the left and the frame on a stage beside it; then,
 // under both, an inspector of the markup the example made, read off the live DOM, and the CSS
-// that reaches it — the selectors its parts and states carry, and the CRM's own rules for the classes
+// that reaches it — the selectors its parts and states carry, and `examples.css`'s rules for the classes
 // the file writes. A reader working the frame watches the markup and the selectors move. In
 // an example given `counts` a readout along the stage's bottom counts what the reader's last interaction woke, read off
 // the counters the runtime publishes for the harness (43.21), so a value that does less work shows it.
@@ -156,7 +145,6 @@ import {
     route,
     scrollEdges,
     tabs,
-    url,
 } from '@abide/abide'
 
 import Code from './Code.abide'
@@ -179,13 +167,6 @@ const {
 }>()
 const facts = reactive(() => exampleFacts({ route: route.name, code }))
 const imported = reactive(() => facts.imported)
-// The abide names the files import, each to its page's address under the app's base.
-const links = reactive(() => {
-    const hrefs: Record<string, string> = {}
-    for (const [name, to] of Object.entries(facts.linked))
-        hrefs[name] = url(to as Parameters<typeof url>[0])
-    return hrefs
-})
 
 let markup = reactive('')
 let hooks = reactive<readonly string[]>([])
@@ -297,7 +278,7 @@ function watchFrame(frame: Element): () => void {
 const shownMarkup = reactive(() => highlight(markup))
 
 // THE CSS REACHING THE EXAMPLE, as one block: the selectors its parts and states carry, read live
-// so a state the reader causes joins them, then the CRM's rules for the classes the file writes.
+// so a state the reader causes joins them, then `examples.css`'s rules for the classes the file writes.
 // Tailwind's utilities on an element are in its fence already. One block rather than two captioned
 // ones, so the inspector has one header and nothing stacks under it as it scrolls.
 const utilities = reactive(() => facts.utilities)
@@ -309,7 +290,7 @@ const css = reactive(() => {
     const rules = utilities
     return rules.length === 0
         ? `/* the selectors its parts and states carry */\n${selectors}`
-        : `/* the selectors its parts and states carry */\n${selectors}\n\n/* crm.css · the rules for the classes it writes */\n${rules.join('\n\n')}`
+        : `/* the selectors its parts and states carry */\n${selectors}\n\n/* examples.css · the rules for the classes it writes */\n${rules.join('\n\n')}`
 })
 const copier = copy({
     value: () =>
@@ -365,13 +346,13 @@ function counted(count: number, one: string, many: string): string {
         <button class="group code-copy" aria-label="Copy the file" {...sourceCopier}><svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 fill-none stroke-current group-data-copied:hidden"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2" /></svg><svg aria-hidden="true" viewBox="0 0 16 16" class="hidden size-4 fill-none stroke-current group-data-copied:block"><path d="M3 8.5l3 3 7-7" /></svg></button>
         <div class="file-panel" {...(imported.length > 0 ? files.tab('abide').panel : {})}>
             <div class="scroll" {...scrollEdges()}>
-                <Code language="abide" caption="abide" code={code} lineNumbers={true} links={links} />
+                <Code language="abide" caption="abide" code={code} />
             </div>
         </div>
         {#for file of imported key file.name}
             <div class="file-panel" {...files.tab(file.name).panel}>
                 <div class="scroll" {...scrollEdges()}>
-                    <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} lineNumbers={true} links={links} />
+                    <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
                 </div>
             </div>
         {/for}

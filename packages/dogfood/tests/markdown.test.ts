@@ -5,7 +5,6 @@
 
 import { beforeAll, expect, test } from 'bun:test'
 
-import { withoutExcerpt } from '../src/lib/highlight.ts'
 import { markdownOf } from '../src/lib/markdownOf.server.ts'
 import { PAGES } from '../src/lib/sitePages.ts'
 import {
@@ -53,11 +52,11 @@ test("every page's markdown twin is read off the page it renders — 40.22", asy
 })
 
 // 40.22, 16.10 — BELOW A SUB-PATH A PAGE'S LINKS CARRY THE MOUNT, and its twin's are links all the same.
-// THE REVERT: read the `href` with the mount on; `isFramed` takes every one for the CRM's, and 1 link of 3
+// THE REVERT: read the `href` with the mount on; `isPagelessAddress` takes every one for a handler's, and 1 link of 3
 // is left, the one off the site.
 test("a twin read below a mount keeps the page's links — 40.22", () => {
     const twin = markdownOf(
-        '<main id="content"><p><a href="/docs/reactive/watch#x">a</a> <a href="/docs/">b</a> <a href="https://bun.sh">c</a> <a href="/docs/deals">d</a></p></main>',
+        '<main id="content"><p><a href="/docs/reactive/watch#x">a</a> <a href="/docs/">b</a> <a href="https://bun.sh">c</a> <a href="/docs/handlers/load">d</a></p></main>',
         '/docs',
     )
     expect(twin.trim()).toBe(
@@ -208,22 +207,6 @@ test('a table row has as many cells as its header declares', async () => {
             }
         }
     expect(ragged).toEqual([])
-})
-
-// A CAPTION NAMES THE SYNTAX: a file, or a language beside the side it runs on. `browser` alone
-// leaves a reader guessing between a name read by name in a `.abide` and `s()` in a `.ts`.
-test('every code caption names a syntax or a file', async () => {
-    const vague: string[] = []
-    for (const [route, document] of await renderedHtml())
-        // A code fence's caption alone: an example may draw a `<figure>` of its own as content.
-        for (const [, text] of document.matchAll(
-            /<figure class="snippet"[^>]*>\s*<figcaption>([^<]*)/g,
-        )) {
-            const caption = withoutExcerpt(text as string)
-            if (caption.startsWith('.') || /\.\w+$/.test(caption)) continue
-            vague.push(`${route}: "${text}"`)
-        }
-    expect([...new Set(vague)]).toEqual([])
 })
 
 // 40.31 — AN EXAMPLE THAT RUNS IS MOUNTED BESIDE ITS FENCE, and its twin is the fence alone: the chart

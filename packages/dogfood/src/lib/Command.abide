@@ -1,14 +1,35 @@
 <script>
 // A COMMAND TO RUN, as a field a reader selects or copies whole: read-only, so a press selects
-// rather than edits, and Copy at its end.
-import { copy, props } from '@abide/abide'
+// rather than edits, and Copy at its end. Handed `choices`, a toggle after Copy picks which of them
+// the field shows and Copy copies.
+import { copy, props, reactive, toggleGroup } from '@abide/abide'
 
-const { command } = props<{ command: string }>()
+const { command = '', choices = [] } = props<{
+    command?: string
+    choices?: readonly { label: string; command: string }[]
+}>()
 
-const copier = copy({ value: () => command })
+let picked = reactive<string | undefined>(choices[0]?.label)
+const pick = toggleGroup({
+    items: choices.map((choice) => choice.label),
+    value: picked,
+    label: 'Which command',
+})
+const shown = reactive(
+    () => choices.find((choice) => choice.label === picked)?.command ?? command,
+)
+
+const copier = copy({ value: () => shown })
 </script>
 
 <div class="command">
-    <input aria-label="Command" readonly value={command} onfocus={(event) => (event.currentTarget as HTMLInputElement).select()}>
+    <input aria-label="Command" readonly value={shown} onfocus={(event) => (event.currentTarget as HTMLInputElement).select()}>
     <button class="group" {...copier}><span class="group-data-copied:hidden">Copy</span><span class="hidden group-data-copied:inline">Copied</span></button>
+    {#if choices.length > 0}
+        <div class="command-choices" {...pick.group}>
+            {#for choice of choices key choice.label}
+                <button {...pick.item(choice.label)}>{choice.label}</button>
+            {/for}
+        </div>
+    {/if}
 </div>

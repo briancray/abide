@@ -1,0 +1,38 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+import Terminal from '#src/lib/Terminal.abide'
+</script>
+
+<Doc
+    seeAlso={['/handlers', '/handlers/rpc', '/handlers/mcp', '/cli/commands']}
+    tests={[
+        {
+            path: 'packages/abide/tests/cliCommands.test.ts',
+            from: [
+                "test('call answers with the value, and exits 7 on a refusal and 8 on a fault",
+                "test('a call to --url builds nothing where it is run",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Call a handler from the terminal">
+        <p>Give the handler's route without its leading <code>/</code>, and each argument as
+            <code>name=value</code>. It exits 0 on an answer, 7 on a refusal, and 8 where the app
+            faulted or asks you to call again later.</p>
+        <Code code={`
+            abide call handlers/search name=2
+        `} />
+        <p>Run in this site's directory against this site, which <code>ABIDE_APP_URL</code> names,
+            when this page loaded. The answer, then a refusal of the same call without its argument:</p>
+        <Terminal command="abide call handlers/search name=2" />
+        <Terminal command="abide call handlers/search" />
+    </Section>
+
+    <Section level={3} title="Follow a value from the terminal">
+        <p><code>abide watch</code> prints a followed <code>GET</code>'s value, then the value
+            again after each patch.</p>
+        <Code code={`abide watch handlers/rpc/seats --url http://localhost:3000`} />
+    </Section>
+</Doc>

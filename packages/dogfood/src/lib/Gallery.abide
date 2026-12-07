@@ -13,12 +13,18 @@ import { SITE, type SitePage } from './SITE.ts'
 import { runsOf } from './sitePages.ts'
 
 // The groups the gallery lists, in order; a run with no label of its own is headed by its group's
-// name, save in a group named as its section, whose name the page's title already says.
+// name, save in a group named as its section, whose name the page's title already says. A group's
+// first run carries what the group is, under its heading, where the group's name heads it.
 const { groups } = props<{ groups: readonly string[] }>()
-const runs: { label: string | undefined; pages: SitePage[] }[] = []
+const runs: {
+    label: string | undefined
+    about: string | undefined
+    pages: SitePage[]
+}[] = []
 for (const written of SITE) {
     if (!groups.includes(written.group)) continue
     const named = written.group.replaceAll('`', '') !== written.section
+    let first = true
     for (const run of runsOf(written)) {
         const pages: SitePage[] = []
         for (const page of run.pages)
@@ -26,8 +32,13 @@ for (const written of SITE) {
         if (pages.length > 0)
             runs.push({
                 label: run.label ?? (named ? written.group : undefined),
+                about:
+                    first && named && run.label === undefined
+                        ? written.description
+                        : undefined,
                 pages,
             })
+        first = false
     }
 }
 if (runs.length === 0) throw new Error(`docs: no pages in ${groups.join(', ')}`)
@@ -44,6 +55,9 @@ headings = filed
     <section>
         {#if run.label}
             <h2 id={slugify(run.label)}>{raw(inline(run.label))}</h2>
+        {/if}
+        {#if run.about}
+            <p class="max-w-[44rem] text-muted">{raw(inline(run.about))}</p>
         {/if}
         <ul class="grid list-none grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-snug p-0">
             {#for page of run.pages key page.route}

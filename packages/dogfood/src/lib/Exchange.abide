@@ -14,9 +14,9 @@ const VOLATILE = new Set([
 ])
 const LONGEST_BODY = 1200
 
-// A REAL REQUEST TO THE CRM AND ITS ANSWER (40.43), asked as the page loads — the browser's own call,
-// so the answer reaches it as every answer does (41.5) — and sent to this server's own origin, where the
-// CRM's handlers answer at their own addresses (40.24) — never a request off it.
+// A REAL REQUEST AND ITS ANSWER (40.43), asked as the page loads — the browser's own call, so the
+// answer reaches it as every answer does (41.5) — and sent to this server's own origin, where the docs
+// app's own handlers answer it (40.26) — never a request off it.
 export const exchange = async ({
     method,
     path,
@@ -105,7 +105,7 @@ export const exchange = async ({
 </script>
 
 <script>
-// AN EXCHANGE: the request a page names, as HTTP, and the answer the CRM gave it this render —
+// AN EXCHANGE: the request a page names, as HTTP, and the answer the docs app gave it this render —
 // read rather than written, so a status, a header or a body on the page is one the server sends.
 import { props, reactive } from '@abide/abide'
 
@@ -160,16 +160,21 @@ const answered = reactive(() =>
 )
 </script>
 
+<!-- ONE TRANSCRIPT: the request, then the answer the docs app gave it. The answer is the browser's
+     own call (41.5), so the page's twin carries the request alone — never a copy that depends on
+     timing. An example's drawer shows each half under a tab of its own. -->
 <div class="exchange">
-    {#if part !== 'response'}
+    {#if part === 'both'}
+        <Code language="http" caption="browser" code={answered ? `${requested}\n\n${answered}` : requested} twin={requested} />
+        {#if answer.error()}
+            <p class="shown-missing" data-result>The docs app did not answer <code>{method} {path}</code>.</p>
+        {/if}
+    {:else if part === 'request'}
         <Code language="http" caption="browser" code={requested} />
-    {/if}
-    <!-- The answer is the browser's own call (41.5), so it is drawn like an example's result:
-         a page's twin carries the request alone, and never a copy that depends on timing. -->
-    {#if part !== 'request'}
+    {:else}
         <div class="exchange" data-result>
             {#if answer.error()}
-                <p class="shown-missing">The CRM did not answer <code>{method} {path}</code>.</p>
+                <p class="shown-missing">The docs app did not answer <code>{method} {path}</code>.</p>
             {:else if answer}
                 <Code language="http" caption="server" code={answered} />
             {/if}

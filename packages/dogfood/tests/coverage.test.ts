@@ -9,10 +9,7 @@ import { beforeAll, expect, test } from 'bun:test'
 import { cellsOf } from '../src/lib/cellsOf.ts'
 import { illustrationOf } from '../src/lib/illustrationOf.ts'
 import { registryRows } from '../src/lib/registryRows.ts'
-import {
-    membersOf,
-    shortSignature,
-} from '../src/lib/shortSignature.ts'
+import { membersOf, shortSignature } from '../src/lib/shortSignature.ts'
 import { SECTIONS, SITE, WHERE } from '../src/lib/SITE.ts'
 import { sitePageAt } from '../src/lib/sitePages.ts'
 import { BUILTIN_TYPES } from './BUILTIN_TYPES.ts'
@@ -115,8 +112,7 @@ test('every docs page is in SITE, and every SITE entry has its page — 40.7', a
     for (const path of new Bun.Glob('src/**/index.abide').scanSync({
         cwd: DOGFOOD,
     }))
-        // The rulebook is a document; the CRM's pages are mounted by `mount.abide`, which this
-        // glob does not match; a route file an example site draws (`data-route-page`, `SiteCard`)
+        // The rulebook is a document; a route file an example site draws (`data-route-page`, `SiteCard`)
         // is an example's page, not the docs'. A SITE entry with no file fails `docsPages` reading it.
         if (
             !listed.has(path) &&
@@ -598,9 +594,9 @@ test('no code sample is wider than the column it renders in', async () => {
     expect([...new Set(wide)]).toEqual([])
 })
 
-// docs/BRAND.md, Visual identity: the code-block spine is the one device to keep, and an uncaptioned
-// fence renders without it. A fence with NO LANGUAGE is exempt — a shell transcript or a directory
-// tree, with no side to name.
+// docs/BRAND.md, Visual identity: a source fence's caption is where the markdown twin says the side or
+// the file the code is. A fence with NO LANGUAGE is exempt — a shell transcript or a directory tree,
+// with no side to name.
 test('every source fence carries a caption', async () => {
     const bare: string[] = []
     for (const [route, body] of await renderedMarkdown()) {
@@ -696,7 +692,9 @@ test('every registry row is on exactly one page', async () => {
 
 /** What a page shows first: the Syntax and the headings under it, up to its Attributes or Examples (40.9). */
 function syntaxOf(body: string): string {
-    return body.split('\n## Examples\n')[0]?.split('\n### Attributes\n')[0] ?? ''
+    return (
+        body.split('\n## Examples\n')[0]?.split('\n### Attributes\n')[0] ?? ''
+    )
 }
 
 /** A page's `##` headings, in the order its markdown writes them. */
@@ -756,14 +754,7 @@ test('a page documenting an export is titled with its name', () => {
 // finds it in the same place on the next, whatever the group. THE REVERT: render `<SeeAlso>` after
 // `<Tests>` in `Doc`, and every page with both is named; render the Examples before the Syntax, and
 // every page with both is named.
-const ORDER = [
-    'Syntax',
-    'Examples',
-    'See also',
-    'Types',
-    'Tests',
-    'Rules',
-]
+const ORDER = ['Syntax', 'Examples', 'See also', 'Types', 'Tests', 'Rules']
 
 test('every page renders its parts in one order', async () => {
     const disordered: string[] = []
