@@ -100,9 +100,14 @@ function pick(event: Event): void {
                 {/if}
                 <div class="anatomy-explained" aria-live="polite">
                     {#if picked !== undefined}
-                        {#for row of explained key row.selector}
-                            <p><span class="anatomy-selector">{raw(inline(row.selector))}</span> {raw(inline(row.marks))} <span class="anatomy-styled">Usually styled as: {raw(inline(row.styled))}</span></p>
-                        {/for}
+                        <table class="anatomy-rows">
+                            <thead><tr><th>Selector</th><th>Marks</th><th>Usually styled as</th></tr></thead>
+                            <tbody>
+                                {#for row of explained key row.selector}
+                                    <tr><td>{raw(inline(row.selector))}</td><td>{raw(inline(row.marks))}</td><td>{raw(inline(row.styled))}</td></tr>
+                                {/for}
+                            </tbody>
+                        </table>
                     {:else}
                         <p class="anatomy-hint">Press an attribute to see what it marks.</p>
                     {/if}

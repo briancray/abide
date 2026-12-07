@@ -545,13 +545,33 @@
         @apply m-0;
     }
 
-    .anatomy-selector {
-        @apply mr-1;
-    }
-
-    .anatomy-styled,
     .anatomy-hint {
         @apply text-muted;
+    }
+
+    /* The rows naming the attribute pressed, as the table below sets them, quieter: no stripe. */
+    .anatomy-rows th {
+        @apply border-b border-rule px-0 pt-0 pb-1.5;
+    }
+
+    .anatomy-rows td {
+        @apply px-0 py-1.5 text-chrome;
+    }
+
+    .anatomy-rows :is(th, td) + :is(th, td) {
+        @apply pl-4;
+    }
+
+    .anatomy-rows td:first-child {
+        @apply w-px whitespace-nowrap;
+    }
+
+    .anatomy-rows td:last-child {
+        @apply text-muted;
+    }
+
+    .anatomy-rows tbody tr {
+        background: none;
     }
 
     /* A SIGNATURE IN A TABLE (40.62): the words of its types in a hue of their own, its parameters'
