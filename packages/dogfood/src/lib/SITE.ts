@@ -1695,7 +1695,7 @@ const WRITTEN: readonly {
         group: 'Helpers',
         section: 'Helpers',
         description:
-            'Functions a component calls: formatting, comparing and checking, files and the clipboard, the browser, and addresses and navigation.',
+            'Functions a component calls: formatting, checking, files and the clipboard, the browser, and addresses.',
         form: 'authoring',
         pages: [
             {
@@ -1739,7 +1739,7 @@ const WRITTEN: readonly {
                     'Sort a list by a value of each item: numbers as numbers, dates by time, text in one locale on both sides, and blanks last.',
                 tagline: 'Sort by a value of each item, blanks last.',
                 where: 'anywhere',
-                subgroup: 'Comparing and checking',
+                subgroup: 'Checking',
             },
             {
                 route: '/helpers/deep-equal',
@@ -1748,7 +1748,7 @@ const WRITTEN: readonly {
                     'Compare arrays and plain objects by contents rather than reference, so an equal reload or write wakes nobody.',
                 tagline: 'Compare by contents, not by reference.',
                 where: 'anywhere',
-                subgroup: 'Comparing and checking',
+                subgroup: 'Checking',
             },
             {
                 route: '/helpers/instant-at',
@@ -1757,7 +1757,7 @@ const WRITTEN: readonly {
                     'Turn a day and a time picked into the moment they name in a zone, the one to keep.',
                 tagline: 'A day, a time and a zone as one moment.',
                 where: 'anywhere',
-                subgroup: 'Comparing and checking',
+                subgroup: 'Checking',
             },
             {
                 route: '/helpers/validate-json',
@@ -1766,7 +1766,7 @@ const WRITTEN: readonly {
                     'Check a value against a JSON Schema document, and read what was wrong keyed by the path to it.',
                 tagline: 'Check a value against a JSON Schema.',
                 where: 'anywhere',
-                subgroup: 'Comparing and checking',
+                subgroup: 'Checking',
             },
             {
                 route: '/helpers/json-schema',
@@ -1775,7 +1775,7 @@ const WRITTEN: readonly {
                     "Turn a JSON Schema document into a `Schema` that gates a handler's args and is published as written.",
                 tagline: 'A JSON Schema document as a Schema.',
                 where: 'anywhere',
-                subgroup: 'Comparing and checking',
+                subgroup: 'Checking',
             },
             {
                 route: '/helpers/is-editable-target',
@@ -1784,7 +1784,7 @@ const WRITTEN: readonly {
                     'Check whether a key event landed in a field the visitor types into, before a listener of your own acts on it.',
                 tagline: 'Whether a key went to a field.',
                 where: 'browser',
-                subgroup: 'Comparing and checking',
+                subgroup: 'Checking',
             },
             {
                 route: '/helpers/shrink-image',
@@ -1793,7 +1793,7 @@ const WRITTEN: readonly {
                     'Make a picture small enough to send, in pixels and in bytes, with the same call on the server and in the browser.',
                 tagline: 'A picture small enough to send.',
                 where: 'anywhere',
-                subgroup: 'Files and clipboard',
+                subgroup: 'Files',
             },
             {
                 route: '/helpers/download',
@@ -1802,7 +1802,7 @@ const WRITTEN: readonly {
                     'Save text or bytes made in the page as a file under a name you choose.',
                 tagline: 'Save what the page made as a file.',
                 where: 'browser',
-                subgroup: 'Files and clipboard',
+                subgroup: 'Files',
             },
             {
                 route: '/helpers/copy-to-clipboard',
@@ -1811,7 +1811,7 @@ const WRITTEN: readonly {
                     'Copy text or rich text to the clipboard from a handler, and learn whether it landed.',
                 tagline: 'Copy from a handler, and know it landed.',
                 where: 'browser',
-                subgroup: 'Files and clipboard',
+                subgroup: 'Files',
             },
             {
                 route: '/browser/media',
@@ -1820,7 +1820,7 @@ const WRITTEN: readonly {
                     'Follow a CSS media query, such as a width or reduced motion, from script as a value a page reads.',
                 tagline: 'A CSS media query as a value.',
                 where: 'browser',
-                subgroup: 'The browser',
+                subgroup: 'Browser',
             },
             {
                 route: '/pages/url',
