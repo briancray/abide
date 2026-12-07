@@ -549,6 +549,12 @@
         @apply text-muted;
     }
 
+    /* Once the anatomy is drawn it says all the table does, a row at a press, so the table goes; it
+       stays where no example shows the parts, before the page's script runs, and in the twin. */
+    .anatomy:has(pre) + table {
+        @apply hidden;
+    }
+
     /* The rows naming the attribute pressed, as the table below sets them, quieter: no stripe. */
     .anatomy-rows th {
         @apply border-b border-rule px-0 pt-0 pb-1.5;

@@ -4463,7 +4463,7 @@ them, its own and those of each component it is built on — with what the selec
 stylesheet commonly draws it. Above the table, the page MUST show the markup the first of its examples to carry one of those
 attributes made, read as it runs and cut to the elements carrying them and those holding them, each
 attribute a row names pressable for what the rows naming it say, and each element under the spread
-of the example's source that put its parts on it.
+of the example's source that put its parts on it; once that markup is shown, the table MUST NOT be.
 
 40.58 A behavior MUST be filed under `Feedback` where it tells the reader what happened or asks
 them to answer, whether or not what it shows opens over the page.
