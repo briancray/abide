@@ -102,3 +102,34 @@ test('a refused selection leaves focus on the tab it was on — 49.19', () => {
         'refused-tab-details',
     ])
 })
+
+// 51.36, 51.220 — A LIST THAT RUNS DOWN MOVES ON ↓ AND ↑, and says so on its `aria-orientation`; one
+// given no `orientation` runs across. THE REVERT: rove `'horizontal'` whatever `orientation` says, and
+// ArrowDown selects nothing in the vertical list.
+test('a vertical tab list moves on ArrowDown and ArrowUp, and names its orientation — 51.36, 51.220', () => {
+    const press = (
+        view: { list: { onkeydown: (event: KeyboardEvent) => void } },
+        key: string,
+    ) =>
+        view.list.onkeydown(
+            new KeyboardEvent('keydown', { key, cancelable: true }),
+        )
+    const down = tabs({
+        items: ['write', 'call', 'tool'],
+        orientation: 'vertical',
+    })
+    expect(down.list['aria-orientation']).toBe('vertical')
+    press(down, 'ArrowDown')
+    expect(down.selected.get()).toBe('call')
+    press(down, 'ArrowRight')
+    expect(down.selected.get()).toBe('call')
+    press(down, 'ArrowUp')
+    press(down, 'ArrowUp')
+    expect(down.selected.get()).toBe('tool')
+    const across = tabs({ items: ['write', 'call'] })
+    expect(across.list['aria-orientation']).toBe('horizontal')
+    press(across, 'ArrowDown')
+    expect(across.selected.get()).toBe('write')
+    press(across, 'ArrowRight')
+    expect(across.selected.get()).toBe('call')
+})

@@ -11,7 +11,7 @@ import {
     listedKeys,
     listedOrFirst,
 } from './itemKey.ts'
-import type { Live } from './live.ts'
+import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -26,6 +26,8 @@ export type TabsOptions<Item, Key extends ItemKey = KeyOf<Item>> = {
     items: Live<readonly Item[]>
     /** The selected tab's key, where the app holds it: a `Reactive` to read and set the pick. Held by the parts, and handed back as `selected`, where none is given. A key no tab has selects the first. */
     selected?: Bindable<Key | undefined> | undefined
+    /** Which way the tab list runs, and so which arrows move along it: across by default, or down; a function is read live. */
+    orientation?: Live<'horizontal' | 'vertical'> | undefined
 } & KeyOption<Item, Key>
 
 /** One tab's parts: its button, and the panel kept for it alone, hidden while another is selected. */
@@ -61,6 +63,7 @@ export type Tabs<Item, Key extends ItemKey = KeyOf<Item>> = {
     readonly list: {
         readonly role: 'tablist'
         readonly 'data-tabs-list': ''
+        readonly 'aria-orientation': 'horizontal' | 'vertical'
         readonly onkeydown: (event: KeyboardEvent) => void
     }
     /** One tab's parts. */
@@ -107,14 +110,20 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
             globalThis.document?.getElementById(tabId(key))?.focus()
     }
 
+    // 51.220 — which way the list runs, read where it is used.
+    const orientation = () => live(options.orientation) ?? 'horizontal'
     const list: Tabs<Item, Key>['list'] = {
         role: 'tablist',
         'data-tabs-list': '',
+        get 'aria-orientation'() {
+            return orientation()
+        },
+        // 51.36 — the arrows along the list's orientation.
         onkeydown: (event: KeyboardEvent) => {
             const listed = keysOf.get()
             const key =
                 listed[
-                    roving(event.key, 'horizontal', () => [
+                    roving(event.key, orientation(), () => [
                         listed.indexOf(current.get() as Key),
                         listed.length,
                     ])

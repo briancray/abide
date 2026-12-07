@@ -6204,8 +6204,8 @@ the last pick as it does.
 
 51.35 `tabs` MUST select a tab that is clicked, writing its key to `selected`.
 
-51.36 `tabs` MUST select the next tab on ArrowRight and the previous on ArrowLeft, going round the
-ends.
+51.36 `tabs` MUST select the next tab on ArrowRight and the previous on ArrowLeft, or, where its
+`orientation` is `vertical`, on ArrowDown and ArrowUp, going round the ends.
 
 51.37 `tabs` MUST select the first tab on Home, and the last on End.
 
@@ -6812,6 +6812,9 @@ item of the group of `groups` before the one holding the active item, or of the 
 it.
 
 51.219 On an `accordion` item's `button`, ↓ and ↑ MUST move the focus to the button of the item after
+51.220 `tabs`'s `list` part MUST carry its `orientation` as `aria-orientation`, `horizontal` where
+none is given.
+
 and before it in `items`' order, wrapping, and Home and End to the first and the last, opening and
 closing nothing.
 
