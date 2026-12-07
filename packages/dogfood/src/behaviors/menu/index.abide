@@ -56,7 +56,9 @@ import typeToJump from './lib/TypeToJump.abide' with { type: 'text' }
         },
         {
             path: 'packages/abide/tests/menuKeys.test.ts',
-            from: ["test('the arrows pass over a disabled item and one marked aria-disabled"],
+            from: [
+                "test('the arrows pass over a disabled item and one marked aria-disabled",
+            ],
         },
         {
             path: 'packages/dogfood/src/behaviors/menu/lib/PickFromAMenu.test.ts',
