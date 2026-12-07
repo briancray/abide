@@ -9,7 +9,8 @@ const ICON = new URL('../../../public/icon.png', import.meta.url)
 
 // 53.87, 53.88 — A PICTURE PICKED IS SHRUNK: written again as JPEG within `maxBytes`, smaller than the
 // file picked. THE REVERT: read the size off the file picked rather than off what `shrinkImage`
-// answers — Size reads 40.5 kB → 40.5 kB.
+// answers — Size reads 40.5 kB → 40.5 kB. what the JPEG weighs is the platform encoder's, so the
+// test reads that it shrank rather than to which byte.
 test('a picture picked is shrunk before its size is read', async () => {
     using _picture = await mount(ShrinkAPicture({}))
     const picture = new File([await Bun.file(ICON).bytes()], 'icon.png', {
@@ -26,5 +27,8 @@ test('a picture picked is shrunk before its size is read', async () => {
     const [before, after] = size().slice('Size: '.length).split(' → ')
     expect(picture.size).toBeGreaterThan(40_000)
     expect(before).toBe('40.5 kB')
-    expect(after).toBe('19.7 kB')
+    expect(Number.parseFloat(after ?? '')).toBeLessThan(
+        Number.parseFloat(before ?? ''),
+    )
+    expect(after).toEndWith(' kB')
 })
