@@ -1,5 +1,58 @@
 # @abide/harness
 
+## 0.8.4
+
+### Patch Changes
+
+- eed0cbc: an object a call takes or returns in place is spelled out under its Syntax too (40.33) ([`799c15c`](https://github.com/briancray/abide/commit/799c15ccbf2f5e4c0bafe6c7f04bfcacab33e06a))
+- eed0cbc: every member of an option table has a description, and a gate that keeps it so (40.33) ([`7c3eb79`](https://github.com/briancray/abide/commit/7c3eb79e1a3c7560b4c7e8f16529432f43808455))
+- eed0cbc: what a call returns is spelled out under its Syntax, as its options are (40.33) ([`9d95ae2`](https://github.com/briancray/abide/commit/9d95ae2c6c74bc68c82036993c33d12e956fff06))
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [c8359d4]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [eed0cbc]
+- Updated dependencies [d10d239]
+- Updated dependencies [63444e6]
+- Updated dependencies [a192710]
+- Updated dependencies [2487b9d]
+- Updated dependencies [6ef823f]
+- Updated dependencies [777f226]
+- Updated dependencies [60a61d6]
+- Updated dependencies [818edda]
+- Updated dependencies [d64cc80]
+- Updated dependencies [fdd6aa7]
+  - @abide/abide@0.163.0
+
 ## 0.8.3
 
 ### Patch Changes
