@@ -5,8 +5,8 @@
 import { checkParts } from './checkParts.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     listedKeys,
     listedOrFirst,
@@ -16,7 +16,7 @@ import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { roving } from './roving.ts'
+import { rovedTo } from './roving.ts'
 
 /** The tabs, how each is told apart, and the one selected. */
 export type TabsOptions<Item, Key extends ItemKey = KeyOf<Item>> = {
@@ -84,8 +84,7 @@ export type Tabs<Item, Key extends ItemKey = KeyOf<Item>> = {
 export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
     options: TabsOptions<Item, Key>,
 ): Tabs<Item, Key> {
-    const keyOf = (item: Item) =>
-        keyOfItem(options.key as ((item: Item) => Key) | undefined, item)
+    const keyOf = keyerOf(options)
     const keysOf = listedKeys(options.items, keyOf)
     const picked =
         bindable(options.selected) ?? reactive<Key | undefined>(undefined)
@@ -120,14 +119,12 @@ export function tabs<Item, Key extends ItemKey = KeyOf<Item>>(
         },
         // 51.36 — the arrows along the list's orientation.
         onkeydown: (event: KeyboardEvent) => {
-            const listed = keysOf.get()
-            const key =
-                listed[
-                    roving(event.key, orientation(), () => [
-                        listed.indexOf(current.get() as Key),
-                        listed.length,
-                    ])
-                ]
+            const key = rovedTo(
+                event.key,
+                orientation(),
+                keysOf.get(),
+                current.get() as Key,
+            )
             if (key === undefined) return
             event.preventDefault()
             select(key)

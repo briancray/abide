@@ -31,12 +31,6 @@ export type PlaybackOptions = {
     step?: Live<number> | undefined
 }
 
-/** What the play button adds to a `toggle`'s: its name, and the label it reads as. */
-type PlayButton = {
-    readonly 'data-playback-play': ''
-    readonly 'aria-label': 'Pause' | 'Play'
-}
-
 /** The parts `playback` hands back, and where it is, whether it plays and how fast. */
 export type Playback = {
     /** The element whose keys drive it: Space plays and pauses, the arrows move it — save a press on a control inside it, which keeps its own keys. */
@@ -45,7 +39,10 @@ export type Playback = {
         readonly onkeydown: (event: KeyboardEvent) => void
     }
     /** The play button: a `toggle`'s, pressed while it plays. */
-    readonly play: Toggle['button'] & PlayButton
+    readonly play: Toggle['button'] & {
+        readonly 'data-playback-play': ''
+        readonly 'aria-label': 'Pause' | 'Play'
+    }
     /** The scrubber, an `<input type="range">` from the start to `duration`. */
     readonly scrubber: {
         readonly type: 'range'
@@ -129,13 +126,12 @@ export function playback(options: PlaybackOptions): Playback {
             return refused
         },
     )
-    const named: PlayButton = {
+    const play = withPart({}, toggle({ pressed }).button, {
         'data-playback-play': '',
         get 'aria-label'() {
             return playing.get() ? 'Pause' : 'Play'
         },
-    }
-    const play = withPart({}, toggle({ pressed }).button, named)
+    })
 
     // 51.134 — the rate picked is the key its button carries.
     const speeds = toggleGroup({

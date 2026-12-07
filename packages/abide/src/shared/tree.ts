@@ -7,8 +7,8 @@ import { checkParts } from './checkParts.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     type LabelOption,
     writtenBy,
@@ -128,8 +128,7 @@ export function tree<
     // 49.11 — read where they are used; whether it selects many is fixed for the life of the parts.
     const children = (node: Node) => options.children(node)
     // Keys are held as `ItemKey` inside, and as `Key` at the surface.
-    const key = (node: Node): ItemKey =>
-        keyOfItem(options.key as ((node: Node) => Key) | undefined, node)
+    const key: (node: Node) => ItemKey = keyerOf(options)
     const label = (node: Node) => writtenBy(options.label, node)
     const rootsOf = () => live(options.items)
     const expanded = (bindable(options.expanded) ??

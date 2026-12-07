@@ -68,7 +68,7 @@ export function drawer(options: DrawerOptions = {}): Drawer {
     })
     const handle: Drawer['handle'] = withPart({}, sized.handle, {
         'data-drawer-handle': '',
-    } as const)
+    })
     // 50.63 — pushed toward its edge by this many pixels while a drag follows the pointer, so the
     // drag moves it by a transform alone and lays nothing out until it is let go.
     const pushed = reactive<number | undefined>(undefined)
@@ -241,7 +241,7 @@ export function drawer(options: DrawerOptions = {}): Drawer {
     return {
         // 50.61
         drawer: withPart({}, shown.dialog, sized.panel, {
-            'data-drawer': '' as const,
+            'data-drawer': '',
             'data-side': side,
             // 49.5 — the size the handle set, and while a drag follows the pointer, how far it is pushed.
             get style() {
@@ -257,7 +257,7 @@ export function drawer(options: DrawerOptions = {}): Drawer {
         }),
         backdrop: withPart({}, shown.backdrop, {
             'data-drawer-backdrop': '',
-        } as const),
+        }),
         handle,
         open: shown.open,
         size: sized.size,

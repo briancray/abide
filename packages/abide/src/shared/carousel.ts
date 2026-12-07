@@ -9,8 +9,8 @@ import { resized } from './element/resized.ts'
 import { handFocus } from './handFocus.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     type LabelOption,
     listedKeys,
@@ -19,6 +19,7 @@ import {
 } from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
+import { marker } from './marker.ts'
 import { media } from './media.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
@@ -206,8 +207,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
     options: CarouselOptions<Item, Key>,
 ): Carousel<Item, Key> {
     // 49.11 — read where they are used. Keys are held as `ItemKey` inside, and as `Key` at the surface.
-    const keyOf = (item: Item): ItemKey =>
-        keyOfItem(options.key as ((item: Item) => Key) | undefined, item)
+    const keyOf: (item: Item) => ItemKey = keyerOf(options)
     const labelOf = (item: Item) => writtenBy(options.label, item)
     const behavior = () => live(options.behavior) ?? 'smooth'
     const align = () => live(options.align) ?? 'center'
@@ -510,10 +510,7 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
         step: number,
     ): CarouselStepper<Part> => ({
         ...holding(part),
-        // A key spelled from `part`, which the checker reads as any string.
-        ...({ [`data-carousel-${part}`]: '' } as {
-            readonly [Name in `data-carousel-${Part}`]: ''
-        }),
+        ...marker(`data-carousel-${part}`),
         type: 'button',
         'aria-controls': base,
         get disabled() {
@@ -578,18 +575,13 @@ export function carousel<Item, Key extends ItemKey = KeyOf<Item>>(
             return refused
         },
     )
-    const playsOwn: {
-        readonly 'data-carousel-play': ''
-        readonly 'aria-controls': string
-        readonly 'aria-label': 'Pause' | 'Play'
-    } = {
+    const play = withPart({}, toggle({ pressed }).button, {
         'data-carousel-play': '',
         'aria-controls': base,
         get 'aria-label'() {
             return playing.get() ? 'Pause' : 'Play'
         },
-    }
-    const play = withPart({}, toggle({ pressed }).button, playsOwn)
+    })
 
     return {
         id: base,

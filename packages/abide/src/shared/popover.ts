@@ -16,6 +16,7 @@ import {
 } from './hoverAndFocus.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
+import { marker } from './marker.ts'
 import type { PlaceOptions } from './place.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
@@ -164,12 +165,8 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
         inside: () => [anchorOf(), document.getElementById(id)],
     })
     // What the trigger and the anchor share: their state, and what opens and closes on them.
-    // The part's own `data-` attribute is keyed by its name, a key the type checker reads as any
-    // string: it is named here as the one it is.
     const anchoring = <Part extends 'trigger' | 'anchor'>(part: Part) =>
-        ({
-            id: anchorId,
-            [`data-popover-${part}`]: '',
+        withPart({ id: anchorId }, marker(`data-popover-${part}`), {
             'aria-controls': id,
             get 'aria-expanded'() {
                 return open.get() ? 'true' : 'false'
@@ -182,8 +179,7 @@ export function popoverLayer(options: PopoverOptions): PopoverParts & {
             onpointerleave: opens.leave,
             onfocusin: opens.focused,
             onfocusout: opens.blurred,
-        }) as Omit<PopoverParts['anchor'], 'data-popover-anchor'> &
-            Record<`data-popover-${Part}`, ''>
+        })
     return {
         id,
         trigger: withPart(anchoring('trigger'), {

@@ -5,6 +5,7 @@ import { type Disposer, watchTracked } from '../reactive/watch.ts'
 import { Measured } from './Measured.ts'
 import { observedTwice } from './observedTwice.ts'
 import { resized } from './resized.ts'
+import { writtenHorizontally } from './writtenHorizontally.ts'
 
 type Size = { width: number; height: number }
 /** The part to spread on the element measured: its name, and the binding that measures it. */
@@ -177,8 +178,7 @@ function deliverSize(
                 ? entry.borderBoxSize[0]
                 : entry.devicePixelContentBoxSize[0]
         ) as ResizeObserverSize
-        const writingMode = getComputedStyle(entry.target).writingMode
-        if (writingMode === '' || writingMode === 'horizontal-tb') {
+        if (writtenHorizontally(entry.target)) {
             width = sized.inlineSize
             height = sized.blockSize
         } else {

@@ -61,7 +61,7 @@ export function clamp(options: ClampOptions = {}): Clamp {
         // clamp's lines are the one value written to `style`, an option of the app's (49.5).
         text: withPart({}, shown.region, {
             hidden: undefined,
-            'data-clamp-text': '' as const,
+            'data-clamp-text': '',
             get style() {
                 return open.get()
                     ? undefined
@@ -83,7 +83,7 @@ export function clamp(options: ClampOptions = {}): Clamp {
         }),
         // 51.124
         button: withPart({}, shown.button, {
-            'data-clamp-button': '' as const,
+            'data-clamp-button': '',
         }),
         open,
         get overflowing() {

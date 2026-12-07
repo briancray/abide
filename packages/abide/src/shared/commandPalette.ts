@@ -177,7 +177,7 @@ export function commandPalette(
             get 'aria-label'() {
                 return label()
             },
-        } as const,
+        },
         dialog({ open }).dialog,
     )
 
@@ -231,11 +231,11 @@ export function commandPalette(
                 return label()
             },
             onmousedown: (event: MouseEvent) => event.preventDefault(),
-        } as const),
+        }),
         command: (command) => ({
             option: withPart(list.option(command), {
                 'data-command-palette-option': '',
-            } as const),
+            }),
             label: { 'data-command-palette-label': '' },
             key: { 'data-command-palette-key': '' },
             get runs() {

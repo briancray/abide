@@ -14,6 +14,7 @@ import { sizeBinding } from '../element/elementSize.ts'
 import { number, percent } from '../format/index.ts'
 import { type Live, live } from '../live.ts'
 import { madeId } from '../madeId.ts'
+import { marker } from '../marker.ts'
 import { reactive, watch } from '../reactive/index.ts'
 import type { Disposer } from '../reactive/watch.ts'
 import { scrub } from '../scrub.ts'
@@ -546,17 +547,7 @@ export function chart(options: ChartOptions): ChartParts {
                 y,
                 // 52.59 — under `normalize` the axis is shares, whatever the values are written as.
                 label: normalize ? percent(value) : yFormat(value),
-                grid: {
-                    'data-chart-grid': '',
-                    'data-axis': 'y',
-                    x1: 0,
-                    x2: width,
-                    y1: y,
-                    y2: y,
-                    stroke: 'currentColor',
-                    'stroke-opacity': '0.2',
-                    style: vars ? `--y: ${percentOf(y, height)}%` : undefined,
-                },
+                grid: lineAcross(y, 'grid', width, height, vars),
                 text: {
                     'data-chart-tick': '',
                     'data-axis': 'y',
@@ -632,7 +623,10 @@ export function chart(options: ChartOptions): ChartParts {
             toX,
             toY,
             zero: zero
-                ? { y: zeroY, line: zeroLine(zeroY, width, height, vars) }
+                ? {
+                      y: zeroY,
+                      line: lineAcross(zeroY, 'zero', width, height, vars),
+                  }
                 : undefined,
             xZero: xZero
                 ? lineDown(toX(0), 'zero', width, height, vars)
@@ -640,21 +634,23 @@ export function chart(options: ChartOptions): ChartParts {
         }
     })
 
-    // The line across the plot at zero, where `zero` is set (52.25).
-    function zeroLine(
+    // A line across the plot at `y`: a y gridline, or the zero line where `zero` is set (52.25).
+    function lineAcross<Kind extends 'grid' | 'zero'>(
         y: number,
+        kind: Kind,
         boxWidth: number,
         boxHeight: number,
         vars: boolean,
-    ): ChartRule<'zero', 'y'> {
+    ): ChartRule<Kind, 'y'> {
         return {
-            'data-chart-zero': '',
+            ...marker(`data-chart-${kind}`),
             'data-axis': 'y',
             x1: 0,
             x2: boxWidth,
             y1: y,
             y2: y,
             stroke: 'currentColor',
+            'stroke-opacity': kind === 'grid' ? '0.2' : undefined,
             style: vars ? `--y: ${percentOf(y, boxHeight)}%` : undefined,
         }
     }
@@ -670,10 +666,7 @@ export function chart(options: ChartOptions): ChartParts {
         return {
             x,
             line: {
-                // A key spelled from `kind`, which the checker reads as any string.
-                ...({ [`data-chart-${kind}`]: '' } as {
-                    readonly [Name in `data-chart-${Kind}`]: ''
-                }),
+                ...marker(`data-chart-${kind}`),
                 'data-axis': 'x',
                 x1: x,
                 x2: x,
@@ -842,6 +835,10 @@ export function chart(options: ChartOptions): ChartParts {
         }
     })
 
+    // Whether the crosshair stands: a boolean rather than the readout, which is a new record at every x,
+    // so what hangs off the crosshair's coming and going is not redone once per x scrubbed.
+    const standing = reactive(() => readout.get() !== undefined)
+
     // 52.26, 52.69 — the crosshair's x, picked by the pointer or the arrows.
     const scrubbing = scrub(hovered, {
         count: () => plot.get().xs.length,
@@ -924,9 +921,9 @@ export function chart(options: ChartOptions): ChartParts {
         // 52.69, 50.25 — an Escape no one prevented takes the crosshair down, as it does a hint: a
         // layer on the dismiss stack while one stands, whichever of the chart's parts the app spread.
         const unwatch = watch(() =>
-            readout.get() === undefined
-                ? undefined
-                : dismissing(scrubbing.leave, { outside: false })(element),
+            standing.get()
+                ? dismissing(scrubbing.leave, { outside: false })(element)
+                : undefined,
         )
         return () => {
             unwatch()

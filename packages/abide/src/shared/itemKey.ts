@@ -78,6 +78,15 @@ export function keyOfItem<Item, Key extends ItemKey>(
     ) as Key
 }
 
+/** The `keyOfItem` a behavior's `key` option answers: `options.key` is read each call (49.11). */
+export function keyerOf<Item, Key extends ItemKey>(
+    options: KeyOption<Item, Key>,
+): (item: Item) => Key {
+    // `KeyOption` is a conditional over a generic `Item`, so its `key` is not visible until it resolves.
+    const keyed = options as OptionalKey<Item, Key>
+    return (item) => keyOfItem(keyed.key, item)
+}
+
 /** The keys of `items` in order, as `keyOf` tells each apart: one computed every part reads (49.16). */
 export function listedKeys<Item, Key extends ItemKey>(
     items: Live<readonly Item[]>,

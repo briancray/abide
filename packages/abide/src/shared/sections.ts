@@ -11,6 +11,7 @@
 // once it has moved to another jump.
 
 import { type Live, live } from './live.ts'
+import { marker } from './marker.ts'
 import { reactive } from './reactive/index.ts'
 
 /** A jump index over sections: its host, the one in view, and a section's jump. */
@@ -96,11 +97,8 @@ export function sections<
     Host,
     Jump & { readonly [Attribute in `data-${Name}-jump`]: '' }
 > {
-    const jumpAttribute = `data-${of.name}-jump`
-    // A computed key is typed by no literal, so the jump's name alone is held to its type.
-    const named = { [jumpAttribute]: '' } as {
-        readonly [Attribute in `data-${Name}-jump`]: ''
-    }
+    const jumpAttribute = `data-${of.name}-jump` as const
+    const named = marker(jumpAttribute)
     const scrubbing = reactive(false)
     let boxes: Box[] = []
     let pointer: number | undefined

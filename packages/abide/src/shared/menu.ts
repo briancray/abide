@@ -288,7 +288,7 @@ export function menu(options: MenuOptions = {}): Menu {
             }
             rest(event)
         },
-    } as const)
+    })
 
     // 50.38 — the popover's part with the menu's laid over it.
     const list: Menu['menu'] = withPart({}, layer.popover, {
@@ -359,12 +359,12 @@ export function menu(options: MenuOptions = {}): Menu {
                 outermost().closeToTrigger()
             },
         },
-    } as const)
+    })
 
     return {
         id: menuId,
         trigger,
-        anchor: withPart({}, layer.anchor, { 'data-menu-anchor': '' } as const),
+        anchor: withPart({}, layer.anchor, { 'data-menu-anchor': '' }),
         menu: list,
         // 50.88
         item: { role: 'menuitem', 'data-menu-item': '' },

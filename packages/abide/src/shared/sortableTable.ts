@@ -4,12 +4,7 @@
 // that is mixed while some rows are picked. The app writes every cell.
 
 import type { Column } from './Column.ts'
-import {
-    type ItemKey,
-    type KeyOf,
-    keyOfItem,
-    type KeyOption,
-} from './itemKey.ts'
+import { type ItemKey, keyerOf, type KeyOf, type KeyOption } from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
@@ -112,8 +107,7 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
     options: SortableTableOptions<Row, Key>,
 ): SortableTableParts<Row, Key> {
     // 49.11 — read where it is used. Keys are held as `ItemKey` inside, and as `Key` at the surface.
-    const key = (row: Row): ItemKey =>
-        keyOfItem(options.key as ((row: Row) => Key) | undefined, row)
+    const key: (row: Row) => ItemKey = keyerOf(options)
     const sort = bindable(options.sort) ?? reactive<Sort | undefined>(undefined)
     const selected = (bindable(options.selected) ??
         reactive<readonly Key[] | undefined>(undefined)) as Reactive<

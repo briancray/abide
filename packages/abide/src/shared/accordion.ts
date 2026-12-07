@@ -6,8 +6,8 @@
 import { type Disclosure, disclosure } from './disclosure.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     listedKeys,
 } from './itemKey.ts'
@@ -16,7 +16,7 @@ import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { roving } from './roving.ts'
+import { rovedTo } from './roving.ts'
 import type { Picked } from './Selection.ts'
 import { withPart } from './withPart.ts'
 
@@ -69,8 +69,7 @@ export function accordion<
 >(
     options: AccordionOptions<Item, Multiple, Key>,
 ): Accordion<Item, Multiple, Key> {
-    const keyOf = (item: Item) =>
-        keyOfItem(options.key as ((item: Item) => Key) | undefined, item)
+    const keyOf = keyerOf(options)
     const keysOf = listedKeys(options.items, keyOf)
     const many = options.multiple === true
     const open = (bindable(options.open) ??
@@ -83,14 +82,7 @@ export function accordion<
     const buttonId = (key: Key) => `${base}-${encodeURIComponent(key)}-button`
     // 51.219 — the focus moves along the headers in the order the items list them, wrapping.
     const move = (from: Key, event: KeyboardEvent): void => {
-        const listed = keysOf.get()
-        const to =
-            listed[
-                roving(event.key, 'vertical', () => [
-                    listed.indexOf(from),
-                    listed.length,
-                ])
-            ]
+        const to = rovedTo(event.key, 'vertical', keysOf.get(), from)
         if (to === undefined) return
         event.preventDefault()
         globalThis.document?.getElementById(buttonId(to))?.focus()
@@ -127,12 +119,12 @@ export function accordion<
             made = {
                 ...shown,
                 button: withPart(shown.button, {
-                    'data-accordion-button': '' as const,
+                    'data-accordion-button': '',
                     id: buttonId(key),
                     onkeydown: (event: KeyboardEvent) => move(key, event),
                 }),
                 region: withPart(shown.region, {
-                    'data-accordion-region': '' as const,
+                    'data-accordion-region': '',
                 }),
             }
             built.set(key, made)

@@ -7,6 +7,7 @@
 import { warnOnce } from '../checkParts.ts'
 import type { Disposer } from '../reactive/watch.ts'
 import { observedTwice } from './observedTwice.ts'
+import { writtenHorizontally } from './writtenHorizontally.ts'
 
 /** One frame `resizeIframe` is bound to, and the root it watches now. */
 class Fitted {
@@ -96,15 +97,10 @@ function rootResized(
     const sized = entry.borderBoxSize?.[0]
     let height: number
     if (sized === undefined) height = entry.contentRect.height
-    else {
-        const view = entry.target.ownerDocument.defaultView
-        const writingMode =
-            view === null ? '' : view.getComputedStyle(entry.target).writingMode
-        height =
-            writingMode === '' || writingMode === 'horizontal-tb'
-                ? sized.blockSize
-                : sized.inlineSize
-    }
+    else
+        height = writtenHorizontally(entry.target)
+            ? sized.blockSize
+            : sized.inlineSize
     // A frame drawn `border-box` — every element is, under a reset such as Tailwind's — counts its
     // own border and padding inside the height written, so they are added for its content to fit.
     const frame = fitted.frame

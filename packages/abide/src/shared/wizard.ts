@@ -5,8 +5,8 @@
 import { handFocus, nearest } from './handFocus.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     listedKeys,
 } from './itemKey.ts'
@@ -64,8 +64,7 @@ export function wizard<Step, Key extends ItemKey = KeyOf<Step>>(
 ): Wizard<Step, Key> {
     const picked =
         bindable(options.current) ?? reactive<Key | undefined>(undefined)
-    const keyOf = (step: Step) =>
-        keyOfItem(options.key as ((step: Step) => Key) | undefined, step)
+    const keyOf = keyerOf(options)
     const steps = listedKeys(options.items, keyOf)
     // 51.141 — a key no step has is the first.
     const at = (): number =>

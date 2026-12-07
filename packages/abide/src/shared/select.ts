@@ -306,16 +306,16 @@ export function select<Item, Multiple extends boolean = false>(
         // 49.18 — the listbox's own part, with the id the trigger's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
-            'data-select-listbox': '' as const,
+            'data-select-listbox': '',
             // Its own listbox picks one at a time; the select's picks are many where it says so.
-            'aria-multiselectable': many ? ('true' as const) : undefined,
+            'aria-multiselectable': many ? 'true' : undefined,
         }),
         get items() {
             return listed()
         },
         option: (item) => {
             const part = withPart(list.option(item), {
-                'data-select-option': '' as const,
+                'data-select-option': '',
                 get 'data-selected'() {
                     return pickedKeys.get().has(key(item)) ? '' : undefined
                 },

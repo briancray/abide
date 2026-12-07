@@ -6,6 +6,7 @@
 import { handFocus, nearest } from './handFocus.ts'
 import { isUnmodifiedClick } from './isPlainClick.ts'
 import { type Live, live } from './live.ts'
+import { marker } from './marker.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { withPart } from './withPart.ts'
@@ -115,13 +116,9 @@ export function pagination(options: PaginationOptions): Pagination {
             page.set(to())
             handOn(event, part)
         }
-        // A computed `data-pagination-${part}` key is typed by no literal, so the name alone is held to
-        // its type; every other member is checked as written.
-        const named = {
-            [`data-pagination-${part}`]: '',
-        } as { readonly [Name in `data-pagination-${Part}`]: '' }
+        const named = marker(`data-pagination-${part}`)
         return href === undefined
-            ? withPart({ type: 'button' as const }, named, {
+            ? withPart({ type: 'button' }, named, {
                   get disabled() {
                       return part !== 'page' && disabled()
                   },

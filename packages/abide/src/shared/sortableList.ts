@@ -8,8 +8,8 @@
 import { announce } from './announce.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     type LabelOption,
     writtenBy,
@@ -146,8 +146,7 @@ export function sortableList<
     // Keys are held as `ItemKey` inside, and as `Key` at the surface.
     const order = (bindable(options.order) ??
         reactive<readonly Key[]>([])) as Reactive<readonly ItemKey[]>
-    const keyOf = (item: Item): ItemKey =>
-        keyOfItem(options.key as ((item: Item) => Key) | undefined, item)
+    const keyOf: (item: Item) => ItemKey = keyerOf(options)
     const labelOf = (item: Item) => writtenBy(options.label, item)
     const many = options.multiple === true
     const grabbed = reactive<ReadonlySet<ItemKey>>(NONE)
@@ -307,7 +306,7 @@ export function sortableList<
         if (made !== undefined) return made
         made = {
             item: withPart({}, choices.option(entry), {
-                'data-sortable-list-item': '' as const,
+                'data-sortable-list-item': '',
                 get 'data-grabbed'(): '' | undefined {
                     return grabbed.get().has(key) ? '' : undefined
                 },
@@ -427,8 +426,8 @@ export function sortableList<
     return {
         // 51.150
         list: withPart({}, choices.listbox, {
-            'data-sortable-list-list': '' as const,
-            tabindex: '0' as const,
+            'data-sortable-list-list': '',
+            tabindex: '0',
             get 'aria-activedescendant'() {
                 return choices.activeId
             },

@@ -7,6 +7,8 @@
 // listened on it, so the listener is removed when that component's scope stops. An element's is not,
 // because the element leaves with the component.
 
+import { isEventName } from '#shared/isEventName.ts'
+
 import type { Scope } from './Scope.ts'
 
 /** Adds an `on<event>` value as `target`'s listener, removed when `scope` stops where one is given. */
@@ -45,12 +47,14 @@ export function listenParts(
     scope: Scope,
 ): void {
     if (part === null || typeof part !== 'object') return
-    for (const name in part)
-        if (name.length > 2 && name.startsWith('on'))
+    for (const name in part) {
+        const lower = name.toLowerCase()
+        if (isEventName(lower))
             listen(
                 target,
-                name.slice(2).toLowerCase(),
+                lower.slice(2),
                 (part as Record<string, unknown>)[name],
                 scope,
             )
+    }
 }

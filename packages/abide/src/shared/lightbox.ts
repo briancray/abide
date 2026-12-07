@@ -60,10 +60,10 @@ export function lightbox<Item, Key extends ItemKey = KeyOf<Item>>(
         dialog: withPart({}, shown.dialog, {
             'data-lightbox-dialog': '',
             onkeydown: keys,
-        } as const),
+        }),
         backdrop: withPart({}, shown.backdrop, {
             'data-lightbox-backdrop': '',
-        } as const),
+        }),
         carousel: pictures,
         open: shown.open,
         // 50.67 — 49.19, both writes land or neither: a refused opening puts the pick back.

@@ -63,6 +63,18 @@ export function roving(
     return key === 'Home' ? 0 : last
 }
 
+/** The entry of `listed` that `key` moves to from `from`, or `undefined` where it moves nowhere. */
+export function rovedTo<Entry>(
+    key: string,
+    orientation: 'vertical' | 'horizontal' | 'both',
+    listed: readonly Entry[],
+    from: Entry,
+): Entry | undefined {
+    return listed[
+        roving(key, orientation, () => [listed.indexOf(from), listed.length])
+    ]
+}
+
 // 50.40 — how long typed letters keep adding to the text an item is looked for by.
 const TYPED_FOR = 500
 

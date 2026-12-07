@@ -94,7 +94,7 @@ export function breadcrumbs<Crumb>(
         // 49.18 — the menu's action item, its link the crumb's.
         menuItem: (crumb) =>
             withPart({}, folds.item, {
-                'data-breadcrumbs-item': '' as const,
+                'data-breadcrumbs-item': '',
                 href: options.href(crumb),
             }),
     }

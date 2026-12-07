@@ -5,8 +5,8 @@
 
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     listedKeys,
     listedOrFirst,
@@ -16,7 +16,7 @@ import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { reactiveOver } from './reactiveOver.ts'
-import { roving } from './roving.ts'
+import { rovedTo } from './roving.ts'
 import { type Picked, Selection } from './Selection.ts'
 import { type Toggle, toggle } from './toggle.ts'
 import { withPart } from './withPart.ts'
@@ -41,7 +41,6 @@ export type ToggleGroupOptions<
     deselectable?: boolean | undefined
 } & KeyOption<Item, Key>
 
-/** The parts `toggleGroup` hands back: `<div {...view.group}>`, `<button {...view.item('board')}>`. */
 /** A key's button where the group picks many: a `toggle`'s, named as the group's item. */
 type ToggledItem = Toggle['button'] & {
     readonly id: string
@@ -60,6 +59,7 @@ type RadioItem = {
     readonly onclick: () => void
 }
 
+/** The parts `toggleGroup` hands back: `<div {...view.group}>`, `<button {...view.item('board')}>`. */
 export type ToggleGroup<
     Item,
     Multiple extends boolean = false,
@@ -95,8 +95,7 @@ export function toggleGroup<
             Reactive<Picked<ItemKey, boolean>> | undefined,
         many,
     )
-    const keyOf = (item: Item) =>
-        keyOfItem(options.key as ((item: Item) => Key) | undefined, item)
+    const keyOf = keyerOf(options)
     const keysOf = listedKeys(options.items, keyOf)
     // Hydration runs setup again (41.6), and the focus a key moves is found by these ids.
     const base = options.id ?? madeId('toggle-group')
@@ -120,7 +119,7 @@ export function toggleGroup<
                     },
                 ),
             }).button,
-            { id: itemId(key), 'data-toggle-group-item': '' as const },
+            { id: itemId(key), 'data-toggle-group-item': '' },
         )
 
     // 51.111 — picking one, a key's button is a radio.
@@ -169,14 +168,12 @@ export function toggleGroup<
         // 51.113 — picking one, every arrow moves the pick and focus with it, going round.
         onkeydown: (event: KeyboardEvent) => {
             if (many) return
-            const listed = keysOf.get()
-            const next =
-                listed[
-                    roving(event.key, 'both', () => [
-                        listed.indexOf(current.get() as Key),
-                        listed.length,
-                    ])
-                ]
+            const next = rovedTo(
+                event.key,
+                'both',
+                keysOf.get(),
+                current.get() as Key,
+            )
             if (next === undefined) return
             event.preventDefault()
             if (picks.pick(next))

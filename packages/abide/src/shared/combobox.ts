@@ -538,7 +538,7 @@ export function combobox<Item, Multiple extends boolean = false>(
         // 49.18 — the listbox's own part, with the id the input's `aria-controls` names.
         listbox: withPart({}, list.listbox, {
             id: `${id}-listbox`,
-            'data-combobox-listbox': '' as const,
+            'data-combobox-listbox': '',
             // Its own listbox picks one at a time; the combobox's picks are many where it says so.
             get 'aria-multiselectable'(): 'true' | undefined {
                 return many ? 'true' : undefined
@@ -558,7 +558,7 @@ export function combobox<Item, Multiple extends boolean = false>(
             return withPart(
                 list.option(item),
                 {
-                    'data-combobox-option': '' as const,
+                    'data-combobox-option': '',
                     get 'data-selected'() {
                         return held() ? '' : undefined
                     },

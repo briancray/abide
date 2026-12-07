@@ -26,6 +26,7 @@ import { KeptChecker } from '#compiler/KeptChecker.ts'
 import { DEV_ADDRESS } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
+import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
 import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
@@ -130,9 +131,8 @@ export async function serveDev(
     // so a change to it is a change to what the app serves. An install never changes under a
     // running command, so it is not watched. The compiler is loaded here, once, so a change to it
     // still takes a restart of the command to reach the next compile.
-    const ABIDE_SOURCE = Bun.fileURLToPath(new URL('..', import.meta.url))
-    if (!ABIDE_SOURCE.includes('/node_modules/'))
-        checker.watch(ABIDE_SOURCE, true)
+    if (!ABIDE_DIRECTORY.includes('/node_modules/'))
+        checker.watch(`${ABIDE_DIRECTORY}src/`, true)
 
     async function reopen(): Promise<void> {
         let compiled: Compiled

@@ -277,7 +277,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
                 query.set((event.currentTarget as HTMLInputElement).value),
         },
         tree: withPart(
-            { id: treeId, 'data-json-inspector-tree': '' as const },
+            { id: treeId, 'data-json-inspector-tree': '' },
             view.tree,
         ),
         get rows() {
@@ -288,7 +288,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
             return {
                 item: withPart(
                     {
-                        'data-json-inspector-item': '' as const,
+                        'data-json-inspector-item': '',
                         get 'data-match'(): '' | undefined {
                             return found.get()?.matched.has(row.pointer)
                                 ? ''
@@ -298,7 +298,7 @@ export function jsonInspector(options: JsonInspectorOptions): JsonInspector {
                     node.item,
                 ),
                 expander: withPart(
-                    { 'data-json-inspector-expander': '' as const },
+                    { 'data-json-inspector-expander': '' },
                     node.expander,
                 ),
                 get keyRuns() {

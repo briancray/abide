@@ -6,9 +6,11 @@ import { checkParts } from './checkParts.ts'
 import { handFocus } from './handFocus.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
+import { marker } from './marker.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
 import { stepRounded } from './stepRounded.ts'
+import { withPart } from './withPart.ts'
 
 /** The number, its bounds, how far a step moves it, and its accessible name. */
 export type SpinbuttonOptions = {
@@ -90,16 +92,13 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
     }
     const atBound = (at: number, steps: number): boolean =>
         steps < 0 ? at <= min() : at >= max()
-    // The marker is the one member named by the part, which a computed key cannot spell: the rest is
-    // held to `StepButton`.
     const button = <Part extends 'decrement' | 'increment'>(
         part: Part,
         steps: number,
         name: string,
-    ): Spinbutton[Part] => {
-        const made: StepButton & Record<string, unknown> = {
+    ) => {
+        const made: StepButton = {
             type: 'button',
-            [`data-spinbutton-${part}`]: '',
             tabindex: '-1',
             'aria-controls': id,
             'aria-label': name,
@@ -115,7 +114,7 @@ export function spinbutton(options: SpinbuttonOptions = {}): Spinbutton {
                 )
             },
         }
-        return made as Spinbutton[Part]
+        return withPart(made, marker(`data-spinbutton-${part}`))
     }
     return {
         // 56.29
