@@ -55,10 +55,11 @@ afterAll(() => {
 })
 
 // 38.1 — THE LAYOUT, WRITTEN, and a step already done is skipped rather than overwritten. The
-// scaffolded app then builds, which is what "a starter project" has to mean.
-test('scaffold writes a starter project, skips what is there, builds and passes its tests — 38.1, 38.42, 38.103, 38.104, 38.112, 38.119, 38.122, 38.131, 38.132', async () => {
+// scaffolded app then builds, which is what "a starter project" has to mean. `--todo` writes the
+// fullest starter, the one 38.112 holds to its handlers and their tests.
+test('scaffold --todo writes a starter project, skips what is there, builds and passes its tests — 38.1, 38.42, 38.103, 38.104, 38.112, 38.119, 38.122, 38.131, 38.132', async () => {
     const into = temporaryModule({ 'readme.md': 'here\n' })
-    const first = await spawned(['bun', BIN, 'scaffold', 'ledger'], {
+    const first = await spawned(['bun', BIN, 'scaffold', 'ledger', '--todo'], {
         cwd: into,
     })
     expect(first.exitCode).toBe(0)
@@ -151,7 +152,7 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     const scaffolded = await Bun.file(`${app}/src/index.abide`).text()
     const edited = 'edited by the author\n'
     await Bun.write(`${app}/src/index.abide`, edited)
-    const again = await spawned(['bun', BIN, 'scaffold', 'ledger'], {
+    const again = await spawned(['bun', BIN, 'scaffold', 'ledger', '--todo'], {
         cwd: into,
     })
     expect(again.exitCode).toBe(0)
@@ -196,12 +197,12 @@ test('scaffold writes a starter project, skips what is there, builds and passes 
     ).toBe('0 true')
 }, 60_000)
 
-// 38.220 — THE LEAST AN APP IS: a root layout, a page, its stylesheet and the test that mounts it, in
-// the project 38.1's writes — and no handler. THE REVERT: write `scaffold/` whatever `--bare` says, and
-// the todo app's rpc files are in the project.
-test('scaffold --bare writes a layout, a page and its test, builds and passes them — 38.220', async () => {
+// 38.220 — THE LEAST AN APP IS, by default: a root layout, a page, its stylesheet and the test that
+// mounts it, in the project 38.1's writes — and no handler. THE REVERT: write `scaffold-todo/` whatever
+// `--todo` says, and the todo app's rpc files are in the project.
+test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220', async () => {
     const into = temporaryModule({ 'readme.md': 'here\n' })
-    const written = await spawned(['bun', BIN, 'scaffold', 'hello', '--bare'], {
+    const written = await spawned(['bun', BIN, 'scaffold', 'hello'], {
         cwd: into,
     })
     expect(written.exitCode).toBe(0)

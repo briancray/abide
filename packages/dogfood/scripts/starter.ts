@@ -1,5 +1,5 @@
-// THE STARTERS THE HOME PAGE RUNS: exactly what `abide scaffold` writes — the todo app, and with
-// `--bare` the least an app is — each scaffolded fresh into `.starters/<name>` and built, so
+// THE STARTERS THE HOME PAGE RUNS: exactly what `abide scaffold` writes — the least an app is, and
+// with `--todo` the todo app — each scaffolded fresh into `.starters/<name>` and built, so
 // `scripts/front.ts` can start it. Run ahead of the docs' own build and dev, so the starters shown are
 // always the ones this checkout's scaffold writes.
 import { mkdir, rm } from 'node:fs/promises' // bun has no recursive remove or make of its own

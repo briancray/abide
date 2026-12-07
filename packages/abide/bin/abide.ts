@@ -794,10 +794,10 @@ function directoriesOf(values: Given['values']): AppDirectories | undefined {
 }
 
 /**
- * `abide scaffold <name> [--bare]`: writes a new project — the todo app, or with `--bare` the least
- * an app is.
+ * `abide scaffold <name> [--todo]`: writes a new project — the least an app is, or with `--todo` the
+ * todo app.
  *
- * 38.1, 38.220.
+ * 38.1, 38.112, 38.220.
  */
 async function scaffoldCommand({
     positionals: [, name],
@@ -811,7 +811,7 @@ async function scaffoldCommand({
     }
     const into = resolve(name)
     const { written, skipped: kept } = await scaffold(name, into, {
-        bare: values.bare === true,
+        todo: values.todo === true,
     })
     for (const path of written) console.log(`  wrote   ${path}`)
     for (const path of kept) console.log(`  kept    ${path}`)

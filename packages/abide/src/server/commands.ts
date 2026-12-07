@@ -151,8 +151,8 @@ function commandsOf(host: Host): Row[] {
     ]
     return [
         fromSource(
-            'scaffold <name> [--bare]',
-            'write a starter project, or with --bare the least an app is',
+            'scaffold <name> [--todo]',
+            'write the least an app is, or with --todo a todo app',
             'scaffold',
         ),
         [
@@ -314,8 +314,8 @@ function parseFlags(argv: string[]) {
             platforms: { type: 'string' },
             json: { type: 'boolean' },
             check: { type: 'boolean' },
-            // 38.220 — `abide scaffold --bare`: the least an app is.
-            bare: { type: 'boolean' },
+            // 38.112 — `abide scaffold --todo`: the todo app.
+            todo: { type: 'boolean' },
             help: { type: 'boolean', short: 'h' },
             version: { type: 'boolean', short: 'v' },
         },

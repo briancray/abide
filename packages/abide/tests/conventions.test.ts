@@ -76,7 +76,7 @@ test('framework code imports by seam, never through its own public specifier', a
         if (
             path.startsWith('tests/') ||
             path.startsWith('scaffold/') ||
-            path.startsWith('scaffold-bare/') ||
+            path.startsWith('scaffold-todo/') ||
             path.startsWith('bench/') ||
             path.startsWith('e2e/')
         )
@@ -108,7 +108,7 @@ test('no test waits on a child process synchronously — 43.24', async () => {
         'abide/e2e/**/*.ts',
         'harness/e2e/**/*.ts',
         'dogfood/e2e/**/*.ts',
-        'dogfood/examples/**/*.ts',
+        'dogfood/src/**/*.test.ts',
         'bridge/tests/**/*.ts',
         '../scripts/**/*.ts',
     ])

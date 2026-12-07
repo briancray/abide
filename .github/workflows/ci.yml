@@ -54,7 +54,8 @@ jobs:
           cd "$RUNNER_TEMP/consumer"
           echo "{\"name\":\"consumer\",\"private\":true,\"overrides\":{\"@abide/bridge\":\"file:$(echo "$RUNNER_TEMP"/abide-bridge-*.tgz)\"}}" > package.json
           bun add "$(echo "$RUNNER_TEMP"/abide-abide-*.tgz)"
-          ./node_modules/.bin/abide scaffold my-app
+          # 38.112 — the todo app, the fullest starter, whose own tests the steps below run.
+          ./node_modules/.bin/abide scaffold my-app --todo
           # Written by the scaffold rather than packed: a packer drops both.
           test -f my-app/bunfig.toml
           test -f my-app/.gitignore

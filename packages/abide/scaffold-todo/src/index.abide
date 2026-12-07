@@ -1,0 +1,103 @@
+<script>
+import {
+    dialog,
+    form,
+    reactive,
+    sortableList,
+    toggleGroup,
+    watch,
+} from '@abide/abide'
+
+import addTodo from '#src/todos/addTodo.rpc.ts'
+import clearDone from '#src/todos/clearDone.rpc.ts'
+import TodoRow from '#src/todos/lib/TodoRow.abide'
+import listTodos from '#src/todos/listTodos.rpc.ts'
+import reorderTodos from '#src/todos/reorderTodos.rpc.ts'
+
+const todos = reactive(() => listTodos())
+const left = reactive(() => todos.filter((todo) => !todo.done).length)
+const done = reactive(() => todos.length - left)
+
+// A form over the handler: its args checked before it is called, and emptied once it answers.
+const adding = form(addTodo, { resetOnSuccess: true })
+
+// Which todos show: one of three, picked as a radio group picks.
+const FILTERS = ['All', 'Active', 'Done']
+let filter = reactive<string | undefined>('All')
+const filters = toggleGroup({ items: FILTERS, value: filter, label: 'Show' })
+const shown = reactive(() => {
+    const all = todos
+    return filter === 'All'
+        ? all
+        : all.filter((todo) => todo.done === (filter === 'Done'))
+})
+
+// The todos showing, put in order by hand: dragged by a grip, or moved with Alt and the arrows.
+let order = reactive<readonly number[]>([])
+const list = sortableList({
+    items: () => shown,
+    order,
+    label: (todo) => todo.text,
+})
+// An order the reader made is kept: the server is told whenever it differs from what it sent.
+watch([order], () => {
+    const sent = shown.map((todo) => todo.id)
+    if (order.length === sent.length && order.some((id, at) => id !== sent[at]))
+        void reorderTodos({ ids: [...order] })
+})
+
+// Clearing the done ones asks first, in a modal.
+const confirming = dialog()
+async function clear() {
+    await clearDone()
+    confirming.open = false
+}
+</script>
+
+<head><title>Todos</title></head>
+
+<main class="flex flex-col gap-4">
+    <form {...adding.form} class="flex gap-2">
+        <input {...adding.field('text').input} aria-label="New todo" placeholder="What needs doing?" class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm outline-none focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-900 dark:focus:ring-indigo-500/20">
+        <button {...adding.submit} class="rounded-xl bg-indigo-500 px-5 font-medium text-white shadow-sm hover:bg-indigo-600 disabled:opacity-50">Add</button>
+    </form>
+    <p {...adding.error} class="text-sm text-rose-500">{adding.message}</p>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none">
+        <header class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+            <div {...filters.group} class="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+                {#for each of FILTERS key each}
+                    <button {...filters.item(each)} class="rounded-md px-3 py-1 text-sm text-slate-500 data-checked:bg-white data-checked:text-slate-900 data-checked:shadow-sm dark:text-slate-400 dark:data-checked:bg-slate-700 dark:data-checked:text-white">{each}</button>
+                {/for}
+            </div>
+            <span class="text-sm text-slate-500 dark:text-slate-400">{left} left</span>
+        </header>
+
+        {#if shown.length === 0}
+            <p class="px-4 py-10 text-center text-slate-400">{todos.length === 0 ? 'Nothing to do yet.' : 'Nothing here.'}</p>
+        {/if}
+        <ul {...list.list} aria-label="Todos" class="divide-y divide-slate-100 outline-none dark:divide-slate-800">
+            {#for todo of list.items key todo.id}
+                <li {...list.item(todo).item} class="group flex items-center gap-3 px-4 py-3 data-active:bg-indigo-50/60 data-grabbed:bg-indigo-50 data-grabbed:shadow-lg dark:data-active:bg-slate-800/60 dark:data-grabbed:bg-slate-800">
+                    <span {...list.item(todo).handle} class="cursor-grab text-slate-300 opacity-0 group-hover:opacity-100 dark:text-slate-600">⠿</span>
+                    <TodoRow todo={todo} />
+                </li>
+            {/for}
+        </ul>
+
+        {#if done > 0}
+            <footer class="flex justify-end border-t border-slate-100 px-4 py-2 dark:border-slate-800">
+                <button onclick={() => (confirming.open = true)} class="rounded-md px-3 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white">Clear {done} done</button>
+            </footer>
+        {/if}
+    </section>
+
+    <dialog {...confirming.dialog} aria-label="Clear done todos" class="m-auto w-80 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl backdrop:bg-slate-900/30 backdrop:backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+        <p class="font-medium">Clear {done} done {done === 1 ? 'todo' : 'todos'}?</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">They are deleted for good.</p>
+        <div class="mt-6 flex justify-end gap-2">
+            <button onclick={() => (confirming.open = false)} class="rounded-lg px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+            <button onclick={clear} class="rounded-lg bg-rose-500 px-4 py-2 text-sm font-medium text-white hover:bg-rose-600">Clear</button>
+        </div>
+    </dialog>
+</main>

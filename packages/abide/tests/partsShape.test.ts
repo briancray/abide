@@ -850,7 +850,8 @@ test('nothing the package ships is a stylesheet — 49.4', async () => {
         const shipped = files.some(
             (listed) => path === listed || path.startsWith(`${listed}/`),
         )
-        if (shipped && !path.startsWith('scaffold/')) stylesheets.push(path)
+        if (shipped && !/^scaffold(?:-todo)?\//.test(path))
+            stylesheets.push(path)
     }
     expect(files).toContain('src')
     expect(stylesheets).toEqual([])

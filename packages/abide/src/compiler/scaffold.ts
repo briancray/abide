@@ -1,8 +1,9 @@
-// 38.1 — `abide scaffold <name>`: THE LAYOUT EVERY ABIDE APP HAS, written into `<name>`. There is
-// nothing to choose, because what is scaffolded is a small todo app with every kind of file one has:
-// a root layout filing hooks, pages and a dynamic one, rpc files over a table in a server file, a
-// component, behaviors on the app's own markup, a guarded section and an error page — with a test
-// calling its handlers, and a test that mounts the page and counts the work an add does.
+// 38.1 — `abide scaffold <name>`: THE LAYOUT EVERY ABIDE APP HAS, written into `<name>`. By default
+// the least an app is (38.220): a root layout, a page and the test that mounts it. `--todo` writes a
+// small todo app with every kind of file one has instead (38.112): a root layout filing hooks, pages
+// and a dynamic one, rpc files over a table in a server file, a component, behaviors on the app's own
+// markup, a guarded section and an error page — with a test calling its handlers, and a test that
+// mounts the page and counts the work an add does.
 // A file that is already there is left as it is and reported skipped, so a scaffold run over a
 // half-made project finishes it rather than overwriting it.
 
@@ -14,9 +15,10 @@ import { COMPILER_OPTIONS } from './writeDefaultProject.ts'
 
 // THE STARTER'S OWN FILES, as files: a real document, a real page and the agent notes, copied as
 // they stand. What depends on the name, or what a packer drops (`filesFor`), is written here.
+// 38.220 — the least an app is: a root layout, a page and the test that mounts it.
 const STARTER = `${ABIDE_DIRECTORY}scaffold/`
-// 38.220 — the bare minimum: a root layout, a page and the test that mounts it.
-const BARE_STARTER = `${ABIDE_DIRECTORY}scaffold-bare/`
+// 38.112 — the todo app.
+const TODO_STARTER = `${ABIDE_DIRECTORY}scaffold-todo/`
 
 // THE ABIDE THAT WROTE THE PROJECT is the one it depends on. Installed from a registry, that is its
 // version; run from a checkout, no registry has that version, and the only spelling that installs
@@ -118,15 +120,15 @@ function filesFor(name: string): Record<string, string> {
 }
 
 /**
- * Writes the starter app into `into` — or, `bare`, the least an app is — reporting which files it
+ * Writes the least an app is into `into` — or, `todo`, the todo app — reporting which files it
  * wrote and which it skipped.
  */
 export async function scaffold(
     name: string,
     into: string,
-    { bare = false }: { bare?: boolean | undefined } = {},
+    { todo = false }: { todo?: boolean | undefined } = {},
 ): Promise<{ written: string[]; skipped: string[] }> {
-    const starter = bare ? BARE_STARTER : STARTER
+    const starter = todo ? TODO_STARTER : STARTER
     const written: string[] = []
     const skipped: string[] = []
     const files: [string, string | Blob][] = Object.entries(filesFor(name))
