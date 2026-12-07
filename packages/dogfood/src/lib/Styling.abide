@@ -38,16 +38,37 @@ const elsewhere = reactive(() =>
 function follow(host: Element): () => void {
     // The first example whose markup carries an attribute the table names: a part some examples
     // draw in the page's own host (a toast, a prompt) leaves theirs bare.
-    let frame: Element | null = null
-    for (const one of host.ownerDocument.querySelectorAll(
-        'main .example .result',
-    ))
-        if (shownIn(one, named).size > 0) {
-            frame = one
-            break
-        }
-    if (frame === null) return () => {}
-    const following = frame
+    const exampleShowing = (): Element | undefined => {
+        for (const one of host.ownerDocument.querySelectorAll(
+            'main .example .result',
+        ))
+            if (shownIn(one, named).size > 0) return one
+        return undefined
+    }
+    let stop = () => {}
+    // ARRIVED BY A LINK, the page's examples are mounted after this section is — it stands above them
+    // — so where none shows yet, the page is watched until one does.
+    const begin = (frame: Element) => {
+        stop = followFrame(frame)
+    }
+    const now = exampleShowing()
+    if (now !== undefined) begin(now)
+    else {
+        const main = host.closest('main') ?? host.ownerDocument.body
+        const waiting = new MutationObserver(() => {
+            const found = exampleShowing()
+            if (found === undefined) return
+            waiting.disconnect()
+            begin(found)
+        })
+        waiting.observe(main, { subtree: true, childList: true })
+        stop = () => waiting.disconnect()
+    }
+    return () => stop()
+}
+
+/** Draws the anatomy of `frame`, and again each time the reader works it. */
+function followFrame(frame: Element): () => void {
     // The source beside the example, every file of it, for where each part was spread.
     let source = ''
     for (const code of frame
@@ -56,12 +77,12 @@ function follow(host: Element): () => void {
         source += `${code.textContent ?? ''}\n`
     const spreads = spreadsIn(source)
     const draw = () => {
-        anatomy = anatomyOf(following, named, spreads)
-        shown = [...shownIn(following, named)]
+        anatomy = anatomyOf(frame, named, spreads)
+        shown = [...shownIn(frame, named)]
     }
     draw()
     const watcher = new MutationObserver(draw)
-    watcher.observe(following, {
+    watcher.observe(frame, {
         subtree: true,
         childList: true,
         attributes: true,
