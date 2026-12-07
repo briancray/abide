@@ -93,75 +93,75 @@ import Section from '#src/lib/Section.abide'
             calls later is still handed that run's signal, without it being passed down.</p>
         <Code language="ts" caption="server" code={`
             import { abortSignal, reactive } from '@abide/abide'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
             function stillWanted(): boolean {
                 return !abortSignal().aborted
             }
 
-            export const leads = reactive(async () => {
-                await Bun.sleep(1) // a look at the mail server
+            export const items = reactive(async () => {
+                await Bun.sleep(1) // a slow read
                 if (!stillWanted()) return []
-                return DEALS.filter((deal) => deal.stage === 'lead')
+                return ITEMS
             })
         `} />
     </Section>
 
-    <Section level={3} title="Stop an export when the caller hangs up">
+    <Section level={3} title="Stop a long read when the caller hangs up">
         <p>Called in a request, outside a run, the signal is the request's. It aborts when the
-            caller goes away, so a long export stops rather than finishing for nobody.</p>
+            caller goes away, so a long read stops rather than finishing for nobody.</p>
         <Code language="ts" caption="server" code={`
             import { abortSignal } from '@abide/abide'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
-            export async function exportDeals(): Promise<string[]> {
+            export async function load(): Promise<string[]> {
                 const names: string[] = []
-                for (const deal of DEALS) {
+                for (const item of ITEMS) {
                     if (abortSignal().aborted) break
-                    await Bun.sleep(1) // a look at the deal's history
-                    names.push(deal.name)
+                    await Bun.sleep(1) // a slow read of each item
+                    names.push(item.name)
                 }
                 return names
             }
         `} />
     </Section>
 
-    <Section level={3} title="End a follow-up sweep when the app stops">
+    <Section level={3} title="End a sweep when the app stops">
         <p>A sweep can run for a while. Read <code>abortSignal()</code> in its run and stop early,
             rather than holding the shutdown until the sweep ends.</p>
         <Code language="ts" caption="server" code={`
             import { abortSignal, memo } from '@abide/abide'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
-            export const followUps = memo(
+            export const sweep = memo(
                 async function* () {
                     const stopping = abortSignal()
-                    for (const deal of DEALS) {
+                    for (const item of ITEMS) {
                         if (stopping.aborted) return
-                        await Bun.sleep(1) // a look at the lead's inbox
-                        if (deal.stage === 'lead') yield deal.name
+                        await Bun.sleep(1) // a slow read of each item
+                        yield item.name
                     }
                 },
-                { global: true, tags: ['follow-ups'], ttl: 300_000 },
+                { global: true, tags: ['sweep'], ttl: 300_000 },
             )
         `} />
     </Section>
 
-    <Section level={3} title="Keep an export a page started running after it closes">
+    <Section level={3} title="Keep a write a page started running after it closes">
         <p>Inside a <code>job</code>'s run the signal is the run's own, whichever request asked
-            for it. The page that pressed Export can close; the job's stop is what ends it.</p>
+            for it. The page that started it can close; the job's stop is what ends it.</p>
         <Code language="ts" caption="server" code={`
             import { abortSignal, job } from '@abide/abide/server'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
-            export const exporting = job(
+            export const writing = job(
                 async () => {
-                    for (const deal of DEALS) {
+                    for (const item of ITEMS) {
                         if (abortSignal().aborted) return
-                        await Bun.write(\`exports/\${deal.id}.json\`, JSON.stringify(deal))
+                        await Bun.write(\`items/\${item.id}.json\`, JSON.stringify(item))
                     }
                 },
-                { name: 'export', every: 0 },
+                { name: 'write', every: 0 },
             )
         `} />
     </Section>

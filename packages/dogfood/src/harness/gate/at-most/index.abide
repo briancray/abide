@@ -12,8 +12,8 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/profile/lib/ProfileSummary.test.ts',
-            from: ["test('a phone edit reruns the count, not the initials'"],
+            path: 'packages/dogfood/src/harness/gate/at-most/lib/Menu.test.ts',
+            from: ["test('moving focus in the menu writes nothing — 43.40'"],
         },
         {
             path: 'packages/harness/tests/gate.test.ts',
@@ -29,23 +29,27 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Hold moving through a deal's menu to the work it may do">
+    <Section level={3} title="Hold moving through a menu to the work it may do">
         <p>Name a ceiling for each counter you can be blamed for. The failure names every field
             over its ceiling, with what it reported.</p>
         <Code language="ts" caption="shared" code={`
             import { test } from 'bun:test'
+            import { flushSync } from '@abide/abide'
             import { measure, mount } from '@abide/harness/abide'
             import { atMost } from '@abide/harness/gate'
-            import DealActions from './DealActions.abide'
+            import Menu from './Menu.abide'
 
-            const menu = () => document.querySelector('[role=menu]') as HTMLElement
+            const trigger = () => document.querySelector('[aria-haspopup=menu]')!
+            const menu = () => document.querySelector('[role=menu]')!
             const key = (target: Element, name: string) =>
                 target.dispatchEvent(
                     new KeyboardEvent('keydown', { key: name, bubbles: true }),
                 )
 
             test('moving focus in the menu writes nothing', async () => {
-                using _actions = await mount(DealActions({}))
+                using _menu = await mount(Menu({}))
+                key(trigger(), 'ArrowDown')
+                flushSync()
                 const work = measure(() => key(menu(), 'ArrowDown'))
                 atMost(work, { attributesSet: 0, nodesCreated: 0 })
             })

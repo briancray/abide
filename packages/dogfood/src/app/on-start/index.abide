@@ -9,9 +9,9 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/app/on-stop', '/app/on-config', '/app/create-app']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/Pool.test.ts',
+            path: 'packages/dogfood/src/app/on-start/lib/Pool.test.ts',
             from: [
-                "test('the pool is connected before the first request is answered'",
+                "test('the pool is connected before the first request is answered — 37.4'",
             ],
         },
         {
@@ -25,7 +25,7 @@ import Section from '#src/lib/Section.abide'
             once the app has booted. The app answers nothing until every hook returns. Call it
             in an rpc file or a <code>&lt;script server&gt;</code>.</p>
         <Code language="ts" caption="server" code={`
-            // getPool.rpc.ts
+            // load.rpc.ts
             import { onStart, rpc } from '@abide/abide/server'
             import { pool } from './lib/pool.server.ts'
 
@@ -37,9 +37,9 @@ import Section from '#src/lib/Section.abide'
 
             export default rpc(() => ({ upAt: pool.upAt }))
         `} />
-        <p>The CRM's pool, asked when this page loaded. It connected before the app came
+        <p>This site's pool, asked when this page loaded. It connected before the app came
             up:</p>
-        <Exchange path="/ops/getPool" />
+        <Exchange path="/app/on-start/load" />
     </Section>
 
     <Section level={3} title="Keep the server down when a migration fails">
@@ -48,11 +48,14 @@ import Section from '#src/lib/Section.abide'
             <code>src/layout.abide</code>.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
-            import { onStart } from '@abide/abide/server'
-            import { crmDatabase } from './pipeline/lib/crmDatabase.server.ts'
+            import { database, onStart } from '@abide/abide/server'
+
+            const opened = database('app', {
+                migrations: ['CREATE TABLE items (id INTEGER PRIMARY KEY, text TEXT)'],
+            })
 
             onStart(async (start) => {
-                crmDatabase() // opens the file, and runs the migrations it has not
+                opened() // opens the file, and runs the migrations it has not
                 await start()
             })
             </script>

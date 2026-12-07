@@ -13,7 +13,7 @@ import oneOpen from './lib/OneOpen.abide' with { type: 'text' }
     seeAlso={['/behaviors/disclosure', '/behaviors/tabs']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSections.test.ts',
+            path: 'packages/dogfood/src/behaviors/accordion/lib/OneOpen.test.ts',
             from: ["test('opening a section closes the one open'"],
         },
         {

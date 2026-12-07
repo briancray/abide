@@ -1,15 +1,15 @@
 <script>
 import { form } from '@abide/abide'
 
-import saveDeal from '../saveDeal.rpc.ts'
+import save from '../save.rpc.ts'
 
-const deal = form(saveDeal)
+const item = form(save)
 </script>
 
-<form {...deal.form} class="row">
+<form {...item.form} class="row">
     <label>
-        name <input {...deal.field('name').input} value="Ada">
+        name <input {...item.field('name').input} value="Item 1">
     </label>
-    <button {...deal.submit}>Save</button>
+    <button {...item.submit}>Save</button>
 </form>
-<p>Dirty: {deal.dirty ? 'yes' : 'no'}</p>
+<p>Dirty: {item.dirty ? 'yes' : 'no'}</p>

@@ -3,8 +3,7 @@
     "private": true,
     "type": "module",
     "workspaces": [
-        "packages/*",
-        "packages/dogfood/examples/*"
+        "packages/*"
     ],
     "scripts": {
         "typecheck": "bun check -p packages/abide && bun check -p packages/harness && bun run --cwd packages/dogfood check && bun check -p packages/bridge && bun check -p tsconfig.scripts.json",
@@ -30,7 +29,6 @@
         "bench:render": "bun packages/abide/bench/benchRender.ts",
         "bench:shared": "bun packages/abide/bench/benchShared.ts",
         "bench:share": "bun packages/abide/bench/nameTheShare.ts",
-        "examples:results": "bun packages/dogfood/scripts/exampleResults.ts",
         "docs:tests": "bun packages/dogfood/scripts/docsTests.ts",
         "bridge:preview": "bun --watch packages/bridge/scripts/previewQuestion.ts",
         "clauses:uncited": "bun packages/dogfood/scripts/uncitedClauses.ts",

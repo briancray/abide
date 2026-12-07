@@ -1,19 +1,19 @@
 <script>
 import { type Column, sortableTable } from '@abide/abide'
 
-type Person = { id: string; name: string; age: number }
+type Item = { id: string; name: string; count: number }
 
-const PEOPLE: Person[] = [
-    { id: 'grace', name: 'Grace', age: 85 },
-    { id: 'ada', name: 'Ada', age: 36 },
-    { id: 'linus', name: 'Linus', age: 54 },
+const ITEMS: Item[] = [
+    { id: 'b', name: 'Item B', count: 85 },
+    { id: 'a', name: 'Item A', count: 36 },
+    { id: 'c', name: 'Item C', count: 54 },
 ]
-const COLUMNS: Column<Person>[] = [
+const COLUMNS: Column<Item>[] = [
     { key: 'name', label: 'Name' },
-    { key: 'age', label: 'Age' },
+    { key: 'count', label: 'Count' },
 ]
 const table = sortableTable({
-    items: PEOPLE,
+    items: ITEMS,
     columns: COLUMNS,
 })
 </script>
@@ -31,10 +31,10 @@ const table = sortableTable({
         </tr>
     </thead>
     <tbody>
-        {#for person of table.items key person.id}
+        {#for item of table.items key item.id}
             <tr>
-                <td>{person.name}</td>
-                <td>{person.age}</td>
+                <td>{item.name}</td>
+                <td>{item.count}</td>
             </tr>
         {/for}
     </tbody>

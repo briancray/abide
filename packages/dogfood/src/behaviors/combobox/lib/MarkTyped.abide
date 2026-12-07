@@ -2,19 +2,19 @@
 import { combobox } from '@abide/abide'
 
 const box = combobox({
-    items: ['Analytical Co', 'Hopper & Co', 'Orbit Labs'],
+    items: ['Apple', 'Pineapple', 'Cherry'],
 })
 </script>
 
 <div class="picker">
-    <label for={box.id}>Company</label>
+    <label for={box.id}>Fruit</label>
     <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
-                {#for company of box.items key company}
-                    <li {...box.option(company)}>
-                        {#for run of box.runs(company)}
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>
+                        {#for run of box.runs(fruit)}
                             {#if run.match}
                                 <mark {...run.match}>{run.text}</mark>
                             {:else}

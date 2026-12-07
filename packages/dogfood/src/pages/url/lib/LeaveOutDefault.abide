@@ -5,4 +5,4 @@ let page = reactive(1)
 </script>
 
 <button onclick={() => (page += 1)}><code>page += 1</code></button>
-<p>Address: <code>{url('/companies', {}, { page }, { page: 1 })}</code></p>
+<p>Address: <code>{url('/pages/url', {}, { page }, { page: 1 })}</code></p>

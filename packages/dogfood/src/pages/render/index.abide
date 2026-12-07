@@ -20,8 +20,10 @@ import SiteCard from '#src/lib/SiteCard.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/previewCompany.test.ts',
-            from: ["test('the sheet is a document of its own'"],
+            path: 'packages/dogfood/src/pages/render/lib/Sheet.test.ts',
+            from: [
+                "test('the sheet is a document of its own, its name escaped — 35.5'",
+            ],
         },
         {
             path: 'packages/abide/tests/componentImports.test.ts',
@@ -38,7 +40,7 @@ import SiteCard from '#src/lib/SiteCard.abide'
                 {
                     name: 'sheet.rpc.ts',
                     addresses: [
-                        '/pages/render/sheet?name=Ada',
+                        '/pages/render/sheet?name=Text%201',
                         '/pages/render/sheet?name=A%20%26%20B',
                     ],
                 },
@@ -53,13 +55,12 @@ import SiteCard from '#src/lib/SiteCard.abide'
         <Code language="ts" caption="server" code={`
             import { expect, test } from 'bun:test'
             import { render } from '@abide/abide/server'
-            import CompanySheet from './CompanySheet.abide'
+            import Sheet from './Sheet.abide'
 
-            test('the sheet names the company', async () => {
-                const company = { name: 'Hopper & Co', contact: 'Grace', pipeline: '$40k' }
-                const page = await render(CompanySheet({ company }))
+            test('the sheet escapes its name', async () => {
+                const page = await render(Sheet({ name: 'A & B' }))
                 const html = new TextDecoder().decode(page)
-                expect(html).toContain('Hopper &amp; Co')
+                expect(html).toContain('<h1>A &amp; B</h1>')
             })
         `} />
     </Section>
@@ -69,10 +70,9 @@ import SiteCard from '#src/lib/SiteCard.abide'
             compiles it, so <code>render</code> writes the document to disk.</p>
         <Code language="ts" caption="server" code={`
             import { render } from '@abide/abide/server'
-            import CompanySheet from './src/companies/lib/CompanySheet.abide'
+            import Sheet from './src/pages/render/lib/Sheet.abide'
 
-            const company = { name: 'Hopper & Co', contact: 'Grace', pipeline: '$40k' }
-            await Bun.write('hopper.html', await render(CompanySheet({ company })))
+            await Bun.write('sheet.html', await render(Sheet({ name: 'A & B' })))
         `} />
         <Code code={`abide run scripts/sheet.ts`} />
     </Section>

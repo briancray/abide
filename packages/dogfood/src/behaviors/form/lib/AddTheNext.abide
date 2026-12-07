@@ -1,12 +1,12 @@
 <script>
 import { form } from '@abide/abide'
 
-import addDeal from '../addDeal.rpc.ts'
+import add from '../add.rpc.ts'
 
-const deal = form(addDeal, { resetOnSuccess: true })
+const item = form(add, { resetOnSuccess: true })
 </script>
 
-<form {...deal.form} class="row">
-    <label>name <input {...deal.field('name').input}></label>
-    <button {...deal.submit}>Add</button>
+<form {...item.form} class="row">
+    <label>name <input {...item.field('name').input}></label>
+    <button {...item.submit}>Add</button>
 </form>

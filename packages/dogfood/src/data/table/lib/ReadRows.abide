@@ -3,21 +3,21 @@ import { database, table } from '@abide/abide/server'
 
 const db = database(':memory:', {
     migrations: [
-        'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
-        "INSERT INTO people (name) VALUES ('Ada'), ('Grace'), ('Linus')",
+        'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+        "INSERT INTO items (name) VALUES ('Item 1'), ('Item 2'), ('Item 3')",
     ],
 })
-export const people = table(db, 'people')
+export const items = table(db, 'items')
 </script>
 
 <script>
 import { reactive } from '@abide/abide'
 
 let read = reactive(false)
-const list = reactive(() => (read ? people() : []))
+const list = reactive(() => (read ? items() : []))
 </script>
 
-<button onclick={() => (read = true)}><code>people()</code></button>
+<button onclick={() => (read = true)}><code>items()</code></button>
 <p aria-busy={list.busy()}>
-    List: {list.map((person) => person.name).join(', ') || 'none'}
+    List: {list.map((item) => item.name).join(', ') || 'none'}
 </p>

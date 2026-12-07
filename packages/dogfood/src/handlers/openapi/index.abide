@@ -14,9 +14,9 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/OpenApiOperation.test.ts',
+            path: 'packages/dogfood/src/handlers/openapi/lib/OpenApiOperation.test.ts',
             from: [
-                "test('the handler is an operation, with its sentence and type'",
+                "test('the handler is an operation, with its sentence and type — 19.21, 20.6, 20.13'",
             ],
         },
         {
@@ -27,18 +27,18 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Hand a partner the contact search as an operation">
+    <Section level={3} title="Hand a partner the search as an operation">
         <p>Write the handler. Its argument type is the operation's parameters and its
             <code>description</code> is the operation's, with no spec to keep in step.</p>
         <Code language="ts" caption="server" code={`
-            // src/assistant/searchContacts.rpc.ts
+            // src/handlers/search.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
             export default rpc(
                 ({ name }: { name: string }) =>
-                    CONTACTS.filter((contact) => contact.name.includes(name)),
-                { description: 'The contacts whose name contains \`name\`.' },
+                    ITEMS.filter((item) => item.name.includes(name)),
+                { description: 'The items whose name contains \`name\`.' },
             )
         `} />
     </Section>
@@ -48,10 +48,10 @@ import Section from '#src/lib/Section.abide'
             its method and its route.</p>
         <Code code={`
             $ curl -s localhost:3000/__abide/openapi.json \\
-                | jq '.paths["/assistant/searchContacts"].get'
+                | jq '.paths["/handlers/search"].get'
             {
-              "operationId": "get_assistant_searchContacts",
-              "description": "The contacts whose name contains \`name\`.",
+              "operationId": "get_handlers_search",
+              "description": "The items whose name contains \`name\`.",
               "parameters": [
                 { "name": "name", "in": "query", "required": true,
                   "schema": { "type": "string" } }
@@ -59,14 +59,14 @@ import Section from '#src/lib/Section.abide'
               ...
             }
         `} />
-        <p>The CRM's document, asked when this page loaded, with that operation's three fields
+        <p>This site's document, asked when this page loaded, with that operation's three fields
             picked out:</p>
         <Exchange
             path="/__abide/openapi.json"
             pick={[
-                '/paths/~1assistant~1searchContacts/get/operationId',
-                '/paths/~1assistant~1searchContacts/get/description',
-                '/paths/~1assistant~1searchContacts/get/parameters',
+                '/paths/~1handlers~1search/get/operationId',
+                '/paths/~1handlers~1search/get/description',
+                '/paths/~1handlers~1search/get/parameters',
             ]} />
     </Section>
 

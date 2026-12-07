@@ -1,4 +1,0 @@
-@import "tailwindcss" source("..");
-/* 34.36 — the classes a `class:name` directive writes, which the scan above cannot read. */
-@source "../../.abide/classes.txt";
-@import "./crm.css";

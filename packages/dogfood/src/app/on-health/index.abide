@@ -1,3 +1,18 @@
+<script server>
+// The reporter the first example shows, filed for the docs app, whose health check the exchange asks.
+import { onHealth } from '@abide/abide/server'
+
+import { pool } from '../on-start/lib/pool.server.ts'
+
+declare module '@abide/abide' {
+    interface Health {
+        database: string
+    }
+}
+
+onHealth(() => ({ database: pool.connected ? 'connected' : 'closed' }))
+</script>
+
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
@@ -9,9 +24,9 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/operating/health', '/app/on-start']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/Health.test.ts',
+            path: 'packages/dogfood/src/app/on-health/lib/Health.test.ts',
             from: [
-                "test('the health check carries the database beside the baseline'",
+                "test('the health check carries the database beside the baseline — 25.2'",
             ],
         },
         {
@@ -31,7 +46,7 @@ import Section from '#src/lib/Section.abide'
             onHealth(() => ({ database: pool.connected ? 'connected' : 'closed' }))
             </script>
         `} />
-        <p>The CRM's health check, asked when this page loaded:</p>
+        <p>This site's health check, asked when this page loaded:</p>
         <Exchange path="/__abide/health" />
     </Section>
 

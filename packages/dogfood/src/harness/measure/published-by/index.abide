@@ -13,9 +13,9 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/StageTiles.test.ts',
+            path: 'packages/dogfood/src/harness/measure/published-by/lib/Summary.test.ts',
             from: [
-                "test('three tiles read one summary, worked out once per switch'",
+                "test('three tiles read one summary, worked out once per switch — 43.21'",
             ],
         },
         {
@@ -30,7 +30,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Assert one stage summary per switch">
+    <Section level={3} title="Assert one summary per switch">
         <p>Three tiles read one derived summary. The summary counts its own passes, and the test
             reads that count off the <code>Work</code> by source and field.</p>
         <Code language="ts" caption="shared" code={`
@@ -38,15 +38,15 @@ import Section from '#src/lib/Section.abide'
             import { flushSync } from '@abide/abide'
             import { mount } from '@abide/harness/abide'
             import { measure, publishedBy } from '@abide/harness/measure'
-            import StageTiles from './StageTiles.abide'
+            import Summary from './Summary.abide'
 
             test('three tiles read one summary, worked out once', async () => {
-                using _tiles = await mount(StageTiles({}))
+                using _summary = await mount(Summary({}))
                 const work = measure(() => {
                     document.querySelectorAll('button')[1]?.click()
                     flushSync()
                 })
-                expect(publishedBy(work, 'reports', ['summaries'])?.summaries)
+                expect(publishedBy(work, 'summary', ['summaries'])?.summaries)
                     .toBe(1)
             })
         `} />
@@ -59,8 +59,8 @@ import Section from '#src/lib/Section.abide'
             import { measure, publishedBy } from '@abide/harness/measure'
 
             const work = measure(() => {})
-            publishedBy(work, 'billing', ['invoices']) // null
-            publishedBy(work, 'reports', ['sumaries']) // throws: numeric sumaries
+            publishedBy(work, 'other', ['counts']) // null
+            publishedBy(work, 'summary', ['sumaries']) // throws: numeric sumaries
         `} />
     </Section>
 </Doc>

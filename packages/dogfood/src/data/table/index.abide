@@ -89,18 +89,18 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Read the rows by calling the table">
-        <p>Press <code>people()</code>: List reads Ada, Grace, Linus.</p>
+        <p>Press <code>items()</code>: List reads Item 1, Item 2, Item 3.</p>
         <Example code={readRows}><ReadRows /></Example>
     </Section>
 
     <Section level={3} title="Read the rows a match names">
-        <p>Press <code>people</code>: List reads Grace, Linus.</p>
+        <p>Press <code>items</code>: List reads Item 2, Item 3.</p>
         <Example code={matchRows}><MatchRows /></Example>
     </Section>
 
     <Section level={3} title="Write a row by its key, and the list reading the table follows">
-        <p>Press <code>people.upsert</code>: List reads Ada, Grace, Linus. Press
-            <code>people.delete</code>: List reads Ada, Grace.</p>
+        <p>Press <code>items.upsert</code>: List reads Item 1, Item 2, Item 3. Press
+            <code>items.delete</code>: List reads Item 1, Item 2.</p>
         <Example code={writeByKey}><WriteByKey /></Example>
     </Section>
 
@@ -112,12 +112,12 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
 
             const db = database('app', {
                 migrations: [
-                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                    'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
                 ],
             })
 
-            export type Person = Tables<typeof db>['people']
-            export const people = table(db, 'people')
+            export type Item = Tables<typeof db>['items']
+            export const items = table(db, 'items')
         `} />
     </Section>
 
@@ -129,27 +129,27 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
 
             const db = database(':memory:', {
                 migrations: [
-                    \`CREATE TABLE people (
+                    \`CREATE TABLE items (
                         id INTEGER PRIMARY KEY,
                         admin BOOLEAN,
                         tags JSON
                     )\`,
                 ],
             })
-            const people = table(db, 'people')
+            const items = table(db, 'items')
 
-            people.upsert({ id: 1, admin: true, tags: ['ops'] })
-            people({ admin: true })
+            items.upsert({ id: 1, admin: true, tags: ['ops'] })
+            items({ admin: true })
         `} />
     </Section>
 
     <Section level={3} title="Read back the key SQLite assigned with `insert`">
         <p><code>insert</code> leaves the key to SQLite and answers each row as it was stored, with
-            its <code>id</code> and the <code>setAt</code> its default filled in.</p>
+            its <code>id</code> and the <code>savedAt</code> its default filled in.</p>
         <Code language="ts" caption="server" code={`
-            import { targets } from './targets.server.ts'
+            import { items } from './items.server.ts'
 
-            const [stored] = targets.insert({ target: 300_000 })
+            const [stored] = items.insert({ name: 'Item 4' })
         `} />
     </Section>
 
@@ -157,12 +157,12 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
         <p>A reader of the table's <code>rpc</code> is refreshed once the transaction commits, and
             never where it rolls back.</p>
         <Code language="ts" caption="server" code={`
-            import { crmDatabase } from './crmDatabase.server.ts'
-            import { targets } from './targets.server.ts'
+            import { db } from './db.server.ts'
+            import { items } from './items.server.ts'
 
-            crmDatabase().transaction(() => {
-                targets.update({ id: 3, target: 450_000 })
-                targets.delete({ id: [7, 8] })
+            db().transaction(() => {
+                items.update({ id: 3, name: 'Item 3' })
+                items.delete({ id: [7, 8] })
             })()
         `} />
     </Section>
@@ -171,11 +171,11 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
         <p>An <code>rpc</code> over a table answers a browser the columns it names, and nothing
             else of the row.</p>
         <Code language="ts" caption="server" code={`
-            // listTargets.rpc.ts
+            // list.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { targets } from './lib/targets.server.ts'
+            import { items } from './lib/items.server.ts'
 
-            export default rpc(targets, { columns: ['id', 'target'] })
+            export default rpc(items, { columns: ['id', 'name'] })
         `} />
     </Section>
 
@@ -183,10 +183,10 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
         <p>Each insert, update and delete committed after the first read, from any connection,
             with the row after and before. A write rolled back is none.</p>
         <Code language="ts" caption="server" code={`
-            import { targets } from './targets.server.ts'
+            import { items } from './items.server.ts'
 
-            for await (const change of targets.readable)
-                console.log(change.op, change.row?.target, change.previous?.target)
+            for await (const change of items.readable)
+                console.log(change.op, change.row?.name, change.previous?.name)
         `} />
     </Section>
 
@@ -195,21 +195,21 @@ import writeByKey from './lib/WriteByKey.abide' with { type: 'text' }
             wide column is not copied into the change log on every write.</p>
         <Code language="ts" caption="server" code={`
             import { table } from '@abide/abide/server'
-            import { crmDatabase } from './crmDatabase.server.ts'
+            import { db } from './db.server.ts'
 
-            const targets = table(crmDatabase, 'targets', { logged: ['target'] })
+            const items = table(db, 'items', { logged: ['name'] })
         `} />
     </Section>
 
     <Section level={3} title="Write a stream of rows a batch at a time with `writable`">
         <p>Rows written in one turn are one transaction, upserted by the table's key.</p>
         <Code language="ts" caption="server" code={`
-            import { targets } from './targets.server.ts'
+            import { items } from './items.server.ts'
 
             await ReadableStream.from([
-                { id: 7, target: 400_000, setAt: '2026-01-05 09:00:00' },
-                { id: 8, target: 450_000, setAt: '2026-02-02 09:00:00' },
-            ]).pipeTo(targets.writable)
+                { id: 7, name: 'Item 7', savedAt: '2026-01-05 09:00:00' },
+                { id: 8, name: 'Item 8', savedAt: '2026-02-02 09:00:00' },
+            ]).pipeTo(items.writable)
         `} />
     </Section>
 </Doc>

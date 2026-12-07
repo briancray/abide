@@ -15,9 +15,9 @@ import stepWithArrowKeys from './lib/StepWithArrowKeys.abide' with { type: 'text
     seeAlso={['/behaviors/carousel', '/behaviors/dialog', '/behaviors/hotkeys']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/ContractViewer.test.ts',
+            path: 'packages/dogfood/src/behaviors/lightbox/lib/OpenOnThePicked.test.ts',
             from: [
-                "test('a page picked opens the viewer on it, and the arrows step it'",
+                "test('a photo picked opens the lightbox on it, and the arrows step it",
             ],
         },
         {
@@ -27,6 +27,10 @@ import stepWithArrowKeys from './lib/StepWithArrowKeys.abide' with { type: 'text
         {
             path: 'packages/abide/tests/lightbox.test.ts',
             from: ['test("its backdrop is its dialog\'s'],
+        },
+        {
+            path: 'packages/abide/tests/lightbox.test.ts',
+            from: ["test('a lightbox given loop steps from the last item"],
         },
     ]}
 >

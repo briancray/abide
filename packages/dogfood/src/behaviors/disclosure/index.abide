@@ -13,9 +13,9 @@ import showDetails from './lib/ShowDetails.abide' with { type: 'text' }
     seeAlso={['/behaviors/accordion', '/behaviors/clamp', '/behaviors/dialog']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealHistory.test.ts',
+            path: 'packages/dogfood/src/behaviors/disclosure/lib/FindInPage.test.ts',
             from: [
-                "test('the history is hidden until its button shows it, and found by find in page'",
+                "test('a region is hidden until its button shows it, and found by find in page'",
             ],
         },
         {

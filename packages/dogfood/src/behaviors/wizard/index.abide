@@ -17,9 +17,10 @@ import waitOnValid from './lib/WaitOnValid.abide' with { type: 'text' }
     seeAlso={['/behaviors/meter', '/behaviors/form']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSetup.test.ts',
+            path: 'packages/dogfood/src/behaviors/wizard/lib/WaitOnValid.test.ts',
             from: [
-                "test('the setup goes on once a step is done, and back to any step done'",
+                "test('the wizard goes on once a step is done'",
+                "test('the wizard goes back to any step done'",
             ],
         },
         {

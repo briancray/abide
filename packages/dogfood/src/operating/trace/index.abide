@@ -13,8 +13,10 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/Sync.test.ts',
-            from: ["test('both modules log under the one trace of the request'"],
+            path: 'packages/dogfood/src/operating/trace/lib/Trace.test.ts',
+            from: [
+                "test('every line one request wrote carries its one trace — 24.1, 24.6'",
+            ],
         },
         {
             path: 'packages/abide/tests/serverTiming.test.ts',
@@ -32,28 +34,28 @@ import Section from '#src/lib/Section.abide'
         <p>Every log line carries the request's trace, in a module that was never handed it. A
             request that arrives with a <code>traceparent</code> continues that trace.</p>
         <Code language="ts" caption="server" code={`
-            // getContact.rpc.ts
+            // load.rpc.ts
             import { log } from '@abide/abide'
             import { rpc, trace } from '@abide/abide/server'
-            import { billing } from './lib/billing.ts'
+            import { notify } from './lib/notify.ts'
 
-            export default rpc(async ({ id }: { id: string }) => {
-                log(\`contact \${id} loaded\`)
-                await billing.notify(id) // its lines carry the same trace
+            export default rpc(async ({ id }: { id: number }) => {
+                log(\`item \${id} loaded\`)
+                await notify(id) // its lines carry the same trace
                 return { trace: trace() }
             })
         `} />
     </Section>
 
-    <Section level={3} title="Time the billing call in the network panel">
+    <Section level={3} title="Time a slow call in the network panel">
         <p><code>trace.span</code> returns what its body returned and logs the duration. With
             <code>timing</code> it also joins the answer's <code>server-timing</code>, so the name
             has to be a plain token.</p>
         <Code language="ts" caption="server" code={`
             import { trace } from '@abide/abide/server'
 
-            // The billing service, slow enough to see in the panel.
-            await trace.span('billing', () => Bun.sleep(150), { timing: true })
+            // A call slow enough to see in the panel.
+            await trace.span('notify', () => Bun.sleep(150), { timing: true })
         `} />
     </Section>
 
@@ -63,10 +65,10 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { trace } from '@abide/abide/server'
 
-            await fetch('https://billing.example/contacts', {
+            await fetch('https://service.example/items', {
                 method: 'POST',
                 headers: trace.headers(),
-                body: JSON.stringify(contact),
+                body: JSON.stringify({ id: 1 }),
             })
         `} />
     </Section>

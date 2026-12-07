@@ -1,7 +1,7 @@
 <script>
 import { memo, reactive } from '@abide/abide'
 
-const NAMES = ['Ada', 'Grace', 'Linus']
+const NAMES = ['Item 1', 'Item 2', 'Text 3']
 let searches = reactive(0)
 const search = memo(
     ({ q }: { q: string }) => {

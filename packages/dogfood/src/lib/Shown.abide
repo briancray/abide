@@ -48,7 +48,7 @@ function excerpt(text: string, from: string | undefined): string {
 
 {#if show.kind === 'code'}
     {#if code.error()}
-        <p class="shown-missing">No file of the CRM at <code>{show.value}</code>.</p>
+        <p class="shown-missing">No file of the docs app at <code>{show.value}</code>.</p>
     {:else if code}
         <Code code={excerpt(code, show.from)} language={languageOf(show.value)} caption={show.value} />
     {/if}
@@ -85,7 +85,7 @@ function excerpt(text: string, from: string | undefined): string {
             <ResultsList reported={reported} />
         </figure>
     {:else if reported.ready()}
-        <p class="shown-missing">No results kept for <code>{show.value}</code>. Run <code>bun run examples:results</code>.</p>
+        <p class="shown-missing">No results kept for <code>{show.value}</code>. Run <code>bun run docs:tests</code>.</p>
     {/if}
 {:else if page}
     <a class="shown-page" href={url(page.route as RouteLiteral)}>

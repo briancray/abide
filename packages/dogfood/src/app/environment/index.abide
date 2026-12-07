@@ -28,10 +28,10 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Serve the CRM under a sub-path">
+    <Section level={3} title="Serve the app under a sub-path">
         <p>Every page, handler and asset answers below the path, with nothing rebuilt. Addresses
             built with <code>url</code> follow it.</p>
-        <Code code={`APP_URL=https://example.com/crm abide start`} />
+        <Code code={`APP_URL=https://example.com/docs abide start`} />
     </Section>
 
     <Section level={3} title="Rotate the secret that seals the principal cookie">
@@ -43,10 +43,10 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Turn on debug lines for one part of the app">
         <p><code>DEBUG</code> takes namespaces in the grammar of the <code>debug</code> package,
             under the app's name.</p>
-        <Code code={`DEBUG='crm:*,-crm:db' abide dev`} />
+        <Code code={`DEBUG='abide-docs:*,-abide-docs:db' abide dev`} />
     </Section>
 
-    <Section level={3} title="Keep the CRM readable when the network drops">
+    <Section level={3} title="Keep the app readable when the network drops">
         <p>Each page a browser opens is kept on the device with its handlers' answers and the
             bundle, and opens from there offline.</p>
         <Code code={`ABIDE_OFFLINE=1 abide start`} />

@@ -21,15 +21,15 @@ import writePageState from './lib/WritePageState.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/Layout.test.ts',
+            path: 'packages/dogfood/src/behaviors/outlet/lib/MoveIntoTheHost.test.ts',
             from: [
-                'test("the server writes a company\'s toolbar action hidden where the page wrote it"',
+                "test('the server writes what fills a host hidden where the page wrote it — 35.21'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/e2e/Layout.test.ts',
+            path: 'packages/dogfood/e2e/outlet.spec.ts',
             from: [
-                'test("a company\'s toolbar action moves into the header and leaves with the company"',
+                "test('what fills a host moves into it on a direct hit, with no hydration warning — 35.21'",
             ],
         },
     ]}

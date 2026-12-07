@@ -26,7 +26,8 @@ export function shortSignature(
 }
 
 // A KEY THAT IS AN ELEMENT'S: an attribute, a listener or a binding, as a behavior's part spreads.
-const ATTRIBUTE_KEY = /^'?(aria-|data-|bind:|on[a-z]|role\b|tabindex\b|type\b|id\b|hidden\b)/
+const ATTRIBUTE_KEY =
+    /^'?(aria-|data-|bind:|on[a-z]|role\b|tabindex\b|type\b|id\b|hidden\b)/
 
 /**
  * What a call hands back, named rather than typed, for a signature read by its names alone: a
@@ -222,7 +223,8 @@ function shortType(
     if (callable.startsWith('<')) {
         const end = closing(callable, 0)
         const after = callable.slice(end + 1).trim()
-        if (after !== '' && !after.startsWith('(')) return shortType(after, typed)
+        if (after !== '' && !after.startsWith('('))
+            return shortType(after, typed)
         if (after !== '') {
             declared = splitTop(callable.slice(1, end), ',').map((one) =>
                 nameOf(one).replace(/^const\s+/, ''),
@@ -258,9 +260,17 @@ function shortType(
     }
 
     const members = splitTop(text, '|')
-    if (members.length > 1) return joined(members.map((one) => shortType(one, typed)), ' | ')
+    if (members.length > 1)
+        return joined(
+            members.map((one) => shortType(one, typed)),
+            ' | ',
+        )
     const parts = splitTop(text, '&')
-    if (parts.length > 1) return joined(parts.map((one) => shortType(one, typed)), ' & ')
+    if (parts.length > 1)
+        return joined(
+            parts.map((one) => shortType(one, typed)),
+            ' & ',
+        )
 
     if (/^\w+\s+is\s/.test(text)) return 'boolean'
     const prefix = /^(readonly|keyof|typeof|unique|interface|class)\s+/.exec(
@@ -284,7 +294,9 @@ function shortType(
     if (text.startsWith('(') && closing(text, 0) === text.length - 1)
         return `(${shortType(text.slice(1, -1))})`
     if (text.startsWith('[') && closing(text, 0) === text.length - 1)
-        return `[${splitTop(text.slice(1, -1), ',').map((one) => shortType(one, typed)).join(', ')}]`
+        return `[${splitTop(text.slice(1, -1), ',')
+            .map((one) => shortType(one, typed))
+            .join(', ')}]`
 
     const generic = text.indexOf('<')
     if (generic > 0 && closing(text, generic) === text.length - 1) {

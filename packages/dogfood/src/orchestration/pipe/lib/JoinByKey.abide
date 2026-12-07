@@ -14,5 +14,5 @@ const lookup = pipe(
 )
 </script>
 
-<button onclick={() => lookup('Ada')}><code>lookup('Ada')</code></button>
+<button onclick={() => lookup('Item 1')}><code>lookup('Item 1')</code></button>
 <p>Runs: {runs}</p>

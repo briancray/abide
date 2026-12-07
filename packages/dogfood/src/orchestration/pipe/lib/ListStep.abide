@@ -7,14 +7,14 @@ let took = reactive('–')
 const look = pipe([
     [
         async (name: string) => (await wait(), name),
-        async (name: string) => (await wait(), name.length * 12),
+        async (name: string) => (await wait(), name.length),
     ],
-    ([name, age]: [string, number]) => {
+    ([name, length]: [string, number]) => {
         took = `${Math.round((Date.now() - started) / 100) / 10} s`
-        return `${name}, ${age}`
+        return `${name}, ${length}`
     },
 ])
-const value = reactive(() => (started ? look('Ada') : 'none'))
+const value = reactive(() => (started ? look('Item 1') : 'none'))
 </script>
 
 <button onclick={() => (started = Date.now())}>Load</button>

@@ -31,13 +31,15 @@ import retryRefusedSource from './lib/RetryRefused.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/CallLog.test.ts',
-            from: ["test('a call sent twice under one id is logged once'"],
+            path: 'packages/dogfood/e2e/outbox.spec.ts',
+            from: [
+                "test('a queued call is sent again under the key it was first sent with — 46.10'",
+            ],
         },
     ]}
 >
     <Section level={3} title="Queue a call the server did not answer">
-        <p>Press <code>saveNote</code>: Waiting reads 1, and 0 once it is sent again a second later.</p>
+        <p>Press <code>save</code>: Waiting reads 1, and 0 once it is sent again a second later.</p>
         <Example code={queuedSource}><Queued /></Example>
     </Section>
 
@@ -46,18 +48,18 @@ import retryRefusedSource from './lib/RetryRefused.abide' with { type: 'text' }
         <Example code={retryRefusedSource}><RetryRefused /></Example>
     </Section>
 
-    <Section level={3} title="Log a call once however often it is sent">
-        <p>Every send of a queued call carries the same <code>idempotency-key</code>. Let the browser
-            pick the id, so a resend whose answer was lost writes nothing twice.</p>
+    <Section level={3} title="Write once however often a call is sent">
+        <p>Every send of a queued call carries the same <code>idempotency-key</code>. Write
+            under it, so a send again whose answer was lost writes nothing twice.</p>
         <Code language="ts" caption="server" code={`
-            // logCall.rpc.ts
-            import { rpc } from '@abide/abide/server'
-            import listCalls, { type Call } from './listCalls.rpc.ts'
+            // saveOnce.rpc.ts
+            import { request, rpc } from '@abide/abide/server'
 
-            export default rpc.POST(({ id, note }: Call) => {
-                listCalls.patch((held) => {
-                    if (!held.some((call) => call.id === id)) held.push({ id, note })
-                })
+            const saved = new Map<string, string>()
+
+            export default rpc.POST(({ text }: { text: string }) => {
+                const key = request().headers.get('idempotency-key') ?? ''
+                if (!saved.has(key)) saved.set(key, text)
             })
         `} />
     </Section>

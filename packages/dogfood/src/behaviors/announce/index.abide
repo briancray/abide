@@ -12,10 +12,8 @@ import filterCount from './lib/FilterCount.abide' with { type: 'text' }
     seeAlso={['/behaviors/toasts', '/behaviors/chart']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
-            from: [
-                'test("a move the keys make is read out, and a pointer\'s is not"',
-            ],
+            path: 'packages/dogfood/src/behaviors/announce/lib/FilterCount.test.ts',
+            from: ["test('a filter reads out how many match"],
         },
         {
             path: 'packages/abide/tests/announce.test.ts',
@@ -28,10 +26,8 @@ import filterCount from './lib/FilterCount.abide' with { type: 'text' }
             from: ["test('announce throws inside a request — 50.50'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
-            from: [
-                "test('the same words said twice land twice, each replacing the last'",
-            ],
+            path: 'packages/dogfood/src/behaviors/announce/lib/FilterCount.test.ts',
+            from: ["test('the same words said twice land twice"],
         },
         {
             path: 'packages/abide/tests/announce.test.ts',

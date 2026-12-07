@@ -1,28 +1,36 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import ChatOncePaired from './lib/ChatOncePaired.abide'
+import chatOncePaired from './lib/ChatOncePaired.abide' with { type: 'text' }
+import PairWithAClick from './lib/PairWithAClick.abide'
+import pairWithAClick from './lib/PairWithAClick.abide' with { type: 'text' }
+import RetryWhenSlow from './lib/RetryWhenSlow.abide'
+import retryWhenSlow from './lib/RetryWhenSlow.abide' with { type: 'text' }
 </script>
 
 <Doc
     seeAlso={['/behaviors/chat', '/ai/provider', '/app/on-pairing', '/cli/bridge']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/ClaudeCodeChat.test.ts',
+            path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',
             from: ["test('unpaired: the command and the click, and no chat yet'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/ClaudeCodeChat.test.ts',
+            path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',
             from: ["test('paired: the chat, and the tools it cannot use'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Pairing.test.ts',
+            path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',
             from: [
                 "test('a connection that takes too long offers to try again, and trying again asks again'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Pairing.test.ts',
+            path: 'packages/dogfood/src/ai/pairing/lib/Pairing.test.ts',
             from: [
                 "test('a visitor offline is told so, and the step returns once they are back'",
             ],
@@ -54,21 +62,7 @@ import Section from '#src/lib/Section.abide'
             <code>unavailable</code>, <code>click</code>, <code>waiting</code>,
             <code>install</code> or <code>paired</code>. The page writes no handler for any of
             it.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { pairing } from '@abide/abide'
-            const { status, step, start } = pairing()
-            </script>
-
-            {#if step === 'paired'}
-                <p>Your Claude Code is paired.</p>
-            {:else if step === 'click' || step === 'waiting'}
-                <pre>{status?.command}</pre>
-                <button disabled={step === 'waiting'} onclick={start}>Pair</button>
-            {:else}
-                <p>{step}</p>
-            {/if}
-        `} />
+        <Example code={pairWithAClick}><PairWithAClick /></Example>
     </Section>
 
     <Section level={3} title="Offer the install command when the click opens nothing">
@@ -91,42 +85,14 @@ import Section from '#src/lib/Section.abide'
         <p>Render the conversation in the <code>paired</code> arm, and a Reconnect calling
             <code>start</code> beside it. <code>status.missing</code> names the tools the visitor's
             Claude Code cannot use here.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { pairing } from '@abide/abide'
-            import Chat from './Chat.abide'
-            import askClaudeCode from '../askClaudeCode.rpc.ts'
-
-            const { status, step, start } = pairing()
-            </script>
-
-            {#if step === 'paired'}
-                {#if status?.missing.length}
-                    <p>Claude Code here cannot use {status.missing.join(', ')}.</p>
-                {/if}
-                <Chat ask={askClaudeCode} />
-                <button onclick={start}>Reconnect</button>
-            {/if}
-        `} />
+        <Example code={chatOncePaired}><ChatOncePaired /></Example>
     </Section>
 
     <Section level={3} title="Offer a retry when connecting takes too long">
         <p>After <code>slowAfter</code> milliseconds of connecting, the step is
             <code>slow</code>, and <code>retry</code> reads the pairing again. A visitor with no
             network is at <code>offline</code> until they are back, before any other step.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { pairing } from '@abide/abide'
-            const { step, retry } = pairing({ slowAfter: 5000 })
-            </script>
-
-            {#if step === 'slow'}
-                <p>Still connecting to Claude Code.</p>
-                <button onclick={retry}>Try again</button>
-            {:else if step === 'offline'}
-                <p>You are offline. Pairing resumes once you are back.</p>
-            {/if}
-        `} />
+        <Example code={retryWhenSlow}><RetryWhenSlow /></Example>
     </Section>
 
     <Section level={3} title="Stop a pairing a click handler started">

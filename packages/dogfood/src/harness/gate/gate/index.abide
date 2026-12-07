@@ -12,7 +12,7 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonDeals.test.ts',
+            path: 'packages/dogfood/src/harness/gate/gate/lib/Values.test.ts',
             from: ['gate('],
         },
         {
@@ -22,22 +22,22 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Prove a test about work can tell the fix from the old version">
-        <p>Every won deal's amount goes through one shared formatter. <code>revert</code> puts
-            back the formatter-per-amount version and returns the undo. <code>worth</code> is
+        <p>Every value goes through one shared formatter. <code>revert</code> puts back the
+            formatter-per-value version and returns the undo. <code>worth</code> is
             what that version reports.</p>
         <Code language="ts" caption="server" code={`
             import { expect } from 'bun:test'
             import { gate } from '@abide/harness/gate'
-            import { money } from './money.ts'
+            import { formatter } from './formatter.ts'
 
             gate(
-                'a won deal is formatted without building a formatter',
+                'a value is formatted without building a formatter',
                 {
                     revert: () => {
-                        const shared = money.format
-                        money.format = (amount) =>
-                            new Intl.NumberFormat('en-US').format(amount)
-                        return () => (money.format = shared)
+                        const shared = formatter.format
+                        formatter.format = (value) =>
+                            new Intl.NumberFormat('en-US').format(value)
+                        return () => (formatter.format = shared)
                     },
                     worth: { formatters: 1 },
                 },

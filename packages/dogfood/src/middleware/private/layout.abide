@@ -1,0 +1,10 @@
+<script server>
+import { middleware } from '@abide/abide/server'
+
+import { ownersOnly } from '../lib/ownersOnly.ts'
+
+// Over every page and handler under src/middleware/private.
+middleware(ownersOnly)
+</script>
+
+<slot />

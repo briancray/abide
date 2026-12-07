@@ -13,8 +13,10 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineSummary.test.ts',
-            from: ["test('the summary answers in process as it does on the wire'"],
+            path: 'packages/dogfood/src/app/create-app/lib/createApp.test.ts',
+            from: [
+                "test('a handler answers in process as it does on the wire — 42.5'",
+            ],
         },
         {
             path: 'packages/abide/tests/app.test.ts',
@@ -30,32 +32,32 @@ import Section from '#src/lib/Section.abide'
             import { expect, test } from 'bun:test'
             import { createApp } from '@abide/abide/server'
 
-            test('the summary answers as it does on the wire', async () => {
+            test('load answers as it does on the wire', async () => {
                 await using app = await createApp()
                 const answer = await app.fetch(
-                    new Request('http://crm.invalid/reports/getSummary'),
+                    new Request('http://app.invalid/app/create-app/load'),
                 )
-                expect(await answer.json()).toEqual({ open: 6, pipeline: 96000 })
+                expect(await answer.json()).toBe('loaded')
             })
         `} />
         <p>Hold the app with <code>await using</code>. An app nobody stops leaves open what
             <code>onStart</code> opened, and the suite hangs with no report.</p>
     </Section>
 
-    <Section level={3} title="Call a handler signed in as a team member">
+    <Section level={3} title="Call a handler signed in">
         <p><code>app.run</code> runs a function in one request's scope, signed in with the
             <code>principal</code> claims you give it. <code>app.fetch</code> takes the same
             option.</p>
         <Code language="ts" caption="server" code={`
             import { expect } from 'bun:test'
             import { createApp } from '@abide/abide/server'
-            import getCommission from '../getCommission.rpc.ts'
+            import load from '../load.rpc.ts'
 
             await using app = await createApp()
-            const commission = await app.run(async () => await getCommission(), {
-                principal: { id: 'theo' },
+            const value = await app.run(async () => await load(), {
+                principal: { id: '1' },
             })
-            expect(commission.amount).toBe('$6,200')
+            expect(value).toBe('loaded')
         `} />
     </Section>
 

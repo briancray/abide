@@ -22,9 +22,15 @@ import checkWithAFunction from './lib/CheckWithAFunction.abide' with { type: 'te
             from: ["test('issues are keyed by dot-joined path'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/helpers/validate-json/lib/Issues.test.ts',
             from: [
-                'test("a deal that does not fit shows field by field what the handler\'s refusal says"',
+                "test('a value that does not fit names its field, and one that fits has no issues'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/helpers/validate-json/lib/Issues.test.ts',
+            from: [
+                "test('a function that throws refuses the call, and Issues shows what it threw'",
             ],
         },
     ]}

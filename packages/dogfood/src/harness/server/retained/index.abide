@@ -23,20 +23,20 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Find what loading the contacts keeps alive">
+    <Section level={3} title="Find what a load keeps alive">
         <p>The diff is the live objects by engine type, taken after a full collection. What the
             body returns is held across the reading. A class instance counts under
             <code>Object</code>.</p>
         <Code language="ts" caption="server" code={`
             import { retained } from '@abide/harness/server'
 
-            class Contact {
+            class Item {
                 constructor(public name: string) {}
             }
             const diff = retained(() => {
-                const contacts = []
-                for (let at = 0; at < 500; at += 1) contacts.push(new Contact(\`c\${at}\`))
-                return contacts
+                const items = []
+                for (let at = 0; at < 500; at += 1) items.push(new Item(\`Item \${at}\`))
+                return items
             })
             diff.Object // at least 500
         `} />

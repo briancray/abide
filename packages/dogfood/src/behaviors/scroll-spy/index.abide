@@ -17,7 +17,7 @@ import scrollSmoothly from './lib/ScrollSmoothly.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountRecord.test.ts',
+            path: 'packages/dogfood/src/behaviors/scroll-spy/lib/MarkSectionInView.test.ts',
             from: ["test('the link of the section scrolled to is marked"],
         },
         {

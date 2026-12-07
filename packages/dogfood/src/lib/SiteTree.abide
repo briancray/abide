@@ -2,7 +2,7 @@
 // `node:fs` for an rpc file's text, read synchronously inside the walk.
 import { readFileSync } from 'node:fs'
 
-import { crmDirectory } from './exampleDirectory.server.ts'
+import { docsDirectory } from './directories.server.ts'
 import { ownOrigin } from './ownOrigin.server.ts'
 
 const DIRECTORY = /^(?:[\w-]+\/)*[\w-]*$/
@@ -30,13 +30,13 @@ function addressOf(path: string): string {
     return `/${parts.join('/')}`
 }
 
-// EACH FILE OF ONE DIRECTORY OF THE CRM, and what its place and its name make it: a page, a layout or
+// EACH FILE OF ONE DIRECTORY OF THE DOCS APP, and what its place and its name make it: a page, a layout or
 // an error page at its address, a handler answering a method there, a matcher, a test — and a `lib`
 // directory, which is no address, as one line.
 export const filesUnder = ({ directory }: { directory: string }) => {
     if (!DIRECTORY.test(directory))
-        throw new Error(`docs: ${directory} is not a directory of the CRM`)
-    const root = `${crmDirectory()}/src`
+        throw new Error(`docs: ${directory} is not a directory of the docs app`)
+    const root = `${docsDirectory()}/src`
     const entries: Entry[] = []
     const fenced = new Map<string, number>()
     const glob = new Bun.Glob(directory === '' ? '**' : `${directory}/**`)
@@ -146,9 +146,9 @@ export const answering = async ({ addresses }: { addresses: string[] }) => {
 </script>
 
 <script>
-// A DIRECTORY OF THE CRM AS ITS ADDRESSES (40.44): each file, what its place and name make it, and
-// the address it answers at, read off the CRM's own files as the page renders — and every page at
-// an address that answers, served here as the CRM serves it (40.24), a link a reader can follow.
+// A DIRECTORY OF THE DOCS APP AS ITS ADDRESSES (40.44, 40.26): each file, what its place and name make
+// it, and the address it answers at, read off the app's own files as the page renders — and every page
+// at an address that answers, a link a reader can follow.
 import { props, reactive, type RouteLiteral, url } from '@abide/abide'
 
 const { directory } = props<{ directory: string }>()

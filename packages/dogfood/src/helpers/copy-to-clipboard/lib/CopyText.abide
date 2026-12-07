@@ -2,12 +2,13 @@
 import { copyToClipboard, reactive } from '@abide/abide'
 
 let copied = reactive('none')
+
+async function copy() {
+    copied = (await copyToClipboard('Text 1')) ? 'yes' : 'no'
+}
 </script>
 
-<button
-    onclick={async () =>
-        (copied = (await copyToClipboard('ada@example.com')) ? 'yes' : 'no')}
->
-    <code>copyToClipboard('ada@example.com')</code>
+<button onclick={copy}>
+    <code>copyToClipboard('Text 1')</code>
 </button>
 <p>Copied: {copied}</p>

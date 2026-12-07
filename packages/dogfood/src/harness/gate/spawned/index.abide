@@ -25,14 +25,14 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Run the CRM's build from a test and read its output">
+    <Section level={3} title="Run the app's build from a test and read its output">
         <p>Await the child. You get its exit code and everything it wrote.</p>
         <Code language="ts" caption="server" code={`
             import { expect, test } from 'bun:test'
             import { spawned } from '@abide/harness/gate'
 
-            test('the CRM builds', async () => {
-                const run = await spawned(['bun', 'run', 'build'], { cwd: CRM })
+            test('the app builds', async () => {
+                const run = await spawned(['bun', 'run', 'build'])
                 expect(run.exitCode, run.stderr).toBe(0)
             })
         `} />
@@ -44,9 +44,9 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { spawned } from '@abide/harness/gate'
 
-            const command = ['bun', 'scripts/syncInvoices.ts']
+            const command = ['bun', 'scripts/sync.ts']
             const run = await spawned(command, { deadline: 5_000 })
-            // throws: \`bun scripts/syncInvoices.ts\` did not finish in 5000 ms
+            // throws: \`bun scripts/sync.ts\` did not finish in 5000 ms
         `} />
     </Section>
 </Doc>

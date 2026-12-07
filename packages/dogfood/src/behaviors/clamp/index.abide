@@ -15,9 +15,9 @@ import cutLongText from './lib/CutLongText.abide' with { type: 'text' }
     seeAlso={['/behaviors/disclosure']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactBio.test.ts',
+            path: 'packages/dogfood/src/behaviors/clamp/lib/CutLongText.test.ts',
             from: [
-                "test('a bio longer than its lines is cut, and its button shows the rest'",
+                "test('text longer than its lines is cut, and its button shows the rest'",
             ],
         },
         {

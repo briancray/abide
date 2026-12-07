@@ -39,53 +39,51 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Show the team's commission to admins alone">
-        <p>Pass the claims a member must carry. <code>{`authorize({ role: 'admin' })`}</code>
-            admits a member whose <code>principal.resolved</code> has the role. Nobody signed in
+    <Section level={3} title="Answer owners alone">
+        <p>Pass the claims a caller must carry. <code>{`authorize({ role: 'owner' })`}</code>
+            admits a caller whose <code>principal.resolved</code> has the role. Nobody signed in
             is refused <code>SignedOut</code> at 401, as <code>signedIn</code> refuses them, and
             anyone else signed in <code>Forbidden</code> at 403, before the body runs.</p>
         <Code language="ts" caption="server" code={`
-            // getTeamCommission.rpc.ts
+            // load.rpc.ts
             import { authorize, rpc } from '@abide/abide/server'
 
-            export default rpc(() => ({ total: '$18,400' }), {
-                middleware: [authorize({ role: 'admin' })],
+            export default rpc(() => 'loaded', {
+                middleware: [authorize({ role: 'owner' })],
             })
         `} />
-        <p>The CRM's, asked by nobody signed in, and its answer:</p>
-        <Exchange path="/account/getTeamCommission" />
+        <p>Asked by nobody signed in, and its answer:</p>
+        <Exchange path="/middleware/authorize/load" />
     </Section>
 
-    <Section level={3} title="Admit a member of a group">
-        <p>The claims are matched as a subset. An array names items the member's array holds, in
-            any order and beside any others, so <code>{`{ groups: ['sales'] }`}</code> admits a
-            member in <code>{`['support', 'sales']`}</code>. A nested object is matched the
+    <Section level={3} title="Admit a caller in a group">
+        <p>The claims are matched as a subset. An array names items the caller's array holds, in
+            any order and beside any others, so <code>{`{ groups: ['editors'] }`}</code> admits a
+            caller in <code>{`['readers', 'editors']`}</code>. A nested object is matched the
             same way.</p>
         <Code language="ts" caption="server" code={`
-            // listDeals.rpc.ts
+            // save.rpc.ts
             import { authorize, rpc } from '@abide/abide/server'
-            import { DEALS } from './lib/DEALS.server.ts'
 
-            export default rpc(() => DEALS, {
-                middleware: [authorize({ groups: ['sales'] })],
+            export default rpc.POST(() => 'saved', {
+                middleware: [authorize({ groups: ['editors'] })],
             })
         `} />
     </Section>
 
-    <Section level={3} title="Admit a member by any test of the principal">
+    <Section level={3} title="Admit a caller by any test of the principal">
         <p>Pass a function of the principal in place of the claims. <code>message</code> is what
             the <code>Forbidden</code> refusal says.</p>
         <Code language="ts" caption="server" code={`
-            // getTeam.rpc.ts
+            // load.rpc.ts
             import { authorize, rpc } from '@abide/abide/server'
-            import { TEAM } from './lib/TEAM.server.ts'
 
-            const onTheTeam = authorize(
-                (member) => member.role === 'admin' || member.role === 'sales',
-                { message: 'Only the team sees the team.' },
+            const ownerOrMember = authorize(
+                (caller) => caller.role === 'owner' || caller.role === 'member',
+                { message: 'Owners and members only.' },
             )
 
-            export default rpc(() => TEAM, { middleware: [onTheTeam] })
+            export default rpc(() => 'loaded', { middleware: [ownerOrMember] })
         `} />
     </Section>
 
@@ -94,31 +92,31 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import getTeamCommission from './getTeamCommission.rpc.ts'
+            import load from './load.rpc.ts'
 
-            const commission = reactive(() => getTeamCommission())
-            const error = () => commission.error()
+            const value = reactive(() => load())
+            const error = () => value.error()
             </script>
 
-            {#if getTeamCommission.isError(error(), 'SignedOut')}
-                <a href="/sign-in">Sign in to see the team's figure</a>
-            {:else if getTeamCommission.isError(error(), 'Forbidden')}
-                <p>Admins see the team's figure.</p>
-            {:else if commission.ready()}
-                <strong>{commission.total}</strong>
+            {#if load.isError(error(), 'SignedOut')}
+                <a href="/sign-in">Sign in</a>
+            {:else if load.isError(error(), 'Forbidden')}
+                <p>Owners only.</p>
+            {:else if value.ready()}
+                <p>Value: {value}</p>
             {/if}
         `} />
     </Section>
 
-    <Section level={3} title="Hide payroll from everyone but admins">
-        <p><code>status: 404</code> answers a member it does not admit as an address nothing
+    <Section level={3} title="Hide an address from everyone but owners">
+        <p><code>status: 404</code> answers a caller it does not admit as an address nothing
             serves, word for word, so they cannot tell the page exists.</p>
         <Code language="ts" caption="server" code={`
-            // getPayroll.rpc.ts
+            // load.rpc.ts
             import { authorize, rpc } from '@abide/abide/server'
 
-            export default rpc(listPayroll, {
-                middleware: [authorize({ role: 'admin' }, { status: 404 })],
+            export default rpc(() => 'loaded', {
+                middleware: [authorize({ role: 'owner' }, { status: 404 })],
             })
         `} />
     </Section>

@@ -21,33 +21,39 @@ import showKeys from './lib/ShowKeys.abide' with { type: 'text' }
     seeAlso={['/behaviors/dialog', '/behaviors/hotkeys']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/lib/JumpTo.test.ts',
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: [
-                "test('Ctrl+K opens the palette with its input focused, and shuts it again'",
+                "test('its key opens the palette with its input focused, and shuts it again'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/lib/JumpTo.test.ts',
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: [
                 "test('typing lists the commands whose label or keywords hold every word'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/lib/JumpTo.test.ts',
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: [
                 "test('an arrow and Enter run the command, and the palette shuts'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/lib/JumpTo.test.ts',
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: ["test('Escape is left to the dialog'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/lib/JumpTo.test.ts',
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: ["test('each word typed is marked in the labels it is in'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealCommands.test.ts',
+            path: 'packages/abide/tests/labelRuns.test.ts',
+            from: [
+                "test('a command’s label marks the first place each word typed is",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: [
                 "test('the palette opens on its key, lists what is typed and runs it'",
             ],

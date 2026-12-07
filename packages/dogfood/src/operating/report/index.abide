@@ -20,12 +20,6 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/ReportProblem.test.ts',
-            from: [
-                "test('a report of the failed call is listed by its browser alone'",
-            ],
-        },
-        {
             path: 'packages/abide/tests/onRefusal.test.ts',
             from: [
                 "test('a report of a refused call holds the trace its answer named",
@@ -58,10 +52,10 @@ import Section from '#src/lib/Section.abide'
             answered: the server's lines for that call go with the report.</p>
         <Code language="ts" caption="browser" code={`
             import { report, toasts } from '@abide/abide'
-            import savePhone from './savePhone.rpc.ts'
+            import save from './save.rpc.ts'
 
             try {
-                await savePhone({ phone: '12' })
+                await save({ text: '' })
             } catch (refused) {
                 toasts.notify((refused as Error).message, {
                     tone: 'error',
@@ -82,8 +76,8 @@ import Section from '#src/lib/Section.abide'
             import { report } from '@abide/abide'
 
             const draft = report()
-            draft.summary = 'Statement email fails'
-            draft.description = 'Clicked Email Grace her statement.'
+            draft.summary = 'Save fails'
+            draft.description = 'Pressed Save with the text empty.'
             const preview = draft.markdown
             const id = await draft.send()
         `} />

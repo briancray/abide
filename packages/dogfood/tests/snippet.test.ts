@@ -165,6 +165,6 @@ test('a file name with no extension is its own language', () => {
     expect(languageOf('bunfig.toml')).toBe('toml')
     expect(languageOf('.env')).toBe('env')
     expect(languageOf('Dockerfile')).toBe('dockerfile')
-    expect(languageOf('examples/crm-10/Makefile')).toBe('makefile')
+    expect(languageOf('examples/app/Makefile')).toBe('makefile')
     expect(languageOf('.github/workflows/LICENSE')).toBe('license')
 })

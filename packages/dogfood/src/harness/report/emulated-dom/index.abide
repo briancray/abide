@@ -31,7 +31,7 @@ import Section from '#src/lib/Section.abide'
             import { batch, emulatedDom } from '@abide/harness/report'
 
             batch({
-                case: 'render 500 contact rows',
+                case: 'render 500 rows',
                 emulated: emulatedDom(),
                 arms: { abide: renderList, vanilla: renderByHand },
             })

@@ -29,23 +29,31 @@ import sharesOfATotal from './lib/SharesOfATotal.abide' with { type: 'text' }
             from: ['test("a slice\'s hint binding stands while its words do"'],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineMix.test.ts',
+            path: 'packages/dogfood/src/behaviors/pie/lib/SharesOfATotal.test.ts',
             from: [
-                "test('each stage sweeps its share of the ring, one after the other'",
+                "test('each slice sweeps its share of the ring, one after the other — 52.64, 52.65'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineMix.test.ts',
-            from: ["test('the pie is a donut with a hole of 0.6 of its radius'"],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineMix.test.ts',
-            from: ["test('a slice reads its stage, its value and its share'"],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineMix.test.ts',
+            path: 'packages/abide/tests/chartParts.test.ts',
             from: [
-                "test('a click on a slice opens its stage, and Verbal takes no pick'",
+                "test('a pie draws no slice for a zero, a missing or a negative value — 52.65'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/pie/lib/Donut.test.ts',
+            from: ["test('inner: 0.6 leaves a hole of 0.6 of the radius — 52.66'"],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/pie/lib/HoverHint.test.ts',
+            from: [
+                "test('a slice is described by its label, its value and its share — 52.67'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/pie/lib/DisabledSlice.test.ts',
+            from: [
+                "test('a click picks a slice, and a disabled slice takes no pick — 52.38, 52.39'",
             ],
         },
     ]}

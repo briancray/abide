@@ -28,22 +28,21 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="See the headers a handler's answer carries">
-        <p>Ask for any handler's address. None of these headers is written in the CRM, and the
+        <p>Ask for any handler's address. None of these headers is written by the handler, and the
             ones that change on every answer, <code>traceresponse</code> and
             <code>server-timing</code> among them, are left out here.</p>
-        <Exchange path="/deals/getDeal?id=d1" />
+        <Exchange path="/handlers/load?id=1" />
     </Section>
 
-    <Section level={3} title="Let a browser keep the month's closed totals for a minute">
+    <Section level={3} title="Let a browser keep an answer for a minute">
         <p>Declare the read <code>global</code> with a <code>ttl</code>. Its answer says how long
             the entry has left, in place of <code>no-store</code>.</p>
         <Code language="ts" caption="server" code={`
-            // getClosedTotals.rpc.ts
+            // load.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { closedTotals } from './lib/closedTotals.ts'
 
             // cache-control: private, max-age=60
-            export default rpc(() => closedTotals(30), {
+            export default rpc(() => new Date().toLocaleTimeString('en-GB'), {
                 global: true,
                 ttl: 60_000,
             })
@@ -54,13 +53,13 @@ import Section from '#src/lib/Section.abide'
         <p>Write the header through <code>response()</code>. What the handler writes wins over
             the default.</p>
         <Code language="ts" caption="server" code={`
-            // listCompanies.rpc.ts
+            // list.rpc.ts
             import { response, rpc } from '@abide/abide/server'
-            import { COMPANIES } from './lib/COMPANIES.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
             export default rpc(() => {
                 response().headers.set('cache-control', 'public, max-age=300')
-                return COMPANIES
+                return ITEMS
             })
         `} />
     </Section>

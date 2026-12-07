@@ -1,9 +1,9 @@
 <script>
 import { download } from '@abide/abide'
 
-const CSV = 'name,age\nAda,36\nGrace,85'
+const CSV = 'item,count\nItem 1,1\nItem 2,2'
 </script>
 
-<button onclick={() => download(CSV, 'people.csv', 'text/csv')}>
-    <code>download(CSV, 'people.csv', 'text/csv')</code>
+<button onclick={() => download(CSV, 'items.csv', 'text/csv')}>
+    <code>download(CSV, 'items.csv', 'text/csv')</code>
 </button>

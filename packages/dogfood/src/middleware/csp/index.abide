@@ -21,16 +21,16 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/Widget.test.ts',
+            path: 'packages/dogfood/src/middleware/csp/lib/Policy.test.ts',
             from: [
-                'test("a page admits the app\'s own scripts, and no other origin\'s"',
+                'test("a page admits the app\'s own scripts, and no other origin\'s — 29.2"',
             ],
         },
     ]}
 >
     <Section level={3} title="Run the app's own scripts on every page and nobody else's">
         <p>File the rung in the root layout. The policy admits the build's scripts and styles,
-            and a support widget pasted from another origin is refused.</p>
+            and a script from another origin is refused.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { csp } from '@abide/abide'
@@ -41,12 +41,12 @@ import Section from '#src/lib/Section.abide'
 
             <slot />
         `} />
-        <p>The CRM's contacts page, asked when this page loaded. Its policy names the build's
-            scripts by hash and the render's by nonce, fresh on every answer.</p>
-        <Exchange method="HEAD" path="/contacts" />
+        <p>This page, asked when it loaded. Its policy names the build's scripts by hash and the
+            render's by nonce, fresh on every answer.</p>
+        <Exchange method="HEAD" path="/middleware/csp" />
     </Section>
 
-    <Section level={3} title="Let a partner site frame the CRM's pages">
+    <Section level={3} title="Let another site frame your pages">
         <p>A directive you name replaces the baseline's, and the rest stay. An empty list drops
             the directive.</p>
         <Code language="abide" caption="abide" code={`
@@ -54,7 +54,7 @@ import Section from '#src/lib/Section.abide'
             import { csp } from '@abide/abide'
             import { middleware } from '@abide/abide/server'
 
-            middleware(csp({ 'frame-ancestors': ["'self'", 'https://docs.example'] }))
+            middleware(csp({ 'frame-ancestors': ["'self'", 'https://other.example'] }))
             </script>
         `} />
     </Section>

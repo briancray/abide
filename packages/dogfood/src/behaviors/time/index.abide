@@ -15,26 +15,28 @@ import titleInZone from './lib/TitleInZone.abide' with { type: 'text' }
     seeAlso={['/helpers/format', '/browser/media']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/activity/lib/LastTouched.test.ts',
-            from: ["test('a touch reads how long ago it was, and a new call now'"],
+            path: 'packages/dogfood/src/behaviors/time/lib/AddedTimes.test.ts',
+            from: ["test('a time reads how long ago it was, and a new one now'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/activity/lib/LastTouched.test.ts',
+            path: 'packages/dogfood/src/behaviors/time/lib/AddedTimes.test.ts',
             from: [
                 "test('one clock moves every label, writing only those that turned'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/activity/lib/FollowUps.test.ts',
+            path: 'packages/dogfood/src/behaviors/time/lib/AddedTimes.test.ts',
+            from: ["test('the title is the full date, in the zone asked for'"],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/time/lib/AddedTimes.test.ts',
             from: [
-                "test('each follow-up reads how soon it is due, on a time of its own'",
+                "test('the clock follows a time while it stands, and stops with the last'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/activity/lib/FollowUps.test.ts',
-            from: [
-                "test('the clock follows a row while it stands, and stops with the last'",
-            ],
+            path: 'packages/abide/tests/clock.test.ts',
+            from: ["test('a time still to come reads how soon it is — 52.72'"],
         },
     ]}
 >

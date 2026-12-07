@@ -1,4 +1,4 @@
-// 40.44 — A DIRECTORY OF THE CRM AS ITS ADDRESSES, painted where the page renders: the listing answers
+// 40.44 — A DIRECTORY OF THE DOCS APP AS ITS ADDRESSES, painted where the page renders: the listing answers
 // at once, so a lone request's document holds it, a handler at its address and called by its verb.
 
 import { expect, test } from 'bun:test'
@@ -12,6 +12,6 @@ test('a lone request renders the directory, each handler at its address by its v
     const html = await (await fetch(`${base}/middleware`)).text()
     expect(html.includes('class="site-tree"')).toBe(true)
     // A handler is listed by its verb, at an address with no `.rpc.ts` in it.
-    expect(html).toMatch(/getTeam\.rpc\.ts<\/code><\/td>\s*<td>GET<\/td>/)
+    expect(html).toMatch(/load\.rpc\.ts<\/code><\/td>\s*<td>GET<\/td>/)
     expect(html).not.toMatch(/<code>\/[\w/]+\.rpc\.ts<\/code>/)
 }, 60_000)

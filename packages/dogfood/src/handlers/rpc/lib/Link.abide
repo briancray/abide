@@ -2,4 +2,4 @@
 import exportCsv from '../exportCsv.rpc.ts'
 </script>
 
-<a href={exportCsv.url()} download="people.csv">{exportCsv.url()}</a>
+<a href={exportCsv.url()} download="items.csv">{exportCsv.url()}</a>

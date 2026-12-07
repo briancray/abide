@@ -5,11 +5,11 @@ import { request, rpc } from '@abide/abide/server'
 // answered 503, its second refused, and its third taken.
 const sends = new Map<string, number>()
 
-export default rpc.POST(({ note }: { note: string }) => {
+export default rpc.POST(({ text }: { text: string }) => {
     const key = request().headers.get('idempotency-key') ?? ''
     const send = (sends.get(key) ?? 0) + 1
     sends.set(key, send)
     if (send === 1) return refuse(503)
     if (send === 2) return refuse(409, 'Busy')
-    return { note }
+    return { text }
 })

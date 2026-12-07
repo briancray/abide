@@ -26,13 +26,13 @@ import Section from '#src/lib/Section.abide'
             import { inScope } from '@abide/harness/rows'
 
             const row = {
-                id: 'src/pipeline/lib/Forecast.test.ts',
+                id: 'src/items/lib/List.test.ts',
                 section: 'unit',
-                name: 'pipeline/lib/Forecast.test.ts',
+                name: 'items/lib/List.test.ts',
             }
             inScope(row, 'all') // true
             inScope(row, 'section:unit') // true
-            inScope(row, 'item:src/deals/lib/DealTabs.test.ts') // false
+            inScope(row, 'item:src/items/lib/Tabs.test.ts') // false
             inScope(row, '') // false
         `} />
     </Section>

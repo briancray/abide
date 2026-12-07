@@ -29,25 +29,25 @@ import swipeSlides from './lib/SwipeSlides.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageCarousel.test.ts',
+            path: 'packages/dogfood/src/behaviors/carousel/lib/RestOnSlide.test.ts',
             from: [
-                'test("the stages rest on the deal\'s own, each a slide named for its stage"',
+                "test('the row is a carousel of slides, resting on the one selected'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageCarousel.test.ts',
+            path: 'packages/dogfood/src/behaviors/carousel/lib/StepSlides.test.ts',
             from: [
-                'test("next and previous step through the stages, and reset comes back to the deal\'s"',
+                "test('next and previous step from the slide current, each disabled at its end'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageCarousel.test.ts',
-            from: ["test('moving the deal to a stage rests the carousel on it'"],
+            path: 'packages/dogfood/src/behaviors/carousel/lib/RestOnSlide.test.ts',
+            from: ["test('choosing a slide rests the carousel on it'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/ContractViewer.test.ts',
+            path: 'packages/dogfood/src/behaviors/carousel/lib/StepSlides.test.ts',
             from: [
-                "test('the arrows go from the last page to the first, and back'",
+                "test('previous goes from the first slide to the last, and next back'",
             ],
         },
         {
@@ -63,9 +63,9 @@ import swipeSlides from './lib/SwipeSlides.abide' with { type: 'text' }
             from: ["test('a carousel aligned by its start shows three and a tenth"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageTour.test.ts',
+            path: 'packages/dogfood/src/behaviors/carousel/lib/PlaySlides.test.ts',
             from: [
-                "test('the tour arrives playing, and its button pauses and plays it'",
+                "test('the slides arrive playing, and the button pauses and plays them'",
             ],
         },
         {

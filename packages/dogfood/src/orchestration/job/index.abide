@@ -35,16 +35,12 @@ import runNow from './lib/RunNow.abide' with { type: 'text' }
             from: ["test('a run asked for while one is in flight joins it"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/DealImport.test.ts',
-            from: [
-                "test('an import asked for while one is running is refused 409'",
-            ],
+            path: 'packages/dogfood/src/orchestration/job/lib/RunNow.test.ts',
+            from: ["test('a run asked for while one runs joins it — 54.13'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/DealImport.test.ts',
-            from: [
-                "test('an import asked for one stage imports only the deals at it'",
-            ],
+            path: 'packages/dogfood/src/orchestration/job/lib/Input.test.ts',
+            from: ["test('a run is handed what Job.run was called with — 54.19'"],
         },
         {
             path: 'packages/abide/tests/job.test.ts',
@@ -132,7 +128,7 @@ import runNow from './lib/RunNow.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Hand a run what to work on">
-        <p>Press <code>greet.run('Ada')</code>: Result reads Hello, Ada.</p>
+        <p>Press <code>square.run(3)</code>: Result reads 9.</p>
         <Example code={input}><Input /></Example>
     </Section>
 
@@ -147,17 +143,17 @@ import runNow from './lib/RunNow.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Keep the schedule across a restart with `store`">
-        <p>A restart reads when the last run ended, so a morning missed while the server was
-            down is sent once, and one already sent is not sent again.</p>
+        <p>A restart reads when the last run ended, so a run missed while the server was
+            down runs once, and one already run does not run again.</p>
         <Code language="ts" caption="server" code={`
             import { job, store } from '@abide/abide/server'
-            import { crmDatabase } from '../../pipeline/lib/crmDatabase.server.ts'
+            import { db } from './lib/db.server.ts'
 
-            export const digest = job(
+            export const count = job(
                 () => {},
                 {
                     cron: '0 8 * * 1-5',
-                    store: store.database(crmDatabase, 'digest'),
+                    store: store.database(db, 'count'),
                 },
             )
         `} />

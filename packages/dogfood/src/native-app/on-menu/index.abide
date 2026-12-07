@@ -5,7 +5,11 @@ import Section from '#src/lib/Section.abide'
 </script>
 
 <Doc
-    seeAlso={['/native-app/menu-item', '/native-app/is-native', '/app/on-launcher']}
+    seeAlso={[
+        '/native-app/menu-item',
+        '/native-app/is-native',
+        '/app/on-launcher',
+    ]}
     tests={[
         {
             path: 'packages/abide/tests/onMenu.test.ts',
@@ -21,7 +25,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Add a Reports menu while the reports page shows">
+    <Section level={3} title="Add a menu while a page shows">
         <p>Call the hook in a page or a layout. The menu stands in the native app's menu bar for
             as long as the page does. In a browser nothing reads it.</p>
         <Code language="abide" caption="abide" code={`
@@ -30,11 +34,11 @@ import Section from '#src/lib/Section.abide'
 
             onMenu(() => [
                 {
-                    label: 'Reports',
+                    label: 'Items',
                     items: [
-                        { label: 'Pipeline', href: '/reports' },
+                        { label: 'Item 1', href: '/items/1' },
                         'separator',
-                        { label: 'Contacts', href: '/contacts' },
+                        { label: 'Item 2', href: '/items/2' },
                     ],
                 },
             ])
@@ -42,18 +46,18 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Keep a menu label in step with the deal on screen">
+    <Section level={3} title="Keep a menu label in step with a value on screen">
         <p>The function is read the way markup is, so the menu bar follows the values it
             reads.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { onMenu, reactive } from '@abide/abide'
 
-            let stage = reactive('lead')
+            let count = reactive(0)
             onMenu(() => [
                 {
-                    label: 'Deal',
-                    items: [{ label: \`Stage: \${stage}\`, href: '/pipeline' }],
+                    label: 'Count',
+                    items: [{ label: \`Count: \${count}\`, href: '/count' }],
                 },
             ])
             </script>
@@ -69,7 +73,7 @@ import Section from '#src/lib/Section.abide'
 
             onMenu(() => [
                 {
-                    label: isNative()?.name ?? 'CRM',
+                    label: isNative()?.name ?? '',
                     items: [{ label: 'Settings…', key: 'cmd+,', href: '/settings' }],
                 },
             ])

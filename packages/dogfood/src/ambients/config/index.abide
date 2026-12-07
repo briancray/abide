@@ -14,9 +14,9 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/Retries.test.ts',
+            path: 'packages/dogfood/src/ambients/config/lib/Retries.test.ts',
             from: [
-                "test('RETRIES=5 in .env overrides the default of 3, as a number'",
+                "test('the environment overrides the default, coerced to its type — 27.8'",
             ],
         },
         {
@@ -24,9 +24,9 @@ import Section from '#src/lib/Section.abide'
             from: ["test('config layers derived, onConfig and the environment"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/ConfigSchema.test.ts',
+            path: 'packages/dogfood/src/app/on-config/lib/ConfigSchema.test.ts',
             from: [
-                "test('a deployment whose RETRIES is out of range does not start'",
+                "test('a setting the schema refuses keeps the app from starting — 27.7'",
             ],
         },
     ]}
@@ -35,7 +35,7 @@ import Section from '#src/lib/Section.abide'
         <p>Return the default from <code>onConfig</code>, and its type is the setting's type:
             <code>config.get().RETRIES</code> is a <code>number</code> with no declaration written.</p>
         <Code language="ts" caption="server" code={`
-            // getRetries.rpc.ts
+            // load.rpc.ts
             import { config, onConfig, rpc } from '@abide/abide/server'
 
             onConfig(() => ({ RETRIES: 3 }))
@@ -51,9 +51,9 @@ import Section from '#src/lib/Section.abide'
         <Code code={`
             RETRIES=5 abide start
         `} />
-        <p>The docs site serves the CRM with <code>RETRIES=5</code> in its environment, so its
-            handler answers:</p>
-        <Exchange path="/ops/getRetries" />
+        <p>This site runs with <code>RETRIES=5</code> in its environment, so its handler
+            answers:</p>
+        <Exchange path="/app/on-config/load" />
     </Section>
 
     <Section level={3} title="Read a setting on a page through a handler">
@@ -62,9 +62,9 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import getRetries from './getRetries.rpc.ts'
+            import load from './load.rpc.ts'
 
-            const policy = reactive(() => getRetries())
+            const policy = reactive(() => load())
             </script>
 
             <p>{policy.retries + 1} attempts per call</p>
@@ -77,8 +77,8 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { config } from '@abide/abide/server'
 
-            const secret = Bun.file('/run/secrets/billing_key')
-            Bun.env.BILLING_KEY = (await secret.text()).trim()
+            const secret = Bun.file('/run/secrets/api_key')
+            Bun.env.API_KEY = (await secret.text()).trim()
             config.invalidate()
         `} />
     </Section>

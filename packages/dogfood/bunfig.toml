@@ -7,4 +7,6 @@ plugins = ["bun-plugin-tailwind"]
 # files as the components they compile to (38.109) — the setup `/guide/test-measure-and-ship`
 # teaches. Read only by `bun test` run from this directory.
 [test]
+# 40.25 — the tests beside the pages, and never `e2e`, whose specs are playwright's.
+root = "src"
 preload = ["@abide/harness/abide/preload"]

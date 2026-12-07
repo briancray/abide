@@ -1,0 +1,10 @@
+<script>
+import { toolbar } from '@abide/abide'
+
+const tools = toolbar({ label: 'Note formatting' })
+</script>
+
+<div {...tools.toolbar} class="row">
+    <button type="button" {...tools.item}>Bold</button>
+    <input aria-label="Link" value="https://" {...tools.item} />
+</div>

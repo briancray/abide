@@ -1,4 +1,4 @@
 export const NOTES = [
-    { id: '1', text: 'Call Ada about the quote' },
-    { id: '2', text: 'Send Grace the contract' },
+    { id: '1', text: 'Note 1' },
+    { id: '2', text: 'Note 2' },
 ]

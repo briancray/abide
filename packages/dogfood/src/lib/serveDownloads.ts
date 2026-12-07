@@ -1,12 +1,10 @@
 // THE DOCS AS MARKDOWN, for a reader with no browser: every page at its own address with `.md` on
 // the end, `abide.md` holding them all in reading order, and `llms.txt` pointing an agent at that.
-// And the CRM as a tarball, at `/examples/crm.tar.gz`.
 // A rung the root layout files as middleware, so it answers addresses no route has (37.3). Each
 // page's markdown is read off the page the app renders, so the words have the one home.
 import { isFailed, type Middleware } from '@abide/abide'
 import type { FetchFailed } from '@abide/abide/server'
 
-import { exampleArchive } from './exampleArchive.server.ts'
 import { pageMarkdown } from './pageMarkdown.server.ts'
 import { SITE } from './SITE.ts'
 import { markdownAddressOf, PAGES, sitePageAt } from './sitePages.ts'
@@ -54,18 +52,6 @@ export const serveDownloads: Middleware<Response> = async (
     { request },
 ) => {
     const { pathname } = new URL(request.url)
-    if (pathname === '/examples/crm.tar.gz') {
-        const archive = await exampleArchive()
-        return archive
-            ? new Response(archive, {
-                  headers: {
-                      'content-type': 'application/gzip',
-                      'content-disposition':
-                          'attachment; filename="crm.tar.gz"',
-                  },
-              })
-            : next()
-    }
     if (pathname === '/llms.txt')
         return new Response('# abide\n\nEvery page, as markdown: abide.md\n')
     if (!pathname.endsWith('.md')) return next()

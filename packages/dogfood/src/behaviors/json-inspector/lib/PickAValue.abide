@@ -1,16 +1,16 @@
 <script>
 import { jsonInspector } from '@abide/abide'
 
-const PERSON = {
-    name: 'Ada',
-    age: 36,
-    active: true,
-    pet: null,
-    languages: ['English', 'French'],
-    address: { city: 'London', country: 'UK' },
+const VALUE = {
+    name: 'Item 1',
+    count: 2,
+    done: true,
+    note: null,
+    tags: ['Text 1', 'Text 2'],
+    section: { title: 'Section 1', status: 'loaded' },
 }
 
-const json = jsonInspector({ value: PERSON })
+const json = jsonInspector({ value: VALUE })
 </script>
 
 <p class="status">Picked: {json.inspected?.pointer ?? 'none'}</p>

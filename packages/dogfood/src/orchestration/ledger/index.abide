@@ -71,25 +71,25 @@ import retain from './lib/Retain.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Read every entry, then each one appended">
-        <p>Press <code>calls.append('Ada')</code> twice: List reads 1 Ada, 2 Ada.</p>
+        <p>Press <code>entries.append('Text')</code> twice: List reads 1 Text, 2 Text.</p>
         <Example code={readEntries}><ReadEntries /></Example>
     </Section>
 
     <Section level={3} title="Keep a resent entry once with `key`">
-        <p>Press <code>calls.append('Ada', &#123; key: 'call-1' &#125;)</code> twice:
-            List stays 1 Ada.</p>
+        <p>Press <code>entries.append('Text', &#123; key: 'entry-1' &#125;)</code> twice:
+            List stays 1 Text.</p>
         <Example code={appendOnce}><AppendOnce /></Example>
     </Section>
 
     <Section level={3} title="Read the entries as they stand with `live: false`">
-        <p>Press Append twice, then <code>calls(&#123; live: false &#125;)</code>, then
+        <p>Press Append twice, then <code>entries(&#123; live: false &#125;)</code>, then
             Append: List reads 3, and Read stays 2.</p>
         <Example code={asItStands}><AsItStands /></Example>
     </Section>
 
     <Section level={3} title="Read only what is new with `cursor`">
-        <p>Press Append twice, then <code>calls(…)</code>: New reads Call 1, Call 2.
-            Press <code>calls(…)</code> again: New reads none.</p>
+        <p>Press Append twice, then <code>entries(…)</code>: New reads Entry 1, Entry 2.
+            Press <code>entries(…)</code> again: New reads none.</p>
         <Example code={cursor}><Cursor /></Example>
     </Section>
 
@@ -103,7 +103,7 @@ import retain from './lib/Retain.abide' with { type: 'text' }
         <Code language="ts" caption="server" code={`
             import { ledger, store } from '@abide/abide/server'
 
-            const calls = ledger<string>({ store: store.database('crm', 'calls') })
+            const entries = ledger<string>({ store: store.database('app', 'entries') })
         `} />
     </Section>
 </Doc>

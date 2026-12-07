@@ -1,0 +1,29 @@
+<script server>
+const FRUITS = ['Apple', 'Banana', 'Cherry']
+
+export const search = ({ q }: { q: string }) =>
+    FRUITS.filter((fruit) => fruit.toLowerCase().includes(q.toLowerCase()))
+</script>
+
+<script>
+import { combobox } from '@abide/abide'
+
+const box = combobox({
+    search: (q: string) => search({ q }),
+    debounce: 200,
+})
+</script>
+
+<div {...box.root} class="picker">
+    <label for={box.id}>Fruit</label>
+    <input {...box.input}>
+    {#if box.open}
+        <div {...box.popup}>
+            <ul {...box.listbox}>
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>{fruit}</li>
+                {/for}
+            </ul>
+        </div>
+    {/if}
+</div>

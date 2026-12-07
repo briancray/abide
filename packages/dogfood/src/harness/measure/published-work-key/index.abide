@@ -26,14 +26,16 @@ import Section from '#src/lib/Section.abide'
             key is the string <code>__HARNESS_WORK__</code>, so app code publishes without
             importing the harness.</p>
         <Code language="ts" caption="shared" code={`
-            const counted = { summaries: 0 }
+            const counted = { passes: 0 }
             const globals = globalThis as { __HARNESS_WORK__?: Record<string, object> }
             globals.__HARNESS_WORK__ ??= {}
-            globals.__HARNESS_WORK__.reports = counted
+            globals.__HARNESS_WORK__.totals = counted
 
-            export function summarizeStage(stage: string) {
-                counted.summaries += 1
-                // ...
+            export function total(items: number[]) {
+                counted.passes += 1
+                let sum = 0
+                for (const item of items) sum += item
+                return sum
             }
         `} />
     </Section>
@@ -49,11 +51,11 @@ import Section from '#src/lib/Section.abide'
             } from '@abide/harness/measure'
 
             const records = ((globalThis as any)[PUBLISHED_WORK_KEY] ??= {})
-            records.pipeline = { moves: 5 }
+            records.totals = { passes: 5 }
             const work = measure(() => {
-                records.pipeline.moves += 2
+                records.totals.passes += 2
             })
-            publishedBy(work, 'pipeline', ['moves']) // { moves: 2 }
+            publishedBy(work, 'totals', ['passes']) // { passes: 2 }
         `} />
     </Section>
 </Doc>

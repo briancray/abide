@@ -24,9 +24,9 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/AssistantThread.test.ts',
+            path: 'packages/dogfood/src/behaviors/chat/lib/ShowToolCall.test.ts',
             from: [
-                "test('Enter asks, and the answer streams in with its tool call'",
+                "test('Enter asks, and the answer shows the tool it called — 53.24'",
             ],
         },
         {
@@ -36,9 +36,9 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/AssistedReport.test.ts',
+            path: 'packages/dogfood/src/behaviors/chat/lib/calls.test.ts',
             from: [
-                "test('the page reads what the assistant wrote off its calls to draftReport'",
+                "test('calls reads what a handler answered off the conversation — 53.109'",
             ],
         },
         {
@@ -48,112 +48,108 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: ["test('Stop ends the answer and keeps what arrived'"],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
+            path: 'packages/dogfood/src/behaviors/chat/lib/SuggestAQuestion.test.ts',
             from: [
-                "test('a web search reads as running until its result arrives, and failed where the result is an error — 53.24, 53.25'",
+                "test('submit sends a suggestion as the composer sends what is typed — 53.107'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
+            path: 'packages/dogfood/src/behaviors/chat/lib/askAboutThisPage.test.ts',
             from: [
-                "test('a thinking block reads as thinking until it is signed — 53.110'",
+                "test('ask sends the model the page asked on, with earlier tool results cut short — 53.31'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: ["test('a redacted thinking block reads as done — 53.110'"],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
+            path: 'packages/dogfood/src/behaviors/chat/lib/askAboutThisPage.test.ts',
             from: [
-                "test('a web search stopped before its result arrives is left out of the answer — 44.105, 53.28'",
+                "test('the conversation keeps every tool result whole, whatever ask sends — 53.31'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: ["test('a permission prompt is answered through permit'"],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('Enter sends and empties the input"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('stop ends the answer, keeps what arrived"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
             from: [
-                "test('a question sent while an answer streams is queued, and asked once the answer ends'",
+                "test('a permission prompt is held waiting, and answered through permit",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: ["test('a queued question cancelled is never asked'"],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('permission buttons are disabled without permit"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/AssistantThread.test.ts',
-            from: [
-                "test('Ask again replaces the answer with a fresh one to the same question'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ['test("a message\'s blocks show in order'],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a conversation handed in as messages is shown, and asked about with what follows'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a web search reads as running until its result arrives"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('the transcript follows its bottom until the reader scrolls up'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a web search stopped before its result arrives"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a file picked through the dropzone input goes with the next question'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a thinking block reads as running until it is signed"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a file attached while typing goes after the words, and typing on keeps it there'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a redacted thinking block reads as done"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a question whose answer failed is put back to edit, with what was attached'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a question sent while an answer streams is queued"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a file turned away, or one that cannot be read, is named and never sent'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a queued question cancelled is never asked"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a contact card is attached as words, apart from what is typed'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('the transcript is a polite log"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/Chat.test.ts',
-            from: [
-                "test('a question sent while a file is still being taken waits for it'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('an image and a PDF dropped on the composer"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/AssistantThread.test.ts',
-            from: ["test('a suggestion is asked as if it were typed and sent'"],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a file picked through the dropzone input"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/askAboutThisPage.test.ts',
-            from: [
-                "test('the model is sent the page asked on, and earlier tool results cut short'",
-            ],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a file attached while typing goes after the words"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/askAboutThisPage.test.ts',
-            from: ["test('the conversation keeps every tool result whole'"],
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('an answer that fails says why"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a question whose answer failed, put back into draft"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a file turned away, or one attach throws on"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a file attach answers as words"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a question sent while a file is still being taken waits"],
+        },
+        {
+            path: 'packages/abide/tests/chat.test.ts',
+            from: ["test('a conversation handed in as messages"],
         },
     ]}
 >
@@ -176,13 +172,15 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
             renders only the section still growing.</p>
         <Code language="abide" caption="abide" code={`
             <script>
-            // The CRM's own, over markdown.incremental.
-            import Markdown from '#src/lib/Markdown.abide'
+            // The docs' own, over markdown.incremental.
+            import AnswerText from '#src/lib/AnswerText.abide'
             </script>
 
             {#if block.type === 'text' && message.role === 'assistant'}
-                <Markdown {...talk.text} source={block.text}
-                    streaming={talk.message(message, index).streaming} />
+                <div {...talk.text}>
+                    <AnswerText text={block.text}
+                        streaming={talk.message(message, index).streaming} />
+                </div>
             {/if}
         `} />
     </Section>
@@ -193,10 +191,10 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat } from '@abide/abide'
-            import askClaudeCode from '../askClaudeCode.rpc.ts'
-            import permitClaudeCode from '../permitClaudeCode.rpc.ts'
+            import answer from '#src/ask/answer.rpc.ts'
+            import permit from '#src/ask/permit.rpc.ts'
 
-            const talk = chat({ ask: askClaudeCode, permit: permitClaudeCode })
+            const talk = chat({ ask: answer, permit })
             </script>
 
             {#for prompt of talk.permissions key prompt}
@@ -210,7 +208,7 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
     </Section>
 
     <Section level={3} title="Show a tool call as a line of its own">
-        <p>Type a question and press Enter: a line reads used get_assistant_searchContacts above
+        <p>Type a question and press Enter: a line reads used get_behaviors_chat_search above
             the answer.</p>
         <Example code={showToolCall}><ShowToolCall /></Example>
     </Section>
@@ -229,29 +227,25 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
         `} />
     </Section>
 
-    <Section level={3} title="Fill a report from what the assistant wrote">
-        <p>Read <code>calls(draftReport)</code> in a <code>watch</code>: each value lands in the
-            report as its call answers.</p>
+    <Section level={3} title="Read what a tool answered with `calls`">
+        <p>Read <code>calls(search)</code> in a <code>watch</code>: each value lands as its
+            call answers.</p>
         <Code language="abide" caption="abide" code={`
             <script>
-            import { chat, props, type ReportDraft, watch } from '@abide/abide'
-            import askReport from '../askReport.rpc.ts'
-            import draftReport from '../draftReport.rpc.ts'
+            import { chat, reactive, watch } from '@abide/abide'
+            import ask from '../ask.rpc.ts'
+            import search from '../search.rpc.ts'
 
-            const { draft } = props<{ draft: ReportDraft }>()
-            const talk = chat({
-                ask: (_conversation, options) =>
-                    askReport({ draft: draft.markdown }, options),
-            })
+            const talk = chat({ ask })
+            let found = reactive<string[]>([])
 
             watch(() => {
-                for (const written of talk.calls(draftReport))
-                    if (written.value !== undefined) {
-                        draft.summary = written.value.summary
-                        draft.description = written.value.description
-                    }
+                for (const call of talk.calls(search))
+                    if (call.value !== undefined) found = call.value
             })
             </script>
+
+            <p>Found: {found.join(', ')}</p>
         `} />
     </Section>
 
@@ -345,16 +339,16 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
         `} />
     </Section>
 
-    <Section level={3} title="Attach a contact card as words">
-        <p>Pass <code>attach</code> to choose what a file is sent as: the CRM's sends a vCard as
-            the contact's fields in words.</p>
+    <Section level={3} title="Attach a text file as words">
+        <p>Pass <code>attach</code> to choose what a file is sent as: this one sends a
+            <code>.txt</code> file as its words.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat } from '@abide/abide'
-            import askAssistant from '../askAssistant.rpc.ts'
-            import { attachContactCard } from './attachContactCard.ts'
+            import ask from '../ask.rpc.ts'
+            import { attachText } from './attachText.ts'
 
-            const talk = chat({ ask: askAssistant, attach: attachContactCard })
+            const talk = chat({ ask, attach: attachText })
             </script>
         `} />
     </Section>
@@ -376,11 +370,11 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
             conversation keeps everything.</p>
         <Code language="ts" caption="browser" code={`
             import type { ChatOptions } from '@abide/abide'
-            import askAssistant from '../askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
             import { sentFor } from './askAboutThisPage.ts'
 
             export const askAboutThisPage: ChatOptions['ask'] = ({ messages }, options) =>
-                askAssistant({ messages: sentFor(messages, location.pathname) }, options)
+                ask({ messages: sentFor(messages, location.pathname) }, options)
         `} />
     </Section>
 
@@ -390,14 +384,14 @@ import suggestAQuestion from './lib/SuggestAQuestion.abide' with { type: 'text' 
         <Code language="abide" caption="abide" code={`
             <script>
             import { type AssistantMessage, chat, reactive } from '@abide/abide'
-            import askAssistant from '../askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
             // Last visit's conversation, as you stored it.
             let thread = reactive<AssistantMessage[]>([
-                { role: 'user', content: 'Which company is Ada at?' },
-                { role: 'assistant', content: 'Analytical Engines.' },
+                { role: 'user', content: 'Which item comes first?' },
+                { role: 'assistant', content: 'Item 1 comes first.' },
             ])
-            const talk = chat({ ask: askAssistant, messages: thread })
+            const talk = chat({ ask, messages: thread })
             </script>
         `} />
     </Section>

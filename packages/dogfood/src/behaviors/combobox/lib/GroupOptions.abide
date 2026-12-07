@@ -1,0 +1,37 @@
+<script>
+import { combobox } from '@abide/abide'
+
+type Food = { id: number; name: string; kind: string }
+
+const FOODS: Food[] = [
+    { id: 1, name: 'Apple', kind: 'Fruit' },
+    { id: 2, name: 'Carrot', kind: 'Vegetable' },
+    { id: 3, name: 'Banana', kind: 'Fruit' },
+    { id: 4, name: 'Rice', kind: 'Grain' },
+]
+const box = combobox({
+    id: 'grouped',
+    items: () => FOODS,
+    label: (food) => food.name,
+    group: (food) => food.kind,
+})
+</script>
+
+<div class="picker">
+    <label for={box.id}>Food</label>
+    <input {...box.input}>
+    {#if box.open}
+        <div {...box.popup}>
+            <div {...box.listbox}>
+                {#for kind of box.groups key kind.name}
+                    <div {...kind.group}>
+                        <b {...kind.heading}>{kind.name}</b>
+                        {#for food of kind.items key food.id}
+                            <div {...box.option(food)}>{food.name}</div>
+                        {/for}
+                    </div>
+                {/for}
+            </div>
+        </div>
+    {/if}
+</div>

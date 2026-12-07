@@ -1,15 +1,15 @@
 <script>
 import { form } from '@abide/abide'
 
-import addUniqueDeal from '../addUniqueDeal.rpc.ts'
+import addUnique from '../addUnique.rpc.ts'
 
-const deal = form(addUniqueDeal)
+const item = form(addUnique)
 </script>
 
-<form {...deal.form} class="row">
+<form {...item.form} class="row">
     <label>
-        name <input {...deal.field('name').input} value="Ada">
+        name <input {...item.field('name').input} value="Item 1">
     </label>
-    <button {...deal.submit}>Submit</button>
+    <button {...item.submit}>Submit</button>
 </form>
-<p {...deal.error}>{deal.message}</p>
+<p {...item.error}>{item.message}</p>

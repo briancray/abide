@@ -22,16 +22,16 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { ATTACHABLE, assistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
-            async function ask(event: Event) {
+            async function send(event: Event) {
                 const files = (event.target as HTMLInputElement).files ?? []
                 const message = await assistantMessage('user', [...files])
-                askAssistant({ messages: [message] })
+                ask({ messages: [message] })
             }
             </script>
 
-            <input type="file" multiple accept={ATTACHABLE} onchange={ask}>
+            <input type="file" multiple accept={ATTACHABLE} onchange={send}>
         `} />
     </Section>
 

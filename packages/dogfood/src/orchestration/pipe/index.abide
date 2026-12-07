@@ -94,19 +94,19 @@ import timeout from './lib/Timeout.abide' with { type: 'text' }
         <Example code={atOnce}><AtOnce /></Example>
     </Section>
 
-    <Section level={3} title="Keep one name's items in line with `group`">
-        <p>Press <code>save('Ada')</code> twice, then <code>save('Grace')</code>: Grace
-            is saved beside the first Ada, and the second Ada a second later.</p>
+    <Section level={3} title="Keep one name's calls in line with `group`">
+        <p>Press <code>save('Item 1')</code> twice, then <code>save('Item 2')</code>: Item 2
+            is saved beside the first Item 1, and the second Item 1 a second later.</p>
         <Example code={byGroup}><ByGroup /></Example>
     </Section>
 
     <Section level={3} title="Run two steps at once in a list">
-        <p>Press Load: Value reads Ada, 36, and Took reads 1 s, not 2.</p>
+        <p>Press Load: Value reads Item 1, 6, and Took reads 1 s, not 2.</p>
         <Example code={listStep}><ListStep /></Example>
     </Section>
 
     <Section level={3} title="Try a failing step again with `retries`">
-        <p>Press Load: Attempts reads 3, and Value reads Ada.</p>
+        <p>Press Load: Attempts reads 3, and Value reads Item 1.</p>
         <Example code={retries}><Retries /></Example>
     </Section>
 
@@ -116,7 +116,7 @@ import timeout from './lib/Timeout.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Run one item for every call with the same `key`">
-        <p>Press <code>lookup('Ada')</code> twice within a second: Runs reads 1.</p>
+        <p>Press <code>lookup('Item 1')</code> twice within a second: Runs reads 1.</p>
         <Example code={joinByKey}><JoinByKey /></Example>
     </Section>
 

@@ -1,8 +1,8 @@
 <script>
 import { reactive, url } from '@abide/abide'
 
-let id = reactive('acme')
+let id = reactive('1')
 </script>
 
 <input aria-label="Id" bind:value={id}>
-<p>Address: <code>{url('/companies/[id=SLUG]', { id })}</code></p>
+<p>Address: <code>{url('/pages/routes/items/[id]', { id })}</code></p>

@@ -1,0 +1,8 @@
+<script>
+import { props } from '@abide/abide'
+
+const { count } = props<{ count: number }>()
+</script>
+
+<button onclick={() => (count += 1)}><code>count += 1</code></button>
+<p>Count: {count}</p>

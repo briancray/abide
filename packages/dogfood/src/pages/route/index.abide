@@ -21,8 +21,8 @@ import queryObjectSource from './lib/QueryObject.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/CompanyTabs.test.ts',
-            from: ["test('the open tab is read from the address'"],
+            path: 'packages/dogfood/src/pages/route/lib/QueryMember.test.ts',
+            from: ["test('the open tab is read from the address — 30.41'"],
         },
         {
             path: 'packages/abide/tests/routeQuery.test.ts',

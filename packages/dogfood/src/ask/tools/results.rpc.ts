@@ -1,11 +1,13 @@
 import { rpc } from '@abide/abide/server'
 
-import { exampleResults } from '#src/lib/exampleDirectory.server.ts'
+import type { CitedResults } from '#src/lib/CitedResults.ts'
+import { docsDirectory } from '#src/lib/directories.server.ts'
 
 export default rpc(
     async ({ path }: { path: string }) => {
-        const results = await exampleResults()
-        if (results === null) return null
+        const kept = Bun.file(`${docsDirectory()}/.abide/tests.json`)
+        if (!(await kept.exists())) return null
+        const results = (await kept.json()) as CitedResults
         const bench = results.benches[path]
         if (bench !== undefined)
             return {
@@ -14,7 +16,7 @@ export default rpc(
                 path,
                 ...bench,
             }
-        const test = results.tests[path]
+        const test = results.files[`packages/dogfood/${path}`]
         if (test !== undefined)
             return {
                 kind: 'test' as const,
@@ -26,6 +28,6 @@ export default rpc(
     },
     {
         description:
-            'What a CRM test or bench file last reported, by its path below the CRM, e.g. src/activity/lib/QuickLog.bench.ts: each case\'s pass or fail, or each arm\'s nanoseconds per op and the ratio claimed. null where it was never run. Use it for a ```show results="path"``` block.',
+            'What a test or bench file of the docs app last reported, by its path below the app, e.g. src/reactive/watch/lib/Clock.test.ts: each case\'s pass or fail, or each arm\'s nanoseconds per op and the ratio claimed. null where it was never run. Use it for a ```show results="path"``` block.',
     },
 )

@@ -1,21 +1,21 @@
 <script>
 import { reactive, sortBy } from '@abide/abide'
 
-const PEOPLE = [
-    { name: 'Linus', age: undefined },
-    { name: 'Grace', age: 85 },
-    { name: 'Ada', age: 36 },
+const ITEMS = [
+    { name: 'Item 1', size: undefined },
+    { name: 'Item 2', size: 3 },
+    { name: 'Item 3', size: 1 },
 ]
-type Person = (typeof PEOPLE)[number]
-const age = (person: Person) => person.age
-const shown = (person: Person) => `${person.name} ${person.age ?? '–'}`
-let list = reactive(PEOPLE)
+type Item = (typeof ITEMS)[number]
+const size = (item: Item) => item.size
+const shown = (item: Item) => `${item.name} ${item.size ?? '–'}`
+let list = reactive(ITEMS)
 </script>
 
-<button onclick={() => (list = sortBy(PEOPLE, age))}>
-    <code>sortBy(PEOPLE, age)</code>
+<button onclick={() => (list = sortBy(ITEMS, size))}>
+    <code>sortBy(ITEMS, size)</code>
 </button>
-<button onclick={() => (list = sortBy(PEOPLE, age, 'descending'))}>
-    <code>sortBy(PEOPLE, age, 'descending')</code>
+<button onclick={() => (list = sortBy(ITEMS, size, 'descending'))}>
+    <code>sortBy(ITEMS, size, 'descending')</code>
 </button>
 <p>List: {list.map(shown).join(', ')}</p>

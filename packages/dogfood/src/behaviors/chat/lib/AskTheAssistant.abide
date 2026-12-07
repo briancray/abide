@@ -1,8 +1,9 @@
 <script>
 import { chat } from '@abide/abide'
-import askAssistant from 'crm/src/assistant/askAssistant.rpc.ts'
 
-const talk = chat({ ask: askAssistant })
+import ask from '../ask.rpc.ts'
+
+const talk = chat({ ask })
 const parts = talk.message
 </script>
 

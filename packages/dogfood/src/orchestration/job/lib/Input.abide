@@ -1,7 +1,7 @@
 <script server>
 import { job } from '@abide/abide/server'
 
-export const greet = job((name?: string) => `Hello, ${name ?? 'nobody'}`, {
+export const square = job((n?: number) => (n ?? 0) * (n ?? 0), {
     every: 0,
 })
 </script>
@@ -9,8 +9,8 @@ export const greet = job((name?: string) => `Hello, ${name ?? 'nobody'}`, {
 <script>
 import { reactive } from '@abide/abide'
 
-const status = reactive(() => greet())
+const status = reactive(() => square())
 </script>
 
-<button onclick={() => greet.run('Ada')}><code>greet.run('Ada')</code></button>
+<button onclick={() => square.run(3)}><code>square.run(3)</code></button>
 <p>Result: {status.lastResult ?? 'none'}</p>

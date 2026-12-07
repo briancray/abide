@@ -13,8 +13,10 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/AssistantChat.test.ts',
-            from: ["test('the model calls the CRM search, through the app'"],
+            path: 'packages/dogfood/src/ai/assistant/lib/ask.test.ts',
+            from: [
+                'test("a tool call the model makes runs the app\'s own handler — 44.7"',
+            ],
         },
         {
             path: 'packages/abide/tests/assistant.test.ts',
@@ -36,12 +38,12 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Answer a rep's question with the CRM's own handlers">
+    <Section level={3} title="Answer a question with the app's own handlers">
         <p>Yield <code>assistant</code> from a streaming handler you write, so its address and its
             middleware are yours. <code>tools: true</code> hands the model the app's tools, each
             called as the person asking.</p>
         <Code language="ts" caption="server" code={`
-            // askAssistant.rpc.ts
+            // ask.rpc.ts
             import {
                 assistant,
                 type AssistantMessage,
@@ -72,10 +74,10 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from './ask.rpc.ts'
 
-            const events = reactive(() => askAssistant({
-                messages: [{ role: 'user', content: 'Where does Ada work?' }],
+            const events = reactive(() => ask({
+                messages: [{ role: 'user', content: 'Which items match 1?' }],
             }))
             const answer = reactive(() => {
                 let text = ''
@@ -114,12 +116,12 @@ import Section from '#src/lib/Section.abide'
             fixed lines, and the tool call it makes still runs the real handler.</p>
         <Code language="ts" caption="server" code={`
             import type { Provider } from '@abide/abide/server'
-            import { recordedRun } from '#src/lib/recordedRun.ts'
+            import { recordedRun } from './recordedRun.ts'
 
             const recorded: Provider = {
                 async *run(_messages, tools) {
-                    const name = 'get_assistant_searchContacts'
-                    const input = { name: 'Ada' }
+                    const name = 'get_ai_search'
+                    const input = { query: '1' }
                     yield* recordedRun(
                         [{ type: 'tool_use', id: 't1', name, input }],
                         'tool_use',
@@ -132,7 +134,7 @@ import Section from '#src/lib/Section.abide'
                         is_error: isError,
                     }
                     yield* recordedRun(
-                        [{ type: 'text', text: 'Ada is at Analytical Engines.' }],
+                        [{ type: 'text', text: 'Item 1 matches.' }],
                         'end_turn',
                     )
                 },

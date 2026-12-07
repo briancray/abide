@@ -23,7 +23,7 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section title="A hook is a call in an rpc file or a server script">
-        <p>Booting the CRM imports every rpc file and every
+        <p>Booting an app imports every rpc file and every
             <code>&lt;script server&gt;</code>, and each hook they call is filed at that
             file's route. <code>abide start</code> then boots the app and binds the port.
             <a href={url('/app/create-app')}><code>createApp</code></a> boots the same app with
@@ -35,7 +35,7 @@ import Section from '#src/lib/Section.abide'
             test('the pool is connected before the first request', async () => {
                 await using app = await createApp()
                 const answer = await app.fetch(
-                    new Request('http://crm.invalid/ops/getPool'),
+                    new Request('http://app.invalid/app/on-start/load'),
                 )
                 const { connectedAt, upAt } = await answer.json()
                 expect(connectedAt <= upAt).toBe(true)
@@ -51,7 +51,7 @@ import Section from '#src/lib/Section.abide'
             refuses keeps the app from starting. See
             <a href={url('/app/environment')}>Environment</a>.</p>
         <Code language="ts" caption="server" code={`
-            // getRetries.rpc.ts
+            // load.rpc.ts
             import { config, onConfig, rpc } from '@abide/abide/server'
 
             onConfig(() => ({ RETRIES: 3 }))
@@ -60,9 +60,9 @@ import Section from '#src/lib/Section.abide'
                 retries: config.get().RETRIES,
             }))
         `} />
-        <p>The CRM's <code>.env</code> sets <code>RETRIES=5</code>. Its retry count, asked when
+        <p>This site's <code>.env</code> sets <code>RETRIES=5</code>. Its retry count, asked when
             this page loaded:</p>
-        <Exchange path="/ops/getRetries" />
+        <Exchange path="/app/on-config/load" />
     </Section>
 
     <Section title="Connect the database before the first request, once per process">
@@ -71,7 +71,7 @@ import Section from '#src/lib/Section.abide'
             and work after it once they are. It runs once per process, not per request, and
             the port stays closed until it returns.</p>
         <Code language="ts" caption="server" code={`
-            // getPool.rpc.ts
+            // load.rpc.ts
             import { onStart, rpc } from '@abide/abide/server'
             import { pool } from './lib/pool.server.ts'
 
@@ -86,74 +86,69 @@ import Section from '#src/lib/Section.abide'
                 upAt: pool.upAt,
             }))
         `} />
-        <p>The CRM's pool, asked when this page loaded. It connected before the app came up,
+        <p>This site's pool, asked when this page loaded. It connected before the app came up,
             and both times are the boot's, not this request's:</p>
-        <Exchange path="/ops/getPool" />
+        <Exchange path="/app/on-start/load" />
     </Section>
 
     <Section title="A request passes the middleware before the handler runs">
         <p>The root layout's <a href={url('/middleware/middleware')}><code>middleware</code></a>
             runs over every request before routing, and a handler's own runs after. A rung
-            that refuses answers in the handler's place, so the handler never runs. The CRM's
-            commission takes <a href={url('/middleware/signed-in')}><code>signedIn</code></a>.</p>
+            that refuses answers in the handler's place, so the handler never runs. This
+            handler takes <a href={url('/middleware/signed-in')}><code>signedIn</code></a>.</p>
         <Code language="ts" caption="server" code={`
-            // getCommission.rpc.ts
+            // load.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export default rpc(() => ({ amount: '$6,200' }), {
-                middleware: [signedIn],
-            })
+            export default rpc(() => 'loaded', { middleware: [signedIn] })
         `} />
         <p>Asked by nobody signed in, the rung answers <code>401</code> as Problem
             Details:</p>
-        <Exchange path="/account/getCommission" />
+        <Exchange path="/middleware/signed-in/load" />
     </Section>
 
     <Section title="Look up who is calling at most once per request">
-        <p>The CRM's cookie holds only the member's id.
+        <p>The sign-in cookie holds only the user's id.
             <a href={url('/app/on-principal')}><code>onPrincipal</code></a> turns the id into the
-            member the first time a request reads <code>principal</code>, and never again in
+            user the first time a request reads <code>principal</code>, and never again in
             that request. A caller with no cookie is anonymous and the hook does not run.</p>
         <Code language="ts" caption="server" code={`
             import { onPrincipal } from '@abide/abide/server'
-            import { TEAM } from './lib/TEAM.server.ts'
+            import { USERS } from './lib/USERS.server.ts'
 
             onPrincipal((claims) => {
                 const { id } = claims as { id: string }
-                const member = TEAM.find((one) => one.id === id)
-                return member && { name: member.name, role: member.role }
+                const user = USERS.find((one) => one.id === id)
+                return user && { name: user.name, role: user.role }
             })
         `} />
-        <p>The CRM's contact shows its deal value to an admin. Asked signed out, no role was
-            resolved and the value is left out:</p>
-        <Exchange path="/account/getContact" />
+        <p>This handler sends its secret to an owner alone. Asked signed out, no role was
+            resolved and the secret is left out:</p>
+        <Exchange path="/ambients/principal/load" />
     </Section>
 
     <Section title="A refusal is an answer, so no error hook hears the refusal">
         <p>A handler that returns <a href={url('/helpers/refuse')}><code>refuse</code></a>
             answers with that status as Problem Details. Nothing threw, so
-            <code>onError</code> stays quiet. The CRM's mailer is down, and its statement
-            refuses <code>502</code>.</p>
+            <code>onError</code> stays quiet. The mailer is down, and the send refuses
+            <code>502</code>.</p>
         <Code language="ts" caption="server" code={`
-            // sendStatement.rpc.ts
+            // send.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
 
-            export default rpc.POST(({ id }: { id: string }) =>
-                refuse(502, 'the mailer refused the statement'),
-            )
+            export default rpc.POST(() => refuse(502, 'the mailer refused the message'))
         `} />
         <Exchange
             method="POST"
-            path="/ops/sendStatement"
-            body={'{ "id": "c2" }'}
+            path="/app/lifecycle/send"
          />
     </Section>
 
     <Section title="The browser hears every refusal through `onRefusal`">
         <p><a href={url('/app/on-refusal')}><code>onRefusal</code></a> runs in the browser, not
             on the server. It stays filed while the component that called it stands, and hears
-            the refusal any call on the page gets. The CRM asks for a sign-in again on a
+            the refusal any call on the page gets. This one asks for a sign-in again on a
             <code>401</code>.</p>
         <Code language="abide" caption="abide" code={`
             <script>
@@ -173,9 +168,9 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="An unexpected throw reaches `onError`, and the caller gets a bare 500">
-        <p><a href={url('/app/on-error')}><code>onError</code></a> in the companies layout's
-            server script hears what a request under <code>/companies</code> throws, nearest
-            route first. The caller learns nothing of the cause.</p>
+        <p><a href={url('/app/on-error')}><code>onError</code></a> in the <code>tracked</code> layout's
+            server script hears what a request under its directory throws, nearest route
+            first. The caller learns nothing of the cause.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { onError } from '@abide/abide/server'
@@ -186,9 +181,8 @@ import Section from '#src/lib/Section.abide'
 
             <slot />
         `} />
-        <p>The CRM's export throws. The tracker got the message, and the caller got
-            this:</p>
-        <Exchange method="POST" path="/companies/exportCompanies" body={'{}'} />
+        <p>The save throws. The tracker got the message, and the caller got this:</p>
+        <Exchange method="POST" path="/app/on-error/tracked/save" body={'{}'} />
     </Section>
 
     <Section title="The health check runs `onHealth` on every poll">
@@ -211,7 +205,7 @@ import Section from '#src/lib/Section.abide'
         <p>A person sends a report from the browser with
             <a href={url('/operating/report')}><code>report</code></a>, and the server hands it
             to <a href={url('/app/on-report')}><code>onReport</code></a>, its secrets taken out.
-            With no hook filed, the send is refused <code>501</code>. The CRM keeps each
+            With no hook filed, the send is refused <code>501</code>. This one keeps each
             summary for the browser that sent it.</p>
         <Code language="ts" caption="server" code={`
             import { principal } from '@abide/abide'

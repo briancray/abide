@@ -1,37 +1,12 @@
 <script>
 import { sortBy, virtualList } from '@abide/abide'
 
-// No name starts with Q or X.
-const NAMES = [
-    'Ada',
-    'Ben',
-    'Cleo',
-    'Dev',
-    'Eli',
-    'Fay',
-    'Gus',
-    'Hana',
-    'Ivo',
-    'Jo',
-    'Kai',
-    'Lena',
-    'Mo',
-    'Nia',
-    'Omar',
-    'Pia',
-    'Raj',
-    'Sol',
-    'Tess',
-    'Uma',
-    'Vic',
-    'Wren',
-    'Yara',
-    'Zed',
-]
+// No item starts with Q or X.
+const LETTERS = [...'ABCDEFGHIJKLMNOPRSTUVWYZ']
 const ITEMS = sortBy(
     Array.from({ length: 1200 }, (_, id) => ({
         id,
-        name: `${NAMES[id % NAMES.length]} ${id + 1}`,
+        name: `${LETTERS[id % LETTERS.length]} ${id + 1}`,
     })),
     (item) => item.name,
 )

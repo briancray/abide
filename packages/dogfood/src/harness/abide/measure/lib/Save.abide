@@ -1,0 +1,14 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import save from '../save.rpc.ts'
+
+let value = reactive('Text 1')
+let saved = reactive('')
+</script>
+
+<div class="row">
+    <input bind:value={value}>
+    <button onclick={async () => (saved = await save({ value }))}>Save</button>
+</div>
+{#if saved}<p class="status">Saved: {saved}</p>{/if}

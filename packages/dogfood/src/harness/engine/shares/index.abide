@@ -33,22 +33,24 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Mark the layer in the code under test">
-        <p>The code names its layer with <code>performance.measure</code>. Ranking five thousand
-            deals marks the sort.</p>
+        <p>The code names its layer with <code>performance.measure</code>. Sorting five thousand
+            items marks the sort.</p>
         <Code language="ts" caption="browser" code={`
-            const DEALS: { company: string; amount: number; idle: number }[] = []
+            const ITEMS: { name: string; a: number; b: number }[] = []
             for (let at = 0; at < 5000; at += 1)
-                DEALS.push({
-                    company: \`Company \${at}\`,
-                    amount: (at * 7919) % 50_000,
-                    idle: (at * 104_729) % 90,
+                ITEMS.push({
+                    name: \`Item \${at}\`,
+                    a: (at * 7919) % 50_000,
+                    b: (at * 104_729) % 90_000,
                 })
 
-            export function topFive(by: 'amount' | 'idle') {
+            export function firstFive(by: 'a' | 'b') {
                 performance.mark('sort:start')
-                const ranked = [...DEALS].sort((a, b) => b[by] - a[by]).slice(0, 5)
+                const sorted = [...ITEMS]
+                    .sort((one, other) => other[by] - one[by])
+                    .slice(0, 5)
                 performance.measure('sort', 'sort:start')
-                return ranked
+                return sorted
             }
         `} />
     </Section>
@@ -59,11 +61,11 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { shares, traceOp } from '@abide/harness/engine'
 
-            const trace = await traceOp(page, 'rank by idle', async () => {
+            const trace = await traceOp(page, 'sort by b', async () => {
                 await page.evaluate(async () => {
                     performance.mark('click:start')
                     for (const button of document.querySelectorAll('button'))
-                        if (button.textContent?.trim() === 'Most idle') button.click()
+                        if (button.textContent?.trim() === "by = 'b'") button.click()
                     await new Promise((done) =>
                         requestAnimationFrame(() => requestAnimationFrame(done)),
                     )

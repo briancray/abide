@@ -27,21 +27,21 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Hold the forecast bench to a ceiling">
+    <Section level={3} title="Hold a bench to a ceiling">
         <p>Each function a <code>*.bench.ts</code> file exports is one bench.
             <code>CEILINGS</code> names the most each arm may take, in milliseconds, by bench and
             then by arm.</p>
         <Code language="ts" caption="shared" code={`
             import { batch, type Batched } from '@abide/harness/report'
-            import { pipeline } from './pipeline.ts'
+            import { summing } from './summing.ts'
 
-            export const CEILINGS = { priced: { 'among 1,000': 1 } }
+            export const CEILINGS = { priced: { 'of 1,000': 1 } }
 
             export function priced(): Batched {
                 return batch({
-                    case: 'advance one deal, read the forecast',
+                    case: 'write one item, read the sum',
                     emulated: null,
-                    arms: { 'among 100': pipeline(100), 'among 1,000': pipeline(1000) },
+                    arms: { 'of 100': summing(100), 'of 1,000': summing(1000) },
                 })
             }
         `} />
@@ -54,7 +54,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="json" caption="server" code={`
             { "scripts": { "bench": "harness-bench" } }
         `} />
-        <Code code={`bun run bench pipeline`} />
+        <Code code={`bun run bench Sum`} />
     </Section>
 
     <Section level={3} title="Read the results from a script of your own">
@@ -62,7 +62,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { runBenches } from '@abide/harness/runner'
 
-            for (const bench of await runBenches(process.cwd(), 'pipeline'))
+            for (const bench of await runBenches(process.cwd(), 'Sum'))
                 console.log(bench.name, bench.arms, bench.claim, bench.over)
         `} />
     </Section>

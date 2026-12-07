@@ -17,61 +17,61 @@ import submitWithAForm from './lib/SubmitWithAForm.abide' with { type: 'text' }
     seeAlso={['/behaviors/combobox', '/behaviors/listbox', '/behaviors/popover']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
-                "test('ArrowDown opens the list on the first stage, and Enter picks the active one — 51.194, 51.195, 51.197, 51.203'",
+                "test('ArrowDown opens the list on the first fruit, and Enter picks the active one — 51.194, 51.195, 51.197, 51.203'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
-                "test('the list opens with the picked stage active, and Home and End open it at either end'",
+                "test('the list opens with the picked fruit active, and Home and End open it at either end'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
-            from: ["test('typing a letter opens the list on the stage it starts'"],
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
+            from: ["test('typing a letter opens the list on the fruit it starts'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
                 "test('Escape shuts the list without picking, then is left to the page'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
                 "test('a press opens the list and a second shuts it, a click picks, and focus opens nothing — 51.193, 51.197'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
                 "test('leaving the field shuts the list and keeps the pick — 51.199'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
-                "test('the trigger is marked while nothing is picked, and the picked stage is marked — 51.200'",
+                "test('the trigger is marked while nothing is picked, and the picked fruit is marked — 51.200'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageSelect.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
-                "test('a form holding the select submits the picked stage under its name'",
+                "test('a form holding the select submits the picked fruit under its name'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ExportStages.test.ts',
+            path: 'packages/abide/tests/select.test.ts',
             from: [
-                "test('picking adds a stage, picking it again takes it out, and the list stays open'",
+                "test('a form holding a multiple select submits each pick under its name",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ExportStages.test.ts',
+            path: 'packages/dogfood/src/behaviors/select/lib/PickAFruit.test.ts',
             from: [
-                "test('a form holding the select submits each picked stage under its name'",
+                "test('picking adds a fruit, picking it again takes it out, and the list stays open'",
             ],
         },
     ]}

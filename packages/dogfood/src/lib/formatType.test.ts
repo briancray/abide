@@ -4,7 +4,6 @@
 import { expect, test } from 'bun:test'
 
 import REGISTRY from '../../../../docs/REGISTRY.md' with { type: 'text' }
-
 import { formatType } from './formatType.ts'
 
 const collapsed = (text: string) => text.replace(/\s+/g, ' ')
@@ -19,7 +18,8 @@ test('a type laid out over lines collapses back to the type REGISTRY spells', ()
             const type = (span as string).replaceAll('\\|', '|')
             const laid = formatType(type)
             if (laid.includes('\n')) opened += 1
-            if (collapsed(laid) !== collapsed(type)) changed.push(type.slice(0, 80))
+            if (collapsed(laid) !== collapsed(type))
+                changed.push(type.slice(0, 80))
         }
     }
     expect(changed).toEqual([])

@@ -50,15 +50,15 @@ import keepCount from './lib/KeepCount.abide' with { type: 'text' }
             handlers, every visitor reads one value.</p>
         <Code language="ts" caption="shared" code={`
             import { reactive, type Store } from '@abide/abide'
-            import getTarget from './getTarget.rpc.ts'
-            import setTarget from './setTarget.rpc.ts'
+            import load from './load.rpc.ts'
+            import save from './save.rpc.ts'
 
             const server: Store<number> = {
-                get: async () => (await getTarget()) ?? undefined,
-                set: (target) => setTarget({ target }),
+                get: async () => (await load()) ?? undefined,
+                set: (value) => save({ value }),
             }
 
-            const target = reactive(0, { store: server })
+            const value = reactive(0, { store: server })
         `} />
     </Section>
 </Doc>

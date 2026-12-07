@@ -13,7 +13,8 @@ test('Tab reaches the toolbar once, at the control focused last — 51.186', asy
     await page.goto(underMount('/behaviors/toolbar'), {
         waitUntil: 'networkidle',
     })
-    const bar = page.getByRole('toolbar', { name: 'Note formatting' })
+    // The first of the page's two: the second leaves its field the arrow keys.
+    const bar = page.getByRole('toolbar', { name: 'Note formatting' }).first()
     const bold = bar.getByRole('button', { name: 'Bold' })
     const italic = bar.getByRole('button', { name: 'Italic' })
     await bold.focus()

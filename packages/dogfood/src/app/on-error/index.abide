@@ -9,9 +9,9 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/app/on-refusal', '/app/on-report', '/operating/log']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/exportCompanies.test.ts',
+            path: 'packages/dogfood/src/app/on-error/lib/onError.test.ts',
             from: [
-                "test('the caller gets a bare 500, and onError gets the reason'",
+                "test('the caller gets a bare 500, and onError gets the reason — 37.5'",
             ],
         },
         {
@@ -23,8 +23,8 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Send a server error to a tracker, not to the caller">
-        <p>Called in the companies layout's <code>&lt;script server&gt;</code>, the hook hears
-            every unexpected error a request under <code>/companies</code> throws. The caller
+        <p>Called in the <code>tracked</code> layout's <code>&lt;script server&gt;</code>, the hook hears
+            every unexpected error a request under its directory throws. The caller
             gets a bare 500 with nothing about the cause.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
@@ -36,9 +36,9 @@ import Section from '#src/lib/Section.abide'
 
             <slot />
         `} />
-        <p>The CRM's company export throws. Asked when this page loaded, the caller got
+        <p>A save under <code>tracked</code> throws. Asked when this page loaded, the caller got
             this:</p>
-        <Exchange method="POST" path="/companies/exportCompanies" body={'{}'} />
+        <Exchange method="POST" path="/app/on-error/tracked/save" body={'{}'} />
     </Section>
 
     <Section level={3} title="Show a notice when the page throws in the browser">

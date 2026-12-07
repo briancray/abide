@@ -1,7 +1,7 @@
 <script server>
 import { memo, refuse } from '@abide/abide'
 
-import { crmDirectory } from './exampleDirectory.server.ts'
+import { docsDirectory } from './directories.server.ts'
 import { folded } from './folded.ts'
 import { ownOrigin } from './ownOrigin.server.ts'
 
@@ -10,8 +10,8 @@ import { ownOrigin } from './ownOrigin.server.ts'
 // writes a file, and a `call` reaches only a `GET`, or a refusal that runs nothing.
 const COMMANDS = new Set([
     'abide check',
-    'abide call assistant/searchContacts name=Ada',
-    'abide call assistant/searchContacts',
+    'abide call handlers/search name=2',
+    'abide call handlers/search',
     'abide-bridge',
 ])
 // The package that declares each program as its `bin`.
@@ -22,11 +22,11 @@ const PACKAGES: Record<string, string> = {
 const DEADLINE = 30_000
 const LONGEST = 40
 
-// The file a program is, read off the `bin` its package declares as the CRM resolves the package.
+// The file a program is, read off the `bin` its package declares as the docs app resolves the package.
 async function programFile(program: string): Promise<string> {
     const manifest = Bun.resolveSync(
         `${PACKAGES[program]}/package.json`,
-        crmDirectory(),
+        docsDirectory(),
     )
     const { bin } = (await Bun.file(manifest).json()) as {
         bin: Record<string, string>
@@ -42,7 +42,7 @@ async function ran(
     const child = Bun.spawn(
         [process.execPath, await programFile(program), ...args],
         {
-            cwd: crmDirectory(),
+            cwd: docsDirectory(),
             env: {
                 PATH: process.env.PATH ?? '',
                 HOME: process.env.HOME ?? '',
@@ -64,10 +64,10 @@ async function ran(
     ])
     if (child.signalCode !== null)
         throw new Error(`docs: ${command} was stopped by ${child.signalCode}`)
-    // What says where this ran rather than what the command did: the CRM's directory, the home
+    // What says where this ran rather than what the command did: the docs app's directory, the home
     // directory and the origin it was aimed at, each shown as what it is.
     let output = `${stdout}${stderr}`
-        .replaceAll(crmDirectory(), '.')
+        .replaceAll(docsDirectory(), '.')
         .replaceAll(origin, '$ABIDE_APP_URL')
     if (process.env.HOME) output = output.replaceAll(process.env.HOME, '~')
     let lines = folded(output.trimEnd()).split('\n')
@@ -83,8 +83,8 @@ const transcriptOf = memo(
     { global: true },
 )
 
-// A REAL COMMAND, RUN IN THE CRM AS ITS PAGE WRITES IT, and what it printed and exited with (40.45),
-// aimed by `ABIDE_APP_URL` at this server, where the CRM's handlers answer at their addresses (40.24).
+// A REAL COMMAND, RUN IN THE DOCS APP AS ITS PAGE WRITES IT, and what it printed and exited with
+// (40.45), aimed by `ABIDE_APP_URL` at this server, whose own handlers answer it (40.26).
 export const transcript = async ({ command }: { command: string }) => {
     if (!COMMANDS.has(command))
         return refuse(404, `docs: ${command} is not a command the docs run`)
@@ -94,7 +94,7 @@ export const transcript = async ({ command }: { command: string }) => {
 
 <script>
 // A TERMINAL: a command a page names, as typed, and what it printed and the code it exited with when
-// the CRM ran it — read rather than written, so the output on the page is the command's own.
+// the docs app ran it — read rather than written, so the output on the page is the command's own.
 import { props, reactive } from '@abide/abide'
 
 import Code from './Code.abide'
@@ -119,7 +119,7 @@ const printed = reactive(() =>
          a page's twin carries the command alone, and never a copy that depends on timing. -->
     <div class="exchange" data-result>
         {#if answer.error()}
-            <p class="shown-missing">The CRM did not run <code>{command}</code>.</p>
+            <p class="shown-missing">The docs app did not run <code>{command}</code>.</p>
         {:else if answer}
             <Code code={printed} />
         {/if}

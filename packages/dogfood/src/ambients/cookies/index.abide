@@ -1,8 +1,12 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Exchange from '#src/lib/Exchange.abide'
 import Section from '#src/lib/Section.abide'
+
+import Density from './lib/Density.abide'
+import densitySource from './lib/Density.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -14,8 +18,8 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/Density.test.ts',
-            from: ["test('the server paints the density the cookie holds'"],
+            path: 'packages/dogfood/src/ambients/cookies/lib/Density.test.ts',
+            from: ["test('the server paints the density the cookie holds — 22.2'"],
         },
         {
             path: 'packages/abide/tests/cookies.test.ts',
@@ -24,46 +28,30 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Keep a list density the server paints on reload">
-        <p>Read and write one cookie from the component. The server render reads the same cookie
-            off the request, so a reload paints compact with no flash of the default.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { cookies, reactive } from '@abide/abide'
-
-            const density = reactive(
-                () => cookies().get('density') ?? 'comfortable',
-            )
-            </script>
-
-            <button onclick={() => cookies().set('density', 'compact')}>
-                Compact
-            </button>
-            <ul class={density}>…</ul>
-        `} />
+        <p>Press <code>cookies().set(…)</code>: Density reads compact, and reloading the page
+            paints it compact from the server.</p>
+        <Example code={densitySource}><Density /></Example>
     </Section>
 
     <Section level={3} title="Set a cookie from a handler">
         <p>On the server a write is collected onto the answer as a <code>set-cookie</code>.
             <code>secure</code> follows <code>NODE_ENV</code> unless you pass it.</p>
         <Code language="ts" caption="server" code={`
-            // rememberPipeline.rpc.ts
+            // save.rpc.ts
             import { cookies, rpc } from '@abide/abide/server'
 
-            export default rpc.POST(
-                ({ pipeline }: { pipeline: string }) => {
-                    cookies().set('pipeline', pipeline, {
-                        maxAge: 60 * 60 * 24 * 365,
-                        httpOnly: true,
-                    })
-                },
-            )
+            export default rpc.POST(({ section }: { section: string }) => {
+                cookies().set('section', section, {
+                    maxAge: 60 * 60 * 24 * 365,
+                    httpOnly: true,
+                })
+            })
         `} />
-        <p>The CRM's, posted when this page loaded. The answer has no body, and carries the
-            cookie:</p>
+        <p>Posted when this page loaded. The answer has no body, and carries the cookie:</p>
         <Exchange
             method="POST"
-            path="/account/rememberPipeline"
-            body={'{ "pipeline": "enterprise" }'}
+            path="/ambients/cookies/save"
+            body={'{ "section": "Section 1" }'}
          />
     </Section>
 
@@ -72,7 +60,7 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="shared" code={`
             import { cookies } from '@abide/abide'
 
-            cookies().delete('pipeline')
+            cookies().delete('section')
         `} />
     </Section>
 </Doc>

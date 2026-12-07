@@ -19,15 +19,15 @@ import sizeFromTheHandle from './lib/SizeFromTheHandle.abide' with { type: 'text
     seeAlso={['/behaviors/dialog', '/behaviors/resizable']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealPanel.test.ts',
+            path: 'packages/dogfood/src/behaviors/drawer/lib/drawer.test.ts',
             from: [
-                "test('the deal panel opens from the edge and sizes from its handle'",
+                "test('the drawer opens from the edge and sizes from its handle'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSheet.test.ts',
+            path: 'packages/dogfood/src/behaviors/drawer/lib/drawer.test.ts',
             from: [
-                "test('the deal sheet follows a drag by a transform, and a tap steps it'",
+                "test('the sheet follows a drag by a transform, and a tap steps it'",
             ],
         },
         {

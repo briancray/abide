@@ -1,5 +1,4 @@
 <script>
-import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
 import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
@@ -10,6 +9,8 @@ import AskForText from './lib/AskForText.abide'
 import askForText from './lib/AskForText.abide' with { type: 'text' }
 import AskYesOrNo from './lib/AskYesOrNo.abide'
 import askYesOrNo from './lib/AskYesOrNo.abide' with { type: 'text' }
+import DrawTheDialog from './lib/DrawTheDialog.abide'
+import drawTheDialog from './lib/DrawTheDialog.abide' with { type: 'text' }
 import MarkDanger from './lib/MarkDanger.abide'
 import markDanger from './lib/MarkDanger.abide' with { type: 'text' }
 import RunTheCall from './lib/RunTheCall.abide'
@@ -28,33 +29,33 @@ import withdrawAQuestion from './lib/WithdrawAQuestion.abide' with { type: 'text
     seeAlso={['/behaviors/dialog', '/behaviors/toasts']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DeleteDeal.test.ts',
-            from: ["test('a deal is deleted only once the dialog is confirmed'"],
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
+            from: ["test('an answer is true only once the dialog is confirmed'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DeleteDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
             from: ["test('a confirm that is a call stays up, busy, until it lands"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DeleteDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
             from: ["test('a withdrawn prompt is declined"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DeleteDeal.test.ts',
-            from: ["test('the question names the deal and is marked danger'"],
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
+            from: ["test('the question is marked danger'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DeleteDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
             from: ["test('Escape declines the question'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DeleteDeal.test.ts',
-            from: ["test('a question shows in one dialog where two Prompts stand'"],
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
+            from: ["test('a question shows in one dialog where two hosts stand'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/RenameDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
             from: [
-                "test('Rename takes the text typed, and Cancel keeps the old name — 50.33'",
+                "test('OK takes the text typed, and Cancel keeps the old name — 50.33'",
             ],
         },
         {
@@ -65,15 +66,15 @@ import withdrawAQuestion from './lib/WithdrawAQuestion.abide' with { type: 'text
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/ArchiveDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
             from: [
-                "test('the question shows in a dialog of its own markup, named and marked danger'",
+                "test('the question shows in the dialog drawn with prompts.host'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/ArchiveDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/prompts/lib/DrawTheDialog.test.ts',
             from: [
-                "test('Archive stays disabled until the word is typed, and then archives'",
+                "test('OK stays disabled until the word is typed, and then confirms'",
             ],
         },
     ]}
@@ -128,44 +129,10 @@ import withdrawAQuestion from './lib/WithdrawAQuestion.abide' with { type: 'text
         <Example code={askBesideThePage}><AskBesideThePage /></Example>
     </Section>
 
-    <Section level={3} title="Show every prompt of the app in one dialog with `prompts.host`">
-        <p>Spread <code>prompts.host</code>'s parts on a <code>&lt;dialog&gt;</code> in the root
-            layout: every prompt on every page shows in it, one at a time.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { prompts } from '@abide/abide'
-
-            const asked = prompts.host()
-            </script>
-
-            <html lang="en">
-                <body>
-                    <slot />
-                    <dialog {...asked.dialog} class="group">
-                        {#if asked.current}
-                            <form {...asked.form}>
-                                <h2 {...asked.title}>{asked.current?.title}</h2>
-                                <p {...asked.body}>{asked.current?.body}</p>
-                                {#if asked.typing}<input {...asked.input} />{/if}
-                                {#if asked.failed}
-                                    <p {...asked.error}>{asked.failed}</p>
-                                {/if}
-                                <button
-                                    {...asked.confirm}
-                                    class="group-data-[danger]:bg-bad"
-                                >
-                                    {asked.busy ? 'Working…' : asked.current?.confirm}
-                                </button>
-                                {#if asked.current?.kind !== 'alert'}
-                                    <button {...asked.cancel}>
-                                        {asked.current?.cancel}
-                                    </button>
-                                {/if}
-                            </form>
-                        {/if}
-                    </dialog>
-                </body>
-            </html>
-        `} />
+    <Section level={3} title="Draw the dialog every prompt shows in with `prompts.host`">
+        <p>Press any question above: it shows in this dialog, the last <code>prompts.host</code>
+            standing. Drawn once in the root layout, it shows every prompt on every page, one at
+            a time.</p>
+        <Example code={drawTheDialog}><DrawTheDialog /></Example>
     </Section>
 </Doc>

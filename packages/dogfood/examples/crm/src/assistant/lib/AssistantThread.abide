@@ -1,9 +1,0 @@
-<script>
-import { askAboutThisPage } from './askAboutThisPage.ts'
-import { attachContactCard } from './attachContactCard.ts'
-import Chat from './Chat.abide'
-</script>
-
-<Chat ask={askAboutThisPage} attach={attachContactCard}
-    suggestions={['Which company is Ada at?']}
-    placeholder="Which company is Ada at?" />

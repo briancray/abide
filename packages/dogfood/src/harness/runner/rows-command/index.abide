@@ -31,15 +31,17 @@ import Section from '#src/lib/Section.abide'
             stdout is the channel.</p>
         <Code language="ts" caption="server" code={`
             import { rowsCommand } from '@abide/harness/runner'
-            import { closedTotals } from '../src/reports/lib/closedTotals.ts'
 
-            const reports = [
-                { id: 'week', section: 'reports', name: 'Closed this week', days: 7 },
-                { id: 'month', section: 'reports', name: 'Closed this month', days: 30 },
+            const items = [
+                { id: '1', section: 'sums', name: 'Sum to 10', count: 10 },
+                { id: '2', section: 'sums', name: 'Sum to 100', count: 100 },
             ]
-            await rowsCommand(reports, async (selected, emit) => {
-                for (const report of selected)
-                    emit({ id: report.id, totals: closedTotals(report.days) })
+            await rowsCommand(items, async (selected, emit) => {
+                for (const item of selected) {
+                    let sum = 0
+                    for (let at = 1; at <= item.count; at += 1) sum += at
+                    emit({ id: item.id, sum })
+                }
             })
         `} />
     </Section>
@@ -49,8 +51,8 @@ import Section from '#src/lib/Section.abide'
             <code>--scope</code> and <code>--filter</code> select, and each row prints as one
             JSON line.</p>
         <Code code={`
-            bun scripts/reportRows.ts --list
-            bun scripts/reportRows.ts --scope section:reports --filter month
+            bun scripts/sumRows.ts --list
+            bun scripts/sumRows.ts --scope section:sums --filter 100
         `} />
     </Section>
 </Doc>

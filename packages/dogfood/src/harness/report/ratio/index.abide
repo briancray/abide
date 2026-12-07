@@ -27,22 +27,22 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Divide the time among 1,000 deals by the time among 100">
+    <Section level={3} title="Divide the time over 1,000 items by the time over 100">
         <p>Pass two samples from one <code>batch</code> and the floor it measured. Both need the
             same case, substrate and batch size, and two arm names, or <code>ratio</code>
             throws.</p>
         <Code language="ts" caption="shared" code={`
             import { batch, ratio } from '@abide/harness/report'
-            import { pipeline } from './pipeline.ts'
+            import { summing } from './summing.ts'
 
             const run = batch({
-                case: 'advance a deal',
+                case: 'write one item, read the sum',
                 emulated: null,
-                arms: { 'among 100': pipeline(100), 'among 1,000': pipeline(1000) },
+                arms: { 'of 100': summing(100), 'of 1,000': summing(1000) },
             })
             const growth = ratio(
-                run.samples['among 1,000'],
-                run.samples['among 100'],
+                run.samples['of 1,000'],
+                run.samples['of 100'],
                 { floor: run.floor },
             )
         `} />

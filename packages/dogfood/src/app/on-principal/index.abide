@@ -13,8 +13,8 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/Badge.test.ts',
-            from: ["test('the claims resolve to the member they name'"],
+            path: 'packages/dogfood/src/app/on-principal/lib/onPrincipal.test.ts',
+            from: ["test('the claims resolve to the user they name — 26.26'"],
         },
         {
             path: 'packages/abide/tests/principal.test.ts',
@@ -24,24 +24,24 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Keep only an id in the cookie and look up the member">
+    <Section level={3} title="Keep only an id in the cookie and look up the user">
         <p>The hook is handed the sealed claims and returns your half of the caller, at most once
             per request. A rename shows on the next request, not at the next sign-in.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { onPrincipal } from '@abide/abide/server'
-            import { TEAM } from './lib/TEAM.server.ts'
+            import { USERS } from './lib/USERS.server.ts'
 
             onPrincipal((claims) => {
                 const { id } = claims as { id: string }
-                const member = TEAM.find((one) => one.id === id)
-                return member && { name: member.name, role: member.role }
+                const user = USERS.find((one) => one.id === id)
+                return user && { name: user.name, role: user.role }
             })
             </script>
         `} />
     </Section>
 
-    <Section level={3} title="Type the member fields every page reads">
+    <Section level={3} title="Type the user fields every page reads">
         <p>Declare what the hook returns on <code>Principal</code>. abide's own
             <code>authenticated</code>, <code>expiresAt</code> and <code>error</code> win any
             collision, so a resolver cannot sign a caller in.</p>
@@ -57,7 +57,7 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Resolve a member in a test without a cookie">
+    <Section level={3} title="Resolve a user in a test without a cookie">
         <p><code>app.run</code> hands its <code>principal</code> claims to the hook as a sealed
             cookie's are.</p>
         <Code language="ts" caption="server" code={`
@@ -66,10 +66,10 @@ import Section from '#src/lib/Section.abide'
             import { createApp } from '@abide/abide/server'
 
             await using app = await createApp()
-            const member = await app.run(async () => await principal.resolved, {
-                principal: { id: 'theo' },
+            const user = await app.run(async () => await principal.resolved, {
+                principal: { id: '2' },
             })
-            expect(member.name).toBe('Theo Park')
+            expect(user.name).toBe('User 2')
         `} />
     </Section>
 </Doc>

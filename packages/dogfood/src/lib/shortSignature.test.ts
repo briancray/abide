@@ -79,7 +79,10 @@ test('a signature untyped is its parameters by name, and what it hands back by a
     // An element's attributes, the empty record beside them left out.
     expect(
         bare(
-            "`(text: string \\| undefined, options?: TooltipOptions) => { readonly 'aria-description': string; readonly 'data-tooltip-anchor': '' } | Record<string, never>`".replaceAll('\\\\|', '|'),
+            "`(text: string \\| undefined, options?: TooltipOptions) => { readonly 'aria-description': string; readonly 'data-tooltip-anchor': '' } | Record<string, never>`".replaceAll(
+                '\\\\|',
+                '|',
+            ),
         ),
     ).toBe('`(text, options?) => attributes`')
     // A stand-in, a promise by what it settles to, a type by its last word, nothing as itself.

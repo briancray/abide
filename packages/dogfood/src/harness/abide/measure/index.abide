@@ -13,12 +13,14 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/profile/lib/ProfileSummary.test.ts',
-            from: ["test('a phone edit reruns the count, not the initials'"],
+            path: 'packages/dogfood/src/harness/abide/measure/lib/Fields.test.ts',
+            from: ["test('an edit to Second reruns the count, not Shout — 43.23'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/SavePhone.test.ts',
-            from: ["test('an awaited save counts the notice its answer puts up'"],
+            path: 'packages/dogfood/src/harness/abide/measure/lib/Save.test.ts',
+            from: [
+                "test('an awaited save is counted to the line its answer puts up — 43.50'",
+            ],
         },
         {
             path: 'packages/abide/tests/testPreload.test.ts',
@@ -28,7 +30,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Count what a phone edit did to the profile">
+    <Section level={3} title="Count what an edit to one field did">
         <p>Mount the component, then wrap the op. The record carries the DOM work and abide's
             <code>wakes</code>, <code>bindingRuns</code> and <code>descents</code>.</p>
         <Code language="ts" caption="shared" code={`
@@ -36,7 +38,7 @@ import Section from '#src/lib/Section.abide'
             import { flushSync } from '@abide/abide'
             import { measure, mount } from '@abide/harness/abide'
             import { atMost } from '@abide/harness/gate'
-            import ProfileSummary from './ProfileSummary.abide'
+            import Fields from './Fields.abide'
 
             function type(index: number, text: string) {
                 const field = document.querySelectorAll('input')[index] as HTMLInputElement
@@ -45,9 +47,9 @@ import Section from '#src/lib/Section.abide'
                 flushSync()
             }
 
-            test('a phone edit reruns the count, not the initials', async () => {
-                using _summary = await mount(ProfileSummary({}))
-                const work = measure(() => type(1, '4155550132'))
+            test('an edit to Second reruns the count, not Shout', async () => {
+                using _fields = await mount(Fields({}))
+                const work = measure(() => type(1, 'Text 2'))
                 atMost(work, { descents: 4 })
             })
         `} />
@@ -71,7 +73,7 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Count a save to its answer">
         <p>Await the save inside an async body. The case stays open until the body settles, so
-            the notice the answer puts up is counted.</p>
+            the line the answer puts up is counted.</p>
         <Code language="ts" caption="shared" code={`
             import { expect } from 'bun:test'
             import { flushSync } from '@abide/abide'
@@ -82,7 +84,7 @@ import Section from '#src/lib/Section.abide'
                 await settled()
                 flushSync()
             })
-            expect(work.nodesCreated).toBe(9)
+            expect(work.nodesCreated).toBe(2)
         `} />
     </Section>
 </Doc>

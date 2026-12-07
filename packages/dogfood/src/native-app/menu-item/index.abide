@@ -25,17 +25,17 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Print the report from the menu bar">
+    <Section level={3} title="Print the page from the menu bar">
         <p><code>menuItem</code> makes an entry the page answers. <code>on</code> files what
             runs when it is picked, and in a component it stops when the component goes.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { menuItem, onMenu } from '@abide/abide'
 
-            const printReport = menuItem({ label: 'Print Report…', key: 'cmd+p' })
+            const print = menuItem({ label: 'Print…', key: 'cmd+p' })
 
-            onMenu(() => [{ label: 'Reports', items: [printReport] }])
-            printReport.on(() => window.print())
+            onMenu(() => [{ label: 'File', items: [print] }])
+            print.on(() => window.print())
             </script>
         `} />
     </Section>
@@ -48,8 +48,8 @@ import Section from '#src/lib/Section.abide'
             <script>
             import { keyLabel, menuItem, navigate } from '@abide/abide'
 
-            const newDeal = menuItem({ label: 'New Deal', key: 'cmd+n' })
-            newDeal.on(() => navigate('/deals'))
+            const home = menuItem({ label: 'Home', key: 'cmd+n' })
+            home.on(() => navigate('/'))
             </script>
 
             <kbd>{keyLabel('mod+n')}</kbd>

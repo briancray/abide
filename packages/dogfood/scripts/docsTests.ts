@@ -1,15 +1,19 @@
-// THE CASES A PAGE'S TESTS SHOW, RUN AND KEPT: `bun run docs:tests`. A page's Tests table reads
-// `packages/dogfood/.abide/tests.json` for each case's pass or fail, so what it shows is what the
-// workspace's own files last reported rather than a claim written beside them.
+// THE CASES A PAGE'S TESTS SHOW, AND THE DOCS APP'S BENCHES, RUN AND KEPT: `bun run docs:tests`. A
+// page's Tests table and the assistant's results tool read `packages/dogfood/.abide/tests.json`, so
+// what they show is what the workspace's own files last reported rather than a claim written beside
+// them. Run serially: a bench shares the machine with nothing.
 
 import type { TestRow } from '@abide/harness/rows'
+import { runBenches } from '@abide/harness/runner'
 
 import type { CitedResults } from '../src/lib/CitedResults.ts'
+
+const DOCS = new URL('../', import.meta.url)
 
 const files: Record<string, TestRow> = {}
 for (const [within, prefix] of [
     ['workspace', ''],
-    ['crm', 'packages/dogfood/examples/crm/'],
+    ['docs', 'packages/dogfood/'],
 ] as const) {
     const child = Bun.spawn({
         cmd: [
@@ -32,11 +36,22 @@ for (const [within, prefix] of [
     if ((await child.exited) !== 0)
         throw new Error(`the cited tests in the ${within} did not run`)
 }
-const kept: CitedResults = { ranAt: new Date().toISOString(), files }
-await Bun.write(
-    new URL('../.abide/tests.json', import.meta.url),
-    JSON.stringify(kept),
-)
+
+const benches: CitedResults['benches'] = {}
+for (const { file, name, over, ...figures } of await runBenches(
+    Bun.fileURLToPath(DOCS),
+)) {
+    if (over.length > 0) throw new Error(`${file} ${name}: ${over.join('; ')}`)
+    // Results are kept one bench a file, so a second would overwrite the first unseen.
+    if (benches[file] !== undefined)
+        throw new Error(
+            `${file} exports a second bench, ${name}, and results keep one`,
+        )
+    benches[file] = figures
+}
+
+const kept: CitedResults = { ranAt: new Date().toISOString(), files, benches }
+await Bun.write(new URL('.abide/tests.json', DOCS), JSON.stringify(kept))
 let cases = 0
 let failed = 0
 for (const row of Object.values(files))
@@ -45,5 +60,5 @@ for (const row of Object.values(files))
         if (one.failure !== null) failed += 1
     }
 console.log(
-    `${Object.keys(files).length} files, ${cases} cases, ${failed} failed`,
+    `${Object.keys(files).length} files, ${cases} cases, ${failed} failed, ${Object.keys(benches).length} benches`,
 )

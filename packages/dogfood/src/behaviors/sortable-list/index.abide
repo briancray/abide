@@ -15,9 +15,9 @@ import moveSeveralTogether from './lib/MoveSeveralTogether.abide' with { type: '
     seeAlso={['/behaviors/announce', '/behaviors/sortable-table']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealPriorities.test.ts',
+            path: 'packages/dogfood/src/behaviors/sortable-list/lib/MoveSeveralTogether.test.ts',
             from: [
-                "test('the deals selected move together with Alt and the arrows'",
+                "test('the items selected move together with Alt and the arrows'",
             ],
         },
         {
@@ -27,9 +27,9 @@ import moveSeveralTogether from './lib/MoveSeveralTogether.abide' with { type: '
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealFocus.test.ts',
+            path: 'packages/dogfood/src/behaviors/sortable-list/lib/MoveSeveralTogether.test.ts',
             from: [
-                "test('Alt with ArrowLeft and ArrowRight moves a deal between this week and later'",
+                "test('Alt with ArrowLeft and ArrowRight moves an item between lists'",
             ],
         },
         {

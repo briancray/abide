@@ -27,8 +27,10 @@ import boundValue from './lib/BoundValue.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/TargetLog.test.ts',
-            from: ["test('a target set is a row in the file, listed newest first'"],
+            path: 'packages/dogfood/src/data/database/lib/BoundValue.test.ts',
+            from: [
+                "test('a name typed is bound as a value, and a quote in it matches nothing — 47.29'",
+            ],
         },
         {
             path: 'packages/abide/tests/sql.test.ts',
@@ -71,35 +73,35 @@ import boundValue from './lib/BoundValue.abide' with { type: 'text' }
 
             export const db = database('app', {
                 migrations: [
-                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                    'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
                 ],
             })
 
-            db().query('INSERT INTO people (name) VALUES (?)').run('Ada')
+            db().query('INSERT INTO items (name) VALUES (?)').run('Item 1')
         `} />
     </Section>
 
     <Section level={3} title="Bind every value with `sql`">
-        <p>Type Ada: List reads Ada. Type <code>' OR '1'='1</code>: List reads none.</p>
+        <p>Type Item 1: List reads Item 1. Type <code>' OR '1'='1</code>: List reads none.</p>
         <Example code={boundValue}><BoundValue /></Example>
     </Section>
 
     <Section level={3} title="Bind an array as a list of its values">
-        <p>Press <code>picked</code>: List reads Ada, Linus.</p>
+        <p>Press <code>picked</code>: List reads Item 1, Item 3.</p>
         <Example code={boundList}><BoundList /></Example>
     </Section>
 
     <Section level={3} title="Refresh what `sql` read with a tag">
         <p><code>sql</code> follows nothing, so the rpc reading it carries a tag, and the rpc
-            writing names it in <code>{"refreshes: ['targets']"}</code>.</p>
+            writing names it in <code>{"refreshes: ['items']"}</code>.</p>
         <Code language="ts" caption="server" code={`
-            // listTargets.rpc.ts
+            // list.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { crmDatabase } from './lib/crmDatabase.server.ts'
+            import { db } from './lib/db.server.ts'
 
             export default rpc(
-                () => crmDatabase.sql\`SELECT id, target FROM targets ORDER BY id DESC\`,
-                { tags: ['targets'] },
+                () => db.sql\`SELECT id, name FROM items ORDER BY id DESC\`,
+                { tags: ['items'] },
             )
         `} />
     </Section>
@@ -112,9 +114,9 @@ import boundValue from './lib/BoundValue.abide' with { type: 'text' }
 
             export const db = database('app', {
                 migrations: [
-                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
-                    'ALTER TABLE people ADD COLUMN email TEXT',
-                    (opened) => opened.run("INSERT INTO people (name) VALUES ('Ada')"),
+                    'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                    'ALTER TABLE items ADD COLUMN email TEXT',
+                    (opened) => opened.run("INSERT INTO items (name) VALUES ('Item 1')"),
                 ],
             })
         `} />
@@ -129,11 +131,11 @@ import boundValue from './lib/BoundValue.abide' with { type: 'text' }
 
             export const db = database('app', {
                 migrations: [
-                    'CREATE TABLE people (id INTEGER PRIMARY KEY, age TEXT)',
-                    \`CREATE TABLE people_new (id INTEGER PRIMARY KEY, age INTEGER);
-                    INSERT INTO people_new SELECT id, CAST(age AS INTEGER) FROM people;
-                    DROP TABLE people;
-                    ALTER TABLE people_new RENAME TO people\`,
+                    'CREATE TABLE items (id INTEGER PRIMARY KEY, age TEXT)',
+                    \`CREATE TABLE items_new (id INTEGER PRIMARY KEY, age INTEGER);
+                    INSERT INTO items_new SELECT id, CAST(age AS INTEGER) FROM items;
+                    DROP TABLE items;
+                    ALTER TABLE items_new RENAME TO items\`,
                 ],
             })
         `} />
@@ -147,7 +149,7 @@ import boundValue from './lib/BoundValue.abide' with { type: 'text' }
 
             export const db = database(() => config.get().PEOPLE_DB as string, {
                 migrations: [
-                    'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+                    'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
                 ],
             })
         `} />

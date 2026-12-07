@@ -41,8 +41,8 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealDetail.test.ts',
-            from: ["test('picking a deal loads the one its args name'"],
+            path: 'packages/dogfood/src/handlers/rpc/lib/Args.test.ts',
+            from: ["test('each press loads the square its args name — 16.6'"],
         },
         {
             path: 'packages/abide/tests/rpc.test.ts',
@@ -125,8 +125,10 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/WithheldExport.test.ts',
-            from: ["test('off the tool list, and still answering on its address'"],
+            path: 'packages/dogfood/src/handlers/rpc/lib/KeptOffTools.test.ts',
+            from: [
+                "test('a handler kept off mcp is no tool, and its address still answers — 20.3'",
+            ],
         },
         {
             path: 'packages/abide/tests/surfaceOf.test.ts',
@@ -175,40 +177,40 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
 
     <Section level={3} title="Answer at an address of its own with `address`">
         <p>The handler answers there in place of its file's route.</p>
-        <Example code={address} exchange={{ path: '/api/v1/people' }}><Address /></Example>
+        <Example code={address} exchange={{ path: '/api/v1/items' }}><Address /></Example>
     </Section>
     <Section level={3} title="Keep a handler off a model's tool list with `clients`">
-        <p>Set a surface to <code>false</code> in <code>clients</code>. The export is no MCP tool,
-            and its address still answers the page's button.</p>
+        <p>Set a surface to <code>false</code> in <code>clients</code>. The list is no MCP tool,
+            and its address still answers a page's download button.</p>
         <Code language="ts" caption="server" code={`
-            // exportContacts.rpc.ts
+            // src/handlers/list.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { CONTACTS } from './lib/CONTACTS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
-            export default rpc(() => CONTACTS, {
-                description: 'Every contact, for the export button.',
+            export default rpc(() => ITEMS, {
+                description: 'Every item, for the download button.',
                 clients: { mcp: false },
             })
         `} />
-        <p>A model calling the CRM's export as a tool, and the CRM's answer:</p>
-        <Exchange method="POST" path="/__abide/mcp" body={toolCall('get_assistant_exportContacts')} />
+        <p>A model calling it as a tool, and this site's answer:</p>
+        <Exchange method="POST" path="/__abide/mcp" body={toolCall('get_handlers_list')} />
     </Section>
 
-    <Section level={3} title="Keep a partner webhook out of every page with `clients`">
+    <Section level={3} title="Keep a webhook out of every page with `clients`">
         <p>With <code>ui: false</code> no page can import the handler: the import fails the
             build, naming it. OpenAPI, MCP and the command line still list it.</p>
         <Code language="ts" caption="server" code={`
-            // winDeal.rpc.ts
+            // save.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { DEALS } from './lib/DEALS.server.ts'
+
+            const saved: string[] = []
 
             export default rpc.POST(
-                ({ id }: { id: string }) => {
-                    const deal = DEALS.find((each) => each.id === id)
-                    if (deal) deal.stage = 'won'
+                ({ text }: { text: string }) => {
+                    saved.push(text)
                 },
                 {
-                    description: 'Wins a deal, from the e-signature service.',
+                    description: 'Saves a text, from another service.',
                     clients: { ui: false },
                 },
             )

@@ -1,0 +1,8 @@
+<script>
+import { navigate, route } from '@abide/abide'
+</script>
+
+<button onclick={() => navigate('/testing/settled')}>
+    <code>navigate('/testing/settled')</code>
+</button>
+<p>Address: {route.url.pathname}</p>

@@ -1,0 +1,16 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let first = reactive('Text 1')
+let second = reactive('')
+
+const shout = reactive(() => first.toUpperCase())
+const filled = reactive(() => [first, second].filter(Boolean).length)
+</script>
+
+<div class="row">
+    <label>First <input bind:value={first}></label>
+    <label>Second <input bind:value={second}></label>
+</div>
+<p>Shout: <strong>{shout}</strong></p>
+<p>Filled: <strong>{filled} of 2</strong></p>

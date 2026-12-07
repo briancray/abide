@@ -1,15 +1,15 @@
 <script>
 import { highlight, reactive } from '@abide/abide'
 
-const NAMES = ['Ada Lovelace', 'Grace Hopper', 'Linus Torvalds']
+const ITEMS = ['Item 1', 'Item 2', 'Text 3']
 let query = reactive('')
 </script>
 
 <input aria-label="Find" bind:value={query}>
 <ul>
-    {#for name of NAMES key name}
+    {#for item of ITEMS key item}
         <li>
-            {#for run of highlight(name, query, { words: true })}
+            {#for run of highlight(item, query, { words: true })}
                 {#if run.match}
                     <mark {...run.match}>{run.text}</mark>
                 {:else}

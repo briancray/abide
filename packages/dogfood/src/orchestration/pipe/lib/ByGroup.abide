@@ -13,6 +13,6 @@ const save = pipe(
 )
 </script>
 
-<button onclick={() => save('Ada')}><code>save('Ada')</code></button>
-<button onclick={() => save('Grace')}><code>save('Grace')</code></button>
+<button onclick={() => save('Item 1')}><code>save('Item 1')</code></button>
+<button onclick={() => save('Item 2')}><code>save('Item 2')</code></button>
 <p>Saved: {saved.join(', ') || 'none'}</p>

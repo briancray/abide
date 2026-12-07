@@ -24,27 +24,27 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Give billing and sync a log namespace each">
-        <p>A named logger writes under the app's name, so billing writes as
-            <code>crm:billing</code>. <code>info</code> and <code>debug</code> write only where
+    <Section level={3} title="Give two modules a log namespace each">
+        <p>A named logger writes under the app's name, so in <code>my-app</code>
+            <code>save</code> writes as <code>my-app:save</code>. <code>info</code> and <code>debug</code> write only where
             <code>DEBUG</code> names the namespace. <code>warning</code> and <code>error</code>
             always write.</p>
         <Code language="ts" caption="shared" code={`
             import { log } from '@abide/abide'
 
-            const billing = log.named('billing')
-            const sync = log.named('sync')
+            const save = log.named('save')
+            const load = log.named('load')
 
-            billing.info('invoice sent', { id: '4310' })
-            sync.debug('polled', { rows: 0 })
-            billing.warning('card declined', { id: '4310' })
+            save.info('saved', { id: 1 })
+            load.debug('loaded', { rows: 0 })
+            save.warning('save refused', { id: 1 })
         `} />
     </Section>
 
-    <Section level={3} title="Turn on billing's lines and abide's request lines">
+    <Section level={3} title="Turn on one module's lines and abide's request lines">
         <p><code>DEBUG</code> takes the comma and wildcard list of the <code>debug</code> package.
             A browser reads it from the document the server wrote.</p>
-        <Code code={`DEBUG=crm:billing,abide:request abide dev`} />
+        <Code code={`DEBUG=my-app:save,abide:request abide dev`} />
     </Section>
 
     <Section level={3} title="Skip building a costly debug line nobody reads">
@@ -53,10 +53,10 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="shared" code={`
             import { log, outbox } from '@abide/abide'
 
-            const sync = log.named('sync')
+            const save = log.named('save')
 
-            if (sync.enabled())
-                sync.debug('queue', { pending: outbox().map((call) => call.url) })
+            if (save.enabled())
+                save.debug('queue', { pending: outbox().map((call) => call.url) })
         `} />
     </Section>
 

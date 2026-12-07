@@ -60,13 +60,13 @@ import Section from '#src/lib/Section.abide'
             and a page imports it by default under the file's name. It stands beside the pages,
             never under a <code>lib</code>.</p>
         <Code language="ts" caption="server" code={`
-            // src/companies/getCompany.rpc.ts
+            // src/items/getItem.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
-            import { COMPANIES } from './lib/COMPANIES.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
-            export default rpc(({ id }: { id: string }) =>
-                COMPANIES.find((company) => company.id === id) ?? refuse.notFound(),
+            export default rpc(({ id }: { id: number }) =>
+                ITEMS.find((item) => item.id === id) ?? refuse.notFound(),
             )
         `} />
     </Section>

@@ -1,27 +1,27 @@
 <script>
 import { combobox } from '@abide/abide'
 
-type Person = { id: string; name: string }
+type Fruit = { id: string; name: string }
 
-const PEOPLE: Person[] = [
-    { id: 'ada', name: 'Ada Lovelace' },
-    { id: 'grace', name: 'Grace Hopper' },
-    { id: 'katherine', name: 'Katherine Johnson' },
+const FRUITS: Fruit[] = [
+    { id: 'apple', name: 'Apple' },
+    { id: 'banana', name: 'Banana' },
+    { id: 'cherry', name: 'Cherry' },
 ]
 const box = combobox({
-    items: () => PEOPLE,
-    label: (person) => person.name,
+    items: () => FRUITS,
+    label: (fruit) => fruit.name,
 })
 </script>
 
 <div class="picker">
-    <label for={box.id}>Person</label>
+    <label for={box.id}>Fruit</label>
     <input {...box.input}>
     {#if box.open}
         <div {...box.popup}>
             <ul {...box.listbox}>
-                {#for person of box.items key person.id}
-                    <li {...box.option(person)}>{person.name}</li>
+                {#for fruit of box.items key fruit.id}
+                    <li {...box.option(fruit)}>{fruit.name}</li>
                 {/for}
             </ul>
         </div>

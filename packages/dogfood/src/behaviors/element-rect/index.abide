@@ -17,9 +17,9 @@ import readRect from './lib/ReadRect.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageMarker.test.ts',
+            path: 'packages/dogfood/src/behaviors/element-rect/lib/OffsetInBox.test.ts',
             from: [
-                'test("the deal\'s stage is measured from the top of the board, not the viewport"',
+                "test('an element is measured from the top of another, not the viewport",
             ],
         },
         {

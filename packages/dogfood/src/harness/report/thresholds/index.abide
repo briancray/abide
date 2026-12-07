@@ -17,16 +17,16 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Find the pipeline size where advancing a deal costs a frame">
-        <p>Divide a frame by the time per deal. Past that many deals the op is one a reader
+    <Section level={3} title="Find the list size where a write costs a frame">
+        <p>Divide a frame by the time per item. Past that many items the op is one a reader
             sees.</p>
         <Code language="ts" caption="shared" code={`
             import { THRESHOLDS } from '@abide/harness/report'
-            import { priced } from './Forecast.bench.ts'
+            import { priced } from './Sum.bench.ts'
 
             const run = priced()
-            const perDeal = run.samples['among 1,000'].nanoseconds / 1000
-            const dealsInAFrame = Math.floor(THRESHOLDS.frame / perDeal)
+            const perItem = run.samples['of 1,000'].nanoseconds / 1000
+            const itemsInAFrame = Math.floor(THRESHOLDS.frame / perItem)
         `} />
     </Section>
 
@@ -36,9 +36,9 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="shared" code={`
             import { THRESHOLDS } from '@abide/harness/report'
 
-            const took = run.samples['among 1,000'].nanoseconds
+            const took = run.samples['of 1,000'].nanoseconds
             if (took > THRESHOLDS.interaction)
-                throw new Error('advancing a deal outlasts an interaction')
+                throw new Error('a write outlasts an interaction')
         `} />
     </Section>
 </Doc>

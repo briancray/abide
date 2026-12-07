@@ -37,12 +37,12 @@ import copyText from './lib/CopyText.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Copy text">
-        <p>Press <code>copyToClipboard('ada@example.com')</code>: Copied is yes.</p>
+        <p>Press <code>copyToClipboard('Text 1')</code>: Copied is yes.</p>
         <Example code={copyText}><CopyText /></Example>
     </Section>
 
     <Section level={3} title="Copy text with its formatting">
-        <p>Press <code>copyToClipboard(ADA)</code>, then paste after Paste here: Ada is bold.</p>
+        <p>Press <code>copyToClipboard(TEXT)</code>, then paste after Paste here: Text 1 is bold.</p>
         <Example code={copyFormatted}><CopyFormatted /></Example>
     </Section>
 </Doc>

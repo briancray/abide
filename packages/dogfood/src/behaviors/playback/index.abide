@@ -25,15 +25,27 @@ import twoClocksOnePlay from './lib/TwoClocksOnePlay.abide' with { type: 'text' 
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/QuarterReplay.test.ts',
+            path: 'packages/dogfood/src/behaviors/playback/lib/Scrub.test.ts',
             from: [
-                "test('the keys and the scrubber move the replay, and the speeds pick its rate'",
+                "test('the scrubber moves the clock to the value it is dragged to'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/QuarterPulse.test.ts',
+            path: 'packages/dogfood/src/behaviors/playback/lib/PickASpeed.test.ts',
             from: [
-                "test('one press plays the weeks and the marker together, each at its own length'",
+                "test('a picked rate moves the clock that many seconds a second — 51.130'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/playback/lib/PlayFromTheKeys.test.ts',
+            from: [
+                "test('the arrow keys step the clock five seconds, and Space plays it — 51.130'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/playback/lib/TwoClocksOnePlay.test.ts',
+            from: [
+                "test('two clocks given one playing play together, and the looping one starts over at its end — 51.130, 51.131'",
             ],
         },
         {

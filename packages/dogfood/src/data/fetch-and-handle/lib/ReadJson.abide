@@ -2,14 +2,14 @@
 import { fetchAndHandle, reactive, url } from '@abide/abide'
 
 let read = reactive(false)
-const people = reactive(() =>
-    read ? fetchAndHandle<{ name: string }[]>(url('/people.json')) : [],
+const items = reactive(() =>
+    read ? fetchAndHandle<{ name: string }[]>(url('/items.json')) : [],
 )
 </script>
 
 <button onclick={() => (read = true)}>
-    <code>fetchAndHandle(url('/people.json'))</code>
+    <code>fetchAndHandle(url('/items.json'))</code>
 </button>
-<p aria-busy={people.busy()}>
-    List: {people.map((person) => person.name).join(', ') || 'none'}
+<p aria-busy={items.busy()}>
+    List: {items.map((item) => item.name).join(', ') || 'none'}
 </p>

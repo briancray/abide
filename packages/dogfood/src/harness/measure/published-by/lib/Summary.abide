@@ -1,0 +1,21 @@
+<script>
+import { reactive, toggleGroup } from '@abide/abide'
+
+import { summarize } from './summarize.ts'
+
+const GROUPS = ['Group 1', 'Group 2']
+let group = reactive('Group 1')
+const groups = toggleGroup({ items: GROUPS, value: group, label: 'Group' })
+const summary = reactive(() => summarize(group))
+</script>
+
+<div class="tabs" {...groups.group}>
+    {#for choice of GROUPS}
+        <button {...groups.item(choice)}>{choice}</button>
+    {/for}
+</div>
+<ul class="tiles">
+    <li><span>Count</span><strong>{summary.count}</strong></li>
+    <li><span>Total</span><strong>{summary.total}</strong></li>
+    <li><span>Largest</span><strong>{summary.largest}</strong></li>
+</ul>

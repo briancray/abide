@@ -3,7 +3,7 @@ import { outbox } from '@abide/abide'
 
 import refuseOnce from '../refuseOnce.rpc.ts'
 
-const send = () => refuseOnce({ note: 'Ada' }, { offline: (note) => note })
+const send = () => refuseOnce({ text: 'Text 1' }, { offline: (value) => value })
 </script>
 
 <button onclick={send}>Send</button>

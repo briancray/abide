@@ -19,19 +19,18 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Count the handlers a deal list keeps alive">
+    <Section level={3} title="Count the handlers a list keeps alive">
         <p>The engine reports a closure as a <code>Function</code> and a
             <code>JSLexicalEnvironment</code>, so the pair comes back together. Five handlers
             move each by five.</p>
         <Code language="ts" caption="server" code={`
             import { closures } from '@abide/harness/server'
-            import getDeal from './getDeal.rpc.ts'
-            import { DEALS } from './lib/DEALS.server.ts'
+            import load from './load.rpc.ts'
 
             const handlers: (() => void)[] = []
             const pair = closures(() => {
-                for (const deal of DEALS.slice(0, 5))
-                    handlers.push(() => getDeal({ id: deal.id }))
+                for (let id = 1; id <= 5; id += 1)
+                    handlers.push(() => load({ id }))
                 return handlers
             })
             pair.Function // 5

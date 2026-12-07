@@ -46,10 +46,10 @@ import Section from '#src/lib/Section.abide'
             import { expect, test } from 'bun:test'
             import { measure } from '@abide/harness/measure'
 
-            test('moving the last deal to the top moves one row', () => {
+            test('moving the last item to the top moves one row', () => {
                 const list = document.createElement('ul')
-                for (const stage of ['lead', 'won', 'lost'])
-                    list.appendChild(document.createElement('li')).textContent = stage
+                for (const item of ['Item 1', 'Item 2', 'Item 3'])
+                    list.appendChild(document.createElement('li')).textContent = item
                 const work = measure(() => {
                     list.insertBefore(list.lastChild!, list.firstChild)
                 })
@@ -80,9 +80,9 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="shared" code={`
             import { measure } from '@abide/harness/measure'
 
-            const total = document.createTextNode('$4,400')
+            const text = document.createTextNode('Text 1')
             const work = measure(() => {
-                total.data = '$4,400'
+                text.data = 'Text 1'
             })
             work.dataWrites // 1
             work.redundantDataWrites // 1

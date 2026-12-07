@@ -37,10 +37,6 @@ import shape from './lib/Shape.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/Registration.test.ts',
-            from: ["test('a registry failing twice is asked a third time'"],
-        },
-        {
             path: 'packages/abide/tests/fetchAndHandle.test.ts',
             from: [
                 "test('a body is read as its content-type says, as handle reads it",
@@ -77,27 +73,19 @@ import shape from './lib/Shape.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/Registration.test.ts',
+            path: 'packages/dogfood/src/data/fetch-and-handle/lib/Refused.test.ts',
             from: [
-                "test('a company the registry has never heard of is refused 404'",
+                "test('a refused fetch is caught as its FetchFailed, with the status — 54.9, 54.37'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/Headcount.test.ts',
-            from: [
-                "test('a registry slower than half a second leaves the headcount blank",
-            ],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/Registrations.test.ts',
-            from: [
-                "test('while the registry is down, every caller is served its last answer'",
-            ],
+            path: 'packages/abide/tests/fetchAndHandle.test.ts',
+            from: ['test("the caller\'s own abort is thrown as its reason — 54.8"'],
         },
     ]}
 >
     <Section level={3} title="Read a body as its content type says">
-        <p>Press <code>fetchAndHandle</code>: List reads Ada, Grace, Linus.</p>
+        <p>Press <code>fetchAndHandle</code>: List reads Item 1, Item 2, Item 3.</p>
         <Example code={readJson}><ReadJson /></Example>
     </Section>
 
@@ -126,13 +114,13 @@ import shape from './lib/Shape.abide' with { type: 'text' }
         <p>A refused fetch is 502 to your caller whatever the service answered, so a handler
             branches on <code>data.status</code> to answer in its own terms.</p>
         <Code language="ts" caption="server" code={`
-            // getRegistration.rpc.ts
+            // load.rpc.ts
             import { refuse } from '@abide/abide'
             import { fetchAndHandle, rpc } from '@abide/abide/server'
 
             export default rpc(async ({ id }: { id: string }) => {
                 try {
-                    return await fetchAndHandle(\`https://registry.example/\${id}\`)
+                    return await fetchAndHandle(\`https://service.example/\${id}\`)
                 } catch (failed) {
                     if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
                     if (failed.data.status === 404) return refuse(404)
@@ -148,10 +136,10 @@ import shape from './lib/Shape.abide' with { type: 'text' }
         <Code language="ts" caption="server" code={`
             import { fetchAndHandle, pipe } from '@abide/abide'
 
-            export const askRegistry = pipe(
+            export const ask = pipe(
                 [
                     (id: string, { signal }: { signal: AbortSignal }) =>
-                        fetchAndHandle(\`https://registry.example/\${id}\`, { signal }),
+                        fetchAndHandle(\`https://service.example/\${id}\`, { signal }),
                 ],
                 { retries: 2 },
             )
@@ -164,7 +152,7 @@ import shape from './lib/Shape.abide' with { type: 'text' }
         <Code language="ts" caption="server" code={`
             import { fetchAndHandle, request } from '@abide/abide/server'
 
-            await fetchAndHandle('https://registry.example/ada', {
+            await fetchAndHandle('https://service.example/1', {
                 signal: request().signal,
             })
         `} />

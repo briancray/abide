@@ -12,8 +12,8 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealsExport.test.ts',
-            from: ["test('every deal adds the same bytes at any length'"],
+            path: 'packages/dogfood/src/harness/server/bytes/lib/Table.test.ts',
+            from: ["test('every row adds the same bytes at any length'"],
         },
         {
             path: 'packages/harness/tests/server.test.ts',
@@ -23,23 +23,23 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Check every deal adds the same bytes to the export">
+    <Section level={3} title="Check every row adds the same bytes to the table">
         <p>One size says little, because the table around the rows is in it too. Three sizes say
-            how the bytes grow, and an export that repeats rows it already wrote fails.</p>
+            how the bytes grow, and a table that repeats rows it already wrote fails.</p>
         <Code language="ts" caption="server" code={`
             import { expect, test } from 'bun:test'
             import { render } from '@abide/abide/server'
             import { bytes } from '@abide/harness/server'
-            import DealsExport from './DealsExport.abide'
-            import { dealsOf } from './dealsOf.ts'
+            import { rowsOf } from './rowsOf.ts'
+            import Table from './Table.abide'
 
-            const exportOf = async (count: number) =>
-                bytes(await render(DealsExport({ deals: dealsOf(count) })))
+            const tableOf = async (count: number) =>
+                bytes(await render(Table({ rows: rowsOf(count) })))
 
-            test('every deal adds the same bytes at any length', async () => {
-                const twenty = await exportOf(20)
-                const forty = await exportOf(40)
-                const eighty = await exportOf(80)
+            test('every row adds the same bytes at any length', async () => {
+                const twenty = await tableOf(20)
+                const forty = await tableOf(40)
+                const eighty = await tableOf(80)
                 expect(eighty - forty).toBe(2 * (forty - twenty))
             })
         `} />
@@ -65,7 +65,7 @@ import Section from '#src/lib/Section.abide'
 
             await bytes('héllo') // 6
             await bytes(new Uint8Array(12)) // 12
-            await bytes({ name: 'Ada', stage: 'won' }) // the engine's estimate
+            await bytes({ name: 'Item 1', value: 1 }) // the engine's estimate
         `} />
     </Section>
 </Doc>

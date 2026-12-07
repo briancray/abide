@@ -17,10 +17,8 @@ import takeDownAt from './lib/TakeDownAt.abide' with { type: 'text' }
     seeAlso={['/behaviors/toasts']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/e2e/Announcements.test.ts',
-            from: [
-                "test('a closed announcement is gone from the next page the server renders'",
-            ],
+            path: 'packages/dogfood/e2e/notices.spec.ts',
+            from: ["test('a closed notice stays closed on the next visit — 50.69'"],
         },
         {
             path: 'packages/abide/tests/notices.test.ts',

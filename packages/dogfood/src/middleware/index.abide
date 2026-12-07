@@ -25,78 +25,74 @@ import SiteTree from '#src/lib/SiteTree.abide'
         <p>A rung is a function handed <code>next</code>. Return <code>next()</code> and the
             request goes on to the handler. Return a
             <a href={url('/helpers/refuse')}><code>refuse</code></a> and the refusal is the
-            answer, so the handler never runs. The CRM's commission lists
+            answer, so the handler never runs. This handler lists
             <a href={url('/middleware/signed-in')}><code>signedIn</code></a> in its own
             <code>middleware</code> option.</p>
         <Code language="ts" caption="server" code={`
-            // getCommission.rpc.ts
+            // load.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export default rpc(() => ({ amount: '$6,200' }), {
-                middleware: [signedIn],
-            })
+            export default rpc(() => 'loaded', { middleware: [signedIn] })
         `} />
         <p>Asked by nobody signed in, the rung answers <code>401</code>:</p>
-        <Exchange path="/account/getCommission" />
+        <Exchange path="/middleware/signed-in/load" />
     </Section>
 
     <Section title="Write your own rung as a function of `next`">
         <p>Type it <code>Middleware</code> and read the caller from
-            <a href={url('/ambients/principal')}><code>principal</code></a>. The CRM keeps
-            <code>adminsOnly</code> in <code>account/lib</code>, so a layout and a handler
-            import the same rung.</p>
+            <a href={url('/ambients/principal')}><code>principal</code></a>. Keep
+            <code>ownersOnly</code> in a <code>lib</code>, so a layout and a handler import the
+            same rung.</p>
         <Code language="ts" caption="server" code={`
             import { type Middleware, principal, refuse } from '@abide/abide'
 
-            export const adminsOnly: Middleware = async (next) => {
+            export const ownersOnly: Middleware = async (next) => {
                 const { role } = await principal.resolved
-                return role === 'admin' ? next() : refuse(403, 'Admins only.')
+                return role === 'owner' ? next() : refuse(403, 'Owners only.')
             }
         `} />
-        <p>The contacts export lists it in its own <code>middleware</code>:</p>
+        <p>A save lists it in its own <code>middleware</code>:</p>
         <Code language="ts" caption="server" code={`
-            // exportContacts.rpc.ts
+            // save.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
-            import { adminsOnly } from './lib/adminsOnly.ts'
+            import { ownersOnly } from './lib/ownersOnly.ts'
 
-            export default rpc.POST(async () => CONTACTS, {
-                middleware: [adminsOnly],
+            export default rpc.POST(async () => 'saved', {
+                middleware: [ownersOnly],
             })
         `} />
-        <Exchange method="POST" path="/account/exportContacts" body={'{}'} />
+        <Exchange method="POST" path="/middleware/save" body={'{}'} />
     </Section>
 
     <Section title="Guard every page and handler under a directory with its layout">
         <p>Call <a href={url('/middleware/middleware')}><code>middleware</code></a> in a
             layout's <code>&lt;script server&gt;</code>. The rung runs over every page and
             every handler at that directory and below, so a handler added there later is
-            guarded without naming the rung. The CRM's admin section:</p>
-        <SiteTree directory="account/admin" />
+            guarded without naming the rung. A private section:</p>
+        <SiteTree directory="middleware/private" />
         <Code language="abide" caption="abide" code={`
             <script server>
             import { middleware } from '@abide/abide/server'
-            import { adminsOnly } from '../lib/adminsOnly.ts'
+            import { ownersOnly } from '../lib/ownersOnly.ts'
 
-            middleware(adminsOnly)
+            middleware(ownersOnly)
             </script>
 
             <slot />
         `} />
-        <p><code>getTeam.rpc.ts</code> lists no rung of its own, and is refused all the
-            same:</p>
-        <Exchange path="/account/admin/getTeam" />
+        <p><code>load.rpc.ts</code> lists no rung of its own, and is refused all the same:</p>
+        <Exchange path="/middleware/private/load" />
     </Section>
 
     <Section title="A refused call is refused on every surface">
         <p>The rungs run on the call, whichever surface it came in by. A model calling the
-            admin section's handler as a tool on <code>/__abide/mcp</code> gets the layout's
+            private section's handler as a tool on <code>/__abide/mcp</code> gets the layout's
             refusal back, with <code>isError</code>. See
             <a href={url('/handlers/mcp')}>MCP</a>.</p>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={toolCall('get_account_admin_getTeam')}
+            body={toolCall('get_middleware_private_load')}
          />
     </Section>
 
@@ -107,31 +103,31 @@ import SiteTree from '#src/lib/SiteTree.abide'
             lists its rungs.</p>
         <Code code={`
             src/layout.abide                csp         before routing
-            src/account/admin/layout.abide  adminsOnly  after routing, outer first
-            getTeam.rpc.ts                 none        last, in the order listed
+            src/middleware/private/layout.abide  ownersOnly  after routing, outer first
+            load.rpc.ts                         none        last, in the order listed
         `} />
-        <p>For the admin section's <code>getTeam</code>, that is two rungs and none of its
-            own. An outer rung is handed what an inner one answered. The CRM's root layout files
-            <a href={url('/middleware/csp')}><code>csp</code></a>, so the admin page the
+        <p>For the private section's <code>load</code>, that is two rungs and none of its
+            own. An outer rung is handed what an inner one answered. This site's root layout files
+            <a href={url('/middleware/csp')}><code>csp</code></a>, so the private page the
             section's rung refuses still carries the root's policy:</p>
-        <Exchange method="HEAD" path="/account/admin" />
+        <Exchange method="HEAD" path="/middleware/private" />
     </Section>
 
     <Section title="Keep an archive's reads open and refuse every write">
         <p><a href={url('/middleware/read-only')}><code>readOnly</code></a> passes a
             <code>GET</code>, <code>HEAD</code> or <code>OPTIONS</code> and refuses any other
-            method at <code>403</code>. The CRM files it over last year's pipeline.</p>
+            method at <code>403</code>. Here it is filed over an archive.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { middleware, readOnly } from '@abide/abide/server'
 
-            middleware(readOnly({ message: 'Last year’s pipeline is archived.' }))
+            middleware(readOnly({ message: 'The archive is read-only.' }))
             </script>
 
             <slot />
         `} />
-        <Exchange path="/pipeline/archive/getArchivedDeal" />
-        <Exchange method="POST" path="/pipeline/archive/reopenDeal" />
+        <Exchange path="/middleware/archive/load" />
+        <Exchange method="POST" path="/middleware/archive/save" />
     </Section>
 
     <Section title="Reach for a built-in guard before writing a rung">
@@ -141,8 +137,8 @@ import SiteTree from '#src/lib/SiteTree.abide'
             <li><a href={url('/middleware/signed-in')}><code>signedIn</code></a> refuses
                 anyone not signed in, at <code>401</code>.</li>
             <li><a href={url('/middleware/authorize')}><code>authorize</code></a> admits
-                a member whose claims hold the ones it names, such as
-                <code>{`{ role: 'admin' }`}</code>, or whoever a test of the principal passes.
+                a caller whose claims hold the ones it names, such as
+                <code>{`{ role: 'owner' }`}</code>, or whoever a test of the principal passes.
                 It refuses anyone else signed in at <code>403</code>, and nobody signed in at
                 <code>401</code>.</li>
             <li><a href={url('/middleware/read-only')}><code>readOnly</code></a> refuses every
@@ -153,6 +149,6 @@ import SiteTree from '#src/lib/SiteTree.abide'
             <li><a href={url('/middleware/csp')}><code>csp</code></a> sets a content security
                 policy. File it in the root layout, so every page carries it.</li>
         </ul>
-        <p>Write your own where the rule is the app's, as <code>adminsOnly</code> is.</p>
+        <p>Write your own where the rule is the app's, as <code>ownersOnly</code> is.</p>
     </Section>
 </Doc>

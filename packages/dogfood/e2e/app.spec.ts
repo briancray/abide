@@ -129,8 +129,8 @@ test('a section link lands on its section, and the nav lists only its groups', a
 // measured against its own headings, not the ones they arrived on. THE REVERT: measure once as the host
 // is bound rather than a frame on, and the rail of a navigated page marks nothing it scrolls to.
 test('the rail follows the page a reader navigated to', async ({ page }) => {
-    // The home page's index links every page.
-    await page.goto(underMount('/'))
+    // The section's gallery links each of its pages.
+    await page.goto(underMount('/server'))
     await page.click(`main a[href="${underMount('/handlers/rpc')}"]`)
     await expect(page.locator('main h1')).toHaveText('rpc')
 
@@ -164,7 +164,9 @@ test('a page a reader navigated to reads its tests and rules', async ({
     await expect(
         page.locator('#tests ~ table tr[data-detail]:visible figure').first(),
     ).toContainText("test('")
-    await expect(page.locator('table.rules tbody tr').first()).toContainText('12.1')
+    await expect(page.locator('table.rules tbody tr').first()).toContainText(
+        '12.1',
+    )
 })
 
 // EVERY PAGE, on a direct hit: the page renders on the server, adopts on the client and its
@@ -259,10 +261,12 @@ test('the bundled stylesheet reaches the page', async ({ page }) => {
 test('the pairing panel shows its command and the page reaches networkidle — 44.75', async ({
     page,
 }) => {
-    // The CRM's assistant page, which mounts its bridge panel as it loads (40.24).
-    await page.goto(underMount('/assistant'), {
+    // `/ai/pairing`, whose examples mount `pairing` as the page loads.
+    await page.goto(underMount('/ai/pairing'), {
         waitUntil: 'networkidle',
         timeout: 15_000,
     })
-    await expect(page.getByText('bunx @abide/bridge@').first()).toBeVisible()
+    await expect(
+        page.getByText('bunx @abide/bridge@').filter({ visible: true }).first(),
+    ).toBeVisible()
 })

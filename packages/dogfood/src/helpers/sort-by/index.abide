@@ -41,18 +41,18 @@ import sortByValue from './lib/SortByValue.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Sort a list by a value of each item">
-        <p>Press <code>sortBy(PEOPLE, (person) =&gt; person.age)</code>: List reads Ada 36, Linus
-            54, Grace 85.</p>
+        <p>Press <code>sortBy(ITEMS, (item) =&gt; item.size)</code>: List reads Item 2 1, Item 3
+            2, Item 1 3.</p>
         <Example code={sortByValue}><SortByValue /></Example>
     </Section>
 
     <Section level={3} title="Sort largest first with `'descending'`">
-        <p>Press <code>sortBy(PEOPLE, age, 'descending')</code>: List reads Grace 85 first.</p>
+        <p>Press <code>sortBy(ITEMS, size, 'descending')</code>: List reads Item 2 3 first.</p>
         <Example code={descending}><Descending /></Example>
     </Section>
 
     <Section level={3} title="Keep items with no value last">
-        <p>Press either <code>sortBy</code>: Linus has no age, and stays last both ways.</p>
+        <p>Press either <code>sortBy</code>: Item 1 has no size, and stays last both ways.</p>
         <Example code={blanksLast}><BlanksLast /></Example>
     </Section>
 

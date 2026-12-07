@@ -25,7 +25,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Archive last year's pipeline for reading">
+    <Section level={3} title="Keep an archive for reading">
         <p>File the rung with <code>middleware</code> in a layout, and every request below that
             route is covered. A <code>GET</code>, <code>HEAD</code> or <code>OPTIONS</code>
             passes, and any other method is refused <code>ReadOnly</code> at 403.</p>
@@ -33,13 +33,13 @@ import Section from '#src/lib/Section.abide'
             <script server>
             import { middleware, readOnly } from '@abide/abide/server'
 
-            middleware(readOnly({ message: 'Last year’s pipeline is archived.' }))
+            middleware(readOnly({ message: 'The archive is read-only.' }))
             </script>
 
             <slot />
         `} />
-        <p>A write to a handler under the CRM's archive, and the CRM's answer:</p>
-        <Exchange method="POST" path="/pipeline/archive/reopenDeal" />
+        <p>A write to a handler under the archive, and its answer:</p>
+        <Exchange method="POST" path="/middleware/archive/save" />
     </Section>
 
     <Section level={3} title="Keep sign-in open on a demo that takes no changes">
@@ -48,8 +48,8 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script server>
             import { middleware, readOnly } from '@abide/abide/server'
-            import signIn from './account/signIn.rpc.ts'
-            import signOut from './account/signOut.rpc.ts'
+            import signIn from './signIn.rpc.ts'
+            import signOut from './signOut.rpc.ts'
 
             middleware(readOnly({ allow: [signIn, signOut] }))
             </script>
@@ -63,11 +63,11 @@ import Section from '#src/lib/Section.abide'
             with <code>isFailed</code>.</p>
         <Code language="ts" caption="browser" code={`
             import { isFailed, reactive } from '@abide/abide'
-            import reopenDeal from './reopenDeal.rpc.ts'
+            import save from './save.rpc.ts'
 
             const notice = reactive('')
             try {
-                await reopenDeal()
+                await save()
             } catch (refusal) {
                 if (!isFailed(refusal)) throw refusal
                 notice.set(\`\${refusal.status} \${refusal.message}\`)

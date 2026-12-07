@@ -18,20 +18,20 @@ import Section from '#src/lib/Section.abide'
 >
     <Section title="Write the read once, in an rpc file">
         <p>Declare it with <a href={url('/handlers/rpc')}><code>rpc</code></a> in
-            <code>src/deals/getDeal.rpc.ts</code>, as its default export. The parameter's annotation is the schema
+            <code>src/handlers/load.rpc.ts</code>, as its default export. The parameter's annotation is the schema
             every surface checks, and <code>description</code> is the sentence every surface
-            shows. A missing deal is a <a href={url('/helpers/refuse')}><code>refuse</code></a>,
+            shows. A missing item is a <a href={url('/helpers/refuse')}><code>refuse</code></a>,
             not a thrown error.</p>
         <Code language="ts" caption="server" code={`
-            // src/deals/getDeal.rpc.ts
+            // src/handlers/load.rpc.ts
             import { refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
-            import { DEALS } from '../pipeline/lib/DEALS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
             export default rpc(
-                ({ id }: { id: string }) =>
-                    DEALS.find((deal) => deal.id === id) ?? refuse(404),
-                { description: 'One deal, by id.' },
+                ({ id }: { id: number }) =>
+                    ITEMS.find((item) => item.id === id) ?? refuse(404),
+                { description: 'One item, by id.' },
             )
         `} />
     </Section>
@@ -43,20 +43,20 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import getDeal from './getDeal.rpc.ts'
+            import load from './load.rpc.ts'
 
-            const deal = reactive(() => getDeal({ id: 'd1' }))
+            const item = reactive(() => load({ id: 1 }))
             </script>
 
-            <h2>{deal.name}</h2>
+            <p>{item.name}</p>
         `} />
     </Section>
 
     <Section title="Ask for it over HTTP at the file's address">
         <p>The file's path is its address, and the args ride the query. See
-            <a href={url('/handlers/mount-paths')}>Mount paths</a>. Here is the CRM's, asked
+            <a href={url('/handlers/mount-paths')}>Mount paths</a>. Here it is, asked
             when this page loaded:</p>
-        <Exchange path="/deals/getDeal?id=d1" />
+        <Exchange path="/handlers/load?id=1" />
     </Section>
 
     <Section title="Hand a partner the operation it became">
@@ -66,36 +66,36 @@ import Section from '#src/lib/Section.abide'
             sentence.</p>
         <Code code={`
             $ curl -s localhost:3000/__abide/openapi.json \\
-                | jq '.paths["/deals/getDeal"].get
+                | jq '.paths["/handlers/load"].get
                     | {operationId, description, parameters}'
             {
-              "operationId": "get_deals_getDeal",
-              "description": "One deal, by id.",
+              "operationId": "get_handlers_load",
+              "description": "One item, by id.",
               "parameters": [
                 { "name": "id", "in": "query", "required": true,
-                  "schema": { "type": "string" } }
+                  "schema": { "type": "number" } }
               ]
             }
         `} />
-        <p>The CRM's document, asked when this page loaded, with the same three fields picked
+        <p>This site's document, asked when this page loaded, with the same three fields picked
             out:</p>
         <Exchange
             path="/__abide/openapi.json"
             pick={[
-                '/paths/~1deals~1getDeal/get/operationId',
-                '/paths/~1deals~1getDeal/get/description',
-                '/paths/~1deals~1getDeal/get/parameters',
+                '/paths/~1handlers~1load/get/operationId',
+                '/paths/~1handlers~1load/get/description',
+                '/paths/~1handlers~1load/get/parameters',
             ]} />
     </Section>
 
     <Section title="Let an assistant call it as a tool">
         <p>The same operation is a tool on <code>/__abide/mcp</code>, named as the operation is.
-            A model's client posts a JSON-RPC <code>tools/call</code> and reads the deal back as
+            A model's client posts a JSON-RPC <code>tools/call</code> and reads the item back as
             structured content. See <a href={url('/handlers/mcp')}>MCP</a>.</p>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={toolCall('get_deals_getDeal', { id: 'd1' })}
+            body={toolCall('get_handlers_load', { id: 1 })}
          />
     </Section>
 
@@ -104,59 +104,59 @@ import Section from '#src/lib/Section.abide'
             arg as <code>name=value</code>, and prints the answer. See
             <a href={url('/cli/commands')}>Commands</a>.</p>
         <Code code={`
-            $ abide call deals/getDeal id=d1 | jq .name
-            "Analytical Engines renewal"
+            $ abide call handlers/load id=1 | jq .name
+            "Item 1"
         `} />
     </Section>
 
     <Section title="A refusal answers as Problem Details on every surface">
-        <p>Ask for a deal that is not there and <code>refuse(404)</code> answers as
+        <p>Ask for an item that is not there and <code>refuse(404)</code> answers as
             <code>application/problem+json</code>. A page's value holds the same refusal as its
             error, a tool call answers it with <code>isError</code>, and <code>abide call</code>
             prints it and exits 7.</p>
-        <Exchange path="/deals/getDeal?id=nope" />
+        <Exchange path="/handlers/load?id=4" />
     </Section>
 
     <Section title="Guard a handler once, and every surface is guarded">
         <p>A handler's <a href={url('/middleware/middleware')}><code>middleware</code></a> runs
-            on every call, whichever surface it came in by. The CRM's commission takes
+            on every call, whichever surface it came in by. This one takes
             <a href={url('/middleware/signed-in')}><code>signedIn</code></a>, so a model calling
             it signed out is refused as a page would be.</p>
         <Code language="ts" caption="server" code={`
-            // getCommission.rpc.ts
+            // src/handlers/private/load.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export default rpc(() => ({ amount: '$6,200' }), {
+            export default rpc(() => 'loaded', {
                 middleware: [signedIn],
-                description: "The signed-in member's commission this quarter.",
+                description: 'A value for a signed-in caller alone.',
             })
         `} />
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={toolCall('get_account_getCommission')}
+            body={toolCall('get_handlers_private_load')}
          />
     </Section>
 
     <Section title="Keep a handler off one surface">
         <p>Set the surface to <code>false</code> in
-            <a href={url('/handlers/rpc')}><code>clients</code></a>. The contacts export
-            answers the page's button and is no tool, so a model asking for it is told there is
+            <a href={url('/handlers/rpc')}><code>clients</code></a>. The list answers a
+            page's download button and is no tool, so a model asking for it is told there is
             none. <code>clients</code> withholds a surface, and guards nothing.</p>
         <Code language="ts" caption="server" code={`
-            // exportContacts.rpc.ts
+            // src/handlers/list.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
-            export default rpc(() => CONTACTS, {
-                description: 'Every contact, for the export button.',
+            export default rpc(() => ITEMS, {
+                description: 'Every item, for the download button.',
                 clients: { mcp: false },
             })
         `} />
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={toolCall('get_assistant_exportContacts')}
+            body={toolCall('get_handlers_list')}
          />
     </Section>
 </Doc>

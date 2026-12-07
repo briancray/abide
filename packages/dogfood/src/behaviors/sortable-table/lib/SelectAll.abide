@@ -1,16 +1,16 @@
 <script>
 import { type Column, reactive, sortableTable } from '@abide/abide'
 
-type Person = { id: string; name: string }
+type Item = { id: string; name: string }
 
-const PEOPLE: Person[] = [
-    { id: 'ada', name: 'Ada' },
-    { id: 'grace', name: 'Grace' },
-    { id: 'linus', name: 'Linus' },
+const ITEMS: Item[] = [
+    { id: 'a', name: 'Item A' },
+    { id: 'b', name: 'Item B' },
+    { id: 'c', name: 'Item C' },
 ]
-const NAME: Column<Person> = { key: 'name', label: 'Name' }
+const NAME: Column<Item> = { key: 'name', label: 'Name' }
 let selected = reactive<readonly string[]>([])
-const table = sortableTable({ items: PEOPLE, columns: [NAME], selected })
+const table = sortableTable({ items: ITEMS, columns: [NAME], selected })
 </script>
 
 <table {...table.table}>
@@ -23,12 +23,12 @@ const table = sortableTable({ items: PEOPLE, columns: [NAME], selected })
         </tr>
     </thead>
     <tbody>
-        {#for person of table.items key person.id}
-            <tr {...table.row(person).row}>
-                <td {...table.row(person).select}>
-                    <input {...table.row(person).checkbox}>
+        {#for item of table.items key item.id}
+            <tr {...table.row(item).row}>
+                <td {...table.row(item).select}>
+                    <input {...table.row(item).checkbox}>
                 </td>
-                <td {...table.column(NAME).cell}>{person.name}</td>
+                <td {...table.column(NAME).cell}>{item.name}</td>
             </tr>
         {/for}
     </tbody>

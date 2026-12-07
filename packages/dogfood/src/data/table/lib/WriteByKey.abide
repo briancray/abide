@@ -3,23 +3,23 @@ import { database, table } from '@abide/abide/server'
 
 const db = database(':memory:', {
     migrations: [
-        'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
-        "INSERT INTO people (name) VALUES ('Ada'), ('Grace')",
+        'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+        "INSERT INTO items (name) VALUES ('Item 1'), ('Item 2')",
     ],
 })
-export const people = table(db, 'people')
+export const items = table(db, 'items')
 </script>
 
 <script>
 import { reactive } from '@abide/abide'
 
-const list = reactive(() => people())
+const list = reactive(() => items())
 </script>
 
-<button onclick={() => people.upsert({ id: 3, name: 'Linus' })}>
-    <code>{"people.upsert({ id: 3, name: 'Linus' })"}</code>
+<button onclick={() => items.upsert({ id: 3, name: 'Item 3' })}>
+    <code>{"items.upsert({ id: 3, name: 'Item 3' })"}</code>
 </button>
-<button onclick={() => people.delete({ id: 3 })}>
-    <code>{'people.delete({ id: 3 })'}</code>
+<button onclick={() => items.delete({ id: 3 })}>
+    <code>{'items.delete({ id: 3 })'}</code>
 </button>
-<p>List: {list.map((person) => person.name).join(', ')}</p>
+<p>List: {list.map((item) => item.name).join(', ')}</p>

@@ -32,8 +32,10 @@ import seenOnce from './lib/SeenOnce.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/TrendOnceSeen.test.ts',
-            from: ["test('the trend is drawn when first scrolled to"],
+            path: 'packages/dogfood/src/behaviors/element-visible/lib/SeenOnce.test.ts',
+            from: [
+                "test('once an element has been seen, it stays seen when scrolled away",
+            ],
         },
     ]}
 >

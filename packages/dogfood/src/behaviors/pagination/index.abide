@@ -15,13 +15,13 @@ import pageWindow from './lib/PageWindow.abide' with { type: 'text' }
     seeAlso={['/behaviors/virtual-list', '/behaviors/sortable-table']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealPages.test.ts',
-            from: ["test('the deals turn a page at a time, the far pages folded'"],
+            path: 'packages/dogfood/src/behaviors/pagination/lib/PageButtons.test.ts',
+            from: ["test('the list turns a page at a time, the far pages folded"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealPageWindow.test.ts',
+            path: 'packages/dogfood/src/behaviors/pagination/lib/PageWindow.test.ts',
             from: [
-                "test('a window of five pages slides with the page showing, no first, last or gap'",
+                "test('a window of five pages slides with the page showing, no first, last or gap",
             ],
         },
         {

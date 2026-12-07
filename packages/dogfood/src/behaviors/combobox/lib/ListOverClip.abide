@@ -2,8 +2,8 @@
 import { combobox } from '@abide/abide'
 
 const box = combobox({
-    id: 'clipped-name',
-    items: ['Ada Lovelace', 'Grace Hopper', 'Katherine Johnson'],
+    id: 'clipped',
+    items: ['Apple', 'Banana', 'Cherry'],
 })
 </script>
 
@@ -13,8 +13,8 @@ const box = combobox({
         {#if box.open}
             <div {...box.popup} class="m-0 w-(--anchor-width)">
                 <ul {...box.listbox}>
-                    {#for name of box.items key name}
-                        <li {...box.option(name)}>{name}</li>
+                    {#for fruit of box.items key fruit}
+                        <li {...box.option(fruit)}>{fruit}</li>
                     {/for}
                 </ul>
             </div>

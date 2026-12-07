@@ -23,23 +23,23 @@ import typeToJump from './lib/TypeToJump.abide' with { type: 'text' }
     seeAlso={['/behaviors/toolbar', '/behaviors/popover', '/behaviors/hotkeys']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSubmenu.test.ts',
+            path: 'packages/dogfood/src/behaviors/menu/lib/Submenu.test.ts',
             from: [
                 "test('ArrowRight opens a submenu, and ArrowDown walks past it'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSubmenu.test.ts',
+            path: 'packages/dogfood/src/behaviors/menu/lib/Submenu.test.ts',
             from: ["test('ArrowLeft or Escape closes the submenu alone'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSubmenu.test.ts',
+            path: 'packages/dogfood/src/behaviors/menu/lib/Submenu.test.ts',
             from: [
                 "test('a pick in a submenu closes every menu, and its trigger item opens it'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSubmenu.test.ts',
+            path: 'packages/dogfood/src/behaviors/menu/lib/Submenu.test.ts',
             from: ["test('the outer menu closing closes its submenu'"],
         },
         {
@@ -49,21 +49,27 @@ import typeToJump from './lib/TypeToJump.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealActions.test.ts',
-            from: ["test('the arrow keys skip the stage the deal is in'"],
+            path: 'packages/dogfood/src/behaviors/menu/lib/PickFromAMenu.test.ts',
+            from: [
+                "test('the arrow keys walk the items, and Escape hands focus back'",
+            ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealActions.test.ts',
-            from: ["test('a pick moves the deal and hands focus back'"],
+            path: 'packages/abide/tests/menuKeys.test.ts',
+            from: ["test('the arrows pass over a disabled item and one marked aria-disabled"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealActions.test.ts',
+            path: 'packages/dogfood/src/behaviors/menu/lib/PickFromAMenu.test.ts',
+            from: ["test('a pick runs the item and hands focus back'"],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/menu/lib/CheckboxItem.test.ts',
             from: [
                 "test('a checkbox item changes its state and leaves the menu open'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealActions.test.ts',
+            path: 'packages/dogfood/src/behaviors/menu/lib/TypeToJump.test.ts',
             from: [
                 "test('typing moves focus to the item whose text starts with it'",
             ],

@@ -1,0 +1,10 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let picked = reactive('none')
+</script>
+
+{#for item of ['Item 1', 'Item 2']}
+    <button onclick={() => (picked = item)}>{item}</button>
+{/for}
+<p>Picked: <strong>{picked}</strong></p>

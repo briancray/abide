@@ -31,10 +31,8 @@ import takeOneFile from './lib/TakeOneFile.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealAttachments.test.ts',
-            from: [
-                "test('each drop is appended to the papers the deal already holds'",
-            ],
+            path: 'packages/dogfood/src/behaviors/dropzone/lib/KeepEveryDrop.test.ts',
+            from: ["test('each drop is appended to the files already kept'"],
         },
         {
             path: 'packages/abide/tests/elementBehaviors.test.ts',

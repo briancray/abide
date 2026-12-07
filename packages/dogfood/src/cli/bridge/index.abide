@@ -24,7 +24,7 @@ import Terminal from '#src/lib/Terminal.abide'
         <p>Run the command the site shows, which names the bridge release the site was built
             with. Your Claude Code answers the site's assistant in an empty directory, with only
             the tools the site asked for.</p>
-        <Code code={`bunx @abide/bridge https://crm.example kV3x9QpL2mZt8aRw`} />
+        <Code code={`bunx @abide/bridge https://app.example kV3x9QpL2mZt8aRw`} />
     </Section>
 
     <Section level={3} title="Run Claude Code with your own options and variables">
@@ -32,7 +32,7 @@ import Terminal from '#src/lib/Terminal.abide'
             path, each <code>--env</code> sets a variable, and what follows <code>--</code> is laid
             over the site's options.</p>
         <Code code={`
-            bunx @abide/bridge https://crm.example kV3x9QpL2mZt8aRw \\
+            bunx @abide/bridge https://app.example kV3x9QpL2mZt8aRw \\
               --claude ~/.local/bin/claude --env ANTHROPIC_BASE_URL=$PROXY \\
               -- --model sonnet
         `} />
@@ -53,7 +53,7 @@ import Terminal from '#src/lib/Terminal.abide'
     <Section level={3} title="Make a site ask again before it pairs">
         <p><code>forget</code> stops always allowing the site it names, or every site.</p>
         <Code code={`
-            bunx @abide/bridge forget https://crm.example
+            bunx @abide/bridge forget https://app.example
             bunx @abide/bridge forget
         `} />
     </Section>

@@ -8,10 +8,8 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/reactive/watch', '/reactive/reactive']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealPicker.test.ts',
-            from: [
-                "test('picking a deal in the list shows it in the detail panel'",
-            ],
+            path: 'packages/dogfood/src/testing/flush-sync/lib/Pick.test.ts',
+            from: ["test('flushSync shows the press on the next line — 12.11'"],
         },
         {
             path: 'packages/abide/tests/reactive.test.ts',
@@ -27,16 +25,15 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="shared" code={`
             import { expect, test } from 'bun:test'
             import { flushSync } from '@abide/abide'
-            import { mount, settled } from '@abide/harness/abide'
-            import DealPicker from './DealPicker.abide'
+            import { mount } from '@abide/harness/abide'
+            import Pick from './Pick.abide'
 
-            test('picking a deal shows it in the panel', async () => {
-                using _picker = await mount(DealPicker({}))
-                await settled()
+            test('a press shows its pick', async () => {
+                using _pick = await mount(Pick({}))
                 document.querySelectorAll('button')[1]?.click()
                 flushSync()
                 const picked = document.querySelector('strong')?.textContent
-                expect(picked).toBe('Hopper & Co pilot')
+                expect(picked).toBe('Item 2')
             })
         `} />
     </Section>

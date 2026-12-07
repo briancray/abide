@@ -8,10 +8,10 @@ import Exchange from '#src/lib/Exchange.abide'
 import { mcpMessage, toolCall } from '#src/lib/mcpMessage.ts'
 import Section from '#src/lib/Section.abide'
 
-import AskAboutAda from './lib/AskAboutAda.abide'
-import askAboutAda from './lib/AskAboutAda.abide' with { type: 'text' }
+import ShowToolCalls from './lib/ShowToolCalls.abide'
+import showToolCalls from './lib/ShowToolCalls.abide' with { type: 'text' }
 
-// A transcript as the browser sends it to the CRM's assistant handler.
+// A transcript as the browser sends it to the assistant handler.
 const transcript = (messages: { role: string; content: unknown }[]) =>
     JSON.stringify({ messages }, null, 2)
 </script>
@@ -31,19 +31,19 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
     ]}
 >
     <Section title="Every handler the app serves is already a tool">
-        <p>The model reaches the CRM through <a href={url('/handlers/mcp')}>MCP</a>, and
+        <p>The model reaches the app through <a href={url('/handlers/mcp')}>MCP</a>, and
             <code>/__abide/mcp</code> lists each handler as a tool. The handler's
             <code>description</code> is what the model reads, and its parameter's annotation is
-            the schema. You write no tool definitions. The CRM's contact search, as the tool
+            the schema. You write no tool definitions. The search handler beside this page, as the tool
             list answered when this page loaded:</p>
         <Exchange
             method="POST"
             path="/__abide/mcp"
             body={mcpMessage('tools/list', {})}
             pick={[
-                '/result/tools/[name=get_assistant_searchContacts]/name',
-                '/result/tools/[name=get_assistant_searchContacts]/description',
-                '/result/tools/[name=get_assistant_searchContacts]/inputSchema',
+                '/result/tools/[name=get_ai_search]/name',
+                '/result/tools/[name=get_ai_search]/description',
+                '/result/tools/[name=get_ai_search]/inputSchema',
             ]} />
     </Section>
 
@@ -53,7 +53,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             yours. <code>tools: true</code> hands the model the tools <code>/__abide/mcp</code>
             lists, and each call the model makes runs on the server, through the app.</p>
         <Code language="ts" caption="server" code={`
-            // askAssistant.rpc.ts
+            // ask.rpc.ts
             import {
                 assistant,
                 type AssistantMessage,
@@ -76,54 +76,54 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                 { clients: { mcp: false } },
             )
         `} />
-        <p>The CRM's assistant runs the same loop on a recorded model. Asked when this page
-            loaded, its tool call ran the real contact search, and the answer streamed back as
+        <p>This page's assistant runs the same loop on a recorded model. Asked when this page
+            loaded, its tool call ran the real search handler, and the answer streamed back as
             events:</p>
         <Exchange
             method="POST"
-            path="/assistant/askAssistant"
-            body={transcript([{ role: 'user', content: 'Which company is Ada at?' }])} />
+            path="/ai/ask"
+            body={transcript([{ role: 'user', content: 'Which items match 1?' }])} />
     </Section>
 
     <Section title="Show the model's tool calls in the conversation">
         <p>Hand the assistant handler to <a href={url('/behaviors/chat')}><code>chat</code></a>
             as <code>ask</code>. A tool part holds the call the model made and what your handler
-            answered. Send the question to see the CRM's search run.</p>
-        <Example code={askAboutAda}><AskAboutAda /></Example>
+            answered. Send the question to see the search run.</p>
+        <Example code={showToolCalls}><ShowToolCalls /></Example>
     </Section>
 
     <Section title="The model calls each tool as the person who asked">
         <p>A tool call carries the asking request's cookie and authorization, and nothing else
-            of it. A model reaches what the person asking could reach, and no more. The CRM's
-            commission takes <a href={url('/middleware/signed-in')}><code>signedIn</code></a>, so
+            of it. A model reaches what the person asking could reach, and no more. A
+            <code>load</code> handler takes <a href={url('/middleware/signed-in')}><code>signedIn</code></a>, so
             asked by nobody signed in, the tool refuses as the page would:</p>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={toolCall('get_account_getCommission')} />
+            body={toolCall('get_ai_load')} />
     </Section>
 
     <Section title="Keep a handler off the model's tool list">
         <p>Set <code>mcp</code> to <code>false</code> in
-            <a href={url('/handlers/rpc')}><code>clients</code></a>. The CRM's assistant
+            <a href={url('/handlers/rpc')}><code>clients</code></a>. This page's assistant
             handler withholds itself, so the model cannot call the assistant from inside a
             conversation. <code>clients</code> withholds a surface and guards nothing: the
             address still answers a page.</p>
         <Exchange
             method="POST"
             path="/__abide/mcp"
-            body={toolCall('post_assistant_askAssistant')} />
+            body={toolCall('post_ai_ask')} />
     </Section>
 
     <Section title="Swap the model by swapping the provider">
         <p><a href={url('/ai/provider')}><code>provider</code></a> picks where a turn runs:
             <code>provider.claudeApi</code> on your key, or <code>provider.claudeCode</code> on
             the visitor's own Claude Code and their plan. A recorded
-            <a href={url('/ai/assistant')}><code>Provider</code></a> with fixed lines is what the
-            CRM's tests and this page run. Every one yields the same events, so the page asking
-            does not change. The CRM's Claude Code handler:</p>
+            <a href={url('/ai/assistant')}><code>Provider</code></a> with fixed lines is what this page
+            and its tests run. Every one yields the same events, so the page asking
+            does not change. A Claude Code handler:</p>
         <Code language="ts" caption="server" code={`
-            // askClaudeCode.rpc.ts
+            // ask.rpc.ts
             import {
                 assistant,
                 type AssistantMessage,
@@ -160,14 +160,14 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Code language="abide" caption="abide" code={`
             <script>
             import { pairing } from '@abide/abide'
-            import askClaudeCode from '../askClaudeCode.rpc.ts'
+            import ask from '../ask.rpc.ts'
             import Chat from './Chat.abide'
 
             const { status, step, start } = pairing()
             </script>
 
             {#if step === 'paired'}
-                <Chat ask={askClaudeCode} />
+                <Chat ask={ask} />
             {:else if step === 'click'}
                 <pre>{status?.command}</pre>
                 <button onclick={start}>Pair with a click</button>
@@ -209,12 +209,12 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             they stream.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage, type AssistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from './ask.rpc.ts'
 
             const messages: AssistantMessage[] = []
             async function ask(question: string) {
                 messages.push(await assistantMessage('user', [question]))
-                const events = await askAssistant({ messages })
+                const events = await ask({ messages })
                 messages.push(...assistantMessage('assistant', events))
             }
         `} />
@@ -222,10 +222,10 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             before any model is asked:</p>
         <Exchange
             method="POST"
-            path="/assistant/askAssistant"
+            path="/ai/ask"
             body={transcript([
-                { role: 'user', content: 'Which company is Ada at?' },
-                { role: 'assistant', content: 'Analytical Engines.' },
+                { role: 'user', content: 'Which items match 1?' },
+                { role: 'assistant', content: 'Item 1 matches.' },
             ])} />
     </Section>
 
@@ -240,14 +240,14 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
         <Code language="abide" caption="abide" code={`
             <script>
             import { chat } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
-            import searchContacts from './searchContacts.rpc.ts'
+            import ask from './ask.rpc.ts'
+            import search from './search.rpc.ts'
 
-            const talk = chat({ ask: askAssistant })
+            const talk = chat({ ask })
             </script>
 
-            {#for call of talk.calls(searchContacts) key call.toolUse.id}
-                {#for contact of call.value ?? []}<p>{contact.name}</p>{/for}
+            {#for call of talk.calls(search) key call.toolUse.id}
+                {#for item of call.value ?? []}<p>{item}</p>{/for}
             {/for}
         `} />
     </Section>
@@ -278,7 +278,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
             asked. <code>assistantMessage</code> redraws one the browser can draw as a JPEG.</p>
         <Exchange
             method="POST"
-            path="/assistant/askAssistant"
+            path="/ai/ask"
             body={transcript([
                 {
                     role: 'user',
@@ -291,7 +291,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                                 data: 'AAAA',
                             },
                         },
-                        { type: 'text', text: 'Add this contact.' },
+                        { type: 'text', text: 'Describe this image.' },
                     ],
                 },
             ])} />

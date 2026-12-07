@@ -21,39 +21,39 @@ import panelUnderItsButton from './lib/PanelUnderItsButton.abide' with { type: '
     seeAlso={['/behaviors/dismissible', '/behaviors/menu', '/behaviors/combobox']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/popover/lib/PanelUnderItsButton.test.ts',
             from: [
-                "test('the stage button opens its panel as a popover under it, and a pick shuts it'",
+                "test('the trigger opens the panel as a popover under it, and a second click shuts it — 50.48, 50.27, 50.59'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/popover/lib/PanelUnderItsButton.test.ts',
             from: [
-                "test('Escape, a press outside and a second press on the button each shut the stage panel'",
+                "test('Escape, a press outside and a second press on the trigger each shut the panel — 50.60, 53.15'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/popover/lib/AnchorWidth.test.ts',
             from: [
-                "test('Escape and a press outside from inside the stage panel hand focus back to its button'",
+                "test('the open panel carries its trigger width as --anchor-width — 50.27'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPeek.test.ts',
+            path: 'packages/dogfood/src/behaviors/popover/lib/OpenOnHover.test.ts',
             from: [
-                'test("a mouse resting on a contact\'s name opens the card, and a touch does not"',
+                "test('a mouse resting on the anchor opens the popover, and a touch does not — 50.55'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPeek.test.ts',
+            path: 'packages/dogfood/src/behaviors/popover/lib/CloseOnLeave.test.ts',
             from: [
-                "test('the card stays while the pointer moves onto it, and closes once it has left both'",
+                "test('the popover stays while the pointer moves onto it, and closes once it has left both — 50.56'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPeek.test.ts',
+            path: 'packages/dogfood/src/behaviors/popover/lib/OpenOnFocus.test.ts',
             from: [
-                "test('focus on the name opens the card at once, and it stays until focus leaves both'",
+                "test('focus on the anchor opens the popover at once, and it closes once focus leaves both — 50.75, 50.76'",
             ],
         },
         {
@@ -73,6 +73,15 @@ import panelUnderItsButton from './lib/PanelUnderItsButton.abide' with { type: '
                 "test('the arrow keeps arrowInset from the corners, and an edge too short for both centers it",
             ],
         },
+        {
+            path: 'packages/abide/tests/popover.test.ts',
+            from: [
+                "test('a pick writing false to open shuts the popover",
+                "test('Escape or a press outside from focus inside the popover focuses its trigger",
+                "test('a popover focus opened stays while focus moves into it",
+                "test('a leave closes only a popover a pointer opened",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Open a panel under its button">
@@ -86,17 +95,17 @@ import panelUnderItsButton from './lib/PanelUnderItsButton.abide' with { type: '
     </Section>
 
     <Section level={3} title="Show a card on hover with `openOnHover`">
-        <p>Rest the pointer on Ada: Card opens.</p>
+        <p>Rest the pointer on Anchor: Card opens.</p>
         <Example code={openOnHover}><OpenOnHover /></Example>
     </Section>
 
     <Section level={3} title="Close a hover card as the pointer leaves with `closeOnLeave`">
-        <p>Rest the pointer on Ada, then move it away from Ada and Card: Card closes.</p>
+        <p>Rest the pointer on Anchor, then move it away from Anchor and Card: Card closes.</p>
         <Example code={closeOnLeave}><CloseOnLeave /></Example>
     </Section>
 
     <Section level={3} title="Show a card on focus with `openOnFocus`">
-        <p>Tab to Ada: Card opens.</p>
+        <p>Tab to Anchor: Card opens.</p>
         <Example code={openOnFocus}><OpenOnFocus /></Example>
     </Section>
 

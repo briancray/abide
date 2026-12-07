@@ -19,9 +19,9 @@ import zoomWithTheWheel from './lib/ZoomWithTheWheel.abide' with { type: 'text' 
     seeAlso={['/behaviors/resizable', '/behaviors/chart']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/TerritoryMap.test.ts',
+            path: 'packages/dogfood/src/behaviors/pan-zoom/lib/FrameARegion.test.ts',
             from: [
-                "test('the territories pan and zoom from the keys, and frame a region'",
+                "test('a map pans and zooms from the keys, and fit frames a region",
             ],
         },
         {

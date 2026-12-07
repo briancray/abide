@@ -1,0 +1,13 @@
+<script server>
+export const load = ({ id }: { id: number }) => `Text ${id}`
+</script>
+
+<script>
+import { reactive } from '@abide/abide'
+
+let open = reactive(false)
+const value = reactive(() => (open ? load({ id: 1 }) : 'none'))
+</script>
+
+<button onclick={() => (open = true)}><code>{'load({ id: 1 })'}</code></button>
+<p aria-busy={value.busy()}>Value: {value}</p>

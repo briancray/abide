@@ -1,0 +1,23 @@
+<script>
+import { toasts } from '@abide/abide'
+
+const shown = toasts.host({ label: 'Notices' })
+</script>
+
+<ol {...shown.region} class="fixed right-5 bottom-5 z-10 flex flex-col gap-2">
+    {#for toast of shown.notices key toast.id}
+        <li
+            {...shown.notice(toast).notice}
+            class="row rounded-lg border border-rule bg-raised px-4 py-2
+            data-[tone=error]:border-bad"
+        >
+            <span {...shown.notice(toast).text}>{toast.text}</span>
+            {#if toast.action}
+                <button {...shown.notice(toast).action}>
+                    {toast.action.label}
+                </button>
+            {/if}
+            <button {...shown.notice(toast).close}>Close</button>
+        </li>
+    {/for}
+</ol>

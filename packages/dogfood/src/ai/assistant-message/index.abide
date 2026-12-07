@@ -69,14 +69,14 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Ask about a statement dropped on the question">
+    <Section level={3} title="Ask about a PDF dropped on the question">
         <p>Keep the files a <a href={url('/behaviors/dropzone')}><code>dropzone</code></a> takes,
             and hand them to <code>assistantMessage</code> with the question when it is sent. A PDF
             goes as a document, titled with its file's name.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { assistantMessage, dropzone, reactive } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
             let question = reactive('')
             let files = reactive<File[]>([])
@@ -87,7 +87,7 @@ import Section from '#src/lib/Section.abide'
 
             async function send() {
                 const message = await assistantMessage('user', [...files, question])
-                askAssistant({ messages: [message] })
+                ask({ messages: [message] })
                 files = []
             }
             </script>
@@ -99,54 +99,57 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Ask the assistant about a photo of a business card">
+    <Section level={3} title="Ask about a photo">
         <p>A photo is drawn down to 1568 pixels on its long side, with where it was taken left
             behind.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { assistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
-            async function ask(event: Event) {
-                const [card] = (event.target as HTMLInputElement).files ?? []
-                if (card === undefined) return
-                const message = await assistantMessage('user', [card, 'Add this contact.'])
-                askAssistant({ messages: [message] })
+            async function send(event: Event) {
+                const [photo] = (event.target as HTMLInputElement).files ?? []
+                if (photo === undefined) return
+                const message = await assistantMessage('user', [
+                    photo,
+                    'What is in this photo?',
+                ])
+                ask({ messages: [message] })
             }
             </script>
 
-            <input type="file" accept="image/*" onchange={ask}>
+            <input type="file" accept="image/*" onchange={send}>
         `} />
     </Section>
 
-    <Section level={3} title="Ask whether an invoice paid a receipt">
+    <Section level={3} title="Ask about two files, each where the question names that file">
         <p>Words and files are blocks in the order given, so the question can point at each file
             where it mentions it.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
             const message = await assistantMessage('user', [
-                'Was this receipt',
-                receipt,
-                'paid by this invoice?',
-                invoice,
+                'Does this file',
+                first,
+                'say the same as this one?',
+                second,
             ])
-            askAssistant({ messages: [message] })
+            ask({ messages: [message] })
         `} />
     </Section>
 
-    <Section level={3} title="Ask about a statement the bank serves at a URL">
+    <Section level={3} title="Ask about a file served at a URL">
         <p>A URL whose path ends <code>.pdf</code> goes as a document, and one ending in an
             image's extension as an image. The API fetches it, so nothing is downloaded
             first.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
-            const statement = new URL('https://bank.example/statements/q3.pdf')
-            const message = await assistantMessage('user', [statement, 'What did I hold?'])
-            askAssistant({ messages: [message] })
+            const file = new URL('https://example.com/file.pdf')
+            const message = await assistantMessage('user', [file, 'What does this say?'])
+            ask({ messages: [message] })
         `} />
     </Section>
 
@@ -156,18 +159,18 @@ import Section from '#src/lib/Section.abide'
             no part of its own in <a href={url('/behaviors/chat')}><code>chat</code></a>.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
             const message = await assistantMessage('user', [
                 {
                     type: 'search_result',
-                    source: 'https://bank.example/fees',
-                    title: 'Fees',
-                    content: [{ type: 'text', text: 'The Q3 fee was $731.' }],
+                    source: 'https://example.com/item-1',
+                    title: 'Item 1',
+                    content: [{ type: 'text', text: 'Item 1 is 3.' }],
                 },
-                'What was I charged in Q3?',
+                'What is Item 1?',
             ])
-            askAssistant({ messages: [message] })
+            ask({ messages: [message] })
         `} />
     </Section>
 
@@ -176,11 +179,11 @@ import Section from '#src/lib/Section.abide'
             the file.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
             try {
                 const message = await assistantMessage('user', [...files, question])
-                askAssistant({ messages: [message] })
+                ask({ messages: [message] })
             } catch (error) {
                 failure = (error as Error).message
             }
@@ -194,8 +197,8 @@ import Section from '#src/lib/Section.abide'
             import { assistantMessage } from '@abide/abide'
 
             const history = [
-                await assistantMessage('user', ['What did I spend on fees?']),
-                await assistantMessage('assistant', ['About $412, mostly wire fees.']),
+                await assistantMessage('user', ['Which item matches 1?']),
+                await assistantMessage('assistant', ['Item 1 matches.']),
             ]
         `} />
     </Section>
@@ -207,17 +210,17 @@ import Section from '#src/lib/Section.abide'
             out, so the conversation goes back to the API as it is.</p>
         <Code language="ts" caption="browser" code={`
             import { assistantMessage, type AssistantMessage } from '@abide/abide'
-            import askAssistant from './askAssistant.rpc.ts'
+            import ask from '../ask.rpc.ts'
 
             const history: AssistantMessage[] = [
-                await assistantMessage('user', ['Which company is Ada at?']),
+                await assistantMessage('user', ['Which item matches 1?']),
             ]
-            const events = await askAssistant({ messages: history })
+            const events = await ask({ messages: history })
             history.push(...assistantMessage('assistant', events))
         `} />
     </Section>
 
-    <Section level={3} title="Show the page of the statement an answer cites">
+    <Section level={3} title="Show the document an answer cites">
         <p>Words the model cited keep the Messages API's <code>citations</code>, and go back to
             it with them.</p>
         <Code language="abide" caption="abide" code={`

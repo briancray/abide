@@ -17,44 +17,50 @@ import searchKeysAndValues from './lib/SearchKeysAndValues.abide' with { type: '
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',
+            path: 'packages/dogfood/src/behaviors/json-inspector/lib/PickAValue.test.ts',
             from: [
                 "test('a row per value, told apart by its pointer, with the root open'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',
+            path: 'packages/dogfood/src/behaviors/json-inspector/lib/PickAValue.test.ts',
             from: ["test('a click picks a row, and the row picked is inspected'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',
+            path: 'packages/dogfood/src/behaviors/json-inspector/lib/PickAValue.test.ts',
             from: ['test("a row\'s toggle opens and shuts it, and picks nothing"'],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',
+            path: 'packages/dogfood/src/behaviors/json-inspector/lib/SearchKeysAndValues.test.ts',
             from: [
                 "test('a search shows its matches and what holds them, opened and marked'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',
+            path: 'packages/dogfood/src/behaviors/json-inspector/lib/SearchKeysAndValues.test.ts',
             from: [
                 "test('a row shut during a search stays shut until the search changes'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/WebhookPayload.test.ts',
+            path: 'packages/dogfood/src/behaviors/json-inspector/lib/SearchKeysAndValues.test.ts',
             from: ["test('a matching row keeps everything it holds'"],
+        },
+        {
+            path: 'packages/abide/tests/jsonInspector.test.ts',
+            from: [
+                "test('a `/` in a key is written `~1` in its pointer, and that pointer is inspected — 51.164'",
+            ],
         },
     ]}
 >
     <Section level={3} title="Open a JSON value and pick a row">
-        <p>Click address's chevron, then city: Picked reads /address/city.</p>
+        <p>Click section's chevron, then title: Picked reads /section/title.</p>
         <Example code={pickAValue}><PickAValue /></Example>
     </Section>
 
     <Section level={3} title="Search keys and values with `search`">
-        <p>Type london: Found reads 1, and only city and address show, with London marked.</p>
+        <p>Type loaded: Found reads 1, and only section and status show, with loaded marked.</p>
         <Example code={searchKeysAndValues}><SearchKeysAndValues /></Example>
     </Section>
 </Doc>

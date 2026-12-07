@@ -9,7 +9,7 @@
 // async read here would leave the option tables' descriptions out of the twin.
 import { readFileSync } from 'node:fs'
 
-import { workspaceDirectory } from './exampleDirectory.server.ts'
+import { workspaceDirectory } from './directories.server.ts'
 
 type Declared = { docs: Map<string, string>; builtOn: string[] }
 

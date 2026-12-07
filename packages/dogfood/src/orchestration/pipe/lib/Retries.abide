@@ -14,7 +14,7 @@ const load = pipe(
     { retries: 2 },
 )
 let asked = reactive(false)
-const value = reactive(() => (asked ? load('Ada') : 'none'))
+const value = reactive(() => (asked ? load('Item 1') : 'none'))
 </script>
 
 <button onclick={() => (asked = true)}>Load</button>

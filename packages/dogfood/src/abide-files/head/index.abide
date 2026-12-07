@@ -13,12 +13,14 @@ import windowWhileShownSource from './lib/WindowWhileShown.abide' with { type: '
     seeAlso={['/abide-files/components', '/pages/routes', '/middleware/csp']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/Head.test.ts',
-            from: ['test("a page'],
+            path: 'packages/abide/tests/liveLevelHead.test.ts',
+            from: ['test("a component\'s live head follows its value'],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/QuickFind.test.ts',
-            from: ["test('/ focuses the search box until the box leaves'"],
+            path: 'packages/dogfood/src/abide-files/head/lib/Head.test.ts',
+            from: [
+                "test('a window listener goes when its component leaves — 39.23'",
+            ],
         },
     ]}
 >

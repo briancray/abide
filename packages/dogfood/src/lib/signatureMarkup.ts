@@ -74,18 +74,27 @@ export function signatureMarkup(
         if (word === undefined) {
             const char = code[at] as string
             if (OPENERS.includes(char)) open.push(char)
-            else if (CLOSERS.includes(char) && !(char === '>' && code[at - 1] === '='))
+            else if (
+                CLOSERS.includes(char) &&
+                !(char === '>' && code[at - 1] === '=')
+            )
                 open.pop()
             html += escapeHtml(char)
             at += 1
             continue
         }
-        const after = code[at + word.length] === '?' ? at + word.length + 1 : at + word.length
+        const after =
+            code[at + word.length] === '?'
+                ? at + word.length + 1
+                : at + word.length
         // A name, not a type: a parameter, first in its slot of a call's parentheses and declared
         // there, or a key of an object type, first in its slot of the braces — `{ status, headers }`,
         // a method's `call(name)` included.
         // A key's modifiers stand before it — `readonly form:`, `get dirty()` — so its slot opens before them.
-        const modifiers = /(?:^|[\s{;,(])((?:(?:readonly|get|set|static)\s+)+)$/.exec(code.slice(0, at))
+        const modifiers =
+            /(?:^|[\s{;,(])((?:(?:readonly|get|set|static)\s+)+)$/.exec(
+                code.slice(0, at),
+            )
         const before = previousSignificant(
             code,
             modifiers === null ? at : at - (modifiers[1] as string).length,

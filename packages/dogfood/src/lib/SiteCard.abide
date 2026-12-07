@@ -3,7 +3,7 @@
 // page's markdown twin carries each file.
 import { readFileSync } from 'node:fs'
 
-import { workspaceDirectory } from './exampleDirectory.server.ts'
+import { workspaceDirectory } from './directories.server.ts'
 import { folded } from './folded.ts'
 import { ownOrigin } from './ownOrigin.server.ts'
 

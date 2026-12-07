@@ -1,0 +1,13 @@
+<script>
+import { principal } from '@abide/abide'
+
+import signIn from '../signIn.rpc.ts'
+import signOut from '../signOut.rpc.ts'
+</script>
+
+{#if principal.authenticated}
+    <button onclick={() => signOut()}><code>signOut()</code></button>
+{:else}
+    <button onclick={() => signIn()}><code>signIn()</code></button>
+{/if}
+<p>Signed in: {principal.authenticated ? 'yes' : 'no'}</p>

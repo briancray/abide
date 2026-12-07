@@ -15,45 +15,45 @@ import selectMany from './lib/SelectMany.abide' with { type: 'text' }
     seeAlso={['/behaviors/tabs', '/behaviors/menu', '/behaviors/listbox']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountTree.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/BrowseATree.test.ts',
             from: [
                 "test('an item says its depth and place, and a shut branch hides its children'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountTree.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/BrowseATree.test.ts',
             from: [
                 "test('Down and Up move through the items that show, and stop at the ends'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountTree.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/BrowseATree.test.ts',
             from: [
                 "test('Right opens a branch and enters it; Left shuts it and climbs to its parent'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountTree.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/BrowseATree.test.ts',
             from: [
                 "test('a letter moves to the next item whose name starts with it'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/AccountTree.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/BrowseATree.test.ts',
             from: [
                 "test('a click picks the item it lands in, and Enter picks the one focused'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/CampaignAccounts.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/SelectMany.test.ts',
             from: [
-                "test('a click picks one account, mod adds another, and Shift takes the run between'",
+                "test('a click picks one node, mod adds another, and Shift takes the run between'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/CampaignAccounts.test.ts',
+            path: 'packages/dogfood/src/behaviors/tree/lib/SelectMany.test.ts',
             from: [
-                "test('Space picks the account focused, Shift with an arrow extends, and mod+a takes all'",
+                "test('Space picks the node focused, Shift with an arrow extends, and mod+a takes all'",
             ],
         },
     ]}

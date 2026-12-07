@@ -1,13 +1,13 @@
 <script>
 import { ledger, type Logged, reactive } from '@abide/abide'
 
-const calls = ledger<string>()
-const list = reactive(() => calls())
-const append = () => calls.append('Ada', { key: 'call-1' })
-const shown = (call: Logged<string>) => `${call.seq} ${call.entry}`
+const entries = ledger<string>()
+const list = reactive(() => entries())
+const append = () => entries.append('Text', { key: 'entry-1' })
+const shown = (logged: Logged<string>) => `${logged.seq} ${logged.entry}`
 </script>
 
 <button onclick={append}>
-    <code>{"calls.append('Ada', { key: 'call-1' })"}</code>
+    <code>{"entries.append('Text', { key: 'entry-1' })"}</code>
 </button>
 <p>List: {list.map(shown).join(', ') || 'none'}</p>

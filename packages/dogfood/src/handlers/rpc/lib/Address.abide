@@ -1,5 +1,5 @@
 <script>
-import listPeople from '../listPeople.rpc.ts'
+import listItems from '../listItems.rpc.ts'
 </script>
 
-<a href={listPeople.url()}>{listPeople.url()}</a>
+<a href={listItems.url()}>{listItems.url()}</a>

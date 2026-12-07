@@ -1,0 +1,19 @@
+<script>
+import { principal, reactive } from '@abide/abide'
+
+import load from '../load.rpc.ts'
+import signIn from '../signIn.rpc.ts'
+import signOut from '../signOut.rpc.ts'
+
+const item = reactive(() => load())
+</script>
+
+{#if principal.authenticated}
+    <button onclick={() => signOut()}><code>signOut()</code></button>
+{:else}
+    <button onclick={() => signIn({ id: '1' })}>
+        <code>{"signIn({ id: '1' })"}</code>
+    </button>
+{/if}
+<p>Signed in: {principal.resolved.name ?? 'nobody'}</p>
+<p aria-busy={item.busy()}>Secret: {item.secret ?? 'owners only'}</p>

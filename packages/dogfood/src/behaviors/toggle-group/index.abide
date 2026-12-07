@@ -15,14 +15,14 @@ import unpickWithASecondPress from './lib/UnpickWithASecondPress.abide' with { t
     seeAlso={['/behaviors/toggle', '/behaviors/tabs', '/behaviors/listbox']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageChips.test.ts',
+            path: 'packages/dogfood/src/behaviors/toggle-group/lib/PickOne.test.ts',
             from: [
-                "test('each chip is pressed on its own, and the list keeps the stages pressed'",
+                "test('each item is pressed on its own, and the value keeps every item pressed'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/PipelineView.test.ts',
-            from: ["test('the arrow keys move the view and focus together'"],
+            path: 'packages/dogfood/src/behaviors/toggle-group/lib/PickOne.test.ts',
+            from: ["test('the arrow keys move the value and focus together'"],
         },
         {
             path: 'packages/abide/tests/toggle.test.ts',

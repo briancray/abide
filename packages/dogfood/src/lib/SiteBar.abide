@@ -17,14 +17,12 @@
 //
 // `site` and `brand` carry no rule — they are what `e2e/dev.spec.ts` finds the bar by, and it
 // edits the brand's markup as written, which is why its span is styled from the link.
-//
-// NOT OVER A PAGE OF THE CRM (40.24), which is that app rather than the site — and with no bar, the
-// body lays it out as that app's page rather than as the site's grid (`app.css`).
+
 import { isNative, route, type RouteLiteral, tooltip, url } from '@abide/abide'
 
 import Ask from './Ask.abide'
 import { SECTIONS } from './SITE.ts'
-import { isFramed, landingOf, sectionOf } from './sitePages.ts'
+import { landingOf, sectionOf } from './sitePages.ts'
 
 const LINK =
     'rounded-sm px-2.5 py-1 text-chrome font-medium no-underline transition-colors duration-120'
@@ -32,24 +30,22 @@ const linkClass = (active: boolean): string =>
     `${LINK} ${active ? 'bg-signal/12 text-signal' : 'text-muted hover:text-ink'}`
 </script>
 
-{#if !isFramed(route.name)}
-    <header
-        class="site sticky top-0 z-2 col-span-full grid h-bar grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center border-b border-rule bg-sunk/92 backdrop-blur-sm max-xl:grid-cols-[auto_minmax(0,1fr)_auto] max-xl:grid-rows-2"
-        data-abide-titlebar
-    >
-        <a class="brand flex items-baseline gap-tight self-center px-4 pl-[calc(1rem+var(--abide-titlebar-inset,0px))] font-display text-title/5 font-bold tracking-display text-ink no-underline *:font-mono *:text-micro/2 *:font-medium *:tracking-brand *:text-muted *:uppercase" href={url('/')}>abide<span>docs</span></a>
-        <nav class="sections flex items-center gap-hair max-xl:order-last max-xl:col-span-full max-xl:overflow-x-auto max-xl:px-3" aria-label="Sections">
-            {#for section of SECTIONS}
-                <a class={linkClass(sectionOf(route.name) === section)} href={url(landingOf(section) as RouteLiteral)} aria-current={sectionOf(route.name) === section ? 'true' : undefined}>{section}</a>
-            {/for}
-            <a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)} aria-current={route.name === '/rulebook' ? 'page' : undefined}>Rulebook</a>
-        </nav>
-        <div class="pr-4 pl-8 max-xl:px-3"><Ask /></div>
-        {#if isNative() !== undefined}
-            <span class="px-4 font-mono text-micro text-muted" tabindex="0" {...tooltip.tip("The native app's version", {
-                side: 'bottom',
-                align: 'end',
-            })}>v{isNative()?.version}</span>
-        {/if}
-    </header>
-{/if}
+<header
+    class="site sticky top-0 z-2 col-span-full grid h-bar grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center border-b border-rule bg-sunk/92 backdrop-blur-sm max-xl:grid-cols-[auto_minmax(0,1fr)_auto] max-xl:grid-rows-2"
+    data-abide-titlebar
+>
+    <a class="brand flex items-baseline gap-tight self-center px-4 pl-[calc(1rem+var(--abide-titlebar-inset,0px))] font-display text-title/5 font-bold tracking-display text-ink no-underline *:font-mono *:text-micro/2 *:font-medium *:tracking-brand *:text-muted *:uppercase" href={url('/')}>abide<span>docs</span></a>
+    <nav class="sections flex items-center gap-hair max-xl:order-last max-xl:col-span-full max-xl:overflow-x-auto max-xl:px-3" aria-label="Sections">
+        {#for section of SECTIONS}
+            <a class={linkClass(sectionOf(route.name) === section)} href={url(landingOf(section) as RouteLiteral)} aria-current={sectionOf(route.name) === section ? 'true' : undefined}>{section}</a>
+        {/for}
+        <a class={linkClass(route.name === '/rulebook')} href={url('/rulebook' as RouteLiteral)} aria-current={route.name === '/rulebook' ? 'page' : undefined}>Rulebook</a>
+    </nav>
+    <div class="pr-4 pl-8 max-xl:px-3"><Ask /></div>
+    {#if isNative() !== undefined}
+        <span class="px-4 font-mono text-micro text-muted" tabindex="0" {...tooltip.tip("The native app's version", {
+            side: 'bottom',
+            align: 'end',
+        })}>v{isNative()?.version}</span>
+    {/if}
+</header>

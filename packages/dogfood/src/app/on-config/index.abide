@@ -1,3 +1,17 @@
+<script server>
+// The schema the second example shows, filed for the docs app.
+import { onConfig } from '@abide/abide/server'
+
+onConfig(null, {
+    schema: (document) => {
+        const { RETRIES } = document as { RETRIES: number }
+        if (!Number.isInteger(RETRIES) || RETRIES < 0 || RETRIES > 10)
+            throw new Error('RETRIES is a whole number from 0 to 10.')
+        return { RETRIES }
+    },
+})
+</script>
+
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
@@ -13,9 +27,9 @@ import Section from '#src/lib/Section.abide'
             from: ["test('every onConfig composes, the deeper route over the root"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/ConfigSchema.test.ts',
+            path: 'packages/dogfood/src/app/on-config/lib/ConfigSchema.test.ts',
             from: [
-                "test('a deployment whose RETRIES is out of range does not start'",
+                "test('a setting the schema refuses keeps the app from starting — 27.7'",
             ],
         },
     ]}
@@ -24,16 +38,16 @@ import Section from '#src/lib/Section.abide'
         <p>The function returns defaults. A deployment's <code>RETRIES</code> in the environment
             wins over the <code>3</code>, and <code>config</code> reads the result.</p>
         <Code language="ts" caption="server" code={`
-            // getRetries.rpc.ts
+            // load.rpc.ts
             import { config, onConfig, rpc } from '@abide/abide/server'
 
             onConfig(() => ({ RETRIES: 3 }))
 
             export default rpc(() => ({ retries: config.get().RETRIES }))
         `} />
-        <p>The CRM's <code>.env</code> sets <code>RETRIES=5</code>. Its retry count, asked
+        <p>This site's <code>.env</code> sets <code>RETRIES=5</code>. Its retry count, asked
             when this page loaded:</p>
-        <Exchange path="/ops/getRetries" />
+        <Exchange path="/app/on-config/load" />
     </Section>
 
     <Section level={3} title="Refuse to start on a setting out of range">

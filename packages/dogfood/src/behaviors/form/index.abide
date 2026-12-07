@@ -36,51 +36,49 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/CheckBeforeSending.test.ts',
             from: [
-                'test("a deal that does not fit shows field by field what the handler\'s refusal says"',
+                'test("a submit that does not fit shows field by field what the handler\'s refusal says"',
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/CheckBeforeSending.test.ts',
             from: [
                 "test('a refused submit moves focus to the first field with a message'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/CheckBeforeSending.test.ts',
             from: ["test('an edit checks the form again'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/CheckBeforeSending.test.ts',
             from: ["test('the form posts to the handler where no script runs'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/RefusedAsAWhole.test.ts',
             from: [
-                'test("a name another deal holds is refused as the form\'s own message"',
+                'test("a name already held is refused as the form\'s own message"',
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NewDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/AddTheNext.test.ts',
             from: [
-                "test('an added deal starts the form over and says what it added'",
+                "test('a successful add starts the form over and says what it added'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/EditDeal.test.ts',
-            from: [
-                "test('an edit marks the field it changed and the deal unsaved'",
-            ],
+            path: 'packages/dogfood/src/behaviors/form/lib/MarkWhatChanged.test.ts',
+            from: ["test('an edit marks the field it changed and the form dirty'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/EditDeal.test.ts',
-            from: ["test('undo puts the deal back as it opened'"],
+            path: 'packages/dogfood/src/behaviors/form/lib/UndoAnEdit.test.ts',
+            from: ["test('reset puts the form back as it opened'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/EditDeal.test.ts',
+            path: 'packages/dogfood/src/behaviors/form/lib/SavedIsTheNewStart.test.ts',
             from: [
-                "test('a save makes what was saved the deal an undo goes back to'",
+                "test('a save makes what was saved what an edit is read against'",
             ],
         },
     ]}
@@ -106,12 +104,12 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
     </Section>
 
     <Section level={3} title="Mark a field an edit changed with `data-changed`">
-        <p>Type in name: it turns color until it reads Ada again.</p>
+        <p>Type in name: it turns color until it reads Item 1 again.</p>
         <Example code={markWhatChanged}><MarkWhatChanged /></Example>
     </Section>
 
     <Section level={3} title="Read whether a form was edited with `dirty`">
-        <p>Type in name: Dirty reads yes until it reads Ada again.</p>
+        <p>Type in name: Dirty reads yes until it reads Item 1 again.</p>
         <Example code={knowItWasEdited}><KnowItWasEdited /></Example>
     </Section>
 
@@ -121,7 +119,7 @@ import whatASaveChanges from './lib/WhatASaveChanges.abide' with { type: 'text' 
     </Section>
 
     <Section level={3} title="Undo an edit with `reset`">
-        <p>Change name and press Reset: it reads Ada again.</p>
+        <p>Change name and press Reset: it reads Item 1 again.</p>
         <Example code={undoAnEdit}><UndoAnEdit /></Example>
     </Section>
 

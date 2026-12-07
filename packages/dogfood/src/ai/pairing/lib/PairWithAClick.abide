@@ -1,0 +1,13 @@
+<script>
+import { pairing } from '@abide/abide'
+const { status, step, start } = pairing()
+</script>
+
+{#if step === 'paired'}
+    <p>Your Claude Code is paired.</p>
+{:else if step === 'click' || step === 'waiting'}
+    <pre>{status?.command}</pre>
+    <button disabled={step === 'waiting'} onclick={start}>Pair</button>
+{:else}
+    <p>{step}</p>
+{/if}

@@ -79,29 +79,21 @@ import streamSections from './lib/StreamSections.abide' with { type: 'text' }
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NotePreview.test.ts',
-            from: ["test('a note renders its markdown, and its HTML as text'"],
+            path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
+            from: ["test('markdown renders its marks, and its HTML as text'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NotePreview.test.ts',
-            from: [
-                "test('a heading in a note renders at the level the page gives it'",
-            ],
+            path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
+            from: ["test('a heading renders at the level it is given'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealSummary.test.ts',
+            path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
             from: ["test('a chunk renders only the section still growing'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NotePreview.test.ts',
+            path: 'packages/dogfood/src/helpers/markdown/lib/Markdown.test.ts',
             from: [
-                "test('a fenced sh block renders as the code with a Copy beside it, and once closed only'",
-            ],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/NotePreview.test.ts',
-            from: [
-                "test('a reference link takes its address from a definition anywhere in the note, which shows nothing'",
+                "test('a fenced sh block renders as the code with a Copy beside it'",
             ],
         },
     ]}

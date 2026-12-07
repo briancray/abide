@@ -23,7 +23,7 @@ import shortcutLabelSource from './lib/ShortcutLabel.abide' with { type: 'text' 
             from: ["test('a label writes a binding as the platform reads it"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/SaveShortcut.test.ts',
+            path: 'packages/dogfood/src/helpers/key-label/lib/ShortcutLabel.test.ts',
             from: ["test('anywhere else the label and the key are Ctrl+Enter'"],
         },
         {

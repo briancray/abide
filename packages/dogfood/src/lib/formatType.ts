@@ -23,7 +23,10 @@ function closing(text: string, from: number): number {
         }
         if (char === "'" || char === '"' || char === '`') quote = char
         else if (OPENERS.includes(char)) depth += 1
-        else if (CLOSERS.includes(char) && !(char === '>' && text[at - 1] === '=')) {
+        else if (
+            CLOSERS.includes(char) &&
+            !(char === '>' && text[at - 1] === '=')
+        ) {
             depth -= 1
             if (depth === 0) return at
         }
@@ -45,7 +48,10 @@ function members(text: string): string[] {
         }
         if (char === "'" || char === '"' || char === '`') quote = char
         else if (OPENERS.includes(char)) depth += 1
-        else if (CLOSERS.includes(char) && !(char === '>' && text[at - 1] === '='))
+        else if (
+            CLOSERS.includes(char) &&
+            !(char === '>' && text[at - 1] === '=')
+        )
             depth -= 1
         else if (char === ';' && depth === 0) {
             parts.push(text.slice(start, at))
@@ -80,7 +86,11 @@ export function formatType(type: string, indent = ''): string {
             break
         }
         const inner = type.slice(at + 1, end)
-        if (inner.trim().length <= WIDTH || !inner.startsWith(' ') || !inner.endsWith(' ')) {
+        if (
+            inner.trim().length <= WIDTH ||
+            !inner.startsWith(' ') ||
+            !inner.endsWith(' ')
+        ) {
             out += `{${formatType(inner, indent)}}`
         } else {
             const deeper = indent + INDENT

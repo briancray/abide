@@ -1,8 +1,12 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
+import Example from '#src/lib/Example.abide'
 import Exchange from '#src/lib/Exchange.abide'
 import Section from '#src/lib/Section.abide'
+
+import SignIn from './lib/SignIn.abide'
+import signInSource from './lib/SignIn.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -32,33 +36,55 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/ContactCard.test.ts',
-            from: ["test('sales reads the rest of the contact'"],
+            path: 'packages/dogfood/src/ambients/principal/lib/load.test.ts',
+            from: ["test('anyone else is sent the rest, and no secret — 26.26'"],
         },
     ]}
 >
-    <Section level={3} title="Sign a team member in and out">
+    <Section level={3} title="Sign a user in and out">
         <p><code>principal.set</code> seals the claims into an <code>HttpOnly</code> cookie and
             <code>principal.clear</code> removes it. Both run in a handler, because the cookie is
-            written on its answer. Keep the claims small: an id, not the member.</p>
+            written on its answer. Keep the claims small: an id, not the user.</p>
         <Code language="ts" caption="server" code={`
             // signIn.rpc.ts
             import { principal, refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
-            import { TEAM } from './lib/TEAM.server.ts'
+            import { USERS } from './lib/USERS.server.ts'
 
-            export default rpc.POST(async ({ email }: { email: string }) => {
-                const member = TEAM.find((one) => one.email === email)
-                if (member === undefined) return refuse(401, 'No such account.')
-                await principal.set({ id: member.id })
+            export default rpc.POST(async ({ id }: { id: string }) => {
+                const user = USERS.find((one) => one.id === id)
+                if (user === undefined) return refuse(401, 'No such user.')
+                await principal.set({ id: user.id })
             })
         `} />
-        <p>The CRM's, given an email no member has. It is refused, and no cookie is set:</p>
-        <Exchange
-            method="POST"
-            path="/account/signIn"
-            body={'{ "email": "nobody@crm.example" }'}
-         />
+        <p>Given an id no user has, it is refused, and no cookie is set:</p>
+        <Exchange method="POST" path="/ambients/principal/signIn" body={'{ "id": "9" }'} />
+    </Section>
+
+    <Section level={3} title="Send a field to owners alone">
+        <p>Decide in the handler and leave the field out. Hiding it in the template would still
+            send it to anyone opening the network panel.</p>
+        <Code language="ts" caption="server" code={`
+            // load.rpc.ts
+            import { principal } from '@abide/abide'
+            import { rpc } from '@abide/abide/server'
+
+            const ITEM = { text: 'Text 1', secret: 'Secret 1' }
+
+            export default rpc(async () => {
+                const { secret, ...rest } = ITEM
+                const { role } = await principal.resolved
+                return role === 'owner' ? ITEM : rest
+            })
+        `} />
+        <p>Asked by nobody signed in, the answer has no <code>secret</code>:</p>
+        <Exchange path="/ambients/principal/load" />
+    </Section>
+
+    <Section level={3} title="Show the sign-in button that fits the caller">
+        <p>Open this page in a second tab and press <code>signIn(…)</code>: in both, the button
+            flips, Signed in reads User 1, and Secret loads.</p>
+        <Example code={signInSource}><SignIn /></Example>
     </Section>
 
     <Section level={3} title="Sign in one request that carries an API key">
@@ -69,73 +95,32 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="server" code={`
             import { type Middleware, principal } from '@abide/abide'
 
-            // A stand-in: the CRM signs in by email, not by key.
-            const KEYS = new Map([['key-for-maya', { id: 'maya' }]])
+            const KEYS = new Map([['key-1', { id: '1' }]])
 
             export const apiKey: Middleware = async (next, { request }) => {
-                const member = KEYS.get(request.headers.get('x-api-key') ?? '')
-                if (member !== undefined) await principal.presume({ id: member.id })
+                const claims = KEYS.get(request.headers.get('x-api-key') ?? '')
+                if (claims !== undefined) await principal.presume(claims)
                 return next()
             }
         `} />
-    </Section>
-
-    <Section level={3} title="Show the sign-in button that fits the caller">
-        <p>Each member of <code>principal</code> is a reactive value. A sign-in or a sign-out
-            refreshes what every tab reads, so the button flips with nothing passed to it. The
-            <code>name</code> is what your <code>onPrincipal</code> resolved the sealed id to.</p>
-        <Code language="abide" caption="abide" code={`
-            <script>
-            import { principal } from '@abide/abide'
-            import signOut from './signOut.rpc.ts'
-            import SignIn from './lib/SignIn.abide'
-            </script>
-
-            {#if principal.authenticated}
-                <p>{principal.resolved.name}</p>
-                <button onclick={() => signOut()}>Sign out</button>
-            {:else}
-                <SignIn />
-            {/if}
-        `} />
-    </Section>
-
-    <Section level={3} title="Send the deal value to admins alone">
-        <p>Decide in the handler and leave the field out. Hiding it in the template would still
-            send it to anyone opening the network panel.</p>
-        <Code language="ts" caption="server" code={`
-            // getContact.rpc.ts
-            import { principal } from '@abide/abide'
-            import { rpc } from '@abide/abide/server'
-
-            export default rpc(async (): Promise<Contact> => {
-                const { dealValue, ...rest } = CONTACT
-                const { role } = await principal.resolved
-                return role === 'admin' ? CONTACT : rest
-            })
-        `} />
-        <p>The CRM's, asked by nobody signed in. The answer has no
-            <code>dealValue</code>:</p>
-        <Exchange path="/account/getContact" />
     </Section>
 
     <Section level={3} title="Rate limit a browser whether or not anyone signed in">
         <p><code>principal.caller</code> names the browser, not the person. It survives a sign-in
             and is rotated by a sign-out. It is a key, never an identity, and a server read.</p>
         <Code language="ts" caption="server" code={`
-            // exportContacts.rpc.ts
+            // load.rpc.ts
             import { principal, refuse } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
-            import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
 
-            const lastExport = new Map<string, number>()
+            const lastLoad = new Map<string, number>()
 
             export default rpc(async () => {
                 const caller = principal.caller()
-                if (Date.now() - (lastExport.get(caller) ?? 0) < 60_000)
+                if (Date.now() - (lastLoad.get(caller) ?? 0) < 60_000)
                     return refuse(429, 'Try again shortly.')
-                lastExport.set(caller, Date.now())
-                return CONTACTS
+                lastLoad.set(caller, Date.now())
+                return 'loaded'
             })
         `} />
     </Section>

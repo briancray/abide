@@ -17,25 +17,19 @@ import twoThumbs from './lib/TwoThumbs.abide' with { type: 'text' }
     seeAlso={['/behaviors/form', '/helpers/format', '/behaviors/tabs']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/LikelyDeals.test.ts',
+            path: 'packages/dogfood/src/behaviors/slider/lib/OneValue.test.ts',
             from: [
                 "test('one thumb is a slider named by the label, bounded by min and max'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/LikelyDeals.test.ts',
+            path: 'packages/dogfood/src/behaviors/slider/lib/OneValue.test.ts',
             from: [
                 "test('the keys step the thumb within min and max, the fill running from min to it — 51.89'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/LikelyDeals.test.ts',
-            from: [
-                "test('a form holding the slider submits its value under its name'",
-            ],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/ProbabilityFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/slider/lib/TwoThumbs.test.ts',
             from: [
                 "test('the range is a group holding the track, the span and two thumbs the keys move'",
             ],
@@ -45,26 +39,32 @@ import twoThumbs from './lib/TwoThumbs.abide' with { type: 'text' }
             from: ["test('a thumb dragged takes the keys after it — 51.88'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/AmountFilter.test.ts',
-            from: [
-                "test('each thumb is a slider bounded by the other, its value written as money'",
-            ],
+            path: 'packages/dogfood/src/behaviors/slider/lib/TwoThumbs.test.ts',
+            from: ["test('each thumb is a slider bounded by the other'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/AmountFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/slider/lib/TwoThumbs.test.ts',
             from: [
                 "test('the keys step a thumb, and the low one stops at the high'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/AmountFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/slider/lib/TwoThumbs.test.ts',
             from: ["test('a press takes the nearer thumb, and dragging moves it'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/AmountFilter.test.ts',
+            path: 'packages/dogfood/src/behaviors/slider/lib/TwoThumbs.test.ts',
             from: [
                 "test('a form holding the range submits both ends under its name'",
             ],
+        },
+        {
+            path: 'packages/abide/tests/slider.test.ts',
+            from: ["test('a form holding a one-thumb slider submits its value"],
+        },
+        {
+            path: 'packages/abide/tests/slider.test.ts',
+            from: ["test('each thumb reads its value as format writes it"],
         },
     ]}
 >

@@ -25,16 +25,14 @@ import trendLine from './lib/TrendLine.abide' with { type: 'text' }
     seeAlso={['/behaviors/chart', '/helpers/format']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/RepTrends.test.ts',
+            path: 'packages/dogfood/src/behaviors/sparkline/lib/TrendLine.test.ts',
             from: [
-                'test("a rep\'s sparkline carries its trend, and redraws in place"',
+                "test('a sparkline carries its trend, its label, a break where a value is missing and its end mark'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/RepTrends.test.ts',
-            from: [
-                'test("a rep\'s deals closed draw as bars up from zero, as long as the count"',
-            ],
+            path: 'packages/dogfood/src/behaviors/sparkline/lib/TrendLine.test.ts',
+            from: ["test('counts draw as bars up from zero, as long as the count'"],
         },
         {
             path: 'packages/abide/tests/chartParts.test.ts',
@@ -46,6 +44,12 @@ import trendLine from './lib/TrendLine.abide' with { type: 'text' }
             path: 'packages/abide/tests/chartParts.test.ts',
             from: [
                 "test('pad widens the range of the values by a share of its span, before zero is taken in'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/chartParts.test.ts',
+            from: [
+                "test('a sparkline redraws in place, its parts the same records as its values change'",
             ],
         },
     ]}

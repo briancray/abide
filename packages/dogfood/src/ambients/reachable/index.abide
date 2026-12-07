@@ -9,8 +9,10 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/browser/online', '/helpers/refuse', '/data/fetch-and-handle']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/SyncContact.test.ts',
-            from: ["test('a host is asked once, however many calls ask after it'"],
+            path: 'packages/dogfood/src/ambients/reachable/lib/reachable.test.ts',
+            from: [
+                "test('a host is asked once, however many calls ask after it — 23.12'",
+            ],
         },
         {
             path: 'packages/abide/tests/reachable.test.ts',
@@ -18,28 +20,28 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Refuse at once while billing is down">
+    <Section level={3} title="Refuse at once while a host is down">
         <p>Ask before the call. A host that is down then costs one probe a minute rather than one
             timeout per call.</p>
         <Code language="ts" caption="server" code={`
-            // syncContact.rpc.ts
+            // save.rpc.ts
             import { refuse } from '@abide/abide'
             import { reachable, rpc } from '@abide/abide/server'
 
-            export default rpc.POST(async ({ id }: { id: string }) => {
-                if (!(await reachable('billing.example')))
-                    return refuse(503, 'Billing is unreachable.')
-                await fetch(\`https://billing.example/contacts/\${id}\`, {
+            export default rpc.POST(async ({ id }: { id: number }) => {
+                if (!(await reachable('remote.example')))
+                    return refuse(503, 'The remote is unreachable.')
+                await fetch(\`https://remote.example/items/\${id}\`, {
                     method: 'POST',
                 })
             })
         `} />
-        <p>The CRM's billing never answers, so the first sync in a minute waits out the probe.
+        <p>The remote here never answers, so the first save in a minute waits out the probe.
             Reload this page within the minute and the answer is refused in 0 ms.</p>
         <Exchange
             method="POST"
-            path="/account/syncContact"
-            body={'{ "id": "c1" }'}
+            path="/ambients/reachable/save"
+            body={'{ "id": 1 }'}
          />
     </Section>
 
@@ -47,17 +49,17 @@ import Section from '#src/lib/Section.abide'
         <p>Any answer counts, a <code>404</code> included, and the answer can be a minute old. The
             call after a <code>true</code> can still fail, so keep its own error handling.</p>
         <Code language="ts" caption="server" code={`
-            // syncContact.rpc.ts
+            // save.rpc.ts
             import { refuse } from '@abide/abide'
             import { reachable, rpc } from '@abide/abide/server'
 
-            export default rpc.POST(async (contact: { id: string }) => {
-                if (!(await reachable('https://billing.example'))) return refuse(503)
-                const sent = await fetch('https://billing.example/contacts', {
+            export default rpc.POST(async (item: { id: number }) => {
+                if (!(await reachable('https://remote.example'))) return refuse(503)
+                const sent = await fetch('https://remote.example/items', {
                     method: 'POST',
-                    body: JSON.stringify(contact),
+                    body: JSON.stringify(item),
                 })
-                if (!sent.ok) return refuse(502, 'Billing refused the contact.')
+                if (!sent.ok) return refuse(502, 'The remote refused the item.')
             })
         `} />
     </Section>

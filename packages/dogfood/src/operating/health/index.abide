@@ -15,9 +15,9 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/Health.test.ts',
+            path: 'packages/dogfood/src/app/on-health/lib/Health.test.ts',
             from: [
-                "test('the health check carries the database beside the baseline'",
+                "test('the health check carries the database beside the baseline",
             ],
         },
     ]}
@@ -30,8 +30,8 @@ import Section from '#src/lib/Section.abide'
             $ curl localhost:3000/__abide/health
             {"version":"1.4.0","abide":"0.9.2","startedAt":"2026-11-19T08:00:00.000Z"}
         `} />
-        <p>The CRM's, asked when this page loaded. Its <code>database</code> field is the one its operations page
-            adds with <code>onHealth</code>.</p>
+        <p>This site's, asked when this page loaded. Its <code>database</code> field is the one
+            <code>onHealth</code>'s page adds.</p>
         <Exchange path="/__abide/health" />
     </Section>
 
@@ -49,17 +49,17 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section level={3} title="Show the account on an operations page">
+    <Section level={3} title="Show the health check on a page">
         <p><code>health</code> is a handler that takes no arguments, called the same way on both
             sides.</p>
         <Code language="abide" caption="abide" code={`
             <script>
             import { health, reactive } from '@abide/abide'
 
-            const account = reactive(() => health())
+            const checked = reactive(() => health())
             </script>
 
-            <p>Up since {account.startedAt}, database {account.database}</p>
+            <p>Up since {checked.startedAt}, database {checked.database}</p>
         `} />
     </Section>
 </Doc>

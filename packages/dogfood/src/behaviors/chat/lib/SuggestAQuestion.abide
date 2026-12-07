@@ -1,8 +1,9 @@
 <script>
 import { chat } from '@abide/abide'
-import askAssistant from 'crm/src/assistant/askAssistant.rpc.ts'
 
-const talk = chat({ ask: askAssistant })
+import ask from '../ask.rpc.ts'
+
+const talk = chat({ ask })
 const parts = talk.message
 
 function suggest(question: string) {
@@ -11,8 +12,8 @@ function suggest(question: string) {
 }
 </script>
 
-<button onclick={() => suggest('Which company is Ada at?')}>
-    <code>suggest('Which company is Ada at?')</code>
+<button onclick={() => suggest('Which item comes first?')}>
+    <code>suggest('Which item comes first?')</code>
 </button>
 <section {...talk.root}>
     <ol {...talk.transcript} class="chat">

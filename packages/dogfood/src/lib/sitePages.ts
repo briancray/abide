@@ -47,7 +47,7 @@ export function pageAt(route: string): SitePage {
     return page
 }
 
-/** The page at `route`, or `undefined` for the rulebook or a page of the CRM. */
+/** The page at `route`, or `undefined` for the rulebook or an address with no page. */
 export function sitePageAt(route: string): SitePage | undefined {
     const at = INDEX_OF.get(route)
     return at === undefined ? undefined : ORDER[at]
@@ -136,10 +136,7 @@ export function markdownAddressOf(route: string): string {
     return route === '/' ? '/index.md' : `${route}.md`
 }
 
-/**
- * Whether `pathname` is a page of the CRM, mounted where the CRM serves it so an example's requests
- * reach it here: that app rather than the site, so served with none of the site around it (40.24).
- */
-export function isFramed(pathname: string): boolean {
+/** Whether `pathname` is an address of the site with no page of its own and no `.md` twin — a handler's. */
+export function isPagelessAddress(pathname: string): boolean {
     return pathname !== '/rulebook' && !INDEX_OF.has(pathname)
 }

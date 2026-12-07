@@ -1,8 +1,11 @@
 <script>
 import Code from '#src/lib/Code.abide'
 import Doc from '#src/lib/Doc.abide'
-import Exchange from '#src/lib/Exchange.abide'
+import Example from '#src/lib/Example.abide'
 import Section from '#src/lib/Section.abide'
+
+import Private from './lib/Private.abide'
+import privateSource from './lib/Private.abide' with { type: 'text' }
 </script>
 
 <Doc
@@ -26,8 +29,11 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealNotes.test.ts',
-            from: ["test('the private handler answers below /__abide/handlers'"],
+            path: 'packages/dogfood/src/handlers/mount-paths/lib/Private.test.ts',
+            from: [
+                "test('a private handler answers below /__abide/handlers — 16.70, 23.14'",
+                "test('the file calls its private handler by name — 16.70'",
+            ],
         },
     ]}
 >
@@ -38,48 +44,37 @@ import Section from '#src/lib/Section.abide'
         <Code code={`
             src/
               health.rpc.ts           GET  /health
-              deals/
-                getDeal.rpc.ts        GET  /deals/getDeal
-                createDeal.rpc.ts     POST /deals/createDeal
+              items/
+                load.rpc.ts           GET  /items/load
+                save.rpc.ts           POST /items/save
         `} />
     </Section>
 
-    <Section level={3} title="Take a deal's id from the path">
+    <Section level={3} title="Take an id from the path">
         <p>Put a <code>[param]</code> directory in the path and declare the parameter in the
-            handler's <code>Args</code>. A call with <code>&#123; id: 'd2' &#125;</code> goes to
-            <code>/deals/d2/close</code>.</p>
+            handler's <code>Args</code>. A call with <code>&#123; id: '2' &#125;</code> goes to
+            <code>/items/2/save</code>.</p>
         <Code language="ts" caption="server" code={`
-            // src/deals/[id]/close.rpc.ts
+            // src/items/[id]/save.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { DEALS } from '../../lib/DEALS.server.ts'
+
+            const saved = new Set<string>()
 
             export default rpc.POST(({ id }: { id: string }) => {
-                const deal = DEALS.find((each) => each.id === id)
-                if (deal) deal.stage = 'won'
-                return deal ?? null
+                saved.add(id)
+                return 'saved'
             })
         `} />
     </Section>
 
-    <Section level={3} title="Keep the notes handler inside the one card showing notes">
-        <p>Export the function from the component's <code>&lt;script server&gt;</code> as it is,
-            with no <code>rpc</code> around it. It answers under <code>/__abide/handlers</code> at the
-            file's path and its name, and no surface lists it.</p>
-        <Code language="abide" caption="abide" code={`
-            <script server>
-            const NOTES: Record<string, string[]> = { d1: ['Wants a three-year term.'] }
-            export const getNotes = ({ id }: { id: string }) => NOTES[id] ?? []
-            </script>
-
-            <script>
-            import { reactive } from '@abide/abide'
-            const notes = reactive(() => getNotes({ id: 'd1' }))
-            </script>
-
-            {#for note of notes}<p>{note}</p>{/for}
-        `} />
-        <p>The CRM's deal notes card declares it. Here is its address, asked when this page
-            loaded:</p>
-        <Exchange path="/__abide/handlers/deals/lib/DealNotes/getNotes?id=d1" />
+    <Section level={3} title="Keep a handler inside the one file calling the handler">
+        <p>Press <code>{'load({ id: 1 })'}</code>: Value reads Text 1, and its address is under
+            <code>/__abide/handlers</code>, at the file's path and its name.</p>
+        <Example
+            code={privateSource}
+            exchange={{
+                path: '/__abide/handlers/handlers/mount-paths/lib/Private/load?id=1',
+            }}
+        ><Private /></Example>
     </Section>
 </Doc>

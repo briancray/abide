@@ -80,6 +80,12 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
         {
             path: 'packages/abide/tests/chartParts.test.ts',
             from: [
+                "test('an Escape no one prevented puts the crosshair away, with no tip spread",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/chartParts.test.ts',
+            from: [
                 "test('the crosshair carries one binding at every x, and the chart is described by its tip'",
             ],
         },
@@ -100,25 +106,25 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
             from: ["test('the plot spans the box, and no label moves a mark'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/PointsOverLines.test.ts',
             from: [
-                "test('every month won is marked by a dot of its own, on the line'",
+                "test('every value is marked by a dot of its own, on the line — 52.78'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/LabelTheAxes.test.ts',
             from: [
-                "test('won revenue is a line broken where a month has no total'",
+                "test('the axes and the readout write months and dollars — 52.118'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/ReadUnderThePointer.test.ts',
             from: [
                 "test('the crosshair reads each line at the nearest month — 52.28'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonRevenue.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/KeyboardReadout.test.ts',
             from: [
                 "test('the arrows step the crosshair month by month, and Escape puts it away'",
             ],
@@ -142,83 +148,99 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/ClosedByWeek.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/HtmlColumns.test.ts',
             from: [
-                "test('the columns are spans placed as shares of the chart, each as tall as its count'",
+                "test('the columns are spans placed as shares of the chart, each as tall as its value'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/ClosedByWeek.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/HtmlColumns.test.ts',
             from: [
                 "test('the chart is one tab stop whose arrows step the weeks and read each out'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/WonAndClosed.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/OwnUnits.test.ts',
             from: [
                 "test('each series reads its own units, though both are drawn as shares of their peaks'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/DisableMonth.test.ts',
             from: [
-                "test('Enter picks the month the crosshair stands at, and November takes no pick'",
+                "test('Enter picks the month the crosshair stands at, and March takes no pick'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
-            from: ["test('won and lost stand side by side in each month'"],
+            path: 'packages/dogfood/src/behaviors/chart/lib/StackColumns.test.ts',
+            from: ["test('apples and pears stand side by side in each month'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
-            from: ["test('stacked, lost stands on top of won in one column'"],
+            path: 'packages/dogfood/src/behaviors/chart/lib/StackColumns.test.ts',
+            from: ["test('stacked, pears stands on top of apples in one column'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/StackAsShares.test.ts',
             from: [
                 "test('as shares, every month fills the column and reads its share'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/EaseColumns.test.ts',
             from: ["test('stacking moves the columns rather than redrawing them'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/LabelTheAxes.test.ts',
             from: [
                 "test('the gridlines span the chart, and its y labels end where it begins'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/DealFlow.test.ts',
-            from: ["test('a click opens its month, and November takes no pick'"],
+            path: 'packages/dogfood/src/behaviors/chart/lib/DisableMonth.test.ts',
+            from: ["test('a click picks its month, and March takes no pick'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/CallsByDay.test.ts',
+            path: 'packages/abide/tests/chartParts.test.ts',
+            from: [
+                "test('a disabled index is marked on its bars, the readout and its slice — 52.39'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/chart/lib/GridlinesNoAxis.test.ts',
             from: ["test('gridlines with no axis keep no room for labels'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineTrend.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/StackedAreas.test.ts',
             from: [
-                "test('each stage stacks on the one before it, through a month it has no value'",
+                "test('each series stacks on the one before it, through a month it has no value'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineTrend.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/CurveALine.test.ts',
+            from: ["test('a curved line bends through each of its values'"],
+        },
+        {
+            path: 'packages/abide/tests/chartParts.test.ts',
             from: [
-                "test('each stage curves through its months, on the curve of the one under it'",
+                "test('curved stacked areas curve, each floor along the curve of the area under it — 52.105'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineTrend.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/TargetOutOfStack.test.ts',
             from: [
-                "test('the target is drawn at its own values, on an axis fixed at $150K'",
+                "test('the target is drawn at its own values, not on top of the stack — 52.54'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/PipelineTrend.test.ts',
+            path: 'packages/dogfood/src/behaviors/chart/lib/FixedAxis.test.ts',
             from: [
-                "test('leads leave the chart when unchecked, and come back in their place'",
+                "test('both charts are drawn on an axis fixed at 0 to 150 — 52.61'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/chart/lib/HideSeries.test.ts',
+            from: [
+                "test('pears leaves the chart when hidden, and comes back in its place'",
             ],
         },
         {
@@ -418,19 +440,19 @@ import targetOutOfStack from './lib/TargetOutOfStack.abide' with { type: 'text' 
     </Section>
 
     <Section level={3} title="Pile series into one stack with `chart.stack`">
-        <p>Lost stands from the top of Won, 4 and 6, to 7 and 8.</p>
+        <p>Pears stands from the top of Apples, 4 and 6, to 7 and 8.</p>
         <Code language="ts" caption="shared" code={`
             import { chart } from '@abide/abide'
 
-            const [won, lost] = chart.stack(
+            const [apples, pears] = chart.stack(
                 [
-                    { label: 'Won', values: [4, 6] },
-                    { label: 'Lost', values: [3, 2] },
+                    { label: 'Apples', values: [4, 6] },
+                    { label: 'Pears', values: [3, 2] },
                 ],
                 { stack: true },
             )
-            lost.low // [4, 6]
-            lost.high // [7, 8]
+            pears.low // [4, 6]
+            pears.high // [7, 8]
         `} />
     </Section>
 

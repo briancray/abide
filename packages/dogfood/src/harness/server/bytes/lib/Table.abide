@@ -1,0 +1,16 @@
+<script>
+import { props } from '@abide/abide'
+
+import { type Row, rowsOf } from './rowsOf.ts'
+
+const { rows = rowsOf(4) } = props<{ rows?: Row[] }>()
+</script>
+
+<table>
+    <thead><tr><th>Name</th><th>Value</th></tr></thead>
+    <tbody>
+        {#for row of rows key row.name}
+            <tr><td>{row.name}</td><td>{row.value}</td></tr>
+        {/for}
+    </tbody>
+</table>

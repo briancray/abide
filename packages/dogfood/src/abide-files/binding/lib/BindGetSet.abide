@@ -1,12 +1,12 @@
 <script>
 import { reactive } from '@abide/abide'
 
-let email = reactive('')
+let text = reactive('')
 const lower = {
-    get: () => email,
-    set: (text: string) => (email = text.toLowerCase()),
+    get: () => text,
+    set: (typed: string) => (text = typed.toLowerCase()),
 }
 </script>
 
-<input aria-label="Email" bind:value={lower}>
-<p>Value: {email}</p>
+<input aria-label="Field" bind:value={lower}>
+<p>Value: {text}</p>

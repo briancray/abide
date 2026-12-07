@@ -58,13 +58,13 @@ import ttl from './lib/Ttl.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Write an entry without running the function with `set`">
-        <p>Press Load: Name reads Ada 1 a second later. Press <code>names.set</code>: Name
-            reads Grace at once.</p>
+        <p>Press Load: Name reads Item 1 a second later. Press <code>names.set</code>: Name
+            reads Text 1 at once.</p>
         <Example code={setEntry}><SetEntry /></Example>
     </Section>
 
     <Section level={3} title="Wait for the typing to stop with `debounce`">
-        <p>Type grace: Searches reads 2, the first letter and then the word once the typing
+        <p>Type text: Searches reads 2, the first letter and then the word once the typing
             stops.</p>
         <Example code={debounce}><Debounce /></Example>
     </Section>

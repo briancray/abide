@@ -1,7 +1,7 @@
 <script>
 import { markdown, raw, reactive } from '@abide/abide'
 
-let text = reactive('*Ada*')
+let text = reactive('*Text*')
 </script>
 
 <input aria-label="Text" bind:value={text}>

@@ -20,21 +20,21 @@ import markHinted from './lib/MarkHinted.abide' with { type: 'text' }
     seeAlso={['/behaviors/menu', '/behaviors/popover']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageHints.test.ts',
+            path: 'packages/dogfood/src/behaviors/tooltip/lib/HintOnHover.test.ts',
             from: [
-                "test('a stage is described by its hint, with nothing written beside it'",
+                "test('an item is described by its hint, with nothing written beside it'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageHints.test.ts',
+            path: 'packages/dogfood/src/behaviors/tooltip/lib/HintOnHover.test.ts',
             from: ["test('focus opens the hint at once and Escape closes it'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageHints.test.ts',
-            from: ["test('a pointer resting on a stage opens its hint'"],
+            path: 'packages/dogfood/src/behaviors/tooltip/lib/HintOnHover.test.ts',
+            from: ["test('a pointer resting on an item opens its hint'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StageHints.test.ts',
+            path: 'packages/dogfood/src/behaviors/tooltip/lib/HintOnHover.test.ts',
             from: [
                 "test('a hint is markdown, shown with its heading and read without its marks'",
             ],

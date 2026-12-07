@@ -9,18 +9,18 @@ import { spreadsIn } from './anatomyOf.ts'
 test('every spread an example writes is read with its tag, an object argument and all', () => {
     expect(
         spreadsIn(`<script>
-const deal = form(addDeal)
+const item = form(add)
 </script>
 
-<form {...deal.form}>
-    <label>name <input {...deal.field('name').input}></label>
-    <small {...deal.field('name').error}>{deal.field('name').message}</small>
-    <button {...copy({ value: 'hello@example.com' })}>Copy</button>
+<form {...item.form}>
+    <label>name <input {...item.field('name').input}></label>
+    <small {...item.field('name').error}>{item.field('name').message}</small>
+    <button {...copy({ value: 'Text 1' })}>Copy</button>
 </form>`),
     ).toEqual([
-        { tag: 'form', expression: 'deal.form' },
-        { tag: 'input', expression: "deal.field('name').input" },
-        { tag: 'small', expression: "deal.field('name').error" },
-        { tag: 'button', expression: "copy({ value: 'hello@example.com' })" },
+        { tag: 'form', expression: 'item.form' },
+        { tag: 'input', expression: "item.field('name').input" },
+        { tag: 'small', expression: "item.field('name').error" },
+        { tag: 'button', expression: "copy({ value: 'Text 1' })" },
     ])
 })

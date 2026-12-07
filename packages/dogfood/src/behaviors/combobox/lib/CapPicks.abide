@@ -1,0 +1,33 @@
+<script>
+import { combobox, jsonSchema, reactive } from '@abide/abide'
+
+let fruits = reactive<readonly string[]>(['Apple'], {
+    schema: jsonSchema<readonly string[]>({ type: 'array', maxItems: 2 }),
+})
+const box = combobox({
+    items: ['Apple', 'Banana', 'Cherry'],
+    multiple: true,
+    value: fruits,
+})
+</script>
+
+<div class="picker">
+    <label for={box.id}>Fruits</label>
+    <div {...box.root} class="row">
+        {#for fruit of fruits key fruit}
+            <span {...box.chip(fruit).chip}>
+                {fruit} <button {...box.chip(fruit).remove}>✕</button>
+            </span>
+        {/for}
+        <input {...box.input}>
+    </div>
+    {#if box.open}
+        <div {...box.popup}>
+            <ul {...box.listbox}>
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>{fruit}</li>
+                {/for}
+            </ul>
+        </div>
+    {/if}
+</div>

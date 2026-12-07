@@ -1,17 +1,17 @@
 <script>
 import { deepEqual, reactive, watch } from '@abide/abide'
 
-let item = reactive({ name: 'Ada' }, { identity: deepEqual })
+let item = reactive({ name: 'Item 1' }, { identity: deepEqual })
 let runs = reactive(0)
 watch(item, () => {
     runs += 1
 })
 </script>
 
-<button onclick={() => (item = { name: 'Ada' })}>
-    <code>{"item = { name: 'Ada' }"}</code>
+<button onclick={() => (item = { name: 'Item 1' })}>
+    <code>{"item = { name: 'Item 1' }"}</code>
 </button>
-<button onclick={() => (item = { name: 'Grace' })}>
-    <code>{"item = { name: 'Grace' }"}</code>
+<button onclick={() => (item = { name: 'Item 2' })}>
+    <code>{"item = { name: 'Item 2' }"}</code>
 </button>
 <p>Runs: {runs}</p>

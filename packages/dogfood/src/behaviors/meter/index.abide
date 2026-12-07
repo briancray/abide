@@ -17,8 +17,8 @@ import valueOfMax from './lib/ValueOfMax.abide' with { type: 'text' }
     seeAlso={['/behaviors/slider', '/behaviors/sparkline']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/QuotaMeter.test.ts',
-            from: ["test('the quota fills as far as the deals won reach'"],
+            path: 'packages/dogfood/src/behaviors/meter/lib/RedWhileLow.test.ts',
+            from: ["test('the meter fills as far as its value reaches"],
         },
         {
             path: 'packages/abide/tests/meter.test.ts',

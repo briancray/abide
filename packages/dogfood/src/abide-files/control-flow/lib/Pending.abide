@@ -3,7 +3,7 @@ import { reactive } from '@abide/abide'
 
 let open = reactive(false)
 const later = () =>
-    new Promise<string>((settle) => setTimeout(() => settle('Ada'), 1000))
+    new Promise<string>((settle) => setTimeout(() => settle('loaded'), 1000))
 </script>
 
 <button onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>

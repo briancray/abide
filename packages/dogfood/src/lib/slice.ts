@@ -1,5 +1,5 @@
 // A SLICE of a real file, addressed by an ANCHOR: how a page shows its Tests and an answer shows a
-// file of the CRM, so a case cannot drift from the file it quotes and a stale anchor throws where the
+// file of the workspace, so a case cannot drift from the file it quotes and a stale anchor throws where the
 // page renders (40.18).
 //
 // The anchor is a line PREFIX that must match exactly once. From that line the slice runs to the

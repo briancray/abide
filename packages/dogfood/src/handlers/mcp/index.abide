@@ -16,8 +16,10 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/assistant/lib/ModelToolCall.test.ts',
-            from: ["test('a model lists the handler as a tool, and calls it'"],
+            path: 'packages/dogfood/src/handlers/mcp/lib/ModelToolCall.test.ts',
+            from: [
+                "test('a model lists the handler as a tool, and calls it — 20.9, 20.13'",
+            ],
         },
         {
             path: 'packages/abide/tests/generated.test.ts',
@@ -25,27 +27,27 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Let a model search the contacts">
+    <Section level={3} title="Let a model call a search">
         <p>Every handler the app publishes is a tool on <code>/__abide/mcp</code>. A model picks
             one by its <code>description</code>, so write one on every handler.</p>
         <Code language="ts" caption="server" code={`
-            // src/assistant/searchContacts.rpc.ts
+            // src/handlers/search.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { CONTACTS } from '../contacts/lib/CONTACTS.server.ts'
+            import { ITEMS } from './lib/ITEMS.server.ts'
 
             export default rpc(
                 ({ name }: { name: string }) =>
-                    CONTACTS.filter((contact) => contact.name.includes(name)),
-                { description: 'The contacts whose name contains \`name\`.' },
+                    ITEMS.filter((item) => item.name.includes(name)),
+                { description: 'The items whose name contains \`name\`.' },
             )
         `} />
     </Section>
 
-    <Section level={3} title="Call the contact search as a model's client does">
+    <Section level={3} title="Call the search as a model's client does">
         <p>Post a JSON-RPC <code>tools/call</code>. The call runs through the app's middleware,
             as the caller, and a declared refusal reaches the model by its name.</p>
         <Code language="ts" caption="shared" code={`
-            const answer = await fetch('https://crm.example/__abide/mcp', {
+            const answer = await fetch('https://app.example/__abide/mcp', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({
@@ -53,19 +55,19 @@ import Section from '#src/lib/Section.abide'
                     id: 1,
                     method: 'tools/call',
                     params: {
-                        name: 'get_assistant_searchContacts',
-                        arguments: { name: 'Hopper' },
+                        name: 'get_handlers_search',
+                        arguments: { name: '2' },
                     },
                 }),
             })
         `} />
-        <p>The CRM's search, posted when this page loaded:</p>
-        <Exchange method="POST" path="/__abide/mcp" body={toolCall('get_assistant_searchContacts', { name: 'Hopper' })} />
+        <p>This site's search, posted when this page loaded:</p>
+        <Exchange method="POST" path="/__abide/mcp" body={toolCall('get_handlers_search', { name: '2' })} />
     </Section>
 
     <Section level={3} title="Connect a desktop MCP client over stdio">
         <p>Run <code>abide mcp</code> for a client that starts a command rather than calling a
             URL. It serves the same tools.</p>
-        <Code code={`abide mcp --url https://crm.example`} />
+        <Code code={`abide mcp --url https://app.example`} />
     </Section>
 </Doc>

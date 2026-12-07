@@ -15,9 +15,9 @@ import waitOnASave from './lib/WaitOnASave.abide' with { type: 'text' }
     seeAlso={['/behaviors/form', '/behaviors/prompts']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactTitle.test.ts',
+            path: 'packages/dogfood/src/behaviors/inline-edit/lib/RefuseAnEmptySave.test.ts',
             from: [
-                "test('a title is renamed where it stands, and a refused one stays open'",
+                "test('a value is edited where it stands, and a refused save stays open",
             ],
         },
         {

@@ -26,14 +26,16 @@ import pendingSource from './lib/Pending.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/profile/lib/FollowUp.test.ts',
+            path: 'packages/dogfood/src/abide-files/control-flow/lib/ControlFlow.test.ts',
             from: [
-                "test('the date field is in the page only while the box is ticked'",
+                "test('the field is in the page only while shown is true — 32.12'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/profile/lib/Tags.test.ts',
-            from: ["test('removing a tag removes its row and rewrites no other'"],
+            path: 'packages/dogfood/src/abide-files/control-flow/lib/ControlFlow.test.ts',
+            from: [
+                "test('removing an item removes its row and rewrites no other — 32.29'",
+            ],
         },
         {
             path: 'packages/abide/tests/try.test.ts',
@@ -64,7 +66,7 @@ import pendingSource from './lib/Pending.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title={'Hold a placeholder while a region loads with `{:pending}`'}>
-        <p>Press Show: Loading stands for a second, then Value is Ada.</p>
+        <p>Press Show: Loading stands for a second, then Value is loaded.</p>
         <Example code={pendingSource}><Pending /></Example>
     </Section>
 

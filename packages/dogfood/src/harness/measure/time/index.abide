@@ -22,21 +22,21 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Time two rankings of the deals in one batch">
+    <Section level={3} title="Time two sorts in one batch">
         <p>Hand <code>time</code> every arm at once. It interleaves them, grows the batch until a
             sample clears the clock, and runs the first arm again as its own control.</p>
         <Code language="ts" caption="shared" code={`
             import { time } from '@abide/harness/measure'
 
-            const deals = [{ amount: 12_000 }, { amount: 4_800 }, { amount: 22_500 }]
-            const byAmount = (a: { amount: number }, b: { amount: number }) =>
-                b.amount - a.amount
+            const items = [{ size: 3 }, { size: 1 }, { size: 2 }]
+            const bySize = (one: { size: number }, other: { size: number }) =>
+                other.size - one.size
 
             const batched = time({
-                case: 'top five deals',
+                case: 'first five items',
                 arms: {
-                    sort: () => [...deals].sort(byAmount).slice(0, 5),
-                    toSorted: () => deals.toSorted(byAmount).slice(0, 5),
+                    sort: () => [...items].sort(bySize).slice(0, 5),
+                    toSorted: () => items.toSorted(bySize).slice(0, 5),
                 },
             })
             batched.samples.toSorted.nanoseconds // per op, the minimum over reps

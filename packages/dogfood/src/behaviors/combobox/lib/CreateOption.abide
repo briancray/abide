@@ -1,0 +1,32 @@
+<script>
+import { combobox } from '@abide/abide'
+
+const box = combobox({
+    items: ['Apple', 'Banana', 'Cherry'],
+    multiple: true,
+    create: (text) => text,
+})
+</script>
+
+<div class="picker">
+    <label for={box.id}>Fruits</label>
+    <div {...box.root} class="row">
+        {#for fruit of box.value key fruit}
+            <span {...box.chip(fruit).chip}>
+                {fruit} <button {...box.chip(fruit).remove}>✕</button>
+            </span>
+        {/for}
+        <input {...box.input}>
+    </div>
+    {#if box.open}
+        <div {...box.popup}>
+            <ul {...box.listbox}>
+                {#for fruit of box.items key fruit}
+                    <li {...box.option(fruit)}>
+                        {fruit === box.creating ? `Add “${fruit}”` : fruit}
+                    </li>
+                {/for}
+            </ul>
+        </div>
+    {/if}
+</div>

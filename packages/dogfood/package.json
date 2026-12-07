@@ -16,12 +16,12 @@
         "start": "bun scripts/front.ts --port 3131",
         "dev": "bun scripts/starter.ts && bun scripts/front.ts --dev",
         "check": "abide check",
+        "test": "bun test --isolate --parallel",
         "typecheck": "bun check",
         "bundle": "abide native"
     },
     "dependencies": {
         "@abide/abide": "workspace:*",
-        "crm": "workspace:*",
         "zod": "^4.6.7"
     },
     "devDependencies": {

@@ -28,19 +28,17 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Answer a member's own commission to members alone">
+    <Section level={3} title="Answer the signed in alone">
         <p>Name <code>signedIn</code> in the handler's <code>middleware</code>. Nobody signed in
             is refused <code>SignedOut</code> at 401, and the body runs for everyone else.</p>
         <Code language="ts" caption="server" code={`
-            // getCommission.rpc.ts
+            // load.rpc.ts
             import { rpc, signedIn } from '@abide/abide/server'
 
-            export default rpc(() => ({ amount: '$6,200' }), {
-                middleware: [signedIn],
-            })
+            export default rpc(() => 'loaded', { middleware: [signedIn] })
         `} />
-        <p>The CRM's, asked by nobody signed in, and its answer:</p>
-        <Exchange path="/account/getCommission" />
+        <p>Asked by nobody signed in, and its answer:</p>
+        <Exchange path="/middleware/signed-in/load" />
     </Section>
 
     <Section level={3} title="Ask for a sign-in on a SignedOut refusal">
@@ -48,15 +46,15 @@ import Section from '#src/lib/Section.abide'
         <Code language="abide" caption="abide" code={`
             <script>
             import { reactive } from '@abide/abide'
-            import getCommission from './getCommission.rpc.ts'
+            import load from './load.rpc.ts'
 
-            const commission = reactive(() => getCommission())
+            const value = reactive(() => load())
             </script>
 
-            {#if getCommission.isError(commission.error(), 'SignedOut')}
-                <a href="/sign-in">Sign in to see your commission</a>
-            {:else if commission.ready()}
-                <strong>{commission.amount}</strong>
+            {#if load.isError(value.error(), 'SignedOut')}
+                <a href="/sign-in">Sign in</a>
+            {:else if value.ready()}
+                <p>Value: {value}</p>
             {/if}
         `} />
     </Section>

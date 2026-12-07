@@ -11,8 +11,8 @@ import saveAFile from './lib/SaveAFile.abide' with { type: 'text' }
     seeAlso={['/helpers/shrink-image']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ExportPipeline.test.ts',
-            from: ["test('the pipeline is saved as a CSV named for it'"],
+            path: 'packages/dogfood/src/helpers/download/lib/SaveAFile.test.ts',
+            from: ["test('the text is saved as a CSV under its name'"],
         },
         {
             path: 'packages/abide/tests/helpers.test.ts',
@@ -21,8 +21,8 @@ import saveAFile from './lib/SaveAFile.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Save a file made in the page">
-        <p>Press <code>download(CSV, 'people.csv', 'text/csv')</code>: the browser saves
-            people.csv.</p>
+        <p>Press <code>download(CSV, 'items.csv', 'text/csv')</code>: the browser saves
+            items.csv.</p>
         <Example code={saveAFile}><SaveAFile /></Example>
     </Section>
 </Doc>

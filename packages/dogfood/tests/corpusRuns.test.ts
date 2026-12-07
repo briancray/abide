@@ -1,9 +1,9 @@
-// EVERY COMPONENT OF THE EXAMPLE APP, RENDERED AND MOUNTED: each `.abide` in a `lib` of the CRM,
-// painted on the server and adopted on the client. `abide build` asks whether each one COMPILES,
+// EVERY EXAMPLE OF THE DOCS, RENDERED AND MOUNTED: each `.abide` in a page's `lib`, painted on the
+// server and adopted on the client. `abide build` asks whether each one COMPILES,
 // which is a weak bar: a module that compiles can still walk to a node that is not there or throw
 // on its first read. This one runs them.
 //
-// The CRM is written as an app author writes, against the surface the rulebook decided,
+// The examples are written as an app author writes, against the surface the rulebook decided,
 // so they exercise what a fixture written beside the implementation does not.
 
 import { expect, test } from 'bun:test'
@@ -44,27 +44,33 @@ import {
 } from '../../abide/tests/temporaryModule.ts'
 import { DOGFOOD as APP } from './docsPages.ts'
 
-// THE EXAMPLE APP'S `src`, from the docs app's root.
-const CRM = 'examples/crm/src'
+// THE DOCS APP'S `src`, from its root.
+const SRC = 'src'
 const TSCONFIG = `${APP}tsconfig.json`
 // A file that is an app's page rather than a component of a `lib`.
 function isRoute(path: string): boolean {
     return /(^|\/)(index|layout|error|launcher)\.abide$/.test(path)
 }
 
-// THE COMPONENTS A PAGE MOUNTS: each `.abide` in a `lib` of the CRM that no other file of it but a
+// The site's own chrome and its assistant, which are no page's example.
+function isSiteFile(path: string): boolean {
+    return /^(?:lib|ask)\//.test(path)
+}
+
+// THE COMPONENTS A PAGE MOUNTS: each `.abide` in a page's `lib` that no other file of it but a
 // page imports. One another component or a handler imports is mounted through it, with the props it
 // is handed there — mounted alone it has none.
 async function topLevelComponents(): Promise<string[]> {
     const components: string[] = []
     const imported = new Set<string>()
     for (const path of new Bun.Glob('**/*.{ts,abide}').scanSync({
-        cwd: `${APP}${CRM}`,
+        cwd: `${APP}${SRC}`,
     })) {
+        if (isSiteFile(path)) continue
         if (/\/lib\/[^/]+\.abide$/.test(`/${path}`))
-            components.push(`${CRM}/${path}`)
+            components.push(`${SRC}/${path}`)
         if (isRoute(path) || path.endsWith('.test.ts')) continue
-        const source = await Bun.file(`${APP}${CRM}/${path}`).text()
+        const source = await Bun.file(`${APP}${SRC}/${path}`).text()
         for (const [, name] of source.matchAll(/(\w+)\.abide'/g))
             imported.add(name as string)
     }
@@ -80,7 +86,7 @@ async function topLevelComponents(): Promise<string[]> {
 // 16.70 — each name a server block exports is answered, by that name.
 const HANDLER = /^export (?:const|let|var|function|async function) (\w+)/gm
 
-// THE EXAMPLE APP, COMPILED WHOLE: its `package.json`, every `.ts` and `.abide` under its `src`,
+// THE DOCS APP, COMPILED WHOLE: its `package.json`, every `.ts` and `.abide` under its `src`,
 // and every component compiled to the pair it becomes, served at its own path as a build serves it
 // (`abideModules`). The pages are left out: what is under test is each component of a `lib`.
 async function appTree(session: TypeSession): Promise<{
@@ -89,22 +95,20 @@ async function appTree(session: TypeSession): Promise<{
 }> {
     const tree: Record<string, string> = {}
     const files: { path: string; file: AbideFile; belowRoot: string }[] = []
-    tree['examples/crm/package.json'] = await Bun.file(
-        `${APP}examples/crm/package.json`,
-    ).text()
+    tree['package.json'] = await Bun.file(`${APP}package.json`).text()
     for (const path of new Bun.Glob('**/*.ts').scanSync({
-        cwd: `${APP}${CRM}`,
+        cwd: `${APP}${SRC}`,
     }))
-        tree[`${CRM}/${path}`] = await Bun.file(`${APP}${CRM}/${path}`).text()
+        tree[`${SRC}/${path}`] = await Bun.file(`${APP}${SRC}/${path}`).text()
     for (const path of new Bun.Glob('**/*.abide').scanSync({
-        cwd: `${APP}${CRM}`,
+        cwd: `${APP}${SRC}`,
     })) {
         if (isRoute(path)) continue
         // The source rides along: a handler that imports a component resolves the `.abide`.
-        const text = await Bun.file(`${APP}${CRM}/${path}`).text()
-        tree[`${CRM}/${path}`] = text
+        const text = await Bun.file(`${APP}${SRC}/${path}`).text()
+        tree[`${SRC}/${path}`] = text
         files.push({
-            path: `${APP}${CRM}/${path}`,
+            path: `${APP}${SRC}/${path}`,
             file: parseAbide(text),
             belowRoot: path,
         })
@@ -238,10 +242,10 @@ test('every example renders on the server and mounts on the client', async () =>
         // one before anything is called; the copy is given the address `mountHandlers` would give:
         // a private handler's below `/__abide/handlers` (16.70), an rpc file's at its path.
         for (const path of new Bun.Glob('**/*.abide').scanSync({
-            cwd: `${APP}${CRM}`,
+            cwd: `${APP}${SRC}`,
         })) {
             if (isRoute(path)) continue
-            const module = await import(`${dir}/${CRM}/${path}?component`)
+            const module = await import(`${dir}/${SRC}/${path}?component`)
             for (const [bound, handler] of Object.entries(module))
                 if (
                     bound.startsWith(PRIVATE_EXPORT) &&
@@ -254,12 +258,12 @@ test('every example renders on the server and mounts on the client', async () =>
                     )
         }
         for (const belowRoot of appFiles(
-            `${APP}${CRM}`,
+            `${APP}${SRC}`,
             new Diagnostics(APP, true),
         ).rpcFiles) {
             // 16.2 — an rpc file's one export is its default, answering at its route.
             const { default: answering } = (await import(
-                `${dir}/${CRM}/${belowRoot}`
+                `${dir}/${SRC}/${belowRoot}`
             )) as { default: { address?: string } }
             answering.address = routeOf(belowRoot)
         }

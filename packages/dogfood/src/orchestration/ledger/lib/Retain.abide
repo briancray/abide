@@ -1,13 +1,13 @@
 <script>
 import { ledger, reactive } from '@abide/abide'
 
-const calls = ledger<number>({ retain: 3 })
+const entries = ledger<number>({ retain: 3 })
 let count = reactive(0)
 let reads = reactive(0)
-const kept = reactive(() => (reads ? calls({ live: false }) : []))
+const kept = reactive(() => (reads ? entries({ live: false }) : []))
 </script>
 
-<button onclick={() => calls.append((count += 1))}>Append</button>
+<button onclick={() => entries.append((count += 1))}>Append</button>
 <button onclick={() => (reads += 1)}>Read</button>
 <p>Appended: {count}</p>
-<p>Kept: {kept.map((call) => call.entry).join(', ') || 'none'}</p>
+<p>Kept: {kept.map((each) => each.entry).join(', ') || 'none'}</p>

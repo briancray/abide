@@ -83,8 +83,8 @@ import writeThroughSource from './lib/WriteThrough.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/StarButton.test.ts',
-            from: ["test('the click writes starred and the button follows'"],
+            path: 'packages/dogfood/src/reactive/reactive/lib/HoldAValue.test.ts',
+            from: ["test('a write by name moves what reads it — 31.2'"],
         },
         {
             path: 'packages/abide/tests/lowering.test.ts',

@@ -31,20 +31,18 @@ import Section from '#src/lib/Section.abide'
         <p>Call <code>request()</code> anywhere the handler reaches. Nothing passes the request
             down.</p>
         <Code language="ts" caption="server" code={`
-            // getDealAmount.rpc.ts
+            // load.rpc.ts
             import { request, rpc } from '@abide/abide/server'
-            import { DEALS } from './lib/DEALS.server.ts'
 
-            export default rpc(({ id }: { id: string }) => {
-                const deal = DEALS.find((each) => each.id === id)
+            export default rpc(() => {
                 const asked = request().headers.get('accept-language') ?? ''
                 const locale = asked.match(/^[a-z]{2,3}(-[a-z]{2})?\\b/i)?.[0]
-                return new Intl.NumberFormat(locale).format(deal?.amount ?? 0)
+                return new Intl.NumberFormat(locale).format(15_000)
             })
         `} />
-        <p>The CRM's, asked in German, and its answer:</p>
+        <p>Asked in German, and its answer:</p>
         <Exchange
-            path="/deals/getDealAmount?id=d3"
+            path="/ambients/request/load"
             headers={['Accept-Language: de-DE']}
          />
     </Section>
@@ -57,10 +55,10 @@ import Section from '#src/lib/Section.abide'
             import { log } from '@abide/abide'
             import { request, rpc } from '@abide/abide/server'
 
-            export default rpc.POST(({ email }: { email: string }) => {
+            export default rpc.POST(({ id }: { id: string }) => {
                 const from = request.ip()
                 const address = from === 'in-process' ? from : from?.address
-                log.info('sign-in', { email, address })
+                log.info('sign-in', { id, address })
             })
         `} />
     </Section>
@@ -69,14 +67,14 @@ import Section from '#src/lib/Section.abide'
         <p>Hand the request's <code>signal</code> to the work it started. A closed tab aborts the
             fetch rather than leaving it to finish for nobody.</p>
         <Code language="ts" caption="server" code={`
-            // lookupCompany.rpc.ts
+            // load.rpc.ts
             import { request, rpc } from '@abide/abide/server'
 
-            export default rpc(async ({ domain }: { domain: string }) => {
-                const lookup = await fetch(\`https://api.example/companies/\${domain}\`, {
+            export default rpc(async ({ id }: { id: number }) => {
+                const answer = await fetch(\`https://api.example/items/\${id}\`, {
                     signal: request().signal,
                 })
-                return lookup.json()
+                return answer.json()
             })
         `} />
     </Section>

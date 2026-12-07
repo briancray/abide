@@ -18,9 +18,9 @@ import onlineSource from './lib/Online.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/ops/lib/OfflineBanner.test.ts',
+            path: 'packages/dogfood/src/browser/online/lib/Online.test.ts',
             from: [
-                "test('the banner shows while the browser is offline, and goes'",
+                "test('Online follows the browser going offline, and back — 23.7'",
             ],
         },
         {

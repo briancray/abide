@@ -43,7 +43,7 @@ test("a pointer moving under a chart's readout keeps it open — 50.47", async (
 // `div` it is spread on, as tall against the others as its count.
 // THE REVERT: place a column by a `transform` in its `style` again, as an SVG rect once was — it
 // moves and scales each `span` out of the chart. Px in place of the percentages passes here:
-// once the box is measured the two agree, and the CRM's test, with no layout, is what tells them apart.
+// once the box is measured the two agree, and a test with no layout is what tells them apart.
 test('columns drawn as spans stand inside their div, each as tall as its count — 52.116', async ({
     page,
 }) => {

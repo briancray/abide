@@ -23,14 +23,16 @@ import scopedSource from './lib/Scoped.abide' with { type: 'text' }
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/profile/lib/CallLog.test.ts',
+            path: 'packages/dogfood/src/abide-files/blocks/lib/Blocks.test.ts',
             from: [
-                "test('each row keeps its own count, and the module numbers them'",
+                "test('each instance keeps its own count, and a module value is shared — 34.1'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/profile/lib/StageBadges.test.ts',
-            from: ["test('each badge carries its own scope token, not the other'"],
+            path: 'packages/dogfood/src/abide-files/blocks/lib/Blocks.test.ts',
+            from: [
+                'test("a component\'s style reaches its own markup alone — 34.4"',
+            ],
         },
         {
             path: 'packages/abide/tests/componentExports.test.ts',

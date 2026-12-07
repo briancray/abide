@@ -17,9 +17,9 @@ import stepByFive from './lib/StepByFive.abide' with { type: 'text' }
     seeAlso={['/behaviors/slider', '/behaviors/form']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/SeatCount.test.ts',
+            path: 'packages/dogfood/src/behaviors/spinbutton/lib/StepANumber.test.ts',
             from: [
-                "test('the seats step with the keys and the buttons, kept to the plan'",
+                "test('the number steps with the keys and the buttons, kept to its range'",
             ],
         },
         {

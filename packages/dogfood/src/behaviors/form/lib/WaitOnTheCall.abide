@@ -1,14 +1,14 @@
 <script>
 import { form } from '@abide/abide'
 
-import addDealSlowly from '../addDealSlowly.rpc.ts'
+import addSlowly from '../addSlowly.rpc.ts'
 
-const deal = form(addDealSlowly)
+const item = form(addSlowly)
 </script>
 
-<form {...deal.form} class="row">
+<form {...item.form} class="row">
     <label>
-        name <input {...deal.field('name').input} value="Ada">
+        name <input {...item.field('name').input} value="Item 1">
     </label>
-    <button {...deal.submit} aria-busy={deal.call.busy()}>Submit</button>
+    <button {...item.submit} aria-busy={item.call.busy()}>Submit</button>
 </form>

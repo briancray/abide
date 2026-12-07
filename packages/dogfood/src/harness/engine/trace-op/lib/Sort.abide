@@ -1,0 +1,14 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { firstFive } from './firstFive.ts'
+
+let by = reactive<'a' | 'b'>('a')
+const first = reactive(() => firstFive(by))
+</script>
+
+<div class="row">
+    <button onclick={() => (by = 'a')}><code>by = 'a'</code></button>
+    <button onclick={() => (by = 'b')}><code>by = 'b'</code></button>
+</div>
+<p>First: {first.map((item) => item.name).join(', ')}</p>

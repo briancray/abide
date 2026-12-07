@@ -8,8 +8,8 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/testing/mount', '/testing/flush-sync', '/reactive/busy']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/TargetLog.test.ts',
-            from: ["test('a target set is a row in the file, listed newest first'"],
+            path: 'packages/dogfood/src/testing/settled/lib/Save.test.ts',
+            from: ["test('settled waits for the save a press started — 38.198'"],
         },
         {
             path: 'packages/abide/tests/testPreload.test.ts',
@@ -23,13 +23,13 @@ import Section from '#src/lib/Section.abide'
         <Code language="ts" caption="browser" code={`
             import { expect, test } from 'bun:test'
             import { mount, settled } from '@abide/abide/test'
-            import TargetLog from './TargetLog.abide'
+            import Save from './Save.abide'
 
-            test('a target set is listed first', async () => {
-                using _log = await mount(TargetLog({}))
+            test('a press saves', async () => {
+                using _save = await mount(Save({}))
                 document.querySelector('button')?.click()
                 await settled()
-                expect(document.querySelector('strong')?.textContent).toBe('$600,000')
+                expect(document.querySelector('p')?.textContent).not.toBe('Saved at: never')
             })
         `} />
     </Section>
@@ -42,7 +42,8 @@ import Section from '#src/lib/Section.abide'
             import { settled } from '@abide/abide/test'
 
             await settled({ timeout: 200 })
-            // abide: settled() waited 200 ms and 1 still loading (POST /pipeline/setTarget)
+            // abide: settled() waited 200 ms and 1 still loading
+            // (POST /testing/settled/save)
         `} />
     </Section>
 </Doc>

@@ -1,0 +1,12 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import { formatter } from './formatter.ts'
+
+let values = reactive([8000])
+</script>
+
+<ul>
+    {#for value of values}<li>{formatter.format(value)}</li>{/for}
+</ul>
+<button onclick={() => values.push(12500)}><code>values.push(12500)</code></button>

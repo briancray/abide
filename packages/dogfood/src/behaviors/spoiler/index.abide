@@ -11,9 +11,9 @@ import coverText from './lib/CoverText.abide' with { type: 'text' }
     seeAlso={['/behaviors/disclosure', '/behaviors/clamp']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealFloor.test.ts',
+            path: 'packages/dogfood/src/behaviors/spoiler/lib/CoverText.test.ts',
             from: [
-                "test('the price is hidden behind its cover until the cover is pressed'",
+                "test('the answer is hidden behind its cover until the cover is pressed'",
             ],
         },
         {

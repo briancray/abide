@@ -13,8 +13,10 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/ClosedTiles.test.ts',
-            from: ["test('a range switch rewrites two numbers and builds nothing'"],
+            path: 'packages/dogfood/src/testing/mount/lib/mount.test.ts',
+            from: [
+                "test('a press reaches the listener a person presses, and rewrites one text — 38.119'",
+            ],
         },
         {
             path: 'packages/abide/tests/testPreload.test.ts',
@@ -29,15 +31,15 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/SignIn.test.ts',
+            path: 'packages/dogfood/src/testing/mount/lib/mount.test.ts',
             from: [
-                "test('a click signs the mounted page in, and another signs it out'",
+                "test('a press signs the mounted page in, and another signs it out — 38.212'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/lib/JumpTo.test.ts',
+            path: 'packages/dogfood/src/testing/mount/lib/mount.test.ts',
             from: [
-                "test('an arrow and Enter run the command, and the palette shuts'",
+                "test('a press navigates, and the test reads where it went — 38.211'",
             ],
         },
     ]}
@@ -50,13 +52,13 @@ import Section from '#src/lib/Section.abide'
             import { expect, test } from 'bun:test'
             import { flushSync } from '@abide/abide'
             import { mount } from '@abide/abide/test'
-            import ClosedTiles from './ClosedTiles.abide'
+            import Counter from './Counter.abide'
 
-            test('the 30-day range counts its deals', async () => {
-                using _tiles = await mount(ClosedTiles({}))
-                document.querySelectorAll('button')[1]?.click()
+            test('a press counts one', async () => {
+                using _counter = await mount(Counter({ count: 0 }))
+                document.querySelector('button')?.click()
                 flushSync()
-                expect(document.querySelector('strong')?.textContent).toBe('75')
+                expect(document.querySelector('p')?.textContent).toBe('Count: 1')
             })
         `} />
     </Section>
@@ -68,13 +70,13 @@ import Section from '#src/lib/Section.abide'
             import { expect } from 'bun:test'
             import { flushSync, reactive } from '@abide/abide'
             import { mount } from '@abide/abide/test'
-            import StageTile from './StageTile.abide'
+            import Counter from './Counter.abide'
 
-            const stage = reactive('lead')
-            using _tile = await mount(StageTile({ stage }))
-            stage.set('won')
+            const count = reactive(0)
+            using _counter = await mount(Counter({ count }))
+            count.set(5)
             flushSync()
-            expect(document.body.textContent).toContain('won')
+            expect(document.body.textContent).toContain('Count: 5')
         `} />
     </Section>
 
@@ -86,13 +88,13 @@ import Section from '#src/lib/Section.abide'
             import { expect, test } from 'bun:test'
             import { flushSync } from '@abide/abide'
             import { mount } from '@abide/abide/test'
-            import JumpTo from './JumpTo.abide'
+            import Navigate from './Navigate.abide'
 
-            test('Companies goes to the companies list', async () => {
-                using _jump = await mount(JumpTo({}))
-                document.querySelectorAll<HTMLElement>('[role=option]')[1]?.click()
+            test('a press goes to the settled page', async () => {
+                using _navigate = await mount(Navigate({}))
+                document.querySelector('button')?.click()
                 flushSync()
-                expect(location.pathname).toBe('/companies')
+                expect(location.pathname).toBe('/testing/settled')
             })
         `} />
     </Section>
@@ -106,12 +108,12 @@ import Section from '#src/lib/Section.abide'
             import { mount, settled } from '@abide/abide/test'
             import SignIn from './SignIn.abide'
 
-            test('a click signs the page in', async () => {
+            test('a press signs the page in', async () => {
                 using _signIn = await mount(SignIn({}))
                 document.querySelector('button')?.click()
                 await settled()
-                const button = document.querySelector('button')
-                expect(button?.textContent).toBe('Sign out')
+                const line = document.querySelector('p')
+                expect(line?.textContent).toBe('Signed in: yes')
             })
         `} />
     </Section>

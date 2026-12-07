@@ -1,19 +1,19 @@
 <script>
 import { form } from '@abide/abide'
 
-import addValidDeal from '../addValidDeal.rpc.ts'
+import addValid from '../addValid.rpc.ts'
 
-const deal = form(addValidDeal)
+const item = form(addValid)
 </script>
 
-<form {...deal.form} class="flex flex-col items-start gap-2">
-    <label>name <input {...deal.field('name').input}></label>
-    <small {...deal.field('name').error}>{deal.field('name').message}</small>
+<form {...item.form} class="flex flex-col items-start gap-2">
+    <label>name <input {...item.field('name').input}></label>
+    <small {...item.field('name').error}>{item.field('name').message}</small>
     <label>
-        amount <input type="number" {...deal.field('amount').input} value="0">
+        amount <input type="number" {...item.field('amount').input} value="0">
     </label>
-    <small {...deal.field('amount').error}>
-        {deal.field('amount').message}
+    <small {...item.field('amount').error}>
+        {item.field('amount').message}
     </small>
-    <button {...deal.submit}>Submit</button>
+    <button {...item.submit}>Submit</button>
 </form>

@@ -19,8 +19,8 @@ import panelOnTheRight from './lib/PanelOnTheRight.abide' with { type: 'text' }
     seeAlso={['/behaviors/element-size', '/behaviors/dialog']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealSplit.test.ts',
-            from: ["test('the deal list sizes from its handle, within its bounds'"],
+            path: 'packages/dogfood/src/behaviors/resizable/lib/KeepWithinBounds.test.ts',
+            from: ["test('the panel sizes from its handle, within its bounds'"],
         },
         {
             path: 'packages/abide/tests/resizable.test.ts',

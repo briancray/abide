@@ -25,8 +25,8 @@ import equalWrite from './lib/EqualWrite.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Wake nothing for an equal value">
-        <p>Press <code>item = &#123; name: 'Ada' &#125;</code>: Runs stays. Press
-            <code>item = &#123; name: 'Grace' &#125;</code>: Runs goes up.</p>
+        <p>Press <code>item = &#123; name: 'Item 1' &#125;</code>: Runs stays. Press
+            <code>item = &#123; name: 'Item 2' &#125;</code>: Runs goes up.</p>
         <Example code={equalWrite}><EqualWrite /></Example>
     </Section>
 </Doc>

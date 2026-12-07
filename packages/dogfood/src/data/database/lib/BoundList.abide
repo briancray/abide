@@ -3,12 +3,12 @@ import { database } from '@abide/abide/server'
 
 const db = database(':memory:', {
     migrations: [
-        'CREATE TABLE people (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
-        "INSERT INTO people (name) VALUES ('Ada'), ('Grace'), ('Linus')",
+        'CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL)',
+        "INSERT INTO items (name) VALUES ('Item 1'), ('Item 2'), ('Item 3')",
     ],
 })
 export const picked = ({ ids }: { ids: number[] }) =>
-    db.sql<{ name: string }>`SELECT name FROM people WHERE id IN ${ids}`
+    db.sql<{ name: string }>`SELECT name FROM items WHERE id IN ${ids}`
 </script>
 
 <script>
@@ -22,5 +22,5 @@ const list = reactive(() => (read ? picked({ ids: [1, 3] }) : []))
     <code>{'picked({ ids: [1, 3] })'}</code>
 </button>
 <p aria-busy={list.busy()}>
-    List: {list.map((person) => person.name).join(', ') || 'none'}
+    List: {list.map((item) => item.name).join(', ') || 'none'}
 </p>

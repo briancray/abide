@@ -17,23 +17,24 @@ import Section from '#src/lib/Section.abide'
         '/helpers/is-failed',
     ]}
 >
-    <Section title="Open the CRM's database once, in a server file">
+    <Section title="Open the app's database once, in a server file">
         <p><a href={url('/data/database')}><code>database</code></a> comes from
             <code>@abide/abide/server</code>, so the opener lives in a <code>.server.ts</code>
-            file and never reaches a browser. The first call opens <code>crm.sqlite</code> and runs
-            each migration it has not run, in order. Every call after hands back the same
+            file and never reaches a browser. The first call opens <code>records.sqlite</code> and
+            runs each migration it has not run, in order. Every call after hands back the same
             <code>bun:sqlite</code> <code>Database</code>.</p>
         <Code language="ts" caption="server" code={`
+            // lib/db.server.ts
             import { database } from '@abide/abide/server'
 
-            export const crmDatabase = database('crm', {
+            export const db = database('records', {
                 migrations: [
-                    \`CREATE TABLE targets (
+                    \`CREATE TABLE items (
                         id INTEGER PRIMARY KEY,
-                        target INTEGER NOT NULL,
-                        setAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                        name TEXT NOT NULL,
+                        savedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                     )\`,
-                    'CREATE TABLE digests (sentAt INTEGER NOT NULL)',
+                    'CREATE TABLE runs (ranAt INTEGER NOT NULL)',
                 ],
             })
         `} />
@@ -43,26 +44,26 @@ import Section from '#src/lib/Section.abide'
         <p>A page reaches the rows through a handler declared with
             <a href={url('/handlers/rpc')}><code>rpc</code></a>, which runs the query on the
             server and answers the rows as JSON. <code>sql</code> binds every value and follows
-            nothing, so the list carries a tag for whatever writes a target to refresh.</p>
+            nothing, so the list carries a tag for whatever writes an item to refresh.</p>
         <Code language="ts" caption="server" code={`
-            // listTargets.rpc.ts
+            // list.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { crmDatabase } from './lib/crmDatabase.server.ts'
-            import type { Target } from './lib/targets.server.ts'
+            import { db } from './lib/db.server.ts'
+            import type { Item } from './lib/items.server.ts'
 
             export default rpc(
                 () =>
-                    crmDatabase.sql<Target>\`SELECT id, target, setAt FROM targets
+                    db.sql<Item>\`SELECT id, name, savedAt FROM items
                         ORDER BY id DESC LIMIT 5\`,
                 {
-                    tags: ['targets'],
-                    description: 'Lists the targets the team has set, newest first.',
+                    tags: ['items'],
+                    description: 'The last five items saved, newest first.',
                 },
             )
         `} />
-        <p>The CRM's targets, asked when this page loaded. A server nobody has set a target on
+        <p>This site's items, asked when this page loaded. A server nobody has saved an item on
             answers an empty list.</p>
-        <Exchange path="/pipeline/listTargets" />
+        <Exchange path="/data/records/list" />
     </Section>
 
     <Section title="Name what a write changed, and every page reading it loads again">
@@ -70,79 +71,79 @@ import Section from '#src/lib/Section.abide'
             <code>refreshes</code>. The list is read again on the server before the write answers, and every browser showing it is
             sent the new rows.</p>
         <Code language="ts" caption="server" code={`
-            // setTarget.rpc.ts
+            // save.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { crmDatabase } from './lib/crmDatabase.server.ts'
+            import { db } from './lib/db.server.ts'
 
             export default rpc.POST(
-                ({ target }: { target: number }) => {
-                    crmDatabase.sql\`INSERT INTO targets (target) VALUES (\${target})\`
+                ({ name }: { name: string }) => {
+                    db.sql\`INSERT INTO items (name) VALUES (\${name})\`
                 },
-                { refreshes: ['targets'] },
+                { refreshes: ['items'] },
             )
         `} />
     </Section>
 
     <Section title="Serve the table, and a browser follows it whoever wrote the row">
-        <p>A tag is refreshed by the CRM's own write, and misses a row the <code>sqlite3</code>
+        <p>A tag is refreshed by the app's own write, and misses a row the <code>sqlite3</code>
             shell or a second server commits. Serve the table itself with an <code>rpc</code>
             over <a href={url('/data/table')}><code>table</code></a> instead, and every browser
             reading it is sent the rows after any committed change. Calling the table is a plain
             read, so a value built from its rows keeps a tag.</p>
         <Code language="ts" caption="server" code={`
-            // listTargets.rpc.ts
+            // list.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { targets } from './lib/targets.server.ts'
+            import { items } from './lib/items.server.ts'
 
-            export default rpc(targets, { columns: ['id', 'target'] })
+            export default rpc(items, { columns: ['id', 'name'] })
         `} />
     </Section>
 
     <Section title="Work on the records every weekday morning with a job">
         <p>A <a href={url('/orchestration/job')}><code>job</code></a> runs on the server, one run at a
-            time, and nothing runs as the file loads. The CRM's digest goes out at eight on weekday
-            mornings in New York, writes a row as it does, and keeps its status in the CRM's database,
-            so a restart sends a morning it missed once and never twice.</p>
+            time, and nothing runs as the file loads. This count runs at eight on weekday mornings
+            in New York, writes a row as it does, and keeps its status in the app's database, so a
+            restart runs a morning it missed once and never twice.</p>
         <Code language="ts" caption="server" code={`
+            // lib/count.server.ts
             import { log } from '@abide/abide'
             import { job, store } from '@abide/abide/server'
-            import { crmDatabase } from '../../pipeline/lib/crmDatabase.server.ts'
-            import { DEALS } from '../../pipeline/lib/DEALS.server.ts'
+            import { db } from './db.server.ts'
 
-            export const digest = job(
-                async () => {
-                    const leads = DEALS.filter((deal) => deal.stage === 'lead')
-                    await Bun.sleep(300) // the mail going out
-                    crmDatabase.sql\`INSERT INTO digests (sentAt) VALUES (\${Date.now()})\`
-                    log.info(\`digest sent: \${leads.length} leads to follow up\`)
+            export const count = job(
+                () => {
+                    const rows = db.sql\`SELECT id FROM items\`
+                    db.sql\`INSERT INTO runs (ranAt) VALUES (\${Date.now()})\`
+                    log.info(\`counted \${rows.length} items\`)
+                    return rows.length
                 },
                 {
-                    name: 'digest',
+                    name: 'count',
                     cron: '0 8 * * 1-5',
                     timeZone: 'America/New_York',
-                    store: store.database(crmDatabase, 'digest'),
+                    store: store.database(db, 'count'),
                 },
             )
         `} />
     </Section>
 
     <Section title="A run that throws is the job's status, not a crash">
-        <p>The error is logged under <code>job:digest</code> and kept as
-            <code>lastError</code> until a run succeeds, and the schedule goes on. The CRM serves
-            <code>digest.status</code> from a <code>GET</code>, so every page reads where the
-            digest stands. <code>Job.run</code> in a <code>POST</code> sends the digest ahead of
-            the schedule.</p>
+        <p>The error is logged under <code>job:count</code> and kept as
+            <code>lastError</code> until a run succeeds, and the schedule goes on. Serve
+            <code>count.status</code> from a <code>GET</code>, and every page reads where the
+            count stands. <code>Job.run</code> in a <code>POST</code> runs it ahead of the
+            schedule.</p>
         <Code language="ts" caption="server" code={`
-            // getDigest.rpc.ts
+            // status.rpc.ts
             import { rpc } from '@abide/abide/server'
-            import { digest } from './lib/digest.server.ts'
+            import { count } from './lib/count.server.ts'
 
-            export default rpc(digest.status, {
-                description: 'When the follow-up digest last went out, and goes next.',
+            export default rpc(count.status, {
+                description: 'When the count last ran, and runs next.',
             })
         `} />
-        <p>The digest's status, asked when this page loaded:</p>
-        <Exchange path="/ops/getDigest" />
+        <p>The count's status, asked when this page loaded:</p>
+        <Exchange path="/data/records/status" />
     </Section>
 
     <Section title="Fetch another service, on either side">
@@ -152,35 +153,33 @@ import Section from '#src/lib/Section.abide'
             refuses at 502. Asking a busy service again is a
             <a href={url('/orchestration/pipe')}><code>pipe</code></a>'s.</p>
         <Code language="ts" caption="server" code={`
-            // getRegistration.rpc.ts
+            // load.rpc.ts
             import { fetchAndHandle, pipe } from '@abide/abide'
             import { rpc } from '@abide/abide/server'
-            import { registryOrigin } from './lib/registryOrigin.server.ts'
+            import { serviceOrigin } from './lib/serviceOrigin.server.ts'
 
-            type Registration = { founded: number; employees: number }
-
-            const askRegistry = pipe(
+            const ask = pipe(
                 [
-                    (id: string, { signal }: { signal: AbortSignal }) =>
-                        fetchAndHandle<Registration>(
-                            \`\${registryOrigin()}/companies/\${id}\`,
+                    (id: number, { signal }: { signal: AbortSignal }) =>
+                        fetchAndHandle<{ id: number; name: string }>(
+                            \`\${serviceOrigin()}/items/\${id}\`,
                             { signal },
                         ),
                 ],
                 { concurrency: 4, retries: 2 },
             )
 
-            export default rpc(
-                ({ id }: { id: string }) => askRegistry(id),
-                { global: true, ttl: 60_000 },
-            )
+            export default rpc(({ id }: { id: number }) => ask(id), {
+                global: true,
+                ttl: 60_000,
+                description: 'One item, from another service.',
+            })
         `} />
-        <p>The CRM's registry answers Hopper &amp; Co on every third ask, so the retries reach
-            an answer. Asked when this page loaded:</p>
-        <Exchange path="/companies/getRegistration?id=hopper-and-co" />
-        <p>The registry never answers Langley Research, so the retries run out and the refusal
-            is the answer:</p>
-        <Exchange path="/companies/getRegistration?id=langley-research" />
+        <p>The service answers item 1 on every third ask, so the retries reach an answer. Asked
+            when this page loaded:</p>
+        <Exchange path="/data/records/load?id=1" />
+        <p>It never answers item 2, so the retries run out and the refusal is the answer:</p>
+        <Exchange path="/data/records/load?id=2" />
     </Section>
 
     <Section title="Catch a FetchFailed to read why it was refused">
@@ -191,12 +190,12 @@ import Section from '#src/lib/Section.abide'
             import { fetchAndHandle, log } from '@abide/abide'
 
             try {
-                await fetchAndHandle('https://registry.example/filings/ada.txt', {
+                await fetchAndHandle('https://service.example/items/1.txt', {
                     as: 'text',
                 })
             } catch (failed) {
                 if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
-                log.warning('registry refused', failed.data, failed.cause)
+                log.warning('service refused', failed.data, failed.cause)
             }
         `} />
     </Section>

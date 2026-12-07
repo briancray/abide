@@ -55,7 +55,7 @@ import bindValueSource from './lib/BindValue.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Bind through a `get` and a `set`">
-        <p>Type ADA: the field and Value read ada.</p>
+        <p>Type TEXT: the field and Value read text.</p>
         <Example code={bindGetSetSource}><BindGetSet /></Example>
     </Section>
 </Doc>

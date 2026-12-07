@@ -13,8 +13,8 @@ import markMatch from './lib/MarkMatch.abide' with { type: 'text' }
     seeAlso={['/behaviors/combobox', '/behaviors/command-palette']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactFind.test.ts',
-            from: ["test('what is typed is marked in each name that holds it'"],
+            path: 'packages/dogfood/src/behaviors/highlight/lib/MarkMatch.test.ts',
+            from: ["test('what is typed is marked in each item that holds it'"],
         },
         {
             path: 'packages/abide/tests/helpers.test.ts',
@@ -23,12 +23,12 @@ import markMatch from './lib/MarkMatch.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Mark what a search matched">
-        <p>Type ace: the first ace in Ada Lovelace and in Grace Hopper is marked.</p>
+        <p>Type item: Item is marked in Item 1 and in Item 2.</p>
         <Example code={markMatch}><MarkMatch /></Example>
     </Section>
 
     <Section level={3} title="Mark each word of a search with `words`">
-        <p>Type hopper grace: both words are marked in Grace Hopper.</p>
+        <p>Type 2 item: both words are marked in Item 2.</p>
         <Example code={markEachWord}><MarkEachWord /></Example>
     </Section>
 </Doc>

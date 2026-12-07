@@ -8,14 +8,14 @@ import SiteCard from '#src/lib/SiteCard.abide'
     seeAlso={['/pages/route', '/pages/url', '/pages/files', '/abide-files/head']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/CompanyPage.test.ts',
-            from: ["test('one file answers for every company, reading its id'"],
+            path: 'packages/dogfood/src/pages/routes/lib/routes.test.ts',
+            from: [
+                "test('one file answers for every id, reading it from the address — 30.3'",
+            ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/Matcher.test.ts',
-            from: [
-                "test('the company page takes every id the CRM has, and no name'",
-            ],
+            path: 'packages/dogfood/src/pages/routes/lib/routes.test.ts',
+            from: ["test('a matcher takes a number and turns a name away — 30.35'"],
         },
     ]}
 >

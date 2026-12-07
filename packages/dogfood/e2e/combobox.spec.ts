@@ -13,13 +13,13 @@ test('a combobox in a box that clips it opens its list past the box — 51.57', 
     await page.goto(underMount('/behaviors/combobox'), {
         waitUntil: 'networkidle',
     })
-    const input = page.locator('#clipped-name')
+    const input = page.locator('#clipped')
     await input.scrollIntoViewIfNeeded()
     await input.click()
     await input.pressSequentially('a')
-    const option = page.locator('#clipped-name-listbox [role=option]').last()
+    const option = page.locator('#clipped-listbox [role=option]').last()
     await expect(option).toBeVisible()
-    const box = page.locator('#clipped-name').locator('xpath=ancestor::div[2]')
+    const box = page.locator('#clipped').locator('xpath=ancestor::div[2]')
     const clip = (await box.boundingBox()) as { y: number; height: number }
     // The list is placed again before the frame its options grow it in is painted (50.26): read it once it has.
     await expect
@@ -83,21 +83,21 @@ test('a group drawn as a flyout shows its options only while it holds the active
         page.locator('#flyout-listbox [data-combobox-group-heading]', {
             hasText: name,
         })
-    await expect(option('Hopper & Co pilot')).toBeVisible()
-    await expect(option('Langley Research seats')).toBeHidden()
-    const list = (await heading('Lead').boundingBox()) as {
+    await expect(option('Apple')).toBeVisible()
+    await expect(option('Carrot')).toBeHidden()
+    const list = (await heading('Fruit').boundingBox()) as {
         x: number
         width: number
     }
-    const flyout = (await option('Hopper & Co pilot').boundingBox()) as {
+    const flyout = (await option('Apple').boundingBox()) as {
         x: number
     }
     expect(flyout.x).toBeGreaterThanOrEqual(list.x + list.width)
     await input.press('ArrowDown')
     await input.press('ArrowDown')
-    await expect(option('Langley Research seats')).toBeVisible()
-    await expect(option('Hopper & Co pilot')).toBeHidden()
-    await heading('Won').hover()
-    await expect(option('Lovelace Labs upgrade')).toBeVisible()
-    await expect(option('Langley Research seats')).toBeHidden()
+    await expect(option('Carrot')).toBeVisible()
+    await expect(option('Apple')).toBeHidden()
+    await heading('Grain').hover()
+    await expect(option('Rice')).toBeVisible()
+    await expect(option('Carrot')).toBeHidden()
 })

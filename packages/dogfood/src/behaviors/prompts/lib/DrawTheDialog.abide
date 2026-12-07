@@ -1,0 +1,41 @@
+<script>
+import { prompts } from '@abide/abide'
+
+const asked = prompts.host()
+</script>
+
+<dialog
+    {...asked.dialog}
+    class="group m-auto w-96 rounded-xl border border-rule bg-raised p-5
+    text-ink backdrop:bg-ink/30"
+>
+    {#if asked.current}
+        <form {...asked.form} class="flex flex-col gap-2">
+            {#if asked.current?.title}
+                <h2 {...asked.title}>{asked.current?.title}</h2>
+            {/if}
+            {#if asked.current?.body}
+                <p {...asked.body}>{asked.current?.body}</p>
+            {/if}
+            {#if asked.typing}
+                <label {...asked.field}>
+                    {#if asked.current?.mustType !== undefined}
+                        Type {asked.current?.mustType} to confirm
+                    {/if}
+                    <input {...asked.input}>
+                </label>
+            {/if}
+            {#if asked.failed !== undefined}
+                <p {...asked.error} class="text-bad">{asked.failed}</p>
+            {/if}
+            <div {...asked.actions} class="row justify-end">
+                <button {...asked.confirm} class="group-data-[danger]:bg-bad">
+                    {asked.busy ? 'Working…' : asked.current?.confirm}
+                </button>
+                {#if asked.current?.kind !== 'alert'}
+                    <button {...asked.cancel}>{asked.current?.cancel}</button>
+                {/if}
+            </div>
+        </form>
+    {/if}
+</dialog>

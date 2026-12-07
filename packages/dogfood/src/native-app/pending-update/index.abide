@@ -10,9 +10,9 @@ import Section from '#src/lib/Section.abide'
     seeAlso={['/app/on-launcher', '/native-app/is-native', '/cli/commands']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/reports/lib/UpdateNotice.test.ts',
+            path: 'packages/abide/tests/pendingUpdate.test.ts',
             from: [
-                "test('an update waits for quit, and a required one for nothing'",
+                "test('pendingUpdate holds what the window staged, and nothing on a server — 38.148'",
             ],
         },
         {
@@ -31,17 +31,17 @@ import Section from '#src/lib/Section.abide'
 
             {#if pendingUpdate}
                 <p class="status">
-                    CRM {pendingUpdate.version} installs when you quit.
+                    Version {pendingUpdate.version} installs when you quit.
                     <button onclick={() => pendingUpdate?.install()}>Restart now</button>
                 </p>
             {/if}
         `} />
     </Section>
 
-    <Section level={3} title="Block the CRM until a required update is installed">
+    <Section level={3} title="Block the app until a required update is installed">
         <p>An update bundled with <code>--required</code> reads <code>required: true</code>.
             Spread a <a href={url('/behaviors/dialog')}><code>dialog</code></a> that is not
-            <code>dismissible</code>: it opens modal, so the CRM behind it takes no press, and
+            <code>dismissible</code>: it opens modal, so the page behind it takes no press, and
             Escape cannot close it.</p>
         <Code language="abide" caption="abide" code={`
             <script>
@@ -54,7 +54,7 @@ import Section from '#src/lib/Section.abide'
             </script>
 
             <dialog {...required.dialog}>
-                <p>CRM {pendingUpdate?.version} has to be installed to go on.</p>
+                <p>Version {pendingUpdate?.version} has to be installed to go on.</p>
                 <p>{pendingUpdate?.notes}</p>
                 <button onclick={() => pendingUpdate?.install()}>Restart now</button>
             </dialog>

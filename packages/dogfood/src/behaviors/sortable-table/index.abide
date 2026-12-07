@@ -23,47 +23,43 @@ import sortByValue from './lib/SortByValue.abide' with { type: 'text' }
     seeAlso={['/helpers/sort-by', '/helpers/format', '/abide-files/control-flow']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/CompanyTable.test.ts',
-            from: ["test('a name links to its company, and sorts with its row'"],
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/SortByHeader.test.ts',
+            from: ['test("a row\'s cells sort with it"'],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ClosingDeals.test.ts',
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/SortByHeader.test.ts',
             from: ["test('a re-sort moves the rows, building and rewriting none'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ClosingDeals.test.ts',
-            from: ["test('stage sorts in pipeline order, ties as they came'"],
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/SortByHeader.test.ts',
+            from: ["test('a column sorts by its value, not its text'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ClosingDeals.test.ts',
-            from: [
-                "test('a first press on Amount sorts the largest deal first — 51.53'",
-            ],
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/SortByHeader.test.ts',
+            from: ["test('a first press on Count sorts the largest first — 51.53'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/companies/lib/CompanyTable.test.ts',
-            from: [
-                'test("each company\'s contact sits in a row of its own under it',
-            ],
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/SortByHeader.test.ts',
+            from: ['test("each item\'s text sits in a row of its own under it'],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StaleDeals.test.ts',
-            from: ["test('a checked row is selected, and named by its deal'"],
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/CheckboxPerRow.test.ts',
+            from: ["test('a checked row is selected, and named by its item'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StaleDeals.test.ts',
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/CheckboxPerRow.test.ts',
             from: [
                 "test('a Shift-click picks every row from the last one clicked'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StaleDeals.test.ts',
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/CheckboxPerRow.test.ts',
             from: [
                 "test('the header box is mixed for some, and picks every row or none'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/StaleDeals.test.ts',
+            path: 'packages/dogfood/src/behaviors/sortable-table/lib/SortByHeader.test.ts',
             from: [
                 "test('a header press sorts the rows you wrote, and again turns them round'",
             ],
@@ -71,7 +67,7 @@ import sortByValue from './lib/SortByValue.abide' with { type: 'text' }
     ]}
 >
     <Section level={3} title="Sort a table by pressing a header">
-        <p>Press Age, then Age again: Sorted by reads age ascending, then age descending.</p>
+        <p>Press Count, then Count again: Sorted by reads count ascending, then count descending.</p>
         <Example code={sortByHeader}><SortByHeader /></Example>
     </Section>
 
@@ -81,27 +77,27 @@ import sortByValue from './lib/SortByValue.abide' with { type: 'text' }
     </Section>
 
     <Section level={3} title="Sort largest first on the first press with `firstDirection`">
-        <p>Press Age: Sorted by reads age descending.</p>
+        <p>Press Count: Sorted by reads count descending.</p>
         <Example code={firstDescending}><FirstDescending /></Example>
     </Section>
 
     <Section level={3} title="Sort the table from code with `sort`">
-        <p>Press <code>sort = …</code>: the rows sort by Age, Grace first.</p>
+        <p>Press <code>sort = …</code>: the rows sort by Count, Item B first.</p>
         <Example code={openSorted}><OpenSorted /></Example>
     </Section>
 
     <Section level={3} title="Show a detail row under each row with `detail`">
-        <p>Press Name: Ada's email moves up with Ada.</p>
+        <p>Press Name: Item A's text moves up with Item A.</p>
         <Example code={detailRow}><DetailRow /></Example>
     </Section>
 
     <Section level={3} title="Pick rows with `checkbox`">
-        <p>Click Ada's box, then Shift-click Linus's: Selected reads ada, grace, linus.</p>
+        <p>Click Item A's box, then Shift-click Item C's: Selected reads a, b, c.</p>
         <Example code={checkboxPerRow}><CheckboxPerRow /></Example>
     </Section>
 
     <Section level={3} title="Pick every row with `selectAll`">
-        <p>Press the header's box: Selected reads ada, grace, linus. Press it again: none.</p>
+        <p>Press the header's box: Selected reads a, b, c. Press it again: none.</p>
         <Example code={selectAll}><SelectAll /></Example>
     </Section>
 </Doc>

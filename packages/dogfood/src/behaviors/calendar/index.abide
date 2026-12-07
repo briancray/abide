@@ -23,25 +23,29 @@ import weekStartsByLocale from './lib/WeekStartsByLocale.abide' with { type: 'te
     seeAlso={['/helpers/format', '/behaviors/tree', '/behaviors/time']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/CloseCalendar.test.ts',
+            path: 'packages/dogfood/src/behaviors/calendar/lib/PickADay.test.ts',
             from: [
-                "test('the month is whole weeks, each deal on the day it closes'",
+                "test('the month is whole weeks under the weekdays, opening on the last month'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/CloseCalendar.test.ts',
+            path: 'packages/dogfood/src/behaviors/calendar/lib/PickADay.test.ts',
             from: [
                 "test('the arrows move the day focused into the next month, and Enter picks it'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/CloseCalendar.test.ts',
-            from: ["test('a click picks a day, and the buttons page the month'"],
+            path: 'packages/dogfood/src/behaviors/calendar/lib/PickADay.test.ts',
+            from: ["test('a click picks a day, marked selected on its cell'"],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/ClosingMonth.test.ts',
+            path: 'packages/dogfood/src/behaviors/calendar/lib/PickADay.test.ts',
+            from: ["test('the buttons page the month on and back'"],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/calendar/lib/ReadOnlyMonth.test.ts',
             from: [
-                "test('a month of close dates is a table of whole weeks, paged by the buttons'",
+                "test('a month nobody picks from is a table of whole weeks no key walks'",
             ],
         },
         {

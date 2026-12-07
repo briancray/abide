@@ -11,8 +11,8 @@ import shrinkAPicture from './lib/ShrinkAPicture.abide' with { type: 'text' }
     seeAlso={['/behaviors/dropzone', '/helpers/download']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/ContactPhoto.test.ts',
-            from: ["test('a photo picked is shrunk before it is kept'"],
+            path: 'packages/dogfood/src/helpers/shrink-image/lib/ShrinkAPicture.test.ts',
+            from: ["test('a picture picked is shrunk before its size is read'"],
         },
         {
             path: 'packages/abide/tests/helpers.test.ts',

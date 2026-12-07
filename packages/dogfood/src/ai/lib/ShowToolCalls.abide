@@ -1,0 +1,35 @@
+<script>
+import { chat } from '@abide/abide'
+
+import ask from '../ask.rpc.ts'
+
+const talk = chat({ ask })
+const parts = talk.message
+</script>
+
+<section {...talk.root} class="flex flex-col gap-snug">
+    <ol {...talk.transcript} class="chat">
+        {#for message, index of talk.messages key message}
+            {#if parts(message, index).shown}
+                <li {...parts(message, index).message}>
+                    <span {...parts(message, index).speaker}>
+                        {parts(message, index).role}
+                    </span>
+                    {#for block of parts(message, index).blocks key block}
+                        {#if block.type === 'tool_use'}
+                            <p {...talk.tool(block).tool} class="status">
+                                {block.name} answered {talk.tool(block).answer}
+                            </p>
+                        {:else if block.type === 'text'}
+                            <p {...talk.text}>{block.text}</p>
+                        {/if}
+                    {/for}
+                </li>
+            {/if}
+        {/for}
+    </ol>
+    <form {...talk.composer} class="row">
+        <textarea {...talk.input} placeholder="Which items match 1?"></textarea>
+        <button {...talk.send}>Send</button>
+    </form>
+</section>

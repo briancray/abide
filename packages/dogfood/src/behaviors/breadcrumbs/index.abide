@@ -13,7 +13,7 @@ import showTheTrail from './lib/ShowTheTrail.abide' with { type: 'text' }
     seeAlso={['/behaviors/menu', '/behaviors/pagination']}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealCrumbs.test.ts',
+            path: 'packages/dogfood/src/behaviors/breadcrumbs/lib/FoldTheMiddle.test.ts',
             from: ["test('a long trail folds its middle into a menu'"],
         },
         {

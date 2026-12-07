@@ -23,11 +23,13 @@ import onlyAButtonCloses from './lib/OnlyAButtonCloses.abide' with { type: 'text
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/LogCallDialog.test.ts',
-            from: ["test('Log call keeps the note, and Cancel drops it'"],
+            path: 'packages/dogfood/src/behaviors/dialog/lib/dialog.test.ts',
+            from: [
+                "test('OK and Cancel each close it, and Closed with reads which'",
+            ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/SignContract.test.ts',
+            path: 'packages/dogfood/src/behaviors/dialog/lib/dialog.test.ts',
             from: ["test('a dialog not dismissible stays open on Escape'"],
         },
         {
@@ -37,27 +39,21 @@ import onlyAButtonCloses from './lib/OnlyAButtonCloses.abide' with { type: 'text
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/contacts/lib/LogCallDialog.test.ts',
+            path: 'packages/dogfood/src/behaviors/dialog/lib/dialog.test.ts',
             from: [
                 "test('a dialog opened again before its close is reported stays open'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/pipeline/lib/DealQuickLook.test.ts',
+            path: 'packages/dogfood/src/behaviors/dialog/lib/dialog.test.ts',
             from: [
                 "test('every row opens the one dialog, and the same row opens it again after a close'",
             ],
         },
         {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/ContractPreview.test.ts',
+            path: 'packages/dogfood/src/behaviors/dialog/lib/dialog.test.ts',
             from: [
-                "test('a click beside the contract closes the preview, and a click on it does not'",
-            ],
-        },
-        {
-            path: 'packages/dogfood/examples/crm/src/deals/lib/DealDrawer.test.ts',
-            from: [
-                'test("a deal\'s details open in a modal drawer, and Close shuts it"',
+                "test('a click beside the box closes the dialog, and a click on it does not'",
             ],
         },
     ]}

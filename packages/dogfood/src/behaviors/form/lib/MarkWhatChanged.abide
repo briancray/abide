@@ -1,14 +1,14 @@
 <script>
 import { form } from '@abide/abide'
 
-import renameDeal from '../renameDeal.rpc.ts'
+import rename from '../rename.rpc.ts'
 
-const deal = form(renameDeal)
+const item = form(rename)
 </script>
 
-<form {...deal.form}>
+<form {...item.form}>
     <label>name
-        <input {...deal.field('name').input} value="Ada"
+        <input {...item.field('name').input} value="Item 1"
             class="data-changed:text-signal">
     </label>
 </form>

@@ -14,9 +14,9 @@ import Section from '#src/lib/Section.abide'
     ]}
     tests={[
         {
-            path: 'packages/dogfood/examples/crm/src/account/lib/AdminSection.test.ts',
+            path: 'packages/dogfood/src/middleware/middleware/lib/layoutRung.test.ts',
             from: [
-                "test('a page is refused as a page, a handler as Problem Details'",
+                "test('a page is refused as a page, a handler as Problem Details — 37.14'",
             ],
         },
         {
@@ -25,7 +25,7 @@ import Section from '#src/lib/Section.abide'
         },
     ]}
 >
-    <Section level={3} title="Guard a whole admin section with one rung">
+    <Section level={3} title="Guard a whole section with one rung">
         <p>Call <code>middleware</code> in a layout's <code>&lt;script server&gt;</code> and the
             rung runs over every page and handler under its route. The refusal is answered in each
             lane: the section's <code>error.abide</code> paints a page, and a handler answers
@@ -35,18 +35,17 @@ import Section from '#src/lib/Section.abide'
             import { principal, refuse } from '@abide/abide'
             import { middleware } from '@abide/abide/server'
 
-            // Over every page and handler under src/account/admin.
+            // Over every page and handler under src/middleware/private.
             middleware(async (next) => {
                 const { role } = await principal.resolved
-                return role === 'admin' ? next() : refuse(403, 'Admins only.')
+                return role === 'owner' ? next() : refuse(403, 'Owners only.')
             })
             </script>
 
             <slot />
         `} />
-        <p>A handler under the CRM's admin section, asked by nobody signed in, and its
-            answer:</p>
-        <Exchange path="/account/admin/getTeam" />
+        <p>A handler under the section, asked by nobody signed in, and its answer:</p>
+        <Exchange path="/middleware/private/load" />
     </Section>
 
     <Section level={3} title="Send signed-out visitors to the sign-in page, and no one else">
@@ -62,8 +61,8 @@ import Section from '#src/lib/Section.abide'
             middleware(async (next, { request, lane }) => {
                 if (lane !== 'page') return next()
                 if ((await principal.resolved).authenticated) return next()
-                if (new URL(request.url).pathname === '/account') return next()
-                return Response.redirect(url('/account'))
+                if (new URL(request.url).pathname === '/sign-in') return next()
+                return Response.redirect(url('/sign-in'))
             })
             </script>
 

@@ -4,7 +4,7 @@ import { fetchAndHandle, reactive, url } from '@abide/abide'
 let value = reactive('none')
 async function load() {
     try {
-        const people = await fetchAndHandle(url('/people.json'), {
+        const items = await fetchAndHandle(url('/items.json'), {
             schema: (body) => {
                 const [first] = body as { email?: unknown }[]
                 if (typeof first?.email !== 'string')
@@ -12,7 +12,7 @@ async function load() {
                 return body as { email: string }[]
             },
         })
-        value = people[0]?.email ?? 'none'
+        value = items[0]?.email ?? 'none'
     } catch (failed) {
         if (!fetchAndHandle.isError(failed, 'FetchFailed')) throw failed
         value = `refused, ${failed.data.reason}`
