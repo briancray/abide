@@ -1084,7 +1084,7 @@ type Reached = { readonly [REACHED]: true }
 | `Component` | `interface Component {}` | A component bound to its props. | 32.17, 34.16, 35.4, 38.202 |
 | `render` | `(component: Component) => Promise<Uint8Array>` | Renders a component bound to its props into a document, as its bytes. | 29.10, 35.4, 35.5, 35.6, 35.15, 35.16, 41.1, 41.2, 41.3, 41.4, 41.9, 41.13, 41.16, 41.17, 41.18, 41.19, 41.20, 41.28, 35.11, 41.29, 41.30, 41.31, 41.34, 41.35, 41.36 |
 
-# The request
+# Request
 
 ## `request`
 
@@ -1121,7 +1121,7 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- | --- |
 | `abortSignal` | `() => AbortSignal` | The signal that says stop to the work it is called in, from the innermost owner that work runs under. | 7.20, 7.21, 7.22, 7.23, 7.24, 7.25, 7.26, 54.32, 57.25 |
 
-# Who is calling
+# Principal
 
 ## `principal`
 

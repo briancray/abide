@@ -1177,7 +1177,7 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'The request',
+        group: 'Request',
         section: 'Server',
         description:
             'What is true of the request being answered — what it asked, what will be answered, its cookies, and the signal that says stop — read without passing it in.',
@@ -1218,7 +1218,7 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Who is calling',
+        group: 'Principal',
         section: 'Server',
         description:
             'The person behind a call: who they are, how a signed-in cookie becomes them, the identity a sign-on proxy names, and the rungs that admit only some.',
