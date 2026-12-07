@@ -1,5 +1,5 @@
 import { pagesImported } from './pagesImported.ts'
-import { SITE } from './SITE.ts'
+import { sitePageAt } from './sitePages.ts'
 import { STARTERS } from './STARTERS.ts'
 
 // THE STARTER AS IT WAS SCAFFOLDED (`scripts/starter.ts`): every file of it, and every address it
@@ -17,9 +17,6 @@ const CONSTRUCTS: [RegExp, string][] = [
     [/<head>/, '/abide-files/head'],
     [/import \w+ from '[^']+\.abide'/, '/abide-files/components'],
 ]
-const NAV_OF = new Map<string, string>()
-for (const group of SITE)
-    for (const page of group.pages) NAV_OF.set(page.route, page.nav)
 
 /** The pages that teach what `text`, a file of the starter, uses: its abide names, then its constructs. */
 function learnedFrom(
@@ -35,7 +32,7 @@ function learnedFrom(
                 routes.push(route)
     const learned: { route: string; nav: string }[] = []
     for (const route of routes)
-        learned.push({ route, nav: NAV_OF.get(route) ?? route })
+        learned.push({ route, nav: sitePageAt(route)?.nav ?? route })
     return learned
 }
 

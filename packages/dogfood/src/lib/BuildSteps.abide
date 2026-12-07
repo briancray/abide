@@ -66,8 +66,10 @@ function treeOf(names: readonly string[]): string {
 }
 
 export async function starterQuotes() {
-    const minimal = await starterFiles({ name: 'minimal' })
-    const todos = await starterFiles({ name: 'todos' })
+    const [minimal, todos] = await Promise.all([
+        starterFiles({ name: 'minimal' }),
+        starterFiles({ name: 'todos' }),
+    ])
     const text = (files: { name: string; text: string }[], name: string) =>
         files.find((file) => file.name === name)?.text ?? ''
     return {
@@ -93,7 +95,7 @@ import Code from './Code.abide'
 import Command from './Command.abide'
 import Exchange from './Exchange.abide'
 import Peek from './Peek.abide'
-import { SCAFFOLDS } from './SCAFFOLDS.ts'
+import { STARTERS } from './STARTERS.ts'
 import StepSee from './StepSee.abide'
 
 const quotes = reactive(() => starterQuotes())
@@ -183,7 +185,7 @@ const greeting = reactive(() => hello({ name: 'Ada' }))
             {#for item of STEP_SIDES[0] key item}<button {...panes[0].tab(item).button}>{item}</button>{/for}
         </div>
         <div class="step-panel flow" {...panes[0].tab('Create').panel}>
-            <Command choices={SCAFFOLDS} />
+            <Command choices={STARTERS} />
             <Code code={`
                 cd my-app
                 bun install

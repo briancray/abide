@@ -4,10 +4,16 @@
 // read at a glance. Each named attribute is a button; a press of one says what it marks.
 
 import { escapeHtml } from './escapeHtml.ts'
+import { kebab } from './kebab.ts'
 import { VOID_ELEMENTS } from './VOID_ELEMENTS.ts'
 
 // An attribute a stylesheet can select a part or a state by.
 const KEPT = /^(data-|aria-|role$|open$|hidden$|disabled$)/
+/** Whether a stylesheet can select a part or a state by the attribute `name`: what the anatomy shows. */
+export function isKept(name: string): boolean {
+    return KEPT.test(name)
+}
+
 // Past this many alike siblings — a list's rows — the rest are a count.
 const SHOWN_ALIKE = 2
 const INDENT = '  '
@@ -81,11 +87,6 @@ function spreadOf(
     }
     if (best !== undefined) used.add(best)
     return best
-}
-
-/** `tooltipHost` as `tooltip-host`, the way a part's `data-` attribute spells its name. */
-function kebab(name: string): string {
-    return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 }
 
 /** The attribute names a selector names: `[data-open]`, `[aria-expanded='true']`, `[role=switch]`. */

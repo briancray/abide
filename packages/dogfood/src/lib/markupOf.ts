@@ -2,6 +2,7 @@
 // against is what the browser holds this moment — the parts a behavior spread, the state
 // it set — and never a description of it. Comments are the anchors hydration walks, so they are dropped.
 
+import { kebab } from './kebab.ts'
 import { SITE } from './SITE.ts'
 import { VOID_ELEMENTS } from './VOID_ELEMENTS.ts'
 
@@ -14,13 +15,7 @@ for (const group of SITE)
     if (PARTED.has(group.group))
         for (const page of group.pages) {
             const name = /^`(\w+)`$/.exec(page.title)?.[1]
-            if (name !== undefined)
-                COMPONENTS.push(
-                    name.replace(
-                        /[A-Z]/g,
-                        (letter) => `-${letter.toLowerCase()}`,
-                    ),
-                )
+            if (name !== undefined) COMPONENTS.push(kebab(name))
         }
 COMPONENTS.sort((one, other) => other.length - one.length)
 

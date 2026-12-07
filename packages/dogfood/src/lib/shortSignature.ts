@@ -4,8 +4,8 @@
 // Untyped, a call is its parameters' names alone, as a reader who hides types asks. The full form is
 // the page's Types.
 
-const OPENERS = '(<[{'
-const CLOSERS = ')>]}'
+import { closing, opening, splitTop, topLevel } from './brackets.ts'
+
 /** The longest a generic stays spelled out, its arguments already short; past it, `Name<…>`. */
 const GENERIC_LENGTH = 40
 
@@ -36,7 +36,7 @@ const ATTRIBUTE_KEY =
  * `value`, and any other type by the last word of its name — `DialogParts` as `parts` — a list's
  * in the plural. Nothing is named where nothing is handed back.
  */
-export function returnedName(
+function returnedName(
     type: string,
     standIn: (type: string) => string | undefined,
 ): string {
@@ -110,69 +110,6 @@ function parametersIn(code: string): string[] | undefined {
 function typeOf(declared: string): string {
     const colon = topLevel(declared, ':')[0]
     return colon === undefined ? '' : shortType(declared.slice(colon + 1))
-}
-
-function closes(text: string, at: number): boolean {
-    const char = text[at] as string
-    return CLOSERS.includes(char) && !(char === '>' && text[at - 1] === '=')
-}
-
-/** The index of each top-level occurrence of `separator` in `text`, outside brackets and quotes. */
-function topLevel(text: string, separator: string): number[] {
-    const found: number[] = []
-    let depth = 0
-    let quote: string | undefined
-    for (let at = 0; at < text.length; at += 1) {
-        const char = text[at] as string
-        if (quote !== undefined) {
-            if (char === quote) quote = undefined
-            continue
-        }
-        if (char === "'" || char === '"') quote = char
-        else if (OPENERS.includes(char)) depth += 1
-        else if (closes(text, at)) depth -= 1
-        else if (depth === 0 && text.startsWith(separator, at)) found.push(at)
-    }
-    return found
-}
-
-function splitTop(text: string, separator: string): string[] {
-    const parts: string[] = []
-    let start = 0
-    for (const at of topLevel(text, separator)) {
-        parts.push(text.slice(start, at))
-        start = at + separator.length
-    }
-    parts.push(text.slice(start))
-    const kept: string[] = []
-    for (const part of parts) if (part.trim() !== '') kept.push(part.trim())
-    return kept
-}
-
-/** The index of the bracket closing the one opening `text` at `from`. */
-function closing(text: string, from: number): number {
-    let depth = 0
-    for (let at = from; at < text.length; at += 1) {
-        if (OPENERS.includes(text[at] as string)) depth += 1
-        else if (closes(text, at)) {
-            depth -= 1
-            if (depth === 0) return at
-        }
-    }
-    return -1
-}
-
-/** The index of the bracket opening the one that closes `text`. */
-function opening(text: string): number {
-    let depth = 0
-    for (let at = text.length - 1; at >= 0; at -= 1) {
-        if (closes(text, at)) depth += 1
-        else if (OPENERS.includes(text[at] as string)) {
-            depth -= 1
-            if (depth === 0) return at
-        }
-    }
-    return -1
 }
 
 /** A parameter or a generic's declared name, its type, default and constraint left out. */

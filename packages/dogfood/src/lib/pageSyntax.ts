@@ -2,6 +2,7 @@
 // a page's Types, and what `optionDocs.test.ts` holds each member's description to — one working,
 // so the test reads the tables the page shows rather than a copy of how they are found.
 
+import { closing } from './brackets.ts'
 import { slugify } from './inline.ts'
 import type { RegistryRow, RegistrySection } from './registryRows.ts'
 import { sectionsOf } from './registryRows.ts'
@@ -20,17 +21,8 @@ const PARTED_FROM = 5
 
 /** Whether `signature` is a function's: a parameter list, after any type parameters. */
 function isMethod(signature: string): boolean {
-    let at = 0
     const text = signature.replaceAll('`', '').trim()
-    if (text.startsWith('<')) {
-        let depth = 0
-        for (; at < text.length; at += 1) {
-            if (text[at] === '<') depth += 1
-            else if (text[at] === '>' && text[at - 1] !== '=') depth -= 1
-            if (depth === 0) break
-        }
-        at += 1
-    }
+    const at = text.startsWith('<') ? closing(text, 0) + 1 : 0
     return text.slice(at).trimStart().startsWith('(')
 }
 

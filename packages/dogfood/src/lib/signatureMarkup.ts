@@ -4,10 +4,9 @@
 // is a link to where it does. What the markup holds is the signature's text and nothing else, so a
 // page's markdown twin, which reads a `code`'s text, reads the signature as written.
 
+import { closes, OPENERS } from './brackets.ts'
 import { escapeHtml } from './escapeHtml.ts'
 
-const OPENERS = '(<[{'
-const CLOSERS = ')>]}'
 const WORD = /[A-Za-z_$][\w$]*/y
 // A type's keywords, set as the highlighter sets keywords rather than as types.
 const KEYWORDS = new Set([
@@ -74,11 +73,7 @@ export function signatureMarkup(
         if (word === undefined) {
             const char = code[at] as string
             if (OPENERS.includes(char)) open.push(char)
-            else if (
-                CLOSERS.includes(char) &&
-                !(char === '>' && code[at - 1] === '=')
-            )
-                open.pop()
+            else if (closes(code, at)) open.pop()
             html += escapeHtml(char)
             at += 1
             continue

@@ -5,7 +5,13 @@
 // the page's route. The anatomy is drawn from the running example, so a page's twin keeps the table.
 import { props, raw, reactive } from '@abide/abide'
 
-import { anatomyOf, attributesOf, shownIn, spreadsIn } from './anatomyOf.ts'
+import {
+    anatomyOf,
+    attributesOf,
+    isKept,
+    shownIn,
+    spreadsIn,
+} from './anatomyOf.ts'
 import { inline } from './inline.ts'
 import Section from './Section.abide'
 import { STYLING } from './STYLING.ts'
@@ -90,13 +96,33 @@ function followFrame(frame: Element): () => void {
         shown = [...shownIn(frame, named)]
     }
     draw()
-    const watcher = new MutationObserver(draw)
+    // A move of the frame redraws once a frame, and only where it touched what the anatomy shows: a
+    // chart's crosshair rewrites its geometry at every pointer move, which no stylesheet selects by.
+    let pending = 0
+    const watcher = new MutationObserver((records) => {
+        if (pending !== 0) return
+        for (const record of records)
+            if (
+                record.type !== 'attributes' ||
+                isKept(record.attributeName ?? '') ||
+                named.has(record.attributeName ?? '')
+            ) {
+                pending = requestAnimationFrame(() => {
+                    pending = 0
+                    draw()
+                })
+                return
+            }
+    })
     watcher.observe(frame, {
         subtree: true,
         childList: true,
         attributes: true,
     })
-    return () => watcher.disconnect()
+    return () => {
+        watcher.disconnect()
+        cancelAnimationFrame(pending)
+    }
 }
 
 /** Picks the attribute pressed in the anatomy, or lets it go on a second press; marks it pressed. */
