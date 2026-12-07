@@ -34,3 +34,6 @@ packages/dogfood/updates/
 
 # What `@abide/abide` ships for a reader with only node_modules, copied at pack time (scripts/packDocs.ts).
 packages/abide/docs/
+
+# What Tailwind's class scanner traces where DEBUG is `*` or names tailwindcss:oxide
+tailwindcss-*.log
