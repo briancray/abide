@@ -1,4 +1,4 @@
-import { type FSWatcher, statSync, watch } from 'node:fs' // bun exposes no file watcher of its own, nor a synchronous stat that tells a file gone from empty
+import { type FSWatcher, type Stats, statSync, watch } from 'node:fs' // bun exposes no file watcher of its own, nor a synchronous stat that tells a file gone from empty
 
 import { type AppChecker, openChecker } from './compileApp.ts'
 
@@ -21,6 +21,9 @@ export class KeptChecker {
     // WHAT EACH WATCHED FILE STOOD AT when last heard: its modification time and its size. A watcher
     // reports a file read as well as one written — a build reading every file under `public` is a
     // move of each on macOS — so an event that leaves a file standing where it stood is not a move.
+    // A file not heard before is a move only where it changed since its directory was watched: a read
+    // leaves its change time alone, and a write or a create — an install's, its modification time
+    // kept from the package — moves it. So nothing is read ahead of the first event.
     private readonly stood = new Map<string, string>()
     private checker: Promise<AppChecker> | undefined
     private readonly open: (root: string) => Promise<AppChecker>
@@ -64,30 +67,28 @@ export class KeptChecker {
     watch(directory: string, recursive = false): void {
         if (this.watched.has(directory)) return
         this.watched.add(directory)
-        for (const name of new Bun.Glob(recursive ? '**/*' : '*').scanSync({
-            cwd: directory,
-            dot: true,
-        }))
-            this.stood.set(
-                `${directory}/${name}`,
-                standing(`${directory}/${name}`),
-            )
+        const since = Date.now()
         this.watchers.push(
             watch(directory, { recursive }, (_event, filename) => {
                 const path =
                     filename === null ? undefined : `${directory}/${filename}`
-                if (path !== undefined && !this.moved(path)) return
+                if (path !== undefined && !this.moved(path, since)) return
                 this.saw(path)
             }),
         )
     }
 
-    /** Whether `path` stands anywhere but where it stood when last heard, recording where it does. */
-    private moved(path: string): boolean {
-        const now = standing(path)
-        if (this.stood.get(path) === now) return false
+    /**
+     * Whether `path` stands anywhere but where it stood when last heard — or, heard for the first
+     * time, whether it changed after `since` — recording where it does.
+     */
+    private moved(path: string, since: number): boolean {
+        const stat = statOf(path)
+        const now = standing(stat)
+        const stood = this.stood.get(path)
         this.stood.set(path, now)
-        return true
+        if (stood !== undefined) return stood !== now
+        return stat === undefined || stat.ctimeMs >= since
     }
 
     /** Records a move at `path`, or one nobody could place, then tells `heard`. */
@@ -117,12 +118,16 @@ export class KeptChecker {
     }
 }
 
-/** Where a file stands: its modification time and size, a directory, or gone. */
-function standing(path: string): string {
+function statOf(path: string): Stats | undefined {
     try {
-        const stat = statSync(path)
-        return stat.isDirectory() ? 'directory' : `${stat.mtimeMs}:${stat.size}`
+        return statSync(path)
     } catch {
-        return 'gone'
+        return undefined
     }
+}
+
+/** Where a file stands: its modification time and size, a directory, or gone. */
+function standing(stat: Stats | undefined): string {
+    if (stat === undefined) return 'gone'
+    return stat.isDirectory() ? 'directory' : `${stat.mtimeMs}:${stat.size}`
 }

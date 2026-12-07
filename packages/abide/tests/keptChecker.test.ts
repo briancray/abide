@@ -102,3 +102,34 @@ test('a move is told to the checker before whoever asked to hear it — 38.4', a
         await kept.close()
     }
 })
+
+// A WATCHER HEARS A COPY'S SOURCE AS WELL AS A WRITE on macOS — a build copying every file under
+// `public` reports each as renamed — so a file heard for the first time is a move only where it
+// changed after it was watched. Asserted on the moves that reached `heard`: the copies none, the
+// write one. THE REVERT, run: answer `true` from `moved` for a path not heard before; the copies
+// are moves, afterCopies 2 where 0 is due.
+test('a file only copied is no move, and one written after it was watched is — 38.4', async () => {
+    const root = temporaryModule({
+        'public/one.txt': 'one',
+        'public/two.txt': 'two',
+    })
+    // Older than the watcher, as an app's files are when `abide dev` starts.
+    await Bun.sleep(20)
+    let heard = 0
+    const kept = new KeptChecker(root, () => void (heard += 1), opener().open)
+    try {
+        const out = temporaryModule({})
+        await Bun.write(`${out}/one.txt`, Bun.file(`${root}/public/one.txt`))
+        await Bun.write(`${out}/two.txt`, Bun.file(`${root}/public/two.txt`))
+        await Bun.sleep(200)
+        const afterCopies = heard
+        await Bun.write(`${root}/public/one.txt`, 'one, again')
+        await Bun.sleep(200)
+        expect({ afterCopies, afterWrite: heard > afterCopies }).toEqual({
+            afterCopies: 0,
+            afterWrite: true,
+        })
+    } finally {
+        await kept.close()
+    }
+})
