@@ -590,6 +590,11 @@
         background: none;
     }
 
+    /* the rows naming the attribute under the pointer */
+    .anatomy-rows tbody tr[data-lit] > td {
+        background: color-mix(in srgb, var(--color-signal) 12%, transparent);
+    }
+
     /* A SIGNATURE IN A TABLE (40.62): the words of its types in a hue of their own, its parameters'
        names and its punctuation in the code's ink, so the two read apart without the types reading
        as less, and a type a page documents a link there, a faint dotted line until pointed at. */
