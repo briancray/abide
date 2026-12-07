@@ -86,7 +86,7 @@ function pick(event: Event): void {
 </script>
 
 {#if styling}
-    <Section title="Styling">
+    <Section level={3} title="Attributes">
         <!-- The anatomy is the running example's, so the twin reads the table alone; once drawn, the
              section is a card as an example's is, its title and this line its header. -->
         {#if anatomy}

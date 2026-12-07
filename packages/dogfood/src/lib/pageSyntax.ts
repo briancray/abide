@@ -265,7 +265,8 @@ export function optionsOf(
                 }
             optioned.set(table, options)
         }
-    // A heading is the parameter's name, Returns, or Each item returned for a list; where a page has
+    // A heading is the parameter's name, Properties for an object a call hands back, or Each item's
+    // properties for a list of them; where a page has
     // two of one, each names its call.
     const counted = new Map<string, number>()
     for (const { name } of found)
@@ -274,16 +275,16 @@ export function optionsOf(
         const alone = (counted.get(name) ?? 0) === 1
         const own =
             name === ''
-                ? 'Returns'
+                ? 'Properties'
                 : name === '[]'
-                  ? 'Each item returned'
+                  ? "Each item's properties"
                   : `\`${name}\``
         option.title = alone
             ? own
             : name === ''
-              ? `${row} returns`
+              ? `${row}'s properties`
               : name === '[]'
-                ? `Each item ${row} returns`
+                ? `Each item's properties of ${row}`
                 : `${row}'s ${own}`
         option.id = slugify(option.title.replaceAll('`', ''))
     }

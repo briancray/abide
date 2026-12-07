@@ -4355,8 +4355,8 @@ in short form, after the type parameters of the call it names, by name.
 parameter or a return type that is an object spelled in the cell, a row of the same section spelling
 an object — of any section for a return type, or a list of one — or an intersection of objects
 spelled there, rows of any section, or `Omit` of one, the page MUST show that object's members
-beneath the row's table — under the parameter's name, under Returns for what it returns, or under
-Each item returned for a list — each also naming its row where the page shows two of one name — a row
+beneath the row's table — under the parameter's name, under Properties for what it returns, or under
+Each item's properties for a list — each also naming its row where the page shows two of one name — a row
 per member by its key with its type in full, a later part's member standing for an earlier one of its
 name, once per parameter and type, once per type returned, and once per row for an object spelled in
 the cell.
@@ -4457,7 +4457,7 @@ before it, or the home page where none is, and the first page of the section aft
 with its section.
 
 40.57 A page of the groups `Behaviors` and `Element behaviors` whose name writes a `data-`
-attribute MUST render, after its Syntax and before its Examples, a Styling table: a row per selector
+attribute MUST render, as the last subheading of its Syntax, an Attributes table: a row per selector
 a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
 them, its own and those of each component it is built on — with what the selector marks and how a
 stylesheet commonly draws it. Above the table, the page MUST show the markup the first of its examples to carry one of those
