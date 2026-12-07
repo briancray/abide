@@ -512,13 +512,32 @@
     }
 
     /* A BEHAVIOR'S ANATOMY (`anatomyOf`): its example's markup, trimmed, on the code's ground, each
-       attribute a stylesheet selects on a button, and under it what the one pressed marks. */
+       attribute a stylesheet selects on a button, and under it what the one pressed marks. Drawn, the
+       Styling section is a card as an example's is — its title and the line saying what to press its
+       header, the anatomy its body. */
+    .flow:has(> .anatomy pre) {
+        @apply relative gap-snug overflow-hidden rounded-xl border border-rule bg-raised pt-5 shadow-sm;
+    }
+
+    .flow:has(> .anatomy pre) > :not(.anatomy) {
+        @apply px-6;
+    }
+
+    .flow:has(> .anatomy pre) > h2 {
+        font: 600 1rem/1.25rem var(--font-display);
+        color: color-mix(in srgb, var(--color-ink) 72%, var(--color-heading));
+    }
+
+    .anatomy-lede {
+        @apply m-0;
+    }
+
     .anatomy {
-        @apply overflow-hidden rounded-lg border border-rule bg-raised;
+        @apply mt-3 overflow-hidden border-t border-rule;
     }
 
     .anatomy pre {
-        @apply m-0 overflow-x-auto bg-sunk px-4 py-3 font-mono text-chrome/6;
+        @apply m-0 overflow-x-auto rounded-none border-0 bg-sunk px-6 py-3 font-mono text-chrome/6 shadow-none;
     }
 
     .anatomy-attr {
@@ -534,19 +553,15 @@
     }
 
     .anatomy-elsewhere {
-        @apply m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-rule px-4 py-2 font-mono text-chrome text-muted;
+        @apply m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-rule px-6 py-2 font-mono text-chrome text-muted;
     }
 
     .anatomy-explained {
-        @apply flex flex-col gap-2 border-t border-rule px-4 py-3 text-chrome;
+        @apply flex flex-col gap-2 border-t border-rule px-6 py-3 text-chrome;
     }
 
     .anatomy-explained p {
         @apply m-0;
-    }
-
-    .anatomy-hint {
-        @apply text-muted;
     }
 
     /* Once the anatomy is drawn it says all the table does, a row at a press, so the table goes; it

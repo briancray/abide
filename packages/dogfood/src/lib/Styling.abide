@@ -87,7 +87,11 @@ function pick(event: Event): void {
 
 {#if styling}
     <Section title="Styling">
-        <!-- The anatomy is the running example's, so the twin reads the table alone. -->
+        <!-- The anatomy is the running example's, so the twin reads the table alone; once drawn, the
+             section is a card as an example's is, its title and this line its header. -->
+        {#if anatomy}
+            <p class="anatomy-lede" data-result>Press an attribute to see what it marks.</p>
+        {/if}
         <div class="anatomy" data-result bind:element={follow} onclick={pick}>
             {#if anatomy}
                 <pre><code>{raw(anatomy)}</code></pre>
@@ -98,7 +102,7 @@ function pick(event: Event): void {
                         {/for}
                     </p>
                 {/if}
-                <div class="anatomy-explained" aria-live="polite">
+                <div class="anatomy-explained" aria-live="polite" hidden={picked === undefined}>
                     {#if picked !== undefined}
                         <table class="anatomy-rows">
                             <thead><tr><th>Selector</th><th>Marks</th><th>Usually styled as</th></tr></thead>
@@ -108,8 +112,6 @@ function pick(event: Event): void {
                                 {/for}
                             </tbody>
                         </table>
-                    {:else}
-                        <p class="anatomy-hint">Press an attribute to see what it marks.</p>
                     {/if}
                 </div>
             {/if}
