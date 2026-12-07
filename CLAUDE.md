@@ -14,7 +14,7 @@ number rather than restating it, because a second copy drifts and only one of th
 
 BEFORE WRITING A DOCUMENTATION PAGE, read RULEBOOK 40 and BRAND. 40 is the docs system — a page
 per export or construct, in one order (RULEBOOK 40.2, 40.9), proved in its group's form
-(RULEBOOK 40.40), a guide where a group's names work together (RULEBOOK 40.39), one example per BEHAVIOR TAUGHT
+(RULEBOOK 40.40), a guide where a section's names work together, listed last in it (RULEBOOK 40.39), one example per BEHAVIOR TAUGHT
 (RULEBOOK 40.12), and what a page's sliced Tests guarantee (RULEBOOK 40.15-40.18) —
 and BRAND is the voice, the vocabulary, the register of a title against a nav label, and the rules an
 example is written to and reviewed against ("What an example has to prove"). those rules win over any

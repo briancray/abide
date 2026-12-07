@@ -1,19 +1,25 @@
 import { type MenuItem, menuItem } from '@abide/abide'
 
-import { SITE } from './SITE.ts'
+import { SECTIONS, SITE } from './SITE.ts'
 
 const plain = (text: string) => text.replaceAll('`', '')
 
 /** The Ask menu's one item: ⌘K, which lands in the prompt (`Ask.abide`). */
 export const ASK_ITEM = menuItem({ label: 'Ask Claude…', key: 'cmd+k' })
 
-// Every primitive's page, a submenu per group, as the sidebar lists them.
+// Every primitive's page, a submenu per group, as the sidebar lists them, under its section's — the
+// sections' groups share names, as their `Guides` do.
 const REFERENCE: MenuItem[] = []
-for (const group of SITE) {
-    const items: MenuItem[] = []
-    for (const page of group.pages)
-        items.push({ label: plain(page.nav), href: page.route })
-    REFERENCE.push({ label: plain(group.group), items })
+for (const section of SECTIONS) {
+    const groups: MenuItem[] = []
+    for (const group of SITE) {
+        if (group.section !== section) continue
+        const items: MenuItem[] = []
+        for (const page of group.pages)
+            items.push({ label: plain(page.nav), href: page.route })
+        groups.push({ label: plain(group.group), items })
+    }
+    REFERENCE.push({ label: section, items: groups })
 }
 
 /** The menus the docs add to the native app's menu bar (38.88). */

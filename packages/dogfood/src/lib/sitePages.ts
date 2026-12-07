@@ -113,16 +113,16 @@ function neighbor(page: SitePage | undefined): Neighbor | undefined {
 
 /**
  * A group's pages in their runs, each under its label, or one run with none where it has no runs
- * (40.37) — the guide it opens with among them unless `guides` is false, where the group's heading
- * reaches it.
+ * (40.37) — the section's gallery among them unless `gallery` is false, where the group's heading
+ * reaches it (40.39).
  */
 export function runsOf(
     group: SiteGroup,
-    guides = true,
+    gallery = true,
 ): { label: string | undefined; pages: SitePage[] }[] {
     const runs: { label: string | undefined; pages: SitePage[] }[] = []
     for (const page of group.pages) {
-        if (!guides && page === group.pages[0] && page.guide) continue
+        if (!gallery && page.route === landingOf(group.section)) continue
         const last = runs.at(-1)
         if (last !== undefined && last.label === page.subgroup)
             last.pages.push(page)

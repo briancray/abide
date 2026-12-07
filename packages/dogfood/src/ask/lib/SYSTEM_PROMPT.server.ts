@@ -2,8 +2,13 @@ import { SITE } from '#src/lib/SITE.ts'
 
 // The docs' index, so the model knows every page without a tool call to find one.
 let index = ''
+let section = ''
 for (const group of SITE) {
-    index += `\n## ${group.group}\n${group.description}\n`
+    if (group.section !== section) {
+        section = group.section
+        index += `\n## ${section}\n`
+    }
+    index += `\n### ${group.group}\n${group.description}\n`
     for (const page of group.pages)
         index += `- ${page.route} — ${page.title}: ${page.description}\n`
 }

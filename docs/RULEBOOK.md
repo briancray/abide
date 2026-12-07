@@ -4381,10 +4381,10 @@ lacks only what the entry added — and MUST NOT be where its rows cite 49.6 or 
 a WAI-ARIA pattern, binding a value, or deciding what elements the app writes is a behavior, filed
 under `Behaviors`.
 
-40.39 A guide is a page of `SITE` documenting no REGISTRY section. Save a gallery's (40.55), it MUST
-say how its group's names work together, and every guide MUST render its own sections and its See
-also alone. A group MAY open with one, which MUST be linked from its group's heading in the nav
-rather than listed beneath it.
+40.39 A guide is a page of `SITE` documenting no REGISTRY section, and every guide MUST render its
+own sections and its See also alone. A section's gallery (40.55) MUST open its first group, linked
+from that group's heading in the nav rather than listed beneath it. Every other guide MUST say how its
+section's names work together, and MUST be listed in a group of its own, `Guides`, its section's last.
 
 40.40 Every group MUST name a form in its `SITE` entry — `reference`, `authoring`, `anatomy`,
 `exchange` or `transcript` — and a group whose pages document a construct an app writes MUST be
@@ -4487,7 +4487,7 @@ documents to where it does. A page's Syntax MUST offer its signatures by their p
 alone, what each hands back named rather than typed, and MUST keep the reader's choice across pages.
 
 40.63 The line above a page's title MUST open its trail with the home page and end it with the page's
-nav label, save on the first page of its group, MUST link each crumb past the section — its group, its run — to that heading on
+nav label, save on its section's gallery, which ends with the section, MUST link each crumb past the section — its group, its run — to that heading on
 the section's gallery (40.55), MUST stay in view as the page scrolls, and MUST hold a way back to the top, and
 the switch 40.62 names where the page shows a `Signature` cell.
 

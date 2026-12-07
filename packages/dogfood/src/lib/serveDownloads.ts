@@ -25,7 +25,12 @@ let bundled: Promise<string | FetchFailed> | undefined
 
 async function bundle(): Promise<string | FetchFailed> {
     let contents = ''
+    let section = ''
     for (const group of SITE) {
+        if (group.section !== section) {
+            section = group.section
+            contents += `\n### ${section}\n`
+        }
         contents += `\n**${group.group}**\n\n`
         for (const page of group.pages)
             contents += `- ${page.nav} — \`${markdownAddressOf(page.route).slice(1)}\`: ${page.description}\n`

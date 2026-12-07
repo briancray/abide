@@ -172,11 +172,11 @@ const toc = scrollSpy({
                     <ol>
                         <li><a href={url('/')}>abide</a></li>
                         <li><a href={url(landingOf(group.section) as RouteLiteral)}>{group.section}</a></li>
-                        {#if group.group.replaceAll('`', '') !== group.section}
-                            <li><a href={onGallery(group.section, group.group)}>{raw(inline(group.group))}</a></li>
-                        {/if}
-                        {#if sitePage.subgroup}<li><a href={onGallery(group.section, sitePage.subgroup)}>{raw(inline(sitePage.subgroup))}</a></li>{/if}
-                        {#if sitePage.route !== group.pages[0]!.route}
+                        {#if sitePage.route !== landingOf(group.section)}
+                            {#if group.group.replaceAll('`', '') !== group.section}
+                                <li><a href={onGallery(group.section, group.group)}>{raw(inline(group.group))}</a></li>
+                            {/if}
+                            {#if sitePage.subgroup}<li><a href={onGallery(group.section, sitePage.subgroup)}>{raw(inline(sitePage.subgroup))}</a></li>{/if}
                             <li aria-current="page">{raw(inline(sitePage.nav))}</li>
                         {/if}
                     </ol>

@@ -136,7 +136,7 @@ export const WHERE: Readonly<
 
 export type SitePage = {
     route: string
-    /** A guide: how the group's names fit together, documenting no REGISTRY section (40.39). */
+    /** A guide: how its section's names fit together, documenting no REGISTRY section (40.39). */
     guide: boolean
     /** The name it documents, or the construct it is. */
     title: string
@@ -211,7 +211,7 @@ const WRITTEN: readonly {
         group: 'Anatomy',
         section: 'App',
         description:
-            'What an app is made of: the files it writes, the addresses they answer at, what it is set with, and the command it is run by.',
+            'What an app is made of: the files it writes, the addresses they answer at, and what it is set with.',
         form: 'authoring',
         pages: [
             {
@@ -231,16 +231,6 @@ const WRITTEN: readonly {
                 registry: 'Files',
                 tagline: 'Every file name abide reads.',
                 where: 'topic',
-            },
-            {
-                route: '/pages',
-                title: 'Organizing a site by its files',
-                nav: 'Organizing a site',
-                description:
-                    "Lay out an app's directories so its pages, layouts, handlers and private code each land where a reader of the tree expects them.",
-                tagline: 'Where each file of an app goes.',
-                where: 'component',
-                guide: true,
             },
             {
                 route: '/pages/routes',
@@ -267,16 +257,6 @@ const WRITTEN: readonly {
                 where: 'topic',
                 tagline: 'Port, URL, secrets and logging, set outside.',
             },
-            {
-                route: '/cli/commands',
-                title: 'The `abide` command',
-                nav: 'Commands',
-                description:
-                    'Scaffold, develop, check, build, serve, compile and upgrade an abide app from the terminal.',
-                registry: 'Commands',
-                where: 'terminal',
-                tagline: 'Create, run, check and build an app.',
-            },
         ],
     },
     {
@@ -287,41 +267,12 @@ const WRITTEN: readonly {
         form: 'exchange',
         pages: [
             {
-                route: '/handlers',
-                title: 'One handler, every surface',
-                nav: 'Handler surfaces',
-                description:
-                    "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
-                where: 'server',
-                tagline: 'One handler, called from every surface.',
-                guide: true,
-            },
-            {
                 route: '/handlers/openapi',
                 title: 'OpenAPI',
                 description:
                     'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
                 where: 'topic',
                 tagline: 'An OpenAPI document written from your handlers.',
-            },
-        ],
-    },
-    {
-        group: 'AI',
-        section: 'App',
-        description:
-            "Models at both ends: the app's handlers as tools a model calls, a visitor's Claude Code paired with the site, and an assistant inside the app calling those same handlers as the person who asked.",
-        form: 'reference',
-        pages: [
-            {
-                route: '/ai',
-                title: 'Putting an assistant in the app',
-                nav: 'Assistant setup',
-                description:
-                    "Put a model behind the app's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
-                where: 'server',
-                tagline: 'A model with your handlers as its tools.',
-                guide: true,
             },
             {
                 route: '/handlers/mcp',
@@ -331,6 +282,15 @@ const WRITTEN: readonly {
                 where: 'topic',
                 tagline: "Your handlers as a model's tools.",
             },
+        ],
+    },
+    {
+        group: 'AI',
+        section: 'App',
+        description:
+            "A visitor's Claude Code paired with the site, and an assistant inside the app calling the app's handlers as the person who asked.",
+        form: 'reference',
+        pages: [
             {
                 route: '/cli/bridge',
                 title: '`abide-bridge`',
@@ -450,9 +410,19 @@ const WRITTEN: readonly {
         group: 'CLI',
         section: 'App',
         description:
-            "The app's handlers from a terminal: one call, a value followed, or a shell on the running app — so a script or a CI job calls what a page calls.",
+            'The app from a terminal: the command that scaffolds, checks, builds and serves it, and its handlers called, followed or opened in a shell — so a script or a CI job calls what a page calls.',
         form: 'transcript',
         pages: [
+            {
+                route: '/cli/commands',
+                title: 'The `abide` command',
+                nav: 'Commands',
+                description:
+                    'Scaffold, develop, check, build, serve, compile and upgrade an abide app from the terminal.',
+                registry: 'Commands',
+                where: 'terminal',
+                tagline: 'Create, run, check and build an app.',
+            },
             {
                 route: '/cli/call',
                 title: '`abide call`',
@@ -470,16 +440,6 @@ const WRITTEN: readonly {
             'The app as a process: its typed settings, the work around its start and stop, and the Bun server it listens with.',
         form: 'reference',
         pages: [
-            {
-                route: '/app/lifecycle',
-                title: 'An app from start to stop',
-                nav: 'App lifecycle',
-                description:
-                    'Follow an app from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
-                where: 'server',
-                tagline: 'Which hook runs, from start to stop.',
-                guide: true,
-            },
             {
                 route: '/ambients/config',
                 title: '`config`',
@@ -604,6 +564,55 @@ const WRITTEN: readonly {
         ],
     },
     {
+        group: 'Guides',
+        section: 'App',
+        description:
+            "How an app's files, its surfaces, its assistant and its process fit together, each walked through on the docs app's own.",
+        form: 'reference',
+        pages: [
+            {
+                route: '/pages',
+                title: 'Organizing a site by its files',
+                nav: 'Organizing a site',
+                description:
+                    "Lay out an app's directories so its pages, layouts, handlers and private code each land where a reader of the tree expects them.",
+                tagline: 'Where each file of an app goes.',
+                where: 'component',
+                guide: true,
+            },
+            {
+                route: '/handlers',
+                title: 'One handler, every surface',
+                nav: 'Handler surfaces',
+                description:
+                    "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
+                where: 'server',
+                tagline: 'One handler, called from every surface.',
+                guide: true,
+            },
+            {
+                route: '/ai',
+                title: 'Putting an assistant in the app',
+                nav: 'Assistant setup',
+                description:
+                    "Put a model behind the app's handlers as tools, choose its provider, pair it with a person's own Claude Code and keep its transcript.",
+                where: 'server',
+                tagline: 'A model with your handlers as its tools.',
+                guide: true,
+            },
+            {
+                route: '/app/lifecycle',
+                title: 'An app from start to stop',
+                nav: 'App lifecycle',
+                description:
+                    'Follow an app from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
+                where: 'server',
+                tagline: 'Which hook runs, from start to stop.',
+                guide: true,
+            },
+        ],
+    },
+    {
         group: 'Reactives',
         section: 'Reactives',
         description:
@@ -644,6 +653,15 @@ const WRITTEN: readonly {
                 tagline: 'Tell a reactive value from a plain one.',
                 where: 'anywhere',
                 subgroup: 'Values',
+            },
+            {
+                route: '/reactive/tracking',
+                title: 'Tracking',
+                subgroup: 'Values',
+                description:
+                    'Which reads subscribe, which do not, and how to read a value without following it.',
+                tagline: 'Which reads follow a value, and which do not.',
+                where: 'topic',
             },
             {
                 route: '/reactive/busy',
@@ -717,24 +735,23 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 subgroup: 'Refusals',
             },
+        ],
+    },
+    {
+        group: 'Guides',
+        section: 'Reactives',
+        description:
+            'How reactive values fit together, with the work a change does counted.',
+        form: 'reference',
+        pages: [
             {
                 route: '/reactive',
                 title: 'What a change runs',
-                subgroup: 'Guides',
                 description:
                     'Count the bindings a change to a reactive value runs: those reading it, and none where a derived value comes out the same.',
                 tagline: 'The work one change does, counted.',
                 where: 'anywhere',
                 guide: true,
-            },
-            {
-                route: '/reactive/tracking',
-                title: 'Tracking',
-                subgroup: 'Guides',
-                description:
-                    'Which reads subscribe, which do not, and how to read a value without following it.',
-                tagline: 'Which reads follow a value, and which do not.',
-                where: 'topic',
             },
         ],
     },
@@ -1000,6 +1017,15 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 tagline: "Only the app's own scripts and styles run.",
             },
+        ],
+    },
+    {
+        group: 'Guides',
+        section: 'RPCs',
+        description:
+            'How handlers and the rungs around them fit together to guard an app.',
+        form: 'reference',
+        pages: [
             {
                 route: '/middleware',
                 title: 'Guarding a section of the app',
@@ -1050,16 +1076,6 @@ const WRITTEN: readonly {
                     'Read every change committed to a SQLite table as a stream, keep its rpc current, and upsert rows in batches.',
                 where: 'server',
                 tagline: "A table's rows, and each change as a stream.",
-            },
-            {
-                route: '/data/records',
-                title: 'Keeping records',
-                nav: 'Records and I/O',
-                description:
-                    'Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on data the page keeps.',
-                where: 'server',
-                tagline: 'Records in a database, behind a handler.',
-                guide: true,
             },
         ],
     },
@@ -1159,6 +1175,25 @@ const WRITTEN: readonly {
                     'Queue writes made offline, send them in order once the server answers, and retry or drop the refused ones.',
                 tagline: 'Writes made offline, sent in order later.',
                 where: 'browser',
+            },
+        ],
+    },
+    {
+        group: 'Guides',
+        section: 'Data',
+        description:
+            'How storage and orchestration fit together to keep records and work on them.',
+        form: 'reference',
+        pages: [
+            {
+                route: '/data/records',
+                title: 'Keeping records',
+                nav: 'Records and I/O',
+                description:
+                    'Keep records in a database behind a handler, work on them on a schedule, and read other services, with each step shown on data the page keeps.',
+                where: 'server',
+                tagline: 'Records in a database, behind a handler.',
+                guide: true,
             },
         ],
     },

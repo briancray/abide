@@ -4,25 +4,26 @@
 // The link is the name, stretched over the card, so the whole card is pressed and the twin reads it
 // as the name linked and the tagline after it. A run's label is a heading, filed in the rail as
 // `Section` files one.
-import { props, raw, route, type RouteLiteral, url } from '@abide/abide'
+import { raw, route, type RouteLiteral, url } from '@abide/abide'
 
 import { docHeadings } from './docHeadings.ts'
 import { illustrationOf } from './illustrationOf.ts'
 import { inline, slugify } from './inline.ts'
 import { SITE, type SitePage } from './SITE.ts'
-import { runsOf } from './sitePages.ts'
+import { runsOf, sectionOf } from './sitePages.ts'
 
-// The groups the gallery lists, in order; a run with no label of its own is headed by its group's
-// name, save in a group named as its section, whose name the page's title already says. A group's
-// first run carries what the group is, under its heading, where the group's name heads it.
-const { groups } = props<{ groups: readonly string[] }>()
+// The groups of the section the gallery opens, in order, its guides last; a run with no label of its
+// own is headed by its group's name, save in a group named as its section, whose name the page's
+// title already says. A group's first run carries what the group is, under its heading, where the
+// group's name heads it.
+const section = sectionOf(route.name)
 const runs: {
     label: string | undefined
     about: string | undefined
     pages: SitePage[]
 }[] = []
 for (const written of SITE) {
-    if (!groups.includes(written.group)) continue
+    if (written.section !== section) continue
     const named = written.group.replaceAll('`', '') !== written.section
     let first = true
     for (const run of runsOf(written)) {
@@ -41,7 +42,7 @@ for (const written of SITE) {
         first = false
     }
 }
-if (runs.length === 0) throw new Error(`docs: no pages in ${groups.join(', ')}`)
+if (runs.length === 0) throw new Error(`docs: no pages in ${section}`)
 
 const headings = docHeadings()
 const filed = [...headings]
