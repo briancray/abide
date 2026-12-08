@@ -60,6 +60,16 @@ export interface Config {
 // above `config`, which resolves as it is built — and so is invalidated by an addition.
 const ADDED: Record<string, string> = {}
 
+// 38.233 — THE `.app`'S OWN `Frameworks`, where the process runs from one: the executable `abide
+// native` writes stands at `Contents/MacOS`. Read once, since the executable does not move under a
+// running process; declared above `config` for `ADDED`'s reason.
+const BUNDLE_LIBRARIES: Record<string, string> = (() => {
+    const bundled = /^(.+\.app\/Contents)\/MacOS\/[^/]+$/.exec(process.execPath)
+    return bundled === null
+        ? {}
+        : { APP_LIBRARY_DIR: `${bundled[1]}/Frameworks` }
+})()
+
 /** Adds `values` to the derived layer, so every `onConfig` default and the env still win (27.2). */
 export function addDerived(values: Record<string, string>): void {
     Object.assign(ADDED, values)
@@ -173,6 +183,7 @@ export function derived(): Record<string, string> {
         // 36.4 — A PATH, and never created here: an app that wants the directory makes it, or opens a
         // `database` (47.2).
         APP_DATA_DIR: dataDirectory(name),
+        ...BUNDLE_LIBRARIES,
     }
 }
 

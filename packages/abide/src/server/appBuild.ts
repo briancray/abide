@@ -19,6 +19,7 @@ import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
 import { buildDirectory } from './buildDirectory.ts'
+import { isDirectory } from './isDirectory.ts'
 import { isRunning } from './isRunning.ts'
 import type { Manifest } from './manifestOf.ts'
 import { namesUnder } from './namesUnder.ts'
@@ -355,14 +356,4 @@ async function sweep(builds: string, kept: string): Promise<void> {
             }),
         )
     await Promise.all(removals)
-}
-
-async function isDirectory(path: string): Promise<boolean> {
-    return (
-        (
-            await Bun.file(path)
-                .stat()
-                .catch(() => undefined)
-        )?.isDirectory() === true
-    )
 }

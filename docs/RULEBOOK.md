@@ -4192,6 +4192,31 @@ application identifier does not take the bundle identifier, naming both.
 38.228 `abide native` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
 provisioning profile naming an application identifier, naming the path.
 
+38.229 `abide native` MUST copy every file under `src/native/Contents/` into the `.app`'s `Contents`
+at the same path, symlinks as symlinks, and MUST refuse one standing where abide writes a file of the
+bundle's own, naming it.
+
+38.230 `abide native` MUST sign every Mach-O file in the `.app`'s `Contents` but its executable, and
+every bundle within `Contents` holding one, with the identity 38.218 names, deepest first, before it
+signs the `.app`.
+
+38.231 Where `src/native/Package.swift` stands, `abide native` MUST build the Swift package it
+declares for release, outside the app's source, and MUST copy each dynamic library the build writes
+into the `.app`'s `Contents/Frameworks`, refusing one a file 38.229 copies stands at.
+
+38.232 Where `src/native/Package.swift` stands and no Swift toolchain is installed, `abide native`
+and `abide dev` MUST refuse, naming `xcode-select --install`.
+
+38.233 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
+it runs from one.
+
+38.234 Under `abide dev`, where `src/native/Package.swift` or `src/native/Contents/Frameworks`
+stands, `APP_LIBRARY_DIR` MUST be a directory holding what the `.app`'s `Contents/Frameworks` would
+take from them (38.229, 38.231).
+
+38.235 `abide dev` MUST rebuild the directory 38.234 names when a file under `src/native` other than
+a `.abide` changes, and MUST NOT build the Swift package where none has.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

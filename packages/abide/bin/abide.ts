@@ -2,7 +2,7 @@
 // The `abide` CLI: `commands.ts`'s list over the app on disk, and the commands that need the source
 // and the compiler, which a compiled app's executable does not hold.
 
-import { mkdir, rename, rm } from 'node:fs/promises' // bun exposes no directory creation, rename or recursive directory removal of its own
+import { lstat, mkdir, rename, rm } from 'node:fs/promises' // bun exposes no symlink stat, directory creation, rename or recursive directory removal of its own
 import { dirname, relative, resolve } from 'node:path' // bun exposes no path helpers of its own
 
 import { agentNoteFindings } from '#compiler/agentNotes.ts'
@@ -47,6 +47,7 @@ import { type AppPackage, packageUnder, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
+import { isDirectory } from '#server/isDirectory.ts'
 import { mergedPlist } from '#server/mergedPlist.ts'
 import { namesUnder } from '#server/namesUnder.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
@@ -56,15 +57,18 @@ import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { DEFAULT_DOCUMENT, intoHead } from '#server/render.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
 import { serveDev } from '#server/serveDev.ts'
+import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { escapeText } from '#shared/escapeText.ts'
+import { messageOf } from '#shared/messageOf.ts'
 import {
     ENTITLEMENTS_PLIST,
     ICON_ADDRESSES,
     INFO_PLIST,
     LAUNCHER_PAGE,
+    NATIVE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
 import abidePackage from '../package.json' with { type: 'json' }
@@ -298,7 +302,8 @@ async function nativeApp(
             `${root}/${ENTITLEMENTS_PLIST}`,
             [],
         )) ??
-        (await embeddedProfile(out, plistPath))
+        (await embeddedProfile(out, plistPath)) ??
+        (await bundledContents(root, out, executable))
     if (refusal !== undefined) {
         await rm(entitlements, { force: true })
         console.error(`abide native: ${refusal}`)
@@ -315,7 +320,23 @@ async function nativeApp(
     // signature's designated requirement is its cdhash, so a privacy grant holds for one build; an
     // identity's is the bundle id and the certificate, which every build after carries. 38.225 —
     // the bundle's signature is its executable's, so the entitlements given here are the process's.
+    // 38.230 — INSIDE OUT: `codesign` refuses a bundle holding code that is not signed, and signing a
+    // nested bundle re-signs what it holds, so the deepest is signed first.
     const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
+    for (const nested of await nestedCode(`${out}/Contents`, executable))
+        if (
+            !(await spawnedTool('codesign', [
+                '--force',
+                '--options',
+                'runtime',
+                '--sign',
+                signer ?? '-',
+                nested,
+            ]))
+        ) {
+            await rm(entitlements, { force: true })
+            return 1
+        }
     const signed = await spawnedTool('codesign', [
         '--force',
         '--options',
@@ -578,6 +599,87 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
             console.warn(`abide native: ${thrown.message}`)
             return false
         },
+    )
+}
+
+/**
+ * 38.229, 38.231 — copies `src/native/Contents/` into the bundle as authored, symlinks included, and
+ * the Swift package's libraries into its `Frameworks`, answering the refusal where either lands on a
+ * path abide writes or the package does not build.
+ */
+async function bundledContents(
+    root: string,
+    out: string,
+    executable: string,
+): Promise<string | undefined> {
+    const authored = `${root}/${NATIVE_DIRECTORY}/Contents`
+    const owned = new Set([
+        'Info.plist',
+        'embedded.provisionprofile',
+        `MacOS/${executable}`,
+        'Resources/icon.icns',
+    ])
+    const supplied = new Set<string>()
+    if (await isDirectory(authored)) {
+        for await (const file of new Bun.Glob('**/*').scan({
+            cwd: authored,
+            dot: true,
+        })) {
+            if (owned.has(file) || file.startsWith('_CodeSignature/'))
+                return `${authored}/${file} stands where abide writes the bundle's own.`
+            supplied.add(file)
+        }
+        await ran(['ditto', authored, `${out}/Contents`])
+    }
+    try {
+        for (const file of await swiftLibraries(
+            root,
+            `${out}/Contents/Frameworks`,
+        ))
+            if (supplied.has(`Frameworks/${file}`))
+                return `${authored}/Frameworks/${file} stands where the Swift package builds one.`
+    } catch (thrown) {
+        return messageOf(thrown)
+    }
+    return undefined
+}
+
+/** The bundle directories code is signed as a whole, rather than file by file. */
+const NESTED_BUNDLE = /\.(?:framework|app|appex|xpc|bundle|plugin)$/
+
+/** The first four bytes of a Mach-O file, either byte order, thin or universal. */
+const MACH_O_MAGIC = new Set([
+    0xfeedface, 0xcefaedfe, 0xfeedfacf, 0xcffaedfe, 0xcafebabe, 0xbebafeca,
+])
+
+/**
+ * 38.230 — every Mach-O file under `contents` but the app's own executable, and every nested bundle
+ * one stands in, deepest first.
+ */
+async function nestedCode(
+    contents: string,
+    executable: string,
+): Promise<string[]> {
+    const found = new Set<string>()
+    for await (const file of new Bun.Glob('**/*').scan({
+        cwd: contents,
+        dot: true,
+    })) {
+        if (file === `MacOS/${executable}`) continue
+        const path = `${contents}/${file}`
+        // A framework's `Versions/Current` is a symlink to code already found by its real path.
+        if ((await lstat(path)).isSymbolicLink()) continue
+        const head = await Bun.file(path).slice(0, 4).arrayBuffer()
+        if (head.byteLength < 4) continue
+        if (!MACH_O_MAGIC.has(new DataView(head).getUint32(0))) continue
+        found.add(path)
+        const segments = file.split('/')
+        for (let depth = 1; depth < segments.length; depth++)
+            if (NESTED_BUNDLE.test(segments[depth - 1] ?? ''))
+                found.add(`${contents}/${segments.slice(0, depth).join('/')}`)
+    }
+    return [...found].sort(
+        (left, right) => right.split('/').length - left.split('/').length,
     )
 }
 

@@ -29,6 +29,7 @@ import { messageOf } from '#shared/messageOf.ts'
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
 import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
+import { DevLibraries } from './DevLibraries.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
 import {
     listenerOptions,
@@ -134,6 +135,8 @@ export async function serveDev(
     if (!ABIDE_DIRECTORY.includes('/node_modules/'))
         checker.watch(`${ABIDE_DIRECTORY}src/`, true)
 
+    const libraries = new DevLibraries(options.root)
+
     async function reopen(): Promise<void> {
         let compiled: Compiled
         do {
@@ -154,6 +157,7 @@ export async function serveDev(
             // 14 and 32.14 — what the compiler has to say, on every compile.
             printDiagnoses(compiled.warnings, console.warn)
             watchDependencies(compiled.files)
+            await libraries.rebuild()
             return {
                 compilation: compilationOf(compiled),
                 published: compiled.published,
@@ -205,7 +209,13 @@ export async function serveDev(
                 Bun.fileURLToPath(new URL('./devWorker.ts', import.meta.url)),
             ],
             {
-                env: process.env as Record<string, string>,
+                // 38.234 — and the app's native libraries, where it has any.
+                env: (libraries.directory === undefined
+                    ? process.env
+                    : {
+                          ...process.env,
+                          APP_LIBRARY_DIR: libraries.directory,
+                      }) as Record<string, string>,
                 stdio: ['inherit', 'inherit', 'inherit'],
                 serialization: 'advanced',
                 ipc(message: FromWorker) {
