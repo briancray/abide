@@ -5,7 +5,7 @@ import {
     rpc,
 } from '@abide/abide/server'
 
-import { recordedCall, recordedRun } from './lib/recordedRun.ts'
+import { recordedCall, recordedRun } from '#src/ai/lib/recordedRun.ts'
 
 // A recorded model: its words are fixed, and the tool call it makes is real.
 const recorded: Provider = {

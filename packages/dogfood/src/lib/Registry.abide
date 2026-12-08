@@ -310,7 +310,7 @@ if (!types)
         const title =
             section.heading === page.registry ? SYNTAX : section.heading
         filed.push({
-            id: slugify(title.replaceAll('`', '')),
+            id: slugify(title),
             title,
             level: own ? 3 : 2,
         })

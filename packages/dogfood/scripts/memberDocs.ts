@@ -12,16 +12,10 @@ import { getTextOfJSDocComment, SyntaxKind } from 'typescript/unstable/ast'
 import { API, type NodeHandle } from 'typescript/unstable/async'
 
 import { MEMBER_DOCS } from '../src/lib/MEMBER_DOCS.ts'
+import type { Indexed } from '../src/lib/memberDocsOf.server.ts'
 
 const WORKSPACE = new URL('../../../', import.meta.url).pathname
 const SOURCES = ['abide', 'harness'] as const
-
-type Indexed = {
-    /** Each named type's members, each with its JSDoc. */
-    named: Record<string, Record<string, string>>
-    /** Each type literal with a documented member: its members, each with its JSDoc or `''`. */
-    inPlace: { members: Record<string, string>; file: string }[]
-}
 
 /** The JSDoc written over `node`, its tags left out, its lines joined by a space. */
 function docOf(node: Node): string {

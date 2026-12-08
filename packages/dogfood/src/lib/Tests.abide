@@ -4,6 +4,7 @@
 // would stream in after it, and miss the page's markdown twin, which reads that first answer.
 import { existsSync, readFileSync } from 'node:fs'
 
+import { CITED_RESULTS } from './CITED_RESULTS.ts'
 import type { CitedResults } from './CitedResults.ts'
 import { workspaceDirectory } from './directories.server.ts'
 import { slice } from './slice.ts'
@@ -17,11 +18,10 @@ const TITLE = /^\s*\w+\(\s*(['"`])((?:\\.|(?!\1).)*)/
 let kept: CitedResults | null | undefined
 
 /** What `bun run docs:tests` last kept, or `null` where this checkout never ran it. */
-function results(root: string): CitedResults | null {
+function results(): CitedResults | null {
     if (kept === undefined) {
-        const path = `${root}/packages/dogfood/.abide/tests.json`
-        kept = existsSync(path)
-            ? (JSON.parse(readFileSync(path, 'utf8')) as CitedResults)
+        kept = existsSync(CITED_RESULTS)
+            ? (JSON.parse(readFileSync(CITED_RESULTS, 'utf8')) as CitedResults)
             : null
     }
     return kept
@@ -32,7 +32,7 @@ function results(root: string): CitedResults | null {
 // a row: its title, the file it is in, and what the file's last run reported for it.
 export const testCases = ({ tests }: { tests: string[] }) => {
     const root = workspaceDirectory()
-    const ran = results(root)
+    const ran = results()
     const cases: {
         id: string
         path: string

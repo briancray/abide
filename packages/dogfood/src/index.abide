@@ -1,5 +1,5 @@
 <script>
-import { cookies, raw, reactive, url } from '@abide/abide'
+import { cookies, elementSize, raw, reactive, url } from '@abide/abide'
 
 import BuildSteps from '#src/lib/BuildSteps.abide'
 import Command from '#src/lib/Command.abide'
@@ -23,21 +23,14 @@ function explore(): void {
     cookies().set(EXPLORING, '1', { sameSite: 'lax' })
 }
 // How far the editor rises under the hero until then: the hero's words' own height, measured.
-let lift = reactive(0)
-function measure(header: Element): () => void {
-    const watching = new ResizeObserver(() => {
-        lift = (header as HTMLElement).offsetHeight
-    })
-    watching.observe(header)
-    return () => watching.disconnect()
-}
+const heading = elementSize({ box: 'border-box' })
 </script>
 
 <Doc>
     <!-- THE HERO: the name and what it is, and the starter running under them, on one ground. -->
     <!-- --lift: the hero's words' measured height, how far the editor rises under them. -->
-    <section class="hero" data-exploring={exploring ? '' : undefined} style:--lift="{lift}px">
-        <header bind:element={measure}>
+    <section class="hero" data-exploring={exploring ? '' : undefined} style:--lift="{heading.height ?? 0}px">
+        <header {...heading.host}>
             <h1>{raw(inline(home.title))}</h1>
             <p class="intent">
                 {#for sentence of sentences}

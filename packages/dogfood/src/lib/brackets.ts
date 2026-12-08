@@ -3,7 +3,7 @@
 // never a closing angle.
 
 export const OPENERS = '(<[{'
-export const CLOSERS = ')>]}'
+const CLOSERS = ')>]}'
 
 function isQuote(char: string): boolean {
     return char === "'" || char === '"' || char === '`'

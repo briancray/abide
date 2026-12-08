@@ -1,11 +1,11 @@
 import { rpc } from '@abide/abide/server'
 
+import { CITED_RESULTS } from '#src/lib/CITED_RESULTS.ts'
 import type { CitedResults } from '#src/lib/CitedResults.ts'
-import { docsDirectory } from '#src/lib/directories.server.ts'
 
 export default rpc(
     async ({ path }: { path: string }) => {
-        const kept = Bun.file(`${docsDirectory()}/.abide/tests.json`)
+        const kept = Bun.file(CITED_RESULTS)
         if (!(await kept.exists())) return null
         const results = (await kept.json()) as CitedResults
         const bench = results.benches[path]

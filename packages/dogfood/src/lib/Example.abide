@@ -149,8 +149,9 @@ import {
 
 import Code from './Code.abide'
 import Exchange from './Exchange.abide'
-import { highlight } from './highlight.ts'
+import { highlight, languageOf } from './highlight.ts'
 import { hooksOf, markupOf } from './markupOf.ts'
+import { sideOf } from './sideOf.ts'
 import { groupOf } from './sitePages.ts'
 import { type Work, workNow, workSince } from './work.ts'
 
@@ -310,13 +311,6 @@ function holdDrawer(element: Element): () => void {
         drawer = undefined
     }
 }
-// A `.ts` is an rpc file's, a server file's or a shared one's; anything else is a `.abide`.
-function kindOf(name: string): { language: string; caption: string } {
-    if (name.endsWith('.rpc.ts') || name.endsWith('.server.ts'))
-        return { language: 'ts', caption: 'server' }
-    if (name.endsWith('.ts')) return { language: 'ts', caption: 'shared' }
-    return { language: 'abide', caption: 'abide' }
-}
 
 const sourceCopier = copy({
     value: () => imported.find((file) => file.name === reading)?.code ?? code,
@@ -337,7 +331,7 @@ function counted(count: number, one: string, many: string): string {
                 <div class="file-tabs" {...files.list}>
                     <button data-file="abide" {...files.tab('abide').button}>{fileName || 'example.abide'}</button>
                     {#for file of imported key file.name}
-                        <button data-file={kindOf(file.name).language} {...files.tab(file.name).button}>{file.name}</button>
+                        <button data-file={languageOf(file.name)} {...files.tab(file.name).button}>{file.name}</button>
                     {/for}
                 </div>
             </header>
@@ -352,7 +346,7 @@ function counted(count: number, one: string, many: string): string {
         {#for file of imported key file.name}
             <div class="file-panel" {...files.tab(file.name).panel}>
                 <div class="scroll" {...scrollEdges()}>
-                    <Code language={kindOf(file.name).language} caption={kindOf(file.name).caption} code={file.code} />
+                    <Code language={languageOf(file.name)} caption={sideOf(file.name)} code={file.code} />
                 </div>
             </div>
         {/for}

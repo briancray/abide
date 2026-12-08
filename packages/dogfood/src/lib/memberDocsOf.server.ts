@@ -14,8 +14,11 @@ import { MEMBER_DOCS } from './MEMBER_DOCS.ts'
 /** A type literal of a package's source: its members, each with its JSDoc or `''`, and its file. */
 type InPlace = { members: Record<string, string>; file: string }
 
-type Indexed = {
+/** What `scripts/memberDocs.ts` writes for one package, and this reads. */
+export type Indexed = {
+    /** Each named type's members, each with its JSDoc. */
     named: Record<string, Record<string, string>>
+    /** Each type literal with a documented member. */
     inPlace: InPlace[]
 }
 

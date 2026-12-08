@@ -117,6 +117,7 @@ export const visit = async ({
 import { copy, props, raw, reactive, scrollEdges, tabs } from '@abide/abide'
 
 import Code from './Code.abide'
+import { sideOf } from './sideOf.ts'
 
 type SiteFile = { name: string; addresses: readonly string[] }
 
@@ -174,12 +175,6 @@ const labelOf = (directory: string) =>
     directory.slice(parentOf(directory).length)
 const isScript = (name: string) => name.endsWith('.ts')
 const isText = (name: string) => /\.(?:abide|ts|css|json|md|txt)$/.test(name)
-const captionOf = (name: string) =>
-    name.endsWith('.server.ts') || name.endsWith('.rpc.ts')
-        ? 'server'
-        : isScript(name)
-          ? 'shared'
-          : 'abide'
 
 function open(name: string, to: string): void {
     chosen = name
@@ -276,7 +271,7 @@ function open(name: string, to: string): void {
                     {#if isText(file.name)}
                         <Code
                             language={isScript(file.name) ? 'ts' : 'abide'}
-                            caption={captionOf(file.name)}
+                            caption={sideOf(file.name)}
                             code={read.read[file.name] ?? ''}
                          />
                     {:else}

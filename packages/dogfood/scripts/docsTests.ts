@@ -6,6 +6,7 @@
 import type { TestRow } from '@abide/harness/rows'
 import { runBenches } from '@abide/harness/runner'
 
+import { CITED_RESULTS } from '../src/lib/CITED_RESULTS.ts'
 import type { CitedResults } from '../src/lib/CitedResults.ts'
 
 const DOCS = new URL('../', import.meta.url)
@@ -51,7 +52,7 @@ for (const { file, name, over, ...figures } of await runBenches(
 }
 
 const kept: CitedResults = { ranAt: new Date().toISOString(), files, benches }
-await Bun.write(new URL('.abide/tests.json', DOCS), JSON.stringify(kept))
+await Bun.write(CITED_RESULTS, JSON.stringify(kept))
 let cases = 0
 let failed = 0
 for (const row of Object.values(files))

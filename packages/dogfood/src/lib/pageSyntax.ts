@@ -278,7 +278,7 @@ export function optionsOf(
               : name === '[]'
                 ? `Each item's properties of ${row}`
                 : `${row}'s ${own}`
-        option.id = slugify(option.title.replaceAll('`', ''))
+        option.id = slugify(option.title)
     }
     return optioned
 }

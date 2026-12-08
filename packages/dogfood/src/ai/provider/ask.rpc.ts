@@ -2,25 +2,17 @@ import {
     assistant,
     type AssistantMessage,
     provider,
-    request,
     rpc,
-    server,
 } from '@abide/abide/server'
+
+import { ownOrigin } from '#src/lib/ownOrigin.server.ts'
 
 import standIn from './v1/messages.rpc.ts'
 
 export default rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
-        // This app's stand-in for https://api.anthropic.com, at the socket this app listens on —
-        // never the origin a request names, which its `Host` header makes anyone's (42.9). Served
-        // through `app.fetch`, nothing is bound, and the request's own is all there is.
-        let origin: string
-        try {
-            origin = server().url.origin
-        } catch {
-            origin = new URL(request().url).origin
-        }
-        const standInAt = new URL(standIn.url({}), origin)
+        // This app's stand-in for https://api.anthropic.com, at this app's own origin (42.9).
+        const standInAt = new URL(standIn.url({}), ownOrigin())
         yield* assistant(
             messages,
             provider.claudeApi({

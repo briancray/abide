@@ -11,6 +11,7 @@ export const starter = starterFiles
 import { props, reactive } from '@abide/abide'
 
 import Code from './Code.abide'
+import { sideOf } from './sideOf.ts'
 
 const {
     files: listed,
@@ -36,16 +37,9 @@ const file = reactive(
 )
 
 const baseName = (name: string) => name.slice(name.lastIndexOf('/') + 1)
-// A file's tab dot, its language and the side its code runs on, read off its name.
-function kindOf(name: string): { tab: string; language: string; side: string } {
-    if (name.endsWith('.abide'))
-        return { tab: 'abide', language: 'abide', side: 'abide' }
-    if (name.endsWith('.css'))
-        return { tab: 'css', language: 'css', side: 'browser' }
-    if (/\.(?:rpc|server)\.ts$/.test(name))
-        return { tab: 'ts', language: 'ts', side: 'server' }
-    return { tab: 'ts', language: 'ts', side: 'shared' }
-}
+// A file's tab dot and its language, read off its name: the three a starter's files are written in.
+const languageOf = (name: string): string =>
+    name.endsWith('.abide') ? 'abide' : name.endsWith('.css') ? 'css' : 'ts'
 
 /** The line of `lines`, counted from 1, starting `prefix` once its indent is off, at or after `from`. */
 function lineOf(lines: readonly string[], prefix: string, from = 0): number {
@@ -68,11 +62,11 @@ const marked = reactive(() => {
     <header class="file-bar">
         <div class="file-tabs">
             {#for name of names key name}
-                <button type="button" data-file={kindOf(name).tab} data-selected={chosen === name ? '' : undefined} aria-pressed={chosen === name} onclick={() => (chosen = name)}>{baseName(name)}</button>
+                <button type="button" data-file={languageOf(name)} data-selected={chosen === name ? '' : undefined} aria-pressed={chosen === name} onclick={() => (chosen = name)}>{baseName(name)}</button>
             {/for}
         </div>
     </header>
     <div class="peek-code">
-        <Code language={kindOf(chosen).language} caption={kindOf(chosen).side} code={file?.text ?? ''} foldClasses={true} marked={marked} />
+        <Code language={languageOf(chosen)} caption={sideOf(chosen)} code={file?.text ?? ''} foldClasses={true} marked={marked} />
     </div>
 </div>

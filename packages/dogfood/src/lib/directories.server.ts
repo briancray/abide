@@ -1,14 +1,24 @@
-// WHERE THE DOCS APP AND ITS WORKSPACE ARE ON DISK, found once by walking up from this module.
+// WHERE THE DOCS APP AND ITS WORKSPACE ARE ON DISK, found once by walking up from this module —
+// walked rather than computed from depth, because where the server's modules sit is the build's
+// business.
 
-import { directoryAbove } from './directoryAbove.ts'
+// `node:fs` for `existsSync`: the walk is synchronous, so a render's setup can take it before its
+// first byte (41.19) — an async read would answer after the page's markdown twin read it.
+import { existsSync } from 'node:fs'
 
 let workspace: string | undefined
 
 /** The workspace's root, found once: the nearest directory above the docs app holding `docs/RULEBOOK.md`. */
 export function workspaceDirectory(): string {
-    workspace ??= directoryAbove('docs/RULEBOOK.md')
-    if (workspace === undefined)
-        throw new Error('docs: no workspace above the docs app')
+    if (workspace !== undefined) return workspace
+    let directory = import.meta.dir
+    while (!existsSync(`${directory}/docs/RULEBOOK.md`)) {
+        const parent = directory.slice(0, directory.lastIndexOf('/'))
+        if (parent === '' || parent === directory)
+            throw new Error('docs: no workspace above the docs app')
+        directory = parent
+    }
+    workspace = directory
     return workspace
 }
 
