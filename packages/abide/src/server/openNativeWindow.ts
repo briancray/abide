@@ -15,6 +15,7 @@ import {
     definedClass,
     flagOf,
     type Id,
+    loadAddress,
     nsBoolean,
     nsString,
     objcClass,
@@ -691,15 +692,7 @@ export function openNativeWindow(
         if (address.startsWith(base)) setBadge('')
         tellTitlebar()
         extra?.closePanel()
-        send(
-            view,
-            'loadRequest:',
-            send(
-                objcClass('NSURLRequest'),
-                'requestWithURL:',
-                send(objcClass('NSURL'), 'URLWithString:', nsString(address)),
-            ),
-        )
+        loadAddress(view, address)
     }
     showMenu([])
     // 38.176 — a new window asked for onto the app the window shows is the window, brought forward.

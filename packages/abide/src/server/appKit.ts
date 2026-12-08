@@ -188,6 +188,19 @@ export function nsString(value: string): Id {
     ) as Id
 }
 
+/** Points the web view `view` at `address`. */
+export function loadAddress(view: Id, address: string): void {
+    send(
+        view,
+        'loadRequest:',
+        send(
+            objcClass('NSURLRequest'),
+            'requestWithURL:',
+            send(objcClass('NSURL'), 'URLWithString:', nsString(address)),
+        ),
+    )
+}
+
 /** An `NSString` as text, or `''` where there is none. */
 export function stringOf(value: Id): string {
     if (value === null || value === 0) return ''

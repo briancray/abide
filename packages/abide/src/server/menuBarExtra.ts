@@ -9,6 +9,7 @@ import {
     definedClass,
     flagOf,
     type Id,
+    loadAddress,
     nsString,
     objcClass,
     rectOf,
@@ -125,19 +126,7 @@ export function openMenuBarExtra(
         )
         if (panel.address !== address) {
             panel.address = address
-            send(
-                panel.view,
-                'loadRequest:',
-                send(
-                    objcClass('NSURLRequest'),
-                    'requestWithURL:',
-                    send(
-                        objcClass('NSURL'),
-                        'URLWithString:',
-                        nsString(address),
-                    ),
-                ),
-            )
+            loadAddress(panel.view, address)
         }
         placeUnder(panel.window, button, options.panelWidth)
         sendFlag(application, 'activateIgnoringOtherApps:', true)
