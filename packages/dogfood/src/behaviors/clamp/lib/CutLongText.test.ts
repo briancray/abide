@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import CutLongText from './CutLongText.abide'
 
@@ -35,8 +35,7 @@ afterAll(() => {
 // THE REVERT: drop `text.text` from the paragraph, and it carries no line clamp to cut it.
 test('text longer than its lines is cut, and its button shows the rest', async () => {
     using _text = await mount(CutLongText({}))
-    await Bun.sleep(0)
-    flushSync()
+    await settled()
     const text = document.querySelector('p') as HTMLElement
     expect(text.getAttribute('style')).toContain('-webkit-line-clamp:3')
     const more = document.querySelector('button') as HTMLButtonElement
