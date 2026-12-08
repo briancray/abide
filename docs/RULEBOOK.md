@@ -1462,7 +1462,7 @@ only to a request carrying the caller and the sign-in the request it answered ca
 request for it MUST be answered 404, as one naming no such answer is.
 
 16.99 A `GET` call taking an answer 16.98 governs MUST name it in a header and not in its URL, and
-the answer MUST be sent `cache-control: no-store`.
+the answer MUST be sent the `cache-control` 21.3 gives (`private, no-store`).
 
 16.100 A `GET` call 16.93 reads whose answer 16.94 would hand to http, over a connection whose
 upgrade carried no caller, MUST refuse as 16.79 has it.

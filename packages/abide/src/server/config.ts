@@ -274,9 +274,7 @@ function listedOrigins(): ReadonlySet<string> {
         const scheme = base?.protocol ?? 'https:'
         const origins = new Set<string>()
         if (base !== undefined) origins.add(base.origin)
-        for (const entry of text.split(',')) {
-            const trimmed = entry.trim()
-            if (trimmed === '') continue
+        for (const trimmed of listSetting('APP_ORIGINS')) {
             const parsed = URL.parse(
                 trimmed.includes('://') ? trimmed : `${scheme}//${trimmed}`,
             )

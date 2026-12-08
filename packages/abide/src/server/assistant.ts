@@ -23,6 +23,8 @@ import type {
     AssistantContent,
     AssistantEvent,
     AssistantMessage,
+    DocumentBlock,
+    ImageBlock,
 } from '#shared/AssistantEvent.ts'
 import { IMAGE_TYPES } from '#shared/IMAGE_TYPES.ts'
 import { isSendable } from '#shared/isSendable.ts'
@@ -465,9 +467,7 @@ function toolboxOver(surface: McpSurface, asker: Request): Toolbox {
  * that is not a PDF or text that is not plain. A source abide does not carry the bytes of — a URL, an
  * uploaded file, content of its own — is the API's to judge.
  */
-function refusalOf(
-    piece: Extract<AssistantContent, { type: 'image' | 'document' }>,
-): string | undefined {
+function refusalOf(piece: ImageBlock | DocumentBlock): string | undefined {
     const source = piece.source as
         { type?: unknown; media_type?: unknown; data?: unknown } | undefined
     if (typeof source?.type !== 'string')

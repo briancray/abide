@@ -4,7 +4,7 @@
 
 import { afterEach, expect, test } from 'bun:test'
 
-import type { AssistantContent } from '#shared/AssistantEvent.ts'
+import type { AssistantContent, ImageBlock } from '#shared/AssistantEvent.ts'
 import { assistantMessage } from '#shared/assistantMessage.ts'
 
 const held = globalThis as unknown as Record<string, unknown>
@@ -43,8 +43,6 @@ function drawsAt(width: number, height: number, undecodable = false): void {
 
 const decoded = (data: string): string => atob(data)
 
-type Image = Extract<AssistantContent, { type: 'image' }>
-
 /** `file` as the one block `assistantMessage` makes of it. */
 async function blockOf(file: Blob): Promise<AssistantContent> {
     const { content } = await assistantMessage('user', [file])
@@ -52,12 +50,15 @@ async function blockOf(file: Blob): Promise<AssistantContent> {
     return content[0] as AssistantContent
 }
 
-type Inline = Extract<Image['source'], { type: 'base64' }>
+type Inline = Extract<ImageBlock['source'], { type: 'base64' }>
 
 const imageOf = async (file: Blob) =>
-    ((await blockOf(file)) as Image).source as Inline
+    ((await blockOf(file)) as ImageBlock).source as Inline
 
-const imageBlock = (media_type: Inline['media_type'], data: string): Image => ({
+const imageBlock = (
+    media_type: Inline['media_type'],
+    data: string,
+): ImageBlock => ({
     type: 'image',
     source: { type: 'base64', media_type, data },
 })
