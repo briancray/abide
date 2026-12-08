@@ -8,7 +8,7 @@ import type {
     Symbol as CheckedSymbol,
 } from 'typescript/unstable/async'
 
-import { classifyRead, FUNCTIONS } from './classifyRead.ts'
+import { classifyRead, enclosingFunction } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { Span } from './projectShadow.ts'
 import { referencesIn } from './referencesIn.ts'
@@ -71,7 +71,7 @@ export async function sharedModuleWrites(
             if (at < scripts.start || at >= scripts.end) continue
             const shape = classifyRead(node)?.shape
             if (shape !== 'write' && shape !== 'update') continue
-            if (insideFunction(node)) continue
+            if (enclosingFunction(node) !== undefined) continue
             warnings.push({
                 at,
                 message: `abide: \`${name}\` is a plain \`let\` in <script module>, which a server shares across every request, and this <script> writes it while the page renders — so one request's value is where the next one starts. Declare it with \`reactive\`, which is per request wherever it stands, or move it into <script>. RULEBOOK 34.18.`,
@@ -79,10 +79,4 @@ export async function sharedModuleWrites(
         }
     }
     return warnings
-}
-
-function insideFunction(node: Node): boolean {
-    for (let parent = node.parent; parent !== undefined; parent = parent.parent)
-        if (FUNCTIONS.has(parent.kind)) return true
-    return false
 }

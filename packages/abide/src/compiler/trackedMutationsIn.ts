@@ -13,7 +13,12 @@ import {
 } from 'typescript/unstable/ast/is'
 import type { Checker } from 'typescript/unstable/async'
 
-import { FUNCTIONS, LOGICAL, TRANSPARENT } from './classifyRead.ts'
+import {
+    enclosingFunction,
+    FUNCTIONS,
+    LOGICAL,
+    TRANSPARENT,
+} from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { PositionTable } from './PositionTable.ts'
 import { type Abide, unionMembers } from './reactiveTypes.ts'
@@ -162,10 +167,7 @@ function handedBackWhole(call: Node, body: Node): boolean {
     for (let node = call.parent; node !== undefined; node = node.parent) {
         if (node === body) return isArrowFunction(body) && body.body === child
         if (isReturnStatement(node)) {
-            let within = node.parent
-            while (within !== undefined && !FUNCTIONS.has(within.kind))
-                within = within.parent
-            return within === body
+            return enclosingFunction(node) === body
         }
         if (
             !TRANSPARENT.has(node.kind) &&

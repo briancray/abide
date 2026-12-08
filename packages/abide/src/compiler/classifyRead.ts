@@ -548,6 +548,13 @@ export const FUNCTIONS: ReadonlySet<SyntaxKind> = new Set([
     SyntaxKind.ClassStaticBlockDeclaration,
 ])
 
+/** The nearest function `node` stands inside, or `undefined` where it stands in none. */
+export function enclosingFunction(node: Node): Node | undefined {
+    for (let parent = node.parent; parent !== undefined; parent = parent.parent)
+        if (FUNCTIONS.has(parent.kind)) return parent
+    return undefined
+}
+
 /** The operators whose value is one of their two sides: `&&`, `||` and `??`. */
 export const LOGICAL: ReadonlySet<SyntaxKind> = new Set([
     SyntaxKind.AmpersandAmpersandToken,

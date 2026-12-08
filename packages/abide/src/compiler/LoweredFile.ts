@@ -18,6 +18,7 @@ import {
 } from 'typescript/unstable/async'
 
 import { aliasedSymbol } from './aliasedSymbol.ts'
+import { firstParameterType } from './argsSchemaOf.ts'
 import { COMPONENT_STAND_IN } from './checkedShadow.ts'
 import { lineOf } from './lineOf.ts'
 import { CHECKED_RECORD } from './Lowering.ts'
@@ -535,11 +536,7 @@ async function propsRecordOf(
     component: CheckedSymbol,
 ): Promise<Type | undefined> {
     const type = await checker.getTypeOfSymbol(component)
-    const call =
-        type === undefined
-            ? undefined
-            : (await checker.getSignaturesOfType(type, SignatureKind.Call))[0]
-    return call === undefined ? undefined : checker.getParameterType(call, 0)
+    return type === undefined ? undefined : firstParameterType(checker, type)
 }
 
 /**

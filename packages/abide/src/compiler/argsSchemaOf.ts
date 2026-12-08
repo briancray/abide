@@ -53,7 +53,7 @@ export async function argsSchemaOf(
     handler: Type,
     defaulted: string[],
 ): Promise<Schema | undefined> {
-    const args = await argsTypeOf(checker, handler)
+    const args = await firstParameterType(checker, handler)
     if (args === undefined) return undefined
     const schema = await schemaOf(checker, args, {
         seen: new Map(),
@@ -79,7 +79,7 @@ export async function argsTakeRecord(
     checker: Checker,
     handler: Type,
 ): Promise<boolean> {
-    const args = await argsTypeOf(checker, handler)
+    const args = await firstParameterType(checker, handler)
     if (args === undefined) return false
     for (const member of await unionMembers(args))
         if (
@@ -90,8 +90,8 @@ export async function argsTakeRecord(
     return true
 }
 
-/** What the first parameter of the `Rpc`'s call takes. */
-async function argsTypeOf(
+/** What the first parameter of a callable type's call takes: an `Rpc`'s args, a component's props. */
+export async function firstParameterType(
     checker: Checker,
     handler: Type,
 ): Promise<Type | undefined> {

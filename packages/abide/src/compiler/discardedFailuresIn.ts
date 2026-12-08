@@ -18,8 +18,8 @@ import { aliasSymbolIn } from './reactiveTypes.ts'
 // 15.10 — A REFUSAL BUILT AND DROPPED. `refuse` hands its `Failed` back rather than throwing it (15.4),
 // so one written as a statement is answered by nothing: the run goes on past it as though the check
 // it stood for had passed. Asked of every statement that is a call, awaited or not — the one shape a
-// `Failed` is made and left in — and of no other expression, so a file pays a round-trip per such
-// statement and none per read.
+// `Failed` is made and left in — and of no other expression, asked in one round-trip for the file's
+// every such statement, and none per read.
 
 const MESSAGE =
     "abide: this statement makes a refusal and drops it — refuse() hands back a Failed rather than throwing, so nothing is refused and the code after it runs. Return it, or throw it where the caller's rejection is the refusal. RULEBOOK 15.10."
@@ -59,10 +59,13 @@ export async function discardedFailuresIn(
     }
     visit(sourceFile)
     const found: Finding[] = []
-    for (const call of calls) {
-        const type = await checker.getTypeAtLocation(call)
-        if ((await type?.getAliasSymbol())?.id === failed.id)
-            found.push({ at: call.getStart(), message: MESSAGE })
-    }
+    if (calls.length === 0) return found
+    const types = await checker.getTypeAtLocation(calls)
+    for (let at = 0; at < calls.length; at += 1)
+        if ((await types[at]?.getAliasSymbol())?.id === failed.id)
+            found.push({
+                at: (calls[at] as Node).getStart(),
+                message: MESSAGE,
+            })
     return found
 }

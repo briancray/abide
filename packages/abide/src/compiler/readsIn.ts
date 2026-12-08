@@ -47,8 +47,8 @@ import { CheckerAnswer } from './CheckerAnswer.ts'
 import {
     classifyPropRead,
     classifyRead,
+    enclosingFunction,
     expressionFacts,
-    FUNCTIONS,
     isAssigned,
     isIncrement,
     LOGICAL,
@@ -826,9 +826,7 @@ async function declaredType(
     if (isVariableDeclaration(parent) && parent.initializer === top)
         return annotated(checker, parent.type)
     if (isReturnStatement(parent)) {
-        let holder: Node = parent.parent
-        while (holder !== undefined && !FUNCTIONS.has(holder.kind))
-            holder = holder.parent
+        const holder = enclosingFunction(parent)
         return holder === undefined
             ? undefined
             : annotated(
