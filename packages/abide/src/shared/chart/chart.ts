@@ -612,6 +612,15 @@ export function chart(options: ChartOptions): ChartParts {
             }
         }
         const zeroY = toY(0)
+        // Split once per plot, so a reader's `{#for}` over one is handed the same list until it changes.
+        const lines: ChartMark[] = []
+        const areas: ChartMark[] = []
+        const bars: ChartMark['bars'][number][] = []
+        for (const mark of marks) {
+            if (mark.kind === 'line') lines.push(mark)
+            else if (mark.kind === 'area') areas.push(mark)
+            for (const bar of mark.bars) bars.push(bar)
+        }
         return {
             series,
             placed,
@@ -619,6 +628,9 @@ export function chart(options: ChartOptions): ChartParts {
             xs,
             ysOf,
             marks,
+            lines,
+            areas,
+            bars,
             points,
             yTicks: yTickList,
             xTicks: xTickList,
@@ -986,13 +998,13 @@ export function chart(options: ChartOptions): ChartParts {
             return plot.get().marks
         },
         get lines() {
-            return plot.get().marks.filter((mark) => mark.kind === 'line')
+            return plot.get().lines
         },
         get areas() {
-            return plot.get().marks.filter((mark) => mark.kind === 'area')
+            return plot.get().areas
         },
         get bars() {
-            return plot.get().marks.flatMap((mark) => mark.bars)
+            return plot.get().bars
         },
         get points() {
             return plot.get().points

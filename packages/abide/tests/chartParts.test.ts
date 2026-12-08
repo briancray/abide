@@ -473,3 +473,19 @@ test('a sparkline redraws in place, its parts the same records as its values cha
     expect(String(line.d)).not.toBe(before)
     expect(trend.svg['data-trend']).toBe('down')
 })
+
+// 52.78 — A PLOT'S LISTS ARE THE PLOT'S, read again the same until it is drawn again, so a `{#for}`
+// over `plot.bars` keys against the list it was handed. THE REVERT: filter `marks` in the getter;
+// each read is a new list (`same lines: false, same areas: false, same bars: false`).
+test("a plot's lines, areas and bars are the same lists read twice — 52.78", () => {
+    const plot = chart({
+        label: 'Won',
+        series: () => [
+            { label: 'Won', values: [10, 20, 30] },
+            { label: 'Lost', values: [3, 2, 1], kind: 'column' },
+        ],
+    })
+    expect(
+        `same lines: ${plot.lines === plot.lines}, same areas: ${plot.areas === plot.areas}, same bars: ${plot.bars === plot.bars}`,
+    ).toBe('same lines: true, same areas: true, same bars: true')
+})
