@@ -62,6 +62,9 @@ export function markdownIncremental(options: {
     // the section still growing as the last text left it.
     let closed: Section[] = []
     let closedSource = ''
+    // The link definitions `closedSource` holds, so a chunk scans only the text past it for more: a
+    // section ends outside any fence, so the scan starts there as it would at the top.
+    let closedReferences = new Map<string, string>()
     let closedSettings: Settings | undefined
     let closedNames = ''
     let open: Section | undefined
@@ -119,11 +122,18 @@ export function markdownIncremental(options: {
                     ) => string
                 else names.push(name)
             }
+        const grows =
+            closedSettings !== undefined && text.startsWith(closedSource)
         const settings: Settings = {
             schemes: live(options.schemes) ?? SCHEMES,
             headingLevel: live(options.headingLevel) ?? 1,
             href: options.href,
-            references: referencesOf(text),
+            references: grows
+                ? withLater(
+                      closedReferences,
+                      referencesOf(text.slice(closedSource.length)),
+                  )
+                : referencesOf(text),
             blocks: renderers,
         }
         if (
@@ -135,10 +145,11 @@ export function markdownIncremental(options: {
             closedNames !== names.join() ||
             // 52.41 — a definition landing later names links in sections already rendered.
             !sameReferences(closedSettings.references, settings.references) ||
-            !text.startsWith(closedSource)
+            !grows
         ) {
             closed = []
             closedSource = ''
+            closedReferences = new Map()
             open = undefined
         }
         closedSettings = settings
@@ -150,6 +161,11 @@ export function markdownIncremental(options: {
             at = end
             end = sectionEnd(text, at)
         }
+        if (at > closedSource.length)
+            closedReferences = withLater(
+                closedReferences,
+                referencesOf(text.slice(closedSource.length, at)),
+            )
         closedSource = text.slice(0, at)
         const shown: Section[] = closed.slice()
         if (at < text.length) {
@@ -169,6 +185,18 @@ export function markdownIncremental(options: {
             return sections.get()
         },
     }
+}
+
+// The definitions `earlier` holds, and those of `later` it does not: the first definition of a label
+// is the one it names (52.41).
+function withLater(
+    earlier: Map<string, string>,
+    later: Map<string, string>,
+): Map<string, string> {
+    if (later.size === 0) return earlier
+    const joined = new Map(earlier)
+    for (const [key, url] of later) if (!joined.has(key)) joined.set(key, url)
+    return joined
 }
 
 function sameRenderers(

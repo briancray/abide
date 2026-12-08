@@ -555,3 +555,30 @@ test('a fenced block keeps its tabs and takes no carriage return — 52.42, 52.4
         blockOf('```make\r\nall:\r\n\tbuild\r\n```\r\n', ['make'])?.source,
     ).toBe('all:\n\tbuild')
 })
+
+// 52.41 — STREAMED, A DEFINITION NAMES ITS LINK WHEREVER EITHER STANDS: one in a section already
+// closed names a link written after it, one written later names a link in a section already closed,
+// and a label's first definition wins over a later one. The closed sections' definitions are kept
+// rather than read again per chunk. THE REVERTS: keep no definitions of the closed text, and the
+// later link is no link; scan only the chunk past it, and the first definition no longer wins.
+test('a streamed definition names its link in a section closed before or after it — 52.41', () => {
+    const source = reactive('')
+    const doc = markdown.incremental({ source })
+    const streamed = [
+        '[home]: https://one.example\n\nintro\n\n',
+        'see [home] and [docs]\n\n',
+        'more words\n\n',
+        '[docs]: https://two.example\n\n[home]: https://three.example\n\nend',
+    ]
+    let text = ''
+    for (const chunk of streamed)
+        for (let at = 0; at < chunk.length; at += 7) {
+            text += chunk.slice(at, at + 7)
+            source.set(text)
+            doc.sections
+        }
+    const html = doc.sections.map((section) => section.html).join('')
+    expect(html).toContain('<a href="https://one.example">home</a>')
+    expect(html).toContain('<a href="https://two.example">docs</a>')
+    expect(html).not.toContain('three.example')
+})
