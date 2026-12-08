@@ -376,3 +376,20 @@ test('a drag held over one place reads no key and writes no order', () => {
     letGo()
     expect(ranked.ranks.order.get()).toBe(written)
 })
+
+// A LIST THAT MOVES THROUGH MANY KEYS KEEPS ONLY THOSE STILL LISTED, as `listbox`'s rows do (51.192):
+// past 64 parts and twice what is listed, a new key's part lets the unlisted ones go. THE REVERT: keep
+// every key's part for good, and the first key's part is still held after 200 others came and went.
+test('a key that left the list long ago has its part let go', () => {
+    const items = reactive<string[]>(['first'])
+    const ranks = sortableList<string, boolean>({ items })
+    const first = ranks.item('first')
+    for (let at = 0; at < 200; at += 1) {
+        items.set([`key ${at}`])
+        flushSync()
+        ranks.item(`key ${at}`)
+    }
+    items.set(['first'])
+    flushSync()
+    expect(`kept: ${ranks.item('first') === first}`).toBe('kept: false')
+})

@@ -304,6 +304,14 @@ export function sortableList<
         const key = keyOf(entry)
         let made = parts.get(key)
         if (made !== undefined) return made
+        // A long-lived list that has moved through many keys keeps only those still listed, as
+        // `listbox`'s rows do.
+        const listed = order.peek() ?? []
+        if (parts.size > 64 && parts.size > 2 * listed.length) {
+            const kept = new Set(listed)
+            for (const stale of parts.keys())
+                if (!kept.has(stale)) parts.delete(stale)
+        }
         made = {
             item: withPart({}, choices.option(entry), {
                 'data-sortable-list-item': '',
