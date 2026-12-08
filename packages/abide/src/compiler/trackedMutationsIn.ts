@@ -11,7 +11,7 @@ import {
     isFunctionExpression,
     isReturnStatement,
 } from 'typescript/unstable/ast/is'
-import type { Checker } from 'typescript/unstable/async'
+import type { Checker, Type } from 'typescript/unstable/async'
 
 import {
     enclosingFunction,
@@ -68,8 +68,13 @@ export async function trackedMutationsIn(
     }
     visit(sourceFile)
     const found: Finding[] = []
-    for (const { call, tracker } of tracked) {
-        const sent = await sentWith(checker, abide.methods, call.expression)
+    if (tracked.length === 0) return found
+    const types = await checker.getTypeAtLocation(
+        tracked.map(({ call }) => call.expression),
+    )
+    for (let at = 0; at < tracked.length; at += 1) {
+        const { call, tracker } = tracked[at] as (typeof tracked)[number]
+        const sent = await sentWith(checker, abide.methods, types[at])
         if (sent === undefined) continue
         const name = call.expression.getText()
         const verbs = sent.verbs.map((verb) => `\`${verb}\``).join(' or ')
@@ -84,16 +89,15 @@ export async function trackedMutationsIn(
 }
 
 /**
- * The verbs `callee`'s type says it is sent with where every one is other than `GET`, and whether
+ * The verbs a callee's `type` says it is sent with where every one is other than `GET`, and whether
  * it is an `Rpc` rather than a member of its face — or `undefined` where its type carries no
  * `method` of abide's `rpc` file, or one that may be `GET` or names no verb it can read.
  */
 async function sentWith(
     checker: Checker,
     methods: string,
-    callee: Node,
+    type: Type | undefined,
 ): Promise<{ verbs: string[]; own: boolean } | undefined> {
-    const type = await checker.getTypeAtLocation(callee)
     if (type === undefined) return undefined
     const method = await checker.getPropertyOfType(type, 'method')
     if (method === undefined || method.valueDeclaration?.path !== methods)

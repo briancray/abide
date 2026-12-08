@@ -20,9 +20,8 @@ import {
 import { aliasedSymbol } from './aliasedSymbol.ts'
 import { FRAMEWORK_SOURCES } from './FRAMEWORK_SOURCES.ts'
 
-// WHAT THE CHECKER SAYS A NAME HOLDS, asked by both of the session's jobs over one snapshot: the
-// read classifier (`readsIn`), which asks whether a name is a `Reactive`, and the handler reader
-// (`declaredExports`), which asks whether a handler's value nests one (16.39).
+// WHAT THE CHECKER SAYS A NAME OR A CALLABLE TYPE HOLDS: whether it is a `Reactive` or nests one
+// (16.39), what its `get` or its call hands back, and what its call takes.
 
 /** What the `get` of the `Reactive` a name holds hands back. */
 export async function valueTypeOf(
