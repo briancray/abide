@@ -1,5 +1,19 @@
 # @abide/abide
 
+## 0.164.0
+
+### Minor Changes
+
+- fd0d942: a `bind:element` callback may be async: its promised `Disposer` runs when the element leaves, or as it settles where the element already left, and a rejection reaches `onError` (RULEBOOK 32.9)
+- 2468d82: `Config` and its defaults reach where the layout never runs. `abide check` writes the fields each `onConfig`'s defaults declare into `.abide/types/config.d.ts`, so plain `tsc` and an editor's TypeScript server on a `.ts` file read `config.get().RETRIES` as the `number` it is rather than `unknown` — include `.abide/types` in your tsconfig, as the scaffold now does (27.14, 27.15). And `abide run` scripts and tests under `@abide/abide/test` import every module of the app's that calls `onConfig` first, so they read the defaults the app runs with (38.222, 38.223).
+- abd7944: An `onHealth` report that returns a refusal (`refuse(503, …)`) is now what `/__abide/health` answers, at its status, so a load balancer's check can read the app as down. Before, the refusal was merged into the account as a record and a later report's own `status` field turned it back into a 200.
+- d9e41bb: An assistant's tool call is answered as the asker's claims and caller, so a caller a rung presumed for the asking request — `trustedIdentity`'s, `principal.presume`'s — is still signed in on the handlers the model calls (RULEBOOK 44.7).
+
+### Patch Changes
+
+- e9cf4af: format the five fixes ([`deb71ae`](https://github.com/briancray/abide/commit/deb71aedac05afe15f812fdfe3f8e01fb7fa545e))
+- f900a30: A `GET` or `DELETE` whose args schema is a union (a zod `z.union` of objects, a JSON Schema `anyOf`) now has its query text coerced by its arms: numbers read as numbers and a nested record from its JSON text, where before every member arrived as text and the call was refused 422.
+
 ## 0.163.1
 
 ### Patch Changes
