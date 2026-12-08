@@ -9,6 +9,9 @@ import type {
     AssistantContent,
     AssistantEvent,
     AssistantMessage,
+    DocumentBlock,
+    ImageBlock,
+    TextBlock,
 } from './AssistantEvent.ts'
 import { assistantMessage, ATTACHABLE } from './assistantMessage.ts'
 import { type Autoscroll, autoscroll } from './autoscroll.ts'
@@ -26,9 +29,6 @@ import type { Reactive } from './reactive/Reactive.ts'
 import type { Rpc } from './rpc.ts'
 import { wordsOf } from './wordsOf.ts'
 
-type Text = Extract<AssistantContent, { type: 'text' }>
-type Image = Extract<AssistantContent, { type: 'image' }>
-type Document = Extract<AssistantContent, { type: 'document' }>
 // A call the model made — to an app's tool, a server tool or an MCP server's — and what answered it.
 type Call = Extract<
     AssistantContent,
@@ -149,12 +149,12 @@ export type ChatParts = {
     /** A text block's element. */
     readonly text: { readonly 'data-chat-text': '' }
     /** An image block's element: its `src`. */
-    image(image: Image): {
+    image(image: ImageBlock): {
         readonly 'data-chat-image': ''
         readonly src: string | undefined
     }
     /** A document block's element: `data-chat-document`, its `title` the file's name. */
-    document(document: Document): {
+    document(document: DocumentBlock): {
         readonly 'data-chat-document': ''
         readonly title: string | undefined
     }
@@ -286,7 +286,7 @@ export type ChatParts = {
 }
 
 // An image shows from its bytes or its URL; one uploaded to the Files API has nothing a page can show.
-const sourceOf = (image: Image) =>
+const sourceOf = (image: ImageBlock) =>
     image.source.type === 'base64'
         ? `data:${image.source.media_type};base64,${image.source.data}`
         : image.source.type === 'url'
@@ -361,7 +361,7 @@ export function chat(options: ChatOptions): ChatParts {
     // 53.105 — the text blocks `attach` made, which the input leaves alone. A block keeps its
     // identity into the transcript, so a question put back into `draft` keeps its files apart.
     const fromFiles = new WeakSet<AssistantContent>()
-    const typed = (block: AssistantContent): block is Text =>
+    const typed = (block: AssistantContent): block is TextBlock =>
         block.type === 'text' && !fromFiles.has(block)
     // 53.34 — what was sent while an answer streamed, sent once it ends unless it is cancelled.
     const queued = reactive<AssistantContent[] | undefined>(undefined)

@@ -6,14 +6,14 @@
 type CacheControl = { type: 'ephemeral'; ttl?: '5m' | '1h' | undefined }
 
 /** Words, and the citations an answer's words carry back. */
-type TextBlock = {
+export type TextBlock = {
     type: 'text'
     text: string
     citations?: Record<string, unknown>[] | undefined
     cache_control?: CacheControl | undefined
 }
 
-type ImageBlock = {
+export type ImageBlock = {
     type: 'image'
     source:
         | {
@@ -29,7 +29,7 @@ type ImageBlock = {
     cache_control?: CacheControl | undefined
 }
 
-type DocumentBlock = {
+export type DocumentBlock = {
     type: 'document'
     source:
         | { type: 'base64'; media_type: 'application/pdf'; data: string }

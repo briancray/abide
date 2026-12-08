@@ -12,12 +12,12 @@ import { bareName } from './queryText.ts'
 import { addArms, isDateTo } from './unionArms.ts'
 
 /** The part of a JSON Schema document coercion reads: each member's declared types. */
-export type Document = {
+export type SchemaDocument = {
     type?: string | string[] | undefined
-    properties?: Record<string, Document> | undefined
-    items?: Document | undefined
+    properties?: Record<string, SchemaDocument> | undefined
+    items?: SchemaDocument | undefined
     format?: string | undefined
-    anyOf?: Document[] | undefined
+    anyOf?: SchemaDocument[] | undefined
 }
 
 /**
@@ -28,7 +28,7 @@ export type Document = {
  */
 export function coerceArgs(
     args: Record<string, string | string[]> | undefined,
-    document: Document | undefined,
+    document: SchemaDocument | undefined,
     query: string,
 ): unknown {
     if (args === undefined || document?.properties === undefined) return args
@@ -59,7 +59,7 @@ type Reading = {
     /** The JSON types declared; a union's each once and `string` last — every text is one, so a text is read as any other kind first that it spells. */
     types: string[]
     /** What a declared list holds: its own `items`, or a union's list arm's. */
-    items: Document | undefined
+    items: SchemaDocument | undefined
     /** Whether that list holds records or lists, and so came as one JSON text rather than repeated. */
     holdsStructure: boolean
     /**
@@ -69,7 +69,7 @@ type Reading = {
     blankIsAbsent: boolean
 }
 
-const READINGS = new WeakMap<Document, Reading>()
+const READINGS = new WeakMap<SchemaDocument, Reading>()
 
 /** A member a document writes as `true`: it declares nothing. */
 const UNDECLARED: Reading = {
@@ -79,11 +79,11 @@ const UNDECLARED: Reading = {
     blankIsAbsent: false,
 }
 
-function readingOf(member: Document): Reading {
+function readingOf(member: SchemaDocument): Reading {
     if (!isRecord(member)) return UNDECLARED
     let reading = READINGS.get(member)
     if (reading !== undefined) return reading
-    const arms: Document[] = []
+    const arms: SchemaDocument[] = []
     addArms(arms, member)
     const types: string[] = []
     let items = member.items

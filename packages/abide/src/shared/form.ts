@@ -14,7 +14,7 @@
 
 import { ARGS_DOCUMENT } from './ARGS_DOCUMENT.ts'
 import { checkParts } from './checkParts.ts'
-import { coerceArgs, type Document } from './coerceArgs.ts'
+import { coerceArgs, type SchemaDocument } from './coerceArgs.ts'
 import type { Issues } from './Issues.ts'
 import { jsonSchema } from './jsonSchema.ts'
 import type { JsonValue } from './JsonValue.ts'
@@ -231,7 +231,7 @@ export function form<Handler extends AnyRpc>(
                 )
         return coerceArgs(
             collapsed(entries),
-            document as Document | undefined,
+            document as SchemaDocument | undefined,
             '',
         )
     }

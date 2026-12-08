@@ -8,6 +8,7 @@ import type {
     AssistantContent,
     AssistantEvent,
     AssistantMessage,
+    ImageBlock,
 } from './AssistantEvent.ts'
 import { IMAGE_TYPES } from './IMAGE_TYPES.ts'
 import { MessageAccumulator } from './MessageAccumulator.ts'
@@ -38,8 +39,7 @@ export const ATTACHABLE = [
     ...TEXT_EXTENSIONS,
 ].join(',')
 
-type Image = Extract<AssistantContent, { type: 'image' }>
-type Shown = Extract<Image['source'], { type: 'base64' }>['media_type']
+type Shown = Extract<ImageBlock['source'], { type: 'base64' }>['media_type']
 
 // 44.55 — what a URL's path names, which the API fetches itself.
 const URL_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
@@ -193,7 +193,7 @@ function extensionOf(name: string): string {
 }
 
 /** `image` as its block, drawn down to `LONG_EDGE` on its long side. 44.52, 44.53, 44.54. */
-async function imageOf(image: Blob, type: string): Promise<Image> {
+async function imageOf(image: Blob, type: string): Promise<ImageBlock> {
     const shown = IMAGE_TYPES.has(type)
     // A GIF may move, and drawing it keeps one frame.
     if (type !== 'image/gif' && typeof createImageBitmap === 'function') {
@@ -208,7 +208,7 @@ async function imageOf(image: Blob, type: string): Promise<Image> {
     return imageBlock(type as Shown, await base64Of(image))
 }
 
-function imageBlock(mediaType: Shown, data: string): Image {
+function imageBlock(mediaType: Shown, data: string): ImageBlock {
     return {
         type: 'image',
         source: { type: 'base64', media_type: mediaType, data },

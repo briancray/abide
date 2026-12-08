@@ -10,7 +10,7 @@
 // args stay the text they arrived as.
 
 import { ARGS_DOCUMENT } from '#shared/ARGS_DOCUMENT.ts'
-import { coerceArgs, type Document } from '#shared/coerceArgs.ts'
+import { coerceArgs, type SchemaDocument } from '#shared/coerceArgs.ts'
 import { DATED_ARGS } from '#shared/DATED_ARGS.ts'
 import { datedArgs, holdsDates } from '#shared/datedArgs.ts'
 import { DERIVED_ARGS } from '#shared/DERIVED_ARGS.ts'
@@ -31,7 +31,7 @@ import { standardJsonSchemaOf } from './standardJsonSchemaOf.ts'
 
 // Each handler's document, read once: 19.7, 20.11 — a third-party schema converts itself on every
 // probe. 19.9 — the one its annotation derives is filed here by `derivedArgs`.
-const DOCUMENTS = new WeakMap<object, Document | undefined>()
+const DOCUMENTS = new WeakMap<object, SchemaDocument | undefined>()
 
 const NO_PARAMETERS: Record<string, string | string[]> = {}
 
@@ -39,15 +39,17 @@ const NO_PARAMETERS: Record<string, string | string[]> = {}
  * The document a handler's args are read by: the one its `args` schema declares, or else the one the
  * build derived off its annotation (`derivedArgs`), or `undefined`.
  */
-export function argsDocumentOf(handler: Gated<unknown>): Document | undefined {
+export function argsDocumentOf(
+    handler: Gated<unknown>,
+): SchemaDocument | undefined {
     if (DOCUMENTS.has(handler)) return DOCUMENTS.get(handler)
     const document = declaredDocument(handler)
     DOCUMENTS.set(handler, document)
     return document
 }
 
-function declaredDocument(handler: Gated<unknown>): Document | undefined {
-    return standardJsonSchemaOf(gateOf(handler)) as Document | undefined
+function declaredDocument(handler: Gated<unknown>): SchemaDocument | undefined {
+    return standardJsonSchemaOf(gateOf(handler)) as SchemaDocument | undefined
 }
 
 /**
@@ -72,7 +74,7 @@ export function derivedArgs(
     // Held already, by the module it loaded through, to the schema its row names as well.
     if (handler[DERIVED_ARGS] !== undefined) return
     const declared = declaredDocument(handler)
-    DOCUMENTS.set(handler, declared ?? (schema as Document))
+    DOCUMENTS.set(handler, declared ?? (schema as SchemaDocument))
     if (declared !== undefined) return
     handler[DERIVED_ARGS] = (args) => validateJson(schema, args ?? {})
     if (holdsDates(schema))
