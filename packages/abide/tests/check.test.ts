@@ -844,7 +844,7 @@ test('a .ts file beside the pages is checked as it stands — 38.3', () => {
 // `one` read inside a `map` that runs before the body returns, `flag` deciding between itself, and
 // `maybe` whose type admits the fallback.
 //
-// THE REVERTS, one per clause: drop the `awaitsIn` loop and `one` after the `await` goes unwarned
+// THE REVERTS, one per clause: drop the `suspendsAhead` check (14.14) in `trackingWarnings` and `one` after the `await` goes unwarned
 // (0 against 1); treat every created function as deferred and `[1].map(() => one)` warns (2 against
 // 1); drop `read.name !== name` from `decidesARead` and `same` warns (2 against 1); drop
 // `admitsNullish` and `maybe ?? …` warns (2 against 1).

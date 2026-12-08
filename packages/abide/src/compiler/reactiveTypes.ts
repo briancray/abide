@@ -46,6 +46,18 @@ export async function readReturnOf(
     return read === undefined ? undefined : callReturnOf(checker, read)
 }
 
+/** What the first parameter of a callable type's call takes: an `Rpc`'s args, a component's props. */
+export async function firstParameterType(
+    checker: Checker,
+    handler: Type,
+): Promise<Type | undefined> {
+    const [call] = await checker.getSignaturesOfType(
+        handler,
+        SignatureKind.Call,
+    )
+    return call === undefined ? undefined : checker.getParameterType(call, 0)
+}
+
 /** What calling `type` hands back, by its first call signature. */
 export async function callReturnOf(
     checker: Checker,

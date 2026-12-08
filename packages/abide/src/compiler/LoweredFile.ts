@@ -18,11 +18,11 @@ import {
 } from 'typescript/unstable/async'
 
 import { aliasedSymbol } from './aliasedSymbol.ts'
-import { firstParameterType } from './argsSchemaOf.ts'
 import { COMPONENT_STAND_IN } from './checkedShadow.ts'
 import { lineOf } from './lineOf.ts'
 import { CHECKED_RECORD } from './Lowering.ts'
 import type { Span } from './projectShadow.ts'
+import { firstParameterType } from './reactiveTypes.ts'
 import type { ShadowHost } from './ShadowHost.ts'
 import { CHECKED_SUFFIX, ShadowMap } from './ShadowMap.ts'
 import { templateContext } from './templateContext.ts'

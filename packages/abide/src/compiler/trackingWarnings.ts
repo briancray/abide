@@ -159,7 +159,7 @@ export function suspendsAhead(body: Node, at: number): boolean {
  * suspends, so `id` in `await call({ id })` is read while the body still tracks — where `c` in
  * `await a(b) + c` is not. A `for await` suspends once its iterable is evaluated.
  */
-export function awaitsIn(body: Node): number[] {
+function awaitsIn(body: Node): number[] {
     let found = AWAITS.get(body)
     if (found !== undefined) return found
     found = []

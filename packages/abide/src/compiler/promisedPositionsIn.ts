@@ -27,8 +27,12 @@ export async function promisedPositionsIn(
 ): Promise<Finding[]> {
     if (positions === undefined) return []
     const found: Finding[] = []
-    for (const { node } of positions.nodesIn(sourceFile, WRITTEN)) {
-        const type = await checker.getTypeAtLocation(node)
+    const nodes = positions.nodesIn(sourceFile, WRITTEN).map(({ node }) => node)
+    if (nodes.length === 0) return found
+    const types = await checker.getTypeAtLocation(nodes)
+    for (let at = 0; at < nodes.length; at += 1) {
+        const node = nodes[at] as Node
+        const type = types[at]
         if (type === undefined) continue
         for (const member of await unionMembers(type)) {
             if ((await checker.getPropertyOfType(member, 'then')) === undefined)
