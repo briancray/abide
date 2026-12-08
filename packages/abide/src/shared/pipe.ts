@@ -319,11 +319,15 @@ class Runner {
 
     /** One item: a slot under 57.6-57.8, then its walk. */
     async item(input: unknown, ended: AbortSignal): Promise<Walked> {
-        // 57.18 — a stopped pipe takes nothing.
+        return this.run(input, ended, await this.admitted(input, ended))
+    }
+
+    /** The lane an unkeyed item runs in, once it holds a slot there: a stopped pipe takes nothing (57.18). */
+    async admitted(input: unknown, ended: AbortSignal): Promise<Lane> {
         if (this.stopping.signal.aborted) throw this.stopping.signal.reason
         const lane = this.laneOf(input)
         await this.slot(lane, ended)
-        return this.run(input, ended, lane)
+        return lane
     }
 
     /**
@@ -753,10 +757,12 @@ class Runner {
                 let walked: Promise<Walked>
                 let joined: Joined | undefined
                 if (this.key === undefined) {
-                    const lane = this.laneOf(input)
                     const ended = this.endedBy(told)
-                    await this.slot(lane, ended)
-                    walked = this.run(input, ended, lane)
+                    walked = this.run(
+                        input,
+                        ended,
+                        await this.admitted(input, ended),
+                    )
                 } else {
                     joined = this.joined(input)
                     walked = this.follow(joined, told)

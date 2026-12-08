@@ -496,6 +496,26 @@ test('stop aborts every attempt in flight and refuses every later call — 57.18
     ).toBe('told: true, running: aborted, waiting: aborted, later: refused')
 })
 
+// 57.18 — A WRITE IS A LATER ITEM TOO, keyed or not. THE REVERT: the unkeyed write takes a slot
+// without asking whether the pipe stopped, and is taken (`write: taken`).
+test('a write after stop is refused, and its step never runs — 57.18', async () => {
+    let ran = 0
+    const job = pipe([
+        (n: number) => {
+            ran += 1
+            return n
+        },
+    ])
+    await job.stop()
+    const writer = job.writable.getWriter()
+    const written = await writer.write(1).then(
+        () => 'taken',
+        () => 'refused',
+    )
+    await turn()
+    expect(`write: ${written}, ran: ${ran}`).toBe('write: refused, ran: 0')
+})
+
 // 57.21 — `status` IS ONE VALUE OF WHERE THE ITEMS STAND. THE REVERT: never publish, and the counts
 // stay at zero.
 test('status counts what waits, runs, is done and failed — 57.21', async () => {
