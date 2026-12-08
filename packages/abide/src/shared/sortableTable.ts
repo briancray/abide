@@ -4,7 +4,13 @@
 // that is mixed while some rows are picked. The app writes every cell.
 
 import type { Column } from './Column.ts'
-import { type ItemKey, keyerOf, type KeyOf, type KeyOption } from './itemKey.ts'
+import {
+    type ItemKey,
+    keepListed,
+    keyerOf,
+    type KeyOf,
+    type KeyOption,
+} from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
@@ -196,11 +202,7 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
         if (held === undefined) {
             // A long-lived table whose rows have changed many times keeps only those still listed.
             const listed = sorted.peek() ?? []
-            if (kept.size > 64 && kept.size > 2 * listed.length) {
-                const keys = new Set(listed.map(key))
-                for (const stale of kept.keys())
-                    if (!keys.has(stale)) kept.delete(stale)
-            }
+            keepListed(kept, listed.length, () => listed.map(key))
             held = unowned(() => newRow(row, each))
             kept.set(each, held)
         } else held.row = row

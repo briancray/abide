@@ -83,15 +83,17 @@ export function keyerOf<Item, Key extends ItemKey>(
     }
 }
 
-/** Past 64 made and twice what `listed` answers, lets go of every one whose key is no longer listed. */
+/**
+ * Past 64 made and twice the `shown` count, lets go of every one whose key `listed` no longer names —
+ * `listed` asked only then, so a list growing past 64 pays no walk of its keys per new one.
+ */
 export function keepListed<Key>(
     made: Map<Key, unknown>,
-    listed: () => readonly Key[],
+    shown: number,
+    listed: () => Iterable<Key>,
 ): void {
-    if (made.size <= 64) return
-    const keys = listed()
-    if (made.size <= 2 * keys.length) return
-    const kept = new Set(keys)
+    if (made.size <= 64 || made.size <= 2 * shown) return
+    const kept = new Set(listed())
     for (const stale of made.keys()) if (!kept.has(stale)) made.delete(stale)
 }
 

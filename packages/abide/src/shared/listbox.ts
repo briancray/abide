@@ -225,7 +225,8 @@ export function listbox<
         let row = rows.get(each)
         if (row === undefined) {
             // A long-lived list that has filtered through many keys keeps only those still listed.
-            keepListed(rows, () => order.peek() ?? [])
+            const listed = order.peek() ?? []
+            keepListed(rows, listed.length, () => listed)
             row = unowned(() => newRow(option, each))
             rows.set(each, row)
         } else row.option = option

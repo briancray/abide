@@ -406,3 +406,24 @@ test('every listed item keeps its part past 64, with no order given', () => {
         'same first part: true',
     )
 })
+
+// A LIST GROWING PAST 64 PAYS NO WALK OF ITS KEYS PER NEW PART: the prune checks the count first and
+// names the keys only when it lets some go. A new part asks `key` twice — here and in its listbox
+// option — and one already made once. THE REVERT: name the keys before the count, and it asks 1000999.
+test('a thousand parts ask key a fixed number of times each, not once per part already made', () => {
+    let asked = 0
+    const items = reactive(
+        Array.from({ length: 1000 }, (_, at) => ({ id: at })),
+    )
+    const ranks = sortableList<{ id: number }, boolean, number>({
+        items,
+        key: (item) => {
+            asked += 1
+            return item.id
+        },
+    })
+    ranks.item({ id: 0 })
+    asked = 0
+    for (const each of items.get()) ranks.item(each)
+    expect(`asked: ${asked}`).toBe('asked: 1999')
+})

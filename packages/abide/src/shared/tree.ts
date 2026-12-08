@@ -7,6 +7,7 @@ import { checkParts } from './checkParts.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
+    keepListed,
     keyerOf,
     type KeyOf,
     type KeyOption,
@@ -304,13 +305,8 @@ export function tree<
         if (parts === undefined) {
             // A long-lived tree whose nodes have changed many times keeps only those still placed.
             const placed = walked.peek()?.placed
-            if (
-                placed !== undefined &&
-                nodes.size > 64 &&
-                nodes.size > 2 * placed.size
-            )
-                for (const stale of nodes.keys())
-                    if (!placed.has(stale)) nodes.delete(stale)
+            if (placed !== undefined)
+                keepListed(nodes, placed.size, () => placed.keys())
             parts = unowned(() => newNode(each))
             nodes.set(each, parts)
         }

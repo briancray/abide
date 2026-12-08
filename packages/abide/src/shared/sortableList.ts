@@ -307,7 +307,7 @@ export function sortableList<
         if (made !== undefined) return made
         // A long-lived list that has moved through many keys keeps only those still listed, as
         // `listbox`'s rows do: the keys SHOWN, since an `order` names only those the app put.
-        keepListed(parts, keys)
+        keepListed(parts, (sorted.peek() ?? []).length, keys)
         made = {
             item: withPart({}, choices.option(entry), {
                 'data-sortable-list-item': '',
