@@ -23,8 +23,8 @@ import type { Finding } from './Diagnostics.ts'
 import type { PositionTable } from './PositionTable.ts'
 import { type Abide, unionMembers } from './reactiveTypes.ts'
 import {
-    awaitsIn,
     calledAsCreated,
+    suspendsAhead,
     TRACKED,
     trackedKind,
 } from './trackingWarnings.ts'
@@ -124,13 +124,14 @@ function trackerOf(
         // `{#if}` arm and a `{#for}` row are projected inside the `if` and the `for` they are.
         const position = positions?.of(child)
         if (position !== undefined)
-            return TRACKED.has(position.kind) && !suspendsAhead(child, call)
+            return TRACKED.has(position.kind) &&
+                !suspendsAhead(child, call.getStart())
                 ? 'template'
                 : undefined
         if (FUNCTIONS.has(node.kind)) {
             const kind = trackedKind(node)
             if (kind === 'derived' || kind === 'watch') {
-                if (suspendsAhead(node, call)) return undefined
+                if (suspendsAhead(node, call.getStart())) return undefined
                 return kind === 'derived' && handedBackWhole(call, node)
                     ? undefined
                     : kind
@@ -141,13 +142,6 @@ function trackerOf(
         child = node
     }
     return undefined
-}
-
-/** 14.14 — whether `body` suspends ahead of `call`, past which it has returned to what tracked it. */
-function suspendsAhead(body: Node, call: Node): boolean {
-    for (const suspends of awaitsIn(body))
-        if (suspends <= call.getStart()) return true
-    return false
 }
 
 /**

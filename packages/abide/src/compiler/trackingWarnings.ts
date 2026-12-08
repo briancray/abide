@@ -11,10 +11,10 @@ import {
     isFunctionExpression,
     isIdentifier,
     isIfStatement,
-    isPropertyAccessExpression,
     isWhileStatement,
 } from 'typescript/unstable/ast/is'
 
+import { calleeNameOf } from './aliasedSymbol.ts'
 import { FUNCTIONS, LOGICAL, TRANSPARENT } from './classifyRead.ts'
 import type { Finding } from './Diagnostics.ts'
 import type { PositionKind, PositionTable } from './PositionTable.ts'
@@ -79,11 +79,8 @@ function holderOf(node: Node): { child: Node; parent: Node } {
 /** The name a call's callee spells — `f` in `f()` and in `x.f()` — or `undefined`. */
 function calleeName(call: Node): string | undefined {
     if (!isCallExpression(call)) return undefined
-    const callee = call.expression
-    if (isIdentifier(callee)) return callee.text
-    if (isPropertyAccessExpression(callee) && isIdentifier(callee.name))
-        return callee.name.text
-    return undefined
+    const name = calleeNameOf(call)
+    return isIdentifier(name) ? name.text : undefined
 }
 
 /** Which kind of tracked body a function is, or `undefined` where it is none. */
@@ -148,6 +145,12 @@ function isCondition(child: Node, parent: Node): boolean {
 
 // Every `await` a body runs itself, a nested function's aside. Asked once per body.
 const AWAITS = new WeakMap<Node, number[]>()
+
+/** 14.14 — whether `body` suspends ahead of offset `at`, past which it has returned to what tracked it. */
+export function suspendsAhead(body: Node, at: number): boolean {
+    for (const suspends of awaitsIn(body)) if (suspends <= at) return true
+    return false
+}
 
 /**
  * Where each `await` a body runs itself suspends, memoized in `AWAITS`.
@@ -226,14 +229,11 @@ export function trackingWarnings(
             return warnings
         }
     // 14.14 — past an `await`, the body has returned to whatever tracked it.
-    for (const suspends of awaitsIn(body.node))
-        if (suspends <= at) {
-            warnings.push({
-                at,
-                message: `abide: \`${name}\` is read after an \`await\` in a tracked body, and tracking ends at the first \`await\`, so a change to \`${name}\` will not rerun the body. Read it before the \`await\`. RULEBOOK 14.14.`,
-            })
-            break
-        }
+    if (suspendsAhead(body.node, at))
+        warnings.push({
+            at,
+            message: `abide: \`${name}\` is read after an \`await\` in a tracked body, and tracking ends at the first \`await\`, so a change to \`${name}\` will not rerun the body. Read it before the \`await\`. RULEBOOK 14.14.`,
+        })
     // 14.15 — what a condition decides is which other values the body reads, so they differ run
     // to run and each run re-subscribes them.
     if (

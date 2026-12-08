@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs' // bun exposes no sync existence check or read of its own
-import { dirname, posix } from 'node:path' // bun exposes no path helpers of its own
+import { existsSync } from 'node:fs' // bun exposes no sync existence check of its own
+import { posix } from 'node:path' // bun exposes no path helpers of its own
 
 import { resolvedFile } from '#server/abideModules.ts'
 
-import { nearest } from './nearest.ts'
+import { manifestImports } from './manifestImports.ts'
 
 /** Where `specifier` imported from the file `from` lands, or `undefined` where it does not resolve. */
 export type Resolve = (specifier: string, from: string) => string | undefined
@@ -45,16 +45,9 @@ function resolveFrom(specifier: string, from: string): string | undefined {
 
 /** A `#` specifier resolved through the nearest `package.json`'s `imports`, to a file that exists. */
 function throughImports(specifier: string, from: string): string | undefined {
-    const manifest = nearest(from, 'package.json')
-    if (manifest === undefined) return undefined
-    const imports = (
-        JSON.parse(readFileSync(manifest, 'utf8')) as {
-            imports?: Record<string, unknown> | undefined
-        }
-    ).imports
-    if (imports === undefined) return undefined
-    const base = dirname(manifest)
-    for (const [key, targets] of Object.entries(imports)) {
+    const found = manifestImports(from)
+    if (found === undefined) return undefined
+    for (const [key, targets] of Object.entries(found.imports)) {
         const star = key.indexOf('*')
         let matched: string | undefined
         if (star === -1) matched = key === specifier ? '' : undefined
@@ -68,10 +61,8 @@ function throughImports(specifier: string, from: string): string | undefined {
                 specifier.length - (key.length - star - 1),
             )
         if (matched === undefined) continue
-        // A conditions object names no path of its own, and is passed over.
-        for (const target of [targets].flat()) {
-            if (typeof target !== 'string') continue
-            const path = posix.join(base, target.replace('*', matched))
+        for (const target of targets) {
+            const path = posix.join(found.base, target.replace('*', matched))
             if (existsSync(path)) return path
         }
     }

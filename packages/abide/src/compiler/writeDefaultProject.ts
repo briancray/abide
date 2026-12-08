@@ -10,9 +10,9 @@
 
 import { mkdtemp, rm } from 'node:fs/promises' // bun exposes no temporary-directory creation or recursive removal of its own
 import { tmpdir } from 'node:os' // bun exposes no temporary-directory path of its own
-import { dirname, resolve } from 'node:path' // bun exposes no path helpers of its own
+import { resolve } from 'node:path' // bun exposes no path helpers of its own
 
-import { nearest } from './nearest.ts'
+import { manifestImports } from './manifestImports.ts'
 
 /** What every abide app in the docs and the scaffold is written against. */
 export const COMPILER_OPTIONS = {
@@ -38,7 +38,7 @@ export async function writeDefaultProject(
         JSON.stringify({
             compilerOptions: {
                 ...COMPILER_OPTIONS,
-                paths: await aliasPaths(root),
+                paths: aliasPaths(root),
             },
             include: [`${root}/**/*`],
         }),
@@ -55,21 +55,14 @@ export async function writeDefaultProject(
  * 34.21 — the checker resolves a text import's declaration beside the file a path names, and takes
  * an `imports` target as the exact file, so `#src/x.abide` imported as text is found through these.
  */
-async function aliasPaths(root: string): Promise<Record<string, string[]>> {
+function aliasPaths(root: string): Record<string, string[]> {
     const paths: Record<string, string[]> = {}
-    const manifest = nearest(root, 'package.json')
-    if (manifest === undefined) return paths
-    const imports = (
-        (await Bun.file(manifest).json()) as {
-            imports?: Record<string, unknown> | undefined
-        }
-    ).imports
-    const base = dirname(manifest)
-    for (const [key, targets] of Object.entries(imports ?? {})) {
+    const found = manifestImports(root)
+    if (found === undefined) return paths
+    for (const [key, targets] of Object.entries(found.imports)) {
         const resolved: string[] = []
-        for (const target of [targets].flat())
-            if (typeof target === 'string') resolved.push(resolve(base, target))
-        if (resolved.length > 0) paths[key] = resolved
+        for (const target of targets) resolved.push(resolve(found.base, target))
+        paths[key] = resolved
     }
     return paths
 }
