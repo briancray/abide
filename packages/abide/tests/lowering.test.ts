@@ -872,6 +872,16 @@ test('a member the Reactive does not declare reaches the value', async () => {
     expect(await lower('n.entries', N)).toBe('n.get().entries')
 })
 
+// 31.5, 31.6 — AND EVERY NAME THE `Reactive` DECLARES IS ON IT: the list is a leaf, so it cannot
+// import the runtime's members, and this is what holds the two equal. THE REVERT: drop `watch` from
+// `REACTIVE_MEMBERS`, and `n.watch(f)` reads the value's `watch` — one name short here.
+test('REACTIVE_MEMBERS is every string member a Reactive carries — 31.5, 31.6', () => {
+    const carried = Reflect.ownKeys(Object.getPrototypeOf(reactive(0))).filter(
+        (key): key is string => typeof key === 'string',
+    )
+    expect([...REACTIVE_MEMBERS].sort()).toEqual(carried.sort())
+})
+
 // 31.5, 31.15 — A MEMBER THE NAME'S OWN TYPE ADDS IS THAT OBJECT'S: a ledger's `append` and a
 // pipe's `status` are the `Reactive`'s, as written — and `status`, typed a `Reactive`, is read —
 // while what neither the `Reactive` nor its type declares still reaches the value, `name` included
