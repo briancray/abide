@@ -417,6 +417,7 @@ test('a thousand parts ask key a fixed number of times each, not once per part a
     )
     const ranks = sortableList<{ id: number }, boolean, number>({
         items,
+        label: (item) => String(item.id),
         key: (item) => {
             asked += 1
             return item.id
