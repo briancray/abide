@@ -6711,9 +6711,9 @@ item it lists or holds carries that text as its `label`, ignoring case.
 
 51.191 `combobox`'s `creating` MUST be the item 51.190 lists, and `undefined` where it lists none.
 
-51.192 `Listbox`'s `option` MUST answer the same listener for each event of a key at every call, and
-a change of which key is active or selected MUST wake the binding of only an option whose
-`data-active` or `aria-selected` it changes.
+51.192 `Listbox`'s `option`, `tree`'s `node` and `sortableTable`'s `row` MUST each answer the same
+listener for each event of a key at every call, and a change of which key is active, selected, in the
+tab order or expanded MUST wake the binding of only a part whose attributes it changes.
 
 51.193 A press on `select`'s trigger MUST open its list where it is shut and shut it where it is
 open, and focus reaching the trigger MUST NOT open it.

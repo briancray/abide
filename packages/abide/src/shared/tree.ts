@@ -17,6 +17,7 @@ import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
+import { unowned } from './reactive/watch.ts'
 import { roving, typeahead } from './roving.ts'
 import { type Picked, Selection } from './Selection.ts'
 
@@ -142,7 +143,9 @@ export function tree<
     const typedTo = typeahead()
 
     // EVERY NODE PLACED, and the ones that show in order: one walk, again only when the nodes or what
-    // is expanded change.
+    // is expanded change. A node placed where it stood keeps the record it had, so a node's own
+    // placement wakes nothing when another node opens.
+    let placedBefore = new Map<ItemKey, Placed>()
     const walked = reactive(() => {
         const open = new Set(expanded.get())
         const placed = new Map<ItemKey, Placed>()
@@ -159,13 +162,24 @@ export function tree<
                 const node = nodes[index] as Node
                 const each = key(node)
                 const below = children(node) ?? []
-                placed.set(each, {
-                    level,
-                    setsize: nodes.length,
-                    posinset: index + 1,
-                    parent,
-                    branch: below.length > 0,
-                })
+                const before = placedBefore.get(each)
+                placed.set(
+                    each,
+                    before !== undefined &&
+                        before.level === level &&
+                        before.setsize === nodes.length &&
+                        before.posinset === index + 1 &&
+                        before.parent === parent &&
+                        before.branch === below.length > 0
+                        ? before
+                        : {
+                              level,
+                              setsize: nodes.length,
+                              posinset: index + 1,
+                              parent,
+                              branch: below.length > 0,
+                          },
+                )
                 if (showing) {
                     shown.push(each)
                     shownNodes.push(node)
@@ -175,6 +189,7 @@ export function tree<
             }
         }
         walk(rootsOf(), 1, undefined, true)
+        placedBefore = placed
         return { placed, shown, shownNodes, labels, open }
     })
 
@@ -274,101 +289,116 @@ export function tree<
         },
     }
 
-    const item = (node: Node): TreeNode['item'] => {
-        const each = key(node)
-        const place = () => walked.get().placed.get(each)
-        return {
-            role: 'treeitem',
-            'data-tree-item': '',
-            id: itemId(each),
-            get 'aria-level'() {
-                return place()?.level
-            },
-            get 'aria-setsize'() {
-                return place()?.setsize
-            },
-            get 'aria-posinset'() {
-                return place()?.posinset
-            },
-            // 51.78 — a branch says whether it is open; a leaf says nothing.
-            get 'aria-expanded'() {
-                if (place()?.branch !== true) return undefined
-                return walked.get().open.has(each) ? 'true' : 'false'
-            },
-            // 49.17 — a leaf is never open.
-            get 'data-open'() {
-                return walked.get().open.has(each) && place()?.branch === true
-                    ? ''
-                    : undefined
-            },
-            get 'aria-selected'() {
-                return selection.has(each) ? 'true' : 'false'
-            },
-            get tabindex() {
-                return current.get() === each ? '0' : '-1'
-            },
-            get 'data-selected'() {
-                return selection.has(each) ? '' : undefined
-            },
-            // 51.79 — focus put on an item by any means makes it the one in the tab order.
-            onfocus: () => focused.set(each),
-            // 51.83, 51.99 — a click picks the item it lands in, and not the branches holding it.
-            onclick: (event: MouseEvent) => {
-                const hit = itemOf(event)
-                if (hit !== undefined && hit.id !== itemId(each)) return
-                if (selection.press(each, event, current.peek(), shownKeys))
-                    focus(each)
-            },
-        }
-    }
-
-    // 51.84 — a branch's children are hidden while it is collapsed.
-    const group = (node: Node): TreeNode['group'] => {
-        const each = key(node)
-        return {
-            role: 'group',
-            'data-tree-group': '',
-            get hidden() {
-                return !walked.get().open.has(each)
-            },
-        }
-    }
-
     const toggle = (each: ItemKey): void =>
         setOpen(each, !(expanded.peek() ?? []).includes(each))
 
-    // 51.205 — a leaf has nothing to open, and the click stops here, so a chevron inside an item does
-    // not pick it; spread on the item itself, the item's own click still runs beside it (32.109). An
-    // item holds its children's items, so a click landing in one of theirs is theirs, as 51.83's is.
-    const expander = (node: Node): TreeNode['expander'] => {
+    // ONE NODE'S PARTS PER KEY, KEPT ACROSS CALLS, as `listbox`'s option is (51.192): its handlers are
+    // the same functions at every call, so a spread rerun binds no listener again, and its placement,
+    // whether it is open, picked and in the tab order are its own values, so a pick, a step or an
+    // expand wakes the nodes whose answer it changes rather than every node reading the one walk.
+    // Built unowned, as a node's spread is where `node` is first called and its rerun would stop them.
+    const nodes = new Map<ItemKey, TreeNode>()
+    function nodeOf(node: Node): TreeNode {
         const each = key(node)
+        let parts = nodes.get(each)
+        if (parts === undefined) {
+            // A long-lived tree whose nodes have changed many times keeps only those still placed.
+            const placed = walked.peek()?.placed
+            if (
+                placed !== undefined &&
+                nodes.size > 64 &&
+                nodes.size > 2 * placed.size
+            )
+                for (const stale of nodes.keys())
+                    if (!placed.has(stale)) nodes.delete(stale)
+            parts = unowned(() => newNode(each))
+            nodes.set(each, parts)
+        }
+        return parts
+    }
+    function newNode(each: ItemKey): TreeNode {
+        const place = reactive(() => walked.get().placed.get(each))
+        const open = reactive(() => walked.get().open.has(each))
+        const picked = reactive(() => selection.has(each))
+        const tabbable = reactive(() => current.get() === each)
+        const id = itemId(each)
         return {
-            'data-tree-expander': '',
-            onclick: (event: MouseEvent) => {
-                const hit = itemOf(event)
-                if (hit !== undefined && hit.id !== itemId(each)) return
-                event.stopPropagation()
-                if (walked.peek()?.placed.get(each)?.branch === true)
-                    toggle(each)
+            item: {
+                role: 'treeitem',
+                'data-tree-item': '',
+                id,
+                get 'aria-level'() {
+                    return place.get()?.level
+                },
+                get 'aria-setsize'() {
+                    return place.get()?.setsize
+                },
+                get 'aria-posinset'() {
+                    return place.get()?.posinset
+                },
+                // 51.78 — a branch says whether it is open; a leaf says nothing.
+                get 'aria-expanded'() {
+                    if (place.get()?.branch !== true) return undefined
+                    return open.get() ? 'true' : 'false'
+                },
+                // 49.17 — a leaf is never open.
+                get 'data-open'() {
+                    return open.get() && place.get()?.branch === true
+                        ? ''
+                        : undefined
+                },
+                get 'aria-selected'() {
+                    return picked.get() ? 'true' : 'false'
+                },
+                get tabindex() {
+                    return tabbable.get() ? '0' : '-1'
+                },
+                get 'data-selected'() {
+                    return picked.get() ? '' : undefined
+                },
+                // 51.79 — focus put on an item by any means makes it the one in the tab order.
+                onfocus: () => focused.set(each),
+                // 51.83, 51.99 — a click picks the item it lands in, and not the branches holding it.
+                onclick: (event: MouseEvent) => {
+                    const hit = itemOf(event)
+                    if (hit !== undefined && hit.id !== id) return
+                    if (selection.press(each, event, current.peek(), shownKeys))
+                        focus(each)
+                },
             },
+            // 51.84 — a branch's children are hidden while it is collapsed.
+            group: {
+                role: 'group',
+                'data-tree-group': '',
+                get hidden() {
+                    return !open.get()
+                },
+            },
+            // 51.205 — a leaf has nothing to open, and the click stops here, so a chevron inside an
+            // item does not pick it; spread on the item itself, the item's own click still runs beside
+            // it (32.109). An item holds its children's items, so a click landing in one of theirs is
+            // theirs, as 51.83's is.
+            expander: {
+                'data-tree-expander': '',
+                onclick: (event: MouseEvent) => {
+                    const hit = itemOf(event)
+                    if (hit !== undefined && hit.id !== id) return
+                    event.stopPropagation()
+                    if (walked.peek()?.placed.get(each)?.branch === true)
+                        toggle(each)
+                },
+            },
+            get expanded() {
+                return open.get()
+            },
+            toggle: () => toggle(each),
         }
     }
 
     return {
         id: base,
         tree: root,
-        node: (node) => {
-            const each = key(node)
-            return {
-                item: item(node),
-                group: group(node),
-                expander: expander(node),
-                get expanded() {
-                    return walked.get().open.has(each)
-                },
-                toggle: () => toggle(each),
-            }
-        },
+        node: nodeOf,
         get shown() {
             return walked.get().shownNodes
         },

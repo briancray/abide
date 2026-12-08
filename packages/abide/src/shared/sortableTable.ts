@@ -8,7 +8,7 @@ import { type ItemKey, keyerOf, type KeyOf, type KeyOption } from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
-import type { Disposer } from './reactive/watch.ts'
+import { type Disposer, unowned } from './reactive/watch.ts'
 import { runOf } from './Selection.ts'
 import type { Sort } from './Sort.ts'
 import { cellText, sortRows } from './sortRows.ts'
@@ -102,6 +102,9 @@ export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
     readonly selected: Reactive<readonly Key[] | undefined>
 }
 
+// A row's parts, and the row they were last asked for under its key.
+type KeptRow<Row> = { row: Row; parts: SortableTableRow }
+
 /** A table sorted by its headers and picked by its rows, as parts to spread onto markup of one's own. */
 export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
     options: SortableTableOptions<Row, Key>,
@@ -181,6 +184,58 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
         anchor = key(row)
     }
 
+    // ONE ROW PER KEY, KEPT ACROSS CALLS, as `listbox`'s option is (51.192): its checkbox's click is
+    // the same function at every call, so a spread rerun binds no listener again, and whether it is
+    // picked is its own boolean, so a pick wakes the rows whose box it changes rather than every row
+    // reading the one set. Built unowned, as a row's spread is where `row` is first called and its
+    // rerun would stop them.
+    const kept = new Map<ItemKey, KeptRow<Row>>()
+    function rowOf(row: Row): KeptRow<Row> {
+        const each = key(row)
+        let held = kept.get(each)
+        if (held === undefined) {
+            // A long-lived table whose rows have changed many times keeps only those still listed.
+            const listed = sorted.peek() ?? []
+            if (kept.size > 64 && kept.size > 2 * listed.length) {
+                const keys = new Set(listed.map(key))
+                for (const stale of kept.keys())
+                    if (!keys.has(stale)) kept.delete(stale)
+            }
+            held = unowned(() => newRow(row, each))
+            kept.set(each, held)
+        } else held.row = row
+        return held
+    }
+    function newRow(row: Row, each: ItemKey): KeptRow<Row> {
+        const isPicked = reactive(() => picked.get().has(each))
+        const held: KeptRow<Row> = {
+            row,
+            parts: {
+                row: {
+                    'data-sortable-table-row': '',
+                    get 'data-selected'() {
+                        return isPicked.get() ? '' : undefined
+                    },
+                },
+                select: { 'data-sortable-table-select': '' },
+                checkbox: {
+                    type: 'checkbox',
+                    'data-sortable-table-checkbox': '',
+                    get 'aria-label'() {
+                        const first = columns()[0]
+                        return `Select ${first === undefined ? each : cellText(held.row, first)}`
+                    },
+                    get checked() {
+                        return isPicked.get()
+                    },
+                    onclick: (event: MouseEvent) => toggle(held.row, event),
+                },
+                detail: { 'data-sortable-table-detail': '' },
+            },
+        }
+        return held
+    }
+
     return {
         table: { 'data-sortable-table-table': '' },
         get items() {
@@ -208,28 +263,7 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
                 'data-align': column.align,
             },
         }),
-        row: (row) => ({
-            row: {
-                'data-sortable-table-row': '',
-                get 'data-selected'() {
-                    return picked.get().has(key(row)) ? '' : undefined
-                },
-            },
-            select: { 'data-sortable-table-select': '' },
-            checkbox: {
-                type: 'checkbox',
-                'data-sortable-table-checkbox': '',
-                get 'aria-label'() {
-                    const first = columns()[0]
-                    return `Select ${first === undefined ? key(row) : cellText(row, first)}`
-                },
-                get checked() {
-                    return picked.get().has(key(row))
-                },
-                onclick: (event: MouseEvent) => toggle(row, event),
-            },
-            detail: { 'data-sortable-table-detail': '' },
-        }),
+        row: (row) => rowOf(row).parts,
         text: cellText,
         selectAll: {
             select: { scope: 'col', 'data-sortable-table-select': '' },
