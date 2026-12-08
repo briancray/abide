@@ -127,3 +127,31 @@ test("format.date's input style writes the zone's wall clock, and instantAt read
             .join(''),
     ).toBe('2026-12-15T14:30')
 })
+
+// 52.129 — A DAY THE CLOCKS DO NOT CHANGE IS READ TWICE: the offsets a day either side agree, so
+// there is one instant and nothing to check it against, while the day New York skips an hour is
+// still read four times. THE REVERT: check both offsets' instants whatever they are, and the plain
+// day reads the zone's clocks 4 times rather than 2.
+test('a wall clock with one offset either side reads the zone twice, and one beside a change four times — 52.129', () => {
+    const formatToParts = Intl.DateTimeFormat.prototype.formatToParts
+    let reads = 0
+    Intl.DateTimeFormat.prototype.formatToParts = function (
+        this: Intl.DateTimeFormat,
+        time?: number | Date,
+    ) {
+        reads += 1
+        return formatToParts.call(this, time)
+    }
+    const readsOf = (wallClock: string) => {
+        reads = 0
+        instantAt(wallClock, { timeZone: 'America/New_York' })
+        return reads
+    }
+    try {
+        expect([readsOf('2026-12-15'), readsOf('2026-03-08T02:30')]).toEqual([
+            2, 4,
+        ])
+    } finally {
+        Intl.DateTimeFormat.prototype.formatToParts = formatToParts
+    }
+})

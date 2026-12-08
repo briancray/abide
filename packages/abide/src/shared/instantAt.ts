@@ -47,6 +47,8 @@ export function instantAt(
         reading - (wallClockOf(reading - DAY, zone) - (reading - DAY))
     const byAfter =
         reading - (wallClockOf(reading + DAY, zone) - (reading + DAY))
+    // One offset either side, as on every day the clocks do not change: the one instant, unread.
+    if (byBefore === byAfter) return byBefore
     const beforeReads = wallClockOf(byBefore, zone) === reading
     const afterReads = wallClockOf(byAfter, zone) === reading
     if (afterReads && (!beforeReads || byAfter < byBefore)) return byAfter

@@ -7239,6 +7239,9 @@ text, with no mark in it read, no address in it linked and each newline in it a 
 it stands outside code, math, a tag and an address: as a paragraph or a line of one, and as the text
 of a heading, a list item, a quote, a table cell, an emphasis or a link.
 
+52.129 Where its zone's clocks keep one offset from a day before a wall clock to a day after it,
+`instantAt` MUST read the zone's clocks no more than twice.
+
 # 53. Keys, element behaviors and chat
 
 53.1 `hotkeys` MUST run at most one binding per `keydown`: the first, in the order the bindings are

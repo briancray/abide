@@ -1627,7 +1627,7 @@ site's `provider.claudeCode`.
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `instantAt` | `(wallClock: string, options?: { timeZone?: string }) => number \| undefined` | The epoch milliseconds at which a zone's clocks read a day and a time. | 52.102, 52.103 |
+| `instantAt` | `(wallClock: string, options?: { timeZone?: string }) => number \| undefined` | The epoch milliseconds at which a zone's clocks read a day and a time. | 52.102, 52.103, 52.129 |
 
 ## `validateJson`
 
