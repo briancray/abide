@@ -1149,7 +1149,7 @@ type Reached = { readonly [REACHED]: true }
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `config` | `Reactive<Config>` | The resolved configuration document. | 27.1, 27.9 |
-| `Config` | `interface Config { [field: string]: unknown; APP_NAME: string; APP_VERSION: string; APP_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15 |
+| `Config` | `interface Config { [field: string]: unknown; APP_NAME: string; APP_VERSION: string; APP_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15, 27.16 |
 | `Env` | `Record<string, string \| undefined>` | The process environment as read, before coercion. | 27.2, 27.8 |
 | `config.invalidate` | `() => void` | The trigger over the resolved configuration. | 7.2, 27.5 |
 | `ConfigDefaults` | `(env: Env) => unknown` | The defaults function, synchronous by contract. | 27.4, 27.11 |
@@ -1550,7 +1550,7 @@ site's `provider.claudeCode`.
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
-| `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210 |
+| `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210, 27.16 |
 | `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222 |
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |

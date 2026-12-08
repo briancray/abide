@@ -2276,6 +2276,8 @@ a field whose type it cannot write without a module that declares it as `unknown
 
 27.15 `abide check` and `abide lsp` MUST type `Config` as though 27.14's file were absent.
 
+27.16 The `tsconfig.json` `abide scaffold` writes MUST include the directory 27.14's file is written in.
+
 # 28. Logging
 
 28.1 Every line MUST be appended to `log.records`, an ordinary `reactive` holding the lines kept as an

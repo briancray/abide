@@ -199,8 +199,9 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
 
 // 38.220 — THE LEAST AN APP IS, by default: a root layout, a page, its stylesheet and the test that
 // mounts it, in the project 38.1's writes — and no handler. THE REVERT: write `scaffold-todo/` whatever
-// `--todo` says, and the todo app's rpc files are in the project.
-test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220', async () => {
+// `--todo` says, and the todo app's rpc files are in the project. 27.16 — and a tsconfig that includes
+// what `abide check` writes of `Config`; THE REVERT: drop `.abide/types` from its `include`.
+test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220, 27.16', async () => {
     const into = temporaryModule({ 'readme.md': 'here\n' })
     const written = await spawned(['bun', BIN, 'scaffold', 'hello'], {
         cwd: into,
@@ -217,6 +218,8 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
         'src/lib/app.css',
     ])
     expect(Bun.file(`${app}/package.json`).size).toBeGreaterThan(0)
+    const { include } = await Bun.file(`${app}/tsconfig.json`).json()
+    expect(include).toContain('.abide/types')
     const built = await spawned(['bun', BIN, 'build'], { cwd: app })
     expect(built.exitCode).toBe(0)
     const tested = await spawned(['bun', 'run', 'test'], { cwd: app })

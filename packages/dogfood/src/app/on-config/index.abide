@@ -68,4 +68,14 @@ import Section from '#src/lib/Section.abide'
             </script>
         `} />
     </Section>
+
+    <Section level={3} title="See the defaults' types outside abide check">
+        <p><code>abide check</code> writes the fields each <code>onConfig</code>'s defaults
+            declare into <code>.abide/types/config.d.ts</code>. Include it in
+            <code>tsconfig.json</code> and the editor and <code>tsc</code> type
+            <code>config</code> the same way. <code>abide scaffold</code> writes it in.</p>
+        <Code language="json" caption="server" code={`
+            { "include": ["src", ".abide/types"] }
+        `} />
+    </Section>
 </Doc>
