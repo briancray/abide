@@ -59,15 +59,14 @@ import {
     watchFollowedPairing,
 } from './bridgeRelay.ts'
 import { callerOf } from './callerOf.ts'
-import { config, ownOrigin, settingOn } from './config.ts'
+import { config, listSetting, ownOrigin, settingOn } from './config.ts'
 import { mcpFailure } from './generatedSurfaces.ts'
 import { followedOwn, mountedOwn } from './mountHandlers.ts'
 import { fromNativeWindow, windowApp, windowAsker } from './nativeWindow.ts'
 import { signedInAs } from './principal.ts'
 import {
     type AnsweringApp,
-    currentRequestScope,
-    inGlobalRun,
+    askingRequest,
     inOpenScope,
     releaseScope,
     request,
@@ -474,7 +473,7 @@ async function asAsker<Answer>(
     given: AbortSignal | undefined,
     body: (signal: AbortSignal) => Promise<Answer>,
 ): Promise<Answer> {
-    const asking = inGlobalRun() ? undefined : currentRequestScope()?.request
+    const asking = askingRequest()
     const owner = asking === undefined ? abortSignal() : asking.signal
     const signal = given === undefined ? owner : AbortSignal.any([owner, given])
     if (asking !== undefined) return body(signal)
@@ -636,11 +635,7 @@ export const claudeCode: typeof claudeCodeProvider & {
 // whenever the pairing changes or its code expires, so no http connection is held while it watches.
 const pairingHandler = rpc(
     (): BridgeStatus | Promise<BridgeStatus> => {
-        const configured = config.peek()?.ABIDE_BRIDGE_TOOLS
-        const tools =
-            typeof configured === 'string' && configured !== ''
-                ? configured.split(',')
-                : []
+        const tools = listSetting('ABIDE_BRIDGE_TOOLS')
         const noted = config.peek()?.ABIDE_BRIDGE_NOTE
         const { paired, code, missing } = pairingNow(
             askingCaller(),

@@ -20,7 +20,7 @@ import { refuse } from '#shared/refuse.ts'
 import { reachOf, rpc } from '#shared/rpc.ts'
 
 import { callerOf, callerOrMint, mintCaller } from './callerOf.ts'
-import { config, positiveSetting } from './config.ts'
+import { listSetting, positiveSetting } from './config.ts'
 import { cookieOf } from './cookieOf.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
@@ -50,12 +50,7 @@ function ttl(): number {
  * 36.5 — A LIST: the first secret signs, and every one verifies, so a secret can be rotated in.
  */
 export function principalSecrets(): string[] {
-    const declared = config.peek()?.ABIDE_PRINCIPAL_SECRET
-    if (typeof declared !== 'string') return []
-    const listed: string[] = []
-    for (const part of declared.split(','))
-        if (part.trim() !== '') listed.push(part.trim())
-    return listed
+    return listSetting('ABIDE_PRINCIPAL_SECRET')
 }
 
 /** The HMAC-SHA256 of `signed` under `secret`, to digest as bytes or as a JWT's unpadded base64url. */

@@ -38,8 +38,7 @@ import { mcpFailure, type McpReply, McpSurface } from './generatedSurfaces.ts'
 import { windowApp, windowAsker } from './nativeWindow.ts'
 import {
     type AnsweringApp,
-    currentRequestScope,
-    inGlobalRun,
+    askingRequest,
     inOpenScope,
     releaseScope,
     scopeFor,
@@ -113,7 +112,7 @@ export async function* assistant(
 ): AsyncGenerator<AssistantEvent> {
     // 44.57 — A `global` VALUE'S RUN IS NO REQUEST'S, whichever request reached it first: the reader
     // leaving is not the end of an answer every other reader is reading.
-    const asking = inGlobalRun() ? undefined : currentRequestScope()?.request
+    const asking = askingRequest()
     const window = asking === undefined ? windowAsker() : undefined
     if (window !== undefined) {
         yield* asWindow(window, messages, provider, options)

@@ -16,6 +16,7 @@ import { randomToken } from '#shared/randomToken.ts'
 import { callerCookieOf } from './callerOf.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { signedInBy } from './principal.ts'
+import { UNCACHED } from './UNCACHED.ts'
 
 // How long a parked answer waits to be taken before its run is ended.
 const PARKED_FOR_MILLISECONDS = 30_000
@@ -90,7 +91,7 @@ export function takeParked(request: Request): Response | undefined {
     })
     const { answer } = parked
     const headers = new Headers(answer.headers)
-    headers.set('cache-control', 'no-store')
+    headers.set('cache-control', UNCACHED)
     return new Response(answer.body, {
         status: answer.status,
         statusText: answer.statusText,

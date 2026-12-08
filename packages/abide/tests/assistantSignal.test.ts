@@ -97,7 +97,7 @@ test('a request aborting ends a conversation whose provider is stuck — 44.57',
 // declaring `global`, its answer shared by every reader. No request owns the run, so the first reader
 // leaving is not the end of it — the app stopping is (7.20).
 // The run is in the first reader's request scope, as every `global` entry's is. THE REVERT: read the
-// request off that scope without asking `inGlobalRun`; the provider is handed the reader's signal,
+// request off that scope past `askingRequest`'s `global` check; the provider is handed the reader's signal,
 // and the reader leaving aborts it — `true` where `false` is due.
 test('a global handler streams a conversation its first reader leaving does not end — 44.57, 44.101, 11.39', async () => {
     const { provider, handed } = stuckProvider()

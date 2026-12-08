@@ -185,9 +185,14 @@ function requestSignal(scope: Scope | undefined): AbortSignal | undefined {
     return answering.abortSignal
 }
 
-/** Whether the work running is a `global` value's run, or what that run started. */
-export function inGlobalRun(): boolean {
+/**
+ * 44.57 — the request the work running answers, or `undefined` where it answers none: a `global`
+ * value's run is no request's, whichever request reached it first.
+ */
+export function askingRequest(): Request | undefined {
     return GLOBAL_RUN.getStore() === true
+        ? undefined
+        : currentRequestScope()?.request
 }
 
 function runIn<Given, Result>(

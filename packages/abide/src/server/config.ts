@@ -229,6 +229,18 @@ export function settingOn(name: string): boolean {
     return typeof declared === 'string' && coerce(declared, false) === true
 }
 
+/** The entries of the comma-separated setting `name`, each trimmed, an empty one dropped: none where it is unset. */
+export function listSetting(name: string): string[] {
+    const declared = config.peek()?.[name]
+    const listed: string[] = []
+    if (typeof declared !== 'string') return listed
+    for (const part of declared.split(',')) {
+        const trimmed = part.trim()
+        if (trimmed !== '') listed.push(trimmed)
+    }
+    return listed
+}
+
 // 36.2 — `APP_URL`, parsed once per text it holds, and `undefined` where there is none or it will not
 // parse. Read through the configuration, so an environment that moves it moves every address.
 let appUrlFor: string | undefined

@@ -341,7 +341,7 @@ test('a parked answer is refused to another browser presenting its token — 16.
     )
     const taken = takeParked(claim('ada', token)) as Response
     expect(taken.status).toBe(200)
-    expect(taken.headers.get('cache-control')).toBe('no-store')
+    expect(taken.headers.get('cache-control')).toBe('private, no-store')
     expect(await taken.text()).toBe('{"at":1}\n')
     // Taken once.
     expect((takeParked(claim('ada', token)) as Response).status).toBe(404)
