@@ -10,7 +10,7 @@ import { addressOf } from '../tests/builtApp.ts'
 // and restart it in place on the port it had; the CLI may be another checkout's (`repo`); and the
 // spec owns the server process — pausing it, killing it — where `startApp` keeps it and its mkdtemp
 // directory is a bun:test hook's to remove.
-const REPO = new URL('../../../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 const cliOf = (repo: string): string =>
     join(repo, 'packages/abide/bin/abide.ts')
 

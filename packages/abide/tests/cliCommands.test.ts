@@ -101,7 +101,7 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
     // `@types/bun` `abide check` reports `Bun` untyped in the starter's own root layout.
     const manifest = await Bun.file(`${app}/package.json`).json()
     expect(manifest.dependencies['@abide/abide']).toBe(
-        `file:${new URL('..', import.meta.url).pathname.replace(/\/$/, '')}`,
+        `file:${Bun.fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')}`,
     )
     expect(Object.keys(manifest.devDependencies)).toEqual([
         '@abide/harness',
@@ -111,7 +111,7 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
     ])
     // 38.119 — the harness the starter's mounted test measures with, from this checkout too.
     expect(manifest.devDependencies['@abide/harness']).toBe(
-        `file:${new URL('../../harness', import.meta.url).pathname}`,
+        `file:${Bun.fileURLToPath(new URL('../../harness', import.meta.url))}`,
     )
     // 38.103, 38.104 — the checker `tsc` cannot stand in for, and an agent handed the instructions
     // the package installs with, which name its docs. THE REVERT: drop `check` from the scripts, the

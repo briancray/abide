@@ -107,13 +107,14 @@ test('several anchors join into one slice, and a gap is shown — 40.16', () => 
 // THE REVERT: drop `.rules` from `app.css`, and `rules` is named.
 test('every class the docs parts write resolves in the built stylesheet', async () => {
     const out =
-        process.env.DOCS_OUT ?? new URL('../.abide', import.meta.url).pathname
+        process.env.DOCS_OUT ??
+        Bun.fileURLToPath(new URL('../.abide', import.meta.url))
     let css = ''
     for (const file of new Bun.Glob('client/*.css').scanSync({ cwd: out }))
         css += await Bun.file(`${out}/${file}`).text()
     const emitted = new Set<string>()
     for (const file of new Bun.Glob('*.abide').scanSync({
-        cwd: new URL('../src/lib/', import.meta.url).pathname,
+        cwd: Bun.fileURLToPath(new URL('../src/lib/', import.meta.url)),
     })) {
         const source = await Bun.file(
             new URL(`../src/lib/${file}`, import.meta.url),

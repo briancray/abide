@@ -8,7 +8,9 @@ import { dirname } from 'node:path' // bun has no path helpers of its own
 //
 // Inside the REPO, though, so `@abide/abide` and `@abide/abide/runtime` resolve from the root
 // node_modules the way an app's would. Gitignored, so a fresh checkout has to make it.
-const ROOT = new URL('../../../.test-modules/', import.meta.url).pathname
+const ROOT = Bun.fileURLToPath(
+    new URL('../../../.test-modules/', import.meta.url),
+)
 mkdirSync(ROOT, { recursive: true })
 
 const made: string[] = []

@@ -9,7 +9,7 @@ import { renderDocument } from '#server/render.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 import { namesRead } from './typed.ts'
 
-const ROOT = new URL('./fixtures/typed/', import.meta.url).pathname
+const ROOT = Bun.fileURLToPath(new URL('./fixtures/typed/', import.meta.url))
 const TSCONFIG = `${ROOT}tsconfig.json`
 const PAGE = `${ROOT}src/index.abide`
 

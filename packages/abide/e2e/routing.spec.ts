@@ -21,7 +21,7 @@ import type { Server } from 'bun'
 
 import { buildFixture, writeFixture } from './servedFixture.ts'
 
-const REPO = new URL('../../../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 // ONE FIXTURE TREE PER PROJECT, and the project name is what separates them. This spec runs in
 // BOTH engines, playwright runs the two as separate workers at the same time, and a `beforeAll`
 // that begins by deleting a fixed directory is then two processes racing one path: the loser

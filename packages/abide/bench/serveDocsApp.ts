@@ -13,7 +13,7 @@ import { spawned } from '@abide/harness/gate'
 
 import { buildApp, startApp } from '../tests/builtApp.ts'
 
-const DOGFOOD = new URL('../../dogfood/', import.meta.url).pathname
+const DOGFOOD = Bun.fileURLToPath(new URL('../../dogfood/', import.meta.url))
 
 export type DocsApp = {
     /** The origin `abide start` bound, with no trailing slash. */

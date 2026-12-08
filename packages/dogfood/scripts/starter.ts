@@ -6,8 +6,10 @@ import { mkdir, rm } from 'node:fs/promises' // bun has no recursive remove or m
 
 import { STARTERS } from '../src/lib/STARTERS.ts'
 
-const DOGFOOD = new URL('..', import.meta.url).pathname
-const ABIDE = new URL('../../abide/bin/abide.ts', import.meta.url).pathname
+const DOGFOOD = Bun.fileURLToPath(new URL('..', import.meta.url))
+const ABIDE = Bun.fileURLToPath(
+    new URL('../../abide/bin/abide.ts', import.meta.url),
+)
 const ROOT = `${DOGFOOD}.starters`
 
 async function ran(

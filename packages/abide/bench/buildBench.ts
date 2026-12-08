@@ -11,7 +11,7 @@ import type { runArms } from './armsRun.ts'
 /** Builds `bench/<name>Injectable.ts` into an IIFE and returns its source. */
 export function buildBench(name: string): Promise<string> {
     return buildInjectable(
-        new URL(`./${name}Injectable.ts`, import.meta.url).pathname,
+        Bun.fileURLToPath(new URL(`./${name}Injectable.ts`, import.meta.url)),
     )
 }
 

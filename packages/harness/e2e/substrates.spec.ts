@@ -19,7 +19,7 @@ const underBun: {
     patchSet: string[]
     cases: Record<string, unknown>
 } =
-    await Bun.$`${process.execPath} ${new URL('../scripts/bunSideCounts.ts', import.meta.url).pathname}`.json()
+    await Bun.$`${process.execPath} ${Bun.fileURLToPath(new URL('../scripts/bunSideCounts.ts', import.meta.url))}`.json()
 const built = await buildInjectable()
 
 test.beforeEach(async ({ page }) => {

@@ -14,7 +14,7 @@ import { API, type NodeHandle } from 'typescript/unstable/async'
 import { MEMBER_DOCS } from '../src/lib/MEMBER_DOCS.ts'
 import type { Indexed } from '../src/lib/memberDocsOf.server.ts'
 
-const WORKSPACE = new URL('../../../', import.meta.url).pathname
+const WORKSPACE = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 const SOURCES = ['abide', 'harness'] as const
 
 /** The JSDoc written over `node`, its tags left out, its lines joined by a space. */

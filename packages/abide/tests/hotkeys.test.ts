@@ -249,7 +249,7 @@ test('outside a request, a server labels mod by its own platform — 53.3', asyn
     const ran = await spawned([
         'bun',
         '-e',
-        `import { keyLabel } from '${new URL('../src/shared/keyLabel.ts', import.meta.url).pathname}'
+        `import { keyLabel } from '${Bun.fileURLToPath(new URL('../src/shared/keyLabel.ts', import.meta.url))}'
 console.log(keyLabel('mod+k'))`,
     ])
     expect(ran.stdout.trim()).toBe(

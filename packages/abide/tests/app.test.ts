@@ -510,7 +510,7 @@ import { onStart } from '@abide/abide/server'\n\nonStart(async () => {\n    thro
     expect((await buildApp(broken)).exitCode).toBe(0)
     const started = await spawned([
         'bun',
-        new URL('../bin/abide.ts', import.meta.url).pathname,
+        Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url)),
         'start',
         '--root',
         broken,

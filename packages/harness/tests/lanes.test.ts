@@ -155,7 +155,9 @@ test('the graph walk finds abide when abide is there', async () => {
 // the abide walk above is: an edge one module deep never appears in the entry's own
 // bytes.
 test('the report leaf reaches nothing outside itself', async () => {
-    const entry = new URL('../src/report/index.ts', import.meta.url).pathname
+    const entry = Bun.fileURLToPath(
+        new URL('../src/report/index.ts', import.meta.url),
+    )
     const root = entry.slice(0, entry.lastIndexOf('/') + 1)
     // A bare specifier that does not resolve from here is a typecheck problem, and it is also not a
     // dependency this leaf can be said to have taken on: it counts as outside.
@@ -175,7 +177,9 @@ test('the report leaf reaches nothing outside itself', async () => {
 test('the measure lane builds for the browser', async () => {
     const built = await Bun.build({
         entrypoints: [
-            new URL('../src/measure/injectable.ts', import.meta.url).pathname,
+            Bun.fileURLToPath(
+                new URL('../src/measure/injectable.ts', import.meta.url),
+            ),
         ],
         target: 'browser',
         format: 'iife',

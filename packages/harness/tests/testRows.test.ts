@@ -8,7 +8,9 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { spawned } from '../src/gate/spawned.ts'
 
-const RUNNER = new URL('../src/runner/testRows.ts', import.meta.url).pathname
+const RUNNER = Bun.fileURLToPath(
+    new URL('../src/runner/testRows.ts', import.meta.url),
+)
 let dir = ''
 
 beforeAll(() => {

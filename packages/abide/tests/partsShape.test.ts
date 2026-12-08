@@ -838,7 +838,7 @@ test('no element part carries a class — 49.2', () => {
 // THE REVERT: write a `src/shared/parts.css`; it is listed where `[]` is due. `scaffold/` is the new
 // app's own stylesheet, copied into it, and not one abide ships.
 test('nothing the package ships is a stylesheet — 49.4', async () => {
-    const root = new URL('..', import.meta.url).pathname
+    const root = Bun.fileURLToPath(new URL('..', import.meta.url))
     const { files } = (await Bun.file(`${root}package.json`).json()) as {
         files: string[]
     }

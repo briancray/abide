@@ -25,7 +25,7 @@ import type { Browser, Page } from '@playwright/test'
 import { temporaryModule } from '../tests/temporaryModule.ts'
 import { armLayers } from './armLayers.ts'
 
-const REPO = new URL('../../../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 
 /** A compiled page as a browser takes it: the server's body markup and the client IIFE. */
 export type CompiledPage = { markup: string; script: string }

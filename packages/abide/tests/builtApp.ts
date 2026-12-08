@@ -13,7 +13,9 @@ import type { MountRow } from '#server/mountHandlers.ts'
 
 import { temporaryModule } from './temporaryModule.ts'
 
-export const BIN = new URL('../bin/abide.ts', import.meta.url).pathname
+export const BIN = Bun.fileURLToPath(
+    new URL('../bin/abide.ts', import.meta.url),
+)
 
 // The shell and the package every fixture needs, under `files`. No tsconfig: an app without one is
 // typed against the default project (38.30), which is the path an author starting out takes.

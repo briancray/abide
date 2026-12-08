@@ -7,9 +7,15 @@ import { tmpdir } from 'node:os' // nor a reading of the system's temporary dire
 
 import { inAFreshProcess, spawned } from '@abide/harness/gate'
 
-const REPORT = new URL('../src/report/index.ts', import.meta.url).pathname
-const RUNNER = new URL('../src/runner/index.ts', import.meta.url).pathname
-const BIN = new URL('../src/runner/harnessBench.ts', import.meta.url).pathname
+const REPORT = Bun.fileURLToPath(
+    new URL('../src/report/index.ts', import.meta.url),
+)
+const RUNNER = Bun.fileURLToPath(
+    new URL('../src/runner/index.ts', import.meta.url),
+)
+const BIN = Bun.fileURLToPath(
+    new URL('../src/runner/harnessBench.ts', import.meta.url),
+)
 
 const APP = mkdtempSync(`${tmpdir()}/harness-bench-`)
 await Bun.write(

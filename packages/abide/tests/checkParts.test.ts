@@ -174,7 +174,9 @@ test('a closed tooltip host drawn by a display of its own warns', async () => {
 test('a build carries no check', async () => {
     const built = await Bun.build({
         entrypoints: [
-            new URL('../src/shared/tabs.ts', import.meta.url).pathname,
+            Bun.fileURLToPath(
+                new URL('../src/shared/tabs.ts', import.meta.url),
+            ),
         ],
         target: 'browser',
         define: { 'process.env.NODE_ENV': '"production"' },

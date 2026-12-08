@@ -14,7 +14,7 @@ import { type PageMount, startRouter } from '#ui/routing.ts'
 import { servedModules } from './servedModules.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
-const ROOT = new URL('./fixtures/typed/', import.meta.url).pathname
+const ROOT = Bun.fileURLToPath(new URL('./fixtures/typed/', import.meta.url))
 const session = await TypeSession.open(`${ROOT}tsconfig.json`)
 const unstubbed = globalThis.fetch
 globalThis.fetch = (async (input: URL | string) =>

@@ -17,7 +17,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import type { Subprocess } from 'bun'
 
-const REPO = new URL('../../../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 const BIN = `${REPO}packages/abide/bin/abide.ts`
 const APP = `${REPO}packages/dogfood`
 const COPY = `${REPO}.test-modules/dogfood-dev`

@@ -10,7 +10,7 @@ import { ratio, type Sample, THRESHOLDS } from '@abide/harness/report'
 // The clock is the batcher's, and not a name the package exports.
 import { clockResolution, nanoseconds } from '../src/report/clock.ts'
 
-const IMPORTS = `import { batch } from '${new URL('../src/report/index.ts', import.meta.url).pathname}'`
+const IMPORTS = `import { batch } from '${Bun.fileURLToPath(new URL('../src/report/index.ts', import.meta.url))}'`
 
 test('the clock reports a measured resolution, not an assumed one', () => {
     const step = clockResolution()
@@ -237,7 +237,7 @@ test('ratio() flags two arms whose work counters disagree', () => {
 // minimum against a `16_700_000` of its own, and `batch.ts` is named.
 test('no lane holds a frame of its own — 43.46', async () => {
     const holders: string[] = []
-    const source = new URL('../src/', import.meta.url).pathname
+    const source = Bun.fileURLToPath(new URL('../src/', import.meta.url))
     for (const file of new Bun.Glob('**/*.ts').scanSync({ cwd: source })) {
         if (file.endsWith('THRESHOLDS.ts')) continue
         if (/\b16_?700_?000\b/.test(await Bun.file(`${source}${file}`).text()))

@@ -14,7 +14,7 @@ The three are copies, so `packages/abide/docs/` is ignored rather than checked i
 
 import { serveDocsApp } from '../packages/abide/bench/serveDocsApp.ts'
 
-const REPO = new URL('../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../', import.meta.url))
 const OUT = `${REPO}packages/abide/docs`
 
 /** `/abide.md` as the built docs app answers it, on a port the OS picks. */

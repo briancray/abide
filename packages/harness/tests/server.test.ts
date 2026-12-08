@@ -8,7 +8,9 @@ import { expect, test } from 'bun:test'
 import { inAFreshProcess } from '@abide/harness/gate'
 import { bytes, ticks } from '@abide/harness/server'
 
-const SERVER = new URL('../src/server/index.ts', import.meta.url).pathname
+const SERVER = Bun.fileURLToPath(
+    new URL('../src/server/index.ts', import.meta.url),
+)
 
 // Reverted — let it run — the totals move with happy-dom's own objects, because JSC
 // buckets a plain class instance as `Object` and the emulator's implementation

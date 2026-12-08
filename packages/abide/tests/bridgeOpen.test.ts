@@ -14,9 +14,10 @@ import { serveTurns, type TurnReport } from '../../bridge/src/serveTurns.ts'
 import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
-const FAKE = new URL('./fixtures/assistant/fakeOpenClaude.ts', import.meta.url)
-    .pathname
-const BRIDGE = new URL('../../bridge/', import.meta.url).pathname
+const FAKE = Bun.fileURLToPath(
+    new URL('./fixtures/assistant/fakeOpenClaude.ts', import.meta.url),
+)
+const BRIDGE = Bun.fileURLToPath(new URL('../../bridge/', import.meta.url))
 const DIRECTORY = `${Bun.env.TMPDIR ?? '/tmp'}/abide-bridge-open-${process.pid}`
 const STARTS = `${DIRECTORY}/starts`
 

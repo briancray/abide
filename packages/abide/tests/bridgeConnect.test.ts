@@ -10,9 +10,11 @@ import { spawned } from '@abide/harness/gate'
 import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
-const FIXTURES = new URL('./fixtures/assistant/', import.meta.url).pathname
+const FIXTURES = Bun.fileURLToPath(
+    new URL('./fixtures/assistant/', import.meta.url),
+)
 const FAKE_MCP = `${FIXTURES}fakeMcpServer.ts`
-const BRIDGE = new URL('../../bridge/', import.meta.url).pathname
+const BRIDGE = Bun.fileURLToPath(new URL('../../bridge/', import.meta.url))
 // A scripted Claude Code that records each run to `RECORD`: a call runs none.
 const FAKE_CLAUDE = `${FIXTURES}fakeClaudeCode.ts`
 const RECORD = `${Bun.env.TMPDIR ?? '/tmp'}/abide-bridge-connect-${process.pid}.json`
@@ -462,7 +464,7 @@ test('a bridge that never said it keeps a connection is refused 409 — 44.112',
 // `asAsker`'s scope, and both throw outside a request; drop `cancelAll` from `core.stop`, and the
 // server outlives the app.
 test('a connection outside a request calls as the native app’s window — 44.113, 44.116', async () => {
-    const SERVER = new URL('../src/server', import.meta.url).pathname
+    const SERVER = Bun.fileURLToPath(new URL('../src/server', import.meta.url))
     const { directory, config } = await visitorServers()
     await Bun.write(`${directory}/.claude.json`, await Bun.file(config).text())
     await Bun.write(`${directory}/bin/claude`, '#!/bin/sh\nexit 1\n')

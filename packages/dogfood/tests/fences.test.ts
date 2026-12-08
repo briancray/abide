@@ -122,7 +122,7 @@ test('every example calls only names its fence imports or declares, or a global'
 // what one of them exports — a `.abide` exports its component as its default. A name the app does not
 // have is declared in the fence, where the reader sees it is the example's own. THE REVERT: import
 // `track` from `'../lib/analytics.ts'` in `/behaviors/toasts` and it is named.
-const APP = new URL('../', import.meta.url).pathname
+const APP = Bun.fileURLToPath(new URL('../', import.meta.url))
 
 /** Every file of the docs app, by file name. */
 async function appFilesByName(): Promise<Map<string, string[]>> {
@@ -221,7 +221,7 @@ test("every example's relative import names a file of the docs app and a name it
     expect(invented).toEqual([])
 })
 
-const DOCS = new URL('../src/', import.meta.url).pathname
+const DOCS = Bun.fileURLToPath(new URL('../src/', import.meta.url))
 // A file an example's tabs show from beside it (`Example.abide`'s `BESIDE`).
 const BESIDE = /^\.\/[\w-]+(?:\.[\w-]+)*\.(?:abide|ts)$/
 

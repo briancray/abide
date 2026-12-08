@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 import { atMost, gate, spawned } from '@abide/harness/gate'
 
-const GATE = new URL('../src/gate/index.ts', import.meta.url).pathname
+const GATE = Bun.fileURLToPath(new URL('../src/gate/index.ts', import.meta.url))
 
 async function runGateFile(
     source: string,
@@ -19,7 +19,7 @@ async function runGateFile(
     const file = join(directory, 'fixture.test.ts')
     writeFileSync(file, source)
     const run = await spawned(['bun', 'test', file], {
-        cwd: new URL('../../../', import.meta.url).pathname,
+        cwd: Bun.fileURLToPath(new URL('../../../', import.meta.url)),
         env: { ...process.env, HARNESS_VERIFY_GATES: '1' },
     })
     return { ok: run.exitCode === 0, output: run.stdout + run.stderr }

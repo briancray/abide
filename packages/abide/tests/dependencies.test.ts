@@ -52,8 +52,8 @@ export default rpc.POST(({ cents }: { cents: number }) => ({ charged: cents }))
             './server': { types: './server.d.ts', default: './copy.js' },
         },
     }),
-    'node_modules/kit/node_modules/@abide/abide/shared.d.ts': `export * from '${new URL('../src/shared/index.ts', import.meta.url).pathname}'\n`,
-    'node_modules/kit/node_modules/@abide/abide/server.d.ts': `export * from '${new URL('../src/server/index.ts', import.meta.url).pathname}'\n`,
+    'node_modules/kit/node_modules/@abide/abide/shared.d.ts': `export * from '${Bun.fileURLToPath(new URL('../src/shared/index.ts', import.meta.url))}'\n`,
+    'node_modules/kit/node_modules/@abide/abide/server.d.ts': `export * from '${Bun.fileURLToPath(new URL('../src/server/index.ts', import.meta.url))}'\n`,
     'node_modules/kit/node_modules/@abide/abide/copy.js':
         "throw new Error('the package’s own copy of abide was loaded')\n",
 }

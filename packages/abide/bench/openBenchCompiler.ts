@@ -12,7 +12,7 @@ import {
 } from '../tests/temporaryModule.ts'
 import { servedFiles } from './buildCompiledPage.ts'
 
-const REPO = new URL('../../../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 
 export type Render = () => { head: string; body: string }
 

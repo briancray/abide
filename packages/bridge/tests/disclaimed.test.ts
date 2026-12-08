@@ -62,7 +62,7 @@ test.skipIf(process.platform !== 'darwin')(
         try {
             await Bun.write(
                 `${directory}/entry.ts`,
-                `import { disclaimed } from ${JSON.stringify(new URL('../src/disclaimed.ts', import.meta.url).pathname)}
+                `import { disclaimed } from ${JSON.stringify(Bun.fileURLToPath(new URL('../src/disclaimed.ts', import.meta.url)))}
 await Promise.resolve()
 if (process.env.ABIDE_DISCLAIMED_ENTRY !== undefined) {
     console.log('entry ran twice')

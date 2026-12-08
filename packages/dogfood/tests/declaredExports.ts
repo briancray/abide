@@ -6,7 +6,7 @@ export function scopeOf(entry: string): string {
     return entry.startsWith('@abide/abide') ? 'abide' : entry
 }
 
-const PACKAGES = new URL('../../', import.meta.url).pathname
+const PACKAGES = Bun.fileURLToPath(new URL('../../', import.meta.url))
 
 /** The entry points an app imports from, in the order a name exported by two is filed under. */
 async function entryPoints(): Promise<{ entry: string; file: string }[]> {

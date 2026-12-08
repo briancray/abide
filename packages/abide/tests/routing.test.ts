@@ -36,7 +36,7 @@ import { servedModules } from './servedModules.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 import { warningsWhile } from './warningsWhile.ts'
 
-const ROOT = new URL('./fixtures/typed/', import.meta.url).pathname
+const ROOT = Bun.fileURLToPath(new URL('./fixtures/typed/', import.meta.url))
 const session = await TypeSession.open(`${ROOT}tsconfig.json`)
 // 30.15 — THE SERVER EVERY NAVIGATION ASKS FIRST: a go-ahead unless a test says otherwise, and
 // the addresses asked, in order.

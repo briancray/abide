@@ -18,7 +18,7 @@ import { buildFiles } from '#server/appBuild.ts'
 
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
-const BIN = new URL('../bin/abide.ts', import.meta.url).pathname
+const BIN = Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url))
 
 afterAll(removeTemporaryModules)
 

@@ -15,7 +15,9 @@
 
 import type { Page } from '@playwright/test'
 
-const ENTRY = new URL('../src/measure/injectable.ts', import.meta.url).pathname
+const ENTRY = Bun.fileURLToPath(
+    new URL('../src/measure/injectable.ts', import.meta.url),
+)
 
 /** Builds the measure lane's injectable — or another entry's, the same way — and returns its source. */
 export async function buildInjectable(entry = ENTRY): Promise<string> {

@@ -10,7 +10,7 @@
 import { expect, test } from 'bun:test'
 
 test('nothing the bridge ships imports a module outside what it ships', async () => {
-    const root = new URL('..', import.meta.url).pathname
+    const root = Bun.fileURLToPath(new URL('..', import.meta.url))
     const transpiler = new Bun.Transpiler({ loader: 'ts' })
     const importing: string[] = []
     for await (const path of new Bun.Glob('{src,bin}/**/*.ts').scan(root)) {

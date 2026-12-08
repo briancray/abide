@@ -423,7 +423,7 @@ reader.cancel().catch(() => {})
 // this reads `[]`.
 test('a call sets the idle timeout on the listener under abide dev — 16.23', async () => {
     const dir = temporaryModule({
-        'set.ts': `import { serveDev } from '${new URL('../src/server/serveDev.ts', import.meta.url).pathname}'
+        'set.ts': `import { serveDev } from '${Bun.fileURLToPath(new URL('../src/server/serveDev.ts', import.meta.url))}'
 const set: number[] = []
 const serve = Bun.serve
 Bun.serve = ((options: never) => {

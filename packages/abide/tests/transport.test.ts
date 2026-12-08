@@ -391,7 +391,7 @@ test('response.json answers its value as JSON, and undefined as null — 17.9, 1
 // of the three answers reads the whole file, 3 x 65536 bytes.
 test('a returned file is answered off a stat, a slice and a blob off their bytes — 16.35', async () => {
     const dir = temporaryModule({
-        'probe.ts': `import { answerValue } from '${new URL('../src/server/answerValue.ts', import.meta.url).pathname}'
+        'probe.ts': `import { answerValue } from '${Bun.fileURLToPath(new URL('../src/server/answerValue.ts', import.meta.url))}'
 
 const path = import.meta.dir + '/big.bin'
 await Bun.write(path, Uint8Array.from({ length: 65536 }, (_, at) => at % 251))

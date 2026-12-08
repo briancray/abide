@@ -166,21 +166,24 @@ test('every node: import names the bun api it stands in for', async () => {
 // refused — a handler dropped from the manifest, a lint that switches itself off. A path on disk
 // is `Bun.fileURLToPath`. A `pathname` inside a template literal is code the compiler EMITS, where
 // it is a URL rather than a path, and is not read here.
-// THE REVERT: `new URL('./x', import.meta.url).pathname` in any src file is named here.
-const URL_AS_PATH = /new URL\([^)]*import\.meta\.url\s*\)\s*\.pathname/
+// A test, a script or a bench finds its fixtures the same way, so every authored file is read, and
+// the reach spans lines, as a formatter splits a long one.
+// THE REVERT: `new URL('./x', import.meta.url).pathname` in any authored file is named here.
+const URL_AS_PATH = /new URL\([^)]*import\.meta\.url\s*\)\s*\.pathname/g
 
 test("a module finds its files by path, never by a URL's pathname", async () => {
     const encoded: string[] = []
-    for (const pattern of ['src/**/*.ts', 'bin/**/*.ts'])
-        for (const { path, text } of await sources(ABIDE, pattern)) {
-            const lines = text.split('\n')
-            for (let index = 0; index < lines.length; index += 1) {
-                const line = lines[index] ?? ''
-                const found = URL_AS_PATH.exec(line)
-                if (found === null || COMMENT_LINE.test(line)) continue
-                if (line.slice(0, found.index).includes('`')) continue
-                encoded.push(`${path}:${index + 1}: ${line.trim()}`)
-            }
+    const files = [
+        ...(await authored()),
+        ...(await sources(PACKAGES, 'dogfood/tests/**/*.ts')),
+    ]
+    for (const { path, text } of files)
+        for (const found of text.matchAll(URL_AS_PATH)) {
+            const lineStart = text.lastIndexOf('\n', found.index) + 1
+            const before = text.slice(lineStart, found.index)
+            if (COMMENT_LINE.test(before) || before.includes('`')) continue
+            const line = text.slice(0, found.index).split('\n').length
+            encoded.push(`${path}:${line}: ${found[0]}`)
         }
     expect(encoded).toEqual([])
 })

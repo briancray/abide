@@ -344,7 +344,7 @@ let count = reactive(0)
     const out = `${source}/.abide`
     const built = await spawned([
         'bun',
-        new URL('../bin/abide.ts', import.meta.url).pathname,
+        Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url)),
         'build',
         '--root',
         source,

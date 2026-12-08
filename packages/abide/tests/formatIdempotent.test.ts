@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test'
 
 import { formatAbide } from '#compiler/formatAbide.ts'
 
-const REPO = new URL('../../../', import.meta.url).pathname
+const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 const FILES_AT_ONCE = 8
 
 // THE REVERT: hand `bun fmt` each piece as it stands rather than `dedented`; every `.abide` with a

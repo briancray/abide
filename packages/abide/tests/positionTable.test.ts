@@ -13,7 +13,7 @@ import { closeTyped } from './typed.ts'
 
 afterAll(closeTyped)
 
-const ROOT = new URL('./fixtures/typed/', import.meta.url).pathname
+const ROOT = Bun.fileURLToPath(new URL('./fixtures/typed/', import.meta.url))
 const session = await TypeSession.open(`${ROOT}tsconfig.json`)
 afterAll(() => session.close())
 

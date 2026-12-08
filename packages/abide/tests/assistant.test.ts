@@ -35,12 +35,14 @@ import { calling, said, writing } from './fixtures/assistant/runs.ts'
 import { inMemoryApp } from './inMemoryApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
-const FIXTURES = new URL('./fixtures/assistant/', import.meta.url).pathname
+const FIXTURES = Bun.fileURLToPath(
+    new URL('./fixtures/assistant/', import.meta.url),
+)
 const FAKE_CLAUDE = `${FIXTURES}fakeClaudeCode.ts`
-const BRIDGE = new URL('../../bridge/', import.meta.url).pathname
+const BRIDGE = Bun.fileURLToPath(new URL('../../bridge/', import.meta.url))
 const BRIDGE_VERSION = bridgePackage.version
 const RECORD = `${Bun.env.TMPDIR ?? '/tmp'}/abide-assistant-${process.pid}.json`
-const SERVER = new URL('../src/server', import.meta.url).pathname
+const SERVER = Bun.fileURLToPath(new URL('../src/server', import.meta.url))
 // The directories `scratch` made, removed once the file is done.
 const SCRATCH: string[] = []
 // What a visitor gave install, where they gave it nothing.

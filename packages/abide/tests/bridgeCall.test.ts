@@ -9,9 +9,11 @@ import { mkdir, readdir, rm } from 'node:fs/promises' // bun has no directory li
 import { rpcFiles, serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
-const FIXTURES = new URL('./fixtures/assistant/', import.meta.url).pathname
+const FIXTURES = Bun.fileURLToPath(
+    new URL('./fixtures/assistant/', import.meta.url),
+)
 const FAKE_MCP = `${FIXTURES}fakeMcpServer.ts`
-const BRIDGE = new URL('../../bridge/', import.meta.url).pathname
+const BRIDGE = Bun.fileURLToPath(new URL('../../bridge/', import.meta.url))
 // A scripted Claude Code that records each run to `RECORD`: a call runs none.
 const FAKE_CLAUDE = `${FIXTURES}fakeClaudeCode.ts`
 const RECORD = `${Bun.env.TMPDIR ?? '/tmp'}/abide-bridge-call-${process.pid}.json`

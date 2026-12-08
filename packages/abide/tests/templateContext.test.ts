@@ -93,7 +93,10 @@ test('a bare # at the end of a file parses — 38.117', async () => {
             '-e',
             "import { parseAbide } from '#compiler/parseAbide.ts'; parseAbide('{#'); parseAbide('<p>{#}</p>'); console.log('parsed')",
         ],
-        { cwd: new URL('..', import.meta.url).pathname, deadline: 3_000 },
+        {
+            cwd: Bun.fileURLToPath(new URL('..', import.meta.url)),
+            deadline: 3_000,
+        },
     )
     expect(ran.stdout.trim()).toBe('parsed')
 })

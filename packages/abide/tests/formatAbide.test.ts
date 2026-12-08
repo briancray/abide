@@ -15,7 +15,7 @@ import type { ElementNode } from '#compiler/TemplateNode.ts'
 
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
-const BIN = new URL('../bin/abide.ts', import.meta.url).pathname
+const BIN = Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url))
 
 const FMT = `[fmt]
 semi = false

@@ -7,7 +7,7 @@ import type { SitePage } from '../src/lib/SITE.ts'
 import { markdownAddressOf, PAGES } from '../src/lib/sitePages.ts'
 
 /** The docs app's root, with a trailing slash. */
-export const DOGFOOD = new URL('../', import.meta.url).pathname
+export const DOGFOOD = Bun.fileURLToPath(new URL('../', import.meta.url))
 
 export type DocsPage = SitePage & {
     /** The `index.abide`, from the docs app's root. */
@@ -42,7 +42,7 @@ export function docsPages(): Promise<DocsPage[]> {
 
 let served: Promise<{ base: string }> | undefined
 
-const WHILE_OPEN = new URL('./whileOpen.ts', import.meta.url).pathname
+const WHILE_OPEN = Bun.fileURLToPath(new URL('./whileOpen.ts', import.meta.url))
 
 /**
  * The built docs app, started once for the PROCESS that asks — `bun run test` builds it ahead of the

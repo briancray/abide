@@ -22,7 +22,9 @@ import { servedModules } from './servedModules.ts'
 // build opens is asked the same question.
 
 // The fixture project every typed test is checked against, and the one session that checks it.
-export const TYPED_ROOT = new URL('./fixtures/typed/', import.meta.url).pathname
+export const TYPED_ROOT = Bun.fileURLToPath(
+    new URL('./fixtures/typed/', import.meta.url),
+)
 const PAGE = `${TYPED_ROOT}src/typed.abide`
 
 let session: TypeSession | undefined
