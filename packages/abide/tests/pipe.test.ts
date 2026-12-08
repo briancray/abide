@@ -16,6 +16,7 @@ import {
     refuse,
 } from '#shared'
 import { holdUntil } from '#shared/Failed.ts'
+import { SCOPING } from '#shared/reactive/scoping.ts'
 
 const turn = (): Promise<void> => Bun.sleep(1)
 
@@ -748,28 +749,35 @@ test('a memo as a step is handed the attempt’s signal in its options — 57.13
 })
 
 // 57.25 — THE AMBIENT SIGNAL IN A STEP IS THE STEP'S: in its synchronous part and each pull of a
-// stream, no server being loaded here. THE REVERT: call the step without `runUnder`, and every one reads false.
+// stream. A browser is no scoping provider, and a file run beside this one may have loaded a server's,
+// so it is set aside for the test. THE REVERT: call the step without `runUnder`, and every one reads false.
 test('in a browser abortSignal in a step answers its signal until it awaits — 57.25', async () => {
-    const same: boolean[] = []
-    const awaited = pipe([
-        async (_n: number, { signal }: { signal: AbortSignal }) => {
-            same.push(abortSignal() === signal)
-            await Bun.sleep(1)
-            same.push(abortSignal() === signal)
-        },
-    ])
-    const streamed = pipe([
-        async function* (_n: number, { signal }: { signal: AbortSignal }) {
-            same.push(abortSignal() === signal)
-            yield 1
-            same.push(abortSignal() === signal)
-        },
-    ])
-    const outside = abortSignal()
-    await awaited(1, { signal: new AbortController().signal })
-    await streamed(1, { signal: new AbortController().signal })
-    expect(same).toEqual([true, false, true, true])
-    expect(abortSignal() === outside).toBe(true)
+    const provider = SCOPING.provider
+    SCOPING.provider = null
+    try {
+        const same: boolean[] = []
+        const awaited = pipe([
+            async (_n: number, { signal }: { signal: AbortSignal }) => {
+                same.push(abortSignal() === signal)
+                await Bun.sleep(1)
+                same.push(abortSignal() === signal)
+            },
+        ])
+        const streamed = pipe([
+            async function* (_n: number, { signal }: { signal: AbortSignal }) {
+                same.push(abortSignal() === signal)
+                yield 1
+                same.push(abortSignal() === signal)
+            },
+        ])
+        const outside = abortSignal()
+        await awaited(1, { signal: new AbortController().signal })
+        await streamed(1, { signal: new AbortController().signal })
+        expect(same).toEqual([true, false, true, true])
+        expect(abortSignal() === outside).toBe(true)
+    } finally {
+        SCOPING.provider = provider
+    }
 })
 
 // 57.26 — NOBODY READS A CANCELLED STREAM, so the pipe stops, and an answer that ends after it is let go
