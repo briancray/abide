@@ -13,7 +13,7 @@
 // against one `nextSibling` read per node, and a cursor that names every position is doing work a
 // JIT keeps in registers.
 
-import { markerWalk } from './markerWalk.ts'
+import { markerClose, markerOpen, markerWalk } from './markerWalk.ts'
 
 export type Scheme = 'structural' | 'cursor' | 'markers'
 
@@ -22,6 +22,13 @@ export type Tree = {
     markup: string
     script: string
     bindings: number
+}
+
+/** One leaf: its number, between markers where the scheme writes them. */
+function leaf(at: number, scheme: Scheme): string {
+    return scheme === 'markers'
+        ? `<span>${markerOpen(at)}${at}${markerClose()}</span>`
+        : `<span>${at}</span>`
 }
 
 /**
@@ -44,7 +51,7 @@ export function wide(
     for (let p = 0; p < parents; p += 1) {
         let inner = ''
         for (let k = 0; k < perParent; k += 1) {
-            inner += `<span>${scheme === 'markers' ? `<!--a${at}-->` : ''}${at}${scheme === 'markers' ? '<!--/a-->' : ''}</span>`
+            inner += leaf(at, scheme)
             const path: number[] = []
             for (let d = 0; d < depth; d += 1) path.push(d === 0 ? p : 0)
             path.push(k, 0)
@@ -79,7 +86,7 @@ export function tree(depth: number, leaves: number, scheme: Scheme): Tree {
         if (level === 0) {
             let out = ''
             for (let i = 0; i < count; i += 1) {
-                out += `<span>${scheme === 'markers' ? `<!--a${at}-->` : ''}${at}${scheme === 'markers' ? '<!--/a-->' : ''}</span>`
+                out += leaf(at, scheme)
                 at += 1
             }
             return out

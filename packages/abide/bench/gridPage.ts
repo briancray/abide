@@ -7,7 +7,7 @@
 // app really renders — and where "the slot is an element's only child" is true of every cell,
 // which is the case a marker might be elidable in.
 
-import { markerWalk } from './markerWalk.ts'
+import { markerClose, markerOpen, markerWalk } from './markerWalk.ts'
 
 /** The marker scheme a grid page is built in: two comments per slot, one, or none. */
 export type Variant = 'two-markers' | 'one-marker' | 'no-markers'
@@ -75,11 +75,11 @@ export function grid(
 
 function open(at: number, variant: Variant): string {
     if (variant === 'no-markers') return ''
-    return `<!--a${at}-->`
+    return markerOpen(at)
 }
 
 function close(variant: Variant): string {
-    return variant === 'two-markers' ? '<!--/a-->' : ''
+    return variant === 'two-markers' ? markerClose() : ''
 }
 
 /**
