@@ -309,20 +309,20 @@ class Runner {
         // call is made: an item started for many callers — a lane under a shared job — is not the
         // first caller's to end. Read only where none is given: inside a `memo` body, the run's own (7.22).
         const told = signal ?? abortSignal()
-        const walked =
-            this.key === undefined
-                ? await this.item(input, this.endedBy(told))
-                : await this.follow(this.joined(input), told)
+        let walked: Walked
+        if (this.key === undefined) {
+            const ended = this.endedBy(told)
+            walked = await this.run(
+                input,
+                ended,
+                await this.admitted(input, ended),
+            )
+        } else walked = await this.follow(this.joined(input), told)
         if (walked.refusal !== undefined) throw walked.refusal
         return walked.fanned ? walked.answers : walked.answers[0]
     }
 
-    /** One item: a slot under 57.6-57.8, then its walk. */
-    async item(input: unknown, ended: AbortSignal): Promise<Walked> {
-        return this.run(input, ended, await this.admitted(input, ended))
-    }
-
-    /** The lane an unkeyed item runs in, once it holds a slot there: a stopped pipe takes nothing (57.18). */
+    /** The lane an unkeyed item runs in, once it holds a slot there under 57.6-57.8: a stopped pipe takes nothing (57.18). */
     async admitted(input: unknown, ended: AbortSignal): Promise<Lane> {
         if (this.stopping.signal.aborted) throw this.stopping.signal.reason
         const lane = this.laneOf(input)

@@ -65,26 +65,22 @@ export function writtenBy<Item>(
     return given === undefined ? String(item) : given(item)
 }
 
-/** What tells `item` apart: what `given` answers, else its `id`, else the item itself — read each call (49.11). */
-export function keyOfItem<Item, Key extends ItemKey>(
-    given: ((item: Item) => Key) | undefined,
-    item: Item,
-): Key {
-    if (given !== undefined) return given(item)
-    return (
-        typeof item === 'object' && item !== null
-            ? (item as unknown as { id: Key }).id
-            : item
-    ) as Key
-}
-
-/** The `keyOfItem` a behavior's `key` option answers: `options.key` is read each call (49.11). */
+/** What tells an item apart, as a behavior's `key` option answers: what `options.key` answers, else
+ * the item's `id`, else the item itself — `options.key` read each call (49.11). */
 export function keyerOf<Item, Key extends ItemKey>(
     options: KeyOption<Item, Key>,
 ): (item: Item) => Key {
     // `KeyOption` is a conditional over a generic `Item`, so its `key` is not visible until it resolves.
     const keyed = options as OptionalKey<Item, Key>
-    return (item) => keyOfItem(keyed.key, item)
+    return (item) => {
+        const given = keyed.key
+        if (given !== undefined) return given(item)
+        return (
+            typeof item === 'object' && item !== null
+                ? (item as unknown as { id: Key }).id
+                : item
+        ) as Key
+    }
 }
 
 /** Past 64 made and twice what `listed` answers, lets go of every one whose key is no longer listed. */

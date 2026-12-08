@@ -615,7 +615,7 @@ export function chart(options: ChartOptions): ChartParts {
         // Split once per plot, so a reader's `{#for}` over one is handed the same list until it changes.
         const lines: ChartMark[] = []
         const areas: ChartMark[] = []
-        const bars: ChartMark['bars'][number][] = []
+        const bars: ChartBar[] = []
         for (const mark of marks) {
             if (mark.kind === 'line') lines.push(mark)
             else if (mark.kind === 'area') areas.push(mark)
