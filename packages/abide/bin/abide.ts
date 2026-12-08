@@ -47,6 +47,7 @@ import { type AppPackage, packageUnder, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
+import { mergedPlist } from '#server/mergedPlist.ts'
 import { namesUnder } from '#server/namesUnder.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
 import { skipped } from '#server/placement.ts'
@@ -59,7 +60,12 @@ import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { escapeText } from '#shared/escapeText.ts'
-import { ICON_ADDRESSES, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import {
+    ENTITLEMENTS_PLIST,
+    ICON_ADDRESSES,
+    INFO_PLIST,
+    LAUNCHER_PAGE,
+} from '#shared/NATIVE_FILES.ts'
 
 import abidePackage from '../package.json' with { type: 'json' }
 
@@ -275,31 +281,53 @@ async function nativeApp(
     }
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
     const out = resolve(values.out ?? `${name.replaceAll('/', '-')}.app`)
+    // 38.222-38.228 — what the author supplies is checked before the executable is compiled.
+    const icon = await writeIcon(root, `${out}/Contents/Resources`)
+    const plistPath = `${out}/Contents/Info.plist`
+    const entitlements = `${out}.entitlements`
+    const refusal =
+        (await mergedPlist(
+            plistPath,
+            infoPlist(executable, name, identity, icon),
+            `${root}/${INFO_PLIST}`,
+            RESERVED_PLIST_KEYS,
+        )) ??
+        (await mergedPlist(
+            entitlements,
+            plistOf(BASELINE_ENTITLEMENTS),
+            `${root}/${ENTITLEMENTS_PLIST}`,
+            [],
+        )) ??
+        (await embeddedProfile(out, plistPath))
+    if (refusal !== undefined) {
+        await rm(entitlements, { force: true })
+        console.error(`abide native: ${refusal}`)
+        return 1
+    }
     await compileExecutable(
         root,
         entry,
         undefined,
         `${out}/Contents/MacOS/${executable}`,
     )
-    const icon = await writeIcon(root, `${out}/Contents/Resources`)
-    await Bun.write(
-        `${out}/Contents/Info.plist`,
-        infoPlist(executable, name, identity, icon),
-    )
     // SIGNED WHOLE: the executable bun wrote is signed on its own, and a bundle around a signed
     // executable that is not itself signed is one Gatekeeper reads as damaged. 38.218 — an ad hoc
     // signature's designated requirement is its cdhash, so a privacy grant holds for one build; an
-    // identity's is the bundle id and the certificate, which every build after carries.
+    // identity's is the bundle id and the certificate, which every build after carries. 38.225 —
+    // the bundle's signature is its executable's, so the entitlements given here are the process's.
     const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
-    if (
-        !(await spawnedTool('codesign', [
-            '--force',
-            '--sign',
-            signer ?? '-',
-            out,
-        ]))
-    )
-        return 1
+    const signed = await spawnedTool('codesign', [
+        '--force',
+        '--options',
+        'runtime',
+        '--entitlements',
+        entitlements,
+        '--sign',
+        signer ?? '-',
+        out,
+    ])
+    await rm(entitlements, { force: true })
+    if (!signed) return 1
     // 38.146 — zipped AFTER signing, so the update is the build this command just wrote.
     const updates = `${dirname(out)}/updates`
     const feed = await publishUpdate(
@@ -553,6 +581,80 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
     )
 }
 
+/** 38.223 — the keys the updater reads the bundle by (38.143-38.147), which abide alone writes. */
+const RESERVED_PLIST_KEYS = [
+    'CFBundleExecutable',
+    'CFBundleShortVersionString',
+    'CFBundleVersion',
+] as const
+
+/**
+ * 38.225 — what the hardened runtime takes away that the native app needs: the JIT, without which
+ * JavaScriptCore runs interpreted at a fraction of its speed; library loading signed by any team,
+ * which a `.node` addon and an ad hoc signed app's own libraries are; and the devices 38.194 reaches.
+ */
+const BASELINE_ENTITLEMENTS = [
+    ['com.apple.security.cs.allow-jit', '<true/>'],
+    ['com.apple.security.cs.disable-library-validation', '<true/>'],
+    ['com.apple.security.device.camera', '<true/>'],
+    ['com.apple.security.device.audio-input', '<true/>'],
+    ['com.apple.security.personal-information.location', '<true/>'],
+] as const
+
+/**
+ * 38.226-38.228 — copies the profile `ABIDE_PROVISIONING_PROFILE` names into the bundle, answering
+ * the refusal where there is none to read or its application identifier does not take the bundle's.
+ */
+async function embeddedProfile(
+    out: string,
+    plistPath: string,
+): Promise<string | undefined> {
+    const named = process.env.ABIDE_PROVISIONING_PROFILE?.trim() || undefined
+    if (named === undefined) return undefined
+    const path = resolve(named)
+    if (!(await Bun.file(path).exists()))
+        return `ABIDE_PROVISIONING_PROFILE names ${path}, and there is no such file.`
+    let applicationIdentifier: string
+    try {
+        const decoded = `${out}.profile.plist`
+        await Bun.write(
+            decoded,
+            await ran(['security', 'cms', '-D', '-i', path]),
+        )
+        applicationIdentifier = await ran([
+            'plutil',
+            '-extract',
+            'Entitlements.application-identifier',
+            'raw',
+            '-o',
+            '-',
+            decoded,
+        ]).finally(() => rm(decoded, { force: true }))
+    } catch {
+        return `ABIDE_PROVISIONING_PROFILE names ${path}, which is no provisioning profile naming an application identifier.`
+    }
+    // TEAM.bundle.id, or TEAM.prefix.* where the profile takes every bundle id under a prefix.
+    const allowed = applicationIdentifier.trim().replace(/^[^.]+\./, '')
+    const bundle = (
+        await ran([
+            'plutil',
+            '-extract',
+            'CFBundleIdentifier',
+            'raw',
+            '-o',
+            '-',
+            plistPath,
+        ])
+    ).trim()
+    const takes = allowed.endsWith('*')
+        ? bundle.startsWith(allowed.slice(0, -1))
+        : bundle === allowed
+    if (!takes)
+        return `the provisioning profile ${path} is for ${allowed}, and the bundle identifier is ${bundle}.`
+    await Bun.write(`${out}/Contents/embedded.provisionprofile`, Bun.file(path))
+    return undefined
+}
+
 /**
  * The `Info.plist` a bundle names its executable, its identity and its icon in.
  *
@@ -615,6 +717,11 @@ function infoPlist(
             `<string>${escapeText(name)} uses your location when a page of it asks.</string>`,
         ],
     ]
+    return plistOf(entries)
+}
+
+/** A property list whose root dictionary holds `entries`, each value already written as XML. */
+function plistOf(entries: readonly (readonly [string, string])[]): string {
     let body = ''
     for (const [key, value] of entries)
         body += `    <key>${key}</key>\n    ${value}\n`

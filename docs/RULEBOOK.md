@@ -3657,7 +3657,8 @@ before it left a size, and MUST NOT be resized below its `minWidth` and `minHeig
 38.87 The app's `APP_NAME`, as the defaults of every `onConfig` and the environment `abide native`
 runs in give it before any schema, or else its package name as 38.46 names the executable, MUST name
 the app in its bundle's name and display name, its menu bar, its window and its `Launch`; the
-package name, as 38.46 names it, MUST name the bundle's executable and identifier.
+package name, as 38.46 names it, MUST name the bundle's executable and identifier, save a key of
+the bundle's `Info.plist` that 38.222 gives the author's value.
 
 38.88 The native app's menu bar MUST be the application, File, Edit, View and Window menus, with
 the items every `onMenu` filed by the layouts and the page the window shows answers, outermost
@@ -4168,6 +4169,28 @@ written with `--todo`.
 
 38.221 `abide dev` MUST rebuild when abide's own source changes, where it runs abide from a checkout
 rather than from an install.
+
+38.222 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/Info.plist`
+holds, in place of the value abide would write for that key.
+
+38.223 `abide native` MUST refuse a `src/native/Info.plist` that sets `CFBundleExecutable`,
+`CFBundleShortVersionString` or `CFBundleVersion`, naming the key.
+
+38.224 `abide native` MUST refuse a `src/native/Info.plist` or a `src/native/entitlements.plist` that
+is not a property list holding a dictionary, naming the file.
+
+38.225 `abide native` MUST sign the `.app` with the hardened runtime and with abide's entitlements —
+the JIT, libraries signed by any team, and the devices 38.194 reaches — each key
+`src/native/entitlements.plist` holds in place of abide's for that key.
+
+38.226 `abide native` MUST copy the file `ABIDE_PROVISIONING_PROFILE` names into the `.app` as
+`Contents/embedded.provisionprofile` before it signs the `.app`.
+
+38.227 `abide native` MUST refuse a provisioning profile `ABIDE_PROVISIONING_PROFILE` names whose
+application identifier does not take the bundle identifier, naming both.
+
+38.228 `abide native` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
+provisioning profile naming an application identifier, naming the path.
 
 # 39. Head and view transitions
 

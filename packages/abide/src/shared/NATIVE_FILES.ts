@@ -11,6 +11,12 @@ export const LAUNCHER_PAGE = `${NATIVE_DIRECTORY}/launcher.abide`
 /** The `.abide` the menu bar extra's panel shows. 38.167. */
 export const MENU_BAR_PAGE = `${NATIVE_DIRECTORY}/menubar.abide`
 
+/** The keys the native app's `Info.plist` carries over abide's own. 38.222. */
+export const INFO_PLIST = `${NATIVE_DIRECTORY}/Info.plist`
+
+/** The entitlements the native app is signed with over abide's own. 38.225. */
+export const ENTITLEMENTS_PLIST = `${NATIVE_DIRECTORY}/entitlements.plist`
+
 /** The addresses of the native app's icon, the `.icns` first. 38.79. */
 export const ICON_ADDRESSES = { icns: '/icon.icns', png: '/icon.png' } as const
 

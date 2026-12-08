@@ -6,6 +6,7 @@
 import { afterAll, expect, test } from 'bun:test'
 import { mkdtemp, rm } from 'node:fs/promises' // bun exposes no temporary directory or removal of its own
 import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
+import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
 
@@ -542,4 +543,180 @@ test.skipIf(process.platform !== 'darwin')(
         expect(built.stderr).toContain('abide no such identity')
     },
     120_000,
+)
+
+const PROFILE = `${import.meta.dir}/fixtures/native/acme.provisionprofile`
+
+/** `abide native` over a one-page app holding `files` beside it, run where `into` is. */
+async function nativeBuild(
+    files: Record<string, string>,
+    environment: Record<string, string | undefined>,
+    out: string,
+): Promise<{ exitCode: number; stderr: string }> {
+    const app = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'plist-app',
+            version: '1.0.0',
+            type: 'module',
+        }),
+        'src/index.abide': '<main>board</main>',
+        ...files,
+    })
+    return spawned(
+        ['bun', BIN, 'native', '--root', `${app}/src`, '--out', out],
+        {
+            cwd: dirname(out),
+            env: {
+                ...process.env,
+                ABIDE_UPDATE_KEY: await newUpdateKey(),
+                ABIDE_SIGN_IDENTITY: undefined,
+                ABIDE_PROVISIONING_PROFILE: undefined,
+                ...environment,
+            },
+        },
+    )
+}
+
+function plistOf(body: string): string {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>${body}</dict></plist>`
+}
+
+// 38.222, 38.225, 38.226 — THE AUTHOR'S KEYS STAND OVER ABIDE'S, and abide's stand where the author
+// names none: the identifier and the camera's reason are the author's, the executable and the
+// microphone's reason abide's; the entitlements keep the JIT, turn library validation back on as the
+// author asks, and add the network; the runtime is hardened; the profile is inside the signature.
+// Written to a path with a space, which `PlistBuddy`'s command line splits unquoted. THE REVERT:
+// write `infoPlist` alone as before; the identifier stays `abide.app.plist-app`, which the profile
+// does not take, and the build exits 1. THE REVERT: drop `--options runtime`; the flags read
+// `0x2(adhoc)`, with no `runtime`.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native merges src/native/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.222, 38.225, 38.226',
+    async () => {
+        const out = `${await workspace()}/Plist App.app`
+        const built = await nativeBuild(
+            {
+                'src/native/Info.plist': plistOf(
+                    `<key>CFBundleIdentifier</key><string>com.acme.faster</string>
+<key>NSCameraUsageDescription</key><string>Scans receipts.</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.finance</string>`,
+                ),
+                'src/native/entitlements.plist': plistOf(
+                    `<key>com.apple.security.cs.disable-library-validation</key><false/>
+<key>com.apple.security.network.client</key><true/>`,
+                ),
+            },
+            { ABIDE_PROVISIONING_PROFILE: PROFILE },
+            out,
+        )
+        expect(built.stderr).not.toContain('error')
+        expect(built.exitCode).toBe(0)
+        const read = (key: string): Promise<string> =>
+            ran([
+                'plutil',
+                '-extract',
+                key,
+                'raw',
+                '-o',
+                '-',
+                `${out}/Contents/Info.plist`,
+            ]).then((value) => value.trim())
+        expect(await read('CFBundleIdentifier')).toBe('com.acme.faster')
+        expect(await read('NSCameraUsageDescription')).toBe('Scans receipts.')
+        expect(await read('LSApplicationCategoryType')).toBe(
+            'public.app-category.finance',
+        )
+        expect(await read('CFBundleExecutable')).toBe('plist-app')
+        expect(await read('NSMicrophoneUsageDescription')).toBe(
+            'plist-app uses the microphone when a page of it asks.',
+        )
+        const entitlements = await ran([
+            'codesign',
+            '--display',
+            '--entitlements',
+            '-',
+            '--xml',
+            out,
+        ])
+        const entitled = (key: string): string | undefined =>
+            new RegExp(`<key>${key}</key>\\s*<(true|false)/>`).exec(
+                entitlements,
+            )?.[1]
+        expect(entitled('com.apple.security.cs.allow-jit')).toBe('true')
+        expect(
+            entitled('com.apple.security.cs.disable-library-validation'),
+        ).toBe('false')
+        expect(entitled('com.apple.security.network.client')).toBe('true')
+        expect(entitled('com.apple.security.device.camera')).toBe('true')
+        const signature = await spawned([
+            'codesign',
+            '--display',
+            '--verbose=2',
+            out,
+        ])
+        expect(signature.stderr).toMatch(/flags=0x\w+\(adhoc,runtime\)/)
+        expect(
+            await Bun.file(
+                `${out}/Contents/embedded.provisionprofile`,
+            ).exists(),
+        ).toBe(true)
+        expect(
+            (await spawned(['codesign', '--verify', '--strict', out])).exitCode,
+        ).toBe(0)
+        expect(await Bun.file(`${out}.entitlements`).exists()).toBe(false)
+    },
+    120_000,
+)
+
+// 38.223, 38.224, 38.227, 38.228 — WHAT abide CANNOT SIGN IS REFUSED, naming what is wrong, and
+// nothing is compiled. THE REVERT: drop `RESERVED_PLIST_KEYS` from the merge; the version case
+// exits 0.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native refuses a reserved key, a plist with no dictionary, a missing profile and one for another bundle — 38.223, 38.224, 38.227, 38.228',
+    async () => {
+        const cases: [
+            Record<string, string>,
+            Record<string, string>,
+            string,
+        ][] = [
+            [
+                {
+                    'src/native/Info.plist': plistOf(
+                        '<key>CFBundleVersion</key><string>9</string>',
+                    ),
+                },
+                {},
+                'sets CFBundleVersion',
+            ],
+            [
+                {
+                    'src/native/entitlements.plist':
+                        '<plist version="1.0"><array/></plist>',
+                },
+                {},
+                'entitlements.plist holds no dictionary',
+            ],
+            [
+                {},
+                { ABIDE_PROVISIONING_PROFILE: '/no/such.provisionprofile' },
+                '/no/such.provisionprofile, and there is no such file',
+            ],
+            [
+                {},
+                { ABIDE_PROVISIONING_PROFILE: PROFILE },
+                'is for com.acme.*, and the bundle identifier is abide.app.plist-app',
+            ],
+        ]
+        for (const [files, environment, says] of cases) {
+            const out = `${await workspace()}/Refused.app`
+            const built = await nativeBuild(files, environment, out)
+            expect(built.stderr).toContain(says)
+            expect(built.exitCode).toBe(1)
+            expect(
+                await Bun.file(`${out}/Contents/MacOS/plist-app`).exists(),
+            ).toBe(false)
+        }
+    },
+    240_000,
 )
