@@ -1,5 +1,32 @@
 # @abide/abide
 
+## 0.163.1
+
+### Patch Changes
+
+- 004d3db: one reader of a manifest's imports, one 14.14 check, and calleeName over calleeNameOf ([`08c9b12`](https://github.com/briancray/abide/commit/08c9b1299d41d56836bbc6dff0abc8c23d398019))
+- 004d3db: tree's node and sortableTable's row keep their parts per key, as listbox's option does ([`0f90c7f`](https://github.com/briancray/abide/commit/0f90c7fac60c69486f0d28a4325315cc1bac1670))
+- 004d3db: listedOrigins reads APP_ORIGINS with listSetting; refusalOf takes ImageBlock | DocumentBlock; 16.99 names 21.3's cache-control ([`1262c38`](https://github.com/briancray/abide/commit/1262c38cc7a202a1a8d78bb01023a70ca2dd60da))
+- 004d3db: helpers that exist used where they were written again, one-use types inline, and dead spellings gone ([`1773310`](https://github.com/briancray/abide/commit/17733105125466716bf1896c83a2322b7bc5c2b9))
+- 004d3db: a key that left the list has its part let go, as listbox's rows are ([`2556e20`](https://github.com/briancray/abide/commit/2556e204b7151f661388ce75c8018ec337dd0660))
+- 004d3db: a write to an unkeyed pipe after stop is refused, as a call and a keyed write are ([`3ad2106`](https://github.com/briancray/abide/commit/3ad2106e117f89b5ffb6b36b6fedec0ac6d1fdd5))
+- 004d3db: keepListed checks the count before naming the keys, and tree and sortableTable prune through it ([`4c833d9`](https://github.com/briancray/abide/commit/4c833d94d92f53900f9e6232e311a49eb2d4ca72))
+- 004d3db: a stream's closed sections keep their link definitions, so a chunk scans only the text past them ([`5273efd`](https://github.com/briancray/abide/commit/5273efdb3757ee0ad46bc091f04f960f5157448e))
+- 004d3db: the assistant's content blocks are named once, and a schema document no longer shadows the DOM's Document ([`55fd4cf`](https://github.com/briancray/abide/commit/55fd4cf9ca24c0e559097a1a9eb9397dc859b87b))
+- 004d3db: one walk to the enclosing function, one first-parameter type, and a file's discarded-failure lint asked in one round-trip ([`71f1a1f`](https://github.com/briancray/abide/commit/71f1a1f4f312f8253898210fc7722130a2c9e753))
+- 004d3db: keyOfItem folds into keyerOf, its one caller; pipe's item() inlines into call(); ChartBar named; applyPatch's 18.11 header leads the file ([`7ecd469`](https://github.com/briancray/abide/commit/7ecd4698e54f1d49f410ed2478a4af1ee7dcf33f))
+- 004d3db: the request a run answers is asked once, a comma list is read once, and a parked answer is uncached as every other is ([`a7410c8`](https://github.com/briancray/abide/commit/a7410c87621fc4b9bf37efda1ea86f56ebbb6424))
+- 004d3db: the prune keeps the keys shown, not the order put — with none given it let every part go; one keepListed for listbox and sortableList ([`a80cdd0`](https://github.com/briancray/abide/commit/a80cdd0d1aa0c4b132669be5aa8779ae9f5abf03))
+- 004d3db: instantAt reads the zone twice, not four times, on a day its offset does not change ([`aa15d6d`](https://github.com/briancray/abide/commit/aa15d6d6c1079cc8dfe321ba036bfd687b2e96c7))
+- 004d3db: promisedPositionsIn asks the checker once per file; firstParameterType beside callReturnOf; awaitsIn unexported ([`b7f688f`](https://github.com/briancray/abide/commit/b7f688ff1b248e85a7b954738d61a1aad4d9224e))
+- 004d3db: one loadAddress points a web view at an address ([`b99a32b`](https://github.com/briancray/abide/commit/b99a32b793a347faf37d23f7c57cd75775af4c38))
+- 004d3db: a plot's lines, areas and bars are split once per plot, not filtered on every read ([`be4477e`](https://github.com/briancray/abide/commit/be4477e4f2b1280960a3f0ea7be3dda7dc20d333))
+- 004d3db: one rule each for text bodies, pointer tokens, a ledger's lost entries and a match's comparisons ([`c43a9ec`](https://github.com/briancray/abide/commit/c43a9ecc15d0bcebdf13565b3262f81ff256bd78))
+- 004d3db: a span counts what a statement answers itself, one log page size, and a mounted history entry in the router's shape ([`e319349`](https://github.com/briancray/abide/commit/e31934987ba19bf60f7c4426cb042679dc963db1))
+- 004d3db: trackedMutationsIn asks the checker once per file; reactiveTypes says what it holds, not who asks ([`e8cfd2e`](https://github.com/briancray/abide/commit/e8cfd2ee947b6db46335b214628ff388ff703045))
+- Updated dependencies [004d3db]
+  - @abide/bridge@0.10.5
+
 ## 0.163.0
 
 ### Minor Changes
