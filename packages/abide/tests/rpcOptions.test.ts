@@ -46,6 +46,15 @@ export const tagged = rpc(async ({ tags }: { tags: string[] }) => tags, { args: 
 
 export const searched = rpc(async ({ q }: { q: string }) => q, { args: jsonSchema({ type: 'object', properties: { q: { type: 'string' } }, required: ['q'] }) })
 
+const PARSED = { type: 'object', properties: { season: { type: 'number' } }, additionalProperties: false }
+
+export const rematched = rpc(async (args: { mediaId: number; tmdbId: number; parsed?: { season?: number } } | { fileIds: number[]; tmdbId: number; parsed?: { season?: number } }) => args, { args: jsonSchema({
+            anyOf: [
+                { type: 'object', properties: { mediaId: { type: 'number' }, tmdbId: { type: 'number' }, parsed: PARSED }, required: ['mediaId', 'tmdbId'], additionalProperties: false },
+                { type: 'object', properties: { fileIds: { type: 'array', items: { type: 'number' }, minItems: 1 }, tmdbId: { type: 'number' }, parsed: PARSED }, required: ['fileIds', 'tmdbId'], additionalProperties: false },
+            ],
+        }) })
+
 const inner = rpc(() => 'inner value', {
     middleware: [
         async (next) => {
@@ -252,6 +261,26 @@ test('a GET arg is coerced from the type its JSON Schema declares — 19.7, 19.8
         'outer:number',
         'inner',
     ])
+})
+
+// 19.7, 19.27 — A GET WHOSE ARGS ARE A UNION is coerced by its arms: numbers read as numbers and a
+// nested record from its JSON text. THE REVERT: return the args uncoerced where the document holds no
+// `properties`; every arm refuses the text, and the call is 422.
+test('a GET whose args are a union is coerced as its arms declare them — 19.7, 19.27', async () => {
+    const answer = await Bun.fetch(
+        `${base}${RPC}/rematched?mediaId=7&tmdbId=12&parsed=${encodeURIComponent('{"season":2}')}`,
+    )
+    expect(answer.status).toBe(200)
+    expect(await answer.json()).toEqual({
+        mediaId: 7,
+        tmdbId: 12,
+        parsed: { season: 2 },
+    })
+    const listed = await Bun.fetch(
+        `${base}${RPC}/rematched?fileIds=1&fileIds=2&tmdbId=3`,
+    )
+    expect(listed.status).toBe(200)
+    expect(await listed.json()).toEqual({ fileIds: [1, 2], tmdbId: 3 })
 })
 
 // 19.9 — THE ANNOTATION IS THE SCHEMA where none is declared: the URL's text arrives as the types

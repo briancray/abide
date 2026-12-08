@@ -1763,7 +1763,8 @@ the schema runs and become the `''` entry of `Issues<T>`, or the whole of it per
 19.6 Coercion MUST belong to the pipeline, and MUST NOT be asked of a `Schema`.
 
 19.7 A `GET` or `DELETE`'s text args MUST be coerced from the type the `JsonSchema` declares, before
-validation, and every name the text carries — `__proto__` included — MUST be an own member of them.
+validation — where the document is a union, each member from the types the arms declaring it
+declare — and every name the text carries — `__proto__` included — MUST be an own member of them.
 
 19.8 Coercion MUST happen at the `ctx.args()` that first asks, and every rung after it MUST see the
 coerced value.
