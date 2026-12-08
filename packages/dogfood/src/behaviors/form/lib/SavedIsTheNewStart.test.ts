@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import SavedIsTheNewStart from './SavedIsTheNewStart.abide'
 
@@ -20,8 +20,7 @@ test('a save makes what was saved what an edit is read against', async () => {
     typed('Item 2')
     expect(dirty()).toBe('Dirty: yes')
     ;(document.querySelector('form') as HTMLFormElement).requestSubmit()
-    await Bun.sleep(20)
-    flushSync()
+    await settled()
     expect(dirty()).toBe('Dirty: no')
     typed('Item 1')
     expect(dirty()).toBe('Dirty: yes')

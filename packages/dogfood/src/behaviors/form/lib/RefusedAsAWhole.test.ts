@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import RefusedAsAWhole from './RefusedAsAWhole.abide'
 
@@ -13,8 +12,7 @@ test("a name already held is refused as the form's own message", async () => {
     const message = document.querySelector('p') as HTMLElement
     expect(message.hidden).toBe(true)
     ;(document.querySelector('form') as HTMLFormElement).requestSubmit()
-    await Bun.sleep(20)
-    flushSync()
+    await settled()
     expect(message.hidden).toBe(false)
     expect(message.textContent).toBe('Something of that name exists already.')
     expect(

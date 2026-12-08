@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import RefuseAnEmptySave from './RefuseAnEmptySave.abide'
 
@@ -10,16 +9,12 @@ const view = () =>
 const input = () =>
     document.querySelector('[data-inline-edit-input]') as HTMLInputElement
 const error = () => document.querySelector('p')?.textContent
-const settle = async () => {
-    await Bun.sleep(1)
-    flushSync()
-}
 const enter = async (text: string) => {
     input().value = text
     input().dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
     )
-    await settle()
+    await settled()
 }
 
 // 56.24-56.26, 56.28 — A REFUSED SAVE KEEPS THE EDIT OPEN, AN ACCEPTED ONE WRITES AND HANDS FOCUS BACK.
@@ -29,7 +24,7 @@ test('a value is edited where it stands, and a refused save stays open — 56.24
     using _edit = await mount(RefuseAnEmptySave({}))
     expect(input().hidden).toBe(true)
     view().click()
-    await settle()
+    await settled()
     expect([input().hidden, input().value, document.activeElement]).toEqual([
         false,
         'Item 1',

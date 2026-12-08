@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import addValid from '../addValid.rpc.ts'
 import CheckBeforeSending from './CheckBeforeSending.abide'
@@ -20,8 +20,7 @@ const typed = (name: string, value: string) => {
 }
 const submit = async () => {
     ;(document.querySelector('form') as HTMLFormElement).requestSubmit()
-    await Bun.sleep(20)
-    flushSync()
+    await settled()
 }
 
 // 56.2, 56.4, 56.10 — A FORM THAT DOES NOT FIT SHOWS, FIELD BY FIELD, WHAT THE HANDLER'S REFUSAL SAYS:

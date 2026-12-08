@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
-import { mount } from '@abide/harness/abide'
+import { mount, settled } from '@abide/harness/abide'
 
 import AddTheNext from './AddTheNext.abide'
 import HearTheAnswer from './HearTheAnswer.abide'
@@ -10,8 +9,7 @@ const add = async (name: string) => {
     const field = document.querySelector('input[name=name]') as HTMLInputElement
     field.value = name
     ;(document.querySelector('form') as HTMLFormElement).requestSubmit()
-    await Bun.sleep(20)
-    flushSync()
+    await settled()
     return field
 }
 
