@@ -181,10 +181,11 @@ const WALKS: { name: string; routes: string[] }[] = [
 for (const group of SITE) {
     const runs = new Map<string, string[]>()
     for (const page of group.pages) {
+        // A group's name repeats across sections (each closes on its Guides), so its section leads.
         const name =
             page.subgroup === undefined
-                ? group.group
-                : `${group.group}, ${page.subgroup}`
+                ? `${group.section} › ${group.group}`
+                : `${group.section} › ${group.group}, ${page.subgroup}`
         runs.set(name, [...(runs.get(name) ?? []), page.route])
     }
     for (const [name, routes] of runs) WALKS.push({ name, routes })
