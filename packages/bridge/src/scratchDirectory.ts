@@ -13,12 +13,12 @@ export function removeEveryScratchDirectory(): void {
 }
 
 /** An empty directory of the bridge's own, and the removal of it with all it holds. */
-export async function scratchDirectory(): Promise<{
+export function scratchDirectory(): {
     directory: string
     remove: () => Promise<void>
     /** The same, done by the time it returns. */
     removeNow: () => void
-}> {
+} {
     const directory = mkdtempSync(`${tmpdir()}/abide-bridge-`)
     STANDING.add(directory)
     return {

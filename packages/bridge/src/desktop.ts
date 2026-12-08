@@ -124,7 +124,7 @@ async function iconFile(
     icon: Uint8Array | undefined,
 ): Promise<{ file: string; remove: () => Promise<void> } | undefined> {
     if (icon === undefined) return undefined
-    const { directory, remove } = await scratchDirectory()
+    const { directory, remove } = scratchDirectory()
     const file = `${directory}/icon.png`
     await Bun.write(file, icon)
     return { file, remove }

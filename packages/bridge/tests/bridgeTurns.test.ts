@@ -61,7 +61,7 @@ test('a signal removes a directory nothing holds yet — 44.30', async () => {
         '-e',
         `import { bridge } from ${source('bridge')}
 import { scratchDirectory } from ${source('scratchDirectory')}
-const { directory } = await scratchDirectory()
+const { directory } = scratchDirectory()
 void bridge({ site: ${JSON.stringify(site.url.origin)}, code: 'a', claude: 'claude' })
 while (process.listenerCount('SIGTERM') === 0) await Bun.sleep(5)
 await Bun.write(Bun.stdout, directory)

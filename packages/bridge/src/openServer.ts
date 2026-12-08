@@ -7,6 +7,7 @@ import { messageOf } from './messageOf.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
 import { SentCall } from './SentCall.ts'
+import { tailOf } from './tailOf.ts'
 
 // The version the bridge PROPOSES as a client to a visitor's MCP server — not abide's
 // `MCP_PROTOCOL_VERSION`, the one abide serves, so the two move independently.
@@ -212,7 +213,7 @@ async function stdioWire(
     configuration: ServerConfiguration,
     life: AbortSignal,
 ): Promise<Wire> {
-    const { directory, remove, removeNow } = await scratchDirectory()
+    const { directory, remove, removeNow } = scratchDirectory()
     if (life.aborted) {
         await remove()
         throw new Error('The call was ended.')
@@ -241,13 +242,7 @@ async function stdioWire(
         removeNow()
     }
     life.addEventListener('abort', end, { once: true })
-    // Only the end of what it says is kept: a server open for hours says more than a failure shows.
-    let said = ''
-    const stderr = (async () => {
-        const decoder = new TextDecoder()
-        for await (const chunk of child.stderr)
-            said = (said + decoder.decode(chunk, { stream: true })).slice(-2000)
-    })()
+    const stderr = tailOf(child.stderr)
     let lost: string | undefined
     const waiting = new Map<
         number | string,
@@ -290,8 +285,8 @@ async function stdioWire(
             // One that closed its stdout answers nothing more, so it is ended rather than waited for.
             child.kill()
             const exited = await child.exited
-            await stderr.catch(() => {})
-            lost = `The ${name} MCP server exited ${exited}.\n${said}`
+            await stderr.read
+            lost = `The ${name} MCP server exited ${exited}.\n${stderr.said()}`
             life.removeEventListener('abort', end)
             await remove()
             for (const answer of waiting.values()) answer(undefined)
@@ -351,14 +346,15 @@ async function helpedHeaders(
         timeout: HEADERS_HELPER_MILLISECONDS,
         signal,
     })
-    const [written, said, exited] = await Promise.all([
+    const stderr = tailOf(child.stderr)
+    const [written, exited] = await Promise.all([
         new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
         child.exited,
+        stderr.read,
     ])
     if (exited !== 0)
         throw new Error(
-            `The ${name} MCP server's headersHelper exited ${exited}: ${said.slice(-2000)}`,
+            `The ${name} MCP server's headersHelper exited ${exited}: ${stderr.said()}`,
         )
     let headers: unknown
     try {

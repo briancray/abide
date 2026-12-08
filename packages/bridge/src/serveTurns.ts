@@ -5,12 +5,12 @@
 
 import type { ProviderEvent, ToolAnswer } from '@abide/abide/server'
 
-import { callTool } from './callTool.ts'
 import { chats } from './chats.ts'
 import { claudeTurn, launchOf, type TurnRequest } from './claudeTurn.ts'
 import { connections } from './connections.ts'
 import { callGrant, PERMISSION_SERVER } from './grant.ts'
 import { messageOf } from './messageOf.ts'
+import { openServer } from './openServer.ts'
 import { SentCall } from './SentCall.ts'
 
 // 44.24 — how long a relayed MCP request waits for the site's reply.
@@ -406,14 +406,23 @@ export function serveTurns(options: {
                         signal,
                     ),
                 }
-            const answer = await callTool(
+            // 44.95 — with no connection kept, the server as 44.58 finds it is started for the one
+            // call and ended with it.
+            const server = await openServer(
                 granted.server,
                 granted.configuration,
-                granted.name,
-                asked.input,
                 signal,
             )
-            return { type: 'answer', turn: asked.id, answer }
+            try {
+                const answer = await server.call(
+                    granted.name,
+                    asked.input,
+                    signal,
+                )
+                return { type: 'answer', turn: asked.id, answer }
+            } finally {
+                await server.close()
+            }
         })
 
     const cancelAll = (): void => {

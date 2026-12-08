@@ -1,11 +1,8 @@
 // THE BRIDGE: this machine's Claude Code, lent to one browser on one abide site. It dials OUT — a page
 // cannot reach a process on its own machine from https — and holds a server-sent stream open to the
-// site, which sends it turns; what it reports goes back as posts.
-//
-// TOOLS ARE RELAYED, NEVER CALLED FROM HERE. Claude Code is handed an MCP server on loopback, behind a
-// path no other process is told; each request it makes there is posted to the site, which answers it
-// inside the page's own request, as the person at the page. No credential of theirs reaches this
-// machine, and none of this machine's reaches the site.
+// site, which sends it turns; what it reports goes back as posts. A turn's tools are relayed, as
+// `serveTurns` says: no credential of the person at the page reaches this machine, and none of this
+// machine's reaches the site.
 
 import { BRIDGE_PATH } from './BRIDGE_PATH.ts'
 import { grantFor, withheldNotices } from './grant.ts'
@@ -245,8 +242,8 @@ export async function bridge(options: {
                     stream.body as ReadableStream<Uint8Array>,
                 )) {
                     // Every line is life, a heartbeat comment included (44.27); and a frame is one
-                    // `data:` line, as the site's relay writes it — unlike `callTool`'s reader, which
-                    // gathers an arbitrary MCP server's multi-line events.
+                    // `data:` line, as the site's relay writes it — unlike `openServer`'s http wire,
+                    // which gathers an arbitrary MCP server's multi-line events.
                     silence.refresh()
                     if (!line.startsWith('data: ')) continue
                     const frame = JSON.parse(

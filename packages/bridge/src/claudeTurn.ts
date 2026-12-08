@@ -25,6 +25,7 @@ import {
 } from './grant.ts'
 import { readLines } from './readLines.ts'
 import { scratchDirectory } from './scratchDirectory.ts'
+import { tailOf } from './tailOf.ts'
 
 // Every tool of that server, as `--allowedTools` names them.
 const SERVER_TOOLS = `mcp__${SERVER_NAME}`
@@ -294,7 +295,7 @@ export async function startClaude(
     mcpUrl: string,
     { claude, full }: ClaudeOptions,
 ): Promise<ClaudeProcess> {
-    const { directory, remove, removeNow } = await scratchDirectory()
+    const { directory, remove, removeNow } = scratchDirectory()
     const config = `${directory}/mcp.json`
     let child: Bun.Subprocess<'pipe', 'pipe', 'pipe'>
     try {
@@ -346,12 +347,7 @@ export async function startClaude(
         await remove()
         throw thrown
     }
-    let said = ''
-    const stderr = (async () => {
-        const decoder = new TextDecoder()
-        for await (const chunk of child.stderr)
-            said = (said + decoder.decode(chunk, { stream: true })).slice(-2000)
-    })().catch(() => {})
+    const stderr = tailOf(child.stderr)
     let alive = true
     let settled = false
     // 44.121 — the tasks started and not yet ended: a helper agent answering in the foreground ends
@@ -434,9 +430,11 @@ export async function startClaude(
         }
         alive = false
         const exited = await child.exited
-        await stderr
+        await stderr.read
         reading?.fail(
-            new ExitedClaude(`claude exited ${exited} with no result\n${said}`),
+            new ExitedClaude(
+                `claude exited ${exited} with no result\n${stderr.said()}`,
+            ),
         )
     })()
     return {

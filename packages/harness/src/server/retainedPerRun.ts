@@ -1,7 +1,6 @@
 // WHAT EACH RUN OF AN OP KEEPS, as a batch mean: the objects still reachable after a full
 // collection, per run. NOT WHAT IT ALLOCATED — `heapStats()` counts survivors only, and JSC has no
-// allocation counter, so an op that builds four objects and drops them reads ~0 here, and this was
-// named `allocated` while it read that. Tagged, and the tag is the point: an exact integer is
+// allocation counter, so an op that builds four objects and drops them reads ~0 here. Tagged, and the tag is the point: an exact integer is
 // `retained()`'s to hand out, and a fractional reading like `Object:3.09` is a reachability
 // artifact rather than a genuinely fractional quantity.
 //
