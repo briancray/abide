@@ -12,6 +12,7 @@ import { forgetPrincipalMembers } from '#shared/principal.ts'
 import { invalidate } from '#shared/reactive/index.ts'
 import { keepLoads } from '#shared/reactive/producer.ts'
 
+import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { addDerived } from './config.ts'
 import { appRoot } from './createApp.ts'
@@ -28,8 +29,16 @@ const root = appRoot(undefined)
 // A run from a directory that holds no app preloads nothing — nor from a workspace's root, whose
 // packages' `.abide` files are each their own app's rather than one app laid out across them.
 // Fresh whatever `NODE_ENV` says: `bun test` sets it only where nothing else has.
-if (root !== undefined && !(await isWorkspaceRoot(root)))
-    await servedBuild(root, await processBuild(root, true), spawnedBuild)
+//
+// AND THE DEFAULTS THE APP FILES, which a test reads with no layout rendered and no `createApp` run.
+if (root !== undefined && !(await isWorkspaceRoot(root))) {
+    const served = await servedBuild(
+        root,
+        await processBuild(root, true),
+        spawnedBuild,
+    )
+    if (served !== undefined) await importConfigured(served.table)
+}
 
 // 38.133 — EACH TEST STARTS COLD: a handler's answer another test settled is otherwise served at once
 // to the next in the process, so a test passes or fails by the order `bun test` happened to run it in

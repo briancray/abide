@@ -1,5 +1,14 @@
+import { buildDirectory } from '#server/buildDirectory.ts'
+
 import type { AppLayout, PlacedSource } from './appLayout.ts'
 import { checkedShadow, moduleConfigShadow } from './checkedShadow.ts'
+import {
+    CONFIG_DECLARATION,
+    CONFIG_PROBE,
+    configDeclaration,
+    configFields,
+    configProbe,
+} from './configDeclaration.ts'
 import { byPlace, type Diagnosis, diagnosisAt } from './Diagnostics.ts'
 import { lineOf } from './lineOf.ts'
 import { LoweredFile } from './LoweredFile.ts'
@@ -44,8 +53,12 @@ export async function diagnoseSources(
 ): Promise<{
     diagnoses: Diagnosis[]
     lowered: LoweredFile[]
+    /** 27.13 — the declaration for a checker that is not abide's, where `scripts` asked for it. */
+    config: { path: string; text: string } | undefined
 }> {
     const within = app.root
+    // 27.13 — every shadow binding an `onConfig`, the fields the declaration is printed from.
+    const configShadows: { path: string; text: string }[] = []
     const edit: ShadowEdit = { created: [], changed: [] }
     const checked: {
         source: DiagnosedSource
@@ -66,6 +79,7 @@ export async function diagnoseSources(
             shadow.origins,
         )
         host.write(map.checkedPath, shadow.text, edit)
+        configShadows.push({ path: map.checkedPath, text: shadow.text })
         // 23.19 — a package's page an editor opens is reported on, so its checked module is a
         // root of the project as its shadow is (`reactiveReads`).
         if (!source.quiet) host.openOutside(source.path, map.checkedPath, edit)
@@ -90,7 +104,11 @@ export async function diagnoseSources(
         // told it moved.
         if (shadow !== undefined || host.holds(at))
             host.write(at, shadow ?? 'export {}\n', edit)
+        if (shadow !== undefined) configShadows.push({ path: at, text: shadow })
     }
+
+    // 27.13 — where the declaration for a checker that is not abide's is written (`ShadowHost.open`).
+    const configPath = `${buildDirectory(within)}/${CONFIG_DECLARATION}`
     // 30.26 — THE APP'S ROUTE TABLE, which `url`'s literal is held to: every page the build
     // routes, declared into abide's own `Routes`. A module rather than a script, since only a
     // module augments one.
@@ -177,14 +195,54 @@ export async function diagnoseSources(
                 placed.add(key)
                 diagnoses.push(diagnosis)
             }
-            return { diagnoses, lowered }
+            const fields = scripts
+                ? await configFields(project, configShadows)
+                : []
+            return { diagnoses, lowered, fields }
         },
         { edit },
     )
     return {
         diagnoses: answered?.diagnoses ?? [],
         lowered: answered?.lowered ?? [],
+        config:
+            answered === undefined || !scripts
+                ? undefined
+                : {
+                      path: configPath,
+                      text: configDeclaration(
+                          answered.fields,
+                          await refusedFields(host, within, answered.fields),
+                      ),
+                  },
     }
+}
+
+/**
+ * 27.13 — which of `fields` a module of their own cannot type: the line of each the checker reports
+ * on in the probe, the first field standing on its second line.
+ */
+async function refusedFields(
+    host: ShadowHost,
+    within: string,
+    fields: Parameters<typeof configProbe>[0],
+): Promise<Set<number>> {
+    const refused = new Set<number>()
+    if (fields.length === 0) return refused
+    const path = `${host.canonical(within)}/${CONFIG_PROBE}`
+    const text = configProbe(fields)
+    const edit: ShadowEdit = { created: [], changed: [] }
+    host.write(path, text, edit)
+    const found = await host.ask(
+        async (project) => [
+            ...(await project.program.getSyntacticDiagnostics(path)),
+            ...(await project.program.getSemanticDiagnostics(path)),
+        ],
+        { edit },
+    )
+    for (const diagnostic of found ?? [])
+        refused.add(lineOf(text, diagnostic.pos).line - 2)
+    return refused
 }
 
 const AMBIENT = 'abide-check.d.ts'

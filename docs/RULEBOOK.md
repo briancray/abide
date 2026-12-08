@@ -2270,6 +2270,12 @@ module ran is not the one served after it.
 called as a statement at the top of a `<script server>` or an rpc file return, and a union return with the keys
 every member of it has.
 
+27.14 `abide check` MUST write each field 27.13 types `Config` with into `types/config.d.ts` in the
+app's build directory (38.27), as a declaration of `Config` a checker other than abide's reads, and
+a field whose type it cannot write without a module that declares it as `unknown`.
+
+27.15 `abide check` and `abide lsp` MUST type `Config` as though 27.14's file were absent.
+
 # 28. Logging
 
 28.1 Every line MUST be appended to `log.records`, an ordinary `reactive` holding the lines kept as an
@@ -4172,6 +4178,12 @@ written with `--todo`.
 
 38.221 `abide dev` MUST rebuild when abide's own source changes, where it runs abide from a checkout
 rather than from an install.
+
+38.222 `abide run` MUST import, before the script, every module of the app's that calls `onConfig`
+per 27.13, and no other `<script server>`.
+
+38.223 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST hold what every `onConfig`
+of the app's 38.222 imports files, whether or not `createApp` has run.
 
 # 39. Head and view transitions
 

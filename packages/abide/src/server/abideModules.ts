@@ -295,8 +295,19 @@ export function workerFilesPlugin(
 export type BuiltTable = ServerTable & {
     /** 37.1 — every module a `<script server>` runs in, imported before the app boots. */
     servers: (() => Promise<unknown>)[]
+    /** 38.57, 38.109 — those of `servers` that file `onConfig`. */
+    configured: (() => Promise<unknown>)[]
     /** 16.2 — every handler, each row with its module's loader. */
     handlers: MountRow[]
+}
+
+/**
+ * 38.57, 38.109 — every module of the app's that files `onConfig`, imported where nothing boots the
+ * app, so a script and a test read the defaults it runs with. The module is imported whole: what
+ * else it files is filed too, and `onStart` runs only around a boot, which neither makes.
+ */
+export function importConfigured(table: BuiltTable): Promise<unknown> {
+    return Promise.all(table.configured.map((load) => load()))
 }
 
 /** The server's table of the app at `root`, out of the compilation this process serves. */

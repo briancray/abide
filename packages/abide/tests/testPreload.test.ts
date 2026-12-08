@@ -83,6 +83,43 @@ test('a test under the preload imports a .abide and an rpc file of the app, and 
     expect(unloaded.stderr).toContain('Badge is not a function')
 }, 90_000)
 
+// 38.109 — A TEST READS THE DEFAULTS THE APP'S `onConfig` FILES, with no layout rendered and no
+// `createApp` run: one the layout's server block files, and one an rpc file files. THE REVERT: drop
+// `importConfigured` from `preload.ts`; both read `undefined` and the run reports `0 pass`.
+test("a test under the preload reads the app's onConfig defaults — 38.109", async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'configured-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/layout.abide': `<script server>
+import { onConfig } from '@abide/abide/server'
+onConfig(() => ({ SHELF: 'tall' }))
+</script>
+<slot/>`,
+        'src/index.abide': '<main>home</main>',
+        'src/getLimit.rpc.ts': `import { onConfig, rpc } from '@abide/abide/server'
+onConfig(() => ({ LIMIT: 7 }))
+export default rpc(() => 1)
+`,
+        'src/tests/shelf.test.ts': `import { expect, test } from 'bun:test'
+import { config } from '@abide/abide/server'
+
+test('the defaults the layout and an rpc file file', () => {
+    expect([config.get().SHELF, config.get().LIMIT]).toEqual(['tall', 7])
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/shelf.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
 // 38.119 — A COMPONENT MOUNTED IN A TEST, AND THE WORK A CLICK DOES: rendered as the server writes
 // it, hydrated by its browser module, clicked, and counted. Spawned for the same reason as above,
 // under the preload the scaffold writes: the harness's abide preload, a DOM ahead of abide's own. THE REVERT: drop `MOUNTABLE` from the bound

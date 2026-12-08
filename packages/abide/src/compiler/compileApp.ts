@@ -291,6 +291,15 @@ export async function compiledSources(
             )
         const diagnosed = await session.diagnose(diagnosing, layout, scripts)
         diagnostics.check(diagnosed.diagnoses)
+        // 27.13 — written only where it changed, so an editor watching the file hears a change.
+        if (diagnosed.config !== undefined) {
+            const kept = Bun.file(diagnosed.config.path)
+            if (
+                !(await kept.exists()) ||
+                (await kept.text()) !== diagnosed.config.text
+            )
+                await Bun.write(kept, diagnosed.config.text)
+        }
     }
     const { ambient, warned } = await session.lints(
         layout.root,
@@ -350,7 +359,13 @@ async function emitApp(
     // 37.1 — every module a server block or an rpc file runs in, for the boot to import before
     // `onStart`.
     const servers: string[] = []
-    for (const file of layout.rpcFiles) servers.push(file.relative)
+    // 38.57, 38.109 — and those of them that file `onConfig`, for a script and a test, which boot
+    // nothing, to read the defaults the app runs with.
+    const configured: string[] = []
+    for (const file of layout.rpcFiles) {
+        servers.push(file.relative)
+        if (file.hooks.includes('onConfig')) configured.push(file.relative)
+    }
     // 39.8 — each file whose own `<style>` names a view transition, by path.
     const transitioning = new Set<string>()
     for (const entry of sources) {
@@ -366,7 +381,11 @@ async function emitApp(
             refusals.at(entry.path, thrown)
             continue
         }
-        if (entry.file.servers.length > 0) servers.push(entry.relative)
+        if (entry.file.servers.length > 0) {
+            servers.push(entry.relative)
+            if (entry.hooks.includes('onConfig'))
+                configured.push(entry.relative)
+        }
         if (emitted.transitions) transitioning.add(entry.path)
         // 34.26 — a dependency's module runs on the app's runtime, whatever the package carries.
         const onAppRuntime = entry.dependency
@@ -391,7 +410,13 @@ async function emitApp(
     // either way, which is what keeps the pair from being two walks that can disagree. The
     // server's is written with no page too — an app of handlers alone still answers — and the
     // client's, with the entry that boots it, only where there is a page to boot.
-    tables[SERVER_TABLE] = serverTable(routes, errors, servers, mounts)
+    tables[SERVER_TABLE] = serverTable(
+        routes,
+        errors,
+        servers,
+        configured,
+        mounts,
+    )
     // 16.74 — what the browser holds of each rpc file, and the route its hooks are filed at:
     // read by the module's load, which runs before the server table is imported.
     const rpcFiles: Compilation['rpcFiles'] = {}
@@ -648,11 +673,15 @@ function serverTable(
     routes: AppRoute[],
     errors: AppRoute[],
     servers: string[],
+    configured: string[],
     mounts: Mount[],
 ): string {
     let loaders = ''
     for (const source of servers)
         loaders += `    () => import(${tableImport(source)}),\n`
+    let configuring = ''
+    for (const source of configured)
+        configuring += `    () => import(${tableImport(source)}),\n`
     let handlers = ''
     for (const mount of mounts) {
         const fields = JSON.stringify(mount)
@@ -673,6 +702,10 @@ ${tableOf(errors)}
 // 37.1 — every module a \`<script server>\` runs in, imported before the app boots.
 export const servers = [
 ${loaders}]
+
+// 38.57, 38.109 — those of them that file \`onConfig\`, imported where nothing boots the app.
+export const configured = [
+${configuring}]
 
 // 16.2 — every handler this app answers over http, and where each is.
 export const handlers = [
