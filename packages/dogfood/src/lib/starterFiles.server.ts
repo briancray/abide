@@ -4,7 +4,9 @@ import { STARTERS } from './STARTERS.ts'
 
 // THE STARTER AS IT WAS SCAFFOLDED (`scripts/starter.ts`): every file of it, and every address it
 // answers with the file answering, as `abide routes` printed them beside its build.
-const STARTERS_DIRECTORY = new URL('../../.starters/', import.meta.url).pathname
+const STARTERS_DIRECTORY = Bun.fileURLToPath(
+    new URL('../../.starters/', import.meta.url),
+)
 // What a build, a run and an install leave beside the files, none of it the app's.
 const LEFT_BESIDE = /^(?:\.abide|\.data|node_modules)\//
 const ROUTE_LINE = /^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)\s+(\S+)$/

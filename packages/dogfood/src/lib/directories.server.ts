@@ -1,10 +1,9 @@
 // WHERE THE DOCS APP AND ITS WORKSPACE ARE ON DISK, read off this module's own place in the tree,
 // as `MEMBER_DOCS` and `CITED_RESULTS` read theirs: the server runs from source.
 
-const WORKSPACE = new URL('../../../../', import.meta.url).pathname.replace(
-    /\/$/,
-    '',
-)
+const WORKSPACE = Bun.fileURLToPath(
+    new URL('../../../..', import.meta.url),
+).replace(/\/$/, '')
 
 /** The workspace's root: the directory holding `docs/RULEBOOK.md`. */
 export function workspaceDirectory(): string {
