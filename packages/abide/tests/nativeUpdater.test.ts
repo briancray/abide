@@ -10,6 +10,7 @@ import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
 
+import { isDirectory } from '#server/isDirectory.ts'
 import { launcherOf } from '#server/launcherOptions.ts'
 import { menuBar } from '#server/menuBar.ts'
 import {
@@ -552,7 +553,8 @@ async function nativeBuild(
     files: Record<string, string>,
     environment: Record<string, string | undefined>,
     out: string,
-): Promise<{ exitCode: number; stderr: string }> {
+    flags: string[] = [],
+): Promise<{ exitCode: number; stdout: string; stderr: string }> {
     const app = temporaryModule({
         'package.json': JSON.stringify({
             name: 'plist-app',
@@ -563,7 +565,7 @@ async function nativeBuild(
         ...files,
     })
     return spawned(
-        ['bun', BIN, 'native', '--root', `${app}/src`, '--out', out],
+        ['bun', BIN, 'native', '--root', `${app}/src`, '--out', out, ...flags],
         {
             cwd: dirname(out),
             env: {
@@ -571,6 +573,7 @@ async function nativeBuild(
                 ABIDE_UPDATE_KEY: await newUpdateKey(),
                 ABIDE_SIGN_IDENTITY: undefined,
                 ABIDE_PROVISIONING_PROFILE: undefined,
+                ABIDE_NOTARY_PROFILE: undefined,
                 ...environment,
             },
         },
@@ -719,4 +722,174 @@ test.skipIf(process.platform !== 'darwin')(
         }
     },
     240_000,
+)
+
+/**
+ * A directory to put first on `PATH`, standing in for the two tools no Mac without a Developer ID
+ * and an Apple account can run for real: `codesign`, which logs what it was asked and signs ad hoc in
+ * the identity's place, and `xcrun`, whose `notarytool` answers `status` and whose `stapler` leaves a
+ * mark in the bundle. Both log a line per call to `log`.
+ */
+async function standIns(
+    status: string,
+): Promise<{ path: string; log: string }> {
+    const path = await workspace()
+    const log = `${path}/calls.log`
+    await Bun.write(
+        `${path}/codesign`,
+        `#!/bin/bash
+echo "codesign $*" >> "${log}"
+args=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --timestamp) ;;
+    --sign) args+=(--sign -); shift ;;
+    *) args+=("$1") ;;
+  esac
+  shift
+done
+exec /usr/bin/codesign "\${args[@]}"
+`,
+    )
+    await Bun.write(
+        `${path}/xcrun`,
+        `#!/bin/bash
+echo "xcrun $*" >> "${log}"
+if [ "$1" = notarytool ]; then
+  [ -f "$3" ] || { echo "no submission at $3" >&2; exit 1; }
+  echo '{"id":"abc-123","status":"${status}","message":"done"}'
+  [ "${status}" = Accepted ]
+  exit $?
+fi
+[ "$1" = stapler ] && touch "$3/Contents/stapled"
+`,
+    )
+    await ran(['chmod', '+x', `${path}/codesign`, `${path}/xcrun`])
+    return { path: `${path}:${process.env.PATH}`, log }
+}
+
+// 38.236, 38.239 — NOTARIZED AND STAPLED BEFORE THE ZIP: every signature an identity makes carries a
+// secure timestamp, the signed bundle is submitted as a zip with the profile named, and the update
+// holds the stapled bundle. THE REVERT: staple after `publishUpdate`; the zip lists no `stapled`.
+// THE REVERT: drop the `--timestamp` push; no codesign line names it.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native notarizes the signed .app with ABIDE_NOTARY_PROFILE and staples it before the update is zipped — 38.236, 38.239',
+    async () => {
+        const tools = await standIns('Accepted')
+        const out = `${await workspace()}/Notarized App.app`
+        const built = await nativeBuild(
+            {},
+            {
+                PATH: tools.path,
+                ABIDE_SIGN_IDENTITY:
+                    'Developer ID Application: Acme (ABCDE12345)',
+                ABIDE_NOTARY_PROFILE: 'acme-notary',
+            },
+            out,
+        )
+        expect(built.stderr).toBe('')
+        expect(built.exitCode).toBe(0)
+        const calls = (await Bun.file(tools.log).text()).trim().split('\n')
+        const signings = calls.filter((call) => call.startsWith('codesign '))
+        expect(signings.length).toBeGreaterThan(0)
+        for (const signing of signings) {
+            expect(signing).toContain('--timestamp')
+            expect(signing).toContain(
+                '--sign Developer ID Application: Acme (ABCDE12345)',
+            )
+        }
+        const notarizing = calls.slice(signings.length)
+        expect(notarizing[0]).toBe(
+            `xcrun notarytool submit ${out}.notarize.zip --keychain-profile acme-notary --wait --output-format json`,
+        )
+        expect(notarizing[1]).toBe(`xcrun stapler staple ${out}`)
+        expect(await Bun.file(`${out}.notarize.zip`).exists()).toBe(false)
+        const zipped = await ran([
+            'unzip',
+            '-l',
+            `${dirname(out)}/updates/Notarized App-1.0.0.zip`,
+        ])
+        expect(zipped).toContain('Notarized App.app/Contents/stapled')
+    },
+    120_000,
+)
+
+// 38.238 — A REJECTED SUBMISSION FAILS THE BUILD, naming the submission and how to read why, and no
+// update is written. THE REVERT: return `undefined` whatever the status; the build exits 0.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native refuses an .app the notary service does not accept, naming the submission — 38.238',
+    async () => {
+        const tools = await standIns('Invalid')
+        const out = `${await workspace()}/Rejected.app`
+        const built = await nativeBuild(
+            {},
+            {
+                PATH: tools.path,
+                ABIDE_SIGN_IDENTITY:
+                    'Developer ID Application: Acme (ABCDE12345)',
+                ABIDE_NOTARY_PROFILE: 'acme-notary',
+            },
+            out,
+        )
+        expect(built.stderr).toContain(
+            'the notary service answered Invalid for submission abc-123. `xcrun notarytool log abc-123 --keychain-profile acme-notary` reads why.',
+        )
+        expect(built.exitCode).toBe(1)
+        expect(await Bun.file(tools.log).text()).not.toContain('stapler')
+        expect(await isDirectory(`${dirname(out)}/updates`)).toBe(false)
+    },
+    120_000,
+)
+
+// 38.240 — UNSIGNED, FOR A SIGNER OF THE AUTHOR'S OWN: the bundle carries no signature of its own,
+// the entitlements it would be signed with stand beside it, and no update is written. THE REVERT:
+// drop the `--unsigned` return; `_CodeSignature` stands and the entitlements file is removed.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.240',
+    async () => {
+        const out = `${await workspace()}/Unsigned.app`
+        const built = await nativeBuild({}, {}, out, ['--unsigned'])
+        expect(built.stderr).toBe('')
+        expect(built.exitCode).toBe(0)
+        expect(await isDirectory(`${out}/Contents/_CodeSignature`)).toBe(false)
+        expect(await Bun.file(`${out}.entitlements`).text()).toContain(
+            'com.apple.security.cs.allow-jit',
+        )
+        expect(await isDirectory(`${dirname(out)}/updates`)).toBe(false)
+    },
+    120_000,
+)
+
+// 38.237, 38.241 — WHAT CANNOT HAPPEN IS REFUSED BEFORE THE BUILD: a notary profile with nothing to
+// sign by, and --unsigned beside a variable naming what abide would sign or notarize with. THE
+// REVERT: drop the `--unsigned` check; the identity case exits 0.
+test.skipIf(process.platform !== 'darwin')(
+    'abide native refuses notarizing an ad hoc signature, and --unsigned beside a signing variable — 38.237, 38.241',
+    async () => {
+        const cases: [Record<string, string>, string[], string][] = [
+            [
+                { ABIDE_NOTARY_PROFILE: 'acme-notary' },
+                [],
+                'the notary service takes no app signed ad hoc',
+            ],
+            [
+                { ABIDE_SIGN_IDENTITY: 'Developer ID Application: Acme' },
+                ['--unsigned'],
+                'ABIDE_SIGN_IDENTITY names what abide would sign or notarize it with',
+            ],
+            [
+                { ABIDE_NOTARY_PROFILE: 'acme-notary' },
+                ['--unsigned'],
+                'ABIDE_NOTARY_PROFILE names what abide would sign or notarize it with',
+            ],
+        ]
+        for (const [environment, flags, says] of cases) {
+            const out = `${await workspace()}/Refused.app`
+            const built = await nativeBuild({}, environment, out, flags)
+            expect(built.stderr).toContain(says)
+            expect(built.exitCode).toBe(1)
+            expect(await isDirectory(out)).toBe(false)
+        }
+    },
+    60_000,
 )

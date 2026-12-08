@@ -50,6 +50,7 @@ import { iconAccent } from '#server/iconAccent.ts'
 import { isDirectory } from '#server/isDirectory.ts'
 import { mergedPlist } from '#server/mergedPlist.ts'
 import { namesUnder } from '#server/namesUnder.ts'
+import { notarizedApp } from '#server/notarizedApp.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
 import { skipped } from '#server/placement.ts'
 import { ran } from '#server/ran.ts'
@@ -243,6 +244,28 @@ async function nativeApp(
         )
         return 1
     }
+    const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
+    const notary = process.env.ABIDE_NOTARY_PROFILE?.trim() || undefined
+    // 38.237, 38.241 — refused before the build: neither can happen once it is written.
+    if (values.unsigned === true) {
+        const named =
+            signer !== undefined
+                ? 'ABIDE_SIGN_IDENTITY'
+                : notary !== undefined
+                  ? 'ABIDE_NOTARY_PROFILE'
+                  : undefined
+        if (named !== undefined) {
+            console.error(
+                `abide native: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
+            )
+            return 1
+        }
+    } else if (notary !== undefined && signer === undefined) {
+        console.error(
+            `abide native: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
+        )
+        return 1
+    }
     // 38.146 — read before the build, so a mistyped path costs nothing.
     let notes: string | null = null
     if (values.notes !== undefined) {
@@ -315,20 +338,29 @@ async function nativeApp(
         undefined,
         `${out}/Contents/MacOS/${executable}`,
     )
+    // 38.240 — the .app as it would be signed, and the entitlements it would be signed with beside
+    // it, for a signer of the author's own; no update, since 38.146 zips the build that is signed.
+    if (values.unsigned === true) {
+        console.log(`abide native: ${out}, unsigned`)
+        console.log(
+            `abide native: ${entitlements} — the entitlements to sign it with, nested code first (38.230)`,
+        )
+        return 0
+    }
     // SIGNED WHOLE: the executable bun wrote is signed on its own, and a bundle around a signed
     // executable that is not itself signed is one Gatekeeper reads as damaged. 38.218 — an ad hoc
     // signature's designated requirement is its cdhash, so a privacy grant holds for one build; an
     // identity's is the bundle id and the certificate, which every build after carries. 38.225 —
     // the bundle's signature is its executable's, so the entitlements given here are the process's.
     // 38.230 — INSIDE OUT: `codesign` refuses a bundle holding code that is not signed, and signing a
-    // nested bundle re-signs what it holds, so the deepest is signed first.
-    const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
+    // nested bundle re-signs what it holds, so the deepest is signed first. 38.239 — the notary
+    // service takes no signature without a secure timestamp, and an ad hoc one has nothing to stamp.
+    const signing = ['--force', '--options', 'runtime']
+    if (signer !== undefined) signing.push('--timestamp')
     for (const nested of await nestedCode(`${out}/Contents`, executable))
         if (
             !(await spawnedTool('codesign', [
-                '--force',
-                '--options',
-                'runtime',
+                ...signing,
                 '--sign',
                 signer ?? '-',
                 nested,
@@ -338,9 +370,7 @@ async function nativeApp(
             return 1
         }
     const signed = await spawnedTool('codesign', [
-        '--force',
-        '--options',
-        'runtime',
+        ...signing,
         '--entitlements',
         entitlements,
         '--sign',
@@ -349,6 +379,14 @@ async function nativeApp(
     ])
     await rm(entitlements, { force: true })
     if (!signed) return 1
+    // 38.236 — stapled before the zip, so the update carries the ticket a Mac offline checks.
+    if (notary !== undefined) {
+        const refused = await notarizedApp(out, notary)
+        if (refused !== undefined) {
+            console.error(`abide native: ${refused}`)
+            return 1
+        }
+    }
     // 38.146 — zipped AFTER signing, so the update is the build this command just wrote.
     const updates = `${dirname(out)}/updates`
     const feed = await publishUpdate(

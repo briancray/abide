@@ -218,7 +218,7 @@ function commandsOf(host: Host): Row[] {
             'compile',
         ),
         fromSource(
-            'native [--required] [--notes <file>]',
+            'native [--required] [--notes <file>] [--unsigned]',
             'the build, as a native app for this platform, and its update',
             'native',
         ),
@@ -268,6 +268,7 @@ function usage(host: Host, commands: Row[]): string {
   --platforms  several of them, comma-separated, one executable each
   --required   marks the update native writes as one to install now
   --notes      a file whose text native's update carries, for the page to show
+  --unsigned   writes native's .app unsigned, for a signer of your own, and no update
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
 `
@@ -311,6 +312,8 @@ function parseFlags(argv: string[]) {
             // 38.146 — what the update `abide native` writes says of itself.
             required: { type: 'boolean' },
             notes: { type: 'string' },
+            // 38.240 — `abide native --unsigned`: the .app for a signer of the author's own.
+            unsigned: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
             check: { type: 'boolean' },

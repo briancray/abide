@@ -4217,6 +4217,26 @@ take from them (38.229, 38.231).
 38.235 `abide dev` MUST rebuild the directory 38.234 names when a file under `src/native` other than
 a `.abide` changes, and MUST NOT build the Swift package where none has.
 
+38.236 Where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, `abide native` MUST submit
+the signed `.app` to Apple's notary service with it, wait for the answer, and staple the ticket to
+the `.app` before it zips the `.app` (38.146).
+
+38.237 `abide native` MUST refuse, before it builds, where `ABIDE_NOTARY_PROFILE` names a profile and
+`ABIDE_SIGN_IDENTITY` names no identity.
+
+38.238 `abide native` MUST refuse where the notary service does not accept the `.app`, naming the
+submission and the `notarytool log` command that reads why.
+
+38.239 `abide native` MUST sign with a secure timestamp wherever it signs with the identity
+`ABIDE_SIGN_IDENTITY` names.
+
+38.240 `abide native --unsigned` MUST write the `.app` without signing it or anything in it, MUST
+leave the entitlements 38.225 would sign it with beside it as `<out>.entitlements`, and MUST NOT
+write the update 38.146 names, in place of 38.218, 38.225, 38.230 and 38.236.
+
+38.241 `abide native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
+`ABIDE_NOTARY_PROFILE` names anything, naming the variable.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
