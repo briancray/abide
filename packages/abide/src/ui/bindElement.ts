@@ -1,6 +1,6 @@
 import { isReactive } from '#shared/reactive/isReactive.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
-import type { Disposer } from '#shared/reactive/watch.ts'
+import { type Disposer, reportThrow } from '#shared/reactive/watch.ts'
 
 import { holdWhileLeaving } from './leave.ts'
 
@@ -52,14 +52,46 @@ function handOver(element: Element, value: unknown): Disposer | undefined {
         return undefined
     }
     if (typeof value !== 'function') return undefined
-    const disposer = (value as (node: Element) => (() => unknown) | undefined)(
-        element,
-    )
-    if (typeof disposer !== 'function') return undefined
+    const answered = (value as (node: Element) => unknown)(element)
+    if (typeof answered === 'function') return exitOf(element, answered)
+    // 1.6 — the brand first: a `Reactive` is thenable, and is not a promised `Disposer`.
+    if (!isReactive(answered) && isThenable(answered))
+        return promisedDisposer(element, answered)
+    return undefined
+}
+
+function exitOf(element: Element, disposer: Function): Disposer {
     return () => {
         const leaving = disposer()
         // 1.6 — the brand first: a `Reactive` is thenable, and is not an exit.
         if (!isReactive(leaving) && isThenable(leaving))
             holdWhileLeaving(element, leaving)
+    }
+}
+
+/**
+ * 32.9 — AN ASYNC CALLBACK'S `Disposer` ARRIVES AFTER THE NODE: kept where the node is still bound
+ * when it settles, and run as it settles where the node already left — a widget set up after an
+ * await is torn down either way. A rejection is 12.6's throw, as a sync callback's surfaces.
+ */
+function promisedDisposer(
+    element: Element,
+    answered: PromiseLike<unknown>,
+): Disposer {
+    let left = false
+    let settled: Disposer | undefined
+    answered.then(
+        (disposer) => {
+            if (typeof disposer !== 'function') return
+            if (left) disposer()
+            else settled = exitOf(element, disposer)
+        },
+        (thrown) =>
+            reportThrow(thrown, 'a bind:element callback rejected. RULEBOOK 32.9.'),
+    )
+    return () => {
+        left = true
+        settled?.()
+        settled = undefined
     }
 }

@@ -2586,8 +2586,9 @@ string.
 32.8 `bind:group` MUST compare against the input's own value, and MUST NOT emit a `group` attribute.
 
 32.9 `bind:element` MUST accept a `Reactive` of an element, a callback returning an optional
-`Disposer`, or a list of such callbacks, each handed the element in the list's order and each
-`Disposer` run where the element's nodes leave.
+`Disposer` or a promise of one, or a list of such callbacks, each handed the element in the list's
+order and each `Disposer` run where the element's nodes leave — a promised one where it settles after
+they left, and a rejection reported as 12.6 reports a throw.
 
 32.10 `class:name` and `style:prop` MUST set one class or one style property.
 

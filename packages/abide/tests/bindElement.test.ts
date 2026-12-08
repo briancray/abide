@@ -10,6 +10,7 @@ import { afterAll, expect, test } from 'bun:test'
 
 import { emitClient, parseAbide } from '#compiler'
 import { flushSync } from '#shared'
+import { UNEXPECTED } from '#shared/UNEXPECTED.ts'
 import { holdWhileLeaving, leave } from '#ui/leave.ts'
 
 import { click } from './click.ts'
@@ -495,4 +496,76 @@ const second = { onclick: log('b') }
     flushSync()
     click('#mixed')
     expect((globalThis as { __CLICKS__?: string }).__CLICKS__).toBe('wab')
+})
+
+// 32.9 — A CALLBACK MAY BE ASYNC: a widget imported on demand is set up after an await, and its
+// `Disposer` arrives later than the node. What the binding owes is the teardown the sync form gets.
+type AsyncWidget = { __GATE__?: Promise<void>; __TORN__?: number }
+const widget = globalThis as AsyncWidget
+
+const ASYNC_PAGE = `<script>
+import { reactive } from '@abide/abide'
+
+type Widget = { __GATE__?: Promise<void>; __TORN__?: number }
+let open = reactive(true)
+</script>
+
+<button id="toggle" onclick={() => { open = !open }}>toggle</button>
+{#if open}<div id="widget" bind:element={async () => {
+    await (globalThis as Widget).__GATE__
+    return () => { (globalThis as Widget).__TORN__ = ((globalThis as Widget).__TORN__ ?? 0) + 1 }
+}}>widget</div>{/if}`
+
+// THE REVERT: hand the callback's answer back only where it is a function (the sync path alone),
+// and the promise's disposer is never run — the count stays at 0 after the gate opens.
+test('an async callback whose node left before it settled is disposed once it settles — 32.9', async () => {
+    const gate = Promise.withResolvers<void>()
+    widget.__GATE__ = gate.promise
+    widget.__TORN__ = 0
+    await mountPage(ASYNC_PAGE)
+    flushSync()
+    click('#toggle')
+    expect(document.querySelector('#widget')).toBeNull()
+    expect(widget.__TORN__).toBe(0)
+    gate.resolve()
+    await Bun.sleep(0)
+    expect(widget.__TORN__).toBe(1)
+})
+
+// THE REVERT: the same — a settled promise's disposer is never kept, and leaving tears nothing down.
+test('an async callback settled while bound is disposed when its node leaves, once — 32.9', async () => {
+    const gate = Promise.withResolvers<void>()
+    widget.__GATE__ = gate.promise
+    widget.__TORN__ = 0
+    await mountPage(ASYNC_PAGE)
+    flushSync()
+    gate.resolve()
+    await Bun.sleep(0)
+    expect(widget.__TORN__).toBe(0)
+    click('#toggle')
+    expect(widget.__TORN__).toBe(1)
+    click('#toggle')
+    click('#toggle')
+    await Bun.sleep(0)
+    expect(widget.__TORN__).toBe(2)
+})
+
+// THE REVERT: leave the promise unwatched, and its rejection reaches no `onError` — an unhandled
+// rejection nobody hears.
+test('an async callback that rejects is handed to onError — 32.9, 12.6', async () => {
+    const report = UNEXPECTED.report
+    const reported: unknown[] = []
+    UNEXPECTED.report = (error) => reported.push(error)
+    try {
+        await mountPage(
+            `<div bind:element={async () => { throw new Error('the widget failed') }}>widget</div>`,
+        )
+        flushSync()
+        await Bun.sleep(0)
+        expect(reported.map((error) => (error as Error).message)).toEqual([
+            'the widget failed',
+        ])
+    } finally {
+        UNEXPECTED.report = report
+    }
 })
