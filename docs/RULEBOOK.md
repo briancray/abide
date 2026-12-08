@@ -2163,6 +2163,9 @@ above.
 
 25.4 `Health` MUST admit a field an app declares on it for what its `onHealth` adds.
 
+25.5 Where an `onHealth` report answers a refusal, `health` MUST answer the first such refusal, at its
+status, in place of the account.
+
 # 26. Principal
 
 26.1 Each member of `principal` MUST be its own `Reactive`, per 23.1.

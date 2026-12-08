@@ -66,11 +66,17 @@ export default rpc(async () => {
 }
 
 // Every hook, each leaving a mark a request or a script can read back.
-const APP = `import { cookies, middleware, onConfig, onError, onHealth, onStart, onStop, request, response } from '@abide/abide/server'
+const APP = `import { cookies, middleware, onConfig, onError, onHealth, onStart, onStop, refuse, request, response } from '@abide/abide/server'
 import { marks } from './lib/marks.server.ts'
 
 onConfig(() => ({ LIMIT: 5, FEATURE: false, LABEL: 'default' }))
 onHealth(() => ({ db: 'up', version: 'the app wins' }))
+// 25.5 — a report that refuses, asked for by a header so the account above still answers 200.
+onHealth(() =>
+    request().headers.get('x-down') === null ? {} : refuse(503, 'The database does not open.'),
+)
+// A later report spelling a status of its own, which a refusal merged as a record would take.
+onHealth(() => ({ status: 'ok' }))
 
 onStart(async (start) => {
     marks.push('before start')
@@ -694,6 +700,18 @@ test('/__abide/health answers the account, the app winning collisions — 25.1, 
     expect(account.db).toBe('up')
     expect(account.abide).toBe(abidePackage.version)
     expect(Number.isNaN(Date.parse(account.startedAt as string))).toBe(false)
+})
+
+// 25.5 — A REPORT THAT REFUSES IS THE ANSWER, at its own status, so a load balancer's check can read an
+// app as down whatever a later report spells. THE REVERT: drop the `isFailed` arm from `reportHealth`;
+// the refusal is merged as a record, the later report's `status: 'ok'` lands over its 503, and the
+// check answers 200.
+test('an onHealth report that refuses answers /__abide/health at its status — 25.5', async () => {
+    const answer = await Bun.fetch(`${base}/__abide/health`, { headers: { 'x-down': '1' } })
+    expect(answer.status).toBe(503)
+    expect(answer.headers.get('cache-control')).toBe('private, no-store')
+    const refusal = (await answer.json()) as { detail: string }
+    expect(refusal.detail).toBe('The database does not open.')
 })
 
 // 42.4 — A HOOK `onStart` WRAPS OBSERVES NO PORT: what it is handed boots the app and answers nothing,

@@ -1381,7 +1381,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3 |
+| `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3, 25.5 |
 | `Health` | `interface Health { version: string; abide: string; startedAt: string }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4 |
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
@@ -1391,7 +1391,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onHealth` | `(report: () => unknown \| Promise<unknown>) => () => void` | The app's health reporter, merged over the baseline. | 25.2, 37.7, 37.13 |
+| `onHealth` | `(report: () => unknown \| Promise<unknown>) => () => void` | The app's health reporter, merged over the baseline. | 25.2, 25.5, 37.7, 37.13 |
 
 ## `onError`
 

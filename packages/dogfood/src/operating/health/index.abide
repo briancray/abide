@@ -12,6 +12,7 @@ import Section from '#src/lib/Section.abide'
             path: 'packages/abide/tests/app.test.ts',
             from: [
                 "test('/__abide/health answers the account, the app winning collisions",
+                "test('an onHealth report that refuses answers /__abide/health at its status",
             ],
         },
         {
@@ -45,6 +46,23 @@ import Section from '#src/lib/Section.abide'
             import { pool } from './lib/pool.server.ts'
 
             onHealth(() => ({ database: pool.connected ? 'connected' : 'closed' }))
+            </script>
+        `} />
+    </Section>
+
+    <Section level={3} title="Answer 503 while the database is down">
+        <p>Return a refusal from <code>onHealth</code> and the health check answers it at its status,
+            in place of the account, so the load balancer takes the instance out of rotation.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { onHealth, refuse } from '@abide/abide/server'
+            import { pool } from './lib/pool.server.ts'
+
+            onHealth(() =>
+                pool.connected
+                    ? { database: 'connected' }
+                    : refuse(503, 'The database is closed.'),
+            )
             </script>
         `} />
     </Section>
