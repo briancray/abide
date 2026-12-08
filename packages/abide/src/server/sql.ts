@@ -33,16 +33,20 @@ type SqlValue =
     // An interface carries no index signature, so a record type would refuse one; `object` admits it.
     | object
 
-/** A call site's statement, its text, and the columns of its rows it decodes. */
-type Prepared = { statement: Statement; text: string; coded: CodedColumn[] }
-
 /**
  * 47.29, 47.34 — what each call site's statement is on each `Database`, per the slots of the lists
- * handed it (`''` where it is handed none).
+ * handed it (`''` where it is handed none): the statement, its text, and the columns of its rows it
+ * decodes.
  */
 const PREPARED = new WeakMap<
     TemplateStringsArray,
-    WeakMap<Database, Map<string, Prepared>>
+    WeakMap<
+        Database,
+        Map<
+            string,
+            { statement: Statement; text: string; coded: CodedColumn[] }
+        >
+    >
 >()
 
 /** 47.29 — the `sql` tag over the `Database` `acquire` hands back. */

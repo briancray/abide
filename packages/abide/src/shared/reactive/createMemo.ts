@@ -71,7 +71,7 @@ export type ArgsTuple<Args> = undefined extends Args
     : [args: Args]
 
 /** What a memo's call takes: its args as `ArgsTuple` has them, and who may end its load (16.48). */
-export type MemoCallTuple<Args> = undefined extends Args
+type MemoCallTuple<Args> = undefined extends Args
     ? [args?: Args, options?: Pick<CallOptions, 'signal'>]
     : [args: Args, options?: Pick<CallOptions, 'signal'>]
 
@@ -119,7 +119,7 @@ export type Memo<
  * 11.80 — what an owner's write is handed: `(args, written)`, or `(written)` alone where the value takes
  * no args at all. Where its args are optional a lone argument could be either, so the args are named.
  */
-export type Written<Args, What> = [Args] extends [undefined]
+type Written<Args, What> = [Args] extends [undefined]
     ? [written: What] | [args: Args, written: What]
     : [args: Args, written: What]
 

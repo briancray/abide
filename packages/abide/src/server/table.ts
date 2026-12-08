@@ -853,7 +853,11 @@ function changesOf<Row>(
 function rowWrites<Row extends Record<string, unknown>>(
     name: string,
     key: string | undefined,
-): RowWrites<Row> {
+): {
+    upsert: (db: Database, rows: readonly Row[]) => void
+    update: (db: Database, rows: readonly Partial<Row>[]) => void
+    insert: (db: Database, rows: readonly Partial<Row>[]) => Row[]
+} {
     const statements = new Map<
         string,
         {
@@ -1007,12 +1011,6 @@ function definedCount(row: object): number {
     for (const column in row)
         if ((row as Record<string, unknown>)[column] !== undefined) count += 1
     return count
-}
-
-type RowWrites<Row> = {
-    upsert: (db: Database, rows: readonly Row[]) => void
-    update: (db: Database, rows: readonly Partial<Row>[]) => void
-    insert: (db: Database, rows: readonly Partial<Row>[]) => Row[]
 }
 
 /**

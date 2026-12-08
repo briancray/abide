@@ -8,7 +8,7 @@
 
 import {
     type ItemKey,
-    keyOfItem,
+    keyerOf,
     type KeyOption,
     type LabelOption,
     writtenBy,
@@ -173,7 +173,7 @@ export function combobox<Item, Multiple extends boolean = false>(
     const id = options.id ?? madeId('combobox')
     // 49.11 — read where they are used; the id, the debounce and whether it picks many are
     // fixed for the life of the parts.
-    const key = (item: Item) => keyOfItem(options.key, item)
+    const key = keyerOf(options)
     const label = (item: Item) => writtenBy(options.label, item)
     const many = options.multiple === true
     const value = (bindable(options.value) ??

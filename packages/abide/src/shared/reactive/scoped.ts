@@ -204,7 +204,7 @@ export function enteredHomes(
     enteringHomes = null
     if (filed === undefined) return
     for (const forwarder of homes) {
-        instanceOf((forwarder as Forwarder)[FILED])
+        buildHere(forwarder)
         filed(forwarder)
     }
 }

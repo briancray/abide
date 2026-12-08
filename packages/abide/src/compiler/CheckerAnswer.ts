@@ -1,3 +1,5 @@
+import { lastAtOrBefore } from '#shared/lastAtOrBefore.ts'
+
 import type { Read } from './classifyRead.ts'
 import type { Span } from './projectShadow.ts'
 
@@ -55,18 +57,13 @@ export class CheckerAnswer {
         return false
     }
 
-    /** The index of the first read starting at or after `offset`. */
+    /** The index of the first read starting at or after `offset`: past the last before it, offsets being whole. */
     firstRead(offset: number): number {
-        let low = 0
-        let high = this.reads.length
-        while (low < high) {
-            const middle = (low + high) >>> 1
-            if ((this.reads[middle] as Read).start < offset) low = middle + 1
-            else high = middle
-        }
-        return low
+        return lastAtOrBefore(this.reads, startOf, offset - 1) + 1
     }
 }
+
+const startOf = (read: Read): number => read.start
 
 /** The answer where no checker was asked: no reads, and no position proven. */
 export const UNCHECKED = new CheckerAnswer([], new Set(), false)

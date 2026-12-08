@@ -2,8 +2,8 @@ import { checkParts } from './checkParts.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
+    keyerOf,
     type KeyOf,
-    keyOfItem,
     type KeyOption,
     listedKeys,
     listedOrFirst,
@@ -102,8 +102,7 @@ export function listbox<
     const options = () => live(given.items)
     const id = given.id ?? madeId('listbox')
     // Keys are held as `ItemKey` inside, and as `Key` at the surface.
-    const key = (option: Option): ItemKey =>
-        keyOfItem(given.key as ((option: Option) => Key) | undefined, option)
+    const key: (option: Option) => ItemKey = keyerOf<Option, Key>(given)
     const many = given.multiple === true
     if (process.env.NODE_ENV !== 'production') checkParts('listbox', `${id}-`)
     const selection = new Selection(

@@ -125,8 +125,6 @@ async function writeBuild(
     const began = Date.now()
     // 38.100 — before anything can fail, so a build that fails leaves no build.
     const files = await unmarkedBuild(out)
-    // `--out` is a real flag rather than a constant because two test files each building into
-    // one `.abide/` is the contention CLAUDE.md's "checks" section already records once.
     const app = await compileApp(root)
     printDiagnoses(app.warnings, console.warn)
     if (

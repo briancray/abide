@@ -36,12 +36,6 @@ const END = new Frame('end', undefined, undefined, undefined)
 const HTTP = new Frame('http', undefined, undefined, undefined)
 const ERROR = new Frame('error', undefined, undefined, undefined)
 
-/** What a stream is pumped onto: the connection's peer, and a wait for its socket to drain. */
-type Carrier = {
-    peer: Peer
-    drained(): Promise<void>
-}
-
 /**
  * Answers the streaming `GET` `named` over the mux, as `id`, until it ends or `signal` aborts.
  *
@@ -50,7 +44,8 @@ type Carrier = {
  * on it rather than filling the buffer the connection is closed at.
  */
 export async function streamOverMux(
-    carrier: Carrier,
+    /** What the stream is pumped onto: the connection's peer, and a wait for its socket to drain. */
+    carrier: { peer: Peer; drained(): Promise<void> },
     id: number,
     named: string,
     upgrade: Request,

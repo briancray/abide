@@ -3,7 +3,12 @@ import { SyntaxKind } from 'typescript/unstable/ast'
 import { COMPONENT_QUERY, TEXT_SUFFIX } from '#server/MODULE_QUERIES.ts'
 import { SHARED_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
-import { isContextualKeyword, type Token, tokenize } from './tokenize.ts'
+import {
+    closerOf,
+    isContextualKeyword,
+    type Token,
+    tokenize,
+} from './tokenize.ts'
 
 /**
  * Splits a `<script>` into its import statements and the rest of its body.
@@ -201,19 +206,9 @@ function afterExportClause(tokens: Token[], from: number): number {
         if ((tokens[at] as Token | undefined)?.kind === SyntaxKind.AsKeyword)
             at += 2
     } else if (head.kind === SyntaxKind.OpenBraceToken) {
-        let depth = 0
-        while (at < tokens.length) {
-            const kind = (tokens[at] as Token).kind
-            if (kind === SyntaxKind.OpenBraceToken) depth += 1
-            else if (kind === SyntaxKind.CloseBraceToken) {
-                depth -= 1
-                if (depth === 0) {
-                    at += 1
-                    break
-                }
-            }
-            at += 1
-        }
+        at = closerOf(tokens, at)
+        if (at === -1) return -1
+        at += 1
     } else return -1
     if ((tokens[at] as Token | undefined)?.kind !== SyntaxKind.FromKeyword)
         return -1
@@ -250,16 +245,8 @@ function endOfAttributes(
         if (keyword.text !== 'assert') return end
         if (source.slice(end, keyword.start).includes('\n')) return end
     }
-    let depth = 0
-    for (let at = from + 1; at < tokens.length; at += 1) {
-        const token = tokens[at] as Token
-        if (token.kind === SyntaxKind.OpenBraceToken) depth += 1
-        else if (token.kind === SyntaxKind.CloseBraceToken) {
-            depth -= 1
-            if (depth === 0) return token.end
-        } else if (depth === 0) return end
-    }
-    return end
+    const close = closerOf(tokens, from + 1)
+    return close === -1 ? end : (tokens[close] as Token).end
 }
 
 /**

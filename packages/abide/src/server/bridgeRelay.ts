@@ -434,7 +434,7 @@ function opened(bridge: Bridge): { turn: string; inbox: Inbox<TurnItem> } {
     const inbox = new Inbox<TurnItem>()
     bridge.turns.set(turn, inbox)
     // 44.22 — it is running a turn, so the grace starts again when that ends (`closed`).
-    if (bridge.idle !== undefined) clearTimeout(bridge.idle)
+    clearTimeout(bridge.idle)
     bridge.idle = undefined
     // 44.78 — what the asking request answers, held from when it was sent.
     if (bridge === LOCAL.bridge) LOCAL.args.set(turn, pairingArgs())
@@ -728,7 +728,7 @@ function watchPairing(key: string, wake: () => void): () => void {
     const bridge = BY_KEY.get(key)
     if (bridge !== undefined) {
         bridge.watched = true
-        if (bridge.idle !== undefined) clearTimeout(bridge.idle)
+        clearTimeout(bridge.idle)
         bridge.idle = undefined
     }
     return unwatch
@@ -780,9 +780,9 @@ function item(
 function dropBridge(bridge: Bridge): void {
     if (BY_KEY.get(bridge.key) === bridge) BY_KEY.delete(bridge.key)
     BY_TOKEN.delete(bridge.token)
-    if (bridge.idle !== undefined) clearTimeout(bridge.idle)
+    clearTimeout(bridge.idle)
     bridge.idle = undefined
-    if (bridge.held !== undefined) clearTimeout(bridge.held)
+    clearTimeout(bridge.held)
     bridge.held = undefined
     for (const turn of bridge.turns.values()) {
         turn.push(

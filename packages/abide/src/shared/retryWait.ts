@@ -14,7 +14,11 @@ export function retryWait(
     ceiling: number,
     notBefore?: number,
 ): number {
-    const step = Math.min(floor * 2 ** attempt, ceiling)
+    return notSooner(Math.min(floor * 2 ** attempt, ceiling), notBefore)
+}
+
+/** `step`, or the time left until `notBefore` where that is longer. */
+function notSooner(step: number, notBefore: number | undefined): number {
     return notBefore === undefined
         ? step
         : Math.max(step, notBefore - Date.now())
@@ -45,8 +49,5 @@ export function backoffWait(
             Number.POSITIVE_INFINITY,
             notBefore,
         )
-    const step = backoff(attempt + 1, failure)
-    return notBefore === undefined
-        ? step
-        : Math.max(step, notBefore - Date.now())
+    return notSooner(backoff(attempt + 1, failure), notBefore)
 }

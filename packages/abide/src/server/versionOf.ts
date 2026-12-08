@@ -26,16 +26,17 @@ import { MemoryChain, type WritesSince } from './patchChain.ts'
 
 let next = Date.now() * 1000
 
-type Stamp = {
-    ordinal: number
-    held: unknown
-    patched: number
-    version: number
-    // The changes that led to this version — none where a change that is the value whole broke them.
-    recent: MemoryChain
-}
-
-const STAMPS = new WeakMap<object, Stamp>()
+const STAMPS = new WeakMap<
+    object,
+    {
+        ordinal: number
+        held: unknown
+        patched: number
+        version: number
+        // The changes that led to this version — none where a change that is the value whole broke them.
+        recent: MemoryChain
+    }
+>()
 
 /**
  * 18.42 — the log a value's store keeps, once it has been read: until then (a log read asynchronously,

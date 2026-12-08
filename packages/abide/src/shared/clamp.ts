@@ -38,6 +38,8 @@ export type Clamp = {
     get overflowing(): boolean
 }
 
+// `CONTENT_CHANGES` without its attributes: clamp writes `style` and `data-clamped` on the element
+// it watches, and hearing its own writes would measure again on each.
 const CONTENT: MutationObserverInit = {
     childList: true,
     subtree: true,

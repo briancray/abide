@@ -544,7 +544,7 @@ export type TablesOf<Migrations extends readonly unknown[]> =
         : {}
 
 /** What an opener carries its tables under, for the checker alone: no value is ever at this key. */
-export declare const TYPED_TABLES: unique symbol
+declare const TYPED_TABLES: unique symbol
 
 /** An opener whose migrations the checker read: `TablesOf` its migrations, held by type alone. */
 export type Typed<Tables> = { readonly [TYPED_TABLES]?: Tables | undefined }

@@ -15,7 +15,6 @@ import { isStreaming, loadOf, runClosed } from '#shared/reactive/producer.ts'
 import type { PageCall } from './PageRender.ts'
 import type { Rendered } from './render.ts'
 
-/** A deferred child: its record, and the page's calls its setup made, marked with its build. */
 /**
  * A child whose build waits for the turn after its page's. `heads` is its caller's, which what the
  * child renders between its tags pushes onto as it is built (`filled`).

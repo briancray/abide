@@ -23,7 +23,7 @@
 // which a scrollbar dragged has none of and a scrub along the index has too many of.
 
 import { resized } from './element/resized.ts'
-import { keyOfItem, type KeyOption } from './itemKey.ts'
+import { keyerOf, type KeyOption } from './itemKey.ts'
 import { lastAtOrBefore } from './lastAtOrBefore.ts'
 import { type Live, live } from './live.ts'
 import { reactive } from './reactive/index.ts'
@@ -124,7 +124,8 @@ export function virtualList<Item>(
     const initial = options.initial ?? 40
     const estimate = options.estimate ?? 48
     const items = () => live(options.items)
-    const keyOf = (item: Item) => String(keyOfItem(options.key, item))
+    const keyed = keyerOf(options)
+    const keyOf = (item: Item) => String(keyed(item))
     const isAcross = () => live(options.axis) === 'x'
 
     // What the measurements say: items a row holds, a row's height with its gap, the first row in view

@@ -11,16 +11,17 @@ export type ScrubPosition = {
     set(index: number): void
 }
 
-/** The positions a scrub moves among. */
-export type ScrubAxis = {
-    /** How many positions there are. */
-    count(): number
-    /** The index of the position nearest `fraction`, the share of the element's width from its left edge. */
-    nearest(fraction: number): number
-}
-
 /** The handlers that write `at` — the index picked, `-1` for none — from the element they are bound to. */
-export function scrub(at: ScrubPosition, axis: ScrubAxis) {
+export function scrub(
+    at: ScrubPosition,
+    /** The positions a scrub moves among. */
+    axis: {
+        /** How many positions there are. */
+        count(): number
+        /** The index of the position nearest `fraction`, the share of the element's width from its left edge. */
+        nearest(fraction: number): number
+    },
+) {
     /** The position nearest a pointer event, or `undefined` where the element has no width to read it on. */
     function indexAt(event: MouseEvent): number | undefined {
         const box = (event.currentTarget as Element).getBoundingClientRect()

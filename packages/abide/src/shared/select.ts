@@ -7,7 +7,7 @@
 
 import {
     type ItemKey,
-    keyOfItem,
+    keyerOf,
     type KeyOption,
     type LabelOption,
     writtenBy,
@@ -114,7 +114,7 @@ export function select<Item, Multiple extends boolean = false>(
     const id = options.id ?? madeId('select')
     // 49.11 — read where they are used; the id and whether it picks many are fixed for the life of
     // the parts.
-    const key = (item: Item): ItemKey => keyOfItem(options.key, item)
+    const key: (item: Item) => ItemKey = keyerOf(options)
     const label = (item: Item) => writtenBy(options.label, item)
     const many = options.multiple === true
     const listed = () => live(options.items)

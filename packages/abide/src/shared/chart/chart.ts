@@ -371,10 +371,15 @@ export function chart(options: ChartOptions): ChartParts {
             if (series[at]?.kind === 'column') columns = true
             const { low: lows, high: highs } = placed[at] as (typeof placed)[0]
             for (let index = 0; index < length; index += 1) {
-                for (const value of [lows[index], highs[index]]) {
-                    if (value === undefined) continue
-                    if (value < low) low = value
-                    if (value > high) high = value
+                const lowAt = lows[index]
+                const highAt = highs[index]
+                if (lowAt !== undefined) {
+                    if (lowAt < low) low = lowAt
+                    if (lowAt > high) high = lowAt
+                }
+                if (highAt !== undefined) {
+                    if (highAt < low) low = highAt
+                    if (highAt > high) high = highAt
                 }
             }
         }

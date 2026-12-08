@@ -129,7 +129,7 @@ function stopPump(list: List): void {
  *
  * THE LENGTHS ARE COMPARED BEFORE A ROW IS WIRED, and only the rows both sides hold are. A row the
  * document holds past the last item has no item to key or set up — handed `undefined`, a keyed
- * list threw a TypeError out of `item[by]`, which is not a `Mismatch` and so took the page down on
+ * list threw a TypeError out of `item[key]`, which is not a `Mismatch` and so took the page down on
  * exactly the disagreement this reports. Those rows are removed here, and the reconcile after
  * builds whatever the document was short.
  */

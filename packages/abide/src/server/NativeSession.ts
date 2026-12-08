@@ -108,7 +108,7 @@ export class NativeSession {
         try {
             app = await this.boot()
         } catch (thrown) {
-            return this.refuse(refused('start', thrown))
+            return this.refuse(refused(thrown))
         }
         try {
             await app
@@ -119,7 +119,7 @@ export class NativeSession {
                 .catch(() => app.listen({ hostname: LOOPBACK, port: 0 }))
         } catch (thrown) {
             await app.stop().catch(reportUnexpected)
-            return this.refuse(refused('start', thrown))
+            return this.refuse(refused(thrown))
         }
         const server = LISTENING.server as Bun.Server<unknown>
         this.remembered.port = server.port ?? 0
@@ -235,22 +235,22 @@ export class NativeSession {
     }
 }
 
-/** A refusal as the form it came back to: 27.7's issues by field, or the error's message. */
-function refused(form: 'start' | 'connect', thrown: unknown): Failure {
+/** A start's refusal: 27.7's issues by field, or the error's message. */
+function refused(thrown: unknown): Failure {
     if (
         isFailed(thrown) &&
         thrown.data !== null &&
         typeof thrown.data === 'object'
     )
         return {
-            form,
+            form: 'start',
             message: 'The configuration was refused.',
             issues: Array.isArray(thrown.data)
                 ? { '': thrown.data as string[] }
                 : (thrown.data as Record<string, string[]>),
         }
     return {
-        form,
+        form: 'start',
         message: messageOf(thrown),
         issues: {},
     }

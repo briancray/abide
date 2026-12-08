@@ -14,6 +14,7 @@
 // once per outage, on stderr and not through `log` — a line about the exporter fed back into it would
 // be exported in turn.
 
+import { decodedOrKept } from '#shared/decodedOrKept.ts'
 import { EXPORT, type LogRecord, type Span } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
@@ -51,16 +52,6 @@ export function exporting(): boolean {
     return destination !== undefined
 }
 
-// A value that does not decode is sent as it is written: a credential may hold a `%` of its own, and
-// telemetry must not keep an app from starting.
-function decoded(text: string): string {
-    try {
-        return decodeURIComponent(text.trim())
-    } catch {
-        return text.trim()
-    }
-}
-
 /** 36.19, 36.20 — where the standard variables say to send, or `undefined` where they say nowhere. */
 function destinationOf(
     env: Record<string, string | undefined>,
@@ -80,7 +71,11 @@ function destinationOf(
     for (const pair of (env.OTEL_EXPORTER_OTLP_HEADERS ?? '').split(',')) {
         const at = pair.indexOf('=')
         if (at > 0)
-            headers[decoded(pair.slice(0, at))] = decoded(pair.slice(at + 1))
+            // A value that does not decode is sent as it is written: a credential may hold a `%` of its
+            // own, and telemetry must not keep an app from starting.
+            headers[decodedOrKept(pair.slice(0, at).trim())] = decodedOrKept(
+                pair.slice(at + 1).trim(),
+            )
     }
     return { logs: logs ?? '', traces: traces ?? '', headers }
 }

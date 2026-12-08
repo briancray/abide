@@ -18,7 +18,7 @@
 
 import { resized } from './element/resized.ts'
 import { isPlainClick } from './isPlainClick.ts'
-import { keyOfItem, type KeyOption } from './itemKey.ts'
+import { keyerOf, type KeyOption } from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { reactive } from './reactive/index.ts'
 import { type Disposer, watch } from './reactive/watch.ts'
@@ -69,7 +69,8 @@ export function scrollSpy<Item>(options: ScrollSpyOptions<Item>): Sections<
 } {
     const items = () => live(options.items)
     // A section's key is its element's id, so it is text.
-    const keyOf = (item: Item) => String(keyOfItem(options.key, item))
+    const keyed = keyerOf(options)
+    const keyOf = (item: Item) => String(keyed(item))
     // The key the last scroll found current; none until the first measurement.
     const found = reactive<string | undefined>(undefined)
     // 51.169 — the first section until anything is measured, on a server as in a browser.
