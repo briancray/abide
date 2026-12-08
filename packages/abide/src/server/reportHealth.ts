@@ -20,7 +20,9 @@ const HEALTH_LOG = namedLogger('abide:health')
 const STARTED_AT = new Date(performance.timeOrigin).toISOString()
 
 /** The account of the app: the baseline with every `onHealth` report merged over it, or the first refusal one answered. */
-export async function reportHealth(): Promise<Health | Failed<string, unknown>> {
+export async function reportHealth(): Promise<
+    Health | Failed<string, unknown>
+> {
     await config
     const account: Record<string, unknown> = {
         version: appIdentity().version,

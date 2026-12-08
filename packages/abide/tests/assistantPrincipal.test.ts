@@ -79,8 +79,7 @@ test('a tool call is answered as the asker a rung presumed, and as their caller 
         .map((line) => JSON.parse(line))
     const caller = String(lines[0]).slice('caller:'.length)
     expect(caller).not.toBe('')
-    const said = lines.find(
-        (line) => line?.type === 'content_block_delta',
-    )?.delta.text
+    const said = lines.find((line) => line?.type === 'content_block_delta')
+        ?.delta.text
     expect(said).toBe(JSON.stringify(`grace:${caller}`))
 })

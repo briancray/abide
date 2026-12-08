@@ -77,7 +77,9 @@ function membersOf(
         if (!isRecord(arm) || !isRecord(arm.properties)) continue
         members ??= {}
         for (const [name, member] of Object.entries(arm.properties)) {
-            const held = Object.hasOwn(members, name) ? members[name] : undefined
+            const held = Object.hasOwn(members, name)
+                ? members[name]
+                : undefined
             const declared = member as SchemaDocument
             putOwn(
                 members,

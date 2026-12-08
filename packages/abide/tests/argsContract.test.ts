@@ -382,7 +382,10 @@ test('args whose document is a union are coerced as its arms declare each member
                     {
                         type: 'object',
                         properties: {
-                            fileIds: { type: 'array', items: { type: 'number' } },
+                            fileIds: {
+                                type: 'array',
+                                items: { type: 'number' },
+                            },
                             tmdbId: { type: 'number' },
                             parsed,
                         },

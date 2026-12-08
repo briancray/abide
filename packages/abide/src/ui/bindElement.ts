@@ -87,7 +87,10 @@ function promisedDisposer(
             else settled = exitOf(element, disposer)
         },
         (thrown) =>
-            reportThrow(thrown, 'a bind:element callback rejected. RULEBOOK 32.9.'),
+            reportThrow(
+                thrown,
+                'a bind:element callback rejected. RULEBOOK 32.9.',
+            ),
     )
     return () => {
         left = true

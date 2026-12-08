@@ -707,7 +707,9 @@ test('/__abide/health answers the account, the app winning collisions — 25.1, 
 // the refusal is merged as a record, the later report's `status: 'ok'` lands over its 503, and the
 // check answers 200.
 test('an onHealth report that refuses answers /__abide/health at its status — 25.5', async () => {
-    const answer = await Bun.fetch(`${base}/__abide/health`, { headers: { 'x-down': '1' } })
+    const answer = await Bun.fetch(`${base}/__abide/health`, {
+        headers: { 'x-down': '1' },
+    })
     expect(answer.status).toBe(503)
     expect(answer.headers.get('cache-control')).toBe('private, no-store')
     const refusal = (await answer.json()) as { detail: string }
