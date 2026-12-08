@@ -4,3 +4,8 @@ export function pointerToken(name: string | number): string {
         ? String(name)
         : name.replaceAll('~', '~0').replaceAll('/', '~1')
 }
+
+/** RFC 6901 — the property name one token of a JSON Pointer names: `pointerToken` undone. */
+export function tokenName(token: string): string {
+    return token.replaceAll('~1', '/').replaceAll('~0', '~')
+}

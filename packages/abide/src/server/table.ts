@@ -557,7 +557,7 @@ function conditionOf(
         const operator = COMPARISONS[comparison]
         if (operator === undefined)
             throw new Error(
-                `abide: table ${name}'s match on ${column} names ${JSON.stringify(comparison)}, which is none of gt, gte, lt, lte, ne, like. RULEBOOK 47.33.`,
+                `abide: table ${name}'s match on ${column} names ${JSON.stringify(comparison)}, which is none of ${Object.keys(COMPARISONS).join(', ')}. RULEBOOK 47.33.`,
             )
         const bound = value[comparison]
         if (bound === undefined) continue

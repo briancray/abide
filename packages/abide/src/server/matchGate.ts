@@ -122,7 +122,7 @@ function matchProblem(
     for (const comparison in match) {
         const bound = (match as Record<string, unknown>)[comparison]
         if (COMPARISONS[comparison] === undefined)
-            return `${comparison} is none of gt, gte, lt, lte, ne, like`
+            return `${comparison} is none of ${Object.keys(COMPARISONS).join(', ')}`
         if (bound === undefined) continue
         if (comparison === 'like') {
             if (typeof bound !== 'string') return 'like is text'

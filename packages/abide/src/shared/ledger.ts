@@ -151,6 +151,14 @@ export type Ledger<Entry> = ((
     readonly writable: WritableStream<Entry>
 }
 
+/** 58.15 — what errors a read that entries `from` to `through` were let go before it reached. */
+function entriesLetGo(from: number, through: number): unknown {
+    return refuse(
+        410,
+        `a ledger let entries ${from} to ${through} go before this read reached them. RULEBOOK 58.15.`,
+    )
+}
+
 /** 58.17 — what errors a read whose store answers from another log than the one it began on. */
 export function anotherLog(): unknown {
     return refuse(
@@ -336,10 +344,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                                     buffered = await log.since(position)
                                 if (last > position && buffered.length === 0) {
                                     controller.error(
-                                        refuse(
-                                            410,
-                                            `a ledger let entries ${position + 1} to ${last} go before this read reached them. RULEBOOK 58.15.`,
-                                        ),
+                                        entriesLetGo(position + 1, last),
                                     )
                                     return
                                 }
@@ -351,10 +356,7 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
                             // not stepped over. A read from 0 starts at the oldest kept, whatever it is.
                             if (position > 0 && next.seq > position + 1) {
                                 controller.error(
-                                    refuse(
-                                        410,
-                                        `a ledger let entries ${position + 1} to ${next.seq - 1} go before this read reached them. RULEBOOK 58.15.`,
-                                    ),
+                                    entriesLetGo(position + 1, next.seq - 1),
                                 )
                                 return
                             }

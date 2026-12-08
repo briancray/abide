@@ -1,3 +1,4 @@
+import { isRecord } from './isRecord.ts'
 // 18.11 — WHAT A PATCH WROTE, WRITTEN AGAIN HERE: a JSON Patch (RFC 6902) applied in order, each op's
 // `path` a JSON Pointer (RFC 6901). Called inside the value's own `s.patch`, so the rows it reaches are
 // the rows 32.33 updates. A browser replays the server's writes.
@@ -5,7 +6,7 @@
 // A pointer walks own properties alone, and an array step is an index or, for `add`, `-`. Every op a
 // patch records passes, so the check costs a browser replaying its server nothing, and an op naming
 // `__proto__` or a member off the prototype chain is refused at 400 rather than reached. A `test` that fails is 409, the patch's precondition rather than its form.
-import { isRecord } from './isRecord.ts'
+import { tokenName } from './pointerToken.ts'
 import { putOwn } from './putOwn.ts'
 import { deepEqual } from './reactive/deepEqual.ts'
 import type { PatchOp } from './reactive/patchLog.ts'
@@ -99,9 +100,7 @@ function stepsOf(pointer: string): string[] {
         )
     const steps = pointer.slice(1).split('/')
     for (let at = 0; at < steps.length; at += 1)
-        steps[at] = (steps[at] as string)
-            .replaceAll('~1', '/')
-            .replaceAll('~0', '~')
+        steps[at] = tokenName(steps[at] as string)
     return steps
 }
 

@@ -4,7 +4,13 @@
 
 import { holdUntil, retryAtOf } from './Failed.ts'
 import { type FetchFailed, fetchFailed } from './fetchFailed.ts'
-import { essenceOf, framedStream, framingOf, isJsonEssence } from './framing.ts'
+import {
+    essenceOf,
+    framedStream,
+    framingOf,
+    isJsonEssence,
+    isTextEssence,
+} from './framing.ts'
 
 /**
  * The body a `Response` carries, read as its `content-type` says: JSON as its value, a JSON Lines or
@@ -51,7 +57,7 @@ export async function readBody(
         }
     }
     // 54.26 — text whatever its subtype, and a type that says nothing is text too.
-    if (essence === '' || essence.startsWith('text/')) return response.text()
+    if (isTextEssence(essence)) return response.text()
     return response.blob()
 }
 
@@ -100,12 +106,7 @@ async function refusalBody(response: Response): Promise<unknown> {
     const essence = essenceOf(type)
     const json = isJsonEssence(essence)
     const read = new Blob(chunks, { type: type ?? '' })
-    if (
-        !json &&
-        essence !== '' &&
-        !essence.startsWith('text/') &&
-        framingOf(type) === null
-    )
+    if (!json && !isTextEssence(essence) && framingOf(type) === null)
         return read
     const written = await read.text()
     if (!json) return written

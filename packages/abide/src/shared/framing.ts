@@ -39,6 +39,11 @@ export function isJsonEssence(essence: string): boolean {
     return essence === 'application/json' || essence.endsWith('+json')
 }
 
+/** 54.26 — whether a content type's essence is read as text: any `text/` subtype, and none at all. */
+export function isTextEssence(essence: string): boolean {
+    return essence === '' || essence.startsWith('text/')
+}
+
 /** A content type less its parameters, folded to lower case, as a type is compared; `''` for none. */
 export function essenceOf(type: string | null | undefined): string {
     if (type === null || type === undefined) return ''
