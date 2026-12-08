@@ -91,7 +91,7 @@ const REQUEST_LOG = namedLogger(REQUEST_NAMESPACE)
 const STOP_TIMEOUT = 5000
 
 /** Who a scope `App.run` or `App.fetch` opens is answered as, over what its request's cookies say. */
-type Presumed = {
+export type Presumed = {
     /** Who the scope is answered as, in place of what its request's cookies say. */
     principal?: Record<string, unknown> | undefined
     /** The `principal.caller` the scope is answered as, in place of its request's. */

@@ -4863,7 +4863,9 @@ API's own tools wrote — left out.
 lists, and MUST call each as a request through the app answering the request.
 
 44.7 A `Toolbox` call MUST carry the asking request's `cookie` and `authorization` headers, and MUST
-NOT carry any other header of it.
+NOT carry any other header of it; and MUST be answered as the claims the asking request is signed in
+with, sealed or presumed (26.27), and as its `principal.caller`, as `App.fetch` answers a request
+given them (42.20, 42.21).
 
 44.8 `tools` over an app whose route table lists no handler for `/__abide/mcp` MUST throw.
 

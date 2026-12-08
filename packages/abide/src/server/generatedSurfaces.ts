@@ -26,6 +26,7 @@ import { answered } from './answerFailure.ts'
 import { bodyWithin } from './answerRpc.ts'
 import type { ToolAnswer, ToolDefinition } from './assistant.ts'
 import { appIdentity } from './config.ts'
+import type { Presumed } from './createApp.ts'
 import { crossingOrigin, crossingRefusal } from './crossingOrigin.ts'
 import { MCP_PROTOCOL_VERSION } from './MCP_PROTOCOL_VERSION.ts'
 import type { Mounted } from './mountHandlers.ts'
@@ -257,11 +258,14 @@ export class McpSurface {
     // Every handler the MCP surface lists, each a tool — a read as much as a mutation. 20.9. Built
     // once: the route table is fixed for the life of the app (20.5).
     readonly #published: Published[]
-    readonly #answer: (request: Request) => Promise<Response>
+    readonly #answer: (
+        request: Request,
+        presumed?: Presumed,
+    ) => Promise<Response>
 
     constructor(
         handlers: Map<string, Mounted>,
-        answer: (request: Request) => Promise<Response>,
+        answer: (request: Request, presumed?: Presumed) => Promise<Response>,
     ) {
         this.#published = listed(handlers, 'mcp')
         // 20.20 — a tool's arguments are an object, so args that can never be one are no tool.
@@ -309,8 +313,16 @@ export class McpSurface {
         return listing
     }
 
-    /** What calling the tool `name` as `asker` answered, a refusal or a missing tool a failed one. */
-    call(name: string, args: unknown, asker: Request): Promise<ToolAnswer> {
+    /**
+     * What calling the tool `name` as `asker` answered, a refusal or a missing tool a failed one —
+     * answered as `presumed` where given, over what the asker's cookies say (44.7).
+     */
+    call(
+        name: string,
+        args: unknown,
+        asker: Request,
+        presumed?: Presumed,
+    ): Promise<ToolAnswer> {
         const tool = this.tool(name)
         if (tool === undefined) {
             logCall(String(name), 404, undefined)
@@ -319,7 +331,12 @@ export class McpSurface {
                 isError: true,
             })
         }
-        return this.#called(tool, args as Record<string, unknown>, asker)
+        return this.#called(
+            tool,
+            args as Record<string, unknown>,
+            asker,
+            presumed,
+        )
     }
 
     /** The tool it lists as `name`, or `undefined` where it lists none. */
@@ -331,12 +348,13 @@ export class McpSurface {
         one: Listed,
         args: Record<string, unknown> | undefined,
         asker: Request,
+        presumed: Presumed | undefined,
     ): Promise<ToolAnswer> {
         // 28.7 — a closed namespace does not pay for the line it would have written.
         const started = MCP_LOG.enabled() ? performance.now() : undefined
         let answer: Response
         try {
-            answer = await this.#answer(callOf(asker, one, args))
+            answer = await this.#answer(callOf(asker, one, args), presumed)
         } catch (thrown) {
             // 15.8 — a path parameter no address carries, refused as the wire's 422 is (`rpcRequest`).
             if (!isFailed(thrown)) {
@@ -382,11 +400,12 @@ export class McpSurface {
         }
     }
 
-    /** One MCP request, made as `asker`, as JSON-RPC's `result` or `error`. */
+    /** One MCP request, made as `asker` — and as `presumed` where given (44.7) — as JSON-RPC's `result` or `error`. */
     async answer(
         method: string,
         params: Record<string, unknown> | undefined,
         asker: Request,
+        presumed?: Presumed,
     ): Promise<McpReply> {
         switch (method) {
             case 'initialize':
@@ -414,6 +433,7 @@ export class McpSurface {
                     tool,
                     params?.arguments as Record<string, unknown> | undefined,
                     asker,
+                    presumed,
                 )
                 const [piece] = content
                 return {
