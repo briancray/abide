@@ -2,6 +2,7 @@ import { RedisClient } from 'bun'
 
 import type { Logged, LogStore } from '#shared/ledger.ts'
 import { namedLogger } from '#shared/log.ts'
+import { LOG_PAGE } from '#shared/LOG_PAGE.ts'
 import type { Store } from '#shared/reactive/Reactive.ts'
 import type { Schema } from '#shared/Schema.ts'
 import { KeptText, storeKey } from '#shared/storedValue.ts'
@@ -188,7 +189,7 @@ function logFace(redis: RedisClient, log: () => string): LogStore {
                 `(0-${seq}`,
                 '+',
                 'COUNT',
-                '256',
+                String(LOG_PAGE),
             ])) as [string, string[]][] | null
             const entries: Logged<unknown>[] = []
             for (const [id, fields] of reply ?? []) {

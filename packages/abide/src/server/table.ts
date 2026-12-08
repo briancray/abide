@@ -38,7 +38,7 @@ import {
     scalarsOf,
 } from './matchGate.ts'
 import type { Typed, Untyped } from './MigratedTables.ts'
-import { ranAsSpan, rowCount } from './ranAsSpan.ts'
+import { ranAsSpan } from './ranAsSpan.ts'
 import { SQL_IDENTIFIER } from './SQL_IDENTIFIER.ts'
 import { lastSql, logTables, type SqlLog, sqlLog } from './stores/sqlLog.ts'
 
@@ -473,7 +473,7 @@ function selects<Row>(
                 'SELECT *',
             )
             // 47.55.
-            return ranAsSpan(text, rowCount, () =>
+            return ranAsSpan(text, () =>
                 decodeRows(
                     statement.all(...(values as never[])) as Row[],
                     description.coded,
@@ -489,15 +489,10 @@ function selects<Row>(
             )
             return ranAsSpan(
                 text,
-                countOf,
                 () => statement.run(...(values as never[])).changes,
             )
         },
     }
-}
-
-function countOf(count: number): number {
-    return count
 }
 
 /** One row or a list of them, as a list. */
@@ -956,7 +951,6 @@ function rowWrites<Row extends Record<string, unknown>>(
         const texts = new Set<string>()
         ranAsSpan(
             texts,
-            countOf,
             db.transaction(() => {
                 let written = 0
                 for (const row of rows) {

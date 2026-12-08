@@ -11,6 +11,7 @@ import type { Database } from 'bun:sqlite'
 
 import type { Logged, LogStore } from '#shared/ledger.ts'
 import { namedLogger } from '#shared/log.ts'
+import { LOG_PAGE } from '#shared/LOG_PAGE.ts'
 import { appStopSignal } from '#shared/reactive/abortSignal.ts'
 import { unrefTimer } from '#shared/reactive/unrefTimer.ts'
 
@@ -192,7 +193,7 @@ export function sqlLog(
         since: (seq) => {
             const rows = connection()
                 .query(
-                    `SELECT seq, at, entry FROM ${table}_log WHERE log = ? AND seq > ? ORDER BY seq LIMIT 256`,
+                    `SELECT seq, at, entry FROM ${table}_log WHERE log = ? AND seq > ? ORDER BY seq LIMIT ${LOG_PAGE}`,
                 )
                 .all(log(), seq) as { seq: number; at: number; entry: string }[]
             const entries: Logged<unknown>[] = []

@@ -18,7 +18,7 @@ import { isPlainData } from '#shared/isPlainData.ts'
 
 import { bindList, listText, slotsOf } from './boundList.ts'
 import { codecOf, type CodedColumn, decodeRows } from './columnCodec.ts'
-import { ranAsSpan, rowCount } from './ranAsSpan.ts'
+import { ranAsSpan } from './ranAsSpan.ts'
 
 /** The tag an opener's `sql` is: rows, typed as the caller says they are. */
 export type Sql = <Row = Record<string, unknown>>(
@@ -85,7 +85,7 @@ export function sqlOver(acquire: () => Database): Sql {
             shape === '' ? (values as SQLQueryBindings[]) : flattened(values)
         const { statement, coded } = prepared
         // 47.54.
-        return ranAsSpan(prepared.text, rowCount, () =>
+        return ranAsSpan(prepared.text, () =>
             decodeRows(statement.all(...bound) as Row[], coded),
         )
     }

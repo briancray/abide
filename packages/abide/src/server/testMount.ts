@@ -138,7 +138,7 @@ async function mounted(
  * The entry `history.state` holds — the client router's shape, so `route.index` reads the same
  * under a mount as under it (23.28).
  */
-type Entry = { index: number; scroll: null }
+type Entry = { index: number }
 
 function indexOfEntry(): number {
     const state = history.state as Partial<Entry> | null
@@ -187,17 +187,8 @@ const MOUNT_ROUTER: Navigable = {
         const full = `${target.pathname}${target.search}${target.hash}`
         const index = indexOfEntry()
         if (options.replace === true)
-            history.replaceState(
-                { index, scroll: null } satisfies Entry,
-                '',
-                full,
-            )
-        else
-            history.pushState(
-                { index: index + 1, scroll: null } satisfies Entry,
-                '',
-                full,
-            )
+            history.replaceState({ index } satisfies Entry, '', full)
+        else history.pushState({ index: index + 1 } satisfies Entry, '', full)
         arrived()
         return Promise.resolve()
     },

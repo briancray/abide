@@ -19,6 +19,7 @@
 // stops mid-entry finds that entry again — at least once, never skipped.
 
 import { isRecord } from './isRecord.ts'
+import { LOG_PAGE } from './LOG_PAGE.ts'
 import { abortSignal, appStopSignal } from './reactive/abortSignal.ts'
 import { isThenable } from './reactive/isThenable.ts'
 import { refuse } from './refuse.ts'
@@ -454,7 +455,7 @@ function memoryLog(): LogStore {
             expected === last ? append(entry, undefined, at) : undefined,
         since: (seq) => {
             const from = offset + Math.max(0, seq + 1 - first)
-            return entries.slice(from, from + 256)
+            return entries.slice(from, from + LOG_PAGE)
         },
         last: () => last,
         position: (cursor, seq) => {
