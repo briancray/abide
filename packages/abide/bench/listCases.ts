@@ -1,8 +1,7 @@
 // THE KEYED-LIST CASES, TIMED IN A REAL ENGINE. CLAUDE.md already carries the rule
 // these exist for — "a full reverse cannot tell a minimal keyed reconcile from a
-// rebuild; a two-row swap can" — and until now the repo had the rule and no timed arm
-// for it: `bench:grid` deliberately has no clock, and `list.test.ts` asserts nodes
-// moved. A COUNT IS NOT A COST, and converting one to the other is what this file is.
+// rebuild; a two-row swap can" — and this is its timed arm: `bench:grid` deliberately
+// has no clock, and `list.test.ts` asserts nodes moved. A COUNT IS NOT A COST, and converting one to the other is what this file is.
 //
 // IN `bench/` AND BROWSER-ONLY, for the same two reasons the reactive cases are.
 // `batch()` refuses a duration whose op touched an emulated DOM (43.22) and it is

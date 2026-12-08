@@ -25,6 +25,7 @@ for (const shape of ['simple', 'dense'] as Shape[]) {
     for (const [rows, columns] of SHAPES) {
         const base = grid(rows, columns, 'no-markers', shape)
         console.log(`  ${shape} ${rows}x${columns} = ${base.cells} slots`)
+        const zippedBase = Bun.gzipSync(base.markup).length
         for (const variant of VARIANTS) {
             const built = grid(rows, columns, variant, shape)
             const raw = new TextEncoder().encode(built.markup)
@@ -33,9 +34,6 @@ for (const shape of ['simple', 'dense'] as Shape[]) {
             // same token, thousands of times. The raw column overstates the cost by a lot, and
             // quoting it would be quoting the worst case as if it were the bill.
             const zipped = Bun.gzipSync(raw).length
-            const zippedBase = Bun.gzipSync(
-                new TextEncoder().encode(base.markup),
-            ).length
             console.log(
                 `    ${variant.padEnd(12)} raw ${String(raw.length).padStart(7)}  gzip ${String(zipped).padStart(6)}  ${String(comments).padStart(6)} comments  gzip +${String(zipped - zippedBase).padStart(5)} over none (${((zipped / zippedBase - 1) * 100).toFixed(1)}%)`,
             )
@@ -60,10 +58,10 @@ const LINKS: [string, number][] = [
 console.log('\nBYTES AS TIME — the 15,000-slot page, markers against none\n')
 {
     const withMarkers = Bun.gzipSync(
-        new TextEncoder().encode(grid(100, 50, 'two-markers', 'dense').markup),
+        grid(100, 50, 'two-markers', 'dense').markup,
     ).length
     const without = Bun.gzipSync(
-        new TextEncoder().encode(grid(100, 50, 'no-markers', 'dense').markup),
+        grid(100, 50, 'no-markers', 'dense').markup,
     ).length
     const extra = withMarkers - without
     console.log(

@@ -6,7 +6,7 @@
 // same shell, so a difference between them is the implementation and not the harness. CLAUDE.md:
 // two arms running byte-identical source differed 4.5x because only one shipped a stylesheet.
 
-import { rmSync, writeFileSync } from 'node:fs' // bun has no sync rm of its own
+import { rmSync } from 'node:fs' // bun has no sync rm of its own
 import { resolve } from 'node:path' // bun has no path helpers of its own
 
 import {
@@ -58,7 +58,7 @@ export async function buildCompiledPage(
             'browser',
             true,
         )
-        writeFileSync(
+        await Bun.write(
             `${scratch}/entry.ts`,
             // `flushSync` is exposed beside `mount` because a drain is batched to the end of a
             // TURN: a measured body that clicks and returns is measured before any binding has
@@ -188,7 +188,7 @@ export async function servedFiles(
             clientMappings: undefined,
         }
         // Where an import of it resolves to; what answers it is the compilation.
-        writeFileSync(`${scratch}/${entry.name}.abide`, '')
+        await Bun.write(`${scratch}/${entry.name}.abide`, '')
     }
     serveCompilation(scratch, compilation)
     return compilation

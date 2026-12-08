@@ -1,6 +1,6 @@
-// HOW LONG A PAGE TAKES TO RENDER, which nothing measured until now. The clocks this repo had
-// covered the hydration WALK, the reactive core and compile time — none of them the two things a
-// reader actually waits on: the server producing the document, and the client mounting into it.
+// HOW LONG A PAGE TAKES TO RENDER: the two things a reader actually waits on — the server
+// producing the document, and the client mounting into it — rather than the hydration walk, the
+// reactive core or compile time, which the other clocks cover.
 //
 // SERVER ONLY HERE. No DOM is touched, so a bun clock is a real number rather than a fact about
 // happy-dom (43.18 refuses the other kind at the instrument). The client half is `render.spec.ts`,
