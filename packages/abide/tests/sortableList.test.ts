@@ -393,3 +393,16 @@ test('a key that left the list long ago has its part let go', () => {
     flushSync()
     expect(`kept: ${ranks.item('first') === first}`).toBe('kept: false')
 })
+
+// THE KEYS SHOWN ARE WHAT IS KEPT, not the `order` the app put — with none given, that is empty, and
+// read as the listed keys it let every part go. THE REVERT: read `order` in the prune, and the first
+// of 100 listed items has a new part.
+test('every listed item keeps its part past 64, with no order given', () => {
+    const items = reactive(Array.from({ length: 100 }, (_, at) => `key ${at}`))
+    const ranks = sortableList<string, boolean>({ items })
+    const first = ranks.item('key 0')
+    for (const each of items.get()) ranks.item(each)
+    expect(`same first part: ${ranks.item('key 0') === first}`).toBe(
+        'same first part: true',
+    )
+})

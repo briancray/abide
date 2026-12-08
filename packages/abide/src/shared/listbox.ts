@@ -2,6 +2,7 @@ import { checkParts } from './checkParts.ts'
 import { hotkeyListener } from './hotkeyListener.ts'
 import {
     type ItemKey,
+    keepListed,
     keyerOf,
     type KeyOf,
     type KeyOption,
@@ -224,12 +225,7 @@ export function listbox<
         let row = rows.get(each)
         if (row === undefined) {
             // A long-lived list that has filtered through many keys keeps only those still listed.
-            const listed = order.peek() ?? []
-            if (rows.size > 64 && rows.size > 2 * listed.length) {
-                const kept = new Set(listed)
-                for (const stale of rows.keys())
-                    if (!kept.has(stale)) rows.delete(stale)
-            }
+            keepListed(rows, () => order.peek() ?? [])
             row = unowned(() => newRow(option, each))
             rows.set(each, row)
         } else row.option = option

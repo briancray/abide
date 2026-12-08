@@ -87,6 +87,18 @@ export function keyerOf<Item, Key extends ItemKey>(
     return (item) => keyOfItem(keyed.key, item)
 }
 
+/** Past 64 made and twice what `listed` answers, lets go of every one whose key is no longer listed. */
+export function keepListed<Key>(
+    made: Map<Key, unknown>,
+    listed: () => readonly Key[],
+): void {
+    if (made.size <= 64) return
+    const keys = listed()
+    if (made.size <= 2 * keys.length) return
+    const kept = new Set(keys)
+    for (const stale of made.keys()) if (!kept.has(stale)) made.delete(stale)
+}
+
 /** The keys of `items` in order, as `keyOf` tells each apart: one computed every part reads (49.16). */
 export function listedKeys<Item, Key extends ItemKey>(
     items: Live<readonly Item[]>,
