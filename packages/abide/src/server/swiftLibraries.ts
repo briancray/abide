@@ -1,13 +1,23 @@
+import { mkdir, readdir, realpath, rm } from 'node:fs/promises' // bun exposes no directory creation, listing, realpath or recursive removal of its own
+
 import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { buildDirectory } from './buildDirectory.ts'
 import { ran } from './ran.ts'
+import { EMPTY_BRIDGE, swiftBridge, type SymbolGraph } from './swiftBridge.ts'
+import { swiftManifestPath } from './swiftFileOf.ts'
 
 /**
- * 38.231, 38.232 — builds the Swift package `src/native/Package.swift` declares for release, outside
- * the source tree, and copies each dynamic library it builds into `into`, answering the file
- * names written; nothing where the app declares no package. Throws the refusal where no Swift
- * toolchain is installed, or where the package does not build.
+ * 38.231, 38.232, 38.242 — builds the Swift package `src/native/Package.swift` declares for release,
+ * outside the source tree, behind the bridge every `.swift` import calls through, and copies each
+ * dynamic library the build writes into `into`, answering the file names written; nothing where the
+ * app declares no package. Writes what each file's import is beside the build (`swiftManifestPath`).
+ * Throws the refusal where no Swift toolchain is installed, or where the package does not build.
+ *
+ * THE BRIDGE IS A PACKAGE OF ITS OWN depending on the app's by path, so nothing is written into the
+ * app's source. IT IS BUILT TWICE: once with no functions, which builds the app's modules and has the
+ * compiler write their symbol graphs, and once with the functions those graphs declare. One scratch
+ * directory and the same flags both times, so the second compiles the bridge alone.
  */
 export async function swiftLibraries(
     root: string,
@@ -26,17 +36,103 @@ export async function swiftLibraries(
             `${manifest} is a Swift package, and no Swift toolchain is installed. \`xcode-select --install\` installs one.`,
         )
     }
-    const scratch = `${buildDirectory(root)}/swift`
-    await ran([
+    const native = await realpath(nativeDirectory)
+    const swift = `${buildDirectory(root)}/swift`
+    const bridge = `${swift}/bridge`
+    const scratch = `${swift}/build`
+    const graphs = `${swift}/graphs`
+    const described: {
+        products: {
+            name: string
+            type: Record<string, unknown>
+            targets: string[]
+        }[]
+        platforms?: { platformName: string; version: string }[] | undefined
+    } = JSON.parse(
+        await ran([
+            'swift',
+            'package',
+            '--package-path',
+            nativeDirectory,
+            // Its own scratch, outside the source: without one it writes `.build` into the app's
+            // package, which 38.235 reads as a change to it.
+            '--scratch-path',
+            `${swift}/describe`,
+            'dump-package',
+        ]),
+    )
+    const libraries = described.products.filter(
+        (product) => 'library' in product.type,
+    )
+    const modules = new Set(libraries.flatMap((product) => product.targets))
+    const macOS =
+        described.platforms?.find(
+            (platform) => platform.platformName === 'macos',
+        )?.version ?? '13.0'
+    await Bun.write(
+        `${bridge}/Package.swift`,
+        `// swift-tools-version:5.9
+// Written by abide: the bridge every \`.swift\` import calls through. Not to be edited.
+import PackageDescription
+
+let package = Package(
+    name: "AbideSwift",
+    platforms: [.macOS(${JSON.stringify(Number.parseFloat(macOS) < 13 ? '13.0' : macOS)})],
+    products: [.library(name: "AbideSwift", type: .dynamic, targets: ["AbideSwift"])],
+    dependencies: [.package(path: ${JSON.stringify(native)})],
+    targets: [
+        .target(
+            name: "AbideSwift",
+            dependencies: [${libraries.map((product) => `.product(name: ${JSON.stringify(product.name)}, package: ${JSON.stringify(NATIVE_DIRECTORY)})`).join(', ')}]
+        ),
+    ]
+)
+`,
+    )
+    const source = `${bridge}/Sources/AbideSwift/Bridge.swift`
+    const build = [
         'swift',
         'build',
         '-c',
         'release',
         '--package-path',
-        nativeDirectory,
+        bridge,
         '--scratch-path',
         scratch,
-    ])
+        '-Xswiftc',
+        '-emit-symbol-graph',
+        '-Xswiftc',
+        '-emit-symbol-graph-dir',
+        '-Xswiftc',
+        graphs,
+    ]
+    // A GRAPH IS WRITTEN WHEN ITS MODULE COMPILES, and a build with nothing to do compiles none, so
+    // the graphs are kept beside the build they came from — and where one is missing, that build is
+    // thrown away and made again.
+    await mkdir(graphs, { recursive: true })
+    await Bun.write(source, EMPTY_BRIDGE)
+    await ran(build)
+    const missing = async () => {
+        for (const module of modules)
+            if (!(await Bun.file(`${graphs}/${module}.symbols.json`).exists()))
+                return true
+        return false
+    }
+    if (await missing()) {
+        await rm(scratch, { recursive: true, force: true })
+        await ran(build)
+    }
+    const read: SymbolGraph[] = []
+    for (const file of await readdir(graphs))
+        // `Module@Other.symbols.json` holds what a module adds to another's types, never a function.
+        if (file.endsWith('.symbols.json') && !file.includes('@'))
+            read.push(await Bun.file(`${graphs}/${file}`).json())
+    const bridged = swiftBridge(read, modules, native)
+    if (bridged.swift !== EMPTY_BRIDGE) {
+        await Bun.write(source, bridged.swift)
+        await ran(build)
+    }
+    await Bun.write(swiftManifestPath(root), JSON.stringify(bridged.manifest))
     // Every dynamic library the build left, a dependency's a product links to included.
     const written: string[] = []
     for await (const file of new Bun.Glob('*.dylib').scan(

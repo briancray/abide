@@ -278,6 +278,17 @@ async function nativeApp(
         }
         notes = (await file.text()).trim()
     }
+    // 38.231, 38.242 — the Swift package is built before the app, whose `.swift` imports are the
+    // modules its build writes; its libraries wait beside the build for the bundle.
+    const staged = `${buildDirectory(root)}/swift/libraries`
+    await rm(staged, { recursive: true, force: true })
+    let libraries: string[]
+    try {
+        libraries = await swiftLibraries(root, staged)
+    } catch (thrown) {
+        console.error(`abide native: ${messageOf(thrown)}`)
+        return 1
+    }
     // 38.147 — the key is the build's: its public half is built into the executable.
     const key = await updateKey(executable)
     const publicKey = await publicKeyOf(key.privateKey)
@@ -326,7 +337,7 @@ async function nativeApp(
             [],
         )) ??
         (await embeddedProfile(out, plistPath)) ??
-        (await bundledContents(root, out, executable))
+        (await bundledContents(root, out, executable, staged, libraries))
     if (refusal !== undefined) {
         await rm(entitlements, { force: true })
         console.error(`abide native: ${refusal}`)
@@ -642,13 +653,15 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
 
 /**
  * 38.229, 38.231 — copies `src/native/Contents/` into the bundle as authored, symlinks included, and
- * the Swift package's libraries into its `Frameworks`, answering the refusal where either lands on a
- * path abide writes or the package does not build.
+ * the Swift package's `libraries`, built into `staged`, into its `Frameworks`, answering the refusal
+ * where either lands on a path abide writes.
  */
 async function bundledContents(
     root: string,
     out: string,
     executable: string,
+    staged: string,
+    libraries: string[],
 ): Promise<string | undefined> {
     const authored = `${root}/${NATIVE_DIRECTORY}/Contents`
     const owned = new Set([
@@ -669,15 +682,13 @@ async function bundledContents(
         }
         await ran(['ditto', authored, `${out}/Contents`])
     }
-    try {
-        for (const file of await swiftLibraries(
-            root,
-            `${out}/Contents/Frameworks`,
-        ))
-            if (supplied.has(`Frameworks/${file}`))
-                return `${authored}/Frameworks/${file} stands where the Swift package builds one.`
-    } catch (thrown) {
-        return messageOf(thrown)
+    for (const file of libraries) {
+        if (supplied.has(`Frameworks/${file}`))
+            return `${authored}/Frameworks/${file} stands where the Swift package builds one.`
+        await Bun.write(
+            `${out}/Contents/Frameworks/${file}`,
+            Bun.file(`${staged}/${file}`),
+        )
     }
     return undefined
 }

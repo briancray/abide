@@ -55,6 +55,7 @@ import type { MountRow } from './mountHandlers.ts'
 import { placement } from './placement.ts'
 import { PRIVATE_EXPORT } from './PRIVATE_EXPORT.ts'
 import { realOrAsGiven } from './realOrAsGiven.ts'
+import { swiftFileOf } from './swiftFileOf.ts'
 import { SERVER_TABLE } from './TABLES.ts'
 import { VIRTUAL_DIRECTORY } from './VIRTUAL_DIRECTORY.ts'
 
@@ -525,6 +526,18 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     contents: `import { fileRoute as __fileRoute } from '${SERVER_RUNTIME_SPECIFIER}';__fileRoute(${JSON.stringify(face.scope)});${text}\n;__fileRoute(undefined)\n`,
                     loader: 'ts',
                 }
+            })
+            // 38.242, 38.246, 38.247 — A `.swift` FILE OF THE APP'S PACKAGE is the module the
+            // package's last build wrote for it, and runs on the server alone.
+            build.onLoad({ filter: /\.swift$/ }, (args) => {
+                if (lane.browser)
+                    throw new Error(
+                        `${args.path} is Swift, which runs on the server: import it from an rpc file or a <script server>.`,
+                    )
+                const file = swiftFileOf(args.path)
+                if (file instanceof Error) throw file
+                if (file.refusal !== undefined) throw new Error(file.refusal)
+                return { contents: file.module, loader: 'js' }
             })
             build.onLoad(
                 { filter: /.*/, namespace: CLIENT_NAMESPACE },

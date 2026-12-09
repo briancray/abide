@@ -12,7 +12,7 @@ import { spawned } from '@abide/harness/gate'
 import { DevLibraries } from '#server/DevLibraries.ts'
 import { newUpdateKey } from '#server/updateFeed.ts'
 
-import { BIN } from './builtApp.ts'
+import { addressOf, BIN } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const SWIFT =
@@ -57,6 +57,63 @@ let package = Package(
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 `,
     'src/native/Contents/Resources/notes.txt': 'carried as written',
+    // 38.242-38.245 — Swift as written, imported by name.
+    'src/native/Sources/Greeter/Receipts.swift': `import Foundation
+
+public struct Receipt: Codable {
+    public let total: Double
+    public let currency: String?
+    public let lines: [String]
+}
+
+public struct EmptyReceipt: LocalizedError {
+    public var errorDescription: String? { "the receipt is empty" }
+}
+
+public func receipt(_ text: String) throws -> Receipt {
+    let lines = text.split(separator: "\\n").map(String.init)
+    if lines.isEmpty { throw EmptyReceipt() }
+    return Receipt(total: Double(lines.count) * 1.5, currency: nil, lines: lines)
+}
+
+public func reversed(_ bytes: Data) -> Data { Data(bytes.reversed()) }
+
+public func doubled(by factor: Int, _ value: Int) async -> Int { value * factor }
+
+let gate = DispatchSemaphore(value: 0)
+public func held() -> String { gate.wait(); return "released" }
+public func release() { gate.signal() }
+`,
+    // 38.246 — what no import crosses, refused only where it is imported.
+    'src/native/Sources/Greeter/Refused.swift': `public func pointer(_ at: UnsafeRawPointer) {}
+public func twice(_ value: Int) -> Int { value * 2 }
+public func twice(_ value: String) -> String { value + value }
+`,
+    'src/lib/Loose.swift': 'public func loose() {}\n',
+    'tsconfig.json': JSON.stringify({
+        compilerOptions: {
+            strict: true,
+            target: 'esnext',
+            module: 'preserve',
+            moduleResolution: 'bundler',
+            allowImportingTsExtensions: true,
+            types: [],
+        },
+        include: ['**/*'],
+    }),
+    'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
+import { doubled, held, receipt, release, reversed } from './native/Sources/Greeter/Receipts.swift'
+
+export default rpc(async (args: { step: string }) => {
+    if (args.step === 'receipt') return receipt('milk\\nbread')
+    if (args.step === 'empty') return receipt('').catch((error: Error) => error.message)
+    if (args.step === 'bytes') return [...(await reversed(new Uint8Array([1, 2, 3])))]
+    if (args.step === 'doubled') return doubled(2, 21)
+    if (args.step === 'held') return held()
+    await release()
+    return 'signalled'
+})
+`,
 })
 
 // 38.229, 38.230 — A PREBUILT LIBRARY WITH NO SIGNATURE, as one copied in from elsewhere may come:
@@ -97,9 +154,13 @@ async function nativeBuild(
 // signed before the bundle, and the handler the executable serves finds it by `APP_LIBRARY_DIR`
 // under the hardened runtime; the authored resource is carried as written. THE REVERT: drop the
 // `nestedCode` loop; `codesign` refuses the bundle around the unsigned `libPlain.dylib`, exit 1. THE
-// REVERT: drop `BUNDLE_LIBRARIES` from `derived`; the path reads `undefined/libGreeter.dylib`.
+// REVERT: drop `BUNDLE_LIBRARIES` from `derived`; the path reads `undefined/libGreeter.dylib`. And
+// 38.242-38.245 — the same Swift imported by name. THE REVERT: call `abideAnswer`'s body where it is
+// called rather than on a global queue; `held` holds the server's own thread, the release is never
+// answered, and the fetch times out. THE REVERT: answer a thrown error as `null`; `empty` reads
+// `undefined`.
 test.skipIf(!SWIFT)(
-    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR — 38.229, 38.230, 38.231, 38.233',
+    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.229, 38.230, 38.231, 38.233, 38.242, 38.243, 38.244, 38.245',
     async () => {
         const out = `${await workspace()}/Swift App.app`
         const built = await nativeBuild(APP, out)
@@ -150,6 +211,23 @@ test.skipIf(!SWIFT)(
                 ).catch(() => Bun.sleep(100).then(() => undefined))
             expect(answer?.status).toBe(200)
             expect(await answer?.json()).toBe(42)
+            const step = (name: string) =>
+                fetch(`http://127.0.0.1:${port}/receipts?step=${name}`, {
+                    signal: AbortSignal.timeout(20_000),
+                }).then((response) => response.json())
+            expect(await step('receipt')).toEqual({
+                total: 3,
+                lines: ['milk', 'bread'],
+            })
+            expect(await step('empty')).toBe('the receipt is empty')
+            expect(await step('bytes')).toEqual([3, 2, 1])
+            expect(await step('doubled')).toBe(42)
+            // 38.244 — `held` blocks its thread until `release` signals: run on the thread JS
+            // runs on, it would hold the server too, and the release would never be answered.
+            const holding = step('held')
+            await Bun.sleep(200)
+            await step('release')
+            expect(await holding).toBe('released')
         } finally {
             served.kill()
             await served.exited
@@ -189,7 +267,9 @@ test.skipIf(process.platform !== 'darwin')(
 // 38.234, 38.235 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/native` moved:
 // a second rebuild with nothing changed leaves the library it copied untouched, and a changed Swift
 // source rebuilds it; the prebuilt library is beside the built one. THE REVERT: drop the stamp
-// comparison; the second rebuild writes the library afresh, under a new inode.
+// comparison; the second rebuild writes the library afresh, under a new inode. THE REVERT: drop
+// `dump-package`'s `--scratch-path`; it writes `.build` into `src/native`, and the second rebuild
+// reads that as a change.
 test.skipIf(!SWIFT)(
     'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/native moves — 38.234, 38.235',
     async () => {
@@ -211,6 +291,141 @@ public func greeterAnswer(_ value: Int32) -> Int32 { value * 3 }
         )
         await libraries.rebuild()
         expect((await Bun.file(library).stat()).ino).not.toBe(first)
+    },
+    300_000,
+)
+
+// 38.234, 38.242 — UNDER `abide dev` THE SAME IMPORT, loaded by the worker's own plugin rather than
+// bundled: the worker reads the module the library's build wrote, and calls the library it built.
+// THE REVERT: drop the `.swift` `onLoad`; the worker loads the Swift source as JavaScript and the
+// rpc answers 500.
+test.skipIf(!SWIFT)(
+    'abide dev serves a .swift import from the library it builds — 38.234, 38.242',
+    async () => {
+        const dev = Bun.spawn(
+            ['bun', BIN, 'dev', '--root', `${APP}/src`, '--port', '0'],
+            {
+                env: { ...process.env, APP_LIBRARY_DIR: undefined },
+                stdout: 'pipe',
+                stderr: 'pipe',
+            },
+        )
+        try {
+            const base = await addressOf(dev)
+            const answer = await fetch(`${base}/receipts?step=doubled`)
+            expect(answer.status).toBe(200)
+            expect(await answer.json()).toBe(42)
+        } finally {
+            dev.kill()
+            await dev.exited
+        }
+    },
+    300_000,
+)
+
+// 38.246, 38.247, 38.248 — A `.swift` IMPORT IS TYPED by what its file declares, and A FILE NO IMPORT
+// CROSSES IS REFUSED where it is imported: a type with no crossing and a name declared twice name the
+// function, and a file outside the package names the package. THE REVERT: answer `undefined` from
+// the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
+// argument's type. THE REVERT: drop the `refusal` throw; `compile` builds the refused import. THE
+// REVERT: drop the browser lane's throw; the page fails on `bun:ffi` in a browser bundle, naming
+// neither the file nor where Swift runs.
+test.skipIf(!SWIFT)(
+    'abide check types a .swift import, and the build refuses a file no import crosses — 38.246, 38.247, 38.248',
+    async () => {
+        await new DevLibraries(`${APP}/src`).rebuild()
+        const wrong = `${APP}/src/wrong.rpc.ts`
+        await Bun.write(
+            wrong,
+            `import { rpc } from '@abide/abide/server'
+import { doubled } from './native/Sources/Greeter/Receipts.swift'
+
+export default rpc(() => doubled(2, 'twenty-one'))
+`,
+        )
+        try {
+            const checked = await spawned(
+                ['bun', BIN, 'check', '--root', `${APP}/src`],
+                { cwd: APP },
+            )
+            expect(checked.stdout).toContain('wrong.rpc.ts')
+            expect(checked.stdout).toContain(
+                "Argument of type 'string' is not assignable to parameter of type 'number'",
+            )
+            expect(checked.stdout).not.toContain('receipts.rpc.ts')
+            expect(checked.exitCode).toBe(1)
+        } finally {
+            await rm(wrong)
+        }
+        const cases: [string, string, string[]][] = [
+            [
+                './native/Sources/Greeter/Refused.swift',
+                'pointer',
+                [
+                    'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
+                    'declares more than one public function named twice',
+                ],
+            ],
+            [
+                './lib/Loose.swift',
+                'loose',
+                ["is Swift outside src/native/Package.swift's package"],
+            ],
+        ]
+        for (const [file, name, says] of cases) {
+            const importing = `${APP}/src/refused.rpc.ts`
+            await Bun.write(
+                importing,
+                `import { rpc } from '@abide/abide/server'
+import { ${name} } from '${file}'
+
+export default rpc(() => String(${name}))
+`,
+            )
+            try {
+                // `compile`, which bundles the app's server code, where `build` leaves it to load.
+                const built = await spawned(
+                    [
+                        'bun',
+                        BIN,
+                        'compile',
+                        '--root',
+                        `${APP}/src`,
+                        '--out',
+                        `${await workspace()}/refused`,
+                    ],
+                    { cwd: APP },
+                )
+                for (const said of says)
+                    expect(`${built.stdout}${built.stderr}`).toContain(said)
+                expect(built.exitCode).toBe(1)
+            } finally {
+                await rm(importing)
+            }
+        }
+        // A page's script runs in the browser too, where no Swift is.
+        const page = `${APP}/src/swifty/index.abide`
+        await Bun.write(
+            page,
+            `<script>
+import { doubled } from '../native/Sources/Greeter/Receipts.swift'
+</script>
+
+<main>{String(doubled)}</main>
+`,
+        )
+        try {
+            const built = await spawned(
+                ['bun', BIN, 'build', '--root', `${APP}/src`],
+                { cwd: APP },
+            )
+            expect(`${built.stdout}${built.stderr}`).toContain(
+                'Receipts.swift is Swift, which runs on the server',
+            )
+            expect(built.exitCode).toBe(1)
+        } finally {
+            await rm(`${APP}/src/swifty`, { recursive: true })
+        }
     },
     300_000,
 )

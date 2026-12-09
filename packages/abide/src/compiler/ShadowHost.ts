@@ -12,6 +12,7 @@ import { API, type Project, type Snapshot } from 'typescript/unstable/async'
 
 import { belowRoot } from '#server/belowRoot.ts'
 import { placeOf } from '#server/placement.ts'
+import { swiftFileOf } from '#server/swiftFileOf.ts'
 
 import { COMPONENT_MODULE, DIRECT_CALL } from './checkedShadow.ts'
 import type { LoweredFile } from './LoweredFile.ts'
@@ -158,6 +159,13 @@ export class ShadowHost {
     }
 
     private standIn(name: string): string | undefined {
+        // 38.248 — a `.swift` import is typed by the declaration its package's last build wrote.
+        if (name.endsWith(SWIFT_DECLARATION_SUFFIX)) {
+            const swift = name.slice(0, -'.d.ts'.length)
+            if (!isFile(swift)) return undefined
+            const file = swiftFileOf(swift)
+            return file instanceof Error ? undefined : file.declaration
+        }
         // 34.21 — a file imported as text is its text, which the projection names apart.
         if (name.endsWith(`${SOURCE_SUFFIX}.d.ts`))
             return isFile(name.slice(0, -`${SOURCE_SUFFIX}.d.ts`.length))
@@ -774,6 +782,7 @@ const DECLARATION_SUFFIX = '.abide.d.ts'
 // Beside the app's tsconfig, so `extends` and every path in it resolve as they would from there.
 const SESSION_CONFIG = 'tsconfig.abide-session.json'
 const EXPORTED_DECLARATION_SUFFIX = '.d.abide.ts'
+const SWIFT_DECLARATION_SUFFIX = '.swift.d.ts'
 
 function isFile(path: string): boolean {
     try {

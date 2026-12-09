@@ -4237,6 +4237,28 @@ write the update 38.146 names, in place of 38.218, 38.225, 38.230 and 38.236.
 38.241 `abide native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
 `ABIDE_NOTARY_PROFILE` names anything, naming the variable.
 
+38.242 An import of a `.swift` file of the Swift package `src/native/Package.swift` declares MUST be a
+module exporting, for each public function the file declares at its top level, a function of the
+same name that takes its parameters in order and answers a promise of what it returns.
+
+38.243 A function 38.242 exports MUST carry a `String`, a `Bool`, an integer or floating-point
+number, an optional, an array, a dictionary keyed by `String` and a struct conforming to `Codable`
+as its JSON value, `nil` as `undefined`, and `Data` as a parameter or a result as a `Uint8Array`.
+
+38.244 A Swift function a `.swift` import calls MUST run on a thread other than the one the app's
+JavaScript runs on.
+
+38.245 Where the Swift function throws, the promise a function of a `.swift` import answers MUST
+reject with the error's description.
+
+38.246 The build MUST refuse an import of a `.swift` file that declares a public function taking or
+answering a type 38.243 does not carry, or two public functions of one name, naming the function.
+
+38.247 The build MUST refuse an import of a `.swift` file outside the package 38.242 names, or from
+code that runs in the browser, naming the file.
+
+38.248 `abide check` MUST type an import of a `.swift` file as the module 38.242 makes of it.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

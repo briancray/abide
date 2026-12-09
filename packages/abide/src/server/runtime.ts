@@ -25,6 +25,8 @@ export { fileRoute } from './hooks.ts'
 // 32.17's run-time half: one invocation, rendered where it stands, with the anchors that make the
 // child's markup one thing for the client to walk to.
 export { renderComponent } from './renderComponent.ts'
+// 38.242's run-time half: what the module a `.swift` import loads calls for each function.
+export { swiftCall } from './swiftCall.ts'
 
 // A compiled module is on a server as `@abide/abide/server` makes an app's module one — this entry
 // replaced that one as what emitted code imports, so it fills the same slots (`installServer.ts`).
