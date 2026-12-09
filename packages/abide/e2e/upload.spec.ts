@@ -38,6 +38,41 @@ export default rpc.POST(async function* ({ archive }: { archive: File }) {
 })
 `
 
+const NOTING = `import { rpc } from '@abide/abide/server'
+
+import { released } from './lib/gate.ts'
+
+export default rpc.POST(async function* ({ text }: { text: string }) {
+    const waiting = released()
+    yield \`received \${text.length}\`
+    await waiting
+    yield 'done'
+})
+`
+
+// No file in the call, and `onprogress` beside it.
+const HEARD = `<script>
+import { reactive } from '@abide/abide'
+import noting from '#src/data/noting.rpc.ts'
+
+let asked = reactive(false)
+let last = reactive('')
+const said = reactive(() =>
+    asked
+        ? noting(
+              { text: 'x'.repeat(1024) },
+              { onprogress: (sent, total) => (last = \`\${sent}/\${total}\`) },
+          )
+        : [],
+)
+</script>
+
+<main>
+<button id="send" onclick={() => (asked = true)}>Send</button>
+<p id="said">{said.join(', ')}</p>
+<p id="last">{last}</p>
+</main>`
+
 const RELEASE = `import { rpc } from '@abide/abide/server'
 
 import { release } from './lib/gate.ts'
@@ -125,6 +160,8 @@ test.beforeAll(async ({}, testInfo) => {
             'data/put.rpc.ts': HANDLER,
             'data/importing.rpc.ts': IMPORTING,
             'data/release.rpc.ts': RELEASE,
+            'data/noting.rpc.ts': NOTING,
+            'heard/index.abide': HEARD,
             'data/lib/gate.ts': GATE,
             'data/echo.rpc.ts': ECHO,
             'echo/index.abide': ECHOED,
@@ -197,4 +234,25 @@ test('a call carrying a file reads a binary answer byte for byte — 16.34, 16.1
         buffer: bytes,
     })
     await expect(page.locator('#summed')).toHaveText('1024 130560')
+})
+
+// 16.32, 16.132 — A CALL WITH NO FILE, HANDED `onprogress`, hears its body go out and still streams its
+// answer. THE REVERT: resolve `sentWithProgress` once the answer is `DONE` rather than once its headers
+// arrive; `#said` stays empty until `release`.
+test('a call handed onprogress with no file hears its body sent and streams its answer — 16.32, 16.132', async ({
+    page,
+}) => {
+    await page.goto(`${base}/heard`)
+    await page.locator('#send').click()
+    await expect(page.locator('#said')).toHaveText('received 1024')
+    const [sent, total] = (await page.textContent('#last'))
+        ?.split('/')
+        .map(Number) ?? [0, 0]
+    expect(total).toBeGreaterThan(1024)
+    expect(sent).toBe(total)
+    await page.request.post(`${base}/data/release`, {
+        headers: { 'content-type': 'application/json' },
+        data: {},
+    })
+    await expect(page.locator('#said')).toHaveText('received 1024, done')
 })
