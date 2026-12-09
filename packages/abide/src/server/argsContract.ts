@@ -12,8 +12,9 @@
 import { ARGS_DOCUMENT } from '#shared/ARGS_DOCUMENT.ts'
 import { coerceArgs, type SchemaDocument } from '#shared/coerceArgs.ts'
 import { DATED_ARGS } from '#shared/DATED_ARGS.ts'
-import { datedArgs, holdsDates } from '#shared/datedArgs.ts'
+import { datedArgs } from '#shared/datedArgs.ts'
 import { DERIVED_ARGS } from '#shared/DERIVED_ARGS.ts'
+import { formatAt } from '#shared/formatAt.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import {
@@ -77,7 +78,7 @@ export function derivedArgs(
     DOCUMENTS.set(handler, declared ?? (schema as SchemaDocument))
     if (declared !== undefined) return
     handler[DERIVED_ARGS] = (args) => validateJson(schema, args ?? {})
-    if (holdsDates(schema))
+    if (formatAt(schema, 'date-time') !== undefined)
         handler[DATED_ARGS] = (args) => datedArgs(schema, args)
 }
 

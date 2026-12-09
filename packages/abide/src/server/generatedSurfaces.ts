@@ -615,7 +615,8 @@ function callOf(
     headers.delete('content-length')
     // 38.68 — the answer is read here rather than sent on, and nothing in process decodes it.
     headers.delete('accept-encoding')
-    if (call.body !== undefined) headers.set('content-type', 'application/json')
+    if (typeof call.body === 'string')
+        headers.set('content-type', 'application/json')
     // 16.10 — under the mount, as `rpc.url` is: the app takes the mount off what it is asked, and a
     // route whose first segment is the mount's name would lose that segment instead.
     return new Request(new URL(mounted(call.url), asked.url), {

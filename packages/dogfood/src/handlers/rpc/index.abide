@@ -16,8 +16,12 @@ import Link from './lib/Link.abide'
 import link from './lib/Link.abide' with { type: 'text' }
 import Refreshes from './lib/Refreshes.abide'
 import refreshes from './lib/Refreshes.abide' with { type: 'text' }
+import SendFile from './lib/SendFile.abide'
+import sendFile from './lib/SendFile.abide' with { type: 'text' }
 import Stream from './lib/Stream.abide'
 import stream from './lib/Stream.abide' with { type: 'text' }
+import UploadProgress from './lib/UploadProgress.abide'
+import uploadProgress from './lib/UploadProgress.abide' with { type: 'text' }
 import Value from './lib/Value.abide'
 import value from './lib/Value.abide' with { type: 'text' }
 import WriteRunsAgain from './lib/WriteRunsAgain.abide'
@@ -85,6 +89,27 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
             path: 'packages/abide/tests/rpc.test.ts',
             from: [
                 "test('a mutation runs again on a later call, where a read serves what it holds — 16.7'",
+            ],
+        },
+        {
+            path: 'packages/dogfood/src/handlers/rpc/lib/SendFile.test.ts',
+            from: [
+                "test('a picked file reaches the handler, which counts its bytes — 16.126'",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/fileArgs.test.ts',
+            from: [
+                "test('a call whose args hold a File hands the handler one, spooled while it runs and removed once answered",
+                "test('a file part is written to disk as it arrives rather than held — 16.129'",
+                "test('a Blob in args is keyed by which one it is — 11.88'",
+                "test('a file arg derives as binary, keeps off the shell, and refuses a GET",
+            ],
+        },
+        {
+            path: 'packages/abide/e2e/upload.spec.ts',
+            from: [
+                'test("a picked file is a call\'s arg, and onprogress hears its body sent — 16.126, 16.132"',
             ],
         },
         {
@@ -157,6 +182,17 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
         <p>Press <code>readId()</code> twice: Read stays. Press <code>mintId()</code> twice:
             Minted changes each time.</p>
         <Example code={writeRunsAgain}><WriteRunsAgain /></Example>
+    </Section>
+
+    <Section level={3} title="Send a file as an arg">
+        <p>Pick a file: Bytes reads its size, counted on the server.</p>
+        <Example code={sendFile}><SendFile /></Example>
+    </Section>
+
+    <Section level={3} title="Hear a file go out with `onprogress`">
+        <p>Pick a file: Sent reads how much of the upload has gone, then Bytes reads the file's
+            size.</p>
+        <Example code={uploadProgress}><UploadProgress /></Example>
     </Section>
 
     <Section level={3} title="Load a read again when a write changes it with `refreshes`">

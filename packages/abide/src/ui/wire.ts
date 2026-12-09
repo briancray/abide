@@ -99,6 +99,8 @@ export function wire(
         const starting = startingLoadCall()
         const signal = starting.signal
         let offline = starting.offline
+        // 16.132 — read here, with the rest of what the call carried, before anything awaits.
+        const onprogress = starting.onprogress
         // 16.82, 46.10 — a mutation that may be queued carries the key it is sent under every time.
         const queuedId =
             offline !== undefined && method !== 'GET'
@@ -157,7 +159,7 @@ export function wire(
             }
             return answered(answer, request)
         }
-        const answer = answerOf(request, false, signal)
+        const answer = answerOf(request, false, signal, onprogress)
         return answer instanceof Promise ? answer.then(settle) : settle(answer)
     }
     // 16.81, 16.85 — A COPY HOLDING A STAND-IN ASKS THE NETWORK AGAIN once there is one: now, past the
@@ -176,7 +178,7 @@ export function wire(
     ): AsyncGenerator<unknown> {
         // 16.49 — read on the first line: the core's pump takes the first step inside the reach, so
         // this runs while the call that started the load still has its signal set.
-        const signal = startingLoadCall().signal
+        const { signal, onprogress } = startingLoadCall()
         const request = requestOf(args)
         const restart = (): void => entryOf(args).refresh()
         // 16.93 — A `GET` IS READ OVER THE MUX, holding no http connection while it streams, save
@@ -185,7 +187,8 @@ export function wire(
             method === 'GET' && !startedEarly(request.key)
                 ? await streamOverMux(address, request.url, signal, restart)
                 : undefined
-        const answer = muxed ?? (await answerOf(request, true, signal))
+        const answer =
+            muxed ?? (await answerOf(request, true, signal, onprogress))
         if (answer.ok) answeredOnce.add(request.key)
         follow(args, answer)
         if (answer.body !== undefined && answer.body !== null) {

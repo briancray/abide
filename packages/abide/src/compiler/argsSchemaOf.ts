@@ -137,6 +137,9 @@ async function schemaOf(
     // caller reads, which `unknown` members already say.
     if (!walk.result && (await isDate(checker, type)))
         return { type: 'string', format: 'date-time' }
+    // 19.33 — A `Blob` CROSSES AS A FILE PART (16.126), and is handed over as the `File` it was.
+    if (!walk.result && (await isBlob(checker, type)))
+        return { type: 'string', format: 'binary' }
     // A type reached again — inside itself, or from a second member — answers what it answered, and
     // one still being walked answers `{}`: a recursive type says nothing more the second time.
     const known = walk.seen.get(type.id)
@@ -178,6 +181,15 @@ async function isDate(checker: Checker, type: Type): Promise<boolean> {
     if ((await type.getSymbol())?.name !== 'Date') return false
     for (const member of await checker.getPropertiesOfType(type))
         if (member.name === 'getUTCMilliseconds') return true
+    return false
+}
+
+/** Whether `type` is the language's `Blob` or `File`: named for one, and holding what a `Blob` declares. */
+async function isBlob(checker: Checker, type: Type): Promise<boolean> {
+    const name = (await type.getSymbol())?.name
+    if (name !== 'Blob' && name !== 'File') return false
+    for (const member of await checker.getPropertiesOfType(type))
+        if (member.name === 'arrayBuffer') return true
     return false
 }
 

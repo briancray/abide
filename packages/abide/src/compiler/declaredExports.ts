@@ -35,6 +35,7 @@ import {
 
 import type { Mount } from '#server/mountHandlers.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
+import { formatAt } from '#shared/formatAt.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import { METHODS } from '#shared/METHODS.ts'
 import {
@@ -189,6 +190,32 @@ async function exportsIn(
                                     `abide: ${path} — \`${exported.name}\` returns an item that may be \`undefined\` at \`${found.at}\`, which the wire carries as \`null\`, so a browser would read what a server call never does. Write \`null\` there, or leave the item out. RULEBOOK 16.105.`,
                                 )
                         }
+                        // 19.28 — a declared `jsonSchema` literal where there is one.
+                        const args =
+                            declared?.document ??
+                            (handlerType === undefined
+                                ? undefined
+                                : await argsSchemaOf(
+                                      checker,
+                                      handlerType,
+                                      declared?.defaulted ?? [],
+                                  ))
+                        const fileAt =
+                            args === undefined
+                                ? undefined
+                                : formatAt(args, 'binary')
+                        // 16.131 — a URL carries no file.
+                        const inUrl = (declared?.methods ?? []).find(
+                            (verb) => verb === 'GET' || verb === 'DELETE',
+                        )
+                        if (fileAt !== undefined && inUrl !== undefined)
+                            throw new Error(
+                                `abide: ${path} — \`${exported.name}\` answers a \`${inUrl}\`, whose args ride in its URL, and takes a \`Blob\` at \`${fileAt}\`, which a URL cannot carry. Declare it \`rpc.POST\`, \`rpc.PUT\` or \`rpc.PATCH\`. RULEBOOK 16.131.`,
+                            )
+                        // 16.37 — no value a tool or the shell can publish, or no file either can send.
+                        const offSurfaces =
+                            declared?.answersResponse === true ||
+                            fileAt !== undefined
                         return {
                             name: exported.name,
                             method: declared?.method,
@@ -203,8 +230,8 @@ async function exportsIn(
                             methods: declared?.methods ?? [],
                             address: declared?.address,
                             ui: declared?.ui ?? true,
-                            cli: declared?.cli ?? true,
-                            mcp: declared?.mcp ?? true,
+                            cli: declared?.cli ?? !offSurfaces,
+                            mcp: declared?.mcp ?? !offSurfaces,
                             description: declared?.description,
                             middleware:
                                 declared === undefined
@@ -212,16 +239,7 @@ async function exportsIn(
                                     : declared.middleware,
                             copy: declared?.copy,
                             defaults: declared?.defaults,
-                            // 19.28 — a declared `jsonSchema` literal where there is one.
-                            args:
-                                declared?.document ??
-                                (handlerType === undefined
-                                    ? undefined
-                                    : await argsSchemaOf(
-                                          checker,
-                                          handlerType,
-                                          declared?.defaulted ?? [],
-                                      )),
+                            args,
                             takesRecord:
                                 handlerType !== undefined &&
                                 (await argsTakeRecord(checker, handlerType)),
@@ -291,8 +309,11 @@ async function declaringMethod(
           methods: Method[]
           address: string | undefined
           ui: boolean
-          cli: boolean
-          mcp: boolean
+          /** Where its `clients` says, and `undefined` for 16.37's default. */
+          cli: boolean | undefined
+          mcp: boolean | undefined
+          /** 16.37 — whether it answers a whole `Response`. */
+          answersResponse: boolean
           description: string | undefined
           middleware: string[] | null
           copy: CopyOptions | undefined
@@ -376,7 +397,8 @@ async function declaredBy(
     if (await isGenerator(checker, returned))
         declared.copy = { ...declared.copy, stream: true }
     // 16.37 — A HANDLER ANSWERING A WHOLE `Response` HAS NO VALUE A TOOL OR THE SHELL CAN PUBLISH, so
-    // both default off where its `clients` does not say. Read off the type, since the runtime only
+    // both default off where its `clients` does not say — as where its args take a file, read once
+    // the args' schema is. Read off the type, since the runtime only
     // learns it by calling the handler; `response.page`, `response.redirect` and the stream helpers hand back what
     // they were given, and are not a `Response`.
     const answersResponse = await isResponse(returned)
@@ -385,8 +407,9 @@ async function declaredBy(
         methods,
         address: literalOption(call, 'address'),
         ui,
-        cli: declaredFor(call, 'cli') ?? !answersResponse,
-        mcp: declaredFor(call, 'mcp') ?? !answersResponse,
+        cli: declaredFor(call, 'cli'),
+        mcp: declaredFor(call, 'mcp'),
+        answersResponse,
         description,
         middleware: rungsNamed(call),
         ...declared,

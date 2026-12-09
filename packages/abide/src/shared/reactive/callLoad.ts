@@ -87,9 +87,11 @@ export function callLoad(
     timeout: number | undefined,
     // 16.81 — read by a browser's wire as its body starts, and by nothing on a server (16.84).
     offline?: (args: unknown) => unknown,
+    // 16.132 — read by a browser's wire alone, as `offline` is.
+    onprogress?: (sent: number, total: number) => void,
 ): unknown {
     const ending = signal === undefined ? undefined : new AbortController()
-    beginLoadCall(ending?.signal, offline)
+    beginLoadCall(ending?.signal, offline, onprogress)
     let reached: unknown
     let attended: Attended | undefined
     try {

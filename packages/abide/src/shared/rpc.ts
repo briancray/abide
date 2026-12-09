@@ -103,14 +103,16 @@ const REACH_CALL = Symbol('abide.reachCall')
 export type Method = (typeof METHODS)[number]
 
 /**
- * What a call is handed beside its args: who may end its load (16.48), and what stands in for an
- * answer a browser could not get (16.81).
+ * What a call is handed beside its args: who may end its load (16.48), what stands in for an
+ * answer a browser could not get (16.81), and what hears its body sent (16.132).
  */
 export type CallOptions<Args = unknown, Value = unknown> = {
     /** What ends the call's load where it aborts. */
     signal?: AbortSignal | undefined
     /** What the call settles to where a browser could not get its answer. */
     offline?(args: Args): Value
+    /** 16.132 — what hears the bytes of the call's body a browser has sent, and their total. */
+    onprogress?(sent: number, total: number): void
 }
 
 /**
@@ -916,6 +918,7 @@ export function declare<Declared extends Method>(
                 options?.signal,
                 rpc.timeout ?? RPC_SERVER.timeout(),
                 options?.offline as ((args: unknown) => unknown) | undefined,
+                options?.onprogress,
             )
             RPC_SERVER.reached?.(rpc, args, reached, route)
             // 38.199 — what `settled` names a call still in flight by.

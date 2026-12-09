@@ -5,12 +5,14 @@
 // WIRE-ONLY, per 16.13: `maxBodySize`, the `crossOrigin` preflight, and the text a URL or a form
 // carried the args as.
 
+import { ARGS_PART } from '#shared/ARGS_PART.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import { essenceOf, framingOf } from '#shared/framing.ts'
 import { isAsyncIterable } from '#shared/isAsyncIterable.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { mounted as underMount } from '#shared/mount.ts'
 import { parsedJson } from '#shared/parsedJson.ts'
+import { putOwn } from '#shared/putOwn.ts'
 import { collapsed } from '#shared/queryText.ts'
 import { deadlineOf } from '#shared/reactive/producer.ts'
 import { refuse } from '#shared/refuse.ts'
@@ -35,6 +37,7 @@ import { failureOf } from './hooks.ts'
 import { type Invocation, invokeHandler, originGate } from './invokeHandler.ts'
 import type { Mounted } from './mountHandlers.ts'
 import { OFFLINE_STALE } from './OFFLINE_STALE.ts'
+import { overCeiling } from './overCeiling.ts'
 import { prefers } from './prefers.ts'
 import {
     changesWhoAsked,
@@ -43,6 +46,7 @@ import {
     writtenStatus,
 } from './requestScope.ts'
 import type { Outcome } from './seedBuffer.ts'
+import { spooledForm } from './spooledForm.ts'
 import { UNCACHED } from './UNCACHED.ts'
 import { versionOf } from './versionOf.ts'
 
@@ -89,13 +93,12 @@ export async function answerRpc(
         found.handler.maxBodySize,
     )
     if (isFailed(raw)) return answered(raw)
-    // A URL's and a form's args are text, and the query tells a bare name from `name=` (19.7).
     // 16.50 — a `HEAD` is the `GET`'s answer, which the server sends without its body; 16.51 — and
     // it leaves the seed for the `GET` it stands in front of.
     const invoked = await invokeHandler(
         found,
-        raw,
-        inUrl ? url.search : form ? '' : undefined,
+        raw.args,
+        raw.query,
         params,
         request.method !== 'HEAD',
     )
@@ -240,44 +243,144 @@ async function answerOutcome(
     }
 }
 
+/**
+ * The args a request carries, and the query its text was read from where it was text (19.7): a URL's
+ * search, `''` for a form's fields, and `undefined` for JSON, which is typed already.
+ */
 async function argsOf(
     request: Request,
     url: URL,
     inUrl: boolean,
     form: boolean,
     maxBodySize: number | undefined,
-): Promise<unknown | Failed<'HttpError', undefined>> {
+): Promise<
+    | { args: unknown; query: string | undefined }
+    | Failed<'HttpError', undefined>
+> {
     if (inUrl) {
         const query = url.searchParams
-        if (query.size === 0) return undefined
-        return collapsed(query)
+        return {
+            args: query.size === 0 ? undefined : collapsed(query),
+            query: url.search,
+        }
     }
-    const body = await bodyWithin(request, maxBodySize)
+    const ceiling = ceilingFor(request, maxBodySize)
+    if (isFailed(ceiling)) return ceiling
+    // 16.129 — A MULTIPART BODY IS READ AS IT ARRIVES, its files written to disk rather than held.
+    const boundary = boundaryOf(request)
+    if (boundary !== undefined) {
+        const parts = await spooledForm(request, boundary, ceiling)
+        if (isFailed(parts)) return parts
+        unreap(currentRequestScope())
+        // 16.127 — a call's args, each file laid in where its part's pointer names.
+        const sent = parts.get(ARGS_PART)
+        if (typeof sent === 'string') return argsOfParts(sent, parts)
+        // 16.38, 16.128 — a form's fields, its files `File`s, a field given more than once a list.
+        return { args: collapsed(parts), query: '' }
+    }
+    const body = await bodyUnder(request, ceiling)
     if (isFailed(body)) return body
+    unreap(currentRequestScope())
     // 16.38 — a form's fields, a field given more than once a list, as a query's are.
     if (form) {
         // Caught where it would not parse, as JSON is below: a body nobody could read is the caller's.
         const fields = await body.formData().catch(() => undefined)
         return fields === undefined
             ? refuse(400, 'The request body is not a form.')
-            : collapsed(fields)
+            : { args: collapsed(fields), query: '' }
     }
-    const text = await body.text()
-    if (text === '') return undefined
-    // 16.20 — a body that is not an `Args` is the caller's fault.
+    return argsOfJson(await body.text())
+}
+
+/** What a JSON body's args were read as: typed already, so no query to coerce them from. */
+type JsonArgs = { args: unknown; query: undefined }
+
+/** 16.20 — a JSON body's args, or the refusal of one that is not an `Args`. */
+function argsOfJson(text: string): JsonArgs | Failed<'HttpError', undefined> {
+    if (text === '') return { args: undefined, query: undefined }
     const parsed = parsedJson(text)
     if (parsed === undefined)
         return refuse(400, 'The request body is not JSON.')
     if (!isRecord(parsed))
         return refuse(400, 'The request body is not an object of args.')
-    return parsed
+    return { args: parsed, query: undefined }
 }
 
 /**
- * The request's body, received whole, under the ceiling `maxBodySize` sets, or
- * `ABIDE_MAX_REQUEST_BODY_SIZE` where it is unset, or a 413 refusal past it.
+ * 16.127 — the `args` part's JSON with every other part laid in as a `File` at the JSON Pointer it is
+ * named by: a place the JSON holds `null` at, which 16.126 writes where each file stood. One naming
+ * anything else is refused, so a part cannot write over a member the args gave.
+ */
+function argsOfParts(
+    sent: string,
+    parts: FormData,
+): JsonArgs | Failed<'HttpError', undefined> {
+    const read = argsOfJson(sent)
+    if (isFailed(read)) return read
+    const args = read.args
+    for (const [name, value] of parts) {
+        if (name === ARGS_PART) continue
+        const container = placeOf(args, name)
+        const last = lastToken(name)
+        if (
+            typeof value === 'string' ||
+            container === undefined ||
+            !Object.hasOwn(container, last) ||
+            (container as Record<string, unknown>)[last] !== null
+        )
+            return refuse(
+                400,
+                `The request part '${name}' names no place the args hold a file at.`,
+            )
+        putOwn(container as Record<string, unknown>, last, value)
+    }
+    return read
+}
+
+/** The record or list a JSON Pointer's last token is a member of, or `undefined` where none is. */
+function placeOf(args: unknown, pointer: string): object | undefined {
+    if (!pointer.startsWith('/')) return undefined
+    const tokens = pointer.slice(1).split('/')
+    let at: unknown = args
+    for (let index = 0; index < tokens.length - 1; index += 1) {
+        if (at === null || typeof at !== 'object') return undefined
+        const token = unescapedToken(tokens[index] as string)
+        if (!Object.hasOwn(at, token)) return undefined
+        at = (at as Record<string, unknown>)[token]
+    }
+    return at !== null && typeof at === 'object' ? at : undefined
+}
+
+function lastToken(pointer: string): string {
+    return unescapedToken(pointer.slice(pointer.lastIndexOf('/') + 1))
+}
+
+/** RFC 6901 — `~1` is `/` and `~0` is `~`, undone in that order. */
+function unescapedToken(token: string): string {
+    return token.replaceAll('~1', '/').replaceAll('~0', '~')
+}
+
+/**
+ * The ceiling `maxBodySize` sets on a request's body, or `ABIDE_MAX_REQUEST_BODY_SIZE` where it is
+ * unset, or a 413 refusal where the length the request declared is already past it.
  *
  * 16.54 — NO CEILING BY DEFAULT. 16.55 — read off the declared length before a byte of the body is.
+ */
+function ceilingFor(
+    request: Request,
+    maxBodySize: number | undefined,
+): number | Failed<'HttpError', undefined> {
+    const ceiling =
+        maxBodySize ??
+        positiveSetting('ABIDE_MAX_REQUEST_BODY_SIZE', Number.POSITIVE_INFINITY)
+    return Number(request.headers.get('content-length') ?? 0) > ceiling
+        ? overCeiling(ceiling)
+        : ceiling
+}
+
+/**
+ * The request's body, received whole, under the ceiling `ceilingFor` reads, or a 413 refusal past it.
+ *
  * 16.78 — EVERY BODY ABIDE READS, a handler's and `/__abide/mcp`'s and `/__abide/bridge`'s alike.
  * 16.23 — and the request received whole once it is read, which is where its idle timeout goes off.
  */
@@ -285,11 +388,8 @@ export async function bodyWithin(
     request: Request,
     maxBodySize: number | undefined,
 ): Promise<Response | Failed<'HttpError', undefined>> {
-    const ceiling =
-        maxBodySize ??
-        positiveSetting('ABIDE_MAX_REQUEST_BODY_SIZE', Number.POSITIVE_INFINITY)
-    if (Number(request.headers.get('content-length') ?? 0) > ceiling)
-        return overCeiling(ceiling)
+    const ceiling = ceilingFor(request, maxBodySize)
+    if (isFailed(ceiling)) return ceiling
     const body = await bodyUnder(request, ceiling)
     if (!isFailed(body)) unreap(currentRequestScope())
     return body
@@ -326,10 +426,6 @@ async function bodyUnder(
     })
 }
 
-function overCeiling(ceiling: number): Failed<'HttpError', undefined> {
-    return refuse(413, `The request body is over ${ceiling} bytes.`)
-}
-
 function preflight(found: Mounted, origin: string, request: Request): Response {
     const headers = new Headers({
         'access-control-allow-origin': origin,
@@ -340,6 +436,14 @@ function preflight(found: Mounted, origin: string, request: Request): Response {
     const asked = request.headers.get('access-control-request-headers')
     if (asked !== null) headers.set('access-control-allow-headers', asked)
     return new Response(null, { status: 204, headers })
+}
+
+/** The boundary of a `multipart/form-data` body, or `undefined` where the body is not one. */
+function boundaryOf(request: Request): string | undefined {
+    const type = request.headers.get('content-type')
+    if (essenceOf(type) !== 'multipart/form-data') return undefined
+    const found = /;\s*boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(type as string)
+    return found === null ? undefined : (found[1] ?? found[2])
 }
 
 function isForm(request: Request): boolean {

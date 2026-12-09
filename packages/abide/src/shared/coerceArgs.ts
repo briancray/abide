@@ -27,7 +27,7 @@ export type SchemaDocument = {
  * list `['']` — so a declared array tells the two apart by `query`. A text member keeps the `''`.
  */
 export function coerceArgs(
-    args: Record<string, string | string[]> | undefined,
+    args: Record<string, FormDataEntryValue | FormDataEntryValue[]> | undefined,
     document: SchemaDocument | undefined,
     query: string,
 ): unknown {
@@ -36,7 +36,8 @@ export function coerceArgs(
     const coerced: Record<string, unknown> = {}
     for (const [name, text] of Object.entries(args)) {
         const member = properties[name]
-        if (member === undefined) {
+        // 16.128 — a form's file is a `File` already, and no text to read a type from.
+        if (member === undefined || isFileEntry(text)) {
             putOwn(coerced, name, text)
             continue
         }
@@ -50,9 +51,22 @@ export function coerceArgs(
         else if (text === '' && reading.blankIsAbsent) {
             // 19.30 — an optional number left blank is not the text `''`.
             if (reading.types.includes('null')) putOwn(coerced, name, null)
-        } else putOwn(coerced, name, coerceMember(text, reading))
+        } else
+            putOwn(
+                coerced,
+                name,
+                coerceMember(text as string | string[], reading),
+            )
     }
     return coerced
+}
+
+function isFileEntry(
+    entry: FormDataEntryValue | FormDataEntryValue[],
+): boolean {
+    return Array.isArray(entry)
+        ? entry.some((each) => typeof each !== 'string')
+        : typeof entry !== 'string'
 }
 
 const MEMBERS = new WeakMap<

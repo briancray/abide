@@ -828,7 +828,7 @@ store it as a value — on a streaming producer, as a write that 11.58 does not 
 value it named.
 
 11.63 Reaching a `Keyed` with an `Args` member 11.24 cannot write — anything outside `JsonValue`
-but a `Date`, or a number that is not finite — MUST throw, naming the path to the member.
+but a `Date` or a `Blob` (11.88), or a number that is not finite — MUST throw, naming the path to the member.
 
 11.64 An adoption that would close a cycle of adopting `Reactive`s MUST be refused where it forms,
 naming the cycle.
@@ -899,6 +899,9 @@ at that moment, whether or not the adopted one has produced since its last read.
 
 11.87 An absent `Args` MUST reach an `Rpc`'s `args` gate, its rungs and its body absent where its
 `Args` may be `undefined` and its parameter writes no default 11.29 applies.
+
+11.88 A `Blob` in an `Args` MUST be keyed by its identity, so two `Args` holding one `Blob` are one key
+and two holding different `Blob`s are two, whatever their bytes.
 
 # 12. Effects
 
@@ -1257,7 +1260,8 @@ ETag it derives, and answer 206, 416 and 304 as the protocol requires.
 
 16.36 A handler MAY return a `Response`, and an in-process caller MUST receive it unconverted.
 
-16.37 Where a handler returns a `Response`, `clients.mcp` and `clients.cli` MUST default to false.
+16.37 Where a handler returns a `Response`, or its `Args` type a member as a `Blob`, `clients.mcp` and
+`clients.cli` MUST default to false.
 
 16.38 A mutation MUST answer a request preferring `text/html` as a navigation: a returned
 `response.redirect` passes through, a returned value becomes 303 back to the referrer, and a failure
@@ -1562,6 +1566,32 @@ type it declares contains `INT`, `REAL`, `FLOA` or `DOUB`, text where it contain
 `TEXT`, any value where it is `JSON`, contains `BLOB` or is empty, and a number or text otherwise;
 and MUST read the text `null` as `null` whatever the column's type (15.8, 19.7, 30.28).
 
+16.126 An `Rpc` call whose `Args` hold a `Blob` MUST be sent as `multipart/form-data`: the `Args` as
+JSON in a part named `args`, `null` written where each `Blob` stood, and each `Blob` in a part named
+by the JSON Pointer to where it stood.
+
+16.127 A `multipart/form-data` body holding a part named `args` MUST be read as that part's JSON, each
+other part laid in as a `File` at the JSON Pointer it is named by, and one naming no place the JSON
+holds MUST be answered 400.
+
+16.128 A file part of a form posted per 16.38 MUST reach the handler as a `File`.
+
+16.129 A file part of a `multipart/form-data` body MUST be written to a temporary file as it arrives,
+and its `File` read from there, and MUST NOT be held whole in memory.
+
+16.130 A temporary file 16.129 writes MUST be removed once the `request` its `File` arrived in has been
+answered.
+
+16.131 An `Rpc` whose `Args` type a member as a `Blob` and which answers a `GET` or a `DELETE` MUST be a
+build error naming the handler and the member.
+
+16.132 A call's `onprogress` MUST be handed the bytes of its request's body a browser has sent and their
+total, each time the browser reports more sent, and MUST NOT be called where the call is made in
+process.
+
+16.133 A file input of a form posted per 16.38 left with no file chosen MUST be an absent member of
+the `Args` the handler is handed.
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -1843,6 +1873,11 @@ it spells one of those, and as a list of it where it spells none.
 19.32 A `Date` in `Args` MUST be derived per 19.9 as a `string` of format `date-time`, text for it that
 is not an ISO 8601 date, with or without a time, MUST be refused, and the handler MUST be handed a
 `Date` whichever way it was called, save where the type there also admits that text, or 19.11 widened it.
+
+19.33 A `Blob` in `Args` MUST be derived per 19.9 as a `string` of format `binary`.
+
+19.34 A member a `JsonSchema` declares of format `binary` MUST accept a `Blob`, and MUST refuse
+anything else.
 
 # 20. Generated surfaces
 
