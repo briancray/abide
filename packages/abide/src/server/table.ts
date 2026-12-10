@@ -16,11 +16,15 @@
 
 import type { Database } from 'bun:sqlite'
 
+import { isFailed } from '#shared/Failed.ts'
 import { isPlainData } from '#shared/isPlainData.ts'
 import { anotherLog, type Ledger, ledger } from '#shared/ledger.ts'
 import { namedLogger } from '#shared/log.ts'
 import type { Match } from '#shared/Match.ts'
-import { SOURCE_KIND } from '#shared/SOURCE_KIND.ts'
+import { refuse } from '#shared/refuse.ts'
+import type { RpcSource } from '#shared/rpc.ts'
+import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
+import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
 import { bindList, listText, slotsOf } from './boundList.ts'
 import {
@@ -241,20 +245,60 @@ export function table<Row extends Record<string, unknown>>(
         wrote(db, stored.length)
         return stored
     }
-    return Object.defineProperties(called, {
-        // 16.117 — read by `rpc` for its face; 47.26 — and the one follower of the table's changes,
-        // added by its `rpc`'s read at each run, so a watch the app's stop ended is begun again.
-        [SOURCE_KIND]: {
-            value: {
-                kind: 'table',
-                name,
-                follow: (heard: () => void): void => {
-                    watchOf(database, connection, name).followers.add(heard)
+    // 16.117 — read by `rpc`: its `GET` the rows for a match, typed by its columns on the connection
+    // as it is (16.125, 47.35), and its `upsert`, `update` and `delete` by their verbs. 47.26 — THE
+    // TABLE TELLS ITS OWN `rpc`, as a memo's write reaches the `GET` serving it: each run of the `GET`
+    // follows again, so a watch the app's stop ended is begun again by the next read.
+    const source = (heard: () => void): RpcSource => {
+        const own: Record<string, (...given: unknown[]) => unknown> = {
+            upsert: upsert as (...given: unknown[]) => unknown,
+            update: update as (...given: unknown[]) => unknown,
+            delete: remove as (...given: unknown[]) => unknown,
+        }
+        const follow = (): void => {
+            watchOf(database, connection, name).followers.add(heard)
+        }
+        const look = (): void => {}
+        const args = matchGate(() => describe(acquire(), name).match)
+        return {
+            read: (match?: Match<Row>) => called(match),
+            ...SOURCE_MEMBERS.table,
+            write: (member) => own[member],
+            follow,
+            look,
+            global: true,
+            args,
+            // 16.118 — a match or a write naming a column `columns` leaves out is refused at 400.
+            columns: (columns) => ({
+                read: (match?: Match<Row>) => {
+                    const checked = withinColumns(name, columns, 'match', match)
+                    return isFailed(checked)
+                        ? checked
+                        : projected(called(checked as Match<Row>), columns)
                 },
-                // 16.125 — its match typed by its columns, on the connection as it is (47.35).
-                args: matchGate(() => describe(acquire(), name).match),
-            },
-        },
+                ...SOURCE_MEMBERS.table,
+                write: (member) => {
+                    const write = own[member] as (given: unknown) => unknown
+                    return (given) => {
+                        const checked = withinColumns(
+                            name,
+                            columns,
+                            member,
+                            given,
+                        )
+                        return isFailed(checked) ? checked : write(checked)
+                    }
+                },
+                follow,
+                look,
+                global: true,
+                args,
+                columns: undefined,
+            }),
+        }
+    }
+    return Object.defineProperties(called, {
+        [RPC_SOURCE]: { value: source },
         insert: { value: insert },
         upsert: { value: upsert },
         update: { value: update },
@@ -282,6 +326,41 @@ export function table<Row extends Record<string, unknown>>(
             },
         },
     }) as Table<Row>
+}
+
+/** 16.118 — the rows with only the columns `columns` names. */
+function projected(
+    rows: readonly Record<string, unknown>[],
+    columns: readonly string[],
+): Record<string, unknown>[] {
+    const kept: Record<string, unknown>[] = []
+    for (const row of rows) {
+        const picked: Record<string, unknown> = {}
+        for (const column of columns)
+            if (column in row) picked[column] = row[column]
+        kept.push(picked)
+    }
+    return kept
+}
+
+/** 16.118 — `given` refused where it names a column `columns` leaves out, else handed back. */
+function withinColumns(
+    name: string,
+    columns: readonly string[],
+    member: string,
+    given: unknown,
+): unknown {
+    const each = Array.isArray(given) ? given : [given]
+    for (const row of each) {
+        if (row === undefined || row === null) continue
+        for (const column of Object.keys(row as object))
+            if (!columns.includes(column))
+                return refuse(
+                    400,
+                    `${name}'s ${member} names ${JSON.stringify(column)}, which its rpc's columns leave out. RULEBOOK 16.118.`,
+                )
+    }
+    return given
 }
 
 /**

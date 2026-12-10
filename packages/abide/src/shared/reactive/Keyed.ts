@@ -8,6 +8,8 @@
 
 import type { Failed } from '../Failed.ts'
 import { checkArgs } from '../refuse.ts'
+import type { RpcSource } from '../rpc.ts'
+import { RPC_SOURCE } from '../RPC_SOURCE.ts'
 import type { Schema } from '../Schema.ts'
 import { endRun } from './abortSignal.ts'
 import {
@@ -429,6 +431,25 @@ function handed<Args>(
 }
 
 /**
+ * 47.26 — `body` following its source at each run, so a follow the app's stop ended is begun again
+ * by the next. A stream stays a stream, as `handed` keeps one.
+ */
+function following<Args>(
+    body: (args: Args) => unknown,
+    follow: () => void,
+): (args: Args) => unknown {
+    if (isStreamBody(body))
+        return async function* (args: Args) {
+            follow()
+            yield* (body as (args: Args) => AsyncIterable<unknown>)(args)
+        }
+    return (args: Args): unknown => {
+        follow()
+        return body(args)
+    }
+}
+
+/**
  * `body` wrapped so the entry drops what it read once a run completes, keeping it only on an abort.
  *
  * 14.4, 11.6 AND 11.23: AN ENTRY KEEPS NOTHING IT READ past a run that completed, so a value its
@@ -487,7 +508,15 @@ export function createKeyed<
     // 5.18, 5.24: `throttle` AND `debounce` STAY ON THE ENTRY TOO — the window below holds back
     // starting a key, and each entry's own caps what it produces once started: a key reached anew and
     // a held key's new value are each paced, and every follower of an entry with it (16.110).
-    const { args, staleIfError, ...entryOptions } = options ?? {}
+    // 16.117 — the source an `rpc`'s `GET` is read from, which this value is the one consumer of.
+    const {
+        args,
+        staleIfError,
+        [RPC_SOURCE]: source,
+        ...entryOptions
+    } = (options ?? {}) as CellOptions<Accepted, Stored, never, Args> & {
+        [RPC_SOURCE]?: Pick<RpcSource, 'follow' | 'look'> | undefined
+    }
     const { ttl, throttle, debounce } = entryOptions
     const gate = args as Schema<Args> | undefined
     // 5.14, at the factory: a keyed value is capped one way or the other.
@@ -502,7 +531,9 @@ export function createKeyed<
               )
     const lifetime =
         ttl === undefined ? null : new Lifetime(ttl, staleIfError ?? 0)
-    const entryBody = heldOnce(body, lifetime)
+    const held = heldOnce(body, lifetime)
+    const entryBody =
+        source === undefined ? held : following(held, source.follow)
     // 11.27, 11.29 — the defaults are applied before the key is taken, so the entry is one for a
     // call that wrote them and one that left them to the parameter. Read once, here: a body with
     // none pays a `null` test per reach.
@@ -543,6 +574,7 @@ export function createKeyed<
     }
 
     function reach(given: Args): Reactive<Stored, Accepted, Failures> {
+        source?.look()
         const normal = normalized(self, given)
         const key = canonicalKey(normal)
         const standing = lifetime?.outlived(key) ? undefined : entries.get(key)
