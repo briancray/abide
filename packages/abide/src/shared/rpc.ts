@@ -869,7 +869,16 @@ export function declare<Declared extends Method>(
                                         ),
                                     () => rpc.address ?? 'a handler',
                                 ),
-                      cacheOptions,
+                      // 16.117 — it holds the answer per request, so it follows and looks at the
+                      // source as the value behind it does.
+                      {
+                          ...cacheOptions,
+                          [RPC_SOURCE]: (
+                              options as Partial<
+                                  Record<typeof RPC_SOURCE, unknown>
+                              >
+                          )?.[RPC_SOURCE],
+                      } as typeof cacheOptions,
                   )
         const reachThrough =
             wrapped === null ? reach : (wrapped as (args: unknown) => unknown)

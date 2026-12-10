@@ -6,6 +6,7 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
 import { type Change, rpc, table } from '#server'
+import { inScope } from '#server/requestScope.ts'
 import { flushSync, reactive, watch } from '#shared'
 import {
     abortStopSignal,
@@ -194,6 +195,23 @@ test("a call of a table's rpc answers the commits made before it — 47.59", asy
             .delete()
             .catch(() => {})
     expect(counts.join(' -> ')).toBe('1 -> 2 -> 3')
+})
+
+// 47.59 — BEHIND A RUNG TOO: the memo holding the answer per request looks as the one behind it does,
+// so a second call in one request hears a statement made after the first. THE REVERT: drop the
+// `[RPC_SOURCE]` handed the rungs' memo in `declare`; `1 -> 1` where `1 -> 2` is due.
+test("a call of a table's rpc behind a rung answers the commits made before it — 47.59", async () => {
+    const db = deals()
+    db.run("INSERT INTO deals VALUES ('d1', 'Acme', 100)")
+    const served = rpc(table<Deal>(db, 'deals'), {
+        middleware: [async (next) => next()],
+    })
+    const counts = await inScope(new Request('http://app/'), async () => {
+        const first = ((await served()) as Deal[]).length
+        db.run("INSERT INTO deals VALUES ('d2', 'Globex', 50)")
+        return [first, ((await served()) as Deal[]).length]
+    })
+    expect(counts.join(' -> ')).toBe('1 -> 2')
 })
 
 // 47.59, 58.18 — A CALL BEGINS AGAIN THE POLL THE APP'S STOP ENDED: after a stop long enough for the
