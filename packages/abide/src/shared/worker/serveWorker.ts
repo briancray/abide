@@ -2,6 +2,7 @@
 // export it names, and what that export answers is posted back — a promise's value once, a
 // generator's a chunk per pull (55.5).
 
+import { THREAD_CONTEXT } from './THREAD_CONTEXT.ts'
 import type { FromWorker, ToWorker } from './WorkerMessage.ts'
 
 /**
@@ -59,7 +60,13 @@ export function serveWorker(
         for (const at of data.optionSignals)
             (args[at] as { signal: AbortSignal }).signal = NEVER_ABORTED
         try {
-            const exported = (await module)[data.name] as (
+            const loaded = await module
+            // 55.15, 55.16 — AFTER THE MODULE, which is what registers a receiver: a value read
+            // as it loaded is read again.
+            if (data.context !== undefined)
+                for (const [name, value] of Object.entries(data.context))
+                    THREAD_CONTEXT.get(name)?.receive(value)
+            const exported = loaded[data.name] as (
                 ...args: unknown[]
             ) => unknown
             const answered = exported(...args)

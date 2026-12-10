@@ -7902,6 +7902,15 @@ or rejected with what it rejected with.
 55.14 A worker file's import MUST answer each export with a function declaring a parameter where the
 export declares one, and carrying the literal defaults 11.29 reads off the export's.
 
+55.15 A thread a server starts MUST answer `config` with the value `config` answered where its call
+was made.
+
+55.16 Under `bun test`, a `database` a thread opens MUST open its file in the scratch directory 47.4
+names for the test file whose call started the thread.
+
+55.17 A call whose `config` the structured clone algorithm refuses MUST reject naming the field it
+refuses.
+
 # 56. Forms
 
 56.1 `form` MUST read the args of a submit off the `<form>` submitted as a post carries them, a name

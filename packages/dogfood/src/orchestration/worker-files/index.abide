@@ -29,6 +29,22 @@ import streamOut from './lib/StreamOut.abide' with { type: 'text' }
         },
         {
             path: 'packages/abide/tests/workerFiles.test.ts',
+            from: [
+                "test('a thread reads the configuration its call was made under",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/workerFiles.test.ts',
+            from: ["test('a database a thread opens is the file its caller opens"],
+        },
+        {
+            path: 'packages/abide/tests/workerFiles.test.ts',
+            from: [
+                "test('a configuration a thread cannot be handed rejects the call",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/workerFiles.test.ts',
             from: ["test('an abort of a signal argument ends the thread at once"],
         },
         {

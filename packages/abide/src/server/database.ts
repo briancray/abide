@@ -2,6 +2,8 @@ import { Database, type DatabaseOptions } from 'bun:sqlite'
 import { mkdirSync, readdirSync, rmSync } from 'node:fs' // bun exposes no directory creation or listing, nor synchronous removal, of its own
 import { dirname, resolve } from 'node:path' // bun exposes no path resolution of its own
 
+import { THREAD_CONTEXT } from '#shared/worker/THREAD_CONTEXT.ts'
+
 import { config, derived } from './config.ts'
 import { onStop } from './hooks.ts'
 import { isRunning } from './isRunning.ts'
@@ -46,6 +48,19 @@ type Options = {
  * test` without `--isolate` runs every file in one module registry, and `Bun.main` is the file running.
  */
 const SCRATCH_DIRECTORIES = new Map<string, string>()
+
+/**
+ * 55.16 — the scratch directory of the test file whose call started this thread, which is not the
+ * thread's own `Bun.main`.
+ */
+let handedScratch: string | undefined
+THREAD_CONTEXT.set('scratch', {
+    send: () =>
+        process.env.NODE_ENV === 'test' ? scratchDirectory() : undefined,
+    receive(value) {
+        handedScratch = value as string | undefined
+    },
+})
 
 /** 47.19 — a scratch directory's name, carrying the pid of the process that made it. */
 const SCRATCH = /^abide-test-(\d+)-/
@@ -307,6 +322,7 @@ function pathOf(file: string, scratch: boolean): string {
 }
 
 function scratchDirectory(): string {
+    if (handedScratch !== undefined) return handedScratch
     let directory = SCRATCH_DIRECTORIES.get(Bun.main)
     if (directory === undefined) {
         const temporary = withoutTrailingSlash(Bun.env.TMPDIR ?? '/tmp')

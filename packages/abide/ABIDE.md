@@ -208,10 +208,11 @@ affected code saying what it did, and tell the user.
 - Work that holds the CPU past a frame — parsing a large file, scoring every row — goes in an
   `async function` exported from a `<name>.worker.ts` under `lib/`, and the handler or the job's
   `run` awaits it: each call runs in a thread of its own (RULEBOOK 55.1, 55.4), so the server keeps
-  answering meanwhile. `stalls` from `@abide/harness/server` shows where a call still holds it.
-- Where another process writes a `database` file — a script, a second server — read it through a
-  `table`: an `rpc` over the table is refreshed by any commit to it (RULEBOOK 47.26), and a value
-  reading it some other way is refreshed from its `readable`, as
+  answering meanwhile. The thread reads the caller's `config` and opens the caller's `database`
+  file (55.15, 55.16). `stalls` from `@abide/harness/server` shows where a call still holds it.
+- Where another process or thread writes a `database` file — a script, a second server, a worker
+  file's export — read it through a `table`: an `rpc` over the table is refreshed by any commit to
+  it (RULEBOOK 47.26), and a value reading it some other way is refreshed from its `readable`, as
   `deals.readable.pipeTo(new WritableStream({ write: () => refresh({ tags: ['deals'] }) }))`. A
   table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
 - `assistant` runs in a `global` handler, its conversation ending when the app stops rather than

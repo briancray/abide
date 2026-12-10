@@ -9,7 +9,7 @@
 
 import { afterAll, expect, test } from 'bun:test'
 
-import { job } from '#server'
+import { database, job, onConfig } from '#server'
 import { serveCompilation } from '#server/abideModules.ts'
 import { workerExports } from '#server/workerExports.ts'
 import { abortSignal, pipe, reactive } from '#shared'
@@ -109,6 +109,31 @@ export async function threadOf(): Promise<number> {
 }
 `
 
+const SERVER = Bun.fileURLToPath(
+    new URL('../src/server/index.ts', import.meta.url),
+)
+
+const SERVED = `import { config, database } from '${SERVER}'
+
+const notes = database('notes', {
+    migrations: ['CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)'],
+})
+
+export async function configured(): Promise<unknown> {
+    return config.get().THREAD_LIMIT
+}
+
+export async function wrote(text: string): Promise<string> {
+    notes().query('INSERT INTO notes (text) VALUES (?)').run(text)
+    return notes().filename
+}
+`
+
+type Served = {
+    configured: () => Promise<unknown>
+    wrote: (text: string) => Promise<string>
+}
+
 type Thread = {
     onMainThread: () => Promise<boolean>
     counted: () => Promise<number>
@@ -133,6 +158,7 @@ const dir = temporaryModule({
     'package.json': JSON.stringify({ name: 'threads', type: 'module' }),
     'lib/thread.worker.ts': THREAD,
     'lib/other.worker.ts': OTHER,
+    'lib/served.worker.ts': SERVED,
 })
 serveCompilation(dir, {
     files: {},
@@ -148,9 +174,14 @@ serveCompilation(dir, {
             'lib/other.worker.ts',
             OTHER,
         ) as Record<string, WorkerExport>,
+        'lib/served.worker.ts': workerExports(
+            'lib/served.worker.ts',
+            SERVED,
+        ) as Record<string, WorkerExport>,
     },
 })
 const thread = (await import(`${dir}/lib/thread.worker.ts`)) as Thread
+const served = (await import(`${dir}/lib/served.worker.ts`)) as Served
 
 // THE REVERT, besides the plugin's: keep one thread per file, started by its first call. The two
 // calls in flight together answer one thread id, and the count reads 2.
@@ -410,4 +441,46 @@ test('a worker export as a pipe’s step is handed a signal, and ends with its a
     // Its OWN signal: a `Request` has one of its prototype's, and a spread would send it emptied.
     const inherited = Object.create({ signal: AbortSignal.abort() })
     expect(await thread.echo(inherited)).toEqual({})
+})
+
+// 55.15 — A THREAD READS THE CONFIGURATION ITS CALL WAS MADE UNDER, an `onConfig` default included,
+// which the thread never filed. THE REVERT: drop `handed` from `config`'s `resolve`; the thread
+// resolves its own, and `THREAD_LIMIT` reads undefined.
+test('a thread reads the configuration its call was made under — 55.15', async () => {
+    const unfile = onConfig(() => ({ THREAD_LIMIT: 7 }))
+    try {
+        expect(await served.configured()).toBe(7)
+    } finally {
+        unfile()
+    }
+})
+
+// 55.16 — UNDER `bun test`, A THREAD'S `database` IS THE CALLER'S FILE: the scratch directory is the
+// test file's, not one the thread made for its own `Bun.main`. THE REVERT: drop `handedScratch` from
+// `scratchDirectory`; the thread writes a file in a directory of its own, and the row is not here.
+test('a database a thread opens is the file its caller opens — 55.16', async () => {
+    const notes = database('notes', {
+        migrations: [
+            'CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)',
+        ],
+    })
+    const written = await served.wrote('from the thread')
+    expect(written).toBe(notes().filename)
+    expect(notes().query('SELECT text FROM notes').all()).toEqual([
+        { text: 'from the thread' },
+    ])
+    notes.close({ remove: true })
+})
+
+// 55.17 — a configuration the thread cannot be handed rejects the call, naming the field. THE
+// REVERT: reject with what `postMessage` threw; the error names no field.
+test('a configuration a thread cannot be handed rejects the call, naming the field — 55.17', async () => {
+    const unfile = onConfig(() => ({ FORMATTER: () => 'formatted' }))
+    try {
+        await expect(served.configured()).rejects.toThrow(
+            'cannot be handed config.FORMATTER',
+        )
+    } finally {
+        unfile()
+    }
 })
