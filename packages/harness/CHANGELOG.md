@@ -1,5 +1,15 @@
 # @abide/harness
 
+## 0.8.6
+
+### Patch Changes
+
+- 8e5dab2: the preload's DOM names the platform the process runs on, so mod binds one key in both halves (43.53) ([`0e02bfa`](https://github.com/briancray/abide/commit/0e02bfa74947f8f127e23885f9bedfdf0b14c67d))
+- Updated dependencies [510a0d6]
+- Updated dependencies [e63d42d]
+- Updated dependencies [9796f8f]
+  - @abide/abide@0.165.0
+
 ## 0.8.5
 
 ### Patch Changes

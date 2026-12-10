@@ -1,5 +1,16 @@
 # @abide/abide
 
+## 0.165.0
+
+### Minor Changes
+
+- 510a0d6: A `File` or `Blob` is an rpc arg. A call whose args hold one is sent as `multipart/form-data` — the args as JSON in an `args` part, each file in a part named by the JSON Pointer to where it stood (RULEBOOK 16.126) — and the handler is handed a `File` at that place (16.127). The server writes each file part to a temporary file as it arrives rather than holding the body in memory, and removes it once the request is answered (16.129, 16.130), so a gigabyte upload costs a chunk of memory, not itself. A form posted with no script hands its file inputs over as `File`s too, and one left empty as absent (16.128, 16.133). A call's new `onprogress(sent, total)` option hears its body go out (16.132): in a browser, a call carrying a file, or handed `onprogress`, is sent through `XMLHttpRequest`, and its answer still streams chunk by chunk, binary included (16.32, 16.34). A `Blob` in `Args` derives as `{ type: 'string', format: 'binary' }` and `validateJson` accepts a `Blob` there and nothing else (19.33, 19.34); it is keyed by identity (11.88); an rpc answering `GET` or `DELETE` whose args take one is a build error (16.131); and one whose args take one is off MCP and the CLI by default (16.37).
+- 9796f8f: `commandPalette` takes `query`, a `Bindable<string>` its input writes and shows, and hands it back as `palette.query`, so `items` can build commands from what is typed and they are listed again as it changes (RULEBOOK 51.221)
+
+### Patch Changes
+
+- e63d42d: under `mount`, a `.abide`'s `<script module>` is evaluated once: what a test imports from the file is the binding the mounted component reads, so a test calling an exported opener reaches the component (RULEBOOK 34.33)
+
 ## 0.164.0
 
 ### Minor Changes
