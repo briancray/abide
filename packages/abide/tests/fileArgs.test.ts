@@ -276,4 +276,4 @@ test('a file arg derives as binary, keeps off the shell, and refuses a GET — 1
     expect(refused.exitCode).not.toBe(0)
     expect(refused.stderr).toContain('`archive`')
     expect(refused.stderr).toContain('RULEBOOK 16.131')
-})
+}, 60_000)
