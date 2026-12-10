@@ -757,7 +757,8 @@ export function declare<Declared extends Method>(
         )
         const keyed = isKeyed(value)
         // 16.32 — a handler whose body is an async generator answers its chunks; a browser's copy is
-        // told so by the build, since its body is the wire's.
+        // told so by the build, since its body is the wire's. One whose body hands a generator back
+        // is read off the value each call reaches (`answerOfCall`).
         const streams =
             copy !== undefined
                 ? copy.streams

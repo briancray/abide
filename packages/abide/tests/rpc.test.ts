@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { rpc } from '#server'
+import { response, rpc } from '#server'
 import { inScope } from '#server/requestScope.ts'
 import {
     busy,
@@ -404,6 +404,29 @@ test('a generator handler streams, and the value is its chunks', async () => {
         { region: 'north', year: 2026 },
         { region: 'south', year: 2026 },
     ])
+})
+
+// 16.3 — A HANDLER THAT HANDS BACK A GENERATOR STREAMS AS ONE THAT IS ONE: called in process, a plain
+// function returning an async generator — bare, or through `response.jsonl` — answers the stream of
+// its chunks, as the wire and a browser's copy already did. The type half is the loop: `row.n` only
+// compiles where the call is an async iterable of the chunk, which `response.jsonl` answering
+// `Values<T>` made an array. THE REVERT: drop `|| isStreaming(entry)` from `answerOfCall` — both
+// calls answer a promise, and `for await` throws that it is not async iterable; and give
+// `response.jsonl` back `Values<T>` — `row.n` fails typecheck on `{ n: number }[]`.
+test('a plain function returning a generator streams when called in process, bare or through response.jsonl — 16.3', async () => {
+    async function* numbered(count: number): AsyncGenerator<{ n: number }> {
+        for (let n = 0; n < count; n += 1) yield { n }
+    }
+    const bare = rpc(({ count }: { count: number }) => numbered(count))
+    const framed = rpc(({ count }: { count: number }) =>
+        response.jsonl(numbered(count)),
+    )
+    const seen: number[] = []
+    for await (const row of bare({ count: 2 })) seen.push(row.n)
+    await inScope(new Request('http://app/'), async () => {
+        for await (const row of framed({ count: 3 })) seen.push(row.n)
+    })
+    expect(seen).toEqual([0, 1, 0, 1, 2])
 })
 
 // 2.6 AND 9.15 THROUGH A CALL — the loop an app writes over a streamed answer ends with it, and

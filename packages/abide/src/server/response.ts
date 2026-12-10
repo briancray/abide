@@ -64,19 +64,20 @@ function fixed<T>(framing: Framing, values: T): T {
 /**
  * Fixes the answer's framing to JSON lines and returns `values` unchanged.
  *
- * 17.6.
+ * 17.6 — AND TYPED AS GIVEN, so a handler returning `response.jsonl(generator)` types its call as the
+ * stream it is (16.3), not as the union of everything `Values` admits.
  */
-function jsonl<T>(values: Values<T>): Values<T> {
+function jsonl<Body extends Values<unknown>>(values: Body): Body {
     return fixed('jsonl', values)
 }
 
-/** Fixes the answer's framing to server-sent events and returns `values` unchanged. 17.6. */
-function sse<T>(values: Values<T>): Values<T> {
+/** Fixes the answer's framing to server-sent events and returns `values` unchanged, typed as given. 17.6. */
+function sse<Body extends Values<unknown>>(values: Body): Body {
     return fixed('sse', values)
 }
 
-/** Fixes the answer's framing to raw bytes and returns `values` unchanged. 17.6. */
-function bytes(values: Values<Uint8Array>): Values<Uint8Array> {
+/** Fixes the answer's framing to raw bytes and returns `values` unchanged, typed as given. 17.6. */
+function bytes<Body extends Values<Uint8Array>>(values: Body): Body {
     return fixed('bytes', values)
 }
 
