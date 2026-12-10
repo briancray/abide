@@ -6,7 +6,12 @@ import { Database } from 'bun:sqlite'
 import { expect, test } from 'bun:test'
 
 import { type Change, rpc, table } from '#server'
+import { inScope } from '#server/requestScope.ts'
 import { flushSync, reactive, watch } from '#shared'
+import {
+    abortStopSignal,
+    renewStopSignal,
+} from '#shared/reactive/abortSignal.ts'
 import { keyedValue } from '#shared/reactive/index.ts'
 
 type Deal = { id: string; name: string; amount: number }
@@ -145,8 +150,8 @@ test('a column that is no SQL identifier is refused, whatever shape came before 
 })
 
 // 47.26 — A CHANGE REFRESHES THE TABLE'S `rpc`: a reader of its `GET` is handed the rows a statement
-// the table never saw wrote. THE REVERT: drop the `follow` call from `rpc`'s table read; `total: 100`
-// stands.
+// the table never saw wrote. THE REVERT: drop the `follow` call from `following` in `Keyed.ts`;
+// `total: 100` stands.
 test('a change refreshes the GET of an rpc over the table — 47.26', async () => {
     const db = deals()
     db.run("INSERT INTO deals VALUES ('d1', 'Acme', 100)")
@@ -159,6 +164,76 @@ test('a change refreshes the GET of an rpc over the table — 47.26', async () =
     })
     flushSync()
     await until(() => total === 100)
+    db.run("INSERT INTO deals VALUES ('d2', 'Globex', 50)")
+    await until(() => total === 150)
+    stop()
+    expect(`total: ${total}`).toBe('total: 150')
+})
+
+// 47.59 — A CALL HEARS EVERY COMMIT MADE BEFORE IT, without waiting on the watch's poll (58.18): a
+// statement on the app's own connection, then another connection's commit, as a worker thread's is.
+// THE REVERT: make the table adapter's `look` do nothing; the second and third calls answer the rows
+// the first did, `1 -> 1 -> 1` where `1 -> 2 -> 3` is due.
+test("a call of a table's rpc answers the commits made before it — 47.59", async () => {
+    const file = `${(Bun.env.TMPDIR ?? '/tmp').replace(/\/$/, '')}/abide-table-look-${process.pid}.sqlite`
+    const db = new Database(file)
+    db.run(
+        'CREATE TABLE IF NOT EXISTS deals (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount INTEGER NOT NULL)',
+    )
+    db.run("INSERT INTO deals VALUES ('d1', 'Acme', 100)")
+    const served = rpc(table<Deal>(db, 'deals'))
+    const counts = [((await served()) as Deal[]).length]
+    db.run("INSERT INTO deals VALUES ('d2', 'Globex', 50)")
+    counts.push(((await served()) as Deal[]).length)
+    const other = new Database(file)
+    other.run("INSERT INTO deals VALUES ('d3', 'Initech', 30)")
+    other.close()
+    counts.push(((await served()) as Deal[]).length)
+    db.close()
+    for (const suffix of ['', '-wal', '-shm'])
+        await Bun.file(file + suffix)
+            .delete()
+            .catch(() => {})
+    expect(counts.join(' -> ')).toBe('1 -> 2 -> 3')
+})
+
+// 47.59 — BEHIND A RUNG TOO: the memo holding the answer per request looks as the one behind it does,
+// so a second call in one request hears a statement made after the first. THE REVERT: drop the
+// `[RPC_SOURCE]` handed the rungs' memo in `declare`; `1 -> 1` where `1 -> 2` is due.
+test("a call of a table's rpc behind a rung answers the commits made before it — 47.59", async () => {
+    const db = deals()
+    db.run("INSERT INTO deals VALUES ('d1', 'Acme', 100)")
+    const served = rpc(table<Deal>(db, 'deals'), {
+        middleware: [async (next) => next()],
+    })
+    const counts = await inScope(new Request('http://app/'), async () => {
+        const first = ((await served()) as Deal[]).length
+        db.run("INSERT INTO deals VALUES ('d2', 'Globex', 50)")
+        return [first, ((await served()) as Deal[]).length]
+    })
+    expect(counts.join(' -> ')).toBe('1 -> 2')
+})
+
+// 47.59, 58.18 — A CALL BEGINS AGAIN THE POLL THE APP'S STOP ENDED: after a stop long enough for the
+// poll to end, a call answered from what the `GET` held, and then a statement the table never saw,
+// reaches the reader of the `GET` with no call after it. THE REVERT: drop `standing.log.resume()` from
+// the table adapter's `look`; the poll stays ended and `total: 100` stands.
+test("a call of a table's rpc begins again the watch the app's stop ended — 47.59, 58.18", async () => {
+    const db = deals()
+    db.run("INSERT INTO deals VALUES ('d1', 'Acme', 100)")
+    const served = rpc(table<Deal>(db, 'deals'))
+    const read = reactive(() => served())
+    let total = 0
+    const stop = watch(() => {
+        total = 0
+        for (const deal of read.get() ?? []) total += deal.amount
+    })
+    flushSync()
+    await until(() => total === 100)
+    abortStopSignal()
+    await Bun.sleep(120)
+    renewStopSignal()
+    await served()
     db.run("INSERT INTO deals VALUES ('d2', 'Globex', 50)")
     await until(() => total === 150)
     stop()

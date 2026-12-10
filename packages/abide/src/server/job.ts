@@ -16,7 +16,9 @@ import {
     type Reactive,
     type Store,
 } from '#shared/reactive/index.ts'
-import { SOURCE_KIND } from '#shared/SOURCE_KIND.ts'
+import type { RpcSource } from '#shared/rpc.ts'
+import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
+import { SOURCE_MEMBERS } from '#shared/SOURCE_MEMBERS.ts'
 
 import { ownedBy } from './requestScope.ts'
 
@@ -369,6 +371,16 @@ export function job<Input = undefined>(
         },
         inFlight: () => running,
     })
-    // 16.117 — read by `rpc` for its face.
-    return { status, run, stop, [SOURCE_KIND]: { kind: 'job' } } as Job<Input>
+    // 16.117 — read by `rpc`: its `GET` the status, and its `run` by `POST`.
+    const source = (): RpcSource => ({
+        read: status,
+        ...SOURCE_MEMBERS.job,
+        write: () => run as (...given: unknown[]) => unknown,
+        follow: () => {},
+        look: () => {},
+        global: undefined,
+        args: undefined,
+        columns: undefined,
+    })
+    return { status, run, stop, [RPC_SOURCE]: source } as Job<Input>
 }

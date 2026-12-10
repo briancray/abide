@@ -23,8 +23,10 @@ import { LOG_PAGE } from './LOG_PAGE.ts'
 import { abortSignal, appStopSignal } from './reactive/abortSignal.ts'
 import { isThenable } from './reactive/isThenable.ts'
 import { refuse } from './refuse.ts'
+import type { RpcSource } from './rpc.ts'
+import { RPC_SOURCE } from './RPC_SOURCE.ts'
 import { runSchema, type Schema, type StandardSchemaV1 } from './Schema.ts'
-import { SOURCE_KIND } from './SOURCE_KIND.ts'
+import { SOURCE_MEMBERS } from './SOURCE_MEMBERS.ts'
 
 /** One entry of a ledger: its number in order from 1, when it was appended, and what it holds. */
 export type Logged<Entry> = { seq: number; at: number; entry: Entry }
@@ -406,9 +408,26 @@ export function ledger<Entry>(options?: LedgerOptions<Entry>): Ledger<Entry> {
     }
 
     let writable: WritableStream<Entry> | undefined
+    // 16.117 — read by `rpc`: its `GET` a read from a position or a cursor, typed by 16.123's gate,
+    // and its `append` by `POST`.
+    const source = (): RpcSource => ({
+        read: async function* (from?: LedgerRead): AsyncGenerator<unknown> {
+            yield* read(
+                from?.cursor !== undefined
+                    ? { cursor: from.cursor, live: from.live }
+                    : { from: from?.from, live: from?.live },
+            ) as unknown as AsyncIterable<unknown>
+        },
+        ...SOURCE_MEMBERS.ledger,
+        write: () => append as (...given: unknown[]) => unknown,
+        follow: () => {},
+        look: () => {},
+        global: true,
+        args: LEDGER_READ,
+        columns: undefined,
+    })
     return Object.defineProperties(read, {
-        // 16.117 — read by `rpc` for its face.
-        [SOURCE_KIND]: { value: { kind: 'ledger', args: LEDGER_READ } },
+        [RPC_SOURCE]: { value: source },
         append: { value: append },
         writable: {
             get: () => {

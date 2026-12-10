@@ -4,8 +4,9 @@
 // 58.18 — ONE POLL FOR EVERY LOG WATCHED IN THE PROCESS. bun:sqlite has no update hook, and a commit
 // another connection makes is seen only by reading, so each watched log's last number is read every
 // `LOOK_EVERY` ms — an index read, and nothing more where nothing moved. The poll runs while the app
-// does, and is begun again by the next use of a log, so a closed database is never reopened by it —
-// save where a read is waiting on a log, which outlasts the app's stop and is looked for past it.
+// does, and is begun again by the next use of a log or call of a table's `rpc` (47.59), so a closed
+// database is never reopened by it — save where a read is waiting on a log, which outlasts the app's
+// stop and is looked for past it.
 
 import type { Database } from 'bun:sqlite'
 

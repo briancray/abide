@@ -13,7 +13,7 @@ import {
     type LogStore,
     reactive,
 } from '#shared'
-import { SOURCE_KIND } from '#shared/SOURCE_KIND.ts'
+import { RPC_SOURCE } from '#shared/RPC_SOURCE.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
 
@@ -530,17 +530,14 @@ test('a read made outside all work waits through the app’s stop — 58.20, 58.
 // read holds an object that is none.
 test('a ledger’s rpc args carry no signal to its read — 58.20, 16.123', () => {
     const { args } = (
-        ledger<string>() as unknown as Record<
-            symbol,
-            {
+        ledger<string>() as unknown as {
+            [RPC_SOURCE](heard: () => void): {
                 args: {
                     '~standard': { validate: (value: unknown) => unknown }
                 }
             }
-        >
-    )[SOURCE_KIND] as {
-        args: { '~standard': { validate: (value: unknown) => unknown } }
-    }
+        }
+    )[RPC_SOURCE](() => {})
     expect(args['~standard'].validate({ from: 1, signal: {} })).toEqual({
         value: { from: 1 },
     })

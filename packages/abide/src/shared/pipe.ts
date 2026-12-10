@@ -18,8 +18,10 @@ import { type Memo, memo, type Reactive, watch } from './reactive/index.ts'
 import { isThenable } from './reactive/isThenable.ts'
 import { refuse } from './refuse.ts'
 import { type Backoff, backoffWait } from './retryWait.ts'
+import type { RpcSource } from './rpc.ts'
+import { RPC_SOURCE } from './RPC_SOURCE.ts'
 import { sleep } from './sleep.ts'
-import { SOURCE_KIND } from './SOURCE_KIND.ts'
+import { SOURCE_MEMBERS } from './SOURCE_MEMBERS.ts'
 
 /** A step's function: the item, and in its options the signal that says its attempt is over. */
 type StepFunction = (input: never, options: { signal: AbortSignal }) => unknown
@@ -129,9 +131,19 @@ export function pipe<const Steps extends readonly [Step, ...Step[]]>(
         input: unknown,
         options?: { signal?: AbortSignal | undefined },
     ): Promise<unknown> => runner.call(input, options?.signal)
+    // 16.117 — read by `rpc`: its `GET` the status, and its `push` by `POST`, an item called alone.
+    const source = (): RpcSource => ({
+        read: runner.status,
+        ...SOURCE_MEMBERS.pipe,
+        write: () => (item: unknown) => runner.call(item, undefined),
+        follow: () => {},
+        look: () => {},
+        global: undefined,
+        args: undefined,
+        columns: undefined,
+    })
     return Object.defineProperties(call, {
-        // 16.117 — read by `rpc` for its face.
-        [SOURCE_KIND]: { value: { kind: 'pipe' } },
+        [RPC_SOURCE]: { value: source },
         status: { get: () => runner.status },
         readable: { get: () => runner.streams().readable },
         writable: { get: () => runner.streams().writable },
