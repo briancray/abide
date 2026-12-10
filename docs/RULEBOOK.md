@@ -4126,7 +4126,8 @@ list item and the lines under it, a fenced block, or a run of lines between blan
 38.198 `settled` MUST resolve only once no value that went loading since the test awaiting it began
 is still loading and no effect is pending, and MUST NOT resolve before a turn of the event loop has
 passed since it was called. A value nothing reads, with no run of its own in flight and a source
-moved since the run that left it loading, is not still loading.
+moved since the run that left it loading, is not still loading — and a value is read by nothing
+where every value reading it has no run of its own in flight and is itself read by nothing.
 
 38.199 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
 test has faked its timers, naming each value still loading — by the method and address of the
