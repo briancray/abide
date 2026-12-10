@@ -1,0 +1,34 @@
+<script>
+import { type Command, commandPalette, reactive } from '@abide/abide'
+
+let open = reactive(false)
+let query = reactive('')
+let ran = reactive('none')
+const palette = commandPalette({
+    items: () => {
+        const typed = query.trim()
+        const commands: Command[] = [
+            { label: 'Say hello', run: () => (ran = 'Say hello') },
+        ]
+        if (typed !== '')
+            commands.push({
+                label: `Search for ${typed}`,
+                run: () => (ran = `Search for ${typed}`),
+            })
+        return commands
+    },
+    open,
+    query,
+})
+</script>
+
+<button onclick={() => (open = true)}><code>open = true</code></button>
+<p>Ran: {ran}</p>
+<dialog {...palette.dialog} class="palette">
+    <input {...palette.input}>
+    <ul {...palette.listbox}>
+        {#for command of palette.items key command.label}
+            <li {...palette.command(command).option}>{command.label}</li>
+        {/for}
+    </ul>
+</dialog>

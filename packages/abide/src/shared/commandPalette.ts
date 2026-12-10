@@ -1,4 +1,4 @@
-// 51.65-51.71, 51.107 — A MODAL SEARCH OVER WHAT AN APP CAN DO: WAI-ARIA's combobox inside a modal dialog, as
+// 51.65-51.71, 51.107, 51.221 — A MODAL SEARCH OVER WHAT AN APP CAN DO: WAI-ARIA's combobox inside a modal dialog, as
 // parts an app spreads onto elements of its own. The dialog is `dialog`'s parts on the app's own
 // `<dialog>`, opened modal by the `open` handed here, so the page behind it is inert, Escape cancels it
 // and closing it hands focus back to what had it; the keys over the list are `listbox`'s, and the key that opens it is a `hotkeys` binding
@@ -34,6 +34,8 @@ export type CommandPaletteOptions = {
     items: Live<readonly Command[]>
     /** Whether the palette is showing: a `Reactive` to open it from a button of the app's own. One of the palette's own by default. */
     open?: Bindable<boolean> | undefined
+    /** What is typed, where the app holds it: a `Reactive` the commands can be built from. One of the palette's own, blank, by default. */
+    query?: Bindable<string> | undefined
     /** The binding that opens and shuts it, as `hotkeys` reads one. `'mod+k'` by default. */
     hotkey?: Live<string> | undefined
     /** The base the input's, the list's and each option's ids are derived from; unique on the page. */
@@ -102,6 +104,8 @@ export type CommandPaletteParts = {
     get items(): readonly Command[]
     /** Whether the palette is showing: the `open` handed in, or one of the palette's own. */
     readonly open: Reactive<boolean>
+    /** What is typed: the `query` handed in, or one of the palette's own. */
+    readonly query: Reactive<string>
 }
 
 // 49.3 — the part a matched run of a label spreads.
@@ -121,12 +125,12 @@ export function commandPalette(
     if (process.env.NODE_ENV !== 'production')
         checkParts('commandPalette', `${id}-`)
 
-    const query = reactive('')
+    const query = bindable(options.query) ?? reactive('')
 
     // 51.66, 51.107 — what the commands are narrowed by and their labels marked with.
     const needles = reactive(() => needlesOf(query.get(), true))
 
-    // 51.66 — a command is listed while every word typed is in its label or one of its keywords.
+    // 51.66 — a command is listed while every word of the query is in its label or one of its keywords.
     const found = reactive(() => {
         const words = needles.get()
         const kept: Command[] = []
@@ -202,7 +206,7 @@ export function commandPalette(
             get 'aria-activedescendant'() {
                 return list.activeId
             },
-            // 51.71 — every command is listed again, the input emptied, each time the palette opens.
+            // 51.71, 51.221 — every command is listed again, the query emptied, each time the palette opens.
             get value() {
                 return query.get()
             },
@@ -247,5 +251,6 @@ export function commandPalette(
             return found.get()
         },
         open,
+        query,
     }
 }

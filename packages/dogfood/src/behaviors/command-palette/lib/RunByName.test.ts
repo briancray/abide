@@ -8,6 +8,7 @@ import MatchKeywords from './MatchKeywords.abide'
 import OpenOnItsKey from './OpenOnItsKey.abide'
 import RunByName from './RunByName.abide'
 import SayNothingMatches from './SayNothingMatches.abide'
+import SearchForWhatIsTyped from './SearchForWhatIsTyped.abide'
 
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement
 const input = () => dialog().querySelector('input') as HTMLInputElement
@@ -143,4 +144,22 @@ test('each word typed is marked in the labels it is in', async () => {
             (mark) => mark.textContent,
         ),
     ).toEqual(['Say', 'he'])
+})
+
+// 51.221 — THE INPUT WRITES `query`, so commands built from it are listed again as it changes, and
+// 51.71 empties it as the palette opens. THE REVERT: drop `query` from the options — the app's copy
+// stays blank, and no Search for is ever listed.
+test('commands built from what is typed are listed as it changes', async () => {
+    using _palette = await mount(SearchForWhatIsTyped({}))
+    await open()
+    expect(options()).toEqual(['Say hello'])
+    type('lunch')
+    expect(options()).toEqual(['Search for lunch'])
+    type('lunch spots')
+    expect(options()).toEqual(['Search for lunch spots'])
+    press('Enter')
+    expect(ran()).toBe('Ran: Search for lunch spots')
+    await open()
+    expect(input().value).toBe('')
+    expect(options()).toEqual(['Say hello'])
 })

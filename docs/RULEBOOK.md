@@ -6353,7 +6353,7 @@ scroller shows past its scroll padding stands in, 51.207 aside.
 included; its `dialog` part MUST be `dialog`'s, opened modal by `open`, with focus in its input.
 
 51.66 `commandPalette` MUST list each of `items`, in the order given, whose `label` and
-`keywords` together hold every word typed in its input, ignoring case.
+`keywords` together hold every word of `query`, ignoring case.
 
 51.67 `commandPalette` MUST keep and move its active command as a `listbox` over the commands it lists
 does, its input naming the active command as its `aria-activedescendant`.
@@ -6367,7 +6367,7 @@ and End to its caret.
 
 51.70 `commandPalette` MUST NOT bind a command's `key`.
 
-51.71 `commandPalette` MUST list every command again, its input emptied, each time `open` turns on.
+51.71 `commandPalette` MUST list every command again, `query` emptied, each time `open` turns on.
 
 51.72 `sortableTable`'s `select` part MUST be a checkbox named for its row by the first column's
 text and checked while `selected` holds the row's key, and its `row` part MUST write `data-selected`
@@ -6486,7 +6486,7 @@ it holding the input's text as 51.16 finds it carrying the `match` part, whether
 given.
 
 51.107 `CommandParts`'s `runs` MUST answer the command's `label` cut into runs in order, the first
-stretch of it each word typed is found in as 51.66 finds it carrying the `match` part, stretches that
+stretch of it each word of `query` is found in as 51.66 finds it carrying the `match` part, stretches that
 overlap or touch carrying it as one run.
 
 51.108 `toggle`'s `button` part MUST flip `pressed` on a click.
@@ -6870,6 +6870,8 @@ closing nothing.
 
 51.220 `tabs`'s `list` part MUST carry its `orientation` as `aria-orientation`, `horizontal` where
 none is given.
+
+51.221 `commandPalette`'s `input` part MUST write what is typed to `query` and show `query`.
 
 # 52. Formatting, markdown and charts
 

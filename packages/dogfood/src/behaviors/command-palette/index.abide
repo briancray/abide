@@ -13,6 +13,8 @@ import RunByName from './lib/RunByName.abide'
 import runByName from './lib/RunByName.abide' with { type: 'text' }
 import SayNothingMatches from './lib/SayNothingMatches.abide'
 import sayNothingMatches from './lib/SayNothingMatches.abide' with { type: 'text' }
+import SearchForWhatIsTyped from './lib/SearchForWhatIsTyped.abide'
+import searchForWhatIsTyped from './lib/SearchForWhatIsTyped.abide' with { type: 'text' }
 import ShowKeys from './lib/ShowKeys.abide'
 import showKeys from './lib/ShowKeys.abide' with { type: 'text' }
 </script>
@@ -45,6 +47,12 @@ import showKeys from './lib/ShowKeys.abide' with { type: 'text' }
         {
             path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
             from: ["test('each word typed is marked in the labels it is in'"],
+        },
+        {
+            path: 'packages/dogfood/src/behaviors/command-palette/lib/RunByName.test.ts',
+            from: [
+                "test('commands built from what is typed are listed as it changes'",
+            ],
         },
         {
             path: 'packages/abide/tests/labelRuns.test.ts',
@@ -86,6 +94,12 @@ import showKeys from './lib/ShowKeys.abide' with { type: 'text' }
         <p>Press <code>open = true</code> and type “say he”: Say and he are marked in Say
             hello.</p>
         <Example code={markWords}><MarkWords /></Example>
+    </Section>
+
+    <Section level={3} title="Build a command from what is typed with `query`">
+        <p>Press <code>open = true</code>, type “lunch” and press Enter: Ran reads Search for
+            lunch.</p>
+        <Example code={searchForWhatIsTyped}><SearchForWhatIsTyped /></Example>
     </Section>
 
     <Section level={3} title="Show a command's `key`">
