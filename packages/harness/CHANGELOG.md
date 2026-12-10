@@ -1,5 +1,18 @@
 # @abide/harness
 
+## 0.9.0
+
+### Minor Changes
+
+- 45105cf: `stalls` from `@abide/harness/server` runs a call once and reports where the event loop stood still: the longest stretch, every stretch of a frame or more with the `performance.measure` spans it fell in, and each span's duration by name. ABIDE.md points a slow server at it.
+
+### Patch Changes
+
+- Updated dependencies [bfa5afa]
+- Updated dependencies [45105cf]
+- Updated dependencies [8cdfd49]
+  - @abide/abide@0.165.1
+
 ## 0.8.6
 
 ### Patch Changes

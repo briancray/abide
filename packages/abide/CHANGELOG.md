@@ -1,5 +1,13 @@
 # @abide/abide
 
+## 0.165.1
+
+### Patch Changes
+
+- bfa5afa: `database` no longer records planner statistics for a virtual table's shadow tables (RULEBOOK 47.58). An FTS5 index analysed while empty had its `_data` table described at two rows, and each insert into the growing index then cost more than the last: 100k rows took 20 s instead of 5.7 s. Both of 47.44's analyses now run `PRAGMA optimize`'s own `ANALYZE`s minus those, bounded by SQLite's analysis limit. ABIDE.md now says CPU-heavy work goes in a worker file.
+- 45105cf: `stalls` from `@abide/harness/server` runs a call once and reports where the event loop stood still: the longest stretch, every stretch of a frame or more with the `performance.measure` spans it fell in, and each span's duration by name. ABIDE.md points a slow server at it.
+- 8cdfd49: A worker file's thread now reads the `config` its call was made under, and under `bun test` opens the caller's `database` scratch file (RULEBOOK 55.15, 55.16). It used to resolve its own configuration without the app's `onConfig` or `package.json`, so `APP_DATA_DIR`, and with it `database()`, could name a different file. A configuration the thread cannot be handed rejects the call, naming the field (55.17).
+
 ## 0.165.0
 
 ### Minor Changes
