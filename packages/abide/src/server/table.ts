@@ -258,7 +258,15 @@ export function table<Row extends Record<string, unknown>>(
         const follow = (): void => {
             watchOf(database, connection, name).followers.add(heard)
         }
-        const look = (): void => {}
+        // 47.59 — AT EACH REACH OF THE `GET`, before what it holds answers: a commit since the watch's
+        // last look, by any connection, refreshes it first, and a poll the app's stop ended is begun
+        // again (58.18). Nothing is looked at before the table's first use, as nothing holds a read.
+        const look = (): void => {
+            const standing = WATCHED.get(database)?.get(name)
+            if (standing === undefined || standing.broken) return
+            standing.log.resume()
+            standing.log.look()
+        }
         const args = matchGate(() => describe(acquire(), name).match)
         return {
             read: (match?: Match<Row>) => called(match),

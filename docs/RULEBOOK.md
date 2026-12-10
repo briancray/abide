@@ -5734,6 +5734,10 @@ per 47.54 or 47.55.
 47.58 `database` MUST NOT record planner statistics for a virtual table's shadow tables, at either of
 47.44's analyses.
 
+47.59 A call of a `GET` 47.26 refreshes MUST answer every change committed to the table before the
+call, by any connection, rather than wait for the watch's next look; and MUST begin that look again
+where the app's stop ended it (58.18).
+
 # 48. Problem reports
 
 48.1 `report` MUST answer a `ReportDraft` holding among its `traces` the trace it was given, and the
