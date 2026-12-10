@@ -4223,6 +4223,9 @@ per 27.13, and no other `<script server>`.
 38.223 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST hold what every `onConfig`
 of the app's 38.222 imports files, whether or not `createApp` has run.
 
+38.224 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST derive what 27.3 derives from
+the `package.json` `createApp` boots the app with, whether or not `createApp` has run.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
