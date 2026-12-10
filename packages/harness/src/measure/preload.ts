@@ -54,9 +54,21 @@ for (const name of KEPT) native[name] = globalThis[name]
 // `enableJavaScriptEvaluation` — so what is set here is that a load it skipped fires `load`, as a
 // fetched one would, rather than `error` and a logged `NotSupportedError`. 43.39 — an iframe's page
 // it WOULD fetch, and does not.
+// 43.53 — THE DOM NAMES THE PLATFORM THE PROCESS RUNS ON, as a browser names its own. A server reads
+// its own platform where it answers no request (53.3), and happy-dom's default agent says `X11` on
+// every host, so on a Mac a test's server half bound `mod` to ⌘ and its DOM half to Ctrl.
+const PLATFORM =
+    process.platform === 'darwin'
+        ? 'Macintosh; Intel Mac OS X 10_15_7'
+        : process.platform === 'win32'
+          ? 'Windows NT 10.0; Win64; x64'
+          : `X11; Linux ${process.arch}`
 GlobalRegistrator.register({
     url: 'http://localhost/',
     settings: {
+        navigator: {
+            userAgent: `Mozilla/5.0 (${PLATFORM}) AppleWebKit/537.36 (KHTML, like Gecko) HappyDOM`,
+        },
         handleDisabledFileLoadingAsSuccess: true,
         disableIframePageLoading: true,
     },

@@ -10,6 +10,11 @@ import RunByName from './RunByName.abide'
 import SayNothingMatches from './SayNothingMatches.abide'
 import SearchForWhatIsTyped from './SearchForWhatIsTyped.abide'
 
+// `mod` is ⌘ where the DOM names an Apple platform and Ctrl anywhere else (53.3, 43.53).
+const MOD = /Mac/.test(navigator.userAgent)
+    ? { metaKey: true }
+    : { ctrlKey: true }
+
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement
 const input = () => dialog().querySelector('input') as HTMLInputElement
 const options = () =>
@@ -50,12 +55,12 @@ async function open() {
 test('its key opens the palette with its input focused, and shuts it again', async () => {
     using _palette = await mount(OpenOnItsKey({}))
     expect(dialog().open).toBe(false)
-    press('j', { ctrlKey: true })
+    press('j', MOD)
     await Promise.resolve()
     expect(dialog().open).toBe(true)
     expect(document.activeElement).toBe(input())
     expect(options()).toEqual(['Say hello', 'Say goodbye'])
-    press('j', { ctrlKey: true })
+    press('j', MOD)
     expect(dialog().open).toBe(false)
 })
 
@@ -64,7 +69,7 @@ test('its key opens the palette with its input focused, and shuts it again', asy
 // THE REVERT: drop `palette.input` from the input, and it is no combobox.
 test('the palette opens on its key, lists what is typed and runs it', async () => {
     using _palette = await mount(OpenOnItsKey({}))
-    press('j', { ctrlKey: true })
+    press('j', MOD)
     await Promise.resolve()
     expect(dialog().getAttribute('aria-label')).toBe('Jump anywhere')
     expect(input().getAttribute('role')).toBe('combobox')

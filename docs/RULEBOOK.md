@@ -4877,6 +4877,9 @@ included.
 43.52 A callback handed to `setTimeout` or `setInterval` under `@abide/harness/preload` MUST run in the
 async context it was set in, and an interval MUST be ended by its `clearInterval` alone.
 
+43.53 The `navigator.userAgent` of the DOM `@abide/harness/preload` registers MUST name the platform
+the process runs on, as a browser on that platform names it.
+
 # 44. The assistant
 
 44.1 `assistant` MUST answer only through a handler that yields it, and MUST NOT mount an address
