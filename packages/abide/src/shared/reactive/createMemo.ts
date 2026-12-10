@@ -21,7 +21,7 @@ import { attendCall } from './callLoad.ts'
 import { cellOf } from './cellShape.ts'
 import type { Kept, Shaping } from './index.ts'
 import type { Keyed } from './Keyed.ts'
-import { isStreaming, loadOf, patchInto, produceInto } from './producer.ts'
+import { loadOf, patchInto, produceInto } from './producer.ts'
 import type { Reactive, Sourced, Store } from './Reactive.ts'
 import { notRendering } from './watch.ts'
 
@@ -169,7 +169,7 @@ export function memoOver<Args, Value>(
                     before === undefined ||
                     loadOf(entry) !== before,
             )
-        return answerOfCall(entry, streams || isStreaming(entry), signal)
+        return answerOfCall(entry, streams, signal)
     }
     const memo = Object.assign(call, ownerWrites(entryOf, false), {
         [ARGS_GATE]: face[ARGS_GATE],
