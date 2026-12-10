@@ -567,12 +567,36 @@ export function pendingWork(): { loading: string[]; effects: number } {
  * does.
  */
 function stalledUnread(cell: Cell): boolean {
-    return (
-        cell.runStop === null &&
-        cell.state !== CLEAN &&
-        cell.readers.length === cell.deadReaders &&
-        cell.probeReaders.length === cell.deadProbeReaders
-    )
+    return cell.runStop === null && cell.state !== CLEAN && unpulled(cell)
+}
+
+/**
+ * Whether nothing will ever pull `cell`: every live reader of its value or its probes is a derived
+ * value with no run in flight that nothing pulls in turn.
+ *
+ * 38.198 — TRANSITIVELY, not just its own readers: `mount`'s server pass inside an `App.run` stops
+ * its bindings once its document is written, but its values are the request's (12.5), so none is
+ * released — `to = reactive(() => overview.anchor)` is left read only by the `series` whose args
+ * it is, which nothing reads, and `to`, its source landed, was counted loading until the timeout.
+ * Walked only by `pendingWork`, so a test pays for it and a page never does.
+ */
+function unpulled(cell: Cell): boolean {
+    return unpulledBy(cell.readers) && unpulledBy(cell.probeReaders)
+}
+
+function unpulledBy(readers: Subscriber[]): boolean {
+    for (const reader of readers) {
+        if (!reader.alive) continue
+        if (
+            !(reader instanceof Cell) ||
+            reader.isEffect ||
+            reader.isMirror ||
+            reader.runStop !== null ||
+            !unpulled(reader)
+        )
+            return false
+    }
+    return true
 }
 
 /**
