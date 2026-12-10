@@ -1,5 +1,17 @@
 # @abide/abide
 
+## 0.165.2
+
+### Patch Changes
+
+- 9de1373: the memo holding a GET's answer behind its rungs follows and looks at the source as the value behind it does (47.59) ([`09b45ef`](https://github.com/briancray/abide/commit/09b45efd3bfd6e594be9748a048f01d83076431d))
+- 9de1373: each source hands rpc its own adapter — read, members, write, follow, look, read options, columns — and rpc branches on no kind (16.117) ([`f5d0033`](https://github.com/briancray/abide/commit/f5d00332f09c6b2b7fe087dccac8596801412854))
+- 5743e38: A pick through `dropzone`'s `input` is now taken straight from the input's `files` (RULEBOOK 53.57). It used to copy them into a `new DataTransfer()` first, and a DOM's `DataTransfer` takes only that DOM's own `File`. Under the test DOM, a `File` built from `Bun.file(...)` is not one of those, so `add` threw inside the change listener, the DOM reported the error to the console, and `onfiles` never ran.
+- 3c51e64: An `rpc` whose handler is a plain function returning an async generator now answers the stream of its chunks when called in process, as it already did over the wire and in a browser (RULEBOOK 16.3) — the call reads the value it reached, as a `memo`'s call does. `response.jsonl`, `response.sse` and `response.bytes` hand back what they were given typed as given, so `for await (const chunk of call())` type-checks over a handler returning `response.jsonl(generator)`.
+- 2d8da7b: `settled()` now resolves over a call whose args come from another call's answer (RULEBOOK 38.198). A component mounted inside an `App.run` left its server pass's values to the request, and a derived value read only by another that nothing reads — `to` read by the `series` call it feeds — was counted loading until the timeout threw. A value is now unread where every value reading it has no run in flight and is itself unread.
+- 901c1a9: A call of a table's `rpc` answers every commit made to the table before it, on any connection — a raw statement on the app's own, or a worker thread's — rather than the answer it held until the watch's next 50 ms look; and it begins that look again where the app's stop ended it, so a browser following the table hears the next commit without another call (RULEBOOK 47.59).
+- 5ab0799: Under `bun test` with `@abide/abide/test` preloaded, `config` now derives `APP_NAME`, `APP_VERSION` and `APP_DATA_DIR` from the app's `package.json` before the first test, as `createApp` does (RULEBOOK 38.224). Outside `createApp` they used to derive from no package, so `APP_DATA_DIR` named an `app` folder and `database()` opened a different file there than inside `createApp` — and, since a worker thread is handed its caller's config (55.15), a different file than the thread wrote to.
+
 ## 0.165.1
 
 ### Patch Changes
