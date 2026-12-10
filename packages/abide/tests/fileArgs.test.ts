@@ -220,7 +220,10 @@ test('a file part is written to disk as it arrives rather than held — 16.129',
         expect(file.size).toBe(CHUNK * CHUNKS)
         expect(grown).toBeLessThan(64 * 1024 * 1024)
     } finally {
-        Bun.env.TMPDIR = previous
+        // An unset variable is deleted again: assigned `undefined`, it holds the text "undefined",
+        // which every child spawned after this reads as its temporary directory.
+        if (previous === undefined) Reflect.deleteProperty(Bun.env, 'TMPDIR')
+        else Bun.env.TMPDIR = previous
         for (const name of readdirSync(SPOOL))
             if (name.startsWith('abide-upload-'))
                 rmSync(`${SPOOL}/${name}`, { force: true })
