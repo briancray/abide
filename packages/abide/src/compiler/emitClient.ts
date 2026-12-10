@@ -1,5 +1,6 @@
 import { SyntaxKind } from 'typescript/unstable/ast'
 
+import { MODULE_EXPORT } from '#server/MODULE_EXPORT.ts'
 import { anchorMarkup } from '#shared/anchorMarkup.ts'
 import {
     RAW_CLOSE,
@@ -293,7 +294,7 @@ export function emitClient(
         if (!moduleRuns && moduleSetup.imports === '' && setup.imports === '')
             return mount
         return `${moduleImports(lowering, RUNTIME_SPECIFIER, [moduleSetup, setup])}
-${moduleRuns ? `${moduleSetup.body}\n` : ''}${mount}`
+${moduleRuns ? markedModule(moduleSetup.body, answer.moduleNames) : ''}${mount}`
     }
 
     // A SCOPE IS WHAT THERE IS TO STOP, so a module with nothing live opens none. A static child
@@ -335,7 +336,7 @@ ${moduleRuns ? `${moduleSetup.body}\n` : ''}${mount}`
     // THE SETUP IS NOT RE-INDENTED. Adding a margin to every line rewrites the INSIDE of a
     // multi-line template literal, so a string constant gains four spaces it never had.
     return `${moduleImports(lowering, RUNTIME_SPECIFIER, [moduleSetup, setup])}
-${holdsStatement(moduleSetup.body) ? `${moduleSetup.body}\n` : ''}\
+${holdsStatement(moduleSetup.body) ? markedModule(moduleSetup.body, answer.moduleNames) : ''}\
 export default function mount(${REGION_ROOT}${routed ? `, ${PROPS} = {}, ${ROUTED}` : lowering.takesProps() ? `, ${PROPS} = {}` : ''}) {
 ${opened}${owning.opened}${setup.body}
 ${owning.handed}${markup}${owning.closed}${closed}
@@ -1904,4 +1905,15 @@ ${owning.opened}${local}
 ${owning.handed}${builders}
 return { make: ${name}_make, mount: ${name}_mount, update: ${name}_update, reindex: ${name}_reindex }${owning.closed}
 }`
+}
+
+/**
+ * 34.33 — the `<script module>` block, between two marks naming what it declares where the checker
+ * read them: the lines a browser module loaded outside a bundle trades for bindings from its server
+ * module (`abideModules`), so one process evaluates the block once. In a bundle they are two
+ * comments, and `abide build`'s minify drops them.
+ */
+function markedModule(body: string, names: readonly string[]): string {
+    if (names.length === 0) return `${body}\n`
+    return `// ${MODULE_EXPORT}${names.join(',')}\n${body}\n// ${MODULE_EXPORT}\n`
 }

@@ -22,15 +22,19 @@ export class CheckerAnswer {
      * A file with nothing to check declares no handle to call.
      */
     readonly shares: boolean
+    /** 34.33 — the names the file's `<script module>` declares at its top, where its server module can hand them to its browser module. */
+    readonly moduleNames: readonly string[]
 
     constructor(
         reads: readonly Read[],
         statics: ReadonlySet<number>,
         shares: boolean,
+        moduleNames: readonly string[],
     ) {
         this.reads = reads
         this.statics = statics
         this.shares = shares
+        this.moduleNames = moduleNames
     }
 
     /**
@@ -66,4 +70,4 @@ export class CheckerAnswer {
 const startOf = (read: Read): number => read.start
 
 /** The answer where no checker was asked: no reads, and no position proven. */
-export const UNCHECKED = new CheckerAnswer([], new Set(), false)
+export const UNCHECKED = new CheckerAnswer([], new Set(), false, [])

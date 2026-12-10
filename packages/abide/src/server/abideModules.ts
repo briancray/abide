@@ -41,6 +41,7 @@ import {
     TEXT_NAMESPACE,
 } from './faceOf.ts'
 import { installSourceMaps, type SourceMaps } from './installSourceMaps.ts'
+import { MODULE_EXPORT } from './MODULE_EXPORT.ts'
 import {
     CLIENT_QUERY,
     COMPONENT_QUERY,
@@ -542,8 +543,11 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                 (args) => {
                     const path = realFileOf(args.path)
                     return {
-                        contents: withPrivateHandlers(
-                            compiledAt(served, path).client,
+                        contents: withSharedModule(
+                            withPrivateHandlers(
+                                compiledAt(served, path).client,
+                                path,
+                            ),
                             path,
                         ),
                         loader: 'ts',
@@ -589,6 +593,26 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             )
         },
     }
+}
+
+// 34.33 — A BROWSER MODULE OUTSIDE A BUNDLE BINDS ITS `<script module>` FROM ITS SERVER MODULE, where
+// a bundle's declares it: the two are one process there, and a block evaluated in each was two
+// copies of every value it holds — a test's import of the file wrote one, and the component `mount`
+// hydrated read the other. The block's lines between its marks (`markedModule`) become an import of
+// each name it declares, on as many lines, and what the block exported is the server module's.
+const SHARED_MODULE = new RegExp(
+    `^// ${MODULE_EXPORT}([\\w$,]+)\\n([\\s\\S]*?)\\n// ${MODULE_EXPORT}$`,
+    'm',
+)
+
+function withSharedModule(client: string, path: string): string {
+    return client.replace(SHARED_MODULE, (block, names: string) => {
+        const server = JSON.stringify(`${path}${SERVER_QUERY}`)
+        let bound = ''
+        for (const name of names.split(','))
+            bound += `${bound === '' ? '' : ', '}${MODULE_EXPORT}${name} as ${name}`
+        return `import { ${bound} } from ${server}; export * from ${server}${'\n'.repeat(block.split('\n').length - 1)}`
+    })
 }
 
 // 38.121 — A BROWSER MODULE OUTSIDE A BUNDLE HOLDS EACH PRIVATE HANDLER ITSELF, bound from its file's

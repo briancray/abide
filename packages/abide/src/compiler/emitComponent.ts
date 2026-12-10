@@ -1,5 +1,6 @@
 import { SyntaxKind } from 'typescript/unstable/ast'
 
+import { MODULE_EXPORT } from '#server/MODULE_EXPORT.ts'
 import {
     SERVER_RUNTIME_SPECIFIER,
     SERVER_SPECIFIER,
@@ -169,7 +170,7 @@ ${build}`
     // Before the imports are read off what the lowering was asked for (`setupThrown`).
     const guarded = guardedSetup(lowering, setup.body, level)
     return `${moduleImports(lowering, SERVER_RUNTIME_SPECIFIER, [moduleSetup, serverSetup, setup])}
-${holdsStatement(moduleSetup.body) ? `${moduleSetup.body}\n` : ''}${serverBody}export default function Component(${lowering.takesProps() ? `${PROPS} = {}` : ''}) {
+${holdsStatement(moduleSetup.body) ? `${moduleSetup.body}\n${moduleExports(answer.moduleNames)}` : ''}${serverBody}export default function Component(${lowering.takesProps() ? `${PROPS} = {}` : ''}) {
 ${waits ? `    const ${CALLS_BEFORE} = ${lowering.use('callsInRender')}()\n` : ''}${opened}${guarded}${closed}
 }
 `
@@ -226,4 +227,16 @@ function heldToAnnotations(
         if (takesRecord) out += `${lowering.use('recordArgs')}(${name})\n`
     }
     return out
+}
+
+/**
+ * 34.33 — each name the `<script module>` declares at its top, re-exported under `MODULE_EXPORT`
+ * for a browser module loaded outside a bundle to bind rather than declare again.
+ */
+function moduleExports(names: readonly string[]): string {
+    if (names.length === 0) return ''
+    let exported = ''
+    for (const name of names)
+        exported += `${exported === '' ? '' : ', '}${name} as ${MODULE_EXPORT}${name}`
+    return `export { ${exported} }\n`
 }

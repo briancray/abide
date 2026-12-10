@@ -924,7 +924,7 @@ test('a script module is a block of its own on each side', async () => {
     // MODULE SCOPE on the server, ahead of the component.
     const server = await serverOf(source, ['n'])
     expect(server).toContain(
-        'let hits = 0\nexport default function Component() {',
+        'let hits = 0\nexport { hits as __module_hits }\nexport default function Component() {',
     )
     expect(server.indexOf('let n = reactive(0)')).toBeGreaterThan(
         server.indexOf('export default function Component'),
@@ -933,7 +933,7 @@ test('a script module is a block of its own on each side', async () => {
     // And in the browser, ahead of `mount`.
     const client = await clientOf(source, ['n'])
     expect(client).toContain(
-        'let hits = 0\nexport default function mount(__root) {',
+        'let hits = 0\n// __module_\nexport default function mount(__root) {',
     )
     expect(client.indexOf('let hits = 0')).toBeLessThan(
         client.indexOf('export default function mount'),
@@ -941,6 +941,22 @@ test('a script module is a block of its own on each side', async () => {
     expect(client.indexOf('let n = reactive(0)')).toBeGreaterThan(
         client.indexOf('export default function mount'),
     )
+})
+
+// 34.33 — A BLOCK'S NAMES ARE HANDED FROM ITS SERVER MODULE where nothing outside it writes a plain
+// one, and kept a block of each side's own where something does: an imported binding refuses the
+// write. THE REVERT: drop the write check from `moduleBindings` — the second file is marked, and its
+// browser module outside a bundle throws on the press.
+test("a script module's names are marked for the browser module, save one written outside it", async () => {
+    const shared = await clientOf(
+        '<script module>let hits = reactive(0)\nexport function hit() { hits += 1 }</script><p>{hits}</p>',
+        ['hits'],
+    )
+    expect(shared).toContain('// __module_hits,hit\n')
+    const kept = await clientOf(
+        '<script module>let hits = 0</script><button onclick={() => (hits += 1)}>{hits}</button>',
+    )
+    expect(kept).not.toContain('__module_')
 })
 
 // 34.1 AND 34.2 ARE THE TWO FORMS, AND EVERY OTHER `<script>` IS MARKUP. THE REVERT: have
