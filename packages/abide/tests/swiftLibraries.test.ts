@@ -84,10 +84,64 @@ let gate = DispatchSemaphore(value: 0)
 public func held() -> String { gate.wait(); return "released" }
 public func release() { gate.signal() }
 `,
+    // 38.249 — streams, pulled an element at a time and cancelled from the reader.
+    'src/native/Sources/Greeter/Frames.swift': `import Foundation
+
+final class Count: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    func next() -> Int { lock.lock(); defer { lock.unlock() }; value += 1; return value }
+    func read() -> Int { lock.lock(); defer { lock.unlock() }; return value }
+}
+
+let made = Count()
+let ends = Count()
+
+public func frames(_ count: Int) -> AsyncStream<Data> {
+    let index = Count()
+    return AsyncStream(unfolding: {
+        let at = index.next()
+        if at > count { return nil }
+        _ = made.next()
+        return Data([UInt8(at - 1)])
+    })
+}
+
+public func framesMade() -> Int { made.read() }
+
+struct RanOut: LocalizedError {
+    var errorDescription: String? { "the ticks ran out" }
+}
+
+public func ticks() -> AsyncThrowingStream<Int, Error> {
+    AsyncThrowingStream { continuation in
+        continuation.yield(1)
+        continuation.yield(2)
+        continuation.finish(throwing: RanOut())
+    }
+}
+
+public func endless() -> AsyncStream<Int> {
+    AsyncStream { continuation in
+        continuation.onTermination = { _ in _ = ends.next() }
+        Task {
+            var tick = 0
+            while true {
+                tick += 1
+                if case .terminated = continuation.yield(tick) { return }
+                try? await Task.sleep(nanoseconds: 10_000_000)
+            }
+        }
+    }
+}
+
+public func endings() -> Int { ends.read() }
+`,
     // 38.246 — what no import crosses, refused only where it is imported.
     'src/native/Sources/Greeter/Refused.swift': `public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
+public func drain(_ values: AsyncStream<Int>) {}
 `,
     'src/lib/Loose.swift': 'public func loose() {}\n',
     'tsconfig.json': JSON.stringify({
@@ -103,8 +157,40 @@ public func twice(_ value: String) -> String { value + value }
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { doubled, held, receipt, release, reversed } from './native/Sources/Greeter/Receipts.swift'
+import { endings, endless, frames, framesMade, ticks } from './native/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
+    if (args.step === 'frames') {
+        const stream: ReadableStream<Uint8Array> = frames(3)
+        return new Response(stream)
+    }
+    if (args.step === 'ticks') {
+        const read: (number | string)[] = []
+        try {
+            for await (const tick of ticks()) read.push(tick)
+        } catch (error) {
+            read.push((error as Error).message)
+        }
+        return read
+    }
+    if (args.step === 'pulled') {
+        const before = await framesMade()
+        const reader = frames(1000).getReader()
+        await reader.read()
+        await Bun.sleep(200)
+        const made = (await framesMade()) - before
+        await reader.cancel()
+        return made
+    }
+    if (args.step === 'cancel') {
+        const before = await endings()
+        const reader = endless().getReader()
+        await reader.read()
+        await reader.cancel()
+        for (let attempt = 0; attempt < 50 && (await endings()) === before; attempt++)
+            await Bun.sleep(20)
+        return (await endings()) - before
+    }
     if (args.step === 'receipt') return receipt('milk\\nbread')
     if (args.step === 'empty') return receipt('').catch((error: Error) => error.message)
     if (args.step === 'bytes') return [...(await reversed(new Uint8Array([1, 2, 3])))]
@@ -159,8 +245,11 @@ async function nativeBuild(
 // called rather than on a global queue; `held` holds the server's own thread, the release is never
 // answered, and the fetch times out. THE REVERT: answer a thrown error as `null`; `empty` reads
 // `undefined`.
+// 38.249-38.251 — STREAMS. THE REVERT: loop on `!Task.isCancelled` rather than `stream.asked()`;
+// `pulled` reads 257 made for one read. THE REVERT: drop `swiftStream`'s `opened?.cancel(id)`;
+// `cancel` reads 0 endings. THE REVERT: answer a stream's failure as its end; `ticks` reads [1, 2].
 test.skipIf(!SWIFT)(
-    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.229, 38.230, 38.231, 38.233, 38.242, 38.243, 38.244, 38.245',
+    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.229, 38.230, 38.231, 38.233, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.251',
     async () => {
         const out = `${await workspace()}/Swift App.app`
         const built = await nativeBuild(APP, out)
@@ -228,6 +317,15 @@ test.skipIf(!SWIFT)(
             await Bun.sleep(200)
             await step('release')
             expect(await holding).toBe('released')
+            // 38.249 — a stream's bytes as they are, a failure after its elements, no more made
+            // than the reader asked for (one read, one queued), and a cancel that ends the stream.
+            const streamed = await fetch(
+                `http://127.0.0.1:${port}/receipts?step=frames`,
+            )
+            expect([...(await streamed.bytes())]).toEqual([0, 1, 2])
+            expect(await step('ticks')).toEqual([1, 2, 'the ticks ran out'])
+            expect(await step('pulled')).toBeLessThanOrEqual(2)
+            expect(await step('cancel')).toBe(1)
         } finally {
             served.kill()
             await served.exited
@@ -364,6 +462,7 @@ export default rpc(() => doubled(2, 'twenty-one'))
                 [
                     'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
                     'declares more than one public function named twice',
+                    'the public function drain(_:) takes AsyncStream<Int>',
                 ],
             ],
             [

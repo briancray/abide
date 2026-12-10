@@ -4239,11 +4239,13 @@ write the update 38.146 names, in place of 38.218, 38.225, 38.230 and 38.236.
 
 38.242 An import of a `.swift` file of the Swift package `src/native/Package.swift` declares MUST be a
 module exporting, for each public function the file declares at its top level, a function of the
-same name that takes its parameters in order and answers a promise of what it returns.
+same name that takes its parameters in order and answers a promise of what it returns, save where
+38.249 answers a stream.
 
 38.243 A function 38.242 exports MUST carry a `String`, a `Bool`, an integer or floating-point
 number, an optional, an array, a dictionary keyed by `String` and a struct conforming to `Codable`
-as its JSON value, `nil` as `undefined`, and `Data` as a parameter or a result as a `Uint8Array`.
+as its JSON value, `nil` as `undefined`, and `Data` as a parameter, a result or a stream's element
+as a `Uint8Array`.
 
 38.244 A Swift function a `.swift` import calls MUST run on a thread other than the one the app's
 JavaScript runs on.
@@ -4258,6 +4260,15 @@ answering a type 38.243 does not carry, or two public functions of one name, nam
 code that runs in the browser, naming the file.
 
 38.248 `abide check` MUST type an import of a `.swift` file as the module 38.242 makes of it.
+
+38.249 Where the Swift function answers an `AsyncStream` or an `AsyncThrowingStream` whose element
+is a type 38.243 carries, the function 38.242 exports MUST answer a `ReadableStream` of its elements,
+and a failure of the Swift stream MUST error the `ReadableStream` with the error's description.
+
+38.250 The bridge MUST take an element from a Swift stream 38.249 reads only when the
+`ReadableStream` pulls one.
+
+38.251 Cancelling a `ReadableStream` 38.249 answers MUST cancel the task reading the Swift stream.
 
 # 39. Head and view transitions
 

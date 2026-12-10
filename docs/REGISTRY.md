@@ -79,7 +79,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/native/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.224, 38.225 |
 | `src/native/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.229, 38.230, 38.234 |
 | `src/native/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.231, 38.232, 38.234, 38.235 |
-| `src/native/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.242, 38.243, 38.244, 38.245, 38.246, 38.247, 38.248 |
+| `src/native/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.242, 38.243, 38.244, 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.11, 38.166 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18 |
