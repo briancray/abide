@@ -19,6 +19,9 @@ const IN_MEMORY = ':memory:'
 
 const BUSY_TIMEOUT = 5000
 
+/** 47.44 — the rows an `ANALYZE` samples per index, SQLite's own bound for `PRAGMA optimize`. */
+const ANALYSIS_LIMIT = 400
+
 /** 47.17 — what SQLite keeps beside a WAL file, removed with it. */
 const BESIDE = ['', '-wal', '-shm']
 
@@ -82,7 +85,7 @@ export function database<
         // 47.44 — what this connection's queries taught the planner, kept for the next open.
         if (opened !== undefined && options?.readonly !== true)
             try {
-                opened.run('PRAGMA optimize')
+                optimize(opened, false)
             } catch {}
         opened?.close()
         opened = undefined
@@ -240,15 +243,53 @@ function open(
         } finally {
             db.run('PRAGMA foreign_keys = ON')
         }
-        // 47.44 — the query planner's statistics brought up to date after a migration changed the schema:
-        // analysed where missing or stale, bounded so a large table is sampled rather than read. A file
-        // already current is not written as it opens (47.18), so its statistics wait for the `close`.
-        db.run('PRAGMA optimize = 0x10002')
+        // 47.44 — the query planner's statistics brought up to date after a migration changed the schema.
+        // A file already current is not written as it opens (47.18), so its statistics wait for the `close`.
+        optimize(db, true)
         return db
     } catch (error) {
         db.close()
         throw error
     }
+}
+
+/**
+ * 47.44, 47.58 — `PRAGMA optimize`'s own `ANALYZE`s, read off its debug bit and run bounded, save
+ * those of a virtual table's shadow tables: FTS5's `_data` analysed at its two bookkeeping rows made
+ * each insert dearer as the index grew, and the estimate outlives a later delete of its row.
+ * `everyTable` is `0x10000`, every table rather than those this connection queried.
+ */
+function optimize(db: Database, everyTable: boolean): void {
+    const planned = db
+        .query(`PRAGMA optimize = ${everyTable ? '0x10003' : '0xffff'}`)
+        .all() as { optimize: string }[]
+    if (planned.length === 0) return
+    const shadows = new Set<string>()
+    for (const table of db.query('PRAGMA table_list').all() as {
+        schema: string
+        name: string
+        type: string
+    }[])
+        if (table.type === 'shadow')
+            shadows.add(`ANALYZE ${quoted(table.schema)}.${quoted(table.name)}`)
+    const limit = Number(
+        (
+            db.query('PRAGMA analysis_limit').get() as {
+                analysis_limit: number | bigint
+            }
+        ).analysis_limit,
+    )
+    if (limit === 0) db.run(`PRAGMA analysis_limit = ${ANALYSIS_LIMIT}`)
+    try {
+        for (const { optimize: statement } of planned)
+            if (!shadows.has(statement)) db.run(statement)
+    } finally {
+        if (limit === 0) db.run('PRAGMA analysis_limit = 0')
+    }
+}
+
+function quoted(identifier: string): string {
+    return `"${identifier.replaceAll('"', '""')}"`
 }
 
 /**

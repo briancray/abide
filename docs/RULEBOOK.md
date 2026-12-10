@@ -5731,6 +5731,9 @@ count of rows they answered or wrote, and MUST NOT carry a value bound to them.
 47.57 A statement abide runs for a `table`'s change log, its triggers or its watch MUST NOT be written
 per 47.54 or 47.55.
 
+47.58 `database` MUST NOT record planner statistics for a virtual table's shadow tables, at either of
+47.44's analyses.
+
 # 48. Problem reports
 
 48.1 `report` MUST answer a `ReportDraft` holding among its `traces` the trace it was given, and the

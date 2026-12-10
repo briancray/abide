@@ -205,6 +205,10 @@ affected code saying what it did, and tell the user.
   15.20). Where you know the wait, set it beside the refusal —
   `response().headers.set('retry-after', '30')` — and every read before then is answered with the
   refusal without a call (15.23).
+- Work that holds the CPU past a frame — parsing a large file, scoring every row — goes in an
+  `async function` exported from a `<name>.worker.ts` under `lib/`, and the handler or the job's
+  `run` awaits it: each call runs in a thread of its own (RULEBOOK 55.1, 55.4), so the server keeps
+  answering meanwhile. `stalls` from `@abide/harness/server` shows where a call still holds it.
 - Where another process writes a `database` file — a script, a second server — read it through a
   `table`: an `rpc` over the table is refreshed by any commit to it (RULEBOOK 47.26), and a value
   reading it some other way is refreshed from its `readable`, as
