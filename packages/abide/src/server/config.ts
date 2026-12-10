@@ -13,6 +13,7 @@ import { refuse } from '#shared/refuse.ts'
 import { runSchema } from '#shared/Schema.ts'
 import { UNNAMED } from '#shared/UNNAMED.ts'
 
+import { appOf } from './appOf.ts'
 import { executableName } from './executableName.ts'
 import { type Env, HOOKS, inOrder } from './hooks.ts'
 import { packageDirectory } from './packageDirectory.ts'
@@ -63,12 +64,11 @@ const ADDED: Record<string, string> = {}
 // 38.233 — THE `.app`'S OWN `Frameworks`, where the process runs from one: the executable `abide
 // native` writes stands at `Contents/MacOS`. Read once, since the executable does not move under a
 // running process; declared above `config` for `ADDED`'s reason.
-const BUNDLE_LIBRARIES: Record<string, string> = (() => {
-    const bundled = /^(.+\.app\/Contents)\/MacOS\/[^/]+$/.exec(process.execPath)
-    return bundled === null
+const BUNDLED = appOf(process.execPath)
+const BUNDLE_LIBRARIES: Record<string, string> =
+    BUNDLED === undefined
         ? {}
-        : { APP_LIBRARY_DIR: `${bundled[1]}/Frameworks` }
-})()
+        : { APP_LIBRARY_DIR: `${BUNDLED}/Contents/Frameworks` }
 
 /** Adds `values` to the derived layer, so every `onConfig` default and the env still win (27.2). */
 export function addDerived(values: Record<string, string>): void {

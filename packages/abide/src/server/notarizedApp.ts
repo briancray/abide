@@ -1,8 +1,10 @@
 import { rm } from 'node:fs/promises' // bun exposes no file removal of its own
 
+import { isRecord } from '#shared/isRecord.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { parsedJson } from '#shared/parsedJson.ts'
 
-import { ran } from './ran.ts'
+import { ran, ranAnyway } from './ran.ts'
 
 /**
  * 38.236, 38.238 — submits the signed `.app` at `app` to Apple's notary service with the
@@ -19,30 +21,22 @@ export async function notarizedApp(
     const submission = `${app}.notarize.zip`
     try {
         await ran(['ditto', '-c', '-k', '--keepParent', app, submission])
-        const child = Bun.spawn(
-            [
-                'xcrun',
-                'notarytool',
-                'submit',
-                submission,
-                '--keychain-profile',
-                profile,
-                '--wait',
-                '--output-format',
-                'json',
-            ],
-            { stdout: 'pipe', stderr: 'pipe' },
-        )
-        const [, written, said] = await Promise.all([
-            child.exited,
-            new Response(child.stdout).text(),
-            new Response(child.stderr).text(),
+        const { written, said } = await ranAnyway([
+            'xcrun',
+            'notarytool',
+            'submit',
+            submission,
+            '--keychain-profile',
+            profile,
+            '--wait',
+            '--output-format',
+            'json',
         ])
-        let answer: { id?: string | undefined; status?: string | undefined } =
-            {}
-        try {
-            answer = JSON.parse(written)
-        } catch {}
+        const parsed = parsedJson(written)
+        const answer = (isRecord(parsed) ? parsed : {}) as {
+            id?: string | undefined
+            status?: string | undefined
+        }
         if (answer.status !== 'Accepted')
             return answer.id === undefined
                 ? `the notary service took no submission with the keychain profile ${profile}: ${`${said.trim()}\n${written.trim()}`.trim()}`

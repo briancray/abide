@@ -10,11 +10,12 @@ import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
 
+import { appOf } from '#server/appOf.ts'
 import { isDirectory } from '#server/isDirectory.ts'
 import { launcherOf } from '#server/launcherOptions.ts'
 import { menuBar } from '#server/menuBar.ts'
+import { plistValue } from '#server/mergedPlist.ts'
 import {
-    appOf,
     CHECK_INTERVAL,
     type Checked,
     NativeUpdater,
@@ -616,15 +617,7 @@ test.skipIf(process.platform !== 'darwin')(
         expect(built.stderr).not.toContain('error')
         expect(built.exitCode).toBe(0)
         const read = (key: string): Promise<string> =>
-            ran([
-                'plutil',
-                '-extract',
-                key,
-                'raw',
-                '-o',
-                '-',
-                `${out}/Contents/Info.plist`,
-            ]).then((value) => value.trim())
+            plistValue(`${out}/Contents/Info.plist`, key)
         expect(await read('CFBundleIdentifier')).toBe('com.acme.faster')
         expect(await read('NSCameraUsageDescription')).toBe('Scans receipts.')
         expect(await read('LSApplicationCategoryType')).toBe(

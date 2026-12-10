@@ -12,6 +12,7 @@ import { ICON_ADDRESSES, MENU_BAR_ICON_ADDRESS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { openWakePort } from './appKitLoop.ts'
+import { appOf } from './appOf.ts'
 import { serveLocally } from './bridgeRelay.ts'
 import {
     addDerived,
@@ -31,7 +32,6 @@ import type { MenuBarIcon } from './menuBarExtra.ts'
 import { requestNotificationPermission } from './nativeNotifications.ts'
 import { NativeSession } from './NativeSession.ts'
 import {
-    appOf,
     type Checked,
     NativeUpdater,
     RETRY_INTERVAL,

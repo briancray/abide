@@ -1,6 +1,7 @@
 import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import { SWIFT_REPLY } from './SWIFT_REPLY.ts'
+import type { Decoding } from './swiftCall.ts'
 
 // 38.242-38.247 — WHAT A `.swift` IMPORT IS, read off the compiler's own account of the package: the
 // symbol graph `swift build` writes beside each module lists every public function with its exact
@@ -177,12 +178,11 @@ export function swiftBridge(
                 })
             }
             const returned = symbol.functionSignature?.returns ?? []
+            const spelled = returned
+                .map((fragment) => fragment.spelling)
+                .join('')
             const nothing =
-                returned.length === 0 ||
-                returned.map((fragment) => fragment.spelling).join('') ===
-                    '()' ||
-                returned.map((fragment) => fragment.spelling).join('') ===
-                    'Void'
+                spelled === '' || spelled === '()' || spelled === 'Void'
             let result: Crossing | undefined
             if (failed === undefined && !nothing) {
                 const crossing = crossingOf(
@@ -220,13 +220,20 @@ export function swiftBridge(
             )
             const values = parameters
                 .map(({ name, crossing }) =>
-                    crossing.bytes ? `${name}.toBase64()` : name,
+                    crossing.bytes
+                        ? `${name}${crossing.swift === 'Data' ? '' : '?'}.toBase64()`
+                        : name,
                 )
                 .join(', ')
             // `Data` itself crosses as its bytes; an optional one as base64 in JSON, where `nil` can be.
-            const base64 = result?.bytes === true && result.swift !== 'Data'
+            const decoding: Decoding =
+                result?.bytes !== true
+                    ? 'json'
+                    : result.swift === 'Data'
+                      ? 'bytes'
+                      : 'base64'
             entry.functions.push(
-                `export const ${name} = (${parameters.map((parameter) => parameter.name).join(', ')}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], ${base64})`,
+                `export const ${name} = (${parameters.map((parameter) => parameter.name).join(', ')}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], '${decoding}')`,
             )
         }
     }
@@ -263,9 +270,7 @@ function afterColon(fragments: Fragment[]): Fragment[] {
 }
 
 /** Every public struct conforming to both halves of `Codable`, by its precise identifier. */
-function codableStructs(
-    graphs: SymbolGraph[],
-): Map<string, { name: string; properties: Fragment[][]; names: string[] }> {
+function codableStructs(graphs: SymbolGraph[]) {
     const encodable = new Set<string>()
     const decodable = new Set<string>()
     const members = new Map<string, string[]>()
@@ -288,7 +293,7 @@ function codableStructs(
     }
     const structs = new Map<
         string,
-        { name: string; properties: Fragment[][]; names: string[] }
+        { name: string; fields: { name: string; type: Fragment[] }[] }
     >()
     for (const [precise, symbol] of symbols) {
         if (
@@ -297,8 +302,7 @@ function codableStructs(
             !decodable.has(precise)
         )
             continue
-        const properties: Fragment[][] = []
-        const names: string[] = []
+        const fields: { name: string; type: Fragment[] }[] = []
         for (const member of members.get(precise) ?? []) {
             const property = symbols.get(member)
             const fragments = property?.declarationFragments
@@ -308,24 +312,28 @@ function codableStructs(
                 fragments.some((fragment) => fragment.spelling.includes('{'))
             )
                 continue
-            names.push(property.pathComponents.at(-1) as string)
-            properties.push(
-                afterColon(
+            fields.push({
+                name: property.pathComponents.at(-1) as string,
+                type: afterColon(
                     fragments.slice(
                         fragments.findIndex(
                             (fragment) => fragment.kind === 'identifier',
                         ),
                     ),
                 ),
-            )
+            })
         }
         structs.set(precise, {
             name: symbol.pathComponents.join('.'),
-            properties,
-            names,
+            fields,
         })
     }
     return structs
+}
+
+/** The crossing of a type that is neither bytes nor a stream. */
+function plain(ts: string, swift: string): Crossing {
+    return { ts, swift, bytes: false, stream: false }
 }
 
 /**
@@ -374,20 +382,13 @@ function crossingOf(
                     tokens[at++]?.text !== ']'
                 )
                     return undefined
-                crossing = {
-                    ts: `Record<string, ${value.ts}>`,
-                    swift: `[String: ${value.swift}]`,
-                    bytes: false,
-                    stream: false,
-                }
+                crossing = plain(
+                    `Record<string, ${value.ts}>`,
+                    `[String: ${value.swift}]`,
+                )
             } else {
                 if (tokens[at++]?.text !== ']') return undefined
-                crossing = {
-                    ts: `(${element.ts})[]`,
-                    swift: `[${element.swift}]`,
-                    bytes: false,
-                    stream: false,
-                }
+                crossing = plain(`(${element.ts})[]`, `[${element.swift}]`)
             }
         } else if (
             token.precise === ASYNC_STREAM ||
@@ -415,26 +416,11 @@ function crossingOf(
         } else if (token.precise !== undefined) {
             if (tokens[at]?.text === '<') return undefined
             if (token.precise.startsWith('s:') && NUMBERS.has(token.text))
-                crossing = {
-                    ts: 'number',
-                    swift: token.text,
-                    bytes: false,
-                    stream: false,
-                }
+                crossing = plain('number', token.text)
             else if (token.precise === 's:SS')
-                crossing = {
-                    ts: 'string',
-                    swift: 'String',
-                    bytes: false,
-                    stream: false,
-                }
+                crossing = plain('string', 'String')
             else if (token.precise === 's:Sb')
-                crossing = {
-                    ts: 'boolean',
-                    swift: 'Bool',
-                    bytes: false,
-                    stream: false,
-                }
+                crossing = plain('boolean', 'Bool')
             else if (token.precise === DATA) {
                 if (!top) return undefined
                 crossing = {
@@ -449,17 +435,17 @@ function crossingOf(
                 if (!types.has(token.precise)) {
                     types.set(token.precise, '')
                     const fields: string[] = []
-                    for (let index = 0; index < struct.names.length; index++) {
-                        const field = crossingOf(
-                            struct.properties[index] as Fragment[],
+                    for (const field of struct.fields) {
+                        const crossed = crossingOf(
+                            field.type,
                             structs,
                             types,
                             'nested',
                         )
-                        if (typeof field === 'string') return undefined
-                        const optional = field.swift.endsWith('?')
+                        if (typeof crossed === 'string') return undefined
+                        const optional = crossed.swift.endsWith('?')
                         fields.push(
-                            `${struct.names[index]}${optional ? '?' : ''}: ${field.ts}`,
+                            `${field.name}${optional ? '?' : ''}: ${crossed.ts}`,
                         )
                     }
                     types.set(
@@ -467,22 +453,16 @@ function crossingOf(
                         `export type ${struct.name.replaceAll('.', '_')} = { ${fields.join('; ')} }`,
                     )
                 }
-                crossing = {
-                    ts: struct.name.replaceAll('.', '_'),
-                    swift: struct.name,
-                    bytes: false,
-                    stream: false,
-                }
+                crossing = plain(struct.name.replaceAll('.', '_'), struct.name)
             }
         } else return undefined
         // A JSON `null` is read back as `undefined` (`swiftCall`), so an optional is one.
         while (tokens[at]?.text === '?') {
             at++
             crossing = {
+                ...crossing,
                 ts: `${crossing.ts} | undefined`,
                 swift: `${crossing.swift}?`,
-                bytes: crossing.bytes,
-                stream: false,
             }
         }
         return crossing
@@ -533,12 +513,12 @@ function bridgeCase(
         'let arguments = try JSONDecoder().decode(Arguments.self, from: input)'
     let answer: string
     if (result?.stream === true)
-        answer = `abideStream(id, done, ${raw}, {
+        answer = `abideStream(id, done, {
             ${decoded}
             return ${call}
         }, { ${raw ? '$0' : 'try JSONEncoder().encode($0)'} })`
     else
-        answer = `${isAsync ? 'abideAnswerLater' : 'abideAnswer'}(id, done, ${raw}) {
+        answer = `${isAsync ? 'abideAnswerLater' : 'abideAnswer'}(id, done) {
             ${decoded}
             ${result === undefined ? `${call}\n            return abideNothing` : raw ? `return ${call}` : `return try JSONEncoder().encode(${call})`}
         }`
@@ -558,7 +538,8 @@ ${decodes}
  *
  * 38.244 — NOTHING RUNS ON THE CALLER'S THREAD: a function is called on a global queue, an `async`
  * one and a stream in a detached task, and every answer goes back through `done`, a thread-safe
- * callback bun runs on its own thread, as one of `SWIFT_REPLY`'s kinds. The bytes handed to `done` are
+ * callback bun runs on its own thread, as one of `SWIFT_REPLY`'s kinds — read as the import's module
+ * says its result is (`Decoding`). The bytes handed to `done` are
  * the caller's to free (`abide_swift_free`).
  */
 function bridgeSwift(modules: string[], cases: string[]): string {
@@ -580,15 +561,15 @@ func abideFailure(_ error: Error) -> Data {
     Data(((error as? LocalizedError)?.errorDescription ?? String(describing: error)).utf8)
 }
 
-func abideAnswer(_ id: Int, _ done: AbideDone, _ raw: Bool, _ body: @escaping () throws -> Data) {
+func abideAnswer(_ id: Int, _ done: AbideDone, _ body: @escaping () throws -> Data) {
     DispatchQueue.global().async {
-        do { abideReply(id, done, try body(), raw ? ${SWIFT_REPLY.bytes} : ${SWIFT_REPLY.value}) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
+        do { abideReply(id, done, try body(), ${SWIFT_REPLY.answer}) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
     }
 }
 
-func abideAnswerLater(_ id: Int, _ done: AbideDone, _ raw: Bool, _ body: @escaping () async throws -> Data) {
+func abideAnswerLater(_ id: Int, _ done: AbideDone, _ body: @escaping () async throws -> Data) {
     Task.detached {
-        do { abideReply(id, done, try await body(), raw ? ${SWIFT_REPLY.bytes} : ${SWIFT_REPLY.value}) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
+        do { abideReply(id, done, try await body(), ${SWIFT_REPLY.answer}) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
     }
 }
 
@@ -646,7 +627,7 @@ func abideStreamSet(_ id: Int, _ stream: AbideStream?) {
     abideStreamsLock.unlock()
 }
 
-func abideStream<S: AsyncSequence>(_ id: Int, _ done: AbideDone, _ raw: Bool, _ body: @escaping () async throws -> S, _ encode: @escaping (S.Element) throws -> Data) {
+func abideStream<S: AsyncSequence>(_ id: Int, _ done: AbideDone, _ body: @escaping () async throws -> S, _ encode: @escaping (S.Element) throws -> Data) {
     let stream = AbideStream()
     abideStreamSet(id, stream)
     stream.attach(Task.detached {
@@ -658,7 +639,7 @@ func abideStream<S: AsyncSequence>(_ id: Int, _ done: AbideDone, _ raw: Bool, _ 
                     abideReply(id, done, Data(), ${SWIFT_REPLY.end})
                     return
                 }
-                abideReply(id, done, try encode(element), raw ? ${SWIFT_REPLY.byteChunk} : ${SWIFT_REPLY.chunk})
+                abideReply(id, done, try encode(element), ${SWIFT_REPLY.answer})
             }
         } catch {
             abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure})
@@ -682,7 +663,7 @@ public func abideSwiftCall(_ id: Int, _ name: UnsafePointer<CChar>, _ bytes: Uns
 ${cases.join('\n')}
     default:
         let missing = String(cString: name)
-        abideAnswer(id, done, false) { throw AbideMissing(name: missing) }
+        abideAnswer(id, done) { throw AbideMissing(name: missing) }
     }
 }
 

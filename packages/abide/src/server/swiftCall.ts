@@ -25,24 +25,31 @@ type Bridge = {
     done: JSCallback
 }
 
+/**
+ * How a function's answers read: as JSON, as the bytes of a `Data` themselves, or as JSON whose
+ * string is an optional `Data` in base64 — decided by the generated module, which knows the type.
+ */
+export type Decoding = 'json' | 'bytes' | 'base64'
+
 /** A call waiting on its one answer, or a stream on its next, by the id it was made under. */
 type Waiting =
     | {
           stream: false
           resolve: (value: unknown) => void
           reject: (error: Error) => void
-          base64: boolean
+          decoding: Decoding
       }
     | {
           stream: true
           controller: ReadableStreamDefaultController<unknown>
           arrived: (() => void) | undefined
-          base64: boolean
+          decoding: Decoding
       }
 
 let bridge: Bridge | undefined
 let nextCall = 0
 const waiting = new Map<number, Waiting>()
+const DECODER = new TextDecoder()
 
 /** 38.245 — a JSON `null` is the Swift `nil` an optional answers, which reads as `undefined`. */
 function withoutNull(_key: string, value: unknown): unknown {
@@ -69,35 +76,34 @@ function opened(directory: string): Bridge {
     // one, so what it hands back is copied here and freed after.
     const done = new JSCallback(
         (id: number, pointer: Pointer, length: number, kind: number) => {
-            const bytes =
-                length === 0
-                    ? new Uint8Array()
-                    : new Uint8Array(
-                          toArrayBuffer(pointer, 0, Number(length)),
-                      ).slice()
-            library.symbols.abide_swift_free(pointer)
             const call = waiting.get(Number(id))
-            if (call === undefined) return
             let value: unknown
-            if (kind === SWIFT_REPLY.bytes || kind === SWIFT_REPLY.byteChunk)
-                value = bytes
-            else if (kind !== SWIFT_REPLY.end) {
-                const text = new TextDecoder().decode(bytes)
-                if (kind === SWIFT_REPLY.failure) value = new Error(text)
+            if (call !== undefined && kind !== SWIFT_REPLY.end) {
+                const view =
+                    length === 0
+                        ? new Uint8Array()
+                        : new Uint8Array(
+                              toArrayBuffer(pointer, 0, Number(length)),
+                          )
+                if (kind === SWIFT_REPLY.failure)
+                    value = new Error(DECODER.decode(view))
+                // A copy, since the bytes outlive the buffer freed below.
+                else if (call.decoding === 'bytes') value = view.slice()
                 else {
-                    value = JSON.parse(text, withoutNull)
-                    if (call.base64 && typeof value === 'string')
+                    value = JSON.parse(DECODER.decode(view), withoutNull)
+                    if (call.decoding === 'base64' && typeof value === 'string')
                         value = Uint8Array.fromBase64(value)
                 }
             }
+            library.symbols.abide_swift_free(pointer)
+            if (call === undefined) return
             if (!call.stream) {
                 waiting.delete(Number(id))
                 if (kind === SWIFT_REPLY.failure) call.reject(value as Error)
                 else call.resolve(value)
                 return
             }
-            if (kind === SWIFT_REPLY.chunk || kind === SWIFT_REPLY.byteChunk)
-                call.controller.enqueue(value)
+            if (kind === SWIFT_REPLY.answer) call.controller.enqueue(value)
             else {
                 waiting.delete(Number(id))
                 if (kind === SWIFT_REPLY.end) call.controller.close()
@@ -151,19 +157,19 @@ function called(opened: Bridge, id: number, name: string, values: unknown[]) {
 
 /**
  * 38.242, 38.244 — calls the Swift function `name` (its module and signature, as the bridge's dispatch
- * names it) with `values`, answering what it returns; `base64` where that is an optional `Data`.
+ * names it) with `values`, answering what it returns, read as `decoding` says.
  * What emitted `.swift` modules call.
  */
 export function swiftCall(
     name: string,
     values: unknown[],
-    base64: boolean,
+    decoding: Decoding,
 ): Promise<unknown> {
     const opened = bridgeFor(name)
     if (opened instanceof Error) return Promise.reject(opened)
     return new Promise((resolve, reject) => {
         const id = nextCall++
-        waiting.set(id, { stream: false, resolve, reject, base64 })
+        waiting.set(id, { stream: false, resolve, reject, decoding })
         called(opened, id, name, values)
     })
 }
@@ -175,7 +181,7 @@ export function swiftCall(
 export function swiftStream(
     name: string,
     values: unknown[],
-    base64: boolean,
+    decoding: Decoding,
 ): ReadableStream<unknown> {
     const id = nextCall++
     let opened: Bridge | undefined
@@ -191,7 +197,7 @@ export function swiftStream(
                 stream: true,
                 controller,
                 arrived: undefined,
-                base64,
+                decoding,
             })
             called(opened, id, name, values)
         },
@@ -199,10 +205,10 @@ export function swiftStream(
         pull() {
             const call = waiting.get(id)
             if (opened === undefined || call?.stream !== true) return
-            const asking = opened
+            // `done` runs on this thread, so nothing arrives before `arrived` is set.
+            opened.pull(id)
             return new Promise<void>((resolve) => {
                 call.arrived = resolve
-                asking.pull(id)
             })
         },
         cancel() {

@@ -231,6 +231,7 @@ async function nativeBuild(
                 ABIDE_UPDATE_KEY: await newUpdateKey(),
                 ABIDE_SIGN_IDENTITY: undefined,
                 ABIDE_PROVISIONING_PROFILE: undefined,
+                ABIDE_NOTARY_PROFILE: undefined,
             },
         },
     )
@@ -426,7 +427,7 @@ test.skipIf(!SWIFT)(
 // function, and a file outside the package names the package. THE REVERT: answer `undefined` from
 // the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
 // argument's type. THE REVERT: drop the `refusal` throw; `compile` builds the refused import. THE
-// REVERT: drop the browser lane's throw; the page fails on `bun:ffi` in a browser bundle, naming
+// REVERT: drop `.swift` from `fenceServer`'s filter; the page fails on `bun:ffi` in a browser bundle, naming
 // neither the file nor where Swift runs.
 test.skipIf(!SWIFT)(
     'abide check types a .swift import, and the build refuses a file no import crosses — 38.246, 38.247, 38.248',

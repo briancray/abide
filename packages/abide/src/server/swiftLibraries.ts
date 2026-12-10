@@ -1,4 +1,4 @@
-import { mkdir, readdir, realpath, rm } from 'node:fs/promises' // bun exposes no directory creation, listing, realpath or recursive removal of its own
+import { mkdir, realpath, rm } from 'node:fs/promises' // bun exposes no directory creation, realpath or recursive removal of its own
 
 import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
@@ -122,11 +122,12 @@ let package = Package(
         await rm(scratch, { recursive: true, force: true })
         await ran(build)
     }
-    const read: SymbolGraph[] = []
-    for (const file of await readdir(graphs))
+    const reading: Promise<SymbolGraph>[] = []
+    for await (const file of new Bun.Glob('*.symbols.json').scan(graphs))
         // `Module@Other.symbols.json` holds what a module adds to another's types, never a function.
-        if (file.endsWith('.symbols.json') && !file.includes('@'))
-            read.push(await Bun.file(`${graphs}/${file}`).json())
+        if (!file.includes('@'))
+            reading.push(Bun.file(`${graphs}/${file}`).json())
+    const read = await Promise.all(reading)
     const bridged = swiftBridge(read, modules, native)
     if (bridged.swift !== EMPTY_BRIDGE) {
         await Bun.write(source, bridged.swift)

@@ -210,12 +210,10 @@ export async function serveDev(
             ],
             {
                 // 38.234 — and the app's native libraries, where it has any.
-                env: (libraries.directory === undefined
-                    ? process.env
-                    : {
-                          ...process.env,
-                          APP_LIBRARY_DIR: libraries.directory,
-                      }) as Record<string, string>,
+                env: {
+                    ...process.env,
+                    APP_LIBRARY_DIR: libraries.directory,
+                },
                 stdio: ['inherit', 'inherit', 'inherit'],
                 serialization: 'advanced',
                 ipc(message: FromWorker) {

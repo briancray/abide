@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs' // bun exposes no sync existence check, file read or realpath of its own, and a checker's stand-in is answered synchronously
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs' // bun exposes no sync existence check, file read, realpath or stat of its own, and a checker's stand-in is answered synchronously
 import { basename, dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
@@ -10,6 +10,13 @@ import type { SwiftFile, SwiftManifest } from './swiftBridge.ts'
 export function swiftManifestPath(root: string): string {
     return `${buildDirectory(root)}/swift/bridge.json`
 }
+
+// The manifest each lookup reads, kept until its file is written again: the checker asks once per
+// `.swift` import on every snapshot it takes.
+const MANIFESTS = new Map<
+    string,
+    { modified: number; manifest: SwiftManifest }
+>()
 
 /**
  * 38.242, 38.246 — what an import of the `.swift` file at `path` is, read off the last build of the
@@ -36,9 +43,17 @@ export function swiftFileOf(path: string): SwiftFile | Error {
     }
     let manifest: SwiftManifest
     try {
-        manifest = JSON.parse(
-            readFileSync(swiftManifestPath(dirname(native)), 'utf8'),
-        )
+        const written = swiftManifestPath(dirname(native))
+        const modified = statSync(written).mtimeMs
+        let kept = MANIFESTS.get(written)
+        if (kept?.modified !== modified) {
+            kept = {
+                modified,
+                manifest: JSON.parse(readFileSync(written, 'utf8')),
+            }
+            MANIFESTS.set(written, kept)
+        }
+        manifest = kept.manifest
     } catch {
         return new Error(
             `${path} is Swift, and the app's Swift package has not been built: \`abide dev\` and \`abide native\` build it.`,

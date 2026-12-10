@@ -29,11 +29,6 @@ export type Checked =
     | { outcome: 'unreachable'; reason: string }
     | { outcome: 'refused'; reason: string }
 
-/** The `.app` an executable at `executable` is inside, or `undefined` outside one. */
-export function appOf(executable: string): string | undefined {
-    return /^(.+\.app)\/Contents\/MacOS\/[^/]+$/.exec(executable)?.[1]
-}
-
 /** 38.142 — the longest a check waits, and the first wait after a feed that could not be read. */
 export const CHECK_INTERVAL = 60 * 60 * 1000
 export const RETRY_INTERVAL = 60 * 1000

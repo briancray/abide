@@ -44,7 +44,12 @@ export class DevLibraries {
             cwd: native,
             dot: true,
         }))
-            if (!file.endsWith('.abide'))
+            // A page, and what Xcode or `swift build` run in place write there.
+            if (
+                !file.endsWith('.abide') &&
+                !file.startsWith('.build/') &&
+                !file.startsWith('.swiftpm/')
+            )
                 entries.push(
                     `${file}:${Bun.file(`${native}/${file}`).lastModified}`,
                 )

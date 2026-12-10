@@ -48,7 +48,7 @@ import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
 import { isDirectory } from '#server/isDirectory.ts'
-import { mergedPlist } from '#server/mergedPlist.ts'
+import { mergedPlist, plistValue } from '#server/mergedPlist.ts'
 import { namesUnder } from '#server/namesUnder.ts'
 import { notarizedApp } from '#server/notarizedApp.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
@@ -366,28 +366,19 @@ async function nativeApp(
     // 38.230 — INSIDE OUT: `codesign` refuses a bundle holding code that is not signed, and signing a
     // nested bundle re-signs what it holds, so the deepest is signed first. 38.239 — the notary
     // service takes no signature without a secure timestamp, and an ad hoc one has nothing to stamp.
-    const signing = ['--force', '--options', 'runtime']
+    const signing = ['--force', '--options', 'runtime', '--sign', signer ?? '-']
     if (signer !== undefined) signing.push('--timestamp')
+    let signed = true
     for (const nested of await nestedCode(`${out}/Contents`, executable))
-        if (
-            !(await spawnedTool('codesign', [
-                ...signing,
-                '--sign',
-                signer ?? '-',
-                nested,
-            ]))
-        ) {
-            await rm(entitlements, { force: true })
-            return 1
-        }
-    const signed = await spawnedTool('codesign', [
-        ...signing,
-        '--entitlements',
-        entitlements,
-        '--sign',
-        signer ?? '-',
-        out,
-    ])
+        if (!(signed = await spawnedTool('codesign', [...signing, nested])))
+            break
+    if (signed)
+        signed = await spawnedTool('codesign', [
+            ...signing,
+            '--entitlements',
+            entitlements,
+            out,
+        ])
     await rm(entitlements, { force: true })
     if (!signed) return 1
     // 38.236 — stapled before the zip, so the update carries the ticket a Mac offline checks.
@@ -772,31 +763,16 @@ async function embeddedProfile(
             decoded,
             await ran(['security', 'cms', '-D', '-i', path]),
         )
-        applicationIdentifier = await ran([
-            'plutil',
-            '-extract',
-            'Entitlements.application-identifier',
-            'raw',
-            '-o',
-            '-',
+        applicationIdentifier = await plistValue(
             decoded,
-        ]).finally(() => rm(decoded, { force: true }))
+            'Entitlements.application-identifier',
+        ).finally(() => rm(decoded, { force: true }))
     } catch {
         return `ABIDE_PROVISIONING_PROFILE names ${path}, which is no provisioning profile naming an application identifier.`
     }
     // TEAM.bundle.id, or TEAM.prefix.* where the profile takes every bundle id under a prefix.
-    const allowed = applicationIdentifier.trim().replace(/^[^.]+\./, '')
-    const bundle = (
-        await ran([
-            'plutil',
-            '-extract',
-            'CFBundleIdentifier',
-            'raw',
-            '-o',
-            '-',
-            plistPath,
-        ])
-    ).trim()
+    const allowed = applicationIdentifier.replace(/^[^.]+\./, '')
+    const bundle = await plistValue(plistPath, 'CFBundleIdentifier')
     const takes = allowed.endsWith('*')
         ? bundle.startsWith(allowed.slice(0, -1))
         : bundle === allowed

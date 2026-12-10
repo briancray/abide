@@ -59,3 +59,10 @@ export async function mergedPlist(
     }
     return undefined
 }
+
+/** The value at `key` — a dotted key path — of the property list `path`, as text. */
+export async function plistValue(path: string, key: string): Promise<string> {
+    return (
+        await ran(['plutil', '-extract', key, 'raw', '-o', '-', path])
+    ).trim()
+}

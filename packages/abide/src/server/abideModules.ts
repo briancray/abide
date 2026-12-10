@@ -527,13 +527,9 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     loader: 'ts',
                 }
             })
-            // 38.242, 38.246, 38.247 — A `.swift` FILE OF THE APP'S PACKAGE is the module the
-            // package's last build wrote for it, and runs on the server alone.
+            // 38.242, 38.246 — A `.swift` FILE OF THE APP'S PACKAGE is the module the package's last
+            // build wrote for it; the browser's bundle never reaches it (`fenceServer`, 38.247).
             build.onLoad({ filter: /\.swift$/ }, (args) => {
-                if (lane.browser)
-                    throw new Error(
-                        `${args.path} is Swift, which runs on the server: import it from an rpc file or a <script server>.`,
-                    )
                 const file = swiftFileOf(args.path)
                 if (file instanceof Error) throw file
                 if (file.refusal !== undefined) throw new Error(file.refusal)
