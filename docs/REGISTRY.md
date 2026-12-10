@@ -1874,6 +1874,13 @@ gates, the rows a runner prints and its adapter for an abide app are the groups 
 | --- | --- | --- | --- |
 | `ticks` | `(body: () => unknown) => Promise<number>` | The microtask turns `body`'s result took to settle. | 43.1 |
 
+## `stalls` — `@abide/harness/server`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `stalls` | `(body: () => unknown) => Promise<Stalls>` | Where the event loop stood still while `body` ran, and how long each span it measured took. | 43.54, 43.55, 43.56, 43.57 |
+| `Stalls` | `{ nanoseconds: number; longest: number; stalls: { startedAt: number; nanoseconds: number; during: string[] }[]; spans: Record<string, number> }` | What `stalls` reports, in nanoseconds. | 43.54, 43.55, 43.56 |
+
 ## `retained` — `@abide/harness/server`
 
 | Name | Signature | Meaning | Rules |

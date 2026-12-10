@@ -182,7 +182,10 @@ affected code saying what it did, and tell the user.
 
 - Measure with `@abide/harness`, not a hand-written timer, bench runner or Chrome DevTools Protocol
   script: `measure` in a test and `batch` in a bench (above), and `traceOp` and `shares` from
-  `@abide/harness/engine` for what Chromium did, from a playwright test. The page
+  `@abide/harness/engine` for what Chromium did, from a playwright test. When the server is slow
+  or stops answering, run the slow call once under `stalls` from `@abide/harness/server`, with
+  each phase named by `performance.measure`: it reports the longest stretch the event loop stood
+  still and the phases each stall fell in. Run it under `bun test` without `--parallel`. The page
   `guide/test-measure-and-ship.md` in `abide.md`, and "The measurement harness" in `REGISTRY.md`,
   document it.
 

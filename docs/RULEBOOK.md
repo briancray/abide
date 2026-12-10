@@ -4853,7 +4853,7 @@ name.
 
 43.45 `durationOf` MUST throw where no measure of the trace carries the name.
 
-43.46 `shares` and `batch` MUST read one frame from `THRESHOLDS`, and MUST NOT hold a frame of
+43.46 `shares`, `batch` and `stalls` MUST read one frame from `THRESHOLDS`, and MUST NOT hold a frame of
 their own.
 
 43.47 Under `@abide/harness/preload`, an `<option>`'s `defaultSelected` MUST reflect its `selected`
@@ -4879,6 +4879,17 @@ async context it was set in, and an interval MUST be ended by its `clearInterval
 
 43.53 The `navigator.userAgent` of the DOM `@abide/harness/preload` registers MUST name the platform
 the process runs on, as a browser on that platform names it.
+
+43.54 `stalls` MUST report as `longest` the longest stretch, between its body's call and its settling,
+in which the event loop ran no other task, the stretch up to the settling included.
+
+43.55 `stalls` MUST list every such stretch of one frame or more, in order, naming each
+`performance.measure` recorded inside its body's call and settling that overlaps the stretch.
+
+43.56 `stalls` MUST report the summed duration, by name, of every `performance.measure` recorded
+inside its body's call and settling, and of no other.
+
+43.57 `stalls` MUST throw in a parallel worker.
 
 # 44. The assistant
 

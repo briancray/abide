@@ -1735,6 +1735,14 @@ const DRAWN: Readonly<Record<string, string>> = {
         turn(118, 48, 8, 'stroke-ink/40') +
         dot(144, 48, 8, 'fill-signal/20') +
         stroke('M139 48l3 3l6 -7'),
+    '/harness/server/stalls':
+        stroke('M12 48H148', 'stroke-ink/30') +
+        dot(24, 48, 4, 'fill-ink/40') +
+        dot(36, 48, 4, 'fill-ink/40') +
+        rect(48, 38, 60, 20, 'fill-signal/20', 2) +
+        dot(120, 48, 4, 'fill-ink/40') +
+        dot(132, 48, 4, 'fill-ink/40') +
+        stroke('M48 30H108M52 26l-4 4l4 4M104 26l4 4l-4 4'),
     '/harness/server/retained':
         box(8, 18, 60, 60) +
         rect(16, 26, 12, 12, 'fill-ink/20', 2) +
