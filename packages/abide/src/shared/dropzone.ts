@@ -68,12 +68,12 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
     const entered = reactive(0)
 
     // 53.56 — what a drop, a paste or a pick took replaces the files, as a file input's own pick does.
-    const took = (data: DataTransfer | null, event: Event): File[] => {
+    const took = (carried: Iterable<File>, event: Event): File[] => {
         const accepting = acceptOf(live(options.accept) ?? '')
         const many = multiple()
         const kept: File[] = []
         const away: File[] = []
-        for (const file of filesOf(data))
+        for (const file of carried)
             if (accepts(accepting, file) && (many || kept.length === 0))
                 kept.push(file)
             else away.push(file)
@@ -107,7 +107,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
             // 53.18 — refused even with nothing accepted, or the browser opens the file in the tab.
             event.preventDefault()
             entered.set(0)
-            took(event.dataTransfer, event)
+            took(filesOf(event.dataTransfer), event)
         },
         get 'data-dragging'() {
             return entered.get() > 0 ? '' : undefined
@@ -115,7 +115,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
         // Words pasted alone paste as they always do, and so does everything where `paste` is off.
         onpaste: (event: ClipboardEvent) => {
             if (!(live(options.paste) ?? false)) return
-            if (took(event.clipboardData, event).length > 0)
+            if (took(filesOf(event.clipboardData), event).length > 0)
                 event.preventDefault()
         },
         'data-dropzone-host': '',
@@ -134,9 +134,7 @@ export function dropzone(options: DropzoneOptions = {}): DropzoneParts {
         },
         onchange: (event: Event) => {
             const picker = event.currentTarget as HTMLInputElement
-            const transfer = new DataTransfer()
-            for (const file of picker.files ?? []) transfer.items.add(file)
-            took(transfer, event)
+            took(picker.files ?? [], event)
             picker.value = ''
         },
         'data-dropzone-input': '',

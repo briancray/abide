@@ -384,8 +384,8 @@ function picked(
     return input
 }
 
-// 53.57 — A PICK THROUGH THE INPUT IS TAKEN AS A DROP IS: filtered by `accept`, a function's handed a
-// transfer of the files picked, and the input emptied so the same file picked again is a pick again.
+// 53.57 — A PICK THROUGH THE INPUT IS TAKEN AS A DROP IS: filtered by `accept`, and the input emptied
+// so the same file picked again is a pick again.
 // THE REVERT: write the picked files into `files` unfiltered — the contract lands beside the photo.
 test('a pick through the input lands in files, filtered as a drop is — 53.57', () => {
     const byType = dropzone({ accept: 'image/*' })
@@ -397,6 +397,23 @@ test('a pick through the input lands in files, filtered as a drop is — 53.57',
     expect(input.value).toBe('')
     expect(byType.input.accept).toBe('image/*')
     expect(dropzone().input.accept).toBeUndefined()
+})
+
+// 53.57 — A PICK IS TAKEN AS THE INPUT HOLDS IT, whatever `File` the runtime built: one read off disk
+// (`Bun.file`) is no `File` a DOM's own `DataTransfer` takes (43.37 bridges bytes it can read, and
+// this one it cannot). THE REVERT: copy the pick into a `new DataTransfer()` before taking it — `add`
+// throws inside the change listener, the DOM reports it, and `onfiles` is never handed the file: [].
+test('a pick of a file read off disk reaches onfiles — 53.57', async () => {
+    const path = `${process.env.TMPDIR ?? '/tmp'}/dropzone-pick-${process.pid}.txt`
+    await Bun.write(path, 'read off disk')
+    const taken: string[] = []
+    const drop = dropzone({
+        onfiles: (files) => {
+            for (const file of files) taken.push(file.name)
+        },
+    })
+    picked(drop, [new File([Bun.file(path)], 'notes.txt')])
+    expect(taken).toEqual(['notes.txt'])
 })
 
 // 53.56 — WHAT A DROP TAKES REPLACES THE FILES, one under `multiple: false`, and a drop taking nothing
