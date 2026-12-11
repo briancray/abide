@@ -14,6 +14,7 @@
 
 - one fence refuses Swift to the browser, the module names how a Swift reply decodes, notarizedApp runs through ran, appOf and plistValue are shared, and the Swift manifest is read once per write ([`69f1d2a`](https://github.com/briancray/abide/commit/69f1d2a7504e88fcba88a88d85c8692367a5b9f1))
 - dump-package is kept per Package.swift text, saving ~0.45 s of a 3.2 s dev rebuild after a Swift edit; the native tests share one nativeBuild with a deadline a Swift build fits; the Data copy across the bridge is deferred with its measurement ([`9ce237e`](https://github.com/briancray/abide/commit/9ce237edc8fbe9c659085150539c15e9298b64ec))
+- da286ca: `abide dev` no longer reads a file abide writes into the app's build directory as a change to the project, so a fresh start whose root is its package no longer replaces its worker half a second in (38.255)
 
 ## 0.165.2
 
