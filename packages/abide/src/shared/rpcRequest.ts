@@ -9,15 +9,22 @@
 // (16.65).
 
 import { HandlerRoute } from './HandlerRoute.ts'
+import { multipartArgs } from './multipartArgs.ts'
 import { queryText } from './queryText.ts'
 import type { Method } from './rpc.ts'
 
 export type RpcRequest = {
     method: Method
     url: string
-    /** The JSON body of a mutation, or `undefined` where the args ride in the URL. */
-    body: string | undefined
-    /** What `fetch` is handed: the method, the JSON content-type beside a body, and its `cache`. */
+    /**
+     * The JSON body of a mutation, the form one whose args hold a `Blob` is sent as (16.126), or
+     * `undefined` where the args ride in the URL.
+     */
+    body: string | FormData | undefined
+    /**
+     * What `fetch` is handed: the method, the JSON content-type beside a JSON body — a form's is
+     * the boundary `fetch` writes — and its `cache`.
+     */
     init: RequestInit
     key: string
 }
@@ -55,7 +62,7 @@ export function rpcRequest(
         typeof route === 'string' ? new HandlerRoute(route) : route
     ).split(given)
     let url = path
-    let body: string | undefined
+    let body: string | FormData | undefined
     // 16.114 — what the request is sent as: `QUERY` where a `GET`'s args outgrew its URL.
     let sent: Method | 'QUERY' = method
     if (argsInURL(method)) {
@@ -67,7 +74,8 @@ export function rpcRequest(
             body = JSON.stringify(rest)
             sent = 'QUERY'
         }
-    } else if (rest !== undefined) body = JSON.stringify(rest)
+    } else if (rest !== undefined)
+        body = multipartArgs(rest) ?? JSON.stringify(rest)
     // 18.14 — A COPY IS ITS OWN CACHE and keeps its own `max-age`. What it asks the server once it
     // holds an answer is asked because it went stale, was invalidated or refreshed, and a cache
     // below it, which hears none of the three, would answer it with the value it was dropping — so
@@ -77,12 +85,13 @@ export function rpcRequest(
     // caller passes. `no-cache` rather than `no-store`: a `fetch` the app writes itself to the same
     // address still reads 21.8's `max-age`.
     const init: RequestInit = { method: sent, cache }
-    if (body !== undefined) {
+    if (typeof body === 'string')
         init.headers = { 'content-type': 'application/json' }
-        init.body = body
-    }
+    if (body !== undefined) init.body = body
     // 46.10 — a queued mutation is sent under one key every time, so a resend is answered once.
     if (idempotencyKey !== undefined)
         init.headers = { ...init.headers, 'idempotency-key': idempotencyKey }
-    return { method, url, body, init, key: `${method} ${url} ${body ?? ''}` }
+    // A form's key is its args' JSON: what a call is, without reading what its files hold.
+    const keyed = body instanceof FormData ? JSON.stringify(rest) : (body ?? '')
+    return { method, url, body, init, key: `${method} ${url} ${keyed}` }
 }

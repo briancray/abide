@@ -64,6 +64,10 @@ import takeOneFile from './lib/TakeOneFile.abide' with { type: 'text' }
         },
         {
             path: 'packages/abide/tests/elementBehaviors.test.ts',
+            from: ["test('a pick of a file read off disk reaches onfiles"],
+        },
+        {
+            path: 'packages/abide/tests/elementBehaviors.test.ts',
             from: [
                 "test('a drop replaces the files, keeps one under multiple false",
             ],

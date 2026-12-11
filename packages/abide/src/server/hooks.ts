@@ -257,9 +257,10 @@ export function onError(fn: (error: unknown) => unknown): () => void {
 }
 
 /**
- * Files a health reporter whose account is merged over the baseline; returns what unfiles it.
+ * Files a health reporter whose account is merged over the baseline, or whose refusal is the answer;
+ * returns what unfiles it.
  *
- * 25.2, 37.7.
+ * 25.2, 25.5, 37.7.
  */
 export function onHealth(report: () => unknown | Promise<unknown>): () => void {
     return filed(HOOKS.health, report)

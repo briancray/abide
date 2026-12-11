@@ -16,6 +16,7 @@ import { DATED_ARGS } from '../DATED_ARGS.ts'
 import { DERIVED_ARGS } from '../DERIVED_ARGS.ts'
 import { isPlainData } from '../isPlainData.ts'
 import type { Issues } from '../Issues.ts'
+import { holdsBlob } from '../multipartArgs.ts'
 import { putOwn } from '../putOwn.ts'
 import { refuse } from '../refuse.ts'
 import type { Schema } from '../Schema.ts'
@@ -60,7 +61,9 @@ export function gateOf(
  * where they hold what no copy reproduces (a function, an instance).
  */
 export function heldArgs<Args>(args: Args): Args {
-    if (!isPlainData(args)) return args
+    // 11.88 — a copy would hold another `Blob` than the one the call was keyed by, and read the
+    // bytes of one a file backs into memory.
+    if (!isPlainData(args) || holdsBlob(args)) return args
     try {
         return structuredClone(args)
     } catch {
@@ -151,7 +154,8 @@ function withDefaults<Args>(args: Args, defaults: Defaults): Args {
 /**
  * The entry key for an `Args` value: its canonical wire form, as a string.
  *
- * RULEBOOK 11.24: members sorted by name, `undefined` members dropped, `Date` written ISO.
+ * RULEBOOK 11.24: members sorted by name, `undefined` members dropped, `Date` written ISO, and
+ * 11.88: a `Blob` written as the identity it was first keyed under.
  *
  * 11.26: the key is taken BEFORE any gate runs, because a browser holds no copy of the gate — a
  * key taken after normalizing is computed one way on a server and another in a browser, and every
@@ -194,6 +198,7 @@ function canonical(value: unknown, path: Steps): unknown {
         throw outside(kind === 'undefined' ? 'undefined' : `a ${kind}`, path)
     }
     if (value instanceof Date) return value.toISOString()
+    if (value instanceof Blob) return blobIdentity(value)
     if (Array.isArray(value)) {
         const out: unknown[] = []
         for (let index = 0; index < value.length; index += 1) {
@@ -223,6 +228,22 @@ function canonical(value: unknown, path: Steps): unknown {
         path.pop()
     }
     return out
+}
+
+// 11.88 — A `Blob` IS KEYED BY WHICH ONE IT IS: two files of one name and size are not one file,
+// and reading their bytes to tell is not a key's to do. Written with a NUL no text arg a caller
+// meant spells, so a string cannot stand for a file's key.
+const BLOB_IDENTITIES = new WeakMap<Blob, string>()
+let blobsKeyed = 0
+
+function blobIdentity(blob: Blob): string {
+    let identity = BLOB_IDENTITIES.get(blob)
+    if (identity === undefined) {
+        blobsKeyed += 1
+        identity = `\u0000blob:${blobsKeyed}`
+        BLOB_IDENTITIES.set(blob, identity)
+    }
+    return identity
 }
 
 function named(value: object): string {

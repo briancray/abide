@@ -203,9 +203,9 @@ function hasShape(shape: Shape, held: unknown): boolean {
                 (Array.isArray(held) &&
                     held.every((one) => typeof one === 'string'))
             )
-        // The one format applied (19.32); any other would be declared and not.
+        // The formats applied (19.32, 19.34); any other would be declared and not.
         case 'a format':
-            return held === 'date-time'
+            return held === 'date-time' || held === 'binary'
         case 'any value':
             return true
     }
@@ -244,6 +244,7 @@ function join(path: string, key: string): string {
 function typeName(value: unknown): string {
     if (value === null) return 'null'
     if (Array.isArray(value)) return 'array'
+    if (value instanceof Blob) return 'a file'
     const held = typeof value
     if (held !== 'number') return held
     // NaN AND THE INFINITIES ARE NAMED, not called `number`, because they are the values `check`
@@ -345,6 +346,15 @@ function check(
     // skipped `const`, `enum`, `not` and every combinator, so `{nullable: true, enum: ['a']}`
     // accepted `null` against its own enumeration and `{nullable: true, not: {type: 'null'}}`
     // accepted the one value it forbids.
+    // 19.34 — A `binary` MEMBER IS A `Blob`, in process as the wire hands one over (16.127), and its
+    // `string` type no text answers: the type a JSON Schema reader is told, not one a value has here.
+    if (
+        node.format === 'binary' &&
+        !(node.nullable === true && value === null)
+    ) {
+        if (!(value instanceof Blob)) noteOr(found, path, 'must be a file')
+        return
+    }
     // 19.32 — A `Date` IS ITS TEXT, in process as the wire carries it; one that names no moment has none.
     if (value instanceof Date && node.format === 'date-time')
         value = Number.isNaN(value.getTime()) ? '' : value.toISOString()

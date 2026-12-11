@@ -1,5 +1,77 @@
 # @abide/abide
 
+## 0.165.2
+
+### Patch Changes
+
+- 9de1373: the memo holding a GET's answer behind its rungs follows and looks at the source as the value behind it does (47.59) ([`09b45ef`](https://github.com/briancray/abide/commit/09b45efd3bfd6e594be9748a048f01d83076431d))
+- 9de1373: each source hands rpc its own adapter — read, members, write, follow, look, read options, columns — and rpc branches on no kind (16.117) ([`f5d0033`](https://github.com/briancray/abide/commit/f5d00332f09c6b2b7fe087dccac8596801412854))
+- 5743e38: A pick through `dropzone`'s `input` is now taken straight from the input's `files` (RULEBOOK 53.57). It used to copy them into a `new DataTransfer()` first, and a DOM's `DataTransfer` takes only that DOM's own `File`. Under the test DOM, a `File` built from `Bun.file(...)` is not one of those, so `add` threw inside the change listener, the DOM reported the error to the console, and `onfiles` never ran.
+- 3c51e64: An `rpc` whose handler is a plain function returning an async generator now answers the stream of its chunks when called in process, as it already did over the wire and in a browser (RULEBOOK 16.3) — the call reads the value it reached, as a `memo`'s call does. `response.jsonl`, `response.sse` and `response.bytes` hand back what they were given typed as given, so `for await (const chunk of call())` type-checks over a handler returning `response.jsonl(generator)`.
+- 2d8da7b: `settled()` now resolves over a call whose args come from another call's answer (RULEBOOK 38.198). A component mounted inside an `App.run` left its server pass's values to the request, and a derived value read only by another that nothing reads — `to` read by the `series` call it feeds — was counted loading until the timeout threw. A value is now unread where every value reading it has no run in flight and is itself unread.
+- 901c1a9: A call of a table's `rpc` answers every commit made to the table before it, on any connection — a raw statement on the app's own, or a worker thread's — rather than the answer it held until the watch's next 50 ms look; and it begins that look again where the app's stop ended it, so a browser following the table hears the next commit without another call (RULEBOOK 47.59).
+- 5ab0799: Under `bun test` with `@abide/abide/test` preloaded, `config` now derives `APP_NAME`, `APP_VERSION` and `APP_DATA_DIR` from the app's `package.json` before the first test, as `createApp` does (RULEBOOK 38.224). Outside `createApp` they used to derive from no package, so `APP_DATA_DIR` named an `app` folder and `database()` opened a different file there than inside `createApp` — and, since a worker thread is handed its caller's config (55.15), a different file than the thread wrote to.
+
+## 0.165.1
+
+### Patch Changes
+
+- bfa5afa: `database` no longer records planner statistics for a virtual table's shadow tables (RULEBOOK 47.58). An FTS5 index analysed while empty had its `_data` table described at two rows, and each insert into the growing index then cost more than the last: 100k rows took 20 s instead of 5.7 s. Both of 47.44's analyses now run `PRAGMA optimize`'s own `ANALYZE`s minus those, bounded by SQLite's analysis limit. ABIDE.md now says CPU-heavy work goes in a worker file.
+- 45105cf: `stalls` from `@abide/harness/server` runs a call once and reports where the event loop stood still: the longest stretch, every stretch of a frame or more with the `performance.measure` spans it fell in, and each span's duration by name. ABIDE.md points a slow server at it.
+- 8cdfd49: A worker file's thread now reads the `config` its call was made under, and under `bun test` opens the caller's `database` scratch file (RULEBOOK 55.15, 55.16). It used to resolve its own configuration without the app's `onConfig` or `package.json`, so `APP_DATA_DIR`, and with it `database()`, could name a different file. A configuration the thread cannot be handed rejects the call, naming the field (55.17).
+
+## 0.165.0
+
+### Minor Changes
+
+- 510a0d6: A `File` or `Blob` is an rpc arg. A call whose args hold one is sent as `multipart/form-data` — the args as JSON in an `args` part, each file in a part named by the JSON Pointer to where it stood (RULEBOOK 16.126) — and the handler is handed a `File` at that place (16.127). The server writes each file part to a temporary file as it arrives rather than holding the body in memory, and removes it once the request is answered (16.129, 16.130), so a gigabyte upload costs a chunk of memory, not itself. A form posted with no script hands its file inputs over as `File`s too, and one left empty as absent (16.128, 16.133). A call's new `onprogress(sent, total)` option hears its body go out (16.132): in a browser, a call carrying a file, or handed `onprogress`, is sent through `XMLHttpRequest`, and its answer still streams chunk by chunk, binary included (16.32, 16.34). A `Blob` in `Args` derives as `{ type: 'string', format: 'binary' }` and `validateJson` accepts a `Blob` there and nothing else (19.33, 19.34); it is keyed by identity (11.88); an rpc answering `GET` or `DELETE` whose args take one is a build error (16.131); and one whose args take one is off MCP and the CLI by default (16.37).
+- 9796f8f: `commandPalette` takes `query`, a `Bindable<string>` its input writes and shows, and hands it back as `palette.query`, so `items` can build commands from what is typed and they are listed again as it changes (RULEBOOK 51.221)
+
+### Patch Changes
+
+- e63d42d: under `mount`, a `.abide`'s `<script module>` is evaluated once: what a test imports from the file is the binding the mounted component reads, so a test calling an exported opener reaches the component (RULEBOOK 34.33)
+
+## 0.164.0
+
+### Minor Changes
+
+- fd0d942: a `bind:element` callback may be async: its promised `Disposer` runs when the element leaves, or as it settles where the element already left, and a rejection reaches `onError` (RULEBOOK 32.9)
+- 2468d82: `Config` and its defaults reach where the layout never runs. `abide check` writes the fields each `onConfig`'s defaults declare into `.abide/types/config.d.ts`, so plain `tsc` and an editor's TypeScript server on a `.ts` file read `config.get().RETRIES` as the `number` it is rather than `unknown` — include `.abide/types` in your tsconfig, as the scaffold now does (27.14, 27.15). And `abide run` scripts and tests under `@abide/abide/test` import every module of the app's that calls `onConfig` first, so they read the defaults the app runs with (38.222, 38.223).
+- abd7944: An `onHealth` report that returns a refusal (`refuse(503, …)`) is now what `/__abide/health` answers, at its status, so a load balancer's check can read the app as down. Before, the refusal was merged into the account as a record and a later report's own `status` field turned it back into a 200.
+- d9e41bb: An assistant's tool call is answered as the asker's claims and caller, so a caller a rung presumed for the asking request — `trustedIdentity`'s, `principal.presume`'s — is still signed in on the handlers the model calls (RULEBOOK 44.7).
+
+### Patch Changes
+
+- e9cf4af: format the five fixes ([`deb71ae`](https://github.com/briancray/abide/commit/deb71aedac05afe15f812fdfe3f8e01fb7fa545e))
+- f900a30: A `GET` or `DELETE` whose args schema is a union (a zod `z.union` of objects, a JSON Schema `anyOf`) now has its query text coerced by its arms: numbers read as numbers and a nested record from its JSON text, where before every member arrived as text and the call was refused 422.
+
+## 0.163.1
+
+### Patch Changes
+
+- 004d3db: one reader of a manifest's imports, one 14.14 check, and calleeName over calleeNameOf ([`08c9b12`](https://github.com/briancray/abide/commit/08c9b1299d41d56836bbc6dff0abc8c23d398019))
+- 004d3db: tree's node and sortableTable's row keep their parts per key, as listbox's option does ([`0f90c7f`](https://github.com/briancray/abide/commit/0f90c7fac60c69486f0d28a4325315cc1bac1670))
+- 004d3db: listedOrigins reads APP_ORIGINS with listSetting; refusalOf takes ImageBlock | DocumentBlock; 16.99 names 21.3's cache-control ([`1262c38`](https://github.com/briancray/abide/commit/1262c38cc7a202a1a8d78bb01023a70ca2dd60da))
+- 004d3db: helpers that exist used where they were written again, one-use types inline, and dead spellings gone ([`1773310`](https://github.com/briancray/abide/commit/17733105125466716bf1896c83a2322b7bc5c2b9))
+- 004d3db: a key that left the list has its part let go, as listbox's rows are ([`2556e20`](https://github.com/briancray/abide/commit/2556e204b7151f661388ce75c8018ec337dd0660))
+- 004d3db: a write to an unkeyed pipe after stop is refused, as a call and a keyed write are ([`3ad2106`](https://github.com/briancray/abide/commit/3ad2106e117f89b5ffb6b36b6fedec0ac6d1fdd5))
+- 004d3db: keepListed checks the count before naming the keys, and tree and sortableTable prune through it ([`4c833d9`](https://github.com/briancray/abide/commit/4c833d94d92f53900f9e6232e311a49eb2d4ca72))
+- 004d3db: a stream's closed sections keep their link definitions, so a chunk scans only the text past them ([`5273efd`](https://github.com/briancray/abide/commit/5273efdb3757ee0ad46bc091f04f960f5157448e))
+- 004d3db: the assistant's content blocks are named once, and a schema document no longer shadows the DOM's Document ([`55fd4cf`](https://github.com/briancray/abide/commit/55fd4cf9ca24c0e559097a1a9eb9397dc859b87b))
+- 004d3db: one walk to the enclosing function, one first-parameter type, and a file's discarded-failure lint asked in one round-trip ([`71f1a1f`](https://github.com/briancray/abide/commit/71f1a1f4f312f8253898210fc7722130a2c9e753))
+- 004d3db: keyOfItem folds into keyerOf, its one caller; pipe's item() inlines into call(); ChartBar named; applyPatch's 18.11 header leads the file ([`7ecd469`](https://github.com/briancray/abide/commit/7ecd4698e54f1d49f410ed2478a4af1ee7dcf33f))
+- 004d3db: the request a run answers is asked once, a comma list is read once, and a parked answer is uncached as every other is ([`a7410c8`](https://github.com/briancray/abide/commit/a7410c87621fc4b9bf37efda1ea86f56ebbb6424))
+- 004d3db: the prune keeps the keys shown, not the order put — with none given it let every part go; one keepListed for listbox and sortableList ([`a80cdd0`](https://github.com/briancray/abide/commit/a80cdd0d1aa0c4b132669be5aa8779ae9f5abf03))
+- 004d3db: instantAt reads the zone twice, not four times, on a day its offset does not change ([`aa15d6d`](https://github.com/briancray/abide/commit/aa15d6d6c1079cc8dfe321ba036bfd687b2e96c7))
+- 004d3db: promisedPositionsIn asks the checker once per file; firstParameterType beside callReturnOf; awaitsIn unexported ([`b7f688f`](https://github.com/briancray/abide/commit/b7f688ff1b248e85a7b954738d61a1aad4d9224e))
+- 004d3db: one loadAddress points a web view at an address ([`b99a32b`](https://github.com/briancray/abide/commit/b99a32b793a347faf37d23f7c57cd75775af4c38))
+- 004d3db: a plot's lines, areas and bars are split once per plot, not filtered on every read ([`be4477e`](https://github.com/briancray/abide/commit/be4477e4f2b1280960a3f0ea7be3dda7dc20d333))
+- 004d3db: one rule each for text bodies, pointer tokens, a ledger's lost entries and a match's comparisons ([`c43a9ec`](https://github.com/briancray/abide/commit/c43a9ecc15d0bcebdf13565b3262f81ff256bd78))
+- 004d3db: a span counts what a statement answers itself, one log page size, and a mounted history entry in the router's shape ([`e319349`](https://github.com/briancray/abide/commit/e31934987ba19bf60f7c4426cb042679dc963db1))
+- 004d3db: trackedMutationsIn asks the checker once per file; reactiveTypes says what it holds, not who asks ([`e8cfd2e`](https://github.com/briancray/abide/commit/e8cfd2ee947b6db46335b214628ff388ff703045))
+- Updated dependencies [004d3db]
+  - @abide/bridge@0.10.5
+
 ## 0.163.0
 
 ### Minor Changes

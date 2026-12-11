@@ -8,6 +8,12 @@ import MatchKeywords from './MatchKeywords.abide'
 import OpenOnItsKey from './OpenOnItsKey.abide'
 import RunByName from './RunByName.abide'
 import SayNothingMatches from './SayNothingMatches.abide'
+import SearchForWhatIsTyped from './SearchForWhatIsTyped.abide'
+
+// `mod` is ⌘ where the DOM names an Apple platform and Ctrl anywhere else (53.3, 43.53).
+const MOD = /Mac/.test(navigator.userAgent)
+    ? { metaKey: true }
+    : { ctrlKey: true }
 
 const dialog = () => document.querySelector('dialog') as HTMLDialogElement
 const input = () => dialog().querySelector('input') as HTMLInputElement
@@ -49,12 +55,12 @@ async function open() {
 test('its key opens the palette with its input focused, and shuts it again', async () => {
     using _palette = await mount(OpenOnItsKey({}))
     expect(dialog().open).toBe(false)
-    press('j', { ctrlKey: true })
+    press('j', MOD)
     await Promise.resolve()
     expect(dialog().open).toBe(true)
     expect(document.activeElement).toBe(input())
     expect(options()).toEqual(['Say hello', 'Say goodbye'])
-    press('j', { ctrlKey: true })
+    press('j', MOD)
     expect(dialog().open).toBe(false)
 })
 
@@ -63,7 +69,7 @@ test('its key opens the palette with its input focused, and shuts it again', asy
 // THE REVERT: drop `palette.input` from the input, and it is no combobox.
 test('the palette opens on its key, lists what is typed and runs it', async () => {
     using _palette = await mount(OpenOnItsKey({}))
-    press('j', { ctrlKey: true })
+    press('j', MOD)
     await Promise.resolve()
     expect(dialog().getAttribute('aria-label')).toBe('Jump anywhere')
     expect(input().getAttribute('role')).toBe('combobox')
@@ -143,4 +149,22 @@ test('each word typed is marked in the labels it is in', async () => {
             (mark) => mark.textContent,
         ),
     ).toEqual(['Say', 'he'])
+})
+
+// 51.221 — THE INPUT WRITES `query`, so commands built from it are listed again as it changes, and
+// 51.71 empties it as the palette opens. THE REVERT: drop `query` from the options — the app's copy
+// stays blank, and no Search for is ever listed.
+test('commands built from what is typed are listed as it changes', async () => {
+    using _palette = await mount(SearchForWhatIsTyped({}))
+    await open()
+    expect(options()).toEqual(['Say hello'])
+    type('lunch')
+    expect(options()).toEqual(['Search for lunch'])
+    type('lunch spots')
+    expect(options()).toEqual(['Search for lunch spots'])
+    press('Enter')
+    expect(ran()).toBe('Ran: Search for lunch spots')
+    await open()
+    expect(input().value).toBe('')
+    expect(options()).toEqual(['Say hello'])
 })

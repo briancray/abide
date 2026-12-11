@@ -94,15 +94,18 @@ function press(init: KeyboardEventInit): void {
 // Apple platform), and only while an answer is filed. THE REVERT: drop `listen()` from `on` — the
 // press runs nothing, `printed: 0` where `1` is due.
 test("a menu item's key runs it in a page with no menu bar, while it is answered — 38.207", () => {
+    const mod = /Mac/.test(navigator.userAgent)
+        ? { metaKey: true }
+        : { ctrlKey: true }
     const printReport = menuItem({ label: 'Print Report…', key: 'cmd+p' })
     let printed = 0
     const unfile = printReport.on(() => {
         printed += 1
     })
-    press({ key: 'p', ctrlKey: true })
+    press({ key: 'p', ...mod })
     expect(`printed: ${printed}`).toBe('printed: 1')
     unfile()
-    press({ key: 'p', ctrlKey: true })
+    press({ key: 'p', ...mod })
     expect(printed).toBe(1)
 })
 

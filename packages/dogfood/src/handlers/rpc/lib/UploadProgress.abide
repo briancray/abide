@@ -1,0 +1,27 @@
+<script>
+import { reactive } from '@abide/abide'
+
+import countBytes from '../countBytes.rpc.ts'
+
+let file = reactive<File | undefined>(undefined)
+let sent = reactive(0)
+let total = reactive(0)
+
+function onprogress(bytesSent: number, bytesTotal: number) {
+    sent = bytesSent
+    total = bytesTotal
+}
+
+const bytes = reactive(() => (file ? countBytes({ file }, { onprogress }) : 0))
+
+function picked(event: Event) {
+    file = (event.currentTarget as HTMLInputElement).files?.[0]
+}
+</script>
+
+<label>
+    <code>onprogress</code>
+    <input type="file" onchange={picked}>
+</label>
+<p>Sent: {sent} of {total}</p>
+<p aria-busy={bytes.busy()}>Bytes: {bytes}</p>

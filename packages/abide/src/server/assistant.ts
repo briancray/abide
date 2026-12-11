@@ -5,8 +5,8 @@
 // `AssistantEvent` stream either way (44.2).
 //
 // THE TOOLS ARE THE APP'S OWN MCP SURFACE (44.6), called in process through the app answering this
-// request and carrying the asker's credentials (44.7), so a tool does what the person asking could do
-// and nothing more. Both are CAPTURED when the conversation starts: a provider may call a tool from
+// request as the asker — their claims and their caller, however this request came to hold them, and
+// their credentials (44.7) — so a tool does what the person asking could do and nothing more. Both are CAPTURED when the conversation starts: a provider may call a tool from
 // another request's scope — `provider.claudeCode` answers one from the bridge's — and the call is still this
 // asker's.
 //
@@ -36,8 +36,11 @@ import { refuse } from '#shared/refuse.ts'
 import { wordsOf } from '#shared/wordsOf.ts'
 
 import { askerOf } from './askerOf.ts'
+import { callerOf } from './callerOf.ts'
+import type { Presumed } from './createApp.ts'
 import { mcpFailure, type McpReply, McpSurface } from './generatedSurfaces.ts'
 import { windowApp, windowAsker } from './nativeWindow.ts'
+import { signedInClaims } from './principal.ts'
 import {
     type AnsweringApp,
     askingRequest,
@@ -173,10 +176,13 @@ async function* converse(
         }
     }
     const surface = options.tools === true ? appSurface() : NO_SURFACE
-    const tools = toolboxOver(
-        surface,
-        asking === undefined ? NO_ASKER : askerOf(asking),
-    )
+    const tools =
+        asking === undefined
+            ? toolboxOver(surface, NO_ASKER, undefined)
+            : toolboxOver(surface, askerOf(asking), {
+                  principal: signedInClaims(),
+                  caller: callerOf(),
+              })
     // 44.57 — the caller's signal and the request's are one: either ends the conversation. Where no
     // request owns the run, the app's own life is the one it has, as a `job`'s run does (7.20).
     const owner = asking === undefined ? abortSignal() : asking.signal
@@ -430,14 +436,18 @@ function appSurface(): McpSurface {
     return app.mcp
 }
 
-/** `surface` as a `Toolbox`, every call made as `asker`. 44.6, 44.7. */
-function toolboxOver(surface: McpSurface, asker: Request): Toolbox {
+/** `surface` as a `Toolbox`, every call made as `asker`, answered as `presumed`. 44.6, 44.7. */
+function toolboxOver(
+    surface: McpSurface,
+    asker: Request,
+    presumed: Presumed | undefined,
+): Toolbox {
     const tools: Toolbox = {
         list: surface.list(),
         async call(name, input) {
             // A refusal or a missing tool is a failed result the model reads, never a thrown one.
             try {
-                return await surface.call(name, input, asker)
+                return await surface.call(name, input, asker, presumed)
             } catch (thrown) {
                 return {
                     content: [
@@ -456,6 +466,7 @@ function toolboxOver(surface: McpSurface, asker: Request): Toolbox {
             method,
             params as Record<string, unknown> | undefined,
             asker,
+            presumed,
         ),
     )
     return tools

@@ -1,5 +1,55 @@
 # @abide/harness
 
+## 0.9.0
+
+### Minor Changes
+
+- 45105cf: `stalls` from `@abide/harness/server` runs a call once and reports where the event loop stood still: the longest stretch, every stretch of a frame or more with the `performance.measure` spans it fell in, and each span's duration by name. ABIDE.md points a slow server at it.
+
+### Patch Changes
+
+- Updated dependencies [bfa5afa]
+- Updated dependencies [45105cf]
+- Updated dependencies [8cdfd49]
+  - @abide/abide@0.165.1
+
+## 0.8.6
+
+### Patch Changes
+
+- 8e5dab2: the preload's DOM names the platform the process runs on, so mod binds one key in both halves (43.53) ([`0e02bfa`](https://github.com/briancray/abide/commit/0e02bfa74947f8f127e23885f9bedfdf0b14c67d))
+- Updated dependencies [510a0d6]
+- Updated dependencies [e63d42d]
+- Updated dependencies [9796f8f]
+  - @abide/abide@0.165.0
+
+## 0.8.5
+
+### Patch Changes
+
+- 004d3db: one tail of a child's stderr, a tool call opened where it is made, and comments that say what the code does ([`af8d3eb`](https://github.com/briancray/abide/commit/af8d3ebc30d2d82006e7cb934f4aed1dde6b273f))
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+- Updated dependencies [004d3db]
+  - @abide/abide@0.163.1
+
 ## 0.8.4
 
 ### Patch Changes

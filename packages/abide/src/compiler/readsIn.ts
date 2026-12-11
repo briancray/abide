@@ -17,6 +17,7 @@ import {
     isFunctionDeclaration,
     isIdentifier,
     isImportDeclaration,
+    isInterfaceDeclaration,
     isNamedImports,
     isNewExpression,
     isObjectBindingPattern,
@@ -26,6 +27,7 @@ import {
     isPropertyAssignment,
     isReturnStatement,
     isShorthandPropertyAssignment,
+    isTypeAliasDeclaration,
     isVariableDeclaration,
     isVariableDeclarationList,
     isVariableStatement,
@@ -364,10 +366,19 @@ export async function readsIn(
                 reads.push(newRead(callee.getStart(), callee.end, 'raw'))
     }
     reads.sort(byPosition)
+    const reactiveNames = new Set<string>()
+    for (let at = 0; at < topLevel; at += 1)
+        if (reactive[at] !== undefined)
+            reactiveNames.add((names[at] as Node & { text: string }).text)
     const answer = new CheckerAnswer(
         reads,
         statics,
         await sharesIn(checker, abide, sourceFile),
+        moduleBindings(
+            sourceFile.statements,
+            projection.modules,
+            reactiveNames,
+        ),
     )
     await proveSlots(checker, expressions, answer, statics)
     const warnings = await warningsFor(checker, located, positions)
@@ -2076,4 +2087,80 @@ function byPosition(left: Read, right: Read): number {
 function side(read: Read): number {
     if (read.shape === 'defaultOpen') return -1
     return read.shape === 'defaultClose' ? 1 : 0
+}
+
+/**
+ * 34.33 — the names a `<script module>` declares at its top, which a browser module loaded outside a
+ * bundle binds from its server module rather than declaring again (`abideModules`) — or none, where
+ * the block holds a declaration this does not read, or where a plain name it declares is written
+ * outside it, which an imported binding refuses. A `Reactive` (`reactiveNames`) is written through
+ * its `set`, so writing one by name is no write to the binding.
+ */
+function moduleBindings(
+    statements: readonly Node[],
+    modules: Span,
+    reactiveNames: ReadonlySet<string>,
+): string[] {
+    const declared: string[] = []
+    const outside: Node[] = []
+    for (const statement of statements) {
+        const start = statement.getStart()
+        if (start < modules.start || start >= modules.end) {
+            outside.push(statement)
+            continue
+        }
+        if (isVariableStatement(statement)) {
+            if (isAmbient(statement)) continue
+            for (const declaration of statement.declarationList.declarations)
+                patternNames(declaration.name, (name) =>
+                    declared.push(name.text),
+                )
+        } else if (
+            isFunctionDeclaration(statement) ||
+            isClassDeclaration(statement) ||
+            isEnumDeclaration(statement)
+        ) {
+            if (isAmbient(statement)) continue
+            if (statement.name === undefined) return []
+            declared.push(statement.name.text)
+        } else if (
+            isImportDeclaration(statement) ||
+            isInterfaceDeclaration(statement) ||
+            isTypeAliasDeclaration(statement)
+        )
+            continue
+        else if (statement.kind === SyntaxKind.ModuleDeclaration) return []
+    }
+    if (declared.length === 0) return declared
+    const plain = new Set<string>()
+    for (const name of declared) if (!reactiveNames.has(name)) plain.add(name)
+    if (plain.size === 0) return declared
+    let written = false
+    const walk = (node: Node): void => {
+        if (written) return
+        if (isIdentifier(node) && plain.has(node.text)) {
+            const parent = node.parent
+            if (
+                isAssigned(parent, node) ||
+                isIncrement(parent) ||
+                ((isForOfStatement(parent) || isForInStatement(parent)) &&
+                    parent.initializer === node)
+            ) {
+                written = true
+                return
+            }
+        }
+        node.forEachChild(walk)
+    }
+    for (const statement of outside) walk(statement)
+    return written ? [] : declared
+}
+
+function isAmbient(statement: Node): boolean {
+    const modifiers = (statement as { modifiers?: readonly Node[] | undefined })
+        .modifiers
+    if (modifiers === undefined) return false
+    for (const modifier of modifiers)
+        if (modifier.kind === SyntaxKind.DeclareKeyword) return true
+    return false
 }

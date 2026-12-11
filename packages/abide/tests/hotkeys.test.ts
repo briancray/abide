@@ -109,6 +109,7 @@ test('a symbol is matched by what it types, shift or not — 53.5', () => {
 })
 
 test('a named key is case-blind, and space and plus are keys — 53.6', () => {
+    onPlatform(WINDOWS)
     expect(pressed(['escape'], { key: 'Escape' }).ran).toEqual(['escape'])
     expect(pressed(['space'], { key: ' ' }).ran).toEqual(['space'])
     expect(pressed(['mod++'], { key: '+', ctrlKey: true }).ran).toEqual([
@@ -126,6 +127,7 @@ test('a letter alt composed into another character is matched by where it sits �
 // THE REVERT: drop the `code` branch in `hotkeys`' `matches`; `KeyQ` is then matched as the `q` it
 // labels, against the `a` a French layout types there, and runs nothing — `[]` where `['KeyQ']` is due.
 test('a key written as its code is matched by where it sits, whatever the layout types — 53.6', () => {
+    onPlatform(WINDOWS)
     // A French keyboard types `a` where a US one types `q`, and `&` on the 1 of the number row.
     expect(pressed(['KeyQ'], { key: 'a', code: 'KeyQ' }).ran).toEqual(['KeyQ'])
     expect(pressed(['Digit1'], { key: '&', code: 'Digit1' }).ran).toEqual([

@@ -105,13 +105,14 @@ function filesFor(name: string): Record<string, string> {
             // TypeScript 7 includes no `@types` package it is not named, so the runtime's is named.
             // 34.21 — the alias as a path too: the checker resolves a text import's declaration
             // beside the file a path names, and takes an `imports` target as the exact file.
+            // 27.13 — and what `abide check` writes of `Config`, for an editor's own checker.
             {
                 compilerOptions: {
                     ...COMPILER_OPTIONS,
                     types: ['bun'],
                     paths: SOURCE_ALIAS,
                 },
-                include: ['src'],
+                include: ['src', '.abide/types'],
             },
             null,
             4,

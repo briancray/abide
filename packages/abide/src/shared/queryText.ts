@@ -77,6 +77,11 @@ function isStructured(value: unknown): boolean {
     return false
 }
 
+/** 16.133 — whether an entry is a value: a file input left empty posts a nameless, empty file. */
+function isChosen(entry: FormDataEntryValue): boolean {
+    return typeof entry === 'string' || entry.name !== '' || entry.size !== 0
+}
+
 /** Whether two members write the same text into a query, per 30.28. */
 function spelledAlike(value: unknown, fallback: unknown): boolean {
     if (fallback === undefined) return false
@@ -102,7 +107,8 @@ export function bareName(name: string): string {
 }
 
 /**
- * Name and value pairs as a record: a name given more than once is a list, one given once its text.
+ * Name and value pairs as a record: a name given more than once is a list, one given once its text
+ * — or the `File` a form's file input gave (16.128).
  *
  * 16.18 — a query's and a form's members, 38.61 — `abide call`'s `name=value` words, and `url`'s
  * query alike. 19.7 — EVERY NAME AN OWN MEMBER, `__proto__` included: these are names the REQUEST
@@ -110,14 +116,16 @@ export function bareName(name: string): string {
  */
 export function collapsed(
     entries: URLSearchParams | FormData,
-): Record<string, string | string[]> {
-    const members: Record<string, string | string[]> = {}
+): Record<string, FormDataEntryValue | FormDataEntryValue[]> {
+    const members: Record<string, FormDataEntryValue | FormDataEntryValue[]> =
+        {}
     for (const name of new Set(entries.keys())) {
-        const values = entries.getAll(name) as string[]
+        const values = entries.getAll(name).filter(isChosen)
+        if (values.length === 0) continue
         putOwn(
             members,
             name,
-            values.length === 1 ? (values[0] as string) : values,
+            values.length === 1 ? (values[0] as FormDataEntryValue) : values,
         )
     }
     return members

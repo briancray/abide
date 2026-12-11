@@ -2,7 +2,7 @@
 // args a handler's schema reads — a name given more than once a list, and each member coerced to the
 // type the schema's document declares (19.7). One reading on both sides, so a `form` checks in the
 // browser exactly the args a server would have read off the same fields posted (19.28). A union is
-// read by its arms as `datedArgs` reads them (`unionArms.ts`).
+// read by its arms as `datedArgs` reads them (`unionArms.ts`) — a member's, and the args' own.
 
 import { isRecord } from './isRecord.ts'
 import { numberFromText } from './numberFromText.ts'
@@ -27,15 +27,17 @@ export type SchemaDocument = {
  * list `['']` — so a declared array tells the two apart by `query`. A text member keeps the `''`.
  */
 export function coerceArgs(
-    args: Record<string, string | string[]> | undefined,
+    args: Record<string, FormDataEntryValue | FormDataEntryValue[]> | undefined,
     document: SchemaDocument | undefined,
     query: string,
 ): unknown {
-    if (args === undefined || document?.properties === undefined) return args
+    const properties = document === undefined ? undefined : membersOf(document)
+    if (args === undefined || properties === undefined) return args
     const coerced: Record<string, unknown> = {}
     for (const [name, text] of Object.entries(args)) {
-        const member = document.properties[name]
-        if (member === undefined) {
+        const member = properties[name]
+        // 16.128 — a form's file is a `File` already, and no text to read a type from.
+        if (member === undefined || isFileEntry(text)) {
             putOwn(coerced, name, text)
             continue
         }
@@ -49,9 +51,59 @@ export function coerceArgs(
         else if (text === '' && reading.blankIsAbsent) {
             // 19.30 — an optional number left blank is not the text `''`.
             if (reading.types.includes('null')) putOwn(coerced, name, null)
-        } else putOwn(coerced, name, coerceMember(text, reading))
+        } else
+            putOwn(
+                coerced,
+                name,
+                coerceMember(text as string | string[], reading),
+            )
     }
     return coerced
+}
+
+function isFileEntry(
+    entry: FormDataEntryValue | FormDataEntryValue[],
+): boolean {
+    return Array.isArray(entry)
+        ? entry.some((each) => typeof each !== 'string')
+        : typeof entry !== 'string'
+}
+
+const MEMBERS = new WeakMap<
+    SchemaDocument,
+    Record<string, SchemaDocument> | undefined
+>()
+
+/**
+ * The members a document declares: its own `properties`, or, where it is a union, each member as the
+ * union of what the arms declaring it declare — so a member one arm declares reads as that arm's.
+ */
+function membersOf(
+    document: SchemaDocument,
+): Record<string, SchemaDocument> | undefined {
+    if (document.properties !== undefined) return document.properties
+    if (document.anyOf === undefined) return undefined
+    if (MEMBERS.has(document)) return MEMBERS.get(document)
+    const arms: unknown[] = []
+    addArms(arms, document)
+    let members: Record<string, SchemaDocument> | undefined
+    for (const arm of arms) {
+        if (!isRecord(arm) || !isRecord(arm.properties)) continue
+        members ??= {}
+        for (const [name, member] of Object.entries(arm.properties)) {
+            const held = Object.hasOwn(members, name)
+                ? members[name]
+                : undefined
+            const declared = member as SchemaDocument
+            putOwn(
+                members,
+                name,
+                held === undefined ? declared : { anyOf: [held, declared] },
+            )
+        }
+    }
+    MEMBERS.set(document, members)
+    return members
 }
 
 /** How text is read as one member, out of what its arms declare: worked out once per member of a document. */

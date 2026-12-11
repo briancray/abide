@@ -135,3 +135,52 @@ console.log('said=' + said)`,
     )
     expect(run.output).toContain('said=refused')
 })
+
+// 43.54-43.56, in a child: `stalls` throws in a parallel worker (43.57). A body that blocks the
+// thread for 60 ms inside a span named `parse`, then waits 60 ms on a timer inside `fetch`: the
+// block is one stall laid in `parse`, the wait is none, and both spans are summed by name.
+// THE REVERTS: record no gap between the last probe and the settle, and a body that never yields
+// reports `longest` 0; read every measure in the buffer rather than the body's, and the span
+// `earlier` recorded before the call is summed too.
+test('stalls() lays a blocked stretch in the span it fell in, and a timer wait in none — 43.54, 43.55, 43.56', async () => {
+    const run = await inAFreshProcess(`
+import { stalls } from '${SERVER}'
+const block = (ms) => { const until = performance.now() + ms; while (performance.now() < until); }
+performance.mark('earlier'); performance.measure('earlier', 'earlier')
+const report = await stalls(async () => {
+    performance.mark('parse')
+    block(60)
+    performance.measure('parse', 'parse')
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    performance.mark('fetch')
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    performance.measure('fetch', 'fetch')
+})
+const neverYields = await stalls(() => block(40))
+console.log(JSON.stringify({ report, neverYields }))`)
+    expect(run.ok).toBe(true)
+    const { report, neverYields } = JSON.parse(
+        run.output.trim().split('\n').at(-1) as string,
+    )
+    expect(report.stalls.length).toBe(1)
+    expect(report.stalls[0].during).toEqual(['parse'])
+    expect(report.stalls[0].nanoseconds).toBeGreaterThanOrEqual(60e6)
+    expect(report.longest).toBe(report.stalls[0].nanoseconds)
+    expect(Object.keys(report.spans).sort()).toEqual(['fetch', 'parse'])
+    expect(report.spans.fetch).toBeGreaterThanOrEqual(55e6)
+    expect(report.nanoseconds).toBeGreaterThanOrEqual(120e6)
+    expect(neverYields.longest).toBeGreaterThanOrEqual(40e6)
+    expect(neverYields.stalls.length).toBe(1)
+})
+
+test('stalls() throws in a parallel worker, and not outside one — 43.57', async () => {
+    const source = `
+import { stalls } from '${SERVER}'
+await stalls(() => undefined)
+console.log('ran')`
+    const marked = await inAFreshProcess(source, '3')
+    expect(marked.ok).toBe(false)
+    expect(marked.output).toContain('parallel worker 3')
+    const unmarked = await inAFreshProcess(source)
+    expect(unmarked.output).toContain('ran')
+})

@@ -264,6 +264,17 @@ export function signedInAs(): string {
     return identityOf(openedSeal(within('provider.claudeCode')))
 }
 
+/**
+ * The claims this request is signed in with — sealed in its cookie, or presumed (26.27) — or
+ * `undefined` where it is signed in with none.
+ *
+ * 44.7 — THE CLAIMS, NOT THE RESOLVED DOCUMENT: a tool call answered as them resolves them through
+ * `onPrincipal` again (42.20), as every request resolves its own.
+ */
+export function signedInClaims(): Record<string, unknown> | undefined {
+    return openedSeal(within('assistant'))?.claims
+}
+
 /** Who `request` is signed in as, as `signedInAs` says it, read off its own cookie alone. 16.98. */
 export function signedInBy(request: Request): string {
     return identityOf(unseal(cookieOf(request, PRINCIPAL_COOKIE)) ?? null)

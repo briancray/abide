@@ -12,6 +12,7 @@ import { processWide } from '#shared/reactive/index.ts'
 import { refuse } from '#shared/refuse.ts'
 import { runSchema } from '#shared/Schema.ts'
 import { UNNAMED } from '#shared/UNNAMED.ts'
+import { THREAD_CONTEXT } from '#shared/worker/THREAD_CONTEXT.ts'
 
 import { appOf } from './appOf.ts'
 import { executableName } from './executableName.ts'
@@ -76,10 +77,24 @@ export function addDerived(values: Record<string, string>): void {
     config.invalidate()
 }
 
+// 55.15 — A THREAD ANSWERS THE CONFIGURATION ITS CALL WAS MADE UNDER: it runs no `onConfig` and was
+// handed no `package.json`, so resolving its own would derive another `APP_DATA_DIR`. Declared above
+// `config`, which resolves as it is built.
+let handed: Config | undefined
+
 /** The resolved configuration: abide's derived values, then `onConfig`'s defaults, then the env. */
 export const config = processWide(resolve)
 
+THREAD_CONTEXT.set('config', {
+    send: () => config.get(),
+    receive(value) {
+        handed = value as Config
+        config.invalidate()
+    },
+})
+
 function resolve(): Config {
+    if (handed !== undefined) return handed
     const document = unchecked()
     // 27.7 — LAST, each over the whole document, and what each accepts merged back over it.
     for (const { options } of inOrder(HOOKS.config)) {

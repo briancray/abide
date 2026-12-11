@@ -1,0 +1,66 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={[
+        '/harness/server/ticks',
+        '/harness/report/batch',
+        '/harness/gate/in-a-fresh-process',
+    ]}
+    tests={[
+        {
+            path: 'packages/harness/tests/server.test.ts',
+            from: [
+                "test('stalls() lays a blocked stretch in the span it fell in, and a timer wait in none — 43.54, 43.55, 43.56'",
+            ],
+        },
+        {
+            path: 'packages/harness/tests/server.test.ts',
+            from: [
+                "test('stalls() throws in a parallel worker, and not outside one — 43.57'",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Find which phase of an import holds the server">
+        <p>Name each phase with <code>performance.measure</code>. Every stretch of a frame or
+            more in which the event loop ran nothing else comes back with the phases it fell
+            in. Waiting on a timer or on I/O is not a stall.</p>
+        <Code language="ts" caption="server" code={`
+            import { stalls } from '@abide/harness/server'
+
+            const parseRows = (count: number) =>
+                Array.from({ length: count }, (_, at) => ({ id: at, name: \`Item \${at}\` }))
+
+            const report = await stalls(async () => {
+                performance.mark('download')
+                await new Promise((resolve) => setTimeout(resolve, 50))
+                performance.measure('download', 'download')
+                performance.mark('parse')
+                parseRows(500_000)
+                performance.measure('parse', 'parse')
+            })
+            report.stalls[0].during // ['parse']
+            report.longest / 1e6 // milliseconds the server answered nothing
+            report.spans.download / 1e6 // about 50
+        `} />
+    </Section>
+
+    <Section level={3} title="Run it outside a parallel worker">
+        <p>Workers competing for cores stretch every gap, so <code>stalls</code> throws in one.
+            Run it under <code>bun test</code> without <code>--parallel</code>, or in a child.</p>
+        <Code language="ts" caption="server" code={`
+            import { expect } from 'bun:test'
+            import { inAFreshProcess } from '@abide/harness/gate'
+
+            const run = await inAFreshProcess(\`
+            import { stalls } from '@abide/harness/server'
+            const report = await stalls(() => undefined)
+            console.log(report.longest)\`)
+            expect(run.ok).toBe(true)
+        `} />
+    </Section>
+</Doc>

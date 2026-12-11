@@ -21,6 +21,14 @@ function press(init: KeyboardEventInit): boolean {
 // reads Ctrl+Enter, ⌘↩ runs nothing, and Ctrl+Enter counts. THE REVERT: match `mod` as ⌘ everywhere
 // — the label reads ⌘↩, and the Ctrl press is not taken.
 test('anywhere else the label and the key are Ctrl+Enter', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+        configurable: true,
+        get: () =>
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+    })
+    using _agent = {
+        [Symbol.dispose]: () => Reflect.deleteProperty(navigator, 'userAgent'),
+    }
     using _shortcut = await mount(ShortcutLabel({}))
     expect(document.querySelector('kbd')?.textContent).toBe('Ctrl+Enter')
     expect(press({ metaKey: true })).toBe(false)

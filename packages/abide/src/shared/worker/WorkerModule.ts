@@ -4,6 +4,7 @@
 
 import { isRecord } from '../isRecord.ts'
 import { abortSignal } from '../reactive/abortSignal.ts'
+import { THREAD_CONTEXT } from './THREAD_CONTEXT.ts'
 import type { FromWorker, ToWorker } from './WorkerMessage.ts'
 
 /** One call's thread: what posts to it, and what ends it — which a second time does nothing. */
@@ -162,20 +163,56 @@ export class WorkerModule {
                 ),
             )
         }
+        let context: Record<string, unknown> | undefined
         try {
+            context = contextSent()
             worker.postMessage({
                 name,
                 args: sent,
                 signals,
                 optionSignals,
+                context,
             } satisfies ToWorker)
         } catch (thrown) {
-            // 55.2 — an argument the thread cannot be handed rejects the call.
+            // 55.2 — an argument the thread cannot be handed rejects the call; 55.17 — and so does a
+            // context it cannot be, named.
             thread.end()
-            fail(thrown)
+            fail(refusedContext(this.#file, context) ?? thrown)
         }
         return thread
     }
+}
+
+/** 55.15, 55.16 — what each `THREAD_CONTEXT` entry sends with a call, or none where nothing registered. */
+function contextSent(): Record<string, unknown> | undefined {
+    if (THREAD_CONTEXT.size === 0) return undefined
+    const context: Record<string, unknown> = {}
+    for (const [name, entry] of THREAD_CONTEXT) context[name] = entry.send()
+    return context
+}
+
+/**
+ * 55.17 — the first field of `context` the structured clone algorithm refuses, as an error naming it
+ * and the file, or `undefined` where all of it clones and the refusal was an argument's.
+ */
+function refusedContext(
+    file: string,
+    context: Record<string, unknown> | undefined,
+): Error | undefined {
+    if (context === undefined) return undefined
+    for (const [name, value] of Object.entries(context)) {
+        const fields = isRecord(value) ? Object.entries(value) : [['', value]]
+        for (const [field, held] of fields)
+            try {
+                structuredClone(held)
+            } catch (thrown) {
+                return new Error(
+                    `abide: ${file}'s thread cannot be handed ${field === '' ? name : `${name}.${field}`}, which the structured clone algorithm refuses. RULEBOOK 55.17.`,
+                    { cause: thrown },
+                )
+            }
+    }
+    return undefined
 }
 
 /** A call that never started a thread: nothing to post to, nothing to end. */

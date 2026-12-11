@@ -1,6 +1,7 @@
 import { refuse } from '../refuse.ts'
 import { carryEntry } from './callAnswer.ts'
 import { cellOf } from './cellShape.ts'
+import { isStreaming } from './producer.ts'
 import { settledOf } from './Reactive.ts'
 import { track, TRACKING } from './tracking.ts'
 
@@ -8,6 +9,11 @@ import { track, TRACKING } from './tracking.ts'
  * 16.3 — what a call answers for the handler's value `entry`: the promise of its value, rejected with
  * its refusal (16.3), or where the handler streams, the stream of its chunks. Either carries `entry`,
  * so a derived `reactive` handing it back whole adopts the value (11.12).
+ *
+ * 9.6, 11.2, 16.3 — IT STREAMS WHERE ITS BODY IS DECLARED AS A GENERATOR (`declaredStreaming`) OR WHERE
+ * THE VALUE THE CALL REACHED ALREADY STREAMS: a plain function handing back a generator runs at the
+ * reach and is a stream by now, as the wire reads it after. One handing back a promise of one is
+ * not a stream until the promise settles, after the call has answered.
  *
  * 11.74 — CALLED IN A derived `reactive`, THE CALL IS A READ OF THE VALUE: the reader is subscribed to it, so
  * a body that awaits the answer runs again where the value moves — a server's production (18.10), a
@@ -23,7 +29,7 @@ import { track, TRACKING } from './tracking.ts'
  */
 export function answerOfCall(
     entry: unknown,
-    streams: boolean,
+    declaredStreaming: boolean,
     signal?: AbortSignal | undefined,
 ): object {
     const reader = TRACKING.reader
@@ -36,7 +42,7 @@ export function answerOfCall(
         else track(cell, reader)
     }
     let answer: object
-    if (streams)
+    if (declaredStreaming || isStreaming(entry))
         answer = {
             [Symbol.asyncIterator]: (): AsyncIterator<unknown> =>
                 (entry as AsyncIterable<unknown>)[Symbol.asyncIterator](),

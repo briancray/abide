@@ -12,24 +12,40 @@ import { forgetPrincipalMembers } from '#shared/principal.ts'
 import { invalidate } from '#shared/reactive/index.ts'
 import { keepLoads } from '#shared/reactive/producer.ts'
 
+import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
-import { addDerived } from './config.ts'
+import { addDerived, APP_PACKAGE, packageUnder } from './config.ts'
 import { appRoot } from './createApp.ts'
 import { openTestSession } from './requestScope.ts'
 
 // 38.200 — the loads `settled` waits on, kept from here on and in no process that did not load this.
 keepLoads()
 
+const root = appRoot(undefined)
+
+// 38.224 — THE IDENTITY `createApp` BOOTS UNDER, the app's own `package.json` as `serveApp` reads it,
+// from before the first test: a database a test opens outside `createApp` is the file one inside
+// opens, and the file a thread that call starts is handed (55.15).
+if (root !== undefined) APP_PACKAGE.current = packageUnder(root)
+
 // 38.120 — a sign-in seals under test where the app declared no secret: derived, so the app's
 // `onConfig` default and the env both still win (27.2), where an env value would beat the default.
+// The invalidation it makes re-resolves the identity above too.
 addDerived({ ABIDE_PRINCIPAL_SECRET: 'abide-test-principal-secret' })
 
-const root = appRoot(undefined)
 // A run from a directory that holds no app preloads nothing — nor from a workspace's root, whose
 // packages' `.abide` files are each their own app's rather than one app laid out across them.
 // Fresh whatever `NODE_ENV` says: `bun test` sets it only where nothing else has.
-if (root !== undefined && !(await isWorkspaceRoot(root)))
-    await servedBuild(root, await processBuild(root, true), spawnedBuild)
+//
+// AND THE DEFAULTS THE APP FILES, which a test reads with no layout rendered and no `createApp` run.
+if (root !== undefined && !(await isWorkspaceRoot(root))) {
+    const served = await servedBuild(
+        root,
+        await processBuild(root, true),
+        spawnedBuild,
+    )
+    if (served !== undefined) await importConfigured(served.table)
+}
 
 // 38.133 — EACH TEST STARTS COLD: a handler's answer another test settled is otherwise served at once
 // to the next in the process, so a test passes or fails by the order `bun test` happened to run it in

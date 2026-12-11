@@ -199,8 +199,9 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
 
 // 38.220 — THE LEAST AN APP IS, by default: a root layout, a page, its stylesheet and the test that
 // mounts it, in the project 38.1's writes — and no handler. THE REVERT: write `scaffold-todo/` whatever
-// `--todo` says, and the todo app's rpc files are in the project.
-test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220', async () => {
+// `--todo` says, and the todo app's rpc files are in the project. 27.16 — and a tsconfig that includes
+// what `abide check` writes of `Config`; THE REVERT: drop `.abide/types` from its `include`.
+test('scaffold writes a layout, a page and its test by default, builds and passes them — 38.220, 27.16', async () => {
     const into = temporaryModule({ 'readme.md': 'here\n' })
     const written = await spawned(['bun', BIN, 'scaffold', 'hello'], {
         cwd: into,
@@ -217,6 +218,8 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
         'src/lib/app.css',
     ])
     expect(Bun.file(`${app}/package.json`).size).toBeGreaterThan(0)
+    const { include } = await Bun.file(`${app}/tsconfig.json`).json()
+    expect(include).toContain('.abide/types')
     const built = await spawned(['bun', BIN, 'build'], { cwd: app })
     expect(built.exitCode).toBe(0)
     const tested = await spawned(['bun', 'run', 'test'], { cwd: app })
@@ -333,6 +336,34 @@ console.log(html.includes('<h1>Hopper &amp; Co</h1>') ? 'rendered' : html)
     const ran = await spawned(['bun', BIN, 'run', 'script.ts'], { cwd: dir })
     expect({ out: ran.stdout.trim(), err: ran.stderr.trim() }).toEqual({
         out: 'rendered',
+        err: '',
+    })
+}, 60_000)
+
+// 38.57 — A SCRIPT READS THE DEFAULTS THE APP'S `onConfig` FILES, though no layout rendered and no
+// boot ran: the one in the layout's server block and the one in an rpc file, and the layout's
+// `onStart` never runs. THE REVERT: hand `enterApp` no hooks in `run`; both read `undefined`.
+test("run reads the app's onConfig defaults — 38.57", async () => {
+    const dir = temporaryModule({
+        'package.json': '{ "name": "configured", "type": "module" }',
+        'src/layout.abide': `<script server>
+import { onConfig, onStart } from '@abide/abide/server'
+onConfig(() => ({ SHEET_DIR: 'sheets' }))
+onStart(() => console.log('started'))
+</script>
+<slot/>`,
+        'src/index.abide': '<p>home</p>',
+        'src/getLimit.rpc.ts': `import { onConfig, rpc } from '@abide/abide/server'
+onConfig(() => ({ LIMIT: 7 }))
+export default rpc(() => 1)
+`,
+        'script.ts': `import { config } from '@abide/abide/server'
+console.log(JSON.stringify([config.get().SHEET_DIR, config.get().LIMIT]))
+`,
+    })
+    const ran = await spawned(['bun', BIN, 'run', 'script.ts'], { cwd: dir })
+    expect({ out: ran.stdout.trim(), err: ran.stderr.trim() }).toEqual({
+        out: '["sheets",7]',
         err: '',
     })
 }, 60_000)

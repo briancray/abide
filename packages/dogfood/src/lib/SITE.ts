@@ -2138,6 +2138,16 @@ const WRITTEN: readonly {
                 subgroup: 'Costs',
             },
             {
+                route: '/harness/server/stalls',
+                title: '`stalls`',
+                description:
+                    'Find where the event loop stood still while a call ran, and which of its named phases each stall fell in.',
+                registry: '`stalls` — `@abide/harness/server`',
+                where: 'test',
+                tagline: 'Where a call held the event loop.',
+                subgroup: 'Costs',
+            },
+            {
                 route: '/harness/server/retained',
                 title: '`retained`',
                 description:

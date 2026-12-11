@@ -182,7 +182,10 @@ affected code saying what it did, and tell the user.
 
 - Measure with `@abide/harness`, not a hand-written timer, bench runner or Chrome DevTools Protocol
   script: `measure` in a test and `batch` in a bench (above), and `traceOp` and `shares` from
-  `@abide/harness/engine` for what Chromium did, from a playwright test. The page
+  `@abide/harness/engine` for what Chromium did, from a playwright test. When the server is slow
+  or stops answering, run the slow call once under `stalls` from `@abide/harness/server`, with
+  each phase named by `performance.measure`: it reports the longest stretch the event loop stood
+  still and the phases each stall fell in. Run it under `bun test` without `--parallel`. The page
   `guide/test-measure-and-ship.md` in `abide.md`, and "The measurement harness" in `REGISTRY.md`,
   document it.
 
@@ -202,9 +205,14 @@ affected code saying what it did, and tell the user.
   15.20). Where you know the wait, set it beside the refusal —
   `response().headers.set('retry-after', '30')` — and every read before then is answered with the
   refusal without a call (15.23).
-- Where another process writes a `database` file — a script, a second server — read it through a
-  `table`: an `rpc` over the table is refreshed by any commit to it (RULEBOOK 47.26), and a value
-  reading it some other way is refreshed from its `readable`, as
+- Work that holds the CPU past a frame — parsing a large file, scoring every row — goes in an
+  `async function` exported from a `<name>.worker.ts` under `lib/`, and the handler or the job's
+  `run` awaits it: each call runs in a thread of its own (RULEBOOK 55.1, 55.4), so the server keeps
+  answering meanwhile. The thread reads the caller's `config` and opens the caller's `database`
+  file (55.15, 55.16). `stalls` from `@abide/harness/server` shows where a call still holds it.
+- Where another process or thread writes a `database` file — a script, a second server, a worker
+  file's export — read it through a `table`: an `rpc` over the table is refreshed by any commit to
+  it (RULEBOOK 47.26), and a value reading it some other way is refreshed from its `readable`, as
   `deals.readable.pipeTo(new WritableStream({ write: () => refresh({ tags: ['deals'] }) }))`. A
   table called is a plain read, refreshing nothing (47.48). Do not poll `PRAGMA data_version`.
 - `assistant` runs in a `global` handler, its conversation ending when the app stops rather than

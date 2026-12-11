@@ -41,6 +41,7 @@ import {
     TEXT_NAMESPACE,
 } from './faceOf.ts'
 import { installSourceMaps, type SourceMaps } from './installSourceMaps.ts'
+import { MODULE_EXPORT } from './MODULE_EXPORT.ts'
 import {
     CLIENT_QUERY,
     COMPONENT_QUERY,
@@ -296,8 +297,19 @@ export function workerFilesPlugin(
 export type BuiltTable = ServerTable & {
     /** 37.1 — every module a `<script server>` runs in, imported before the app boots. */
     servers: (() => Promise<unknown>)[]
+    /** 38.57, 38.109 — those of `servers` that file `onConfig`. */
+    configured: (() => Promise<unknown>)[]
     /** 16.2 — every handler, each row with its module's loader. */
     handlers: MountRow[]
+}
+
+/**
+ * 38.57, 38.109 — every module of the app's that files `onConfig`, imported where nothing boots the
+ * app, so a script and a test read the defaults it runs with. The module is imported whole: what
+ * else it files is filed too, and `onStart` runs only around a boot, which neither makes.
+ */
+export function importConfigured(table: BuiltTable): Promise<unknown> {
+    return Promise.all(table.configured.map((load) => load()))
 }
 
 /** The server's table of the app at `root`, out of the compilation this process serves. */
@@ -540,8 +552,11 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                 (args) => {
                     const path = realFileOf(args.path)
                     return {
-                        contents: withPrivateHandlers(
-                            compiledAt(served, path).client,
+                        contents: withSharedModule(
+                            withPrivateHandlers(
+                                compiledAt(served, path).client,
+                                path,
+                            ),
                             path,
                         ),
                         loader: 'ts',
@@ -587,6 +602,26 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             )
         },
     }
+}
+
+// 34.33 — A BROWSER MODULE OUTSIDE A BUNDLE BINDS ITS `<script module>` FROM ITS SERVER MODULE, where
+// a bundle's declares it: the two are one process there, and a block evaluated in each was two
+// copies of every value it holds — a test's import of the file wrote one, and the component `mount`
+// hydrated read the other. The block's lines between its marks (`markedModule`) become an import of
+// each name it declares, on as many lines, and what the block exported is the server module's.
+const SHARED_MODULE = new RegExp(
+    `^// ${MODULE_EXPORT}([\\w$,]+)\\n([\\s\\S]*?)\\n// ${MODULE_EXPORT}$`,
+    'm',
+)
+
+function withSharedModule(client: string, path: string): string {
+    return client.replace(SHARED_MODULE, (block, names: string) => {
+        const server = JSON.stringify(`${path}${SERVER_QUERY}`)
+        let bound = ''
+        for (const name of names.split(','))
+            bound += `${bound === '' ? '' : ', '}${MODULE_EXPORT}${name} as ${name}`
+        return `import { ${bound} } from ${server}; export * from ${server}${'\n'.repeat(block.split('\n').length - 1)}`
+    })
 }
 
 // 38.121 — A BROWSER MODULE OUTSIDE A BUNDLE HOLDS EACH PRIVATE HANDLER ITSELF, bound from its file's

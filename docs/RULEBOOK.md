@@ -828,7 +828,7 @@ store it as a value — on a streaming producer, as a write that 11.58 does not 
 value it named.
 
 11.63 Reaching a `Keyed` with an `Args` member 11.24 cannot write — anything outside `JsonValue`
-but a `Date`, or a number that is not finite — MUST throw, naming the path to the member.
+but a `Date` or a `Blob` (11.88), or a number that is not finite — MUST throw, naming the path to the member.
 
 11.64 An adoption that would close a cycle of adopting `Reactive`s MUST be refused where it forms,
 naming the cycle.
@@ -899,6 +899,9 @@ at that moment, whether or not the adopted one has produced since its last read.
 
 11.87 An absent `Args` MUST reach an `Rpc`'s `args` gate, its rungs and its body absent where its
 `Args` may be `undefined` and its parameter writes no default 11.29 applies.
+
+11.88 A `Blob` in an `Args` MUST be keyed by its identity, so two `Args` holding one `Blob` are one key
+and two holding different `Blob`s are two, whatever their bytes.
 
 # 12. Effects
 
@@ -1257,7 +1260,8 @@ ETag it derives, and answer 206, 416 and 304 as the protocol requires.
 
 16.36 A handler MAY return a `Response`, and an in-process caller MUST receive it unconverted.
 
-16.37 Where a handler returns a `Response`, `clients.mcp` and `clients.cli` MUST default to false.
+16.37 Where a handler returns a `Response`, or its `Args` type a member as a `Blob`, `clients.mcp` and
+`clients.cli` MUST default to false.
 
 16.38 A mutation MUST answer a request preferring `text/html` as a navigation: a returned
 `response.redirect` passes through, a returned value becomes 303 back to the referrer, and a failure
@@ -1562,6 +1566,32 @@ type it declares contains `INT`, `REAL`, `FLOA` or `DOUB`, text where it contain
 `TEXT`, any value where it is `JSON`, contains `BLOB` or is empty, and a number or text otherwise;
 and MUST read the text `null` as `null` whatever the column's type (15.8, 19.7, 30.28).
 
+16.126 An `Rpc` call whose `Args` hold a `Blob` MUST be sent as `multipart/form-data`: the `Args` as
+JSON in a part named `args`, `null` written where each `Blob` stood, and each `Blob` in a part named
+by the JSON Pointer to where it stood.
+
+16.127 A `multipart/form-data` body holding a part named `args` MUST be read as that part's JSON, each
+other part laid in as a `File` at the JSON Pointer it is named by, and one naming no place the JSON
+holds MUST be answered 400.
+
+16.128 A file part of a form posted per 16.38 MUST reach the handler as a `File`.
+
+16.129 A file part of a `multipart/form-data` body MUST be written to a temporary file as it arrives,
+and its `File` read from there, and MUST NOT be held whole in memory.
+
+16.130 A temporary file 16.129 writes MUST be removed once the `request` its `File` arrived in has been
+answered.
+
+16.131 An `Rpc` whose `Args` type a member as a `Blob` and which answers a `GET` or a `DELETE` MUST be a
+build error naming the handler and the member.
+
+16.132 A call's `onprogress` MUST be handed the bytes of its request's body a browser has sent and their
+total, each time the browser reports more sent, and MUST NOT be called where the call is made in
+process.
+
+16.133 A file input of a form posted per 16.38 left with no file chosen MUST be an absent member of
+the `Args` the handler is handed.
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -1763,7 +1793,8 @@ the schema runs and become the `''` entry of `Issues<T>`, or the whole of it per
 19.6 Coercion MUST belong to the pipeline, and MUST NOT be asked of a `Schema`.
 
 19.7 A `GET` or `DELETE`'s text args MUST be coerced from the type the `JsonSchema` declares, before
-validation, and every name the text carries — `__proto__` included — MUST be an own member of them.
+validation — where the document is a union, each member from the types the arms declaring it
+declare — and every name the text carries — `__proto__` included — MUST be an own member of them.
 
 19.8 Coercion MUST happen at the `ctx.args()` that first asks, and every rung after it MUST see the
 coerced value.
@@ -1842,6 +1873,11 @@ it spells one of those, and as a list of it where it spells none.
 19.32 A `Date` in `Args` MUST be derived per 19.9 as a `string` of format `date-time`, text for it that
 is not an ISO 8601 date, with or without a time, MUST be refused, and the handler MUST be handed a
 `Date` whichever way it was called, save where the type there also admits that text, or 19.11 widened it.
+
+19.33 A `Blob` in `Args` MUST be derived per 19.9 as a `string` of format `binary`.
+
+19.34 A member a `JsonSchema` declares of format `binary` MUST accept a `Blob`, and MUST refuse
+anything else.
 
 # 20. Generated surfaces
 
@@ -2162,6 +2198,9 @@ above.
 
 25.4 `Health` MUST admit a field an app declares on it for what its `onHealth` adds.
 
+25.5 Where an `onHealth` report answers a refusal, `health` MUST answer the first such refusal, at its
+status, in place of the account.
+
 # 26. Principal
 
 26.1 Each member of `principal` MUST be its own `Reactive`, per 23.1.
@@ -2265,6 +2304,14 @@ module ran is not the one served after it.
 27.13 `abide check` and `abide lsp` MUST type `Config` with what the defaults of every `onConfig`
 called as a statement at the top of a `<script server>` or an rpc file return, and a union return with the keys
 every member of it has.
+
+27.14 `abide check` MUST write each field 27.13 types `Config` with into `types/config.d.ts` in the
+app's build directory (38.27), as a declaration of `Config` a checker other than abide's reads, and
+a field whose type it cannot write without a module that declares it as `unknown`.
+
+27.15 `abide check` and `abide lsp` MUST type `Config` as though 27.14's file were absent.
+
+27.16 The `tsconfig.json` `abide scaffold` writes MUST include the directory 27.14's file is written in.
 
 # 28. Logging
 
@@ -2576,8 +2623,9 @@ string.
 32.8 `bind:group` MUST compare against the input's own value, and MUST NOT emit a `group` attribute.
 
 32.9 `bind:element` MUST accept a `Reactive` of an element, a callback returning an optional
-`Disposer`, or a list of such callbacks, each handed the element in the list's order and each
-`Disposer` run where the element's nodes leave.
+`Disposer` or a promise of one, or a list of such callbacks, each handed the element in the list's
+order and each `Disposer` run where the element's nodes leave — a promised one where it settles after
+they left, and a rejection reported as 12.6 reports a throw.
 
 32.10 `class:name` and `style:prop` MUST set one class or one style property.
 
@@ -4079,7 +4127,8 @@ list item and the lines under it, a fenced block, or a run of lines between blan
 38.198 `settled` MUST resolve only once no value that went loading since the test awaiting it began
 is still loading and no effect is pending, and MUST NOT resolve before a turn of the event loop has
 passed since it was called. A value nothing reads, with no run of its own in flight and a source
-moved since the run that left it loading, is not still loading.
+moved since the run that left it loading, is not still loading — and a value is read by nothing
+where every value reading it has no run of its own in flight and is itself read by nothing.
 
 38.199 `settled` MUST throw where its timeout passes first, the timeout passing in real time where a
 test has faked its timers, naming each value still loading — by the method and address of the
@@ -4169,6 +4218,15 @@ written with `--todo`.
 
 38.221 `abide dev` MUST rebuild when abide's own source changes, where it runs abide from a checkout
 rather than from an install.
+
+38.222 `abide run` MUST import, before the script, every module of the app's that calls `onConfig`
+per 27.13, and no other `<script server>`.
+
+38.223 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST hold what every `onConfig`
+of the app's 38.222 imports files, whether or not `createApp` has run.
+
+38.224 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST derive what 27.3 derives from
+the `package.json` `createApp` boots the app with, whether or not `createApp` has run.
 
 38.225 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/Info.plist`
 holds, in place of the value abide would write for that key.
@@ -4900,7 +4958,7 @@ name.
 
 43.45 `durationOf` MUST throw where no measure of the trace carries the name.
 
-43.46 `shares` and `batch` MUST read one frame from `THRESHOLDS`, and MUST NOT hold a frame of
+43.46 `shares`, `batch` and `stalls` MUST read one frame from `THRESHOLDS`, and MUST NOT hold a frame of
 their own.
 
 43.47 Under `@abide/harness/preload`, an `<option>`'s `defaultSelected` MUST reflect its `selected`
@@ -4923,6 +4981,20 @@ included.
 
 43.52 A callback handed to `setTimeout` or `setInterval` under `@abide/harness/preload` MUST run in the
 async context it was set in, and an interval MUST be ended by its `clearInterval` alone.
+
+43.53 The `navigator.userAgent` of the DOM `@abide/harness/preload` registers MUST name the platform
+the process runs on, as a browser on that platform names it.
+
+43.54 `stalls` MUST report as `longest` the longest stretch, between its body's call and its settling,
+in which the event loop ran no other task, the stretch up to the settling included.
+
+43.55 `stalls` MUST list every such stretch of one frame or more, in order, naming each
+`performance.measure` recorded inside its body's call and settling that overlaps the stretch.
+
+43.56 `stalls` MUST report the summed duration, by name, of every `performance.measure` recorded
+inside its body's call and settling, and of no other.
+
+43.57 `stalls` MUST throw in a parallel worker.
 
 # 44. The assistant
 
@@ -4948,7 +5020,9 @@ API's own tools wrote — left out.
 lists, and MUST call each as a request through the app answering the request.
 
 44.7 A `Toolbox` call MUST carry the asking request's `cookie` and `authorization` headers, and MUST
-NOT carry any other header of it.
+NOT carry any other header of it; and MUST be answered as the claims the asking request is signed in
+with, sealed or presumed (26.27), and as its `principal.caller`, as `App.fetch` answers a request
+given them (42.20, 42.21).
 
 44.8 `tools` over an app whose route table lists no handler for `/__abide/mcp` MUST throw.
 
@@ -5762,6 +5836,13 @@ count of rows they answered or wrote, and MUST NOT carry a value bound to them.
 47.57 A statement abide runs for a `table`'s change log, its triggers or its watch MUST NOT be written
 per 47.54 or 47.55.
 
+47.58 `database` MUST NOT record planner statistics for a virtual table's shadow tables, at either of
+47.44's analyses.
+
+47.59 A call of a `GET` 47.26 refreshes MUST answer every change committed to the table before the
+call, by any connection, rather than wait for the watch's next look; and MUST begin that look again
+where the app's stop ended it (58.18).
+
 # 48. Problem reports
 
 48.1 `report` MUST answer a `ReportDraft` holding among its `traces` the trace it was given, and the
@@ -6398,7 +6479,7 @@ scroller shows past its scroll padding stands in, 51.207 aside.
 included; its `dialog` part MUST be `dialog`'s, opened modal by `open`, with focus in its input.
 
 51.66 `commandPalette` MUST list each of `items`, in the order given, whose `label` and
-`keywords` together hold every word typed in its input, ignoring case.
+`keywords` together hold every word of `query`, ignoring case.
 
 51.67 `commandPalette` MUST keep and move its active command as a `listbox` over the commands it lists
 does, its input naming the active command as its `aria-activedescendant`.
@@ -6412,7 +6493,7 @@ and End to its caret.
 
 51.70 `commandPalette` MUST NOT bind a command's `key`.
 
-51.71 `commandPalette` MUST list every command again, its input emptied, each time `open` turns on.
+51.71 `commandPalette` MUST list every command again, `query` emptied, each time `open` turns on.
 
 51.72 `sortableTable`'s `select` part MUST be a checkbox named for its row by the first column's
 text and checked while `selected` holds the row's key, and its `row` part MUST write `data-selected`
@@ -6531,7 +6612,7 @@ it holding the input's text as 51.16 finds it carrying the `match` part, whether
 given.
 
 51.107 `CommandParts`'s `runs` MUST answer the command's `label` cut into runs in order, the first
-stretch of it each word typed is found in as 51.66 finds it carrying the `match` part, stretches that
+stretch of it each word of `query` is found in as 51.66 finds it carrying the `match` part, stretches that
 overlap or touch carrying it as one run.
 
 51.108 `toggle`'s `button` part MUST flip `pressed` on a click.
@@ -6915,6 +6996,8 @@ closing nothing.
 
 51.220 `tabs`'s `list` part MUST carry its `orientation` as `aria-orientation`, `horizontal` where
 none is given.
+
+51.221 `commandPalette`'s `input` part MUST write what is typed to `query` and show `query`.
 
 # 52. Formatting, markdown and charts
 
@@ -7927,6 +8010,15 @@ or rejected with what it rejected with.
 
 55.14 A worker file's import MUST answer each export with a function declaring a parameter where the
 export declares one, and carrying the literal defaults 11.29 reads off the export's.
+
+55.15 A thread a server starts MUST answer `config` with the value `config` answered where its call
+was made.
+
+55.16 Under `bun test`, a `database` a thread opens MUST open its file in the scratch directory 47.4
+names for the test file whose call started the thread.
+
+55.17 A call whose `config` the structured clone algorithm refuses MUST reject naming the field it
+refuses.
 
 # 56. Forms
 

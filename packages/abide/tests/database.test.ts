@@ -761,3 +761,38 @@ test('a close keeps the statistics the connection gathered — 47.44', () => {
     file.close()
     expect(`cars analysed: ${rows > 0}`).toBe('cars analysed: true')
 })
+
+// 47.58 — NO STATISTICS FOR A SHADOW TABLE, at the migration's analysis or the close's, while the
+// table beside it is still analysed. THE REVERT: run `PRAGMA optimize = 0x10002` and `PRAGMA optimize`
+// as they read; the file holds `cars_search_data` described at its two bookkeeping rows, which is what
+// made each insert into a growing FTS5 index dearer than the last.
+test("neither analysis records statistics for a virtual table's shadow tables — 47.44, 47.58", () => {
+    onDisk()
+    const garage = database('garage', {
+        migrations: [
+            CARS,
+            'CREATE INDEX cars_vin ON cars (vin)',
+            "CREATE VIRTUAL TABLE cars_search USING fts5(vin, content = 'cars', content_rowid = 'id')",
+            (db) => {
+                const insert = db.query('INSERT INTO cars (vin) VALUES (?)')
+                for (let at = 0; at < 200; at += 1) insert.run(`vin-${at % 50}`)
+            },
+        ],
+    })
+    const db = garage()
+    db.query('SELECT rowid FROM cars_search WHERE cars_search MATCH ?').all(
+        'vin',
+    )
+    db.query('SELECT id FROM cars WHERE vin = ?').all('vin-7')
+    garage.close()
+    const file = new Database(`${directory}/garage.sqlite`, { readonly: true })
+    const described = (
+        file
+            .query('SELECT DISTINCT tbl FROM sqlite_stat1 ORDER BY tbl')
+            .all() as {
+            tbl: string
+        }[]
+    ).map((row) => row.tbl)
+    file.close()
+    expect(described).toEqual(['cars'])
+})

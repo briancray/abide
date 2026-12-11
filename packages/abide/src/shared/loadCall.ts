@@ -12,23 +12,32 @@
 const STARTING: {
     signal: AbortSignal | undefined
     offline: ((args: unknown) => unknown) | undefined
+    /** 16.132 — what hears the call's body sent, read by a browser's wire alone. */
+    onprogress: ((sent: number, total: number) => void) | undefined
     /**
      * Where the body that queues the call asks for the value the call reached, filled once the reach
      * returns: what the delivered answer lands in (46.7).
      */
     standing: { value: unknown } | undefined
-} = { signal: undefined, offline: undefined, standing: undefined }
+} = {
+    signal: undefined,
+    offline: undefined,
+    onprogress: undefined,
+    standing: undefined,
+}
 
 /**
- * Opens the call starting a load: the load's own abort `signal` (16.49) and the call's `offline`
- * (16.81), for the body the reach runs.
+ * Opens the call starting a load: the load's own abort `signal` (16.49), the call's `offline`
+ * (16.81) and its `onprogress` (16.132), for the body the reach runs.
  */
 export function beginLoadCall(
     signal: AbortSignal | undefined,
     offline: ((args: unknown) => unknown) | undefined,
+    onprogress: ((sent: number, total: number) => void) | undefined,
 ): void {
     STARTING.signal = signal
     STARTING.offline = offline
+    STARTING.onprogress = onprogress
 }
 
 /** Hands what the reach returned to a body that queued the call (46.7), where one asked. */
@@ -37,10 +46,11 @@ export function reachedInLoadCall(reached: unknown): void {
     if (standing !== undefined) standing.value = reached
 }
 
-/** Closes the call: a body started after this reads no signal, no `offline` and no stand. */
+/** Closes the call: a body started after this reads no signal, `offline`, `onprogress` or stand. */
 export function endLoadCall(): void {
     STARTING.signal = undefined
     STARTING.offline = undefined
+    STARTING.onprogress = undefined
     STARTING.standing = undefined
 }
 
@@ -51,8 +61,13 @@ export function endLoadCall(): void {
 export function startingLoadCall(): {
     signal: AbortSignal | undefined
     offline: ((args: unknown) => unknown) | undefined
+    onprogress: ((sent: number, total: number) => void) | undefined
 } {
-    return { signal: STARTING.signal, offline: STARTING.offline }
+    return {
+        signal: STARTING.signal,
+        offline: STARTING.offline,
+        onprogress: STARTING.onprogress,
+    }
 }
 
 /**

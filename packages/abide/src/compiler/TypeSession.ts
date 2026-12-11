@@ -88,6 +88,7 @@ export class TypeSession {
     ): Promise<{
         diagnoses: Diagnosis[]
         lowered: LoweredFile[]
+        config: { path: string; text: string } | undefined
     }> {
         return diagnoseSources(this.host, sources, app, scripts)
     }

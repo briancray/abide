@@ -7,8 +7,10 @@
 // (11.24), the args gate (11.27), `ttl` (11.45), tags and the pattern triggers are the keyed value's,
 // built once by `keyedValue`; this adds the call's answer and the writes an owner of a value has.
 
-import type { CallOptions } from '../rpc.ts'
+import type { CallOptions, RpcSource } from '../rpc.ts'
+import { RPC_SOURCE } from '../RPC_SOURCE.ts'
 import type { Schema } from '../Schema.ts'
+import { SOURCE_MEMBERS } from '../SOURCE_MEMBERS.ts'
 import { answerOfCall } from './answerOfCall.ts'
 import {
     ARGS_GATE,
@@ -21,8 +23,9 @@ import { attendCall } from './callLoad.ts'
 import { cellOf } from './cellShape.ts'
 import type { Kept, Shaping } from './index.ts'
 import type { Keyed } from './Keyed.ts'
-import { isStreaming, loadOf, patchInto, produceInto } from './producer.ts'
+import { loadOf, patchInto, produceInto } from './producer.ts'
 import type { Reactive, Sourced, Store } from './Reactive.ts'
+import { isForwarder } from './scoped.ts'
 import { notRendering } from './watch.ts'
 
 /**
@@ -169,16 +172,38 @@ export function memoOver<Args, Value>(
                     before === undefined ||
                     loadOf(entry) !== before,
             )
-        return answerOfCall(entry, streams || isStreaming(entry), signal)
+        return answerOfCall(entry, streams, signal)
     }
     const memo = Object.assign(call, ownerWrites(entryOf, false), {
         [ARGS_GATE]: face[ARGS_GATE],
         [PARAMETER_DEFAULTS]: face[PARAMETER_DEFAULTS],
         invalidate: (pattern?: Partial<Args>): void => face.invalidate(pattern),
         refresh: (pattern?: Partial<Args>): void => face.refresh(pattern),
+        [RPC_SOURCE]: memoSource,
     })
     KEYED.set(memo, keyed)
     return memo as unknown as Memo<Value, Args> & Gated<Args>
+}
+
+/**
+ * 16.117 — a memo as `rpc` reads it, called on the memo: its `GET` the memo, served as the keyed value
+ * it is a face over (16.6), and its `set`, `patch` and `refresh` the `Rpc`'s own — none where its
+ * entries live a request (11.32), as a write to one would land in a value no later request reads.
+ */
+function memoSource(this: object): RpcSource {
+    return {
+        read: this,
+        written: SOURCE_MEMBERS.memo.written,
+        members: isForwarder(KEYED.get(this))
+            ? {}
+            : SOURCE_MEMBERS.memo.members,
+        write: () => undefined,
+        follow: () => {},
+        look: () => {},
+        global: undefined,
+        args: undefined,
+        columns: undefined,
+    }
 }
 
 /**

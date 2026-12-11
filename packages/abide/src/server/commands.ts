@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util' // bun exposes no argv parser of its own y
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
 import { IN_PROCESS_ORIGIN } from '#shared/IN_PROCESS_ORIGIN.ts'
 
+import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { banner } from './banner.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
@@ -457,11 +458,20 @@ async function run(
     // they stand, served before the script loads — the build `bun test`'s preload serves (38.109),
     // shared with it by the sources' hash. An executable carries no sources, and finds no root.
     const root = appRoot(undefined)
-    if (root !== undefined)
-        await servedBuild(root, await processBuild(root, true), spawnedBuild)
-    // 38.57 — entered as `bootApp` enters it, its server blocks aside: a script is run against the
-    // app's source, which nothing built.
-    await enterApp({ hooks: undefined, package: app.package })
+    const served =
+        root === undefined
+            ? undefined
+            : await servedBuild(
+                  root,
+                  await processBuild(root, true),
+                  spawnedBuild,
+              )
+    // 38.57 — entered as `bootApp` enters it, its server blocks aside save those filing `onConfig`:
+    // a script reads the configuration the app runs with, and boots nothing.
+    await enterApp({
+        hooks: served && (() => importConfigured(served.table)),
+        package: app.package,
+    })
     await inScope(undefined, () => import(Bun.pathToFileURL(path).href))
     return undefined
 }

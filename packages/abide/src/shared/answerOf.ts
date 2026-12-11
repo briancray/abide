@@ -79,9 +79,11 @@ export function answerOf(
     request: RpcRequest,
     streams: boolean,
     signal: AbortSignal | undefined,
+    onprogress?: (sent: number, total: number) => void,
 ): Answer | Promise<Answer> {
     const early = takeEarlyCall(request.key)
-    if (early === undefined) return fetched(request, streams, signal)
+    if (early === undefined)
+        return fetched(request, streams, signal, onprogress)
     if (early.painted === 1 && early.response !== undefined) {
         answeredAtOnce()
         return answerFrom(early.response, early.bytes, streams)
@@ -108,13 +110,21 @@ async function fetched(
     request: RpcRequest,
     streams: boolean,
     signal: AbortSignal | undefined,
+    onprogress?: (sent: number, total: number) => void,
 ): Promise<Answer> {
     let response: Response
     try {
-        response = await fetch(
-            request.url,
-            signal === undefined ? request.init : { ...request.init, signal },
-        )
+        response =
+            // 16.132 — a call with a file in it is always sent where its upload can be heard.
+            request.body instanceof FormData ||
+            (onprogress !== undefined && request.body !== undefined)
+                ? await sentWithProgress(request, signal, onprogress)
+                : await fetch(
+                      request.url,
+                      signal === undefined
+                          ? request.init
+                          : { ...request.init, signal },
+                  )
     } catch (error) {
         // An abort is the load's own ending (16.49), which the value has already answered.
         if (signal?.aborted === true) throw error
@@ -125,6 +135,104 @@ async function fetched(
     // THE HANDLER SIGNED THIS CALLER IN OR OUT, and the cookie is already the browser's.
     principalRotated(response, request.method)
     return answerFrom(response, undefined, streams)
+}
+
+/**
+ * 16.132 — A CALL WHOSE BODY IS HEARD AS IT GOES is sent by `XMLHttpRequest`, the one sender a
+ * browser reports an upload's progress from: every call whose args hold a file, and every call
+ * handed `onprogress`.
+ *
+ * 16.32 — ITS ANSWER STILL STREAMS. The `Response` is handed over once the answer's headers arrive,
+ * its body a stream fed as the answer lands, so `answerFrom` reads the framing they name exactly as it
+ * reads `fetch`'s. The body is read as `x-user-defined` text, whose every character is one byte of
+ * the answer, so a binary answer streams too. Rejected as `fetch` rejects: a `TypeError` where nothing
+ * answered, the signal's reason where it aborted.
+ */
+function sentWithProgress(
+    request: RpcRequest,
+    signal: AbortSignal | undefined,
+    onprogress: ((sent: number, total: number) => void) | undefined,
+): Promise<Response> {
+    return new Promise((resolve, reject) => {
+        const sending = new XMLHttpRequest()
+        sending.open(request.init.method ?? 'POST', request.url)
+        sending.overrideMimeType('text/plain; charset=x-user-defined')
+        for (const [name, value] of new Headers(request.init.headers))
+            sending.setRequestHeader(name, value)
+        if (onprogress !== undefined)
+            sending.upload.onprogress = (event) =>
+                onprogress(event.loaded, event.total)
+        let answering: ReadableStreamDefaultController<Uint8Array> | undefined
+        let read = 0
+        // What landed since the last read, as the bytes it is.
+        const pump = (): void => {
+            const text = sending.responseText
+            if (answering === undefined || text.length === read) return
+            const bytes = new Uint8Array(text.length - read)
+            // A byte past 127 is a private-use character whose low byte it is, and a `Uint8Array`
+            // keeps the low byte of what it is handed.
+            for (let at = 0; at < bytes.length; at += 1)
+                bytes[at] = text.charCodeAt(read + at)
+            read = text.length
+            answering.enqueue(bytes)
+        }
+        sending.onreadystatechange = () => {
+            if (sending.readyState !== XMLHttpRequest.HEADERS_RECEIVED) return
+            const empty = NULL_BODY_STATUSES.has(sending.status)
+            resolve(
+                new Response(
+                    empty
+                        ? null
+                        : new ReadableStream<Uint8Array>({
+                              start(controller) {
+                                  answering = controller
+                              },
+                              cancel() {
+                                  sending.abort()
+                              },
+                          }),
+                    {
+                        status: sending.status,
+                        statusText: sending.statusText,
+                        headers: headersOf(sending.getAllResponseHeaders()),
+                    },
+                ),
+            )
+        }
+        sending.onprogress = pump
+        sending.onload = () => {
+            pump()
+            answering?.close()
+        }
+        // Before the headers, the call is refused as `fetch` refuses one; after, its body errors.
+        sending.onerror = () => {
+            const failed = new TypeError('Failed to fetch')
+            reject(failed)
+            answering?.error(failed)
+        }
+        sending.onabort = () => {
+            reject(signal?.reason)
+            answering?.error(signal?.reason)
+        }
+        signal?.addEventListener('abort', () => sending.abort(), {
+            once: true,
+        })
+        sending.send(request.body as XMLHttpRequestBodyInit)
+    })
+}
+
+/** The statuses a `Response` is built with no body for, or its constructor throws. */
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304])
+
+/** `getAllResponseHeaders()`'s CRLF-separated `name: value` lines, as `Headers`. */
+function headersOf(lines: string): Headers {
+    const headers = new Headers()
+    for (const line of lines.split('\r\n')) {
+        const colon = line.indexOf(':')
+        if (colon > 0)
+            headers.append(line.slice(0, colon), line.slice(colon + 1).trim())
+    }
+    return headers
 }
 
 /** The answer a call that reached no server stands in for: an empty 503, which `answered` refuses. */

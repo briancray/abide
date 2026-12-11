@@ -5,6 +5,7 @@ import { measure, mount, settled } from '@abide/harness/abide'
 
 import Counter from './Counter.abide'
 import Navigate from './Navigate.abide'
+import Shown, { show } from './Shown.abide'
 import SignIn from './SignIn.abide'
 
 const button = () => document.querySelector('button') as HTMLButtonElement
@@ -43,4 +44,15 @@ test('a press signs the mounted page in, and another signs it out — 38.212', a
     button().click()
     await settled()
     expect(lines()).toEqual(['Signed in: no'])
+})
+
+// 34.33 — WHAT A `<script module>` EXPORTS IS THE BINDING THE MOUNTED COMPONENT READS, so a test's call
+// reaches it. THE REVERT: drop `withSharedModule` from the browser module `abideModules` loads outside
+// a bundle — the block is evaluated a second time there, and the line stays `Shown: no`.
+test('a test calls what the component exports, and the component shows it — 34.33', async () => {
+    using _shown = await mount(Shown({}))
+    expect(lines()).toEqual(['Shown: no'])
+    show()
+    flushSync()
+    expect(lines()).toEqual(['Shown: yes'])
 })

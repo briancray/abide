@@ -358,6 +358,58 @@ test('a member that is a union is coerced as the kinds its arms declare — 19.7
     })
 })
 
+// 19.7, 19.27 — ARGS WHOSE DOCUMENT IS A UNION ARE COERCED AS ITS ARMS DECLARE EACH MEMBER: a member
+// one arm declares is read as that arm reads it, and one several declare as the union of theirs.
+// THE REVERT: return the args as they came where the document holds no `properties`; `mediaId` stays
+// the text '7' and `parsed` the JSON text, and the schema refuses the call.
+test('args whose document is a union are coerced as its arms declare each member — 19.7, 19.27', () => {
+    const parsed = {
+        type: 'object',
+        properties: { season: { type: 'number' }, type: { type: 'string' } },
+    }
+    const document = {
+        anyOf: [
+            {
+                type: 'object',
+                properties: {
+                    mediaId: { type: 'number' },
+                    tmdbId: { type: 'number' },
+                    parsed,
+                },
+            },
+            {
+                anyOf: [
+                    {
+                        type: 'object',
+                        properties: {
+                            fileIds: {
+                                type: 'array',
+                                items: { type: 'number' },
+                            },
+                            tmdbId: { type: 'number' },
+                            parsed,
+                        },
+                    },
+                ],
+            },
+        ],
+    }
+    expect(
+        coerceArgs(
+            { mediaId: '7', tmdbId: '12', parsed: '{"season":2,"type":"tv"}' },
+            document as never,
+            '?',
+        ),
+    ).toEqual({ mediaId: 7, tmdbId: 12, parsed: { season: 2, type: 'tv' } })
+    expect(
+        coerceArgs(
+            { fileIds: ['1', '2'], tmdbId: '3' },
+            document as never,
+            '?fileIds=1&fileIds=2',
+        ),
+    ).toEqual({ fileIds: [1, 2], tmdbId: 3 })
+})
+
 // 19.32 — THE ARM A VALUE IS, BY ITS CONST MEMBERS. THE REVERT: let every arm speak; the other's text stops `at`.
 test('a Date is made by the arm the record is, told by its const members — 19.32', () => {
     const document = {

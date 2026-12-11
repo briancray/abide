@@ -47,9 +47,7 @@ import { callLoad } from './reactive/callLoad.ts'
 import {
     type ArgsTuple,
     type CallAnswer,
-    isMemo,
     type KeptIn,
-    keyedOf,
     type Memo,
     type MemoOptions,
     ownerWrites,
@@ -84,13 +82,13 @@ import {
 import { adopting, isStreamBody } from './reactive/Reactive.ts'
 import { builtHere, isForwarder } from './reactive/scoped.ts'
 import { SERVES_NO_REACTIVE } from './reactive/SERVED_BODIES.ts'
-import { checkArgs, refuse } from './refuse.ts'
+import { checkArgs } from './refuse.ts'
 import { RPC_SERVER } from './RPC_SERVER.ts'
+import { RPC_SOURCE } from './RPC_SOURCE.ts'
 import { rpcRequest } from './rpcRequest.ts'
 import type { Schema } from './Schema.ts'
-import { SOURCE_KIND } from './SOURCE_KIND.ts'
-import { SOURCE_MEMBERS } from './SOURCE_MEMBERS.ts'
 import { surfaceName } from './surfaceName.ts'
+import { valueSource } from './valueSource.ts'
 
 /**
  * The member an `Rpc` reaches the handler's value for some args through — what a call answered
@@ -103,14 +101,16 @@ const REACH_CALL = Symbol('abide.reachCall')
 export type Method = (typeof METHODS)[number]
 
 /**
- * What a call is handed beside its args: who may end its load (16.48), and what stands in for an
- * answer a browser could not get (16.81).
+ * What a call is handed beside its args: who may end its load (16.48), what stands in for an
+ * answer a browser could not get (16.81), and what hears its body sent (16.132).
  */
 export type CallOptions<Args = unknown, Value = unknown> = {
     /** What ends the call's load where it aborts. */
     signal?: AbortSignal | undefined
     /** What the call settles to where a browser could not get its answer. */
     offline?(args: Args): Value
+    /** 16.132 — what hears the bytes of the call's body a browser has sent, and their total. */
+    onprogress?(sent: number, total: number): void
 }
 
 /**
@@ -757,7 +757,8 @@ export function declare<Declared extends Method>(
         )
         const keyed = isKeyed(value)
         // 16.32 — a handler whose body is an async generator answers its chunks; a browser's copy is
-        // told so by the build, since its body is the wire's.
+        // told so by the build, since its body is the wire's. One whose body hands a generator back
+        // is read off the value each call reaches (`answerOfCall`).
         const streams =
             copy !== undefined
                 ? copy.streams
@@ -869,7 +870,16 @@ export function declare<Declared extends Method>(
                                         ),
                                     () => rpc.address ?? 'a handler',
                                 ),
-                      cacheOptions,
+                      // 16.117 — it holds the answer per request, so it follows and looks at the
+                      // source as the value behind it does.
+                      {
+                          ...cacheOptions,
+                          [RPC_SOURCE]: (
+                              options as Partial<
+                                  Record<typeof RPC_SOURCE, unknown>
+                              >
+                          )?.[RPC_SOURCE],
+                      } as typeof cacheOptions,
                   )
         const reachThrough =
             wrapped === null ? reach : (wrapped as (args: unknown) => unknown)
@@ -916,6 +926,7 @@ export function declare<Declared extends Method>(
                 options?.signal,
                 rpc.timeout ?? RPC_SERVER.timeout(),
                 options?.offline as ((args: unknown) => unknown) | undefined,
+                options?.onprogress,
             )
             RPC_SERVER.reached?.(rpc, args, reached, route)
             // 38.199 — what `settled` names a call still in flight by.
@@ -1057,20 +1068,36 @@ export function declare<Declared extends Method>(
     }) as Declare<Declared extends 'GET' ? false : true, false, Declared>
 }
 
-/** 16.117 — a kind of addressable value whose writes are members of its face. */
-export type SourceKind = keyof typeof SOURCE_MEMBERS
-
 /**
- * What a source answers its kind by, and a table's name, the way its changes are followed and the
- * gate its match is read by (`SOURCE_KIND`).
+ * 16.117 — WHAT A SOURCE HANDS `rpc`, its `RPC_SOURCE` member called with what hears it change: what
+ * its `GET` answers, each write and its verb, its read's options, and how its change is heard. The
+ * memo holding the `GET`'s answer per args is its one consumer (`createKeyed`): it follows the source
+ * at each run and looks at it at each reach. Every field is every source's, and `follow` and `look`
+ * do nothing on one with nothing to follow or look at.
  */
-type SourceBrand = {
-    kind: SourceKind
-    name?: string | undefined
-    follow?: ((heard: () => void) => void) | undefined
-    /** 16.123, 16.125 — the gate a ledger's read or a table's match is read off a query by. */
-    args?: unknown
+export type RpcSource = {
+    /** What the `GET` answers: a body run per args, a memo, or a value. */
+    read: unknown
+    /** Each member the source is written by, and its verb. */
+    members: Readonly<Record<string, Method>>
+    /** 16.111 — whether its members' verbs are answered with no `methods` declared. */
+    written: boolean
+    /** A member's write in process, or `undefined` where it is the `Rpc`'s own owner write (11.76). */
+    write(member: string): ((...given: unknown[]) => unknown) | undefined
+    /** 47.26 — at each run of the `GET`: what heard the source is told its next change. */
+    follow(): void
+    /** At each reach of the `GET`, before what it holds answers. */
+    look(): void
+    /** 16.115 — `global` where the app's options give none. */
+    global: boolean | undefined
+    /** 16.123, 16.125 — the `args` gate where the app's options give none. */
+    args: unknown
+    /** 16.118 — the source read and written by `columns` alone, where it has columns. */
+    columns: ((columns: readonly string[]) => RpcSource) | undefined
 }
+
+/** A value carrying its `RpcSource`, built with what hears it change. */
+type Sourced = { [RPC_SOURCE](heard: () => void): RpcSource }
 
 /**
  * 16.122 — `rpc` under one verb named: a body answering that verb alone, and under `GET` a value or a
@@ -1133,8 +1160,8 @@ function declared(
             `abide: \`rpc.${pinned}\` was declared with \`methods\`, and its member names its verb. Write \`rpc\` with \`methods\` in place of the member. RULEBOOK 16.122.`,
         )
     const methods = pinned === undefined ? named : [pinned]
-    const brand = brandOf(value)
-    if (brand === undefined && typeof value === 'function') {
+    const sourced = isSourced(value)
+    if (!sourced && typeof value === 'function') {
         if (columns !== undefined) refuseColumns()
         const verbs = calledVerbs(methods)
         const main = declare(verbs[0] as Method)(
@@ -1144,27 +1171,29 @@ function declared(
         main.methods = verbs
         return main
     }
-    const kind: SourceKind = brand?.kind ?? 'value'
-    if (columns !== undefined && kind !== 'table') refuseColumns()
-    // 16.117 — what the source writes by: none, for a memo whose entries live a request (11.32), as a
-    // write to one would land in a value no later request reads.
-    const members: Record<string, Method> =
-        kind === 'memo' && isForwarder(keyedOf(value))
-            ? {}
-            : SOURCE_MEMBERS[kind].members
-    const verbs = sourceVerbs(members, methods, SOURCE_MEMBERS[kind].written)
+    // 47.26 — a source's change refreshes this `GET`, which `main` is by the time one is heard.
+    const heard = (): void => main.refresh()
+    let source = sourced
+        ? (value as Sourced)[RPC_SOURCE](heard)
+        : valueSource(value)
+    if (columns !== undefined)
+        source = source.columns?.(columns) ?? refuseColumns()
+    const verbs = sourceVerbs(source.members, methods, source.written)
     // 16.89 — `refreshes` is the writes', each face's. A value answering `GET` alone hands it to its
     // read, which refuses it (16.92).
     const { refreshes: _writes, ...read } = rest
+    const given = (verbs.length === 1 ? rest : read) as {
+        global?: boolean | undefined
+        args?: unknown
+    }
     const main = declare('GET')(
-        // 47.26 — a table's change refreshes this `GET`, which `main` is by the time one is heard.
-        readOf(kind, value, brand, columns, () => main.refresh()) as never,
-        readOptions(
-            kind,
-            brand,
-            verbs.length === 1 ? rest : read,
-            isPromise(value),
-        ) as never,
+        source.read as never,
+        {
+            ...given,
+            global: given.global ?? source.global,
+            args: given.args ?? source.args,
+            [RPC_SOURCE]: source,
+        } as never,
     ) as unknown as Record<string, unknown> & {
         methods: readonly Method[]
         [FACES]: Partial<Record<Method, unknown>>
@@ -1172,32 +1201,18 @@ function declared(
         (args?: unknown): unknown
     }
     main.methods = verbs
-    // 16.117 — EACH WRITE IS A MEMBER, in process here: the source's own, its rows checked against
-    // `columns` for a table. A memo's and a value's are the `Rpc`'s, which write the entry it serves.
-    const writer = (member: string): ((...given: unknown[]) => unknown) => {
-        if (kind === 'memo' || kind === 'value')
-            return main[member] as (...given: unknown[]) => unknown
-        if (kind === 'pipe')
-            return (item) => (value as (item: unknown) => unknown)(item)
-        const own = (value as Record<string, (...given: unknown[]) => unknown>)[
-            member
-        ] as (...given: unknown[]) => unknown
-        if (columns === undefined) return own
-        return (given) => {
-            const checked = withinColumns(brand, columns, member, given)
-            return isFailed(checked) ? checked : own(checked)
-        }
-    }
     const faces: Partial<Record<Method, unknown>> = {}
     const shared = facesOptions(rest)
-    for (const member in members) {
-        const verb = members[member] as Method
+    for (const member in source.members) {
+        const verb = source.members[member] as Method
         if (!verbs.includes(verb)) continue
-        const write = writer(member)
-        // One face on both sides: a member answers a promise here as it does on the browser's copy,
-        // and names the verb it is sent with there.
-        if (kind !== 'memo' && kind !== 'value')
-            main[member] = async (...given: unknown[]) => write(...given)
+        // 16.117 — EACH WRITE IS A MEMBER, in process here: the source's own, or the `Rpc`'s owner
+        // write on the entry it serves. One face on both sides: a source's own answers a promise here
+        // as it does on the browser's copy, and each names the verb it is sent with there.
+        const own = source.write(member)
+        if (own !== undefined)
+            main[member] = async (...given: unknown[]) => own(...given)
+        const write = main[member] as (...given: unknown[]) => unknown
         ;(main[member] as { method: Method }).method = verb
         // 16.116 — WHAT THE BROWSER SENDS IS WHAT THE MEMBER IS GIVEN, and a `patch` handed a function
         // sends the JSON Patch it made, applied here to the value as it stands.
@@ -1215,13 +1230,11 @@ function declared(
                         ? given
                         : [...given, (held: unknown) => applyPatch(held, ops)]
                 const answered = await write(...handed)
-                // A held value's write answers the value it leaves, which the copy then holds.
-                if (
-                    (kind === 'memo' || kind === 'value') &&
-                    (member === 'set' || member === 'patch')
-                )
+                // 16.115 — an owner write by `PUT` or `PATCH` answers the value it leaves, which the
+                // copy then holds: a `set`'s args are absent where it was handed the value alone.
+                if (own === undefined && verb !== 'POST')
                     return main(
-                        member === 'set' && given.length < 2
+                        verb === 'PUT' && given.length < 2
                             ? undefined
                             : given[0],
                     )
@@ -1239,15 +1252,13 @@ function jsonOf<Value>(value: Value | string | undefined): Value | undefined {
     return typeof value === 'string' ? (JSON.parse(value) as Value) : value
 }
 
-/** 16.117 — the brand a source carries, or a memo's, or `undefined` for a function or a value. */
-function brandOf(value: unknown): SourceBrand | undefined {
-    if (
-        value === null ||
-        (typeof value !== 'object' && typeof value !== 'function')
+/** 16.117 — whether `value` is a source carrying its `RpcSource`. */
+function isSourced(value: unknown): value is Sourced {
+    return (
+        value !== null &&
+        (typeof value === 'object' || typeof value === 'function') &&
+        typeof (value as Partial<Sourced>)[RPC_SOURCE] === 'function'
     )
-        return undefined
-    if (isMemo(value)) return { kind: 'memo' }
-    return (value as Record<symbol, SourceBrand | undefined>)[SOURCE_KIND]
 }
 
 /** 16.111, 16.112 — a function's one verb: `GET`, or the one `methods` names. */
@@ -1296,117 +1307,10 @@ function sourceVerbs(
     return ['GET', ...declared.filter((verb) => verb !== 'GET')]
 }
 
-/** 16.117 — what a source's `GET` answers: its value, its rows, its status or its entries. */
-function readOf(
-    kind: SourceKind,
-    value: unknown,
-    brand: SourceBrand | undefined,
-    columns: readonly string[] | undefined,
-    refresh: () => void,
-): unknown {
-    if (kind === 'memo') return value
-    if (kind === 'job' || kind === 'pipe')
-        return (value as { status: unknown }).status
-    if (kind === 'table') {
-        const table = value as (match?: unknown) => Record<string, unknown>[]
-        // 47.26 — THE TABLE TELLS ITS OWN `rpc`, as a memo's write reaches the `GET` serving it: each
-        // run follows again, so a watch the app's stop ended is begun again by the next read.
-        const rows = (match?: unknown): Record<string, unknown>[] => {
-            brand?.follow?.(refresh)
-            return table(match)
-        }
-        return columns === undefined
-            ? (match?: Record<string, unknown>) => rows(match)
-            : (match?: Record<string, unknown>) => {
-                  const checked = withinColumns(brand, columns, 'match', match)
-                  return isFailed(checked)
-                      ? checked
-                      : projected(rows(checked), columns)
-              }
-    }
-    if (kind === 'ledger')
-        return async function* (from?: LedgerRead): AsyncGenerator<unknown> {
-            const read = value as LedgerFace<unknown>
-            yield* read(
-                from?.cursor !== undefined
-                    ? { cursor: from.cursor, live: from.live }
-                    : { from: from?.from, live: from?.live },
-            ) as unknown as AsyncIterable<unknown>
-        }
-    // 16.115 — A VALUE IS THE SERVER'S ONE VALUE, every request reading and writing the same entry:
-    // a value per request (11.32) would forget a write the moment its request answered.
-    return isPromise(value) ? value : () => value
-}
-
-/** 16.115, 16.117 — a source's read's options: one value for the server. */
-function readOptions(
-    kind: SourceKind,
-    brand: SourceBrand | undefined,
-    options: RpcOptions,
-    // A promise is the value form's own (16.1), which takes no source's options (11.81).
-    promised: boolean,
-): RpcOptions {
-    if (kind === 'memo' || kind === 'job' || kind === 'pipe' || promised)
-        return options
-    const given = options as {
-        global?: boolean | undefined
-        args?: unknown
-    }
-    return {
-        ...options,
-        global: given.global ?? true,
-        // 16.123, 16.125 — a ledger's read and a table's match are typed by the gate their brand
-        // carries, where the app gave no `args` of its own.
-        ...(brand?.args === undefined
-            ? {}
-            : { args: given.args ?? brand.args }),
-    } as RpcOptions
-}
-
 function refuseColumns(): never {
     throw new Error(
         'abide: an `rpc` was declared with `columns`, which only a table is read and written by. RULEBOOK 16.118.',
     )
-}
-
-/** 16.118 — the rows with only the columns `columns` names. */
-function projected(
-    rows: readonly Record<string, unknown>[],
-    columns: readonly string[],
-): Record<string, unknown>[] {
-    const kept: Record<string, unknown>[] = []
-    for (const row of rows) {
-        const picked: Record<string, unknown> = {}
-        for (const column of columns)
-            if (column in row) picked[column] = row[column]
-        kept.push(picked)
-    }
-    return kept
-}
-
-/** 16.118 — `given` refused where it names a column `columns` leaves out, else handed back. */
-function withinColumns(
-    brand: SourceBrand | undefined,
-    columns: readonly string[],
-    member: string,
-    given: unknown,
-): unknown {
-    const each = Array.isArray(given) ? given : [given]
-    for (const row of each) {
-        if (row === undefined || row === null) continue
-        for (const column of Object.keys(row as object))
-            if (!columns.includes(column))
-                return refuse(
-                    400,
-                    `${brand?.name ?? 'this table'}'s ${member} names ${JSON.stringify(column)}, which its rpc's columns leave out. RULEBOOK 16.118.`,
-                )
-    }
-    return given
-}
-
-/** Whether `value` is a promise, which a value `rpc` answers as it settles (16.1). */
-function isPromise(value: unknown): boolean {
-    return value instanceof Promise
 }
 
 /** Whether `value` is an `Rpc` already. */

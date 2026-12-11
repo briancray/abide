@@ -48,6 +48,26 @@ test('settled resolves, and gives up naming what loads, with fake timers install
     })
 })
 
+// 38.198 — A VALUE READ ONLY BY VALUES NOTHING READS IS NOT STILL LOADING: the shape of a call whose
+// args come from another call's answer, its readers let go before that answer lands — as a server
+// pass inside an `App.run` lets its bindings go while the request keeps its values. `to` is left
+// read by `series` alone, which nothing reads, and its source has landed. THE REVERT: count only a
+// value's own readers in `stalledUnread` again; `to` is named "1 still loading (derived)" until the
+// timeout throws, where "resolved" is due.
+test('settled resolves over a value read only by values nothing reads — 38.198', async () => {
+    keepLoads()
+    const answered = Promise.withResolvers<{ anchor: string }>()
+    const overview = reactive(() => answered.promise)
+    const to = reactive(() => overview.get().anchor)
+    const series = reactive(() => `series to ${to.get()}`)
+    const stop = watch(() => {
+        series.get()
+    })
+    stop()
+    answered.resolve({ anchor: '2024' })
+    expect(await outcome(settled({ timeout: 50 }))).toBe('resolved')
+})
+
 // 38.199 — A FRAMEWORK VALUE IS NAMED FOR WHAT IT IS: an ambient — the principal's members, `route`'s,
 // `online` — left loading is named by its label, not by the kind of value it is. THE REVERT: drop the
 // label `ambient` writes on each scope's copy; the stuck one is named "(derived)" where

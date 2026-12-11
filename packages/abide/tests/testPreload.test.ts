@@ -83,6 +83,43 @@ test('a test under the preload imports a .abide and an rpc file of the app, and 
     expect(unloaded.stderr).toContain('Badge is not a function')
 }, 90_000)
 
+// 38.109 — A TEST READS THE DEFAULTS THE APP'S `onConfig` FILES, with no layout rendered and no
+// `createApp` run: one the layout's server block files, and one an rpc file files. THE REVERT: drop
+// `importConfigured` from `preload.ts`; both read `undefined` and the run reports `0 pass`.
+test("a test under the preload reads the app's onConfig defaults — 38.109", async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'configured-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/layout.abide': `<script server>
+import { onConfig } from '@abide/abide/server'
+onConfig(() => ({ SHELF: 'tall' }))
+</script>
+<slot/>`,
+        'src/index.abide': '<main>home</main>',
+        'src/getLimit.rpc.ts': `import { onConfig, rpc } from '@abide/abide/server'
+onConfig(() => ({ LIMIT: 7 }))
+export default rpc(() => 1)
+`,
+        'src/tests/shelf.test.ts': `import { expect, test } from 'bun:test'
+import { config } from '@abide/abide/server'
+
+test('the defaults the layout and an rpc file file', () => {
+    expect([config.get().SHELF, config.get().LIMIT]).toEqual(['tall', 7])
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/shelf.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)
+
 // 38.119 — A COMPONENT MOUNTED IN A TEST, AND THE WORK A CLICK DOES: rendered as the server writes
 // it, hydrated by its browser module, clicked, and counted. Spawned for the same reason as above,
 // under the preload the scaffold writes: the harness's abide preload, a DOM ahead of abide's own. THE REVERT: drop `MOUNTABLE` from the bound
@@ -1168,3 +1205,62 @@ console.log(JSON.stringify(pendingWork().loading))
 `)
     expect(run.output.trim()).toBe('[]')
 })
+
+// 38.224 — ONE IDENTITY UNDER TEST, `createApp` OR NOT: `APP_DATA_DIR` names the same folder on
+// either side of a boot. A test opens the file outside `createApp`, and a thread its call starts
+// inside one is handed the configuration that call was made under (55.15) — so a second derivation
+// is a second file. THE REVERT: drop `APP_PACKAGE` from `preload.ts`; the test file opens
+// `app/notes.sqlite` and the thread `identity-fixture/notes.sqlite`, and the run reports `1 pass`.
+test('a test reads the folder createApp does, and the file a thread writes — 38.224, 55.15', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'identity-fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/lib/notes.server.ts': `import { database } from '@abide/abide/server'
+
+export const notes = database('notes', {
+    migrations: ['CREATE TABLE notes (id INTEGER PRIMARY KEY, text TEXT NOT NULL)'],
+})
+`,
+        'src/lib/noted.worker.ts': `import { notes } from '#src/lib/notes.server.ts'
+
+export async function noted(text: string): Promise<void> {
+    notes().query('INSERT INTO notes (text) VALUES (?)').run(text)
+}
+`,
+        'src/tests/notes.test.ts': `import { expect, test } from 'bun:test'
+import { config, createApp } from '@abide/abide/server'
+import { notes } from '#src/lib/notes.server.ts'
+import { noted } from '#src/lib/noted.worker.ts'
+
+const outside = config.get().APP_DATA_DIR
+
+test('written outside createApp', () => {
+    notes().query('INSERT INTO notes (text) VALUES (?)').run('the test')
+})
+
+test('written by a thread inside createApp, and read where the test wrote', async () => {
+    await using app = await createApp()
+    const inside = await app.run(async () => {
+        await noted('the thread')
+        return config.get().APP_DATA_DIR
+    })
+    expect(notes().query('SELECT text FROM notes ORDER BY id').all()).toEqual([
+        { text: 'the test' },
+        { text: 'the thread' },
+    ])
+    expect(inside).toBe(outside)
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/notes.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)

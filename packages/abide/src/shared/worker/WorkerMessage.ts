@@ -10,6 +10,8 @@ export type ToWorker =
           args: unknown[]
           signals: number[]
           optionSignals: number[]
+          /** 55.15, 55.16 — what each `THREAD_CONTEXT` entry sent, by its name; none in a browser. */
+          context: Record<string, unknown> | undefined
       }
     /** 55.5 — the next chunk of a stream. */
     | { pull: true }

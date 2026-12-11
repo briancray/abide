@@ -11,10 +11,12 @@ import type { SourceFile } from 'typescript/unstable/ast'
 import { API, type Project, type Snapshot } from 'typescript/unstable/async'
 
 import { belowRoot } from '#server/belowRoot.ts'
+import { buildDirectory } from '#server/buildDirectory.ts'
 import { placeOf } from '#server/placement.ts'
 import { swiftFileOf } from '#server/swiftFileOf.ts'
 
 import { COMPONENT_MODULE, DIRECT_CALL } from './checkedShadow.ts'
+import { CONFIG_DECLARATION } from './configDeclaration.ts'
 import type { LoweredFile } from './LoweredFile.ts'
 import { nearest } from './nearest.ts'
 import { parseAbide } from './parseAbide.ts'
@@ -241,6 +243,15 @@ export * from '${checked}'
             )
         const host = new ShadowHost(api, tsconfig, toPath, root)
         host.trackRequests()
+        // 27.13 — WHAT A CHECK WROTE LAST IS NEVER READ: an app's tsconfig includes it, and a field
+        // it still declares at a type the defaults no longer return is a second declaration of one
+        // the shadows declare now. Registered before any snapshot, so none reads the disk's.
+        if (root !== '')
+            host.write(
+                host.canonical(`${buildDirectory(root)}/${CONFIG_DECLARATION}`),
+                'export {}\n',
+                { created: [], changed: [] },
+            )
         return host
     }
 

@@ -87,7 +87,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `import '…' with { type: 'routes' }` | A package's directory mounted at the importing file's directory, its pages, layouts, error pages and rpc files answering below it. | 23.19, 23.20 |
 | `bunfig.toml` | The file whose `[serve.static] plugins` the client is built with. | 38.43 |
 | `.abide/classes.txt` | The classes the app's `class:` directives write, one per line, for a stylesheet tool to read. | 34.36 |
-| `preload = ["@abide/abide/test"]` | The `[test]` preload a test imports the app's `.abide` files through. | 38.109 |
+| `preload = ["@abide/abide/test"]` | The `[test]` preload a test imports the app's `.abide` files through. | 38.109, 38.223, 38.224 |
 
 ## Routes
 
@@ -165,7 +165,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `Failures` | union of `Failed` | What a read hands back in place of a value. | 1.3 |
 | `Shaped` | `unknown` | What a `transform` hands back: the value to store, or a refusal. | 4.6, 4.9 |
 | `Produced` | `unknown` | What a production carries, where that differs from what is stored. | 1.2, 9.3 |
-| `Args` | `Record<string, JsonValue \| Date> \| undefined` | The key of a keyed value. | 9.4, 11.24, 11.25, 11.26, 11.27, 11.29, 11.31, 11.63, 19.15, 19.32 |
+| `Args` | `Record<string, JsonValue \| Date \| Blob> \| undefined` | The key of a keyed value. | 9.4, 11.24, 11.25, 11.26, 11.27, 11.29, 11.31, 11.63, 19.15, 19.32, 11.88, 19.33 |
 | `reactive` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>>(initial: Held<Accepted> \| undefined, options?: Shaping<Accepted, Shaped, Gate>) => Reactive<Kept<Shaped>, Accepted, Refusals<Shaped, Gate, Accepted>>` | The value form, for what the scope owns outright, opening at `initial`, at what a promise of it settles to, or at `undefined`. | 4.1, 4.2, 4.14, 4.15, 4.16, 4.20, 11.81 |
 | `reactive` | `<Value = never, Result = Value, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>>(body: () => Result, options?: Shaping<BodyValue<Result>, Shaped, Gate>) => Reactive<Kept<Shaped>, BodyValue<Result>, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>>, BodyProduced<Result, Kept<Shaped>>>` | The derived form, for a value `body` produces, run again when a value it read changes, and a stream where it hands back an async iterable. | 4.20, 3.9, 11.1, 11.3, 11.5, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 11.13, 11.14, 11.15, 11.16, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.32, 11.33, 11.41, 11.49, 11.50, 11.51, 11.53, 11.56, 11.57, 11.59, 41.6, 11.61, 11.62, 11.64, 11.65, 12.14, 12.17, 19.24, 41.34, 41.35, 11.72, 3.7, 3.8, 4.8, 9.1, 9.2, 9.6, 9.7, 9.8, 9.9, 12.16, 14.3, 7.22, 7.23, 11.73, 11.81, 11.82, 11.85 |
 | `reactive` | `<Accepted>() => [Accepted extends Rpc<infer Value, infer Args, infer Failures, infer Produced> ? true : false] extends [true] ? Reactive<StoredOf<CallOf<Accepted>>, StoredOf<CallOf<Accepted>>, AdoptedFailures<CallOf<Accepted>>, AdoptedProduced<CallOf<Accepted>, StoredOf<CallOf<Accepted>>>> : Reactive<Kept<Accepted>, Accepted, Refused<Accepted>>` | The empty form, for a value nothing has written yet. | 4.14, 4.19 |
@@ -363,7 +363,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `name={expr}` | A reactive attribute or property. | 32.3, 32.20, 32.23, 32.37, 32.70, 32.71, 32.113, 32.114, 32.115, 35.7, 35.8 |
 | `on<event>={fn}` | A native listener on an element, and an ordinary prop on a component. | 32.4, 32.75, 32.95, 32.109 |
 | `name="…{expr}…"` | An interpolated quoted value. | 32.3, 32.71 |
-| `bind:element={Reactive<Element> \| ((element: Element) => void \| Disposer) \| ((element: Element) => void \| Disposer)[]}` | A node reference. | 32.9, 32.38, 32.66, 32.68, 32.69 |
+| `bind:element={Reactive<Element> \| ((element: Element) => void \| Disposer \| Promise<void \| Disposer>) \| ((element: Element) => void \| Disposer \| Promise<void \| Disposer>)[]}` | A node reference. | 32.9, 32.38, 32.66, 32.68, 32.69 |
 | `class:name={cond}` | Toggles a class. | 32.10, 32.71, 34.36, 35.7 |
 | `style:prop={value}` | Sets one style property. | 32.10, 32.19, 32.71, 32.94, 35.7 |
 | `{...expr}` | Spreads props or attributes. | 32.11, 32.37, 33.12, 33.13, 32.99, 32.109, 32.113, 32.114, 32.117 |
@@ -528,9 +528,9 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `commandPalette` | `(options: CommandPaletteOptions) => CommandPaletteParts` | WAI-ARIA's combobox in a modal dialog over the commands an app can run, as parts an app spreads onto elements of its own. | 51.65, 51.66, 51.67, 51.68, 51.69, 51.70, 51.71, 51.107, 49.7, 50.1, 50.2, 50.3, 50.4, 49.2, 49.4, 49.5, 49.6 |
-| `CommandPaletteOptions` | `{ items: readonly Command[] \| (() => readonly Command[]); open?: Bindable<boolean>; hotkey?: string \| (() => string); id?: string; label?: string \| (() => string) }` | What the palette lists, what opens it, and what it is called. | 51.65, 51.66, 49.10, 49.11, 49.19, 49.22 |
-| `CommandPaletteParts` | `{ readonly id: string; readonly dialog: DialogParts['dialog'] & { readonly 'data-command-palette-dialog': ''; readonly 'aria-label': string }; readonly input: { readonly id: string; readonly 'data-command-palette-input': ''; readonly type: 'text'; readonly role: 'combobox'; readonly autocomplete: 'off'; readonly autofocus: true; readonly 'aria-label': string; readonly 'aria-autocomplete': 'list'; readonly 'aria-expanded': 'true'; readonly 'data-open': ''; readonly 'aria-controls': string; readonly 'aria-activedescendant': string \| undefined; readonly value: string; readonly 'bind:element': () => Disposer; readonly oninput: (event: Event) => void; readonly onkeydown: (event: KeyboardEvent) => void }; readonly listbox: Listbox<Command>['listbox'] & { readonly id: string; readonly 'data-command-palette-listbox': ''; readonly 'aria-label': string; readonly onmousedown: (event: MouseEvent) => void }; command(command: Command): CommandParts; readonly empty: { readonly role: 'status'; readonly 'data-command-palette-empty': '' }; get items(): readonly Command[]; readonly open: Reactive<boolean> }` | The dialog's part, the input's, the list's, a command's parts, the empty status, the commands listed and whether it shows. | 32.11, 51.66, 51.67, 49.3, 49.8, 49.9, 49.17, 49.22 |
+| `commandPalette` | `(options: CommandPaletteOptions) => CommandPaletteParts` | WAI-ARIA's combobox in a modal dialog over the commands an app can run, as parts an app spreads onto elements of its own. | 51.65, 51.66, 51.67, 51.68, 51.69, 51.70, 51.71, 51.107, 51.221, 49.7, 50.1, 50.2, 50.3, 50.4, 49.2, 49.4, 49.5, 49.6 |
+| `CommandPaletteOptions` | `{ items: readonly Command[] \| (() => readonly Command[]); open?: Bindable<boolean>; query?: Bindable<string>; hotkey?: string \| (() => string); id?: string; label?: string \| (() => string) }` | What the palette lists, what opens it, what is typed in it, and what it is called. | 51.65, 51.66, 51.221, 49.8, 49.10, 49.11, 49.19, 49.22 |
+| `CommandPaletteParts` | `{ readonly id: string; readonly dialog: DialogParts['dialog'] & { readonly 'data-command-palette-dialog': ''; readonly 'aria-label': string }; readonly input: { readonly id: string; readonly 'data-command-palette-input': ''; readonly type: 'text'; readonly role: 'combobox'; readonly autocomplete: 'off'; readonly autofocus: true; readonly 'aria-label': string; readonly 'aria-autocomplete': 'list'; readonly 'aria-expanded': 'true'; readonly 'data-open': ''; readonly 'aria-controls': string; readonly 'aria-activedescendant': string \| undefined; readonly value: string; readonly 'bind:element': () => Disposer; readonly oninput: (event: Event) => void; readonly onkeydown: (event: KeyboardEvent) => void }; readonly listbox: Listbox<Command>['listbox'] & { readonly id: string; readonly 'data-command-palette-listbox': ''; readonly 'aria-label': string; readonly onmousedown: (event: MouseEvent) => void }; command(command: Command): CommandParts; readonly empty: { readonly role: 'status'; readonly 'data-command-palette-empty': '' }; get items(): readonly Command[]; readonly open: Reactive<boolean>; readonly query: Reactive<string> }` | The dialog's part, the input's, the list's, a command's parts, the empty status, the commands listed, whether it shows and what is typed. | 32.11, 51.66, 51.67, 51.221, 49.3, 49.8, 49.9, 49.17, 49.22 |
 | `CommandParts` | `{ readonly option: ReturnType<Listbox<Command>['option']> & { readonly 'data-command-palette-option': '' }; readonly label: { readonly 'data-command-palette-label': '' }; readonly key: { readonly 'data-command-palette-key': '' }; readonly runs: readonly LabelRun[] }` | A command's option, the label and the key written in it, and the label in runs. | 51.67, 51.107, 49.3 |
 | `Command` | `{ label: string; keywords?: readonly string[]; key?: string; run: () => void }` | One thing the palette can do: what it is called, the further words typing matches, the key shown beside it and what choosing it does. | 51.66, 51.68, 51.70 |
 
@@ -949,13 +949,13 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `Rpc` | `<Value, Args, Failures = never, Produced = Value, Sent extends Method = Method, Answered extends Method = Sent>(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value }) => CallAnswer<Value, Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, Produced>` | A handler reached over http, or in process on a server. | 1.1, 11.23, 11.54, 16.3, 16.107, 16.108, 16.4, 16.8, 16.11, 16.25, 16.26, 16.27, 16.28, 16.29, 16.33, 16.43, 16.48, 16.49, 16.62, 41.5, 41.7, 41.12, 41.21, 41.22, 41.25, 41.26, 41.27, 41.33, 16.79, 16.80, 16.85, 16.106, 16.120 |
+| `Rpc` | `<Value, Args, Failures = never, Produced = Value, Sent extends Method = Method, Answered extends Method = Sent>(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value; onprogress?: (sent: number, total: number) => void }) => CallAnswer<Value, Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, Produced>` | A handler reached over http, or in process on a server. | 1.1, 11.23, 11.54, 16.3, 16.107, 16.108, 16.4, 16.8, 16.11, 16.25, 16.26, 16.27, 16.28, 16.29, 16.33, 16.43, 16.48, 16.49, 16.62, 41.5, 41.7, 41.12, 41.21, 41.22, 41.25, 41.26, 41.27, 41.33, 16.79, 16.80, 16.85, 16.106, 16.120, 16.126, 16.132 |
 | `CallAnswer` | `<Value, Failures, Produced>Promise<Value> \| AsyncIterable<Produced>`, the stream where the handler's body is an async generator | What one call of an `Rpc` answers: the promise of the handler's value, rejected with its refusal, or the stream of its chunks. | 16.3, 16.107 |
 | `Value` | `unknown` | What the addressed `Reactive` holds. | 16.3, 16.30 |
 | `Produced` | `unknown` | What the handler yields per production, per the unit rule. | 1.2, 16.3 |
-| `Args` | `Record<string, JsonValue \| Date> \| undefined` | The arguments, in the body on a mutation and in the URL on a `GET` or `DELETE`. | 11.24, 11.86, 11.87, 16.18, 19.15, 19.27, 19.32, 30.28 |
+| `Args` | `Record<string, JsonValue \| Date \| Blob> \| undefined` | The arguments, in the body on a mutation and in the URL on a `GET` or `DELETE`. | 11.24, 11.86, 11.87, 16.18, 19.15, 19.27, 19.32, 30.28, 11.88, 16.126, 19.33 |
 | `Middleware` | `Middleware<Answer = never, Extra extends object = object, Refused extends Failed<string, unknown> = Failed<string, unknown>> = <Given extends { request: Request } & Extra, Result extends {} \| null \| undefined>(next: (ctx?: Given) => Promise<Result>, ctx: Given) => Result \| Answer \| Refused \| Promise<Result \| Answer \| Refused>` | One rung, written once for every lane whose context carries `Extra`. | 16.8, 16.14, 16.15, 16.16, 16.21, 16.86, 16.121, 37.14, 37.15 |
-| `rpc` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, Methods[number]>` | Declares a handler any surface may call, from a body or a `memo`, answering the verbs its value answers by or the ones `methods` names: a value kept per args, a stream where it hands back an async iterable, its options (`ttl`, `global`, `store` and the rest, a `memo`'s) building the value it becomes beside its address. | 16.1, 16.2, 16.5, 16.6, 16.30, 16.31, 16.32, 16.68, 16.76, 16.34, 16.35, 16.36, 16.37, 16.39, 16.105, 16.44, 16.45, 16.46, 16.47, 16.75, 16.50, 16.51, 16.52, 16.64, 12.17, 18.1, 18.3, 18.6, 18.8, 18.10, 18.12, 18.21, 18.24, 18.27, 16.92, 16.93, 16.94, 16.95, 16.96, 16.97, 16.98, 16.99, 16.100, 16.7, 11.2, 16.87, 16.109, 18.40, 18.41, 18.42, 18.43, 18.44, 18.45, 18.46, 18.47, 18.48, 18.49, 16.110, 16.38, 16.53, 19.29, 16.111, 16.112, 16.113, 16.114, 16.119, 16.122 |
+| `rpc` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, Methods[number]>` | Declares a handler any surface may call, from a body or a `memo`, answering the verbs its value answers by or the ones `methods` names: a value kept per args, a stream where it hands back an async iterable, its options (`ttl`, `global`, `store` and the rest, a `memo`'s) building the value it becomes beside its address. | 16.1, 16.2, 16.5, 16.6, 16.30, 16.31, 16.32, 16.68, 16.76, 16.34, 16.35, 16.36, 16.37, 16.39, 16.105, 16.44, 16.45, 16.46, 16.47, 16.75, 16.50, 16.51, 16.52, 16.64, 12.17, 18.1, 18.3, 18.6, 18.8, 18.10, 18.12, 18.21, 18.24, 18.27, 16.92, 16.93, 16.94, 16.95, 16.96, 16.97, 16.98, 16.99, 16.100, 16.7, 11.2, 16.87, 16.109, 18.40, 18.41, 18.42, 18.43, 18.44, 18.45, 18.46, 18.47, 18.48, 18.49, 16.110, 16.38, 16.53, 19.29, 16.111, 16.112, 16.113, 16.114, 16.119, 16.122, 16.127, 16.128, 16.129, 16.130, 16.131, 16.133 |
 | `rpc` | `<Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[]>(source: Memo \| Table \| Job \| Pipe \| Ledger, options?: RpcOptions<Args, Answers> & { methods?: Methods }) => Rpc<Value, Args, Failures \| RungRefusals<Answers>, Produced, 'GET', Methods[number]>` | The built form, for a `memo`, a `table`, a `job`, a `pipe` or a `ledger` given an address: its read by `GET`, each other member by its own verb — a memo's only where `methods` names it; a `Reactive` is refused (16.109). | 11.2, 16.1, 16.3, 16.6, 16.111, 16.117, 16.123, 16.125 |
 | `rpc` | `<Accepted, Shaped = Accepted, Gate = Schema<Accepted>, Answers extends readonly unknown[] = unknown[], const Methods extends readonly Method[] = ['GET']>(value: Held<Accepted>, options?: Omit<Shaping<Accepted, Shaped, Gate>, 'store'> & { store?: KeptIn<undefined, Kept<Shaped>> } & RpcOptions<undefined, Answers> & { methods?: Methods }) => Rpc<Kept<Shaped>, undefined, Refusals<Shaped, Gate, Accepted> \| RungRefusals<Answers>, Kept<Shaped>, 'GET', Methods[number]>` | The value form, for what the handler owns outright, whose options build the value it becomes: read by `GET`, and set and patched where `methods` names `PUT` and `PATCH`. | 16.1, 16.6, 16.7, 16.111, 16.115, 16.116 |
 | `rpc.GET` | `<Result = unknown, Args = undefined, Shaped = BodyValue<Result>, Gate = Schema<BodyValue<Result>>, ArgsGate = Schema<Args>, Answers extends readonly unknown[] = unknown[]>(body: (args: Args) => Result, options?: MemoOptions<Args, BodyValue<Result>, Shaped, Gate, ArgsGate> & Omit<RpcOptions<Args, Answers>, 'refreshes'> & { methods?: never }) => Rpc<Kept<Shaped>, Args, AdoptedFailures<Result> \| Refusals<Shaped, Gate, BodyValue<Result>, ArgsGate, Args> \| RungRefusals<Answers>, BodyProduced<Result, Kept<Shaped>>, 'GET'>` | `rpc` answering its value's read alone, its built and value forms beside this one. | 16.111, 16.122 |
@@ -1002,7 +1002,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `handler` | `(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value }) => CallAnswer<Value, Failures, Produced>` | A call of the handler, `offline` being what it settles to where a browser could not get its answer. | 16.3, 16.81, 16.82, 16.83, 16.84 |
+| `handler` | `(args?: Args, options?: { signal?: AbortSignal; offline?: (args: Args) => Value; onprogress?: (sent: number, total: number) => void }) => CallAnswer<Value, Failures, Produced>` | A call of the handler, `offline` being what it settles to where a browser could not get its answer and `onprogress` what hears its body sent. | 16.3, 16.81, 16.82, 16.83, 16.84, 16.126, 16.132 |
 | `handler.invalidate` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void` | `invalidate` narrowed to the handler's matching entries. | 7.2, 7.3, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
 | `handler.refresh` | `(pattern?: Partial<Args>, options?: { caller?: string \| true }) => void`, `Sends<'POST', …>` over a `memo` where `methods` names its verb | `refresh` narrowed to the handler's matching entries. | 7.4, 7.5, 13.4, 13.12, 13.19, 18.37, 18.38, 18.39 |
 | `handler.isError` | `<Name extends string>(error: unknown, name: Name) => error is Extract<Failures \| Failed<'HttpError', undefined> \| Annotated<Args>, { name: Name }>` | Whether a caught failure is the one named. | 16.8 |
@@ -1066,9 +1066,9 @@ type Reached = { readonly [REACHED]: true }
 | `response.page` | `<Body extends string \| Uint8Array \| Values<Uint8Array \| string>>(body: Body) => Body` | A rendered document as `text/html`. | 16.75, 17.2 |
 | `response.json` | `<T>(value: T) => T` | A value as JSON, fixed, with `undefined` sent as `null`. | 17.7, 17.9, 17.10 |
 | `response.redirect` | `(to: string \| URL, status?: RedirectStatus) => undefined` | A navigation. | 16.52, 17.3 |
-| `response.jsonl` | `<T>(values: Values<T>) => Values<T>` | One JSON value per line, fixed. | 16.44, 16.75, 17.6, 17.7 |
-| `response.sse` | `<T>(values: Values<T>) => Values<T>` | A stream of values framed as server-sent events, fixed. | 16.45, 16.57, 16.75, 17.6, 17.7 |
-| `response.bytes` | `(values: Values<Uint8Array>) => Values<Uint8Array>` | A stream of binary chunks, fixed. | 16.34, 16.75, 17.6, 17.7 |
+| `response.jsonl` | `<Body extends Values<unknown>>(values: Body) => Body` | One JSON value per line, fixed. | 16.44, 16.75, 17.6, 17.7 |
+| `response.sse` | `<Body extends Values<unknown>>(values: Body) => Body` | A stream of values framed as server-sent events, fixed. | 16.45, 16.57, 16.75, 17.6, 17.7 |
+| `response.bytes` | `<Body extends Values<Uint8Array>>(values: Body) => Body` | A stream of binary chunks, fixed. | 16.34, 16.75, 17.6, 17.7 |
 | `RedirectStatus` | `301 \| 302 \| 303 \| 307 \| 308` | The statuses a `response.redirect` may carry. | 17.3 |
 | `response` | `() => { status: number; headers: Headers }` | The response being built for the request being served. | 16.13, 16.52, 21.10, 22.1, 22.9, 22.10 |
 
@@ -1157,7 +1157,7 @@ type Reached = { readonly [REACHED]: true }
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `config` | `Reactive<Config>` | The resolved configuration document. | 27.1, 27.9 |
-| `Config` | `interface Config { [field: string]: unknown; APP_NAME: string; APP_VERSION: string; APP_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13 |
+| `Config` | `interface Config { [field: string]: unknown; APP_NAME: string; APP_VERSION: string; APP_DATA_DIR: string }` | The resolved document, widened by what each `onConfig`'s defaults return, and by declaration merging. | 27.12, 27.13, 27.14, 27.15, 27.16 |
 | `Env` | `Record<string, string \| undefined>` | The process environment as read, before coercion. | 27.2, 27.8 |
 | `config.invalidate` | `() => void` | The trigger over the resolved configuration. | 7.2, 27.5 |
 | `ConfigDefaults` | `(env: Env) => unknown` | The defaults function, synchronous by contract. | 27.4, 27.11 |
@@ -1167,7 +1167,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onConfig` | `(fn: ConfigDefaults \| null, options?: ConfigOptions) => () => void` | The app's config defaults and their schema. | 27.3, 27.4, 27.6, 27.10, 27.13, 37.7, 37.13, 11.82 |
+| `onConfig` | `(fn: ConfigDefaults \| null, options?: ConfigOptions) => () => void` | The app's config defaults and their schema. | 27.3, 27.4, 27.6, 27.10, 27.13, 27.14, 37.7, 37.13, 11.82, 38.222, 38.223 |
 
 ### `ConfigOptions`
 
@@ -1218,7 +1218,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `database` | `<const Migrations extends readonly (string \| ((database: Database) => void))[]>(file: string \| (() => string), options?: { migrations?: Migrations; openNewer?: boolean; open?: (database: Database) => void; strict?: boolean; readonly?: boolean; safeIntegers?: boolean }) => (() => Database) & { close: (options?: { remove?: boolean }) => void; sql: Sql }` | The opener of the app's `bun:sqlite` database `file`, from `@abide/abide/server`, typed with the tables its migrations declare. | 36.4, 47.1, 47.2, 47.3, 47.4, 47.5, 47.6, 47.7, 47.8, 47.9, 47.10, 47.11, 47.12, 47.13, 47.14, 47.15, 47.16, 47.18, 47.19, 47.20, 47.21, 47.43, 47.44, 47.45, 47.46 |
+| `database` | `<const Migrations extends readonly (string \| ((database: Database) => void))[]>(file: string \| (() => string), options?: { migrations?: Migrations; openNewer?: boolean; open?: (database: Database) => void; strict?: boolean; readonly?: boolean; safeIntegers?: boolean }) => (() => Database) & { close: (options?: { remove?: boolean }) => void; sql: Sql }` | The opener of the app's `bun:sqlite` database `file`, from `@abide/abide/server`, typed with the tables its migrations declare. | 36.4, 47.1, 47.2, 47.3, 47.4, 47.5, 47.6, 47.7, 47.8, 47.9, 47.10, 47.11, 47.12, 47.13, 47.14, 47.15, 47.16, 47.18, 47.19, 47.20, 47.21, 47.43, 47.44, 47.45, 47.46, 47.58 |
 | `Tables` | `<Opener>{ [table: string]: Row }` | The row of each table an opener's migrations declare, by table name. | 47.45, 47.46, 47.47 |
 | `opener.close` | `(options?: { remove?: boolean }) => void` | Closes the `Database` an opener holds, and with `remove` deletes the file it last opened. | 47.11, 47.16, 47.17 |
 | `opener.sql` | `Sql` | The opener's database as a tag: a statement, its values bound, answering its rows. | 47.29, 47.34, 47.35, 47.38, 47.50, 47.54 |
@@ -1228,7 +1228,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[] }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57 |
+| `table` | `<Row extends Record<string, unknown>>(database: Database \| (() => Database), name: string, options?: { key?: keyof Row & string; logged?: (keyof Row & string)[] }) => Table<Row>`, and of a typed opener `<Name extends keyof Tables<typeof opener>>(opener, name: Name) => Table<Row, Written>` | A table of the app's `bun:sqlite` database, described by the database itself: called, its rows; and a stream pair, its changes read out and rows upserted in, from `@abide/abide/server`. | 47.22, 47.23, 47.24, 47.25, 47.26, 47.27, 47.28, 47.32, 47.33, 47.35, 47.37, 47.38, 47.39, 47.40, 47.41, 47.42, 47.45, 47.36, 47.48, 47.52, 47.53, 47.55, 47.57, 47.59 |
 | `Table` | `<Row, Written = Row, Inserted = Written>((match?: Match<Row>) => Row[]) & { insert(rows: Inserted \| readonly Inserted[]): Row[]; upsert(rows: Written \| readonly Written[]): void; update(rows: Partial<Row> \| readonly Partial<Row>[]): void; delete(match: Match<Row>): number; readonly readable: ReadableStream<Change<Row>>; readonly writable: WritableStream<Written>; as<Narrow>(): Table<Row & Narrow, Written & Narrow, Inserted & Narrow> }` | What `table` hands back: its rows read by calling it, inserted, upserted, updated and deleted by key, its changes, and the rows streamed in. | 47.22, 47.30, 47.31, 47.32, 47.33, 47.41, 47.46, 47.49, 47.51 |
 | `Match` | `<Row>{ [Column in keyof Row]?: ColumnMatch<Row[Column]> }` | The columns a `table` call matches, each by a `ColumnMatch`. | 47.32, 47.33 |
 | `ColumnMatch` | `<Value>Value \| null \| readonly (Value \| null)[] \| { gt?: Value; gte?: Value; lt?: Value; lte?: Value; ne?: Value \| null; like?: string }` | What a `table` call matches one column against, all of it JSON. | 47.33 |
@@ -1294,7 +1294,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Path | Meaning | Rules |
 | --- | --- | --- |
-| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14 |
+| `**/lib/**/<name>.worker.ts` | A worker file: a module whose exports run in a thread of their own. | 55.1, 55.2, 55.3, 55.4, 55.5, 55.6, 55.7, 55.8, 55.9, 55.10, 55.11, 55.12, 55.13, 55.14, 55.15, 55.16, 55.17 |
 
 # Other services
 
@@ -1389,7 +1389,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3 |
+| `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3, 25.5 |
 | `Health` | `interface Health { version: string; abide: string; startedAt: string }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4 |
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
@@ -1399,7 +1399,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onHealth` | `(report: () => unknown \| Promise<unknown>) => () => void` | The app's health reporter, merged over the baseline. | 25.2, 37.7, 37.13 |
+| `onHealth` | `(report: () => unknown \| Promise<unknown>) => () => void` | The app's health reporter, merged over the baseline. | 25.2, 25.5, 37.7, 37.13 |
 
 ## `onError`
 
@@ -1558,8 +1558,8 @@ site's `provider.claudeCode`.
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
-| `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210 |
-| `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205 |
+| `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210, 27.16 |
+| `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222 |
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135 |
@@ -1651,7 +1651,7 @@ site's `provider.claudeCode`.
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `JsonValue` | `null \| boolean \| number \| string \| JsonValue[] \| { [k: string]: JsonValue }` | A value JSON writes. | — |
-| `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.31, 19.32, 19.14 |
+| `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.31, 19.32, 19.14, 19.33, 19.34 |
 | `jsonSchema` | `<T>(document: JsonSchema) => StandardSchemaV1<T>` | A JSON Schema document as a `Schema`, carrying its validator. | 19.13, 19.14, 19.23, 20.11, 19.28 |
 
 ## `isEditableTarget`
@@ -1841,7 +1841,7 @@ gates, the rows a runner prints and its adapter for an abide app are the groups 
 
 | Name | Meaning | Rules |
 | --- | --- | --- |
-| `preload = ["@abide/harness/preload"]` | The `[test]` preload that registers a DOM with the measure lane's patches installed. | 43.4, 43.28, 43.35, 43.36, 43.37, 43.38, 43.39, 43.47, 43.48, 43.49, 43.52 |
+| `preload = ["@abide/harness/preload"]` | The `[test]` preload that registers a DOM with the measure lane's patches installed. | 43.4, 43.28, 43.35, 43.36, 43.37, 43.38, 43.39, 43.47, 43.48, 43.49, 43.52, 43.53 |
 
 ## `traceOp` — `@abide/harness/engine`
 
@@ -1881,6 +1881,13 @@ gates, the rows a runner prints and its adapter for an abide app are the groups 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `ticks` | `(body: () => unknown) => Promise<number>` | The microtask turns `body`'s result took to settle. | 43.1 |
+
+## `stalls` — `@abide/harness/server`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `stalls` | `(body: () => unknown) => Promise<Stalls>` | Where the event loop stood still while `body` ran, and how long each span it measured took. | 43.54, 43.55, 43.56, 43.57 |
+| `Stalls` | `{ nanoseconds: number; longest: number; stalls: { startedAt: number; nanoseconds: number; during: string[] }[]; spans: Record<string, number> }` | What `stalls` reports, in nanoseconds. | 43.54, 43.55, 43.56 |
 
 ## `retained` — `@abide/harness/server`
 

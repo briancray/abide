@@ -8,18 +8,6 @@ import type { JsonValue } from './JsonValue.ts'
 import { putOwn } from './putOwn.ts'
 import { addArms, admits, fits, isDateTo } from './unionArms.ts'
 
-/** Whether `document` types anything as a `Date`. */
-export function holdsDates(document: JsonValue): boolean {
-    if (!isRecord(document)) return false
-    if (document.format === 'date-time') return true
-    for (const key in document) {
-        const held = document[key] as JsonValue
-        if (Array.isArray(held) ? held.some(holdsDates) : holdsDates(held))
-            return true
-    }
-    return false
-}
-
 /** `args`, checked against `document` already, with a `Date` for each text it types as one; `args` itself where none is. */
 export function datedArgs(document: JsonValue, args: unknown): unknown {
     return dated([document], args)
