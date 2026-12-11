@@ -133,3 +133,29 @@ test('a file only copied is no move, and one written after it was watched is —
         await kept.close()
     }
 })
+
+// 38.255 — A FILE ABIDE WRITES INTO THE BUILD DIRECTORY IS NOT A MOVE, where the root is the package
+// and the build directory stands inside it; a source written beside it still is. THE REVERT: drop the
+// build directory's early return in `watch`; the declaration a compile writes is heard, 2 moves
+// where none are due, and `abide dev` replaced its worker half a second after a fresh start.
+test('a write into the build directory is not heard as a move, and a source write is — 38.255', async () => {
+    const root = temporaryModule({ 'package.json': '{}' })
+    // Past the fixture's own writes, which a watcher started in the same instant can still report.
+    await Bun.sleep(100)
+    let heard = 0
+    const kept = new KeptChecker(root, () => void (heard += 1), opener().open)
+    try {
+        await Bun.write(`${root}/.abide/types/config.d.ts`, 'export {}\n')
+        await Bun.sleep(300)
+        const fromBuild = heard
+        await Bun.write(`${root}/page.abide`, '<main>moved</main>')
+        for (let waited = 0; heard === fromBuild && waited < 3000; waited += 50)
+            await Bun.sleep(50)
+        expect({ fromBuild, fromSource: heard > fromBuild }).toEqual({
+            fromBuild: 0,
+            fromSource: true,
+        })
+    } finally {
+        await kept.close()
+    }
+})

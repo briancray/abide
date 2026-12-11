@@ -1,5 +1,7 @@
 import { type FSWatcher, type Stats, statSync, watch } from 'node:fs' // bun exposes no file watcher of its own, nor a synchronous stat that tells a file gone from empty
 
+import { buildDirectory } from '#server/buildDirectory.ts'
+
 import { type AppChecker, openChecker } from './compileApp.ts'
 
 /**
@@ -25,6 +27,10 @@ export class KeptChecker {
     // leaves its change time alone, and a write or a create — an install's, its modification time
     // kept from the package — moves it. So nothing is read ahead of the first event.
     private readonly stood = new Map<string, string>()
+    // 38.255 — WHAT ABIDE WRITES IS NOT A MOVE: the build directory stands inside the root where the
+    // root is the package itself, and a compile writing `.abide/types/config.d.ts` there was heard as
+    // a change, replacing the worker a moment after every fresh start.
+    private readonly built: string
     private checker: Promise<AppChecker> | undefined
     private readonly open: (root: string) => Promise<AppChecker>
 
@@ -36,6 +42,7 @@ export class KeptChecker {
         this.root = root
         this.heard = heard
         this.open = open
+        this.built = buildDirectory(root)
         this.watch(root, true)
     }
 
@@ -72,6 +79,11 @@ export class KeptChecker {
             watch(directory, { recursive }, (_event, filename) => {
                 const path =
                     filename === null ? undefined : `${directory}/${filename}`
+                if (
+                    path !== undefined &&
+                    (path === this.built || path.startsWith(`${this.built}/`))
+                )
+                    return
                 if (path !== undefined && !this.moved(path, since)) return
                 this.saw(path)
             }),

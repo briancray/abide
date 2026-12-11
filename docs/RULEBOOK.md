@@ -4328,6 +4328,9 @@ and a failure of the Swift stream MUST error the `ReadableStream` with the error
 
 38.254 Cancelling a `ReadableStream` 38.252 answers MUST cancel the task reading the Swift stream.
 
+38.255 `abide dev` MUST NOT read a file abide writes into the app's build directory as a change to
+the project.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
