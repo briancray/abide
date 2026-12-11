@@ -61,3 +61,17 @@ Whole op: ~0.3% of a frame at a realistic slice count.
 
 - splice the exported records off rather than copying · 0.41 µs a record against a ~57 µs request
   · under 1% · — · fbd515951
+
+## A `Data` crossing a `.swift` import (a result, or a stream's element)
+
+Whole op: not measured as one — the reply's hop through bun's thread-safe callback has not been
+timed apart. The bound used is the frame it would have to fit: 33 ms at 30 fps.
+
+- Swift copies the `Data` into a buffer it allocates (`abideReply`) and `swiftCall` copies it again
+  before freeing that buffer; handing `done` the `Data`'s own bytes, kept alive by a retained box
+  `abide_swift_free` releases, removes the first · ≤ one copy: 2.4 µs at 64 KiB, 31 µs at 1 MiB,
+  448 µs at 8 MiB (`Uint8Array.slice` in bun, batched) · ≈ 1.4% of a 30 fps frame at 8 MiB, ≈ 0.1%
+  at 1 MiB · ~+10 LOC of Swift, an `Unmanaged` lifetime across the FFI · 69f1d2a75 · the JS copy stays
+  either way: bun's `toArrayBuffer` takes no deallocator, so the bytes cannot be handed over
+
+Running total: ≤ 0.45 ms per 8 MiB element.

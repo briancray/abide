@@ -4,25 +4,22 @@
 // test, so the Swift package is built from nothing once and incrementally after.
 
 import { afterAll, expect, test } from 'bun:test'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises' // bun exposes no directory creation, temporary directory or removal of its own
-import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
+import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creation or removal of its own
 
 import { spawned } from '@abide/harness/gate'
 
 import { DevLibraries } from '#server/DevLibraries.ts'
-import { newUpdateKey } from '#server/updateFeed.ts'
 
 import { addressOf, BIN } from './builtApp.ts'
+import { nativeBuild, removeWorkspaces, workspace } from './nativeBuild.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const SWIFT =
     process.platform === 'darwin' &&
     (await spawned(['xcode-select', '--print-path'])).exitCode === 0
 
-const made: string[] = []
 afterAll(async () => {
-    for (const directory of made)
-        await rm(directory, { recursive: true, force: true })
+    await removeWorkspaces()
     removeTemporaryModules()
 })
 
@@ -211,30 +208,6 @@ if (SWIFT) {
     await mkdir(`${APP}/src/native/Contents/Frameworks`, { recursive: true })
     await spawned(['clang', '-dynamiclib', `${APP}/plain.c`, '-o', plain])
     await spawned(['codesign', '--remove-signature', plain])
-}
-
-async function workspace(): Promise<string> {
-    const directory = await mkdtemp(`${tmpdir()}/abide-swift-`)
-    made.push(directory)
-    return directory
-}
-
-async function nativeBuild(
-    root: string,
-    out: string,
-): Promise<{ exitCode: number; stderr: string }> {
-    return spawned(
-        ['bun', BIN, 'native', '--root', `${root}/src`, '--out', out],
-        {
-            env: {
-                ...process.env,
-                ABIDE_UPDATE_KEY: await newUpdateKey(),
-                ABIDE_SIGN_IDENTITY: undefined,
-                ABIDE_PROVISIONING_PROFILE: undefined,
-                ABIDE_NOTARY_PROFILE: undefined,
-            },
-        },
-    )
 }
 
 // 38.229, 38.230, 38.231, 38.233 — THE `.app` CALLS ITS OWN SWIFT: the library is in `Frameworks`,

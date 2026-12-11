@@ -7,6 +7,20 @@ import { ran } from './ran.ts'
 import { EMPTY_BRIDGE, swiftBridge, type SymbolGraph } from './swiftBridge.ts'
 import { swiftManifestPath } from './swiftFileOf.ts'
 
+/** What `swift package dump-package` says of the app's package, as read here. */
+type Described = {
+    products: {
+        name: string
+        type: Record<string, unknown>
+        targets: string[]
+    }[]
+    platforms?: { platformName: string; version: string }[] | undefined
+}
+
+// `dump-package` reads `Package.swift` alone, so its answer is kept for the text it read: under
+// `abide dev` it is a `swift` start (~0.2 s) of every rebuild after a Swift edit (~3.2 s).
+const DESCRIBED = new Map<string, Described>()
+
 /**
  * 38.231, 38.232, 38.242 — builds the Swift package `src/native/Package.swift` declares for release,
  * outside the source tree, behind the bridge every `.swift` import calls through, and copies each
@@ -41,26 +55,24 @@ export async function swiftLibraries(
     const bridge = `${swift}/bridge`
     const scratch = `${swift}/build`
     const graphs = `${swift}/graphs`
-    const described: {
-        products: {
-            name: string
-            type: Record<string, unknown>
-            targets: string[]
-        }[]
-        platforms?: { platformName: string; version: string }[] | undefined
-    } = JSON.parse(
-        await ran([
-            'swift',
-            'package',
-            '--package-path',
-            nativeDirectory,
-            // Its own scratch, outside the source: without one it writes `.build` into the app's
-            // package, which 38.235 reads as a change to it.
-            '--scratch-path',
-            `${swift}/describe`,
-            'dump-package',
-        ]),
-    )
+    const key = `${native}\0${await Bun.file(manifest).text()}`
+    let described = DESCRIBED.get(key)
+    if (described === undefined) {
+        described = JSON.parse(
+            await ran([
+                'swift',
+                'package',
+                '--package-path',
+                nativeDirectory,
+                // Its own scratch, outside the source: without one it writes `.build` into the app's
+                // package, which 38.235 reads as a change to it.
+                '--scratch-path',
+                `${swift}/describe`,
+                'dump-package',
+            ]),
+        ) as Described
+        DESCRIBED.set(key, described)
+    }
     const libraries = described.products.filter(
         (product) => 'library' in product.type,
     )

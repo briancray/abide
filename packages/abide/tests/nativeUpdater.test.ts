@@ -4,8 +4,7 @@
 // 38.78, 38.87 — the one real `.app` below, and the names `abide native` gives it.
 
 import { afterAll, expect, test } from 'bun:test'
-import { mkdtemp, rm } from 'node:fs/promises' // bun exposes no temporary directory or removal of its own
-import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
+import { rm } from 'node:fs/promises' // bun exposes no removal of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { spawned } from '@abide/harness/gate'
@@ -32,20 +31,13 @@ import {
 import { log } from '#shared/log.ts'
 
 import { BIN } from './builtApp.ts'
+import { nativeBuild, removeWorkspaces, workspace } from './nativeBuild.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
-const made: string[] = []
 afterAll(async () => {
-    for (const directory of made)
-        await rm(directory, { recursive: true, force: true })
+    await removeWorkspaces()
     removeTemporaryModules()
 })
-
-async function workspace(): Promise<string> {
-    const directory = await mkdtemp(`${tmpdir()}/abide-update-`)
-    made.push(directory)
-    return directory
-}
 
 /** A `.app` at `path` whose `Info.plist` names `version`. */
 async function fakeApp(path: string, version: string): Promise<void> {
@@ -550,7 +542,8 @@ test.skipIf(process.platform !== 'darwin')(
 const PROFILE = `${import.meta.dir}/fixtures/native/acme.provisionprofile`
 
 /** `abide native` over a one-page app holding `files` beside it, run where `into` is. */
-async function nativeBuild(
+/** `abide native` on a fresh app holding `files`. */
+async function nativeBuildOf(
     files: Record<string, string>,
     environment: Record<string, string | undefined>,
     out: string,
@@ -565,20 +558,7 @@ async function nativeBuild(
         'src/index.abide': '<main>board</main>',
         ...files,
     })
-    return spawned(
-        ['bun', BIN, 'native', '--root', `${app}/src`, '--out', out, ...flags],
-        {
-            cwd: dirname(out),
-            env: {
-                ...process.env,
-                ABIDE_UPDATE_KEY: await newUpdateKey(),
-                ABIDE_SIGN_IDENTITY: undefined,
-                ABIDE_PROVISIONING_PROFILE: undefined,
-                ABIDE_NOTARY_PROFILE: undefined,
-                ...environment,
-            },
-        },
-    )
+    return nativeBuild(app, out, flags, environment)
 }
 
 function plistOf(body: string): string {
@@ -599,7 +579,7 @@ test.skipIf(process.platform !== 'darwin')(
     'abide native merges src/native/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.222, 38.225, 38.226',
     async () => {
         const out = `${await workspace()}/Plist App.app`
-        const built = await nativeBuild(
+        const built = await nativeBuildOf(
             {
                 'src/native/Info.plist': plistOf(
                     `<key>CFBundleIdentifier</key><string>com.acme.faster</string>
@@ -706,7 +686,7 @@ test.skipIf(process.platform !== 'darwin')(
         ]
         for (const [files, environment, says] of cases) {
             const out = `${await workspace()}/Refused.app`
-            const built = await nativeBuild(files, environment, out)
+            const built = await nativeBuildOf(files, environment, out)
             expect(built.stderr).toContain(says)
             expect(built.exitCode).toBe(1)
             expect(
@@ -770,7 +750,7 @@ test.skipIf(process.platform !== 'darwin')(
     async () => {
         const tools = await standIns('Accepted')
         const out = `${await workspace()}/Notarized App.app`
-        const built = await nativeBuild(
+        const built = await nativeBuildOf(
             {},
             {
                 PATH: tools.path,
@@ -814,7 +794,7 @@ test.skipIf(process.platform !== 'darwin')(
     async () => {
         const tools = await standIns('Invalid')
         const out = `${await workspace()}/Rejected.app`
-        const built = await nativeBuild(
+        const built = await nativeBuildOf(
             {},
             {
                 PATH: tools.path,
@@ -841,7 +821,7 @@ test.skipIf(process.platform !== 'darwin')(
     'abide native --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.240',
     async () => {
         const out = `${await workspace()}/Unsigned.app`
-        const built = await nativeBuild({}, {}, out, ['--unsigned'])
+        const built = await nativeBuildOf({}, {}, out, ['--unsigned'])
         expect(built.stderr).toBe('')
         expect(built.exitCode).toBe(0)
         expect(await isDirectory(`${out}/Contents/_CodeSignature`)).toBe(false)
@@ -878,7 +858,7 @@ test.skipIf(process.platform !== 'darwin')(
         ]
         for (const [environment, flags, says] of cases) {
             const out = `${await workspace()}/Refused.app`
-            const built = await nativeBuild({}, environment, out, flags)
+            const built = await nativeBuildOf({}, environment, out, flags)
             expect(built.stderr).toContain(says)
             expect(built.exitCode).toBe(1)
             expect(await isDirectory(out)).toBe(false)
