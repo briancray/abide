@@ -5,7 +5,7 @@ import { ran } from './ran.ts'
 /**
  * Writes to `target` the property list `defaults` holds with every top-level key of the one at
  * `authored` in place of abide's, answering the refusal where `authored` is no dictionary or sets
- * one of `reserved`. 38.222-38.225.
+ * one of `reserved`. 38.225-38.228.
  *
  * The authored file is converted rather than parsed, so any format `plutil` reads, and any value
  * type, passes through as written; `PlistBuddy`'s Merge skips a key already standing, so abide's

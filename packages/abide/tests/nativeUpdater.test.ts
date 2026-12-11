@@ -567,7 +567,7 @@ function plistOf(body: string): string {
 <plist version="1.0"><dict>${body}</dict></plist>`
 }
 
-// 38.222, 38.225, 38.226 — THE AUTHOR'S KEYS STAND OVER ABIDE'S, and abide's stand where the author
+// 38.225, 38.228, 38.229 — THE AUTHOR'S KEYS STAND OVER ABIDE'S, and abide's stand where the author
 // names none: the identifier and the camera's reason are the author's, the executable and the
 // microphone's reason abide's; the entitlements keep the JIT, turn library validation back on as the
 // author asks, and add the network; the runtime is hardened; the profile is inside the signature.
@@ -576,7 +576,7 @@ function plistOf(body: string): string {
 // does not take, and the build exits 1. THE REVERT: drop `--options runtime`; the flags read
 // `0x2(adhoc)`, with no `runtime`.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native merges src/native/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.222, 38.225, 38.226',
+    'abide native merges src/native/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
     async () => {
         const out = `${await workspace()}/Plist App.app`
         const built = await nativeBuildOf(
@@ -645,11 +645,11 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.223, 38.224, 38.227, 38.228 — WHAT abide CANNOT SIGN IS REFUSED, naming what is wrong, and
+// 38.226, 38.227, 38.230, 38.231 — WHAT abide CANNOT SIGN IS REFUSED, naming what is wrong, and
 // nothing is compiled. THE REVERT: drop `RESERVED_PLIST_KEYS` from the merge; the version case
 // exits 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses a reserved key, a plist with no dictionary, a missing profile and one for another bundle — 38.223, 38.224, 38.227, 38.228',
+    'abide native refuses a reserved key, a plist with no dictionary, a missing profile and one for another bundle — 38.226, 38.227, 38.230, 38.231',
     async () => {
         const cases: [
             Record<string, string>,
@@ -741,12 +741,12 @@ fi
     return { path: `${path}:${process.env.PATH}`, log }
 }
 
-// 38.236, 38.239 — NOTARIZED AND STAPLED BEFORE THE ZIP: every signature an identity makes carries a
+// 38.239, 38.242 — NOTARIZED AND STAPLED BEFORE THE ZIP: every signature an identity makes carries a
 // secure timestamp, the signed bundle is submitted as a zip with the profile named, and the update
 // holds the stapled bundle. THE REVERT: staple after `publishUpdate`; the zip lists no `stapled`.
 // THE REVERT: drop the `--timestamp` push; no codesign line names it.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native notarizes the signed .app with ABIDE_NOTARY_PROFILE and staples it before the update is zipped — 38.236, 38.239',
+    'abide native notarizes the signed .app with ABIDE_NOTARY_PROFILE and staples it before the update is zipped — 38.239, 38.242',
     async () => {
         const tools = await standIns('Accepted')
         const out = `${await workspace()}/Notarized App.app`
@@ -787,10 +787,10 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.238 — A REJECTED SUBMISSION FAILS THE BUILD, naming the submission and how to read why, and no
+// 38.241 — A REJECTED SUBMISSION FAILS THE BUILD, naming the submission and how to read why, and no
 // update is written. THE REVERT: return `undefined` whatever the status; the build exits 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses an .app the notary service does not accept, naming the submission — 38.238',
+    'abide native refuses an .app the notary service does not accept, naming the submission — 38.241',
     async () => {
         const tools = await standIns('Invalid')
         const out = `${await workspace()}/Rejected.app`
@@ -814,11 +814,11 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.240 — UNSIGNED, FOR A SIGNER OF THE AUTHOR'S OWN: the bundle carries no signature of its own,
+// 38.243 — UNSIGNED, FOR A SIGNER OF THE AUTHOR'S OWN: the bundle carries no signature of its own,
 // the entitlements it would be signed with stand beside it, and no update is written. THE REVERT:
 // drop the `--unsigned` return; `_CodeSignature` stands and the entitlements file is removed.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.240',
+    'abide native --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.243',
     async () => {
         const out = `${await workspace()}/Unsigned.app`
         const built = await nativeBuildOf({}, {}, out, ['--unsigned'])
@@ -833,11 +833,11 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.237, 38.241 — WHAT CANNOT HAPPEN IS REFUSED BEFORE THE BUILD: a notary profile with nothing to
+// 38.240, 38.244 — WHAT CANNOT HAPPEN IS REFUSED BEFORE THE BUILD: a notary profile with nothing to
 // sign by, and --unsigned beside a variable naming what abide would sign or notarize with. THE
 // REVERT: drop the `--unsigned` check; the identity case exits 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses notarizing an ad hoc signature, and --unsigned beside a signing variable — 38.237, 38.241',
+    'abide native refuses notarizing an ad hoc signature, and --unsigned beside a signing variable — 38.240, 38.244',
     async () => {
         const cases: [Record<string, string>, string[], string][] = [
             [

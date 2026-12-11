@@ -3,7 +3,7 @@ import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 import { SWIFT_REPLY } from './SWIFT_REPLY.ts'
 import type { Decoding } from './swiftCall.ts'
 
-// 38.242-38.247 — WHAT A `.swift` IMPORT IS, read off the compiler's own account of the package: the
+// 38.245-38.250 — WHAT A `.swift` IMPORT IS, read off the compiler's own account of the package: the
 // symbol graph `swift build` writes beside each module lists every public function with its exact
 // types, the file it is declared in, and every conformance, so no Swift is parsed here. From it come
 // three texts — the Swift the bridge library compiles, and per file the module an import loads and
@@ -15,7 +15,7 @@ import type { Decoding } from './swiftCall.ts'
 // its bytes, and a parameter or an optional one as base64, which the module turns to and from a
 // `Uint8Array`.
 //
-// 38.249, 38.250 — A STREAM IS PULLED: a function answering an `AsyncStream` or an `AsyncThrowingStream` is a
+// 38.252, 38.253 — A STREAM IS PULLED: a function answering an `AsyncStream` or an `AsyncThrowingStream` is a
 // `ReadableStream`, and the Swift side asks its sequence for the next element only once the reader has
 // asked for one (`abide_swift_pull`), so a producer runs no further ahead than the stream's queue.
 
@@ -536,7 +536,7 @@ ${decodes}
 /**
  * The bridge library's Swift: the modules it imports, the helpers, and `abide_swift_call`.
  *
- * 38.244 — NOTHING RUNS ON THE CALLER'S THREAD: a function is called on a global queue, an `async`
+ * 38.247 — NOTHING RUNS ON THE CALLER'S THREAD: a function is called on a global queue, an `async`
  * one and a stream in a detached task, and every answer goes back through `done`, a thread-safe
  * callback bun runs on its own thread, as one of `SWIFT_REPLY`'s kinds — read as the import's module
  * says its result is (`Decoding`). The bytes handed to `done` are

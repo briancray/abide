@@ -1,5 +1,5 @@
 // 16.29 — WHAT THE BROWSER'S BUNDLE SEES OF THE SERVER: no server file, `<name>.server.<extension>`,
-// no rpc file, `<name>.rpc.ts`, and no Swift (38.247), wherever it lies, so a secret or a database client cannot
+// no rpc file, `<name>.rpc.ts`, and no Swift (38.250), wherever it lies, so a secret or a database client cannot
 // ride into the browser by being imported from the wrong file. A handler crosses as the wrapper the
 // compiler wrote in its place — an rpc file as its `rpc`'s wrapper (16.74), a private handler in
 // its server block's place (16.28); this is the fence around everything else.
@@ -59,7 +59,7 @@ export function fenceServer(root: string): Bun.BunPlugin {
                               : path.slice(dependency + 1)
                     throw new Error(
                         swift
-                            ? `abide: ${shown} is Swift, which runs on the server, and the browser's bundle imports it: import it from an rpc file or a <script server>. RULEBOOK 38.247.`
+                            ? `abide: ${shown} is Swift, which runs on the server, and the browser's bundle imports it: import it from an rpc file or a <script server>. RULEBOOK 38.250.`
                             : `abide: ${shown} is ${isRpcFile(path) ? 'an rpc file no address directory holds' : 'a server file'}, and the browser's bundle imports it. RULEBOOK 16.29.`,
                     )
                 })

@@ -3658,7 +3658,7 @@ before it left a size, and MUST NOT be resized below its `minWidth` and `minHeig
 runs in give it before any schema, or else its package name as 38.46 names the executable, MUST name
 the app in its bundle's name and display name, its menu bar, its window and its `Launch`; the
 package name, as 38.46 names it, MUST name the bundle's executable and identifier, save a key of
-the bundle's `Info.plist` that 38.222 gives the author's value.
+the bundle's `Info.plist` that 38.225 gives the author's value.
 
 38.88 The native app's menu bar MUST be the application, File, Edit, View and Window menus, with
 the items every `onMenu` filed by the layouts and the page the window shows answers, outermost
@@ -4170,105 +4170,105 @@ written with `--todo`.
 38.221 `abide dev` MUST rebuild when abide's own source changes, where it runs abide from a checkout
 rather than from an install.
 
-38.222 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/Info.plist`
+38.225 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/Info.plist`
 holds, in place of the value abide would write for that key.
 
-38.223 `abide native` MUST refuse a `src/native/Info.plist` that sets `CFBundleExecutable`,
+38.226 `abide native` MUST refuse a `src/native/Info.plist` that sets `CFBundleExecutable`,
 `CFBundleShortVersionString` or `CFBundleVersion`, naming the key.
 
-38.224 `abide native` MUST refuse a `src/native/Info.plist` or a `src/native/entitlements.plist` that
+38.227 `abide native` MUST refuse a `src/native/Info.plist` or a `src/native/entitlements.plist` that
 is not a property list holding a dictionary, naming the file.
 
-38.225 `abide native` MUST sign the `.app` with the hardened runtime and with abide's entitlements —
+38.228 `abide native` MUST sign the `.app` with the hardened runtime and with abide's entitlements —
 the JIT, libraries signed by any team, and the devices 38.194 reaches — each key
 `src/native/entitlements.plist` holds in place of abide's for that key.
 
-38.226 `abide native` MUST copy the file `ABIDE_PROVISIONING_PROFILE` names into the `.app` as
+38.229 `abide native` MUST copy the file `ABIDE_PROVISIONING_PROFILE` names into the `.app` as
 `Contents/embedded.provisionprofile` before it signs the `.app`.
 
-38.227 `abide native` MUST refuse a provisioning profile `ABIDE_PROVISIONING_PROFILE` names whose
+38.230 `abide native` MUST refuse a provisioning profile `ABIDE_PROVISIONING_PROFILE` names whose
 application identifier does not take the bundle identifier, naming both.
 
-38.228 `abide native` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
+38.231 `abide native` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
 provisioning profile naming an application identifier, naming the path.
 
-38.229 `abide native` MUST copy every file under `src/native/Contents/` into the `.app`'s `Contents`
+38.232 `abide native` MUST copy every file under `src/native/Contents/` into the `.app`'s `Contents`
 at the same path, symlinks as symlinks, and MUST refuse one standing where abide writes a file of the
 bundle's own, naming it.
 
-38.230 `abide native` MUST sign every Mach-O file in the `.app`'s `Contents` but its executable, and
+38.233 `abide native` MUST sign every Mach-O file in the `.app`'s `Contents` but its executable, and
 every bundle within `Contents` holding one, with the identity 38.218 names, deepest first, before it
 signs the `.app`.
 
-38.231 Where `src/native/Package.swift` stands, `abide native` MUST build the Swift package it
+38.234 Where `src/native/Package.swift` stands, `abide native` MUST build the Swift package it
 declares for release, outside the app's source, and MUST copy each dynamic library the build writes
-into the `.app`'s `Contents/Frameworks`, refusing one a file 38.229 copies stands at.
+into the `.app`'s `Contents/Frameworks`, refusing one a file 38.232 copies stands at.
 
-38.232 Where `src/native/Package.swift` stands and no Swift toolchain is installed, `abide native`
+38.235 Where `src/native/Package.swift` stands and no Swift toolchain is installed, `abide native`
 and `abide dev` MUST refuse, naming `xcode-select --install`.
 
-38.233 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
+38.236 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
 it runs from one.
 
-38.234 Under `abide dev`, where `src/native/Package.swift` or `src/native/Contents/Frameworks`
+38.237 Under `abide dev`, where `src/native/Package.swift` or `src/native/Contents/Frameworks`
 stands, `APP_LIBRARY_DIR` MUST be a directory holding what the `.app`'s `Contents/Frameworks` would
-take from them (38.229, 38.231).
+take from them (38.232, 38.234).
 
-38.235 `abide dev` MUST rebuild the directory 38.234 names when a file under `src/native` other than
+38.238 `abide dev` MUST rebuild the directory 38.237 names when a file under `src/native` other than
 a `.abide` changes, and MUST NOT build the Swift package where none has.
 
-38.236 Where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, `abide native` MUST submit
+38.239 Where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, `abide native` MUST submit
 the signed `.app` to Apple's notary service with it, wait for the answer, and staple the ticket to
 the `.app` before it zips the `.app` (38.146).
 
-38.237 `abide native` MUST refuse, before it builds, where `ABIDE_NOTARY_PROFILE` names a profile and
+38.240 `abide native` MUST refuse, before it builds, where `ABIDE_NOTARY_PROFILE` names a profile and
 `ABIDE_SIGN_IDENTITY` names no identity.
 
-38.238 `abide native` MUST refuse where the notary service does not accept the `.app`, naming the
+38.241 `abide native` MUST refuse where the notary service does not accept the `.app`, naming the
 submission and the `notarytool log` command that reads why.
 
-38.239 `abide native` MUST sign with a secure timestamp wherever it signs with the identity
+38.242 `abide native` MUST sign with a secure timestamp wherever it signs with the identity
 `ABIDE_SIGN_IDENTITY` names.
 
-38.240 `abide native --unsigned` MUST write the `.app` without signing it or anything in it, MUST
-leave the entitlements 38.225 would sign it with beside it as `<out>.entitlements`, and MUST NOT
-write the update 38.146 names, in place of 38.218, 38.225, 38.230 and 38.236.
+38.243 `abide native --unsigned` MUST write the `.app` without signing it or anything in it, MUST
+leave the entitlements 38.228 would sign it with beside it as `<out>.entitlements`, and MUST NOT
+write the update 38.146 names, in place of 38.218, 38.228, 38.233 and 38.239.
 
-38.241 `abide native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
+38.244 `abide native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
 `ABIDE_NOTARY_PROFILE` names anything, naming the variable.
 
-38.242 An import of a `.swift` file of the Swift package `src/native/Package.swift` declares MUST be a
+38.245 An import of a `.swift` file of the Swift package `src/native/Package.swift` declares MUST be a
 module exporting, for each public function the file declares at its top level, a function of the
-same name that takes its parameters in order and answers a promise of what it returns, save where
-38.249 answers a stream.
+same name that takes its parameters in order and answers a promise of what it returns, save
+where 38.252 answers a stream.
 
-38.243 A function 38.242 exports MUST carry a `String`, a `Bool`, an integer or floating-point
+38.246 A function 38.245 exports MUST carry a `String`, a `Bool`, an integer or floating-point
 number, an optional, an array, a dictionary keyed by `String` and a struct conforming to `Codable`
 as its JSON value, `nil` as `undefined`, and `Data` as a parameter, a result or a stream's element
 as a `Uint8Array`.
 
-38.244 A Swift function a `.swift` import calls MUST run on a thread other than the one the app's
+38.247 A Swift function a `.swift` import calls MUST run on a thread other than the one the app's
 JavaScript runs on.
 
-38.245 Where the Swift function throws, the promise a function of a `.swift` import answers MUST
+38.248 Where the Swift function throws, the promise a function of a `.swift` import answers MUST
 reject with the error's description.
 
-38.246 The build MUST refuse an import of a `.swift` file that declares a public function taking or
-answering a type 38.243 does not carry, or two public functions of one name, naming the function.
+38.249 The build MUST refuse an import of a `.swift` file that declares a public function taking or
+answering a type 38.246 does not carry, or two public functions of one name, naming the function.
 
-38.247 The build MUST refuse an import of a `.swift` file outside the package 38.242 names, or from
+38.250 The build MUST refuse an import of a `.swift` file outside the package 38.245 names, or from
 code that runs in the browser, naming the file.
 
-38.248 `abide check` MUST type an import of a `.swift` file as the module 38.242 makes of it.
+38.251 `abide check` MUST type an import of a `.swift` file as the module 38.245 makes of it.
 
-38.249 Where the Swift function answers an `AsyncStream` or an `AsyncThrowingStream` whose element
-is a type 38.243 carries, the function 38.242 exports MUST answer a `ReadableStream` of its elements,
+38.252 Where the Swift function answers an `AsyncStream` or an `AsyncThrowingStream` whose element
+is a type 38.246 carries, the function 38.245 exports MUST answer a `ReadableStream` of its elements,
 and a failure of the Swift stream MUST error the `ReadableStream` with the error's description.
 
-38.250 The bridge MUST take an element from a Swift stream 38.249 reads only when the
+38.253 The bridge MUST take an element from a Swift stream 38.252 reads only when the
 `ReadableStream` pulls one.
 
-38.251 Cancelling a `ReadableStream` 38.249 answers MUST cancel the task reading the Swift stream.
+38.254 Cancelling a `ReadableStream` 38.252 answers MUST cancel the task reading the Swift stream.
 
 # 39. Head and view transitions
 

@@ -209,7 +209,7 @@ export async function serveDev(
                 Bun.fileURLToPath(new URL('./devWorker.ts', import.meta.url)),
             ],
             {
-                // 38.234 — and the app's native libraries, where it has any.
+                // 38.237 — and the app's native libraries, where it has any.
                 env: {
                     ...process.env,
                     APP_LIBRARY_DIR: libraries.directory,

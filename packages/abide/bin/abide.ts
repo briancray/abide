@@ -246,7 +246,7 @@ async function nativeApp(
     }
     const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
     const notary = process.env.ABIDE_NOTARY_PROFILE?.trim() || undefined
-    // 38.237, 38.241 — refused before the build: neither can happen once it is written.
+    // 38.240, 38.244 — refused before the build: neither can happen once it is written.
     if (values.unsigned === true) {
         const named =
             signer !== undefined
@@ -278,7 +278,7 @@ async function nativeApp(
         }
         notes = (await file.text()).trim()
     }
-    // 38.231, 38.242 — the Swift package is built before the app, whose `.swift` imports are the
+    // 38.234, 38.245 — the Swift package is built before the app, whose `.swift` imports are the
     // modules its build writes; its libraries wait beside the build for the bundle.
     const staged = `${buildDirectory(root)}/swift/libraries`
     await rm(staged, { recursive: true, force: true })
@@ -319,7 +319,7 @@ async function nativeApp(
     }
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
     const out = resolve(values.out ?? `${name.replaceAll('/', '-')}.app`)
-    // 38.222-38.228 — what the author supplies is checked before the executable is compiled.
+    // 38.225-38.231 — what the author supplies is checked before the executable is compiled.
     const icon = await writeIcon(root, `${out}/Contents/Resources`)
     const plistPath = `${out}/Contents/Info.plist`
     const entitlements = `${out}.entitlements`
@@ -349,22 +349,22 @@ async function nativeApp(
         undefined,
         `${out}/Contents/MacOS/${executable}`,
     )
-    // 38.240 — the .app as it would be signed, and the entitlements it would be signed with beside
+    // 38.243 — the .app as it would be signed, and the entitlements it would be signed with beside
     // it, for a signer of the author's own; no update, since 38.146 zips the build that is signed.
     if (values.unsigned === true) {
         console.log(`abide native: ${out}, unsigned`)
         console.log(
-            `abide native: ${entitlements} — the entitlements to sign it with, nested code first (38.230)`,
+            `abide native: ${entitlements} — the entitlements to sign it with, nested code first (38.233)`,
         )
         return 0
     }
     // SIGNED WHOLE: the executable bun wrote is signed on its own, and a bundle around a signed
     // executable that is not itself signed is one Gatekeeper reads as damaged. 38.218 — an ad hoc
     // signature's designated requirement is its cdhash, so a privacy grant holds for one build; an
-    // identity's is the bundle id and the certificate, which every build after carries. 38.225 —
+    // identity's is the bundle id and the certificate, which every build after carries. 38.228 —
     // the bundle's signature is its executable's, so the entitlements given here are the process's.
-    // 38.230 — INSIDE OUT: `codesign` refuses a bundle holding code that is not signed, and signing a
-    // nested bundle re-signs what it holds, so the deepest is signed first. 38.239 — the notary
+    // 38.233 — INSIDE OUT: `codesign` refuses a bundle holding code that is not signed, and signing a
+    // nested bundle re-signs what it holds, so the deepest is signed first. 38.242 — the notary
     // service takes no signature without a secure timestamp, and an ad hoc one has nothing to stamp.
     const signing = ['--force', '--options', 'runtime', '--sign', signer ?? '-']
     if (signer !== undefined) signing.push('--timestamp')
@@ -381,7 +381,7 @@ async function nativeApp(
         ])
     await rm(entitlements, { force: true })
     if (!signed) return 1
-    // 38.236 — stapled before the zip, so the update carries the ticket a Mac offline checks.
+    // 38.239 — stapled before the zip, so the update carries the ticket a Mac offline checks.
     if (notary !== undefined) {
         const refused = await notarizedApp(out, notary)
         if (refused !== undefined) {
@@ -643,7 +643,7 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
 }
 
 /**
- * 38.229, 38.231 — copies `src/native/Contents/` into the bundle as authored, symlinks included, and
+ * 38.232, 38.234 — copies `src/native/Contents/` into the bundle as authored, symlinks included, and
  * the Swift package's `libraries`, built into `staged`, into its `Frameworks`, answering the refusal
  * where either lands on a path abide writes.
  */
@@ -693,7 +693,7 @@ const MACH_O_MAGIC = new Set([
 ])
 
 /**
- * 38.230 — every Mach-O file under `contents` but the app's own executable, and every nested bundle
+ * 38.233 — every Mach-O file under `contents` but the app's own executable, and every nested bundle
  * one stands in, deepest first.
  */
 async function nestedCode(
@@ -723,7 +723,7 @@ async function nestedCode(
     )
 }
 
-/** 38.223 — the keys the updater reads the bundle by (38.143-38.147), which abide alone writes. */
+/** 38.226 — the keys the updater reads the bundle by (38.143-38.147), which abide alone writes. */
 const RESERVED_PLIST_KEYS = [
     'CFBundleExecutable',
     'CFBundleShortVersionString',
@@ -731,7 +731,7 @@ const RESERVED_PLIST_KEYS = [
 ] as const
 
 /**
- * 38.225 — what the hardened runtime takes away that the native app needs: the JIT, without which
+ * 38.228 — what the hardened runtime takes away that the native app needs: the JIT, without which
  * JavaScriptCore runs interpreted at a fraction of its speed; library loading signed by any team,
  * which a `.node` addon and an ad hoc signed app's own libraries are; and the devices 38.194 reaches.
  */
@@ -744,7 +744,7 @@ const BASELINE_ENTITLEMENTS = [
 ] as const
 
 /**
- * 38.226-38.228 — copies the profile `ABIDE_PROVISIONING_PROFILE` names into the bundle, answering
+ * 38.229-38.231 — copies the profile `ABIDE_PROVISIONING_PROFILE` names into the bundle, answering
  * the refusal where there is none to read or its application identifier does not take the bundle's.
  */
 async function embeddedProfile(

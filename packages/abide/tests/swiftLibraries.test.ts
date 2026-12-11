@@ -1,4 +1,4 @@
-// 38.229-38.235 — THE NATIVE APP'S OWN CODE: a Swift package built into the `.app`'s `Frameworks`,
+// 38.232-38.238 — THE NATIVE APP'S OWN CODE: a Swift package built into the `.app`'s `Frameworks`,
 // signed inside out, and called over `bun:ffi` from a handler through `APP_LIBRARY_DIR`; and the same
 // directory under `abide dev`, rebuilt only when what it is built from moves. One app for every
 // test, so the Swift package is built from nothing once and incrementally after.
@@ -54,7 +54,7 @@ let package = Package(
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 `,
     'src/native/Contents/Resources/notes.txt': 'carried as written',
-    // 38.242-38.245 — Swift as written, imported by name.
+    // 38.245-38.248 — Swift as written, imported by name.
     'src/native/Sources/Greeter/Receipts.swift': `import Foundation
 
 public struct Receipt: Codable {
@@ -81,7 +81,7 @@ let gate = DispatchSemaphore(value: 0)
 public func held() -> String { gate.wait(); return "released" }
 public func release() { gate.signal() }
 `,
-    // 38.249 — streams, pulled an element at a time and cancelled from the reader.
+    // 38.252 — streams, pulled an element at a time and cancelled from the reader.
     'src/native/Sources/Greeter/Frames.swift': `import Foundation
 
 final class Count: @unchecked Sendable {
@@ -134,7 +134,7 @@ public func endless() -> AsyncStream<Int> {
 
 public func endings() -> Int { ends.read() }
 `,
-    // 38.246 — what no import crosses, refused only where it is imported.
+    // 38.249 — what no import crosses, refused only where it is imported.
     'src/native/Sources/Greeter/Refused.swift': `public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
@@ -199,7 +199,7 @@ export default rpc(async (args: { step: string }) => {
 `,
 })
 
-// 38.229, 38.230 — A PREBUILT LIBRARY WITH NO SIGNATURE, as one copied in from elsewhere may come:
+// 38.232, 38.233 — A PREBUILT LIBRARY WITH NO SIGNATURE, as one copied in from elsewhere may come:
 // the linker signs what it writes ad hoc, and `codesign` takes a bundle around ad hoc signed code,
 // so only an unsigned one shows the bundle's nested code being signed by abide.
 if (SWIFT) {
@@ -210,20 +210,20 @@ if (SWIFT) {
     await spawned(['codesign', '--remove-signature', plain])
 }
 
-// 38.229, 38.230, 38.231, 38.233 — THE `.app` CALLS ITS OWN SWIFT: the library is in `Frameworks`,
+// 38.232, 38.233, 38.234, 38.236 — THE `.app` CALLS ITS OWN SWIFT: the library is in `Frameworks`,
 // signed before the bundle, and the handler the executable serves finds it by `APP_LIBRARY_DIR`
 // under the hardened runtime; the authored resource is carried as written. THE REVERT: drop the
 // `nestedCode` loop; `codesign` refuses the bundle around the unsigned `libPlain.dylib`, exit 1. THE
 // REVERT: drop `BUNDLE_LIBRARIES` from `derived`; the path reads `undefined/libGreeter.dylib`. And
-// 38.242-38.245 — the same Swift imported by name. THE REVERT: call `abideAnswer`'s body where it is
+// 38.245-38.248 — the same Swift imported by name. THE REVERT: call `abideAnswer`'s body where it is
 // called rather than on a global queue; `held` holds the server's own thread, the release is never
 // answered, and the fetch times out. THE REVERT: answer a thrown error as `null`; `empty` reads
 // `undefined`.
-// 38.249-38.251 — STREAMS. THE REVERT: loop on `!Task.isCancelled` rather than `stream.asked()`;
+// 38.252-38.254 — STREAMS. THE REVERT: loop on `!Task.isCancelled` rather than `stream.asked()`;
 // `pulled` reads 257 made for one read. THE REVERT: drop `swiftStream`'s `opened?.cancel(id)`;
 // `cancel` reads 0 endings. THE REVERT: answer a stream's failure as its end; `ticks` reads [1, 2].
 test.skipIf(!SWIFT)(
-    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.229, 38.230, 38.231, 38.233, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.251',
+    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254',
     async () => {
         const out = `${await workspace()}/Swift App.app`
         const built = await nativeBuild(APP, out)
@@ -285,13 +285,13 @@ test.skipIf(!SWIFT)(
             expect(await step('empty')).toBe('the receipt is empty')
             expect(await step('bytes')).toEqual([3, 2, 1])
             expect(await step('doubled')).toBe(42)
-            // 38.244 — `held` blocks its thread until `release` signals: run on the thread JS
+            // 38.247 — `held` blocks its thread until `release` signals: run on the thread JS
             // runs on, it would hold the server too, and the release would never be answered.
             const holding = step('held')
             await Bun.sleep(200)
             await step('release')
             expect(await holding).toBe('released')
-            // 38.249 — a stream's bytes as they are, a failure after its elements, no more made
+            // 38.252 — a stream's bytes as they are, a failure after its elements, no more made
             // than the reader asked for (one read, one queued), and a cancel that ends the stream.
             const streamed = await fetch(
                 `http://127.0.0.1:${port}/receipts?step=frames`,
@@ -308,10 +308,10 @@ test.skipIf(!SWIFT)(
     300_000,
 )
 
-// 38.229 — A FILE WHERE abide WRITES THE BUNDLE'S OWN is refused, naming it, before anything is
+// 38.232 — A FILE WHERE abide WRITES THE BUNDLE'S OWN is refused, naming it, before anything is
 // compiled. THE REVERT: empty `owned`; the build passes, exit 0, its `Info.plist` the author's.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses a Contents file standing where abide writes one — 38.229',
+    'abide native refuses a Contents file standing where abide writes one — 38.232',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({
@@ -336,14 +336,14 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.234, 38.235 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/native` moved:
+// 38.237, 38.238 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/native` moved:
 // a second rebuild with nothing changed leaves the library it copied untouched, and a changed Swift
 // source rebuilds it; the prebuilt library is beside the built one. THE REVERT: drop the stamp
 // comparison; the second rebuild writes the library afresh, under a new inode. THE REVERT: drop
 // `dump-package`'s `--scratch-path`; it writes `.build` into `src/native`, and the second rebuild
 // reads that as a change.
 test.skipIf(!SWIFT)(
-    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/native moves — 38.234, 38.235',
+    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/native moves — 38.237, 38.238',
     async () => {
         const libraries = new DevLibraries(`${APP}/src`)
         await libraries.rebuild()
@@ -367,12 +367,12 @@ public func greeterAnswer(_ value: Int32) -> Int32 { value * 3 }
     300_000,
 )
 
-// 38.234, 38.242 — UNDER `abide dev` THE SAME IMPORT, loaded by the worker's own plugin rather than
+// 38.237, 38.245 — UNDER `abide dev` THE SAME IMPORT, loaded by the worker's own plugin rather than
 // bundled: the worker reads the module the library's build wrote, and calls the library it built.
 // THE REVERT: drop the `.swift` `onLoad`; the worker loads the Swift source as JavaScript and the
 // rpc answers 500.
 test.skipIf(!SWIFT)(
-    'abide dev serves a .swift import from the library it builds — 38.234, 38.242',
+    'abide dev serves a .swift import from the library it builds — 38.237, 38.245',
     async () => {
         const dev = Bun.spawn(
             ['bun', BIN, 'dev', '--root', `${APP}/src`, '--port', '0'],
@@ -395,7 +395,7 @@ test.skipIf(!SWIFT)(
     300_000,
 )
 
-// 38.246, 38.247, 38.248 — A `.swift` IMPORT IS TYPED by what its file declares, and A FILE NO IMPORT
+// 38.249, 38.250, 38.251 — A `.swift` IMPORT IS TYPED by what its file declares, and A FILE NO IMPORT
 // CROSSES IS REFUSED where it is imported: a type with no crossing and a name declared twice name the
 // function, and a file outside the package names the package. THE REVERT: answer `undefined` from
 // the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
@@ -403,7 +403,7 @@ test.skipIf(!SWIFT)(
 // REVERT: drop `.swift` from `fenceServer`'s filter; the page fails on `bun:ffi` in a browser bundle, naming
 // neither the file nor where Swift runs.
 test.skipIf(!SWIFT)(
-    'abide check types a .swift import, and the build refuses a file no import crosses — 38.246, 38.247, 38.248',
+    'abide check types a .swift import, and the build refuses a file no import crosses — 38.249, 38.250, 38.251',
     async () => {
         await new DevLibraries(`${APP}/src`).rebuild()
         const wrong = `${APP}/src/wrong.rpc.ts`

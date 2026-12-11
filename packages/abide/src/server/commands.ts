@@ -312,7 +312,7 @@ function parseFlags(argv: string[]) {
             // 38.146 — what the update `abide native` writes says of itself.
             required: { type: 'boolean' },
             notes: { type: 'string' },
-            // 38.240 — `abide native --unsigned`: the .app for a signer of the author's own.
+            // 38.243 — `abide native --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },

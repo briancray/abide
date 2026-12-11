@@ -61,7 +61,7 @@ export interface Config {
 // above `config`, which resolves as it is built — and so is invalidated by an addition.
 const ADDED: Record<string, string> = {}
 
-// 38.233 — THE `.app`'S OWN `Frameworks`, where the process runs from one: the executable `abide
+// 38.236 — THE `.app`'S OWN `Frameworks`, where the process runs from one: the executable `abide
 // native` writes stands at `Contents/MacOS`. Read once, since the executable does not move under a
 // running process; declared above `config` for `ADDED`'s reason.
 const BUNDLED = appOf(process.execPath)

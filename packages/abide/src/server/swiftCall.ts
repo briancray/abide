@@ -51,7 +51,7 @@ let nextCall = 0
 const waiting = new Map<number, Waiting>()
 const DECODER = new TextDecoder()
 
-/** 38.245 — a JSON `null` is the Swift `nil` an optional answers, which reads as `undefined`. */
+/** 38.248 — a JSON `null` is the Swift `nil` an optional answers, which reads as `undefined`. */
 function withoutNull(_key: string, value: unknown): unknown {
     return value === null ? undefined : value
 }
@@ -72,7 +72,7 @@ function opened(directory: string): Bridge {
         abide_swift_pull: { args: [FFIType.i64], returns: FFIType.void },
         abide_swift_cancel: { args: [FFIType.i64], returns: FFIType.void },
     })
-    // 38.244 — THREADSAFE: Swift answers from a thread of its own, and bun queues the call onto this
+    // 38.247 — THREADSAFE: Swift answers from a thread of its own, and bun queues the call onto this
     // one, so what it hands back is copied here and freed after.
     const done = new JSCallback(
         (id: number, pointer: Pointer, length: number, kind: number) => {
@@ -156,7 +156,7 @@ function called(opened: Bridge, id: number, name: string, values: unknown[]) {
 }
 
 /**
- * 38.242, 38.244 — calls the Swift function `name` (its module and signature, as the bridge's dispatch
+ * 38.245, 38.247 — calls the Swift function `name` (its module and signature, as the bridge's dispatch
  * names it) with `values`, answering what it returns, read as `decoding` says.
  * What emitted `.swift` modules call.
  */
@@ -175,7 +175,7 @@ export function swiftCall(
 }
 
 /**
- * 38.249-38.251 — calls the Swift function `name`, which answers a stream, and reads it as a `ReadableStream`
+ * 38.252-38.254 — calls the Swift function `name`, which answers a stream, and reads it as a `ReadableStream`
  * whose every pull asks the Swift side for one element, and whose cancel cancels the task reading it.
  */
 export function swiftStream(

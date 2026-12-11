@@ -159,7 +159,7 @@ export class ShadowHost {
     }
 
     private standIn(name: string): string | undefined {
-        // 38.248 — a `.swift` import is typed by the declaration its package's last build wrote.
+        // 38.251 — a `.swift` import is typed by the declaration its package's last build wrote.
         if (name.endsWith(SWIFT_DECLARATION_SUFFIX)) {
             const file = swiftFileOf(name.slice(0, -'.d.ts'.length))
             return file instanceof Error ? undefined : file.declaration

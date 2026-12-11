@@ -8,9 +8,9 @@ import { ran } from './ran.ts'
 import { swiftLibraries } from './swiftLibraries.ts'
 
 /**
- * 38.234, 38.235 — the directory `abide dev` hands its app as `APP_LIBRARY_DIR`: the libraries
+ * 38.237, 38.238 — the directory `abide dev` hands its app as `APP_LIBRARY_DIR`: the libraries
  * `src/native/Contents/Frameworks` holds and those the Swift package builds, as the `.app` carries
- * them (38.229, 38.231).
+ * them (38.232, 38.234).
  *
  * REBUILT ONLY WHEN SOMETHING UNDER `src/native` BUT A PAGE MOVED: `swift build` takes seconds to
  * start even with nothing to do, and every save of the app compiles it again.

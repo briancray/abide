@@ -7,7 +7,7 @@ import { parsedJson } from '#shared/parsedJson.ts'
 import { ran, ranAnyway } from './ran.ts'
 
 /**
- * 38.236, 38.238 — submits the signed `.app` at `app` to Apple's notary service with the
+ * 38.239, 38.241 — submits the signed `.app` at `app` to Apple's notary service with the
  * `notarytool` keychain profile `profile` names, waits for its answer, and staples the ticket to the
  * `.app`; answers the refusal where the service does not accept it.
  *

@@ -1,5 +1,5 @@
 /**
- * 38.244, 38.249 — what one answer from the Swift bridge is, as the bridge's Swift and `swiftCall`
+ * 38.247, 38.252 — what one answer from the Swift bridge is, as the bridge's Swift and `swiftCall`
  * both read it: a call's value or a stream's element, a failure carrying the error's description, and
  * a stream's end.
  */

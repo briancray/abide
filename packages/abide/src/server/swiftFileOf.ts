@@ -19,7 +19,7 @@ const MANIFESTS = new Map<
 >()
 
 /**
- * 38.242, 38.246 — what an import of the `.swift` file at `path` is, read off the last build of the
+ * 38.245, 38.249 — what an import of the `.swift` file at `path` is, read off the last build of the
  * app's Swift package; the refusal where the file is in none, or where the package was never built.
  */
 export function swiftFileOf(path: string): SwiftFile | Error {

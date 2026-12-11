@@ -527,8 +527,8 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     loader: 'ts',
                 }
             })
-            // 38.242, 38.246 — A `.swift` FILE OF THE APP'S PACKAGE is the module the package's last
-            // build wrote for it; the browser's bundle never reaches it (`fenceServer`, 38.247).
+            // 38.245, 38.249 — A `.swift` FILE OF THE APP'S PACKAGE is the module the package's last
+            // build wrote for it; the browser's bundle never reaches it (`fenceServer`, 38.250).
             build.onLoad({ filter: /\.swift$/ }, (args) => {
                 const file = swiftFileOf(args.path)
                 if (file instanceof Error) throw file

@@ -22,7 +22,7 @@ type Described = {
 const DESCRIBED = new Map<string, Described>()
 
 /**
- * 38.231, 38.232, 38.242 — builds the Swift package `src/native/Package.swift` declares for release,
+ * 38.234, 38.235, 38.245 — builds the Swift package `src/native/Package.swift` declares for release,
  * outside the source tree, behind the bridge every `.swift` import calls through, and copies each
  * dynamic library the build writes into `into`, answering the file names written; nothing where the
  * app declares no package. Writes what each file's import is beside the build (`swiftManifestPath`).
@@ -65,7 +65,7 @@ export async function swiftLibraries(
                 '--package-path',
                 nativeDirectory,
                 // Its own scratch, outside the source: without one it writes `.build` into the app's
-                // package, which 38.235 reads as a change to it.
+                // package, which 38.238 reads as a change to it.
                 '--scratch-path',
                 `${swift}/describe`,
                 'dump-package',
