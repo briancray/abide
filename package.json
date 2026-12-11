@@ -32,6 +32,7 @@
         "docs:tests": "bun packages/dogfood/scripts/docsTests.ts",
         "bridge:preview": "bun --watch packages/bridge/scripts/previewQuestion.ts",
         "clauses:uncited": "bun packages/dogfood/scripts/uncitedClauses.ts",
+        "grammar:pin": "bun scripts/pinGrammar.ts",
         "bench:reorder": "bun packages/abide/bench/reorderShare.ts",
         "bench:rect": "bun packages/abide/bench/rectScrollShare.ts",
         "bench:edges": "bun packages/abide/bench/scrollEdgesShare.ts",

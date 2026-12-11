@@ -15,7 +15,7 @@ languages = ["abide"]
 
 # The grammar is `editors/tree-sitter-abide` in this repository, fetched by Zed at `commit`. Zed
 # builds a grammar from what is committed, so a change to it lands in the editor once it is
-# committed and this pins the commit.
+# committed and this pins the commit. `bun run grammar:pin` moves it; `grammarPin.test.ts` gates it.
 [grammars.abide]
 repository = "https://github.com/briancray/abide"
 commit = "84869f9766ce210628bcbb8a3ef244c727b4d8ab"

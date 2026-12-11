@@ -11,7 +11,8 @@ In Zed, run **zed: install dev extension** and pick this directory. Zed builds i
 from rustup) and starts the server the first time a `.abide` file opens.
 
 The grammar is fetched by the commit `extension.toml` pins, so a change to it reaches Zed once it
-is committed and the pin moves to that commit.
+is committed and the pin moves to that commit — `bun run grammar:pin` moves it, and
+the gate fails until that is committed too.
 
 ## Which `abide` runs
 
