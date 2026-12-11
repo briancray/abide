@@ -1,5 +1,20 @@
 # @abide/abide
 
+## 0.166.0
+
+### Minor Changes
+
+- edb729b: `abide native` notarizes and staples the `.app` before zipping its update where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, signs with a secure timestamp wherever it signs with an identity, and `abide native --unsigned` writes the `.app` and its entitlements for a signer of your own, without an update
+- 1bb78b6: `abide native` merges `src/native/Info.plist` and `src/native/entitlements.plist` over its own, signs with the hardened runtime (keeping the JIT, any team's libraries and the camera, microphone and location), and embeds the provisioning profile `ABIDE_PROVISIONING_PROFILE` names, refusing one whose application identifier does not take the bundle's
+- ca9e94e: A `.swift` file of the app's Swift package is imported by name from server code: each public function is a function of the same name answering a promise, its values crossing as JSON (`Data` as a `Uint8Array`), run off the JavaScript thread, a `throw` rejecting, and `abide check` typing the import from the compiler's own symbol graph
+- b1c5655: `abide native` copies `src/native/Contents/` into the `.app`, builds the Swift package `src/native/Package.swift` declares into its `Frameworks`, and signs every nested library and bundle before the app; `APP_LIBRARY_DIR` names that `Frameworks` inside the `.app`, and under `abide dev` a directory holding the same libraries, rebuilt only when `src/native` changes
+- 2c73661: A public Swift function answering an `AsyncStream` or an `AsyncThrowingStream` is imported as a function answering a `ReadableStream` of its elements: each element is taken only when the stream pulls one, cancelling the stream cancels the Swift task reading it, and a thrown error errors the stream with its description. `Data` results and stream elements now cross as their bytes rather than base64 (38.252-38.254)
+
+### Patch Changes
+
+- one fence refuses Swift to the browser, the module names how a Swift reply decodes, notarizedApp runs through ran, appOf and plistValue are shared, and the Swift manifest is read once per write ([`69f1d2a`](https://github.com/briancray/abide/commit/69f1d2a7504e88fcba88a88d85c8692367a5b9f1))
+- dump-package is kept per Package.swift text, saving ~0.45 s of a 3.2 s dev rebuild after a Swift edit; the native tests share one nativeBuild with a deadline a Swift build fits; the Data copy across the bridge is deferred with its measurement ([`9ce237e`](https://github.com/briancray/abide/commit/9ce237edc8fbe9c659085150539c15e9298b64ec))
+
 ## 0.165.2
 
 ### Patch Changes
