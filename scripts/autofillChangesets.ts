@@ -15,6 +15,10 @@ not abide; a commit spanning two packages lists both in one changeset.
 Idempotent: each synthesized file is named `auto-<shortHash>.md`, so rerunning
 (e.g. the release action refreshing the Version Packages PR) never duplicates an
 entry. Runs inside `version-packages`, so both local and CI versioning fill the gap.
+
+A commit a package's CHANGELOG already names has shipped in that package, even past
+the boundary: a release's notes can be written by hand to carry a fix published
+with it, and a second entry would list it again.
 */
 import { $, Glob } from 'bun'
 
@@ -30,6 +34,7 @@ type Package = {
     // is not release-noteworthy. CHANGELOG is excluded — it's written by the
     // release itself, not a shippable source change.
     prefixes: string[]
+    changelog: string
 }
 
 // Every publishable package in the workspace, with the shipped prefixes it owns.
@@ -51,10 +56,12 @@ async function publishedPackages(): Promise<Package[]> {
         const files = (json.files ?? ['src']).filter(
             (entry) => entry !== 'CHANGELOG.md',
         )
+        const changelog = Bun.file(`${dir}/CHANGELOG.md`)
         packages.push({
             name: json.name,
             manifest,
             prefixes: files.map((entry) => `${dir}/${entry}`),
+            changelog: (await changelog.exists()) ? await changelog.text() : '',
         })
     }
     return packages
@@ -142,12 +149,16 @@ for (const { hash, subject, body, entries } of await commitsIn(range)) {
     // Every package whose shipped prefixes this commit touched. A prefix matches the
     // path itself (a shipped file) or a child of it (a shipped dir); the `/` boundary
     // stops `packages/x/src` from also claiming a sibling like `packages/x/src-internal`.
-    const owners = packages.filter((pkg) =>
-        paths.some((path) =>
-            pkg.prefixes.some(
-                (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+    const short = hash.slice(0, 7)
+    const owners = packages.filter(
+        (pkg) =>
+            !pkg.changelog.includes(short) &&
+            paths.some((path) =>
+                pkg.prefixes.some(
+                    (prefix) =>
+                        path === prefix || path.startsWith(`${prefix}/`),
+                ),
             ),
-        ),
     )
     if (owners.length === 0) {
         continue
@@ -160,7 +171,6 @@ for (const { hash, subject, body, entries } of await commitsIn(range)) {
     if (wroteChangeset) {
         continue
     }
-    const short = hash.slice(0, 7)
     const file = `.changeset/auto-${short}.md`
     if (await Bun.file(file).exists()) {
         continue
