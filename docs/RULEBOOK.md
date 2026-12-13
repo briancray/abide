@@ -4319,14 +4319,15 @@ code that runs in the browser, naming the file.
 
 38.251 `abide check` MUST type an import of a `.swift` file as the module 38.245 makes of it.
 
-38.252 Where the Swift function answers an `AsyncStream` or an `AsyncThrowingStream` whose element
-is a type 38.246 carries, the function 38.245 exports MUST answer a `ReadableStream` of its elements,
-and a failure of the Swift stream MUST error the `ReadableStream` with the error's description.
+38.252 Where the Swift function answers an `AsyncStream`, an `AsyncThrowingStream`, or a `some` or
+an `any` `AsyncSequence`, whose element is a type 38.246 carries, the function 38.245 exports MUST
+answer a `ReadableStream` of its elements, and a failure of the Swift sequence MUST error the
+`ReadableStream` with the error's description.
 
-38.253 The bridge MUST take an element from a Swift stream 38.252 reads only when the
+38.253 The bridge MUST take an element from a Swift sequence 38.252 reads only when the
 `ReadableStream` pulls one.
 
-38.254 Cancelling a `ReadableStream` 38.252 answers MUST cancel the task reading the Swift stream.
+38.254 Cancelling a `ReadableStream` 38.252 answers MUST cancel the task reading the Swift sequence.
 
 38.255 `abide dev` MUST NOT read a file abide writes into the app's build directory as a change to
 the project.

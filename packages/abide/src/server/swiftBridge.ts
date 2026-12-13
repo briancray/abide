@@ -15,9 +15,10 @@ import type { Decoding } from './swiftCall.ts'
 // its bytes, and a parameter or an optional one as base64, which the module turns to and from a
 // `Uint8Array`.
 //
-// 38.252, 38.253 — A STREAM IS PULLED: a function answering an `AsyncStream` or an `AsyncThrowingStream` is a
-// `ReadableStream`, and the Swift side asks its sequence for the next element only once the reader has
-// asked for one (`abide_swift_pull`), so a producer runs no further ahead than the stream's queue.
+// 38.252, 38.253 — A SEQUENCE IS PULLED: a function answering an `AsyncStream`, an `AsyncThrowingStream`
+// or a `some` / `any` `AsyncSequence` is a `ReadableStream`, and the Swift side asks its sequence for the
+// next element only once the reader has asked for one (`abide_swift_pull`), so a producer runs no
+// further ahead than the stream's queue.
 
 /** A fragment of a declaration, as the symbol graph spells it. */
 type Fragment = {
@@ -87,6 +88,7 @@ const ENCODABLE = 's:SE'
 const DECODABLE = 's:Se'
 const ASYNC_STREAM = 's:ScS'
 const ASYNC_THROWING_STREAM = 's:Scs'
+const ASYNC_SEQUENCE = 's:Sci'
 
 /** The Swift the bridge holds before any function is known: the helpers and an empty dispatch. */
 export const EMPTY_BRIDGE = bridgeSwift([], [])
@@ -356,9 +358,9 @@ function crossingOf(
                 precise: fragment.preciseIdentifier,
             })
         else if (fragment.kind === 'text') {
-            for (const character of fragment.spelling)
-                if (character.trim() !== '')
-                    tokens.push({ text: character, precise: undefined })
+            // A word whole — `any` — and any other mark on its own.
+            for (const [text] of fragment.spelling.matchAll(/\w+|\S/g))
+                tokens.push({ text, precise: undefined })
         } else tokens.push({ text: fragment.spelling, precise: undefined })
     }
     const written = fragments
@@ -367,8 +369,12 @@ function crossingOf(
         .trim()
     let at = 0
     const parse = (top: boolean): Crossing | undefined => {
-        const token = tokens[at++]
+        let token = tokens[at++]
+        // `some` and `any` cross only before `AsyncSequence`, whose element and failure are spelled.
+        const opaque = token?.text === 'some' || token?.text === 'any'
+        if (opaque) token = tokens[at++]
         if (token === undefined) return undefined
+        if (opaque !== (token.precise === ASYNC_SEQUENCE)) return undefined
         let crossing: Crossing | undefined
         if (token.text === '[') {
             const element = parse(false)
@@ -392,7 +398,8 @@ function crossingOf(
             }
         } else if (
             token.precise === ASYNC_STREAM ||
-            token.precise === ASYNC_THROWING_STREAM
+            token.precise === ASYNC_THROWING_STREAM ||
+            token.precise === ASYNC_SEQUENCE
         ) {
             if (!top || place !== 'result' || tokens[at++]?.text !== '<')
                 return undefined
@@ -401,8 +408,8 @@ function crossingOf(
             place = 'parameter'
             const element = parse(true)
             if (element === undefined) return undefined
-            // An `AsyncThrowingStream`'s failure type, whichever: a failure crosses as its description.
-            if (token.precise === ASYNC_THROWING_STREAM) {
+            // The failure type, whichever: a failure crosses as its description.
+            if (token.precise !== ASYNC_STREAM) {
                 if (tokens[at++]?.text !== ',') return undefined
                 while (at < tokens.length && tokens[at]?.text !== '>') at++
             }
@@ -513,10 +520,10 @@ function bridgeCase(
         'let arguments = try JSONDecoder().decode(Arguments.self, from: input)'
     let answer: string
     if (result?.stream === true)
-        answer = `abideStream(id, done, {
+        answer = `abideStream(id, done) { stream in
             ${decoded}
-            return ${call}
-        }, { ${raw ? '$0' : 'try JSONEncoder().encode($0)'} })`
+            try await abideDrain(${call}, ${raw}, stream, id, done)
+        }`
     else
         answer = `${isAsync ? 'abideAnswerLater' : 'abideAnswer'}(id, done) {
             ${decoded}
@@ -627,24 +634,26 @@ func abideStreamSet(_ id: Int, _ stream: AbideStream?) {
     abideStreamsLock.unlock()
 }
 
-func abideStream<S: AsyncSequence>(_ id: Int, _ done: AbideDone, _ body: @escaping () async throws -> S, _ encode: @escaping (S.Element) throws -> Data) {
+func abideStream(_ id: Int, _ done: AbideDone, _ body: @escaping (AbideStream) async throws -> Void) {
     let stream = AbideStream()
     abideStreamSet(id, stream)
     stream.attach(Task.detached {
         defer { abideStreamSet(id, nil) }
-        do {
-            var iterator = try await body().makeAsyncIterator()
-            while await stream.asked() {
-                guard let element = try await iterator.next() else {
-                    abideReply(id, done, Data(), ${SWIFT_REPLY.end})
-                    return
-                }
-                abideReply(id, done, try encode(element), ${SWIFT_REPLY.answer})
-            }
-        } catch {
-            abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure})
-        }
+        do { try await body(stream) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
     })
+}
+
+/// The sequence is a parameter, and \`S\` appears in no other, so an \`any AsyncSequence\` is opened
+/// here as a \`some\` one is bound. \`raw\` only where the element is \`Data\` itself, never an optional one.
+func abideDrain<S: AsyncSequence>(_ sequence: S, _ raw: Bool, _ stream: AbideStream, _ id: Int, _ done: AbideDone) async throws where S.Element: Encodable {
+    var iterator = sequence.makeAsyncIterator()
+    while await stream.asked() {
+        guard let element = try await iterator.next() else {
+            abideReply(id, done, Data(), ${SWIFT_REPLY.end})
+            return
+        }
+        abideReply(id, done, raw ? element as! Data : try JSONEncoder().encode(element), ${SWIFT_REPLY.answer})
+    }
 }
 
 @_cdecl("abide_swift_free")

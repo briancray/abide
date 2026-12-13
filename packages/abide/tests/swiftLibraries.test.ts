@@ -45,7 +45,7 @@ import PackageDescription
 
 let package = Package(
     name: "Greeter",
-    platforms: [.macOS(.v13)],
+    platforms: [.macOS("15.0")],
     products: [.library(name: "Greeter", type: .dynamic, targets: ["Greeter"])],
     targets: [.target(name: "Greeter")]
 )
@@ -133,12 +133,28 @@ public func endless() -> AsyncStream<Int> {
 }
 
 public func endings() -> Int { ends.read() }
+
+// No stream type behind either: what \`map\` answers, and a sequence opened from \`any\`.
+public func evens(_ count: Int) -> some AsyncSequence<Int, Never> {
+    AsyncStream { continuation in
+        for at in 1...count { continuation.yield(at) }
+        continuation.finish()
+    }.map { $0 * 2 }
+}
+
+public func words() -> any AsyncSequence<String, any Error> {
+    AsyncThrowingStream { continuation in
+        continuation.yield("one")
+        continuation.finish(throwing: RanOut())
+    }.map { $0.uppercased() }
+}
 `,
     // 38.249 — what no import crosses, refused only where it is imported.
     'src/native/Sources/Greeter/Refused.swift': `public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
 public func drain(_ values: AsyncStream<Int>) {}
+public func numbers() -> some Sequence<Int> { [1] }
 `,
     'src/lib/Loose.swift': 'public func loose() {}\n',
     'tsconfig.json': JSON.stringify({
@@ -154,7 +170,7 @@ public func drain(_ values: AsyncStream<Int>) {}
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { doubled, held, receipt, release, reversed } from './native/Sources/Greeter/Receipts.swift'
-import { endings, endless, frames, framesMade, ticks } from './native/Sources/Greeter/Frames.swift'
+import { endings, endless, evens, frames, framesMade, ticks, words } from './native/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
     if (args.step === 'frames') {
@@ -165,6 +181,17 @@ export default rpc(async (args: { step: string }) => {
         const read: (number | string)[] = []
         try {
             for await (const tick of ticks()) read.push(tick)
+        } catch (error) {
+            read.push((error as Error).message)
+        }
+        return read
+    }
+    if (args.step === 'sequences') {
+        const read: (number | string)[] = []
+        const doubled: ReadableStream<number> = evens(3)
+        for await (const even of doubled) read.push(even)
+        try {
+            for await (const word of words()) read.push(word)
         } catch (error) {
             read.push((error as Error).message)
         }
@@ -222,6 +249,10 @@ if (SWIFT) {
 // 38.252-38.254 — STREAMS. THE REVERT: loop on `!Task.isCancelled` rather than `stream.asked()`;
 // `pulled` reads 257 made for one read. THE REVERT: drop `swiftStream`'s `opened?.cancel(id)`;
 // `cancel` reads 0 endings. THE REVERT: answer a stream's failure as its end; `ticks` reads [1, 2].
+// THE REVERT: drop `ASYNC_SEQUENCE` from `crossingOf`'s stream branch; the build refuses `evens` as
+// answering `some AsyncSequence<Int, Never>`, exit 1. THE REVERT: bind the sequence by `abideStream`'s
+// closure result rather than pass it to `abideDrain`; the bridge fails to compile `words`, whose
+// `any AsyncSequence` conforms to nothing until it is opened.
 test.skipIf(!SWIFT)(
     'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254',
     async () => {
@@ -298,6 +329,13 @@ test.skipIf(!SWIFT)(
             )
             expect([...(await streamed.bytes())]).toEqual([0, 1, 2])
             expect(await step('ticks')).toEqual([1, 2, 'the ticks ran out'])
+            expect(await step('sequences')).toEqual([
+                2,
+                4,
+                6,
+                'ONE',
+                'the ticks ran out',
+            ])
             expect(await step('pulled')).toBeLessThanOrEqual(2)
             expect(await step('cancel')).toBe(1)
         } finally {
@@ -437,6 +475,7 @@ export default rpc(() => doubled(2, 'twenty-one'))
                     'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
                     'declares more than one public function named twice',
                     'the public function drain(_:) takes AsyncStream<Int>',
+                    'the public function numbers() answers some Sequence<Int>',
                 ],
             ],
             [

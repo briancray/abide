@@ -102,6 +102,24 @@ import Section from '#src/lib/Section.abide'
                 }
             `} />
         </Section>
+
+        <Section level={3} title="Stream any `AsyncSequence`">
+            <p>A function answering <code>some AsyncSequence&lt;Element, Failure&gt;</code>, or
+                <code>any</code>, is imported the same way, so a sequence Apple already gives you
+                needs no <code>AsyncStream</code> around it. This one sends the time each time the
+                Mac wakes from sleep:</p>
+            <Code language="swift" caption="server" code={`
+                import AppKit
+
+                public func woke() -> some AsyncSequence<String, Never> {
+                    NSWorkspace.shared.notificationCenter
+                        .notifications(named: NSWorkspace.didWakeNotification)
+                        .map { _ in Date.now.formatted(date: .omitted, time: .shortened) }
+                }
+            `} />
+            <p>Spelling a sequence's element this way needs macOS 15, so the package declares
+                <code>platforms: [.macOS("15.0")]</code>.</p>
+        </Section>
     </Section>
 
     <Section title="Set the app's own `Info.plist` keys">
