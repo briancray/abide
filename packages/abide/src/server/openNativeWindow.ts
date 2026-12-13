@@ -366,15 +366,18 @@ export function openNativeWindow(
         let height = 0
         let inset = 0
         if (drawnUnder && !fullScreen) {
-            height =
-                rectOf(window, 'frame')[3] -
-                rectOf(window, 'contentLayoutRect')[3]
+            const close = windowButton(window, CLOSE_BUTTON)
+            const [margin, closeY, , closeHeight] = rectOf(close, 'frame')
+            // Twice the close button's middle from the top: the toolbar `inset` draws is shorter
+            // than the strip above the content layout rect (52 against 66), and the buttons sit
+            // at its middle. The button's superview spans that strip, bottom-up.
+            const strip = rectOf(send(close, 'superview'), 'frame')[3]
+            height = 2 * (strip - closeY) - closeHeight
             const [zoomX, , zoomWidth] = rectOf(
                 windowButton(window, ZOOM_BUTTON),
                 'frame',
             )
             // As wide again as the gap the close button keeps from the edge.
-            const [margin] = rectOf(windowButton(window, CLOSE_BUTTON), 'frame')
             inset = zoomX + zoomWidth + margin
         }
         return `document.documentElement.style.setProperty('--abide-titlebar-height','${height}px');document.documentElement.style.setProperty('--abide-titlebar-inset','${inset}px')`

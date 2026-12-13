@@ -3946,9 +3946,9 @@ under a transparent titlebar that shows no title, with the window's controls whe
 them, and `inset` MUST be the taller titlebar of a window with a unified toolbar.
 
 38.153 The window MUST set `--abide-titlebar-height` and `--abide-titlebar-inset` on the root element
-of every page it loads, as the height of the titlebar the page is drawn under and the width the
-window's controls take from its start edge, and MUST set both to `0px` where the `titlebar` is
-`standard` or the window is in full screen.
+of every page it loads, as the height of the titlebar the page is drawn under, whose middle is the
+middle of the window's controls, and the width the window's controls take from its start edge, and
+MUST set both to `0px` where the `titlebar` is `standard` or the window is in full screen.
 
 38.154 Where `onLauncher` answers a `vibrancy`, the window MUST draw that material behind the page,
 and MUST draw no background of its own between the material and the page.
