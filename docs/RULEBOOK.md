@@ -4525,7 +4525,7 @@ the cell.
 side its code runs on.
 
 40.35 An example's relative import MUST name a file of the documentation site, and a name that file
-exports.
+exports, save an import of a `.swift` file (38.245).
 
 40.36 Every page documenting a name an app writes MUST say, in the line above its title, where that
 name is written and on which side it runs, and a page documenting a concept or what abide does on

@@ -1,0 +1,177 @@
+<script>
+import { url } from '@abide/abide'
+
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={[
+        '/app/on-launcher',
+        '/native-app/is-native',
+        '/native-app/pending-update',
+        '/pages/files',
+        '/app/environment',
+        '/cli/commands',
+    ]}
+>
+    <Section title="Call Swift from the server">
+        <p>Everything under <code>src/native</code> goes into the <code>.app</code> that
+            <code>abide native</code> builds. A Swift package there is built with it, and a
+            server file imports one of its <code>.swift</code> files by path, the same as any
+            module. It needs a Swift toolchain: <code>xcode-select --install</code>.</p>
+
+        <Section level={3} title="Declare a Swift package in `src/native/Package.swift`">
+            <p>Each dynamic library it builds goes into the <code>.app</code>'s
+                <code>Contents/Frameworks</code>.</p>
+            <Code language="swift" caption="server" code={`
+                // swift-tools-version:5.9
+                import PackageDescription
+
+                let package = Package(
+                    name: "Device",
+                    platforms: [.macOS(.v13)],
+                    products: [
+                        .library(name: "Device", type: .dynamic, targets: ["Device"]),
+                    ],
+                    targets: [.target(name: "Device")]
+                )
+            `} />
+        </Section>
+
+        <Section level={3} title="Import a public Swift function by its file">
+            <p>Each public function in the file becomes a function of the same name that
+                answers a promise. This handler answers with the Mac's name.</p>
+            <Code language="ts" caption="server" code={`
+                // src/device/name.rpc.ts
+                import { rpc } from '@abide/abide/server'
+                import { computerName } from '../native/Sources/Device/Device.swift'
+
+                export default rpc(() => computerName())
+            `} />
+            <p>The Swift it calls, in <code>src/native/Sources/Device/Device.swift</code>:</p>
+            <Code language="swift" caption="server" code={`
+                import Foundation
+
+                public func computerName() -> String {
+                    Host.current().localizedName ?? "Mac"
+                }
+            `} />
+            <p>A string, a number, a <code>Bool</code>, an optional, an array, a dictionary and
+                a <code>Codable</code> struct cross as JSON, and <code>Data</code> as a
+                <code>Uint8Array</code>. A Swift error rejects the promise with its description.
+                <code>abide check</code> types the import from the package's last build, so run
+                <code>abide dev</code> once before checking. A page that imports a
+                <code>.swift</code> file fails the build: Swift runs on the server only.</p>
+        </Section>
+
+        <Section level={3} title="Stream from Swift with `AsyncStream`">
+            <p>A function answering an <code>AsyncStream</code> is imported as one answering a
+                <code>ReadableStream</code>. This handler sends each piece of text copied on the
+                Mac as it is copied.</p>
+            <Code language="ts" caption="server" code={`
+                // src/device/copied.rpc.ts
+                import { rpc } from '@abide/abide/server'
+                import { copied } from '../native/Sources/Device/Clipboard.swift'
+
+                export default rpc(() => copied())
+            `} />
+            <p>Swift makes the next element only when the reader pulls one, and cancelling the
+                reader cancels the Swift task:</p>
+            <Code language="swift" caption="server" code={`
+                import AppKit
+
+                public func copied() -> AsyncStream<String> {
+                    AsyncStream { continuation in
+                        let task = Task {
+                            let board = NSPasteboard.general
+                            var seen = board.changeCount
+                            while !Task.isCancelled {
+                                try? await Task.sleep(for: .milliseconds(250))
+                                if board.changeCount != seen,
+                                    let text = board.string(forType: .string)
+                                {
+                                    continuation.yield(text)
+                                }
+                                seen = board.changeCount
+                            }
+                        }
+                        continuation.onTermination = { _ in task.cancel() }
+                    }
+                }
+            `} />
+        </Section>
+    </Section>
+
+    <Section title="Set the app's own `Info.plist` keys">
+        <p>Each key in <code>src/native/Info.plist</code> replaces the one abide writes. This one
+            sets the bundle identifier and the words the microphone prompt shows. The version
+            keys and <code>CFBundleExecutable</code> are abide's, and the build refuses a file
+            that sets them.</p>
+        <Code code={`
+            <?xml version="1.0" encoding="UTF-8"?>
+            <plist version="1.0">
+            <dict>
+                <key>CFBundleIdentifier</key>
+                <string>com.example.notes</string>
+                <key>NSMicrophoneUsageDescription</key>
+                <string>Record a voice note.</string>
+            </dict>
+            </plist>
+        `} />
+    </Section>
+
+    <Section title="Add an entitlement with `entitlements.plist`">
+        <p>The <code>.app</code> is signed with the hardened runtime. abide's own entitlements
+            already allow the JIT, other teams' libraries, the camera, the microphone and
+            location. <code>src/native/entitlements.plist</code> adds one, here sending Apple
+            events to other apps, which also needs <code>NSAppleEventsUsageDescription</code>
+            in <code>Info.plist</code>.</p>
+        <Code code={`
+            <?xml version="1.0" encoding="UTF-8"?>
+            <plist version="1.0">
+            <dict>
+                <key>com.apple.security.automation.apple-events</key>
+                <true/>
+            </dict>
+            </plist>
+        `} />
+    </Section>
+
+    <Section title="Put files in the bundle with `src/native/Contents`">
+        <p>Each file under it is copied into the <code>.app</code>'s <code>Contents</code> at
+            the same path. Any code among them is signed before the app is.</p>
+        <Code code={`
+            src/native/Contents/Resources/done.aiff
+              -> Notes.app/Contents/Resources/done.aiff
+        `} />
+    </Section>
+
+    <Section title="Sign, notarize and staple the app for distribution">
+        <p><code>ABIDE_SIGN_IDENTITY</code> names the Developer ID that signs the app, and
+            <code>ABIDE_NOTARY_PROFILE</code> the <code>notarytool</code> keychain profile that
+            sends it to Apple's notary service. The ticket is stapled to the <code>.app</code>
+            before the update is zipped, so the app opens without a warning on any Mac.
+            <code>ABIDE_PROVISIONING_PROFILE</code> embeds a profile, for an entitlement that
+            needs one. See <a href={url('/app/environment')}>Environment</a>.</p>
+        <Code code={`
+            xcrun notarytool store-credentials notes-notary
+            ABIDE_SIGN_IDENTITY="Developer ID Application: Example (TEAM123456)" \\
+            ABIDE_NOTARY_PROFILE=notes-notary \\
+                abide native --out dist/Notes.app
+        `} />
+    </Section>
+
+    <Section title="Build unsigned, to sign it elsewhere, with `--unsigned`">
+        <p>The <code>.app</code> is written without a signature, beside the entitlements to
+            sign it with, for a pipeline that signs on another machine. No update is written.</p>
+        <Code code={`
+            abide native --unsigned --out dist/Notes.app
+
+            dist/
+              Notes.app
+              Notes.app.entitlements
+        `} />
+    </Section>
+</Doc>

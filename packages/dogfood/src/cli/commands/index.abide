@@ -15,9 +15,9 @@ import Terminal from '#src/lib/Terminal.abide'
     ]}
 >
     <Section level={3} title="Start a new app and serve it while you work">
-        <p><code>abide scaffold</code> writes a starter app with a page, a handler, their tests
-            and a Dockerfile. <code>abide dev</code> serves it on port 3000, or the next free one,
-            and reloads on every save.</p>
+        <p><code>abide scaffold</code> writes the least an app is: a page, a layout, the page's
+            test and a Dockerfile. <code>--todo</code> writes a todo app instead. <code>abide dev</code>
+            serves it on port 3000, or the next free one, and reloads on every save.</p>
         <Code code={`
             bunx @abide/abide scaffold my-app
             cd my-app

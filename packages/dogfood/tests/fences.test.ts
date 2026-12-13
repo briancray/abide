@@ -168,7 +168,9 @@ async function inventedImports(
     const invented: string[] = []
     for (const match of code.matchAll(RELATIVE_IMPORT)) {
         const path = match[3] as string
-        if (skip(path)) continue
+        // A Swift package needs a Swift toolchain wherever the app runs (38.235), and the docs app
+        // runs on Linux, so a `.swift` import names a file it cannot carry.
+        if (skip(path) || path.endsWith('.swift')) continue
         const names: string[] = []
         if (match[1] !== undefined) names.push('default')
         const local = match[1] ?? ''

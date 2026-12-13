@@ -13,9 +13,35 @@ import Section from '#src/lib/Section.abide'
         '/handlers/rpc',
         '/handlers/openapi',
         '/handlers/mcp',
-        '/cli/commands',
+        '/cli/call',
+        '/native-app',
     ]}
 >
+    <Section title="One app is five things at once">
+        <p>Write pages and handlers once. With no code of its own for any of them, the same app
+            is:</p>
+        <ul>
+            <li><strong>A website</strong>: pages rendered on the server and hydrated in the
+                browser, each at its file's address. See
+                <a href={url('/pages')}>Organizing a site</a>.</li>
+            <li><strong>An HTTP API</strong>: every handler at its file's address, described by
+                an OpenAPI 3.1 document at <code>/__abide/openapi.json</code>. See
+                <a href={url('/handlers/openapi')}>OpenAPI</a>.</li>
+            <li><strong>An MCP server</strong>: every handler a tool at
+                <code>/__abide/mcp</code>, called as the person asking, and over stdio with
+                <code>abide mcp</code>. See <a href={url('/handlers/mcp')}>MCP</a>.</li>
+            <li><strong>A command-line program</strong>: every handler called with
+                <code>abide call</code> or the executable <code>abide compile</code> writes,
+                followed with <code>watch</code>, or worked in a shell. See
+                <a href={url('/cli/call')}><code>abide call</code></a>.</li>
+            <li><strong>A desktop app</strong>: the same pages in a native window
+                <code>abide native</code> builds, with a launcher, menus, signed updates and Swift
+                of its own. See <a href={url('/native-app')}>Shipping the native app</a>.</li>
+        </ul>
+        <p>Every handler answers on every surface, and the sections below follow one through
+            each.</p>
+    </Section>
+
     <Section title="Write the read once, in an rpc file">
         <p>Declare it with <a href={url('/handlers/rpc')}><code>rpc</code></a> in
             <code>src/handlers/load.rpc.ts</code>, as its default export. The parameter's annotation is the schema
@@ -101,11 +127,21 @@ import Section from '#src/lib/Section.abide'
 
     <Section title="Run it from the terminal">
         <p><code>abide call</code> takes the route without its leading <code>/</code> and each
-            arg as <code>name=value</code>, and prints the answer. See
-            <a href={url('/cli/commands')}>Commands</a>.</p>
+            arg as <code>name=value</code>, and prints the answer. The compiled app takes the
+            same command. See <a href={url('/cli/call')}><code>abide call</code></a>.</p>
         <Code code={`
             $ abide call handlers/load id=1 | jq .name
             "Item 1"
+        `} />
+    </Section>
+
+    <Section title="Open the same pages as a desktop app">
+        <p><code>abide native</code> builds a <code>.app</code> whose window shows the app's
+            pages, and the update that installs it. A page tells the window from a browser with
+            <a href={url('/native-app/is-native')}><code>isNative</code></a>, and adds menus with
+            <a href={url('/native-app/on-menu')}><code>onMenu</code></a>.</p>
+        <Code code={`
+            abide native --out dist/MyApp.app
         `} />
     </Section>
 

@@ -216,6 +216,9 @@ function stateNames(code: string): Set<string> {
         names.add(match[1] ?? '')
     for (const match of code.matchAll(/(?<![.\w$])([A-Za-z_$][\w$]*)\.set\(/g))
         names.add(match[1] ?? '')
+    // A function `bind:element` is handed is a callback, not a value: `function name(` declares it.
+    for (const match of code.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g))
+        names.delete(match[1] ?? '')
     for (const namespace of NAMESPACES) names.delete(namespace)
     return names
 }
@@ -521,8 +524,8 @@ test('every section opens with a gallery, every page of it a card, drawn and tag
 })
 
 // 40.54 — EVERY SECTION HOLDS A GROUP, so no link of the site bar lands on a page of another section.
-// `SITE` lists the groups section by section, so each section's are one run. THE REVERT: file `CLI`
-// and `Testing and measurement` under `App`, and `Tooling` is missing.
+// `SITE` lists the groups section by section, so each section's are one run. THE REVERT: file
+// `Testing`, `Gates`, `Measuring` and `Results` under `App`, and `Tooling` is missing.
 test('every section holds a group, its groups in one run', () => {
     const seen: string[] = []
     for (const group of SITE)

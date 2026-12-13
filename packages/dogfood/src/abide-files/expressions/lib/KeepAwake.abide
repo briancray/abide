@@ -1,0 +1,19 @@
+<script>
+import { reactive } from '@abide/abide'
+
+let shown = reactive(false)
+let awake = reactive(false)
+
+async function keepAwake() {
+    const lock = await navigator.wakeLock.request('screen')
+    awake = true
+    lock.onrelease = () => (awake = false)
+    return () => lock.release()
+}
+</script>
+
+<button onclick={() => (shown = !shown)}>{shown ? 'Hide' : 'Show'}</button>
+{#if shown}
+    <p bind:element={keepAwake}>Steps</p>
+{/if}
+<p>Screen awake: {awake ? 'yes' : 'no'}</p>

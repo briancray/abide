@@ -260,27 +260,51 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Surfaces',
+        group: 'Native',
         section: 'App',
         description:
-            'The handler a page calls is also an OpenAPI operation, an MCP tool and a CLI command, each derived from the same file.',
-        form: 'exchange',
+            'The same pages as a desktop app, compiled from the same app: its own window, its launcher, its menu bar and its updates.',
+        form: 'reference',
         pages: [
             {
-                route: '/handlers/openapi',
-                title: 'OpenAPI',
+                route: '/native-app/is-native',
+                title: '`isNative`',
                 description:
-                    'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
-                where: 'topic',
-                tagline: 'An OpenAPI document written from your handlers.',
+                    "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
+                where: 'anywhere',
+                tagline: 'Tell the native window from a browser.',
             },
             {
-                route: '/handlers/mcp',
-                title: 'MCP',
+                route: '/native-app/pending-update',
+                title: '`pendingUpdate`',
                 description:
-                    'Offer your handlers as the tools of an MCP server a model calls as the person asking.',
-                where: 'topic',
-                tagline: "Your handlers as a model's tools.",
+                    'Show the update the native window has staged, and restart into it.',
+                where: 'browser',
+                tagline: 'A staged update, a restart away.',
+            },
+            {
+                route: '/native-app/on-menu',
+                title: '`onMenu`',
+                description:
+                    "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
+                where: 'component',
+                tagline: 'Menus a page adds to the menu bar.',
+            },
+            {
+                route: '/native-app/menu-item',
+                title: '`menuItem`',
+                description:
+                    'Make a menu bar entry that runs your function when picked, or one the platform performs by role.',
+                where: 'anywhere',
+                tagline: 'A menu entry that runs your function.',
+            },
+            {
+                route: '/app/on-launcher',
+                title: '`onLauncher`',
+                description:
+                    "Set the native app's window, launcher forms, menu bar extra and update feed.",
+                where: 'serverHook',
+                tagline: 'The native window and its launcher forms.',
             },
         ],
     },
@@ -354,82 +378,6 @@ const WRITTEN: readonly {
                     "Set, per person, the Claude Code arguments a pairing's command and install carry after `--`.",
                 where: 'serverHook',
                 tagline: 'The Claude Code arguments a pairing carries.',
-            },
-        ],
-    },
-    {
-        group: 'Native',
-        section: 'App',
-        description:
-            'The same pages as a desktop app, compiled from the same app: its own window, its launcher, its menu bar and its updates.',
-        form: 'reference',
-        pages: [
-            {
-                route: '/native-app/is-native',
-                title: '`isNative`',
-                description:
-                    "Tell the native app's window from a browser, and drag the window by a header drawn under its controls.",
-                where: 'anywhere',
-                tagline: 'Tell the native window from a browser.',
-            },
-            {
-                route: '/native-app/pending-update',
-                title: '`pendingUpdate`',
-                description:
-                    'Show the update the native window has staged, and restart into it.',
-                where: 'browser',
-                tagline: 'A staged update, a restart away.',
-            },
-            {
-                route: '/native-app/on-menu',
-                title: '`onMenu`',
-                description:
-                    "Add menus to the native app's menu bar while a layout or page stands, following the values they read.",
-                where: 'component',
-                tagline: 'Menus a page adds to the menu bar.',
-            },
-            {
-                route: '/native-app/menu-item',
-                title: '`menuItem`',
-                description:
-                    'Make a menu bar entry that runs your function when picked, or one the platform performs by role.',
-                where: 'anywhere',
-                tagline: 'A menu entry that runs your function.',
-            },
-            {
-                route: '/app/on-launcher',
-                title: '`onLauncher`',
-                description:
-                    "Set the native app's window, launcher forms, menu bar extra and update feed.",
-                where: 'serverHook',
-                tagline: 'The native window and its launcher forms.',
-            },
-        ],
-    },
-    {
-        group: 'CLI',
-        section: 'App',
-        description:
-            'The app from a terminal: the command that scaffolds, checks, builds and serves it, and its handlers called, followed or opened in a shell — so a script or a CI job calls what a page calls.',
-        form: 'transcript',
-        pages: [
-            {
-                route: '/cli/commands',
-                title: 'The `abide` command',
-                nav: 'Commands',
-                description:
-                    'Scaffold, develop, check, build, serve, compile and upgrade an abide app from the terminal.',
-                registry: 'Commands',
-                where: 'terminal',
-                tagline: 'Create, run, check and build an app.',
-            },
-            {
-                route: '/cli/call',
-                title: '`abide call`',
-                description:
-                    'Call a handler from a terminal, a script or a CI job, follow a value as it changes, or open a shell on the running app.',
-                where: 'terminal',
-                tagline: "A handler's answer, printed in a terminal.",
             },
         ],
     },
@@ -582,12 +530,13 @@ const WRITTEN: readonly {
             },
             {
                 route: '/handlers',
-                title: 'One handler, every surface',
-                nav: 'Handler surfaces',
+                title: 'One app, every surface',
+                nav: 'App surfaces',
                 description:
-                    "Write a read once and call it from a page, over HTTP, from an OpenAPI client and from an assistant's tools.",
+                    'Run one abide app as a website, an HTTP API, an MCP server, a command-line program and a desktop app, with no code of its own for any of them.',
                 where: 'server',
-                tagline: 'One handler, called from every surface.',
+                tagline:
+                    'A website, an API, an MCP server, a CLI and a desktop app.',
                 guide: true,
             },
             {
@@ -608,6 +557,16 @@ const WRITTEN: readonly {
                     'Follow an app from the process starting, through a request it answers, refuses or fails, to the process stopping, and see which hook runs at each point.',
                 where: 'server',
                 tagline: 'Which hook runs, from start to stop.',
+                guide: true,
+            },
+            {
+                route: '/native-app',
+                title: 'Shipping the native app',
+                nav: 'Native builds',
+                description:
+                    'Give the native app its own Info.plist keys, entitlements, bundled files and Swift code, and sign and notarize it for distribution.',
+                where: 'server',
+                tagline: 'Swift, entitlements and a signed app.',
                 guide: true,
             },
         ],
@@ -893,6 +852,39 @@ const WRITTEN: readonly {
                     "Render a component bound to its props into a document's bytes on the server, for a handler, an email or a file.",
                 tagline: "A component as a document's bytes.",
                 where: 'server',
+            },
+        ],
+    },
+    {
+        group: 'Calling a handler',
+        section: 'RPCs',
+        description:
+            'The app reached outside a browser tab: its handlers as OpenAPI operations, MCP tools and CLI commands, each derived from the same file, and its pages as a native app.',
+        form: 'exchange',
+        pages: [
+            {
+                route: '/handlers/openapi',
+                title: 'OpenAPI',
+                description:
+                    'Read the OpenAPI 3.1 document abide writes from your handlers, served or printed beside the code.',
+                where: 'topic',
+                tagline: 'An OpenAPI document written from your handlers.',
+            },
+            {
+                route: '/handlers/mcp',
+                title: 'MCP',
+                description:
+                    'Offer your handlers as the tools of an MCP server a model calls as the person asking.',
+                where: 'topic',
+                tagline: "Your handlers as a model's tools.",
+            },
+            {
+                route: '/cli/call',
+                title: '`abide call`',
+                description:
+                    'Call a handler from a terminal, a script or a CI job — through `abide` or the compiled app itself — follow a value as it changes, or open a shell on the running app.',
+                where: 'terminal',
+                tagline: "A handler's answer, printed in a terminal.",
             },
         ],
     },
@@ -1898,11 +1890,11 @@ const WRITTEN: readonly {
         ],
     },
     {
-        group: 'Testing',
+        group: 'Commands',
         section: 'Tooling',
         description:
-            'Mount a component in `bun test`, or start the whole app in-process, press it, wait for what it loads, and count what abide did while it ran.',
-        form: 'reference',
+            'The `abide` command that scaffolds, checks, builds, serves and compiles an app.',
+        form: 'transcript',
         pages: [
             {
                 route: '/tooling',
@@ -1912,6 +1904,25 @@ const WRITTEN: readonly {
                 where: 'test',
                 guide: true,
             },
+            {
+                route: '/cli/commands',
+                title: 'The `abide` command',
+                nav: 'Commands',
+                description:
+                    'Scaffold, develop, check, build, serve, compile and upgrade an abide app from the terminal.',
+                registry: 'Commands',
+                where: 'terminal',
+                tagline: 'Create, run, check and build an app.',
+            },
+        ],
+    },
+    {
+        group: 'Testing',
+        section: 'Tooling',
+        description:
+            'Mount a component in `bun test`, or start the whole app in-process, press it, wait for what it loads, and count what abide did while it ran.',
+        form: 'reference',
+        pages: [
             {
                 route: '/testing/mount',
                 title: '`mount`',

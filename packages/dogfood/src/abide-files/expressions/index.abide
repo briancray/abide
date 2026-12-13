@@ -9,6 +9,8 @@ import BindElement from './lib/BindElement.abide'
 import bindElementSource from './lib/BindElement.abide' with { type: 'text' }
 import ClassName from './lib/ClassName.abide'
 import classNameSource from './lib/ClassName.abide' with { type: 'text' }
+import KeepAwake from './lib/KeepAwake.abide'
+import keepAwakeSource from './lib/KeepAwake.abide' with { type: 'text' }
 import Listener from './lib/Listener.abide'
 import listenerSource from './lib/Listener.abide' with { type: 'text' }
 import Spread from './lib/Spread.abide'
@@ -64,6 +66,11 @@ import textSource from './lib/Text.abide' with { type: 'text' }
     <Section level={3} title="Reach an element with `bind:element`">
         <p>Press <code>field?.focus()</code>: the field takes the focus.</p>
         <Example code={bindElementSource}><BindElement /></Example>
+    </Section>
+
+    <Section level={3} title="Set an element up asynchronously, and clean up when it leaves">
+        <p>Press Show, then Hide: Screen awake turns yes, then no.</p>
+        <Example code={keepAwakeSource}><KeepAwake /></Example>
     </Section>
 
     <Section level={3} title="Spread an object’s attributes onto an element">

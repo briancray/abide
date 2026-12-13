@@ -19,6 +19,10 @@ import Section from '#src/lib/Section.abide'
             ],
         },
         {
+            path: 'packages/abide/tests/assistantPrincipal.test.ts',
+            from: ["test('a tool call is answered as the asker a rung presumed"],
+        },
+        {
             path: 'packages/abide/tests/assistant.test.ts',
             from: [
                 "test('a tool call is seen before its input is written — 44.28'",
