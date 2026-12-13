@@ -17,6 +17,7 @@ type Bridge = {
         id: number,
         name: Uint8Array,
         input: Uint8Array,
+        jsonLength: number,
         length: number,
         done: Pointer,
     ) => void
@@ -65,6 +66,7 @@ function opened(directory: string): Bridge {
                 FFIType.ptr,
                 FFIType.ptr,
                 FFIType.i64,
+                FFIType.i64,
                 FFIType.function,
             ],
             returns: FFIType.void,
@@ -92,7 +94,11 @@ function opened(directory: string): Bridge {
                 // A copy, since the bytes outlive the buffer freed below.
                 else if (call.decoding === 'bytes') value = view.slice()
                 else {
-                    value = JSON.parse(DECODER.decode(view), withoutNull)
+                    const text = DECODER.decode(view)
+                    // A reviver costs a call per value, so it runs only where a `null` may be.
+                    value = text.includes('null')
+                        ? JSON.parse(text, withoutNull)
+                        : JSON.parse(text)
                     if (call.decoding === 'base64' && typeof value === 'string')
                         value = Uint8Array.fromBase64(value)
                 }
@@ -165,14 +171,27 @@ function serveMainWhileWaiting(opened: Bridge) {
     }, MAIN_PASS_INTERVAL_MS).unref()
 }
 
-/** Hands `values` to the Swift function `name` under `id`. */
+/**
+ * Hands `values` to the Swift function `name` under `id`: as JSON, save a `Uint8Array`, whose bytes
+ * follow the JSON and whose place in it holds their start and end there (`abideBytes`).
+ */
 function called(opened: Bridge, id: number, name: string, values: unknown[]) {
     serveMainWhileWaiting(opened)
-    const input = Buffer.from(JSON.stringify(values))
+    const bytes: Uint8Array[] = []
+    let end = 0
+    for (let index = 0; index < values.length; index++) {
+        const value = values[index]
+        if (!(value instanceof Uint8Array)) continue
+        bytes.push(value)
+        values[index] = [end, (end += value.byteLength)]
+    }
+    const json = Buffer.from(JSON.stringify(values))
+    const input = bytes.length === 0 ? json : Buffer.concat([json, ...bytes])
     opened.call(
         id,
         Buffer.from(`${name}\0`),
         input,
+        json.length,
         input.length,
         opened.done.ptr as Pointer,
     )

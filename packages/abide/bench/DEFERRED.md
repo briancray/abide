@@ -75,3 +75,30 @@ timed apart. The bound used is the frame it would have to fit: 33 ms at 30 fps.
   either way: bun's `toArrayBuffer` takes no deallocator, so the bytes cannot be handed over
 
 Running total: ≤ 0.45 ms per 8 MiB element.
+
+## A `.swift` call (one answer, or a stream's elements)
+
+Whole op: what the Apple API inside it takes — milliseconds to seconds for geocoding, PhotoKit or
+Vision — over a fixed 5.4 µs a call (a bare thread hop and thread-safe callback alone: 2.1 µs). The
+case that grows is a large `Codable` answer: 10.2 ms for 10,000 three-field structs, crossing the
+~100 ms a server answer has at ~75k rows. Measured in bun with a scratch harness calling `swiftCall`
+over a `DevLibraries` build, 5 rounds, median.
+
+- encode a `Codable` answer with something faster than Foundation's `JSONEncoder` (a hand-written
+  `Encoder` writing JSON straight into the reply buffer, or a binary format the JS side reads) ·
+  ≤ 9.3 ms of the 10.2 ms at 10k rows (`JSONEncoder` alone, timed inside Swift) · ≈ 91% of a large
+  answer, ≪ 1% of a call whose API takes milliseconds · a few hundred LOC of Swift `Encoder`, or a
+  second wire format in both halves · f4ca143fa + the raw-bytes change · after it, `JSON.parse`
+  at 0.6 ms is the next layer
+- dispatch by an integer the generated module passes rather than a `switch` over the name's
+  `String`, and keep one `JSONDecoder` / `JSONEncoder` per thread rather than one per call · ≤ 3.3 µs
+  a call (5.4 against the 2.1 µs floor, all of it together) · < 1% of a call whose API takes 1 ms ·
+  ~+20 LOC and a thread-local · f4ca143fa + the raw-bytes change · the thread hop itself, which
+  38.247 requires
+- a stream's elements: send what the reader's queue has room for in one reply rather than one
+  `abide_swift_pull` and one callback per element · ≤ ~2 µs an element (4 µs an element over 1,000,
+  the floor's hop 2.1 µs) · ≪ 1% of a stream whose elements are frames or chunks, ~50% of one of
+  bare integers · a credit count on both sides and a batch reply kind · f4ca143fa + the raw-bytes
+  change · the per-element thread-safe callback
+
+Running total: ≈ 91% of a large `Codable` answer, nearly all of it one line (`JSONEncoder`).

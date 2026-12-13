@@ -11,9 +11,10 @@ import type { Decoding } from './swiftCall.ts'
 //
 // EVERY VALUE CROSSES AS JSON, one array of arguments in and one value out, so one C entry point
 // (`abide_swift_call`) serves every function and the Swift side decodes with `Codable` alone. The one
-// exception is `Data` as a parameter or a result itself: a result, or a stream's element, crosses as
-// its bytes, and a parameter or an optional one as base64, which the module turns to and from a
-// `Uint8Array`.
+// exception is `Data` as a parameter or a result itself, which crosses as its bytes: a parameter's
+// follow the arguments' JSON, which holds where they lie in its place (`swiftCall`), and a result's,
+// or a stream element's, are the answer — save an optional one, which is base64 in JSON, where `nil`
+// can be.
 //
 // 38.252, 38.253 — A SEQUENCE IS PULLED: a function answering an `AsyncStream`, an `AsyncThrowingStream`
 // or a `some` / `any` `AsyncSequence` is a `ReadableStream`, and the Swift side asks its sequence for the
@@ -233,11 +234,7 @@ export function swiftBridge(
                 `export declare function ${name}(${list}): ${result?.stream === true ? resultType : `Promise<${resultType}>`}`,
             )
             const values = parameters
-                .map(({ name, crossing }) =>
-                    crossing.bytes
-                        ? `${name}${crossing.swift === 'Data' ? '' : '?'}.toBase64()`
-                        : name,
-                )
+                .map((parameter) => parameter.name)
                 .join(', ')
             // `Data` itself crosses as its bytes; an optional one as base64 in JSON, where `nil` can be.
             const decoding: Decoding =
@@ -247,7 +244,7 @@ export function swiftBridge(
                       ? 'bytes'
                       : 'base64'
             entry.functions.push(
-                `export const ${name} = (${parameters.map((parameter) => parameter.name).join(', ')}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], '${decoding}')`,
+                `export const ${name} = (${values}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], '${decoding}')`,
             )
         }
     }
@@ -527,10 +524,14 @@ function bridgeCase(
                 `            let v${index}: ${parameter.crossing.swift}`,
         )
         .join('\n')
+    // A `Data` parameter is read as where its bytes lie, its optional as that or `nil`.
     const decodes = parameters
-        .map(
-            (parameter, index) =>
-                `                v${index} = try values.decode((${parameter.crossing.swift}).self)`,
+        .map(({ crossing }, index) =>
+            !crossing.bytes
+                ? `                v${index} = try values.decode((${crossing.swift}).self)`
+                : crossing.swift === 'Data'
+                  ? `                v${index} = try abideBytes(decoder, values.decode([Int].self))`
+                  : `                v${index} = try values.decodeIfPresent([Int].self).map { try abideBytes(decoder, $0) }`,
         )
         .join('\n')
     const call = `${throwing ? 'try ' : ''}${awaited ? 'await ' : ''}${module}.${title.slice(0, title.indexOf('('))}(${labels
@@ -542,7 +543,7 @@ function bridgeCase(
         .join(', ')})`
     const raw = result?.swift === 'Data'
     const decoded =
-        'let arguments = try JSONDecoder().decode(Arguments.self, from: input)'
+        'let arguments = try abideDecoder(bytes).decode(Arguments.self, from: input)'
     let answer: string
     if (result?.stream === true)
         answer = `abideStream(id, done) { stream in
@@ -587,6 +588,23 @@ func abideReply(_ id: Int, _ done: AbideDone, _ data: Data, _ kind: Int32) {
     let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: max(data.count, 1))
     data.copyBytes(to: buffer, count: data.count)
     done(id, buffer, data.count, kind)
+}
+
+let abideBytesKey = CodingUserInfoKey(rawValue: "abideBytes")!
+
+/// A decoder of the arguments' JSON, carrying the bytes their \`Data\` lie in.
+func abideDecoder(_ bytes: Data) -> JSONDecoder {
+    let decoder = JSONDecoder()
+    decoder.userInfo[abideBytesKey] = bytes
+    return decoder
+}
+
+/// The \`Data\` a parameter crosses as: \`range\`, its start and end in the bytes after the JSON.
+func abideBytes(_ decoder: Decoder, _ range: [Int]) throws -> Data {
+    guard let bytes = decoder.userInfo[abideBytesKey] as? Data, range.count == 2, 0 <= range[0], range[0] <= range[1], range[1] <= bytes.count else {
+        throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "no bytes at \\(range)"))
+    }
+    return bytes.subdata(in: range[0] ..< range[1])
 }
 
 func abideFailure(_ error: Error) -> Data {
@@ -700,8 +718,9 @@ public func abideSwiftPull(_ id: Int) { abideStreamOf(id)?.pull() }
 public func abideSwiftCancel(_ id: Int) { abideStreamOf(id)?.cancel() }
 
 @_cdecl("abide_swift_call")
-public func abideSwiftCall(_ id: Int, _ name: UnsafePointer<CChar>, _ bytes: UnsafePointer<UInt8>, _ length: Int, _ done: AbideDone) {
-    let input = Data(bytes: bytes, count: length)
+public func abideSwiftCall(_ id: Int, _ name: UnsafePointer<CChar>, _ pointer: UnsafePointer<UInt8>, _ jsonLength: Int, _ length: Int, _ done: AbideDone) {
+    let input = Data(bytes: pointer, count: jsonLength)
+    let bytes = Data(bytes: pointer + jsonLength, count: length - jsonLength)
     switch String(cString: name) {
 ${cases.join('\n')}
     default:

@@ -75,6 +75,13 @@ public func receipt(_ text: String) throws -> Receipt {
 
 public func reversed(_ bytes: Data) -> Data { Data(bytes.reversed()) }
 
+public func joined(_ first: Data, _ separator: String, _ second: Data?) -> Data {
+    var out = first
+    out.append(Data(separator.utf8))
+    out.append(second ?? Data("none".utf8))
+    return out
+}
+
 public func doubled(by factor: Int, _ value: Int) async -> Int { value * factor }
 
 let gate = DispatchSemaphore(value: 0)
@@ -192,7 +199,7 @@ public func numbers() -> some Sequence<Int> { [1] }
         include: ['**/*'],
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, held, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
+import { doubled, held, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
 import { endings, endless, evens, frames, framesMade, ticks, words } from './native/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
@@ -241,6 +248,11 @@ export default rpc(async (args: { step: string }) => {
     if (args.step === 'receipt') return receipt('milk\\nbread')
     if (args.step === 'empty') return receipt('').catch((error: Error) => error.message)
     if (args.step === 'bytes') return [...(await reversed(new Uint8Array([1, 2, 3])))]
+    if (args.step === 'joined')
+        return [
+            new TextDecoder().decode(await joined(new TextEncoder().encode('ab'), '-', new TextEncoder().encode('cde'))),
+            new TextDecoder().decode(await joined(new TextEncoder().encode('ab'), '+', undefined)),
+        ]
     if (args.step === 'doubled') return doubled(2, 21)
     if (args.step === 'held') return held()
     if (args.step === 'main') return onMain()
@@ -344,6 +356,8 @@ test.skipIf(!SWIFT)(
             })
             expect(await step('empty')).toBe('the receipt is empty')
             expect(await step('bytes')).toEqual([3, 2, 1])
+            // `Data` parameters as their bytes, after the JSON: each where it lies, an absent one `nil`.
+            expect(await step('joined')).toEqual(['ab-cde', 'ab+none'])
             expect(await step('doubled')).toBe(42)
             // 38.247 — `held` blocks its thread until `release` signals: run on the thread JS
             // runs on, it would hold the server too, and the release would never be answered.
