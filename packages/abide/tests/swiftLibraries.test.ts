@@ -80,6 +80,29 @@ public func doubled(by factor: Int, _ value: Int) async -> Int { value * factor 
 let gate = DispatchSemaphore(value: 0)
 public func held() -> String { gate.wait(); return "released" }
 public func release() { gate.signal() }
+
+// 38.256 — answered on the main thread, as CLGeocoder and PhotoKit answer: the main queue, then the
+// main run loop.
+public func onMain() async -> Bool {
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async {
+            RunLoop.main.perform { continuation.resume(returning: Thread.isMainThread) }
+        }
+    }
+}
+
+// 38.257 — isolated to the main actor, as a wrapper of MapKit or AppKit is: one synchronous, one
+// not; and to an actor of the app's own, where the isolation is checked by the actor itself.
+@MainActor public func mainActorThread() -> Bool { Thread.isMainThread }
+@MainActor public func mainActorLater(_ value: Int) async -> Int { value + 1 }
+
+@globalActor public actor Ledger { public static let shared = Ledger() }
+@Ledger var entries = 0
+@Ledger public func record() -> Int {
+    Ledger.shared.assertIsolated()
+    entries += 1
+    return entries
+}
 `,
     // 38.252 — streams, pulled an element at a time and cancelled from the reader.
     'src/native/Sources/Greeter/Frames.swift': `import Foundation
@@ -169,7 +192,7 @@ public func numbers() -> some Sequence<Int> { [1] }
         include: ['**/*'],
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, held, receipt, release, reversed } from './native/Sources/Greeter/Receipts.swift'
+import { doubled, held, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
 import { endings, endless, evens, frames, framesMade, ticks, words } from './native/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
@@ -220,6 +243,8 @@ export default rpc(async (args: { step: string }) => {
     if (args.step === 'bytes') return [...(await reversed(new Uint8Array([1, 2, 3])))]
     if (args.step === 'doubled') return doubled(2, 21)
     if (args.step === 'held') return held()
+    if (args.step === 'main') return onMain()
+    if (args.step === 'actor') return [await mainActorThread(), await mainActorLater(41), await record()]
     await release()
     return 'signalled'
 })
@@ -253,8 +278,12 @@ if (SWIFT) {
 // answering `some AsyncSequence<Int, Never>`, exit 1. THE REVERT: bind the sequence by `abideStream`'s
 // closure result rather than pass it to `abideDrain`; the bridge fails to compile `words`, whose
 // `any AsyncSequence` conforms to nothing until it is opened.
+// 38.256 — THE REVERT: drop `serveMainWhileWaiting` from `called`; `start` runs the app on the main
+// thread, nothing serves its run loop, and `main` times out.
+// 38.257 — THE REVERT: drop `globalActors`' conformance loop; the bridge calls `record` from a
+// synchronous closure, which Swift refuses, and the whole build fails, exit 1.
 test.skipIf(!SWIFT)(
-    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254',
+    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254, 38.256, 38.257',
     async () => {
         const out = `${await workspace()}/Swift App.app`
         const built = await nativeBuild(APP, out)
@@ -322,6 +351,8 @@ test.skipIf(!SWIFT)(
             await Bun.sleep(200)
             await step('release')
             expect(await holding).toBe('released')
+            expect(await step('main')).toBe(true)
+            expect(await step('actor')).toEqual([true, 42, 1])
             // 38.252 — a stream's bytes as they are, a failure after its elements, no more made
             // than the reader asked for (one read, one queued), and a cancel that ends the stream.
             const streamed = await fetch(

@@ -89,6 +89,8 @@ const DECODABLE = 's:Se'
 const ASYNC_STREAM = 's:ScS'
 const ASYNC_THROWING_STREAM = 's:Scs'
 const ASYNC_SEQUENCE = 's:Sci'
+const MAIN_ACTOR = 's:ScM'
+const GLOBAL_ACTOR = 's:12_Concurrency11GlobalActorP'
 
 /** The Swift the bridge holds before any function is known: the helpers and an empty dispatch. */
 export const EMPTY_BRIDGE = bridgeSwift([], [])
@@ -103,6 +105,7 @@ export function swiftBridge(
     native: string,
 ): { swift: string; manifest: SwiftManifest } {
     const structs = codableStructs(graphs)
+    const actors = globalActors(graphs)
     const cases: string[] = []
     const imported = new Set<string>()
     const byFile = new Map<
@@ -148,11 +151,18 @@ export function swiftBridge(
                 continue
             }
             entry.names.add(name)
-            const keywords = new Set(
-                (symbol.declarationFragments ?? [])
-                    .filter((fragment) => fragment.kind === 'keyword')
-                    .map((fragment) => fragment.spelling),
-            )
+            const keywords = new Set<string>()
+            // 38.257 — an attribute naming a global actor, which the function is isolated to.
+            let isolated = false
+            for (const fragment of symbol.declarationFragments ?? []) {
+                if (fragment.kind === 'keyword') keywords.add(fragment.spelling)
+                else if (
+                    fragment.kind === 'attribute' &&
+                    fragment.preciseIdentifier !== undefined &&
+                    actors.has(fragment.preciseIdentifier)
+                )
+                    isolated = true
+            }
             const refused = (why: string) =>
                 entry.refusals.push(
                     `${file}: the public function ${title} ${why}, which no import crosses.`,
@@ -209,7 +219,9 @@ export function swiftBridge(
                     title,
                     parameters,
                     result,
-                    keywords.has('async'),
+                    // 38.257 — an isolated function is awaited as an async one is, which hops to
+                    // its actor from the task it is called in.
+                    keywords.has('async') || isolated,
                     keywords.has('throws') || keywords.has('rethrows'),
                 ),
             )
@@ -269,6 +281,19 @@ function afterColon(fragments: Fragment[]): Fragment[] {
             ]
     }
     return fragments
+}
+
+/** `MainActor`, and every global actor the graphs declare, by its precise identifier. */
+function globalActors(graphs: SymbolGraph[]): Set<string> {
+    const actors = new Set([MAIN_ACTOR])
+    for (const graph of graphs)
+        for (const relation of graph.relationships)
+            if (
+                relation.kind === 'conformsTo' &&
+                relation.target === GLOBAL_ACTOR
+            )
+                actors.add(relation.source)
+    return actors
 }
 
 /** Every public struct conforming to both halves of `Codable`, by its precise identifier. */
@@ -489,7 +514,7 @@ function bridgeCase(
     title: string,
     parameters: { name: string; crossing: Crossing }[],
     result: Crossing | undefined,
-    isAsync: boolean,
+    awaited: boolean,
     throwing: boolean,
 ): string {
     const labels = title
@@ -508,7 +533,7 @@ function bridgeCase(
                 `                v${index} = try values.decode((${parameter.crossing.swift}).self)`,
         )
         .join('\n')
-    const call = `${throwing ? 'try ' : ''}${isAsync ? 'await ' : ''}${module}.${title.slice(0, title.indexOf('('))}(${labels
+    const call = `${throwing ? 'try ' : ''}${awaited ? 'await ' : ''}${module}.${title.slice(0, title.indexOf('('))}(${labels
         .map((label, index) =>
             label === '_'
                 ? `arguments.v${index}`
@@ -525,7 +550,7 @@ function bridgeCase(
             try await abideDrain(${call}, ${raw}, stream, id, done)
         }`
     else
-        answer = `${isAsync ? 'abideAnswerLater' : 'abideAnswer'}(id, done) {
+        answer = `${awaited ? 'abideAnswerLater' : 'abideAnswer'}(id, done) {
             ${decoded}
             ${result === undefined ? `${call}\n            return abideNothing` : raw ? `return ${call}` : `return try JSONEncoder().encode(${call})`}
         }`
@@ -654,6 +679,15 @@ func abideDrain<S: AsyncSequence>(_ sequence: S, _ raw: Bool, _ stream: AbideStr
         }
         abideReply(id, done, raw ? element as! Data : try JSONEncoder().encode(element), ${SWIFT_REPLY.answer})
     }
+}
+
+/// 38.256 — one pass of the main run loop, which serves the main queue too, where the caller is the
+/// main thread: false anywhere else, where the thread that owns the main run loop serves it.
+@_cdecl("abide_swift_serve_main")
+public func abideSwiftServeMain() -> Bool {
+    guard Thread.isMainThread else { return false }
+    CFRunLoopRunInMode(.defaultMode, 0, false)
+    return true
 }
 
 @_cdecl("abide_swift_free")

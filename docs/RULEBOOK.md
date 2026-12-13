@@ -4332,6 +4332,12 @@ answer a `ReadableStream` of its elements, and a failure of the Swift sequence M
 38.255 `abide dev` MUST NOT read a file abide writes into the app's build directory as a change to
 the project.
 
+38.256 A Swift function a `.swift` import calls MUST be answered where what it awaits is delivered
+on the process's main thread, under `abide dev`, `abide start` and the app `abide native` writes alike.
+
+38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
+and one isolated to the main actor on the process's main thread, whether or not it is `async`.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

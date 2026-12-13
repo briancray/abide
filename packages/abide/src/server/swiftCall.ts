@@ -22,6 +22,7 @@ type Bridge = {
     ) => void
     pull: (id: number) => void
     cancel: (id: number) => void
+    serveMain: () => boolean
     done: JSCallback
 }
 
@@ -71,6 +72,7 @@ function opened(directory: string): Bridge {
         abide_swift_free: { args: [FFIType.ptr], returns: FFIType.void },
         abide_swift_pull: { args: [FFIType.i64], returns: FFIType.void },
         abide_swift_cancel: { args: [FFIType.i64], returns: FFIType.void },
+        abide_swift_serve_main: { args: [], returns: FFIType.bool },
     })
     // 38.247 — THREADSAFE: Swift answers from a thread of its own, and bun queues the call onto this
     // one, so what it hands back is copied here and freed after.
@@ -128,6 +130,8 @@ function opened(directory: string): Bridge {
         call: library.symbols.abide_swift_call as Bridge['call'],
         pull: library.symbols.abide_swift_pull as Bridge['pull'],
         cancel: library.symbols.abide_swift_cancel as Bridge['cancel'],
+        serveMain: library.symbols
+            .abide_swift_serve_main as Bridge['serveMain'],
         done,
     }
 }
@@ -143,8 +147,27 @@ function bridgeFor(name: string): Bridge | Error {
     return bridge
 }
 
+// 38.256 — AN APPLE API ANSWERING ON THE MAIN THREAD answers into the main queue or the main run
+// loop, which only a thread waiting in that loop serves. In the native window AppKit's wait is that
+// thread (`appKitLoop`) and the app runs on another; under `abide dev` and `start` the main thread
+// is bun's own loop, which never waits in it. So while a call is outstanding, each tick runs one
+// pass of it from here — the pass answers false off the main thread, and the ticks stop for good.
+const MAIN_PASS_INTERVAL_MS = 5
+let mainPasses: Timer | undefined
+let mainIsBuns = true
+
+function serveMainWhileWaiting(opened: Bridge) {
+    if (mainPasses !== undefined || !mainIsBuns) return
+    mainPasses = setInterval(() => {
+        if (waiting.size > 0 && (mainIsBuns = opened.serveMain())) return
+        clearInterval(mainPasses)
+        mainPasses = undefined
+    }, MAIN_PASS_INTERVAL_MS).unref()
+}
+
 /** Hands `values` to the Swift function `name` under `id`. */
 function called(opened: Bridge, id: number, name: string, values: unknown[]) {
+    serveMainWhileWaiting(opened)
     const input = Buffer.from(JSON.stringify(values))
     opened.call(
         id,
