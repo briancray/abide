@@ -1,5 +1,12 @@
 # @abide/abide
 
+## 0.169.0
+
+### Minor Changes
+
+- 3ee7d0c: `abide dev` on macOS runs the app (and, with `--native`, its window) as a generated bundle carrying `src/native/Info.plist`, responsible for itself rather than for the terminal, so privacy prompts such as Photos appear in dev as they do in the built `.app`. Applies under `--native`, or wherever the app has a Swift package or prebuilt frameworks (38.264).
+- 28566e9: A `Data` field in a `Codable` struct, and `Data` in an array, a dictionary or an optional anywhere, now crosses a `.swift` import as a `Uint8Array` (base64 in the JSON). A function the bridge still refuses over a struct names the field that does not cross (38.246, 38.249).
+
 ## 0.168.0
 
 ### Minor Changes
