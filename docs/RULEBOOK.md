@@ -4302,8 +4302,9 @@ where 38.252 answers a stream.
 
 38.246 A function 38.245 exports MUST carry a `String`, a `Bool`, an integer or floating-point
 number, an optional, an array, a dictionary keyed by `String` and a struct conforming to `Codable`
-as its JSON value, `nil` as `undefined`, and `Data` as a parameter, a result or a stream's element
-as a `Uint8Array`.
+as its JSON value, `nil` as `undefined`, and `Data` as a `Uint8Array` wherever it lies — as its bytes
+where it is a parameter, a result or a stream's element itself, and as base64 in the JSON anywhere
+else, a struct's field included.
 
 38.247 A Swift function a `.swift` import calls MUST run on a thread other than the one the app's
 JavaScript runs on.
@@ -4312,7 +4313,8 @@ JavaScript runs on.
 reject with the error's description.
 
 38.249 The build MUST refuse an import of a `.swift` file that declares a public function taking or
-answering a type 38.246 does not carry, or two public functions of one name, naming the function.
+answering a type 38.246 does not carry, or two public functions of one name, naming the function,
+and where the type is a struct, the field that 38.246 does not carry.
 
 38.250 The build MUST refuse an import of a `.swift` file outside the package 38.245 names, or from
 code that runs in the browser, naming the file.

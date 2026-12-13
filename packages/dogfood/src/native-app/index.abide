@@ -74,7 +74,7 @@ import Section from '#src/lib/Section.abide'
             `} />
             <p>A string, a number, a <code>Bool</code>, an optional, an array, a dictionary and
                 a <code>Codable</code> struct cross as JSON, and <code>Data</code> as a
-                <code>Uint8Array</code>. A Swift error rejects the promise with its description.
+                <code>Uint8Array</code> wherever it is, a struct's field included. A Swift error rejects the promise with its description.
                 <code>abide check</code> types the import from the package's last build, so run
                 <code>abide dev</code> once before checking. A page that imports a
                 <code>.swift</code> file fails the build: Swift runs on the server only.</p>

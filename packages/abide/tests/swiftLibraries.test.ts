@@ -75,6 +75,27 @@ public func receipt(_ text: String) throws -> Receipt {
 
 public func reversed(_ bytes: Data) -> Data { Data(bytes.reversed()) }
 
+// \`Data\` inside a struct, an optional, a dictionary and an array, as base64 in the JSON, through a
+// struct that reaches itself.
+public struct Photo: Codable {
+    public let name: String
+    public let bytes: Data
+    public let thumbnail: Data?
+    public let tags: [String: Data]
+    public let children: [Photo]
+}
+
+public func flipped(_ photo: Photo, _ extra: [Data]) -> Photo {
+    Photo(
+        name: photo.name,
+        bytes: Data(photo.bytes.reversed()),
+        thumbnail: photo.thumbnail,
+        tags: photo.tags.mapValues { Data($0.reversed()) },
+        children: photo.children.map { flipped($0, []) }
+            + extra.map { Photo(name: "extra", bytes: $0, thumbnail: nil, tags: [:], children: []) }
+    )
+}
+
 public func joined(_ first: Data, _ separator: String, _ second: Data?) -> Data {
     var out = first
     out.append(Data(separator.utf8))
@@ -180,11 +201,18 @@ public func words() -> any AsyncSequence<String, any Error> {
 }
 `,
     // 38.249 — what no import crosses, refused only where it is imported.
-    'src/native/Sources/Greeter/Refused.swift': `public func pointer(_ at: UnsafeRawPointer) {}
+    'src/native/Sources/Greeter/Refused.swift': `import Foundation
+public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
 public func drain(_ values: AsyncStream<Int>) {}
 public func numbers() -> some Sequence<Int> { [1] }
+public struct Pinned: Codable { public let at: Date }
+public func pinned(_ at: Pinned) {}
+public struct Ring: Codable { public let links: [Link]; public let at: Date }
+public struct Link: Codable { public let ring: [Ring] }
+public func ring(_ value: Ring) {}
+public func link(_ value: Link) {}
 `,
     'src/lib/Loose.swift': 'public func loose() {}\n',
     'tsconfig.json': JSON.stringify({
@@ -199,7 +227,7 @@ public func numbers() -> some Sequence<Int> { [1] }
         include: ['**/*'],
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, held, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
+import { doubled, flipped, held, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
 import { endings, endless, evens, frames, framesMade, ticks, words } from './native/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
@@ -253,6 +281,23 @@ export default rpc(async (args: { step: string }) => {
             new TextDecoder().decode(await joined(new TextEncoder().encode('ab'), '-', new TextEncoder().encode('cde'))),
             new TextDecoder().decode(await joined(new TextEncoder().encode('ab'), '+', undefined)),
         ]
+    if (args.step === 'photo') {
+        const sent = {
+            name: 'a',
+            bytes: new Uint8Array([1, 2, 3]),
+            tags: { x: new Uint8Array([4, 5]) },
+            children: [{ name: 'b', bytes: new Uint8Array([6, 7]), tags: {}, children: [] }],
+        }
+        const photo = await flipped(sent, [new Uint8Array([8])])
+        return [
+            sent.bytes instanceof Uint8Array,
+            photo.bytes instanceof Uint8Array,
+            [...photo.bytes],
+            photo.thumbnail ?? 'none',
+            [...(photo.tags.x ?? [])],
+            photo.children.map((child) => [child.name, [...child.bytes]]),
+        ]
+    }
     if (args.step === 'doubled') return doubled(2, 21)
     if (args.step === 'held') return held()
     if (args.step === 'main') return onMain()
@@ -358,6 +403,18 @@ test.skipIf(!SWIFT)(
             expect(await step('bytes')).toEqual([3, 2, 1])
             // `Data` parameters as their bytes, after the JSON: each where it lies, an absent one `nil`.
             expect(await step('joined')).toEqual(['ab-cde', 'ab+none'])
+            // `Data` inside what crosses as JSON, as base64 there, and the caller's value left as it was.
+            expect(await step('photo')).toEqual([
+                true,
+                true,
+                [3, 2, 1],
+                'none',
+                [5, 4],
+                [
+                    ['b', [7, 6]],
+                    ['extra', [8]],
+                ],
+            ])
             expect(await step('doubled')).toBe(42)
             // 38.247 — `held` blocks its thread until `release` signals: run on the thread JS
             // runs on, it would hold the server too, and the release would never be answered.
@@ -483,6 +540,8 @@ test.skipIf(!SWIFT)(
 // function, and a file outside the package names the package. THE REVERT: answer `undefined` from
 // the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
 // argument's type. THE REVERT: drop the `refusal` throw; `compile` builds the refused import. THE
+// REVERT: roll back nothing when a struct is refused; `Link`, finished while `Ring` was being walked,
+// keeps crossing and `link` is built. THE
 // REVERT: drop `.swift` from `fenceServer`'s filter; the page fails on `bun:ffi` in a browser bundle, naming
 // neither the file nor where Swift runs.
 test.skipIf(!SWIFT)(
@@ -521,6 +580,10 @@ export default rpc(() => doubled(2, 'twenty-one'))
                     'declares more than one public function named twice',
                     'the public function drain(_:) takes AsyncStream<Int>',
                     'the public function numbers() answers some Sequence<Int>',
+                    'the public function pinned(_:) takes Pinned, whose field Pinned.at is Date, which no import crosses',
+                    // Whichever is walked first, the struct reaching a refused one is refused too.
+                    'the public function ring(_:) takes Ring, whose field Ring.at is Date',
+                    'the public function link(_:) takes Link, whose field Link.ring is [Ring], whose field Ring.at is Date',
                 ],
             ],
             [

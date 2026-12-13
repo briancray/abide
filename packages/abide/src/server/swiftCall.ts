@@ -28,10 +28,17 @@ type Bridge = {
 }
 
 /**
- * How a function's answers read: as JSON, as the bytes of a `Data` themselves, or as JSON whose
- * string is an optional `Data` in base64 — decided by the generated module, which knows the type.
+ * Where a `Data` lies in a JSON value, as base64: the value itself (`1`), each element of an array
+ * (`[shape]`), each value of a dictionary (`{ '*': shape }` — no Swift field is named `*`), or the
+ * fields of a struct named. A struct reaching itself is a shape reaching itself.
  */
-export type Decoding = 'json' | 'bytes' | 'base64'
+type Shape = 1 | [Shape] | { [field: string]: Shape }
+
+/**
+ * How a function's answers read: as JSON, as the bytes of a `Data` themselves, or as JSON whose
+ * `Data` lie where the shape says — decided by the generated module, which knows the type.
+ */
+type Decoding = 'json' | 'bytes' | Shape
 
 /** A call waiting on its one answer, or a stream on its next, by the id it was made under. */
 type Waiting =
@@ -56,6 +63,56 @@ const DECODER = new TextDecoder()
 /** 38.248 — a JSON `null` is the Swift `nil` an optional answers, which reads as `undefined`. */
 function withoutNull(_key: string, value: unknown): unknown {
     return value === null ? undefined : value
+}
+
+/** `value`, read back from JSON, with every base64 string `shape` places turned to its bytes in place. */
+function revived(value: unknown, shape: Shape): unknown {
+    if (value === undefined || value === null) return value
+    if (shape === 1)
+        return typeof value === 'string' ? Uint8Array.fromBase64(value) : value
+    const record = value as Record<string, unknown>
+    if (Array.isArray(shape)) {
+        const list = value as unknown[]
+        for (let index = 0; index < list.length; index++)
+            list[index] = revived(list[index], shape[0])
+        return value
+    }
+    const each = shape['*']
+    if (each !== undefined) {
+        for (const key in record) record[key] = revived(record[key], each)
+        return value
+    }
+    // A field read back as `undefined` has no key, and keeps none.
+    for (const field in shape)
+        if (field in record)
+            record[field] = revived(record[field], shape[field] as Shape)
+    return value
+}
+
+/** A copy of `value` with every `Uint8Array` `shape` places as base64, as `Codable` reads `Data`. */
+function encoded(value: unknown, shape: Shape): unknown {
+    if (value === undefined || value === null) return value
+    if (shape === 1)
+        return value instanceof Uint8Array ? value.toBase64() : value
+    if (Array.isArray(shape)) {
+        const list = value as unknown[]
+        const copy = new Array<unknown>(list.length)
+        for (let index = 0; index < list.length; index++)
+            copy[index] = encoded(list[index], shape[0])
+        return copy
+    }
+    const record = value as Record<string, unknown>
+    const each = shape['*']
+    if (each !== undefined) {
+        const copy: Record<string, unknown> = {}
+        for (const key in record) copy[key] = encoded(record[key], each)
+        return copy
+    }
+    const copy = { ...record }
+    for (const field in shape)
+        if (field in record)
+            copy[field] = encoded(record[field], shape[field] as Shape)
+    return copy
 }
 
 function opened(directory: string): Bridge {
@@ -99,8 +156,8 @@ function opened(directory: string): Bridge {
                     value = text.includes('null')
                         ? JSON.parse(text, withoutNull)
                         : JSON.parse(text)
-                    if (call.decoding === 'base64' && typeof value === 'string')
-                        value = Uint8Array.fromBase64(value)
+                    if (call.decoding !== 'json')
+                        value = revived(value, call.decoding)
                 }
             }
             library.symbols.abide_swift_free(pointer)
@@ -173,14 +230,27 @@ function serveMainWhileWaiting(opened: Bridge) {
 
 /**
  * Hands `values` to the Swift function `name` under `id`: as JSON, save a `Uint8Array`, whose bytes
- * follow the JSON and whose place in it holds their start and end there (`abideBytes`).
+ * follow the JSON and whose place in it holds their start and end there (`abideBytes`), and the
+ * `Data` each of `shapes` places inside a value, as base64.
  */
-function called(opened: Bridge, id: number, name: string, values: unknown[]) {
+function called(
+    opened: Bridge,
+    id: number,
+    name: string,
+    values: unknown[],
+    shapes: (Shape | undefined)[] | undefined,
+) {
     serveMainWhileWaiting(opened)
     const bytes: Uint8Array[] = []
     let end = 0
     for (let index = 0; index < values.length; index++) {
         const value = values[index]
+        const shape = shapes?.[index]
+        // A value with a shape is JSON throughout, its `Data` base64 where the shape says.
+        if (shape !== undefined) {
+            values[index] = encoded(value, shape)
+            continue
+        }
         if (!(value instanceof Uint8Array)) continue
         bytes.push(value)
         values[index] = [end, (end += value.byteLength)]
@@ -199,20 +269,22 @@ function called(opened: Bridge, id: number, name: string, values: unknown[]) {
 
 /**
  * 38.245, 38.247 — calls the Swift function `name` (its module and signature, as the bridge's dispatch
- * names it) with `values`, answering what it returns, read as `decoding` says.
+ * names it) with `values`, each with its `Data` where `shapes` says, answering what it returns, read
+ * as `decoding` says.
  * What emitted `.swift` modules call.
  */
 export function swiftCall(
     name: string,
     values: unknown[],
     decoding: Decoding,
+    shapes?: (Shape | undefined)[],
 ): Promise<unknown> {
     const opened = bridgeFor(name)
     if (opened instanceof Error) return Promise.reject(opened)
     return new Promise((resolve, reject) => {
         const id = nextCall++
         waiting.set(id, { stream: false, resolve, reject, decoding })
-        called(opened, id, name, values)
+        called(opened, id, name, values, shapes)
     })
 }
 
@@ -224,6 +296,7 @@ export function swiftStream(
     name: string,
     values: unknown[],
     decoding: Decoding,
+    shapes?: (Shape | undefined)[],
 ): ReadableStream<unknown> {
     const id = nextCall++
     let opened: Bridge | undefined
@@ -241,7 +314,7 @@ export function swiftStream(
                 arrived: undefined,
                 decoding,
             })
-            called(opened, id, name, values)
+            called(opened, id, name, values, shapes)
         },
         // Settled by the element, the end or the failure it asked for, so the next pull waits on it.
         pull() {

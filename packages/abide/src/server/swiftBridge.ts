@@ -1,7 +1,6 @@
 import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import { SWIFT_REPLY } from './SWIFT_REPLY.ts'
-import type { Decoding } from './swiftCall.ts'
 
 // 38.245-38.250 — WHAT A `.swift` IMPORT IS, read off the compiler's own account of the package: the
 // symbol graph `swift build` writes beside each module lists every public function with its exact
@@ -13,8 +12,9 @@ import type { Decoding } from './swiftCall.ts'
 // (`abide_swift_call`) serves every function and the Swift side decodes with `Codable` alone. The one
 // exception is `Data` as a parameter or a result itself, which crosses as its bytes: a parameter's
 // follow the arguments' JSON, which holds where they lie in its place (`swiftCall`), and a result's,
-// or a stream element's, are the answer — save an optional one, which is base64 in JSON, where `nil`
-// can be.
+// or a stream element's, are the answer. A `Data` anywhere else — optional, in an array, a dictionary
+// or a struct's field — is base64 in the JSON, as `Codable` writes it by default, and the module says
+// where it lies (`Shape`) so the JS side turns it to and from a `Uint8Array`.
 //
 // 38.252, 38.253 — A SEQUENCE IS PULLED: a function answering an `AsyncStream`, an `AsyncThrowingStream`
 // or a `some` / `any` `AsyncSequence` is a `ReadableStream`, and the Swift side asks its sequence for the
@@ -65,10 +65,27 @@ export type SwiftFile = {
 export type SwiftManifest = { files: Record<string, SwiftFile> }
 
 /**
- * A type a value of crosses as: its TypeScript, its Swift, whether it is bytes, and whether it is a
- * stream — whose Swift is then its element's.
+ * A type a value of crosses as: its TypeScript, its Swift, whether it is bytes, whether it is a
+ * stream — whose Swift is then its element's — and, as a JS expression, the `Shape` its base64
+ * `Data` lie in, if any.
  */
-type Crossing = { ts: string; swift: string; bytes: boolean; stream: boolean }
+type Crossing = {
+    ts: string
+    swift: string
+    bytes: boolean
+    stream: boolean
+    shape: string | undefined
+}
+
+/**
+ * What one file's types reach: their declarations, the shapes of those holding `Data`, and why each
+ * struct that does not cross does not.
+ */
+type Reached = {
+    types: Map<string, string>
+    shapes: Map<string, { shape: string; assigned: string[] }>
+    refused: Map<string, string>
+}
 
 const NUMBERS = new Set([
     'Int',
@@ -114,7 +131,7 @@ export function swiftBridge(
         {
             functions: string[]
             declarations: string[]
-            types: Map<string, string>
+            reached: Reached
             refusals: string[]
             names: Set<string>
         }
@@ -137,7 +154,11 @@ export function swiftBridge(
                 entry = {
                     functions: [],
                     declarations: [],
-                    types: new Map(),
+                    reached: {
+                        types: new Map(),
+                        shapes: new Map(),
+                        refused: new Map(),
+                    },
                     refusals: [],
                     names: new Set(),
                 }
@@ -179,7 +200,7 @@ export function swiftBridge(
                 const crossing = crossingOf(
                     afterColon(parameter.declarationFragments),
                     structs,
-                    entry.types,
+                    entry.reached,
                 )
                 if (typeof crossing === 'string') {
                     failed = `takes ${crossing}`
@@ -201,7 +222,7 @@ export function swiftBridge(
                 const crossing = crossingOf(
                     returned,
                     structs,
-                    entry.types,
+                    entry.reached,
                     'result',
                 )
                 if (typeof crossing === 'string') failed = `answers ${crossing}`
@@ -236,23 +257,38 @@ export function swiftBridge(
             const values = parameters
                 .map((parameter) => parameter.name)
                 .join(', ')
-            // `Data` itself crosses as its bytes; an optional one as base64 in JSON, where `nil` can be.
-            const decoding: Decoding =
-                result?.bytes !== true
-                    ? 'json'
-                    : result.swift === 'Data'
-                      ? 'bytes'
-                      : 'base64'
+            // `Data` itself crosses as its bytes, any other as base64 where its shape says.
+            const decoding =
+                result === undefined
+                    ? "'json'"
+                    : result.bytes && result.swift === 'Data'
+                      ? "'bytes'"
+                      : (result.shape ?? "'json'")
+            // A parameter that is `Data` itself, or its optional, crosses as its bytes (`swiftCall`).
+            const sent = parameters.map(({ crossing }) =>
+                crossing.bytes ? undefined : crossing.shape,
+            )
+            const shapes = sent.some((shape) => shape !== undefined)
+                ? `, [${sent.map((shape) => shape ?? 'undefined').join(', ')}]`
+                : ''
             entry.functions.push(
-                `export const ${name} = (${values}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], '${decoding}')`,
+                `export const ${name} = (${values}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], ${decoding}${shapes})`,
             )
         }
     }
     const files: Record<string, SwiftFile> = {}
     for (const [file, entry] of byFile) {
-        const types = [...entry.types.values()].filter((type) => type !== '')
+        const types = [...entry.reached.types.values()].filter(
+            (type) => type !== '',
+        )
+        // Every shape declared before any is filled, since a struct's may name another's.
+        const shapes: string[] = []
+        for (const { shape } of entry.reached.shapes.values())
+            shapes.push(`const ${shape} = {}`)
+        for (const { assigned } of entry.reached.shapes.values())
+            shapes.push(...assigned)
         files[file] = {
-            module: `import { swiftCall as __swiftCall, swiftStream as __swiftStream } from '${SERVER_RUNTIME_SPECIFIER}'\n${entry.functions.join('\n')}\n`,
+            module: `import { swiftCall as __swiftCall, swiftStream as __swiftStream } from '${SERVER_RUNTIME_SPECIFIER}'\n${[...shapes, ...entry.functions].join('\n')}\n`,
             declaration: `${[...types, ...entry.declarations].join('\n')}\nexport {}\n`,
             refusal:
                 entry.refusals.length === 0
@@ -356,21 +392,45 @@ function codableStructs(graphs: SymbolGraph[]) {
 }
 
 /** The crossing of a type that is neither bytes nor a stream. */
-function plain(ts: string, swift: string): Crossing {
-    return { ts, swift, bytes: false, stream: false }
+function plain(ts: string, swift: string, shape?: string): Crossing {
+    return { ts, swift, bytes: false, stream: false, shape }
+}
+
+/** Whether a `Data` lies anywhere in the struct `precise`, through its fields' types. */
+function holdsData(
+    precise: string,
+    structs: ReturnType<typeof codableStructs>,
+    seen = new Set<string>(),
+): boolean {
+    seen.add(precise)
+    for (const field of structs.get(precise)?.fields ?? [])
+        for (const fragment of field.type) {
+            const reached = fragment.preciseIdentifier
+            if (reached === DATA) return true
+            if (
+                reached !== undefined &&
+                !seen.has(reached) &&
+                structs.has(reached) &&
+                holdsData(reached, structs, seen)
+            )
+                return true
+        }
+    return false
 }
 
 /**
- * The crossing of the type `fragments` spell in `place`, or the type as written where none crosses.
- * `Data` crosses only as a parameter, a result or a stream's element, and a stream only as a result.
- * `types` gains a declaration for every struct reached.
+ * The crossing of the type `fragments` spell in `place`, or the type as written where none crosses
+ * — a struct's field that does not cross named after it. `Data` crosses as its bytes only as a
+ * parameter, a result or a stream's element, and a stream only as a result. `reached` gains a
+ * declaration for every struct reached, and a shape for every one holding `Data`.
  */
 function crossingOf(
     fragments: Fragment[],
     structs: ReturnType<typeof codableStructs>,
-    types: Map<string, string>,
+    reached: Reached,
     place: 'parameter' | 'result' | 'nested' = 'parameter',
 ): Crossing | string {
+    const types = reached.types
     type Token = { text: string; precise: string | undefined }
     const tokens: Token[] = []
     for (const fragment of fragments) {
@@ -390,6 +450,8 @@ function crossingOf(
         .join('')
         .trim()
     let at = 0
+    // The field of a struct reached that crosses as nothing, named in place of the type as written.
+    let field: string | undefined
     const parse = (top: boolean): Crossing | undefined => {
         let token = tokens[at++]
         // `some` and `any` cross only before `AsyncSequence`, whose element and failure are spelled.
@@ -413,10 +475,19 @@ function crossingOf(
                 crossing = plain(
                     `Record<string, ${value.ts}>`,
                     `[String: ${value.swift}]`,
+                    value.shape === undefined
+                        ? undefined
+                        : `{ '*': ${value.shape} }`,
                 )
             } else {
                 if (tokens[at++]?.text !== ']') return undefined
-                crossing = plain(`(${element.ts})[]`, `[${element.swift}]`)
+                crossing = plain(
+                    `(${element.ts})[]`,
+                    `[${element.swift}]`,
+                    element.shape === undefined
+                        ? undefined
+                        : `[${element.shape}]`,
+                )
             }
         } else if (
             token.precise === ASYNC_STREAM ||
@@ -437,9 +508,8 @@ function crossingOf(
             }
             if (tokens[at++]?.text !== '>') return undefined
             return {
+                ...element,
                 ts: `ReadableStream<${element.ts}>`,
-                swift: element.swift,
-                bytes: element.bytes,
                 stream: true,
             }
         } else if (token.precise !== undefined) {
@@ -450,39 +520,72 @@ function crossingOf(
                 crossing = plain('string', 'String')
             else if (token.precise === 's:Sb')
                 crossing = plain('boolean', 'Bool')
-            else if (token.precise === DATA) {
-                if (!top) return undefined
+            else if (token.precise === DATA)
+                // Its optional is base64 in the JSON, where `nil` can be.
                 crossing = {
                     ts: 'Uint8Array',
                     swift: 'Data',
-                    bytes: true,
+                    bytes: top,
                     stream: false,
+                    shape: '1',
                 }
-            } else {
+            else {
                 const struct = structs.get(token.precise)
                 if (struct === undefined) return undefined
+                const refused = reached.refused.get(token.precise)
+                if (refused !== undefined) {
+                    field = refused
+                    return undefined
+                }
+                const named = struct.name.replaceAll('.', '_')
+                // Named by the symbol, which two structs of one name do not share, and declared
+                // before its fields are walked, so a struct reaching itself names it.
+                const shape = holdsData(token.precise, structs)
+                    ? `__shape_${token.precise.replace(/\W/g, '_')}`
+                    : undefined
                 if (!types.has(token.precise)) {
+                    // What this walk declares from here on, rolled back where it fails.
+                    const from = types.size
                     types.set(token.precise, '')
+                    const assigned: string[] = []
+                    if (shape !== undefined)
+                        reached.shapes.set(token.precise, { shape, assigned })
                     const fields: string[] = []
-                    for (const field of struct.fields) {
+                    for (const each of struct.fields) {
                         const crossed = crossingOf(
-                            field.type,
+                            each.type,
                             structs,
-                            types,
+                            reached,
                             'nested',
                         )
-                        if (typeof crossed === 'string') return undefined
+                        if (typeof crossed === 'string') {
+                            field = `${struct.name}.${each.name} is ${crossed}`
+                            reached.refused.set(token.precise, field)
+                            // A struct finished inside this walk may have read this one as
+                            // crossing, being in progress then, so each is walked again.
+                            for (const undone of [...types.keys()].slice(
+                                from,
+                            )) {
+                                types.delete(undone)
+                                reached.shapes.delete(undone)
+                            }
+                            return undefined
+                        }
                         const optional = crossed.swift.endsWith('?')
                         fields.push(
-                            `${field.name}${optional ? '?' : ''}: ${crossed.ts}`,
+                            `${each.name}${optional ? '?' : ''}: ${crossed.ts}`,
                         )
+                        if (shape !== undefined && crossed.shape !== undefined)
+                            assigned.push(
+                                `${shape}[${JSON.stringify(each.name)}] = ${crossed.shape}`,
+                            )
                     }
                     types.set(
                         token.precise,
-                        `export type ${struct.name.replaceAll('.', '_')} = { ${fields.join('; ')} }`,
+                        `export type ${named} = { ${fields.join('; ')} }`,
                     )
                 }
-                crossing = plain(struct.name.replaceAll('.', '_'), struct.name)
+                crossing = plain(named, struct.name, shape)
             }
         } else return undefined
         // A JSON `null` is read back as `undefined` (`swiftCall`), so an optional is one.
@@ -498,10 +601,14 @@ function crossingOf(
     }
     const crossing = parse(place !== 'nested')
     // A default value is the function's own, and the import passes every argument.
-    return crossing === undefined ||
+    if (
+        crossing === undefined ||
         (at < tokens.length && tokens[at]?.text !== '=')
-        ? written
-        : crossing
+    )
+        return field === undefined
+            ? written
+            : `${written}, whose field ${field}`
+    return crossing
 }
 
 /** One `case` of the bridge's dispatch: decode the arguments, call, encode what it answers. */
