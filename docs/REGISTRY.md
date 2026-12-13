@@ -75,7 +75,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/native/` | The native app's own pages, which are no routes of the app's. | 23.15, 23.33 |
 | `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 38.80, 38.82, 38.84, 38.85, 38.107 |
 | `src/native/menubar.abide` | The page the menu bar extra's panel shows. | 38.167, 38.168, 38.169, 38.171, 38.176 |
-| `src/native/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227 |
+| `src/native/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264 |
 | `src/native/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228 |
 | `src/native/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237 |
 | `src/native/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238 |
@@ -122,7 +122,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
 | `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
-| `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237 |
+| `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.264 |
 | `ABIDE_UPDATE_KEY` | `string \| null` | The key `abide native` signs the native app's updates with. | 38.147 |
 | `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide native` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244 |
 | `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide native` puts in the native app. | 38.229, 38.230, 38.231 |
@@ -1716,7 +1716,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135 |
-| `abide dev [--port <n>] [--hostname <host>] [--native]` | Watches the project and keeps the app up, in the native app's window with `--native`. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263 |
+| `abide dev [--port <n>] [--hostname <host>] [--native]` | Watches the project and keeps the app up, in the native app's window with `--native`. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264 |
 | `abide build` | Builds the client into content-hashed chunks and a manifest. | 38.43, 38.5, 38.18, 38.25, 38.26, 38.27, 38.30, 38.66, 38.94, 38.123, 38.139, 38.210 |
 | `abide start [--port <n>] [--hostname <host>]` | Boots the built app. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.100, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.58, 38.67, 38.68, 38.95, 38.97, 38.110, 38.123, 38.136, 38.139 |
 | `abide openapi [--url <origin>]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123 |

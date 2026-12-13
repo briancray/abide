@@ -39,6 +39,7 @@ import type { Compilation } from './abideModules.ts'
 import { publishedUnder } from './appTree.ts'
 import { packageUnder } from './config.ts'
 import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
+import { devHost } from './devHost.ts'
 import { DevLibraries } from './DevLibraries.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
 import type { Launcher } from './launcherOptions.ts'
@@ -168,6 +169,23 @@ export async function serveDev(
         checker.watch(`${ABIDE_DIRECTORY}src/`, true)
 
     const libraries = new DevLibraries(options.root)
+    // 38.264 — the bundle the app and the window run as, where there is native code or a window to
+    // ask the platform for a permission: brought up to date by each compile, as the libraries are.
+    let host: string | undefined
+    // The name the app last said it shows, which the bundle is named by from the compile after.
+    let shown: string | undefined
+
+    /** `entry`, run by bun as itself, or as the bundle `host` names (`disclaimedExec`). */
+    function hosted(entry: string): string[] {
+        const path = Bun.fileURLToPath(new URL(entry, import.meta.url))
+        if (host === undefined) return [process.execPath, path]
+        return [
+            process.execPath,
+            Bun.fileURLToPath(new URL('./disclaimedExec.ts', import.meta.url)),
+            host,
+            path,
+        ]
+    }
 
     // 38.258, 38.260 — `--native`'s window, its credential, and the public files of the compile
     // that last opened a worker, which the window's menu bar extra is drawn from.
@@ -197,6 +215,10 @@ export async function serveDev(
             printDiagnoses(compiled.warnings, console.warn)
             watchDependencies(compiled.files)
             await libraries.rebuild()
+            host =
+                options.native || libraries.directory !== undefined
+                    ? await devHost(options.root, shown)
+                    : undefined
             const launcherPath = `${options.root}/${LAUNCHER_PAGE}`
             return {
                 compilation: compilationOf(compiled),
@@ -256,51 +278,44 @@ export async function serveDev(
         //
         // THE ENVIRONMENT AS IT STANDS, `NODE_ENV` included (36.3): the child is handed what this
         // process holds now rather than what it started with. `advanced` carries an `ArrayBuffer`.
-        const child = Bun.spawn(
-            [
-                process.execPath,
-                Bun.fileURLToPath(new URL('./devWorker.ts', import.meta.url)),
-            ],
-            {
-                // 38.237 — and the app's native libraries, where it has any.
-                env: {
-                    ...process.env,
-                    APP_LIBRARY_DIR: libraries.directory,
-                },
-                stdio: ['inherit', 'inherit', 'inherit'],
-                serialization: 'advanced',
-                ipc(message: FromWorker) {
-                    if (message.kind === 'ready') {
-                        ready = true
-                        muxOptions = message.muxOptions
-                        served?.reload(serving(undefined))
-                        if (message.native !== undefined)
-                            openWindow(message.native)
-                    } else if (message.kind === 'socket-send')
-                        sendOrClose(muxed.get(message.connection), message.text)
-                    else relay.take(message)
-                },
-                // 38.41 — AN APP THAT EXITS ON ITS OWN is replaced, and says so: a listener still
-                // forwarding to it leaves every tab hanging.
-                onExit() {
-                    if (worker !== started) return
-                    // 38.41 — the request in hand may be what ended it, so none is asked again.
-                    relay.endAll('abide dev: the app exited', false)
-                    if (!ready) {
-                        died =
-                            'abide dev: the app exited before it was ready. Fix what it printed, and save to start it again.'
-                        console.error(died)
-                        worker = undefined
-                        relay.replace(undefined)
-                        return
-                    }
-                    console.error(
-                        'abide dev: the app exited, so it was restarted',
-                    )
-                    replace()
-                },
+        const child = Bun.spawn(hosted('./devWorker.ts'), {
+            // 38.237 — and the app's native libraries, where it has any.
+            env: {
+                ...process.env,
+                APP_LIBRARY_DIR: libraries.directory,
+                ABIDE_DEV_HOST: host,
             },
-        )
+            stdio: ['inherit', 'inherit', 'inherit'],
+            serialization: 'advanced',
+            ipc(message: FromWorker) {
+                if (message.kind === 'ready') {
+                    ready = true
+                    muxOptions = message.muxOptions
+                    if (message.name !== undefined) shown = message.name
+                    served?.reload(serving(undefined))
+                    if (message.native !== undefined) openWindow(message.native)
+                } else if (message.kind === 'socket-send')
+                    sendOrClose(muxed.get(message.connection), message.text)
+                else relay.take(message)
+            },
+            // 38.41 — AN APP THAT EXITS ON ITS OWN is replaced, and says so: a listener still
+            // forwarding to it leaves every tab hanging.
+            onExit() {
+                if (worker !== started) return
+                // 38.41 — the request in hand may be what ended it, so none is asked again.
+                relay.endAll('abide dev: the app exited', false)
+                if (!ready) {
+                    died =
+                        'abide dev: the app exited before it was ready. Fix what it printed, and save to start it again.'
+                    console.error(died)
+                    worker = undefined
+                    relay.replace(undefined)
+                    return
+                }
+                console.error('abide dev: the app exited, so it was restarted')
+                replace()
+            },
+        })
         const started: DevWorker = {
             // A message to a process already gone is one nobody would answer; its exit says so.
             postMessage(message) {
@@ -376,22 +391,17 @@ export async function serveDev(
             credential,
             icons,
         }
-        window = Bun.spawn(
-            [
-                process.execPath,
-                Bun.fileURLToPath(new URL('./devWindow.ts', import.meta.url)),
-            ],
-            {
-                env: {
-                    ...process.env,
-                    ABIDE_DEV_WINDOW: JSON.stringify(given),
-                },
-                stdio: ['ignore', 'inherit', 'inherit'],
-                onExit() {
-                    if (!closing) process.kill(process.pid, 'SIGINT')
-                },
+        window = Bun.spawn(hosted('./devWindow.ts'), {
+            env: {
+                ...process.env,
+                ABIDE_DEV_WINDOW: JSON.stringify(given),
+                ABIDE_DEV_HOST: host,
             },
-        )
+            stdio: ['ignore', 'inherit', 'inherit'],
+            onExit() {
+                if (!closing) process.kill(process.pid, 'SIGINT')
+            },
+        })
     }
 
     // 38.260 — THE WINDOW'S CREDENTIAL, handed to it in a cookie at the address only it was told;

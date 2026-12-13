@@ -25,6 +25,10 @@ import Section from '#src/lib/Section.abide'
             <code>src/native</code> changes. File › Disconnect shows the launcher page, and either
             of its forms leads back to the app. Quitting the window stops the command. The
             window needs macOS.</p>
+        <p>The window and the server run as an app built from <code>src/native/Info.plist</code>,
+            so a permission prompt from Swift or the page shows the reason you wrote there, the same
+            as in the <code>.app</code>. Plain <code>abide dev</code> does the same when the app has
+            a Swift package.</p>
         <Code code={`
             abide dev --native
         `} />

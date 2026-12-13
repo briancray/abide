@@ -4266,7 +4266,7 @@ into the `.app`'s `Contents/Frameworks`, refusing one a file 38.232 copies stand
 and `abide dev` MUST refuse, naming `xcode-select --install`.
 
 38.236 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
-it runs from one.
+it runs from one other than the bundle 38.264 names.
 
 38.237 Under `abide dev`, where `src/native/Package.swift` or `src/native/Contents/Frameworks`
 stands, `APP_LIBRARY_DIR` MUST be a directory holding what the `.app`'s `Contents/Frameworks` would
@@ -4356,6 +4356,11 @@ rather than start one.
 38.262 The window 38.258 opens and `abide dev --native` MUST end together, whichever ends first.
 
 38.263 `abide dev --native` MUST refuse on a platform other than macOS, naming `abide dev`.
+
+38.264 On macOS, where the app has libraries 38.237 hands it or is served with `--native`, `abide dev`
+MUST run the app, and the window 38.258 opens, as the executable of a bundle whose `Info.plist` is
+the one 38.225 merges, and responsible for itself rather than for the process that started `abide
+dev`, so the platform asks for a permission with the reason that `Info.plist` names.
 
 # 39. Head and view transitions
 

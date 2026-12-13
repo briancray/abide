@@ -54,6 +54,14 @@ let package = Package(
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 `,
     'src/native/Contents/Resources/notes.txt': 'carried as written',
+    'src/native/Info.plist': `<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Sort the photos.</string>
+</dict>
+</plist>
+`,
     // 38.245-38.248 — Swift as written, imported by name.
     'src/native/Sources/Greeter/Receipts.swift': `import Foundation
 
@@ -104,6 +112,19 @@ public func joined(_ first: Data, _ separator: String, _ second: Data?) -> Data 
 }
 
 public func doubled(by factor: Int, _ value: Int) async -> Int { value * factor }
+
+// 38.264 — the bundle the process runs as, the reason it names for Photos, and whether the platform
+// reads the process as responsible for itself rather than for whatever started it.
+@_silgen_name("responsibility_get_pid_responsible_for_pid")
+func responsibleFor(_ pid: pid_t) -> pid_t
+
+public func hostedAs() -> [String] {
+    [
+        Bundle.main.bundleIdentifier ?? "none",
+        Bundle.main.object(forInfoDictionaryKey: "NSPhotoLibraryUsageDescription") as? String ?? "none",
+        responsibleFor(getpid()) == getpid() ? "responsible" : "answers to its parent",
+    ]
+}
 
 let gate = DispatchSemaphore(value: 0)
 public func held() -> String { gate.wait(); return "released" }
@@ -227,7 +248,7 @@ public func link(_ value: Link) {}
         include: ['**/*'],
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, flipped, held, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
+import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
 import { endings, endless, evens, frames, framesMade, ticks, words } from './native/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
@@ -299,6 +320,7 @@ export default rpc(async (args: { step: string }) => {
         ]
     }
     if (args.step === 'doubled') return doubled(2, 21)
+    if (args.step === 'host') return hostedAs()
     if (args.step === 'held') return held()
     if (args.step === 'main') return onMain()
     if (args.step === 'actor') return [await mainActorThread(), await mainActorLater(41), await record()]
@@ -510,9 +532,11 @@ public func greeterAnswer(_ value: Int32) -> Int32 { value * 3 }
 // 38.237, 38.245 — UNDER `abide dev` THE SAME IMPORT, loaded by the worker's own plugin rather than
 // bundled: the worker reads the module the library's build wrote, and calls the library it built.
 // THE REVERT: drop the `.swift` `onLoad`; the worker loads the Swift source as JavaScript and the
-// rpc answers 500.
+// rpc answers 500. 38.264 — AND AS THE BUNDLE `devHost` WRITES. THE REVERT: answer `[execPath, path]`
+// from `hosted` whatever `host` holds; the worker is bun, `Bundle.main` names no identifier, and the
+// process answers to the one that started it.
 test.skipIf(!SWIFT)(
-    'abide dev serves a .swift import from the library it builds — 38.237, 38.245',
+    'abide dev serves a .swift import from the library it builds, as the bundle it writes — 38.237, 38.245, 38.264',
     async () => {
         const dev = Bun.spawn(
             ['bun', BIN, 'dev', '--root', `${APP}/src`, '--port', '0'],
@@ -527,6 +551,14 @@ test.skipIf(!SWIFT)(
             const answer = await fetch(`${base}/receipts?step=doubled`)
             expect(answer.status).toBe(200)
             expect(await answer.json()).toBe(42)
+            // 38.264 — run as the bundle `abide native` would write, its own keys included, and
+            // responsible for itself, so the platform asks with the reason that bundle names.
+            const hosted = await fetch(`${base}/receipts?step=host`)
+            expect(await hosted.json()).toEqual([
+                'abide.app.swift-app',
+                'Sort the photos.',
+                'responsible',
+            ])
         } finally {
             dev.kill()
             await dev.exited

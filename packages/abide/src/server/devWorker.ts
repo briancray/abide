@@ -107,6 +107,8 @@ export type FromWorker =
           muxOptions: ReturnType<typeof muxSocketOptions>
           /** 38.258 — what `abide dev --native`'s window opens with; `undefined` without one, or before the app boots. */
           native: { name: string; options: Launcher } | undefined
+          /** 38.264 — the name the app shows, which its bundle is named by; `undefined` before it boots. */
+          name: string | undefined
       }
     | { kind: 'socket-send'; connection: number; text: string }
     | FromRelay
@@ -188,6 +190,7 @@ async function receive(message: ToWorker): Promise<void> {
                 message.window === '' || app === undefined
                     ? undefined
                     : nativeWindow(),
+            name: app === undefined ? undefined : shownName(),
         })
         return
     }
