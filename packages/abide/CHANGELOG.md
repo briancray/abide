@@ -1,5 +1,11 @@
 # @abide/abide
 
+## 0.169.1
+
+### Patch Changes
+
+- 6981289: `--abide-titlebar-height` under `titlebar: 'inset'` is 52px, the toolbar macOS draws, rather than 66px, so a bar sized to it centres on the window buttons (RULEBOOK 38.153).
+
 ## 0.169.0
 
 ### Minor Changes
