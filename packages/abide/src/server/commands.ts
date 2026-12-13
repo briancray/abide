@@ -162,7 +162,11 @@ function commandsOf(host: Host): Row[] {
             (given) => run(host, host.app(given), given),
             false,
         ],
-        fromSource('dev', 'serve with the compiler in the loop', 'dev'),
+        fromSource(
+            'dev [--native]',
+            'serve with the compiler in the loop, and with --native in the native window',
+            'dev',
+        ),
         fromSource(
             'build',
             'compile every .abide under the app into .abide/',
@@ -270,6 +274,7 @@ function usage(host: Host, commands: Row[]): string {
   --required   marks the update native writes as one to install now
   --notes      a file whose text native's update carries, for the page to show
   --unsigned   writes native's .app unsigned, for a signer of your own, and no update
+  --native     opens dev's app in the native app's window, macOS only
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
 `
@@ -315,6 +320,8 @@ function parseFlags(argv: string[]) {
             notes: { type: 'string' },
             // 38.243 — `abide native --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
+            // 38.258 — `abide dev --native`: the native app's window on what dev serves.
+            native: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
             check: { type: 'boolean' },

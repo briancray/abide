@@ -24,8 +24,9 @@ import { type AppOrigin, bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
 import { keepLogFile } from './keepLogFile.ts'
+import { launchAnswer, type LaunchModule } from './launchAnswer.ts'
 import { type Launcher, launcherOf } from './launcherOptions.ts'
-import { type Launch, launcherPage } from './launcherPage.ts'
+import type { Launch } from './launcherPage.ts'
 import { loginShellPath } from './loginShellPath.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import type { MenuBarIcon } from './menuBarExtra.ts'
@@ -40,7 +41,6 @@ import {
 import { NATIVE_COOKIE } from './nativeWindow.ts'
 import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
-import { type Component, renderDocument } from './render.ts'
 import { runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
@@ -51,8 +51,7 @@ export type NativeBuild = {
     /** 38.87 — the name the app shows in its menu bar, its window and its `Launch`. */
     name: string
     /** 38.82 — `src/native/launcher.abide`'s page, where the app has one that paints. */
-    launch:
-        (() => Promise<{ default: (props: Launch) => Component }>) | undefined
+    launch: (() => Promise<LaunchModule>) | undefined
     /** The document the launch page renders into, its stylesheet already in its head (38.84). */
     document: string
     /** 38.101 — the app's icon as a data URL, and the accent taken from it. */
@@ -71,12 +70,16 @@ export async function runNative(
     if (Bun.argv.length > 2 || process.platform !== 'darwin')
         return runCompiled(origin, parts, specifiers)
     if (Bun.isMainThread)
-        return openWindow(native.name, origin.package, parts.published)
+        return openWindow(
+            native.name,
+            origin.package.version ?? UNVERSIONED,
+            await menuBarIcon(parts.published),
+        )
     await launch(origin, () => builtSources(parts), native)
 }
 
 /** What the launcher's thread tells the window. */
-type ToWindow =
+export type ToWindow =
     | {
           kind: 'open'
           options: Launcher
@@ -91,7 +94,7 @@ type ToWindow =
     | { kind: 'ended'; code: number }
 
 /** What the window tells the launcher's thread; the first is where to wake it. */
-type ToLauncher =
+export type ToLauncher =
     | { kind: 'wake'; port: number }
     | {
           kind: 'call'
@@ -106,15 +109,14 @@ type ToLauncher =
 
 /**
  * The main thread: starts the launcher's thread on this same entry, opens the window on what it
- * answers, and from then on is AppKit's.
+ * answers, and from then on is AppKit's. `abide dev --native`'s window (`devWindow`) is this too,
+ * over a launcher's thread of its own.
  */
-async function openWindow(
+export async function openWindow(
     appName: string,
-    identity: AppOrigin['package'],
-    published: Map<string, string>,
+    version: string,
+    icon: MenuBarIcon | undefined,
 ): Promise<void> {
-    const version = identity.version ?? UNVERSIONED
-    const icon = await menuBarIcon(published)
     const thread = new Worker(Bun.main)
     const tell = (message: ToLauncher): void => thread.postMessage(message)
     tell({ kind: 'wake', port: openWakePort() })
@@ -192,7 +194,7 @@ async function openWindow(
  * 38.166 — what the menu bar extra is drawn from: the public `/icon-menubar.png` as a template the
  * platform tints, else `/icon.png` as it is, else nothing.
  */
-async function menuBarIcon(
+export async function menuBarIcon(
     published: Map<string, string>,
 ): Promise<MenuBarIcon | undefined> {
     for (const [address, template] of [
@@ -222,29 +224,7 @@ async function launch(
         publicKey,
     }: NativeBuild,
 ): Promise<void> {
-    // A native app outlives a fault in it: it is reported, and the window stays.
-    process.on('unhandledRejection', reportUnexpected)
-    process.on('uncaughtException', reportUnexpected)
-    const parent = globalThis as unknown as {
-        postMessage(message: ToWindow): void
-        onmessage: ((event: MessageEvent<ToLauncher>) => void) | null
-    }
-    // What the window asks before this thread can answer, heard once it can.
-    const heard: Exclude<ToLauncher, { kind: 'wake' }>[] = []
-    let hear = (message: (typeof heard)[number]): void =>
-        void heard.push(message)
-    let wakePort = 0
-    parent.onmessage = ({ data }) => {
-        if (data.kind === 'wake') wakePort = data.port
-        else hear(data)
-    }
-    const tell = (message: ToWindow): void => {
-        parent.postMessage(message)
-        if (wakePort !== 0) wakeWindow(wakePort)
-    }
-    // 38.180 — a worker's `process.exit` ends the worker alone: the process ends with it, however it
-    // came — the app's own, or the quit below.
-    process.on('exit', (code) => tell({ kind: 'ended', code }))
+    const { tell, listen } = windowChannel()
     // 44.80 — what a terminal would find, for the app and for the Claude Code its own bridge runs.
     const path = loginShellPath()
     // 37.1 — ENTERED ONCE, before the window: the start form reads `onConfig` and the launcher's
@@ -387,18 +367,7 @@ async function launch(
             icon,
             accent,
         }
-        const headers = { 'content-type': 'text/html; charset=utf-8' }
-        if (launchPage !== undefined)
-            try {
-                return new Response(
-                    await renderDocument(launchPage.default(props), document),
-                    { headers },
-                )
-            } catch (thrown) {
-                // 38.85 — the built-in page stands in for one that failed.
-                reportUnexpected(thrown)
-            }
-        return new Response(launcherPage(props), { headers })
+        return launchAnswer(launchPage, document, props)
     }
 
     const version = origin.package.version ?? UNVERSIONED
@@ -440,7 +409,7 @@ async function launch(
             )
         return reported(updater?.check())
     }
-    hear = (message) => {
+    listen((message) => {
         if (message.kind === 'call')
             answer(message)
                 .catch((thrown: unknown) => reportUnexpected(thrown))
@@ -468,8 +437,7 @@ async function launch(
                 })
                 .catch(reportUnexpected)
                 .finally(() => process.exit(0))
-    }
-    for (const message of heard.splice(0)) hear(message)
+    })
     tell({
         kind: 'open',
         options,
@@ -489,4 +457,47 @@ async function launch(
         () => void reported(updater.checkWhenDue(false)),
         RETRY_INTERVAL,
     )
+}
+
+/**
+ * The launcher's thread's end of the window: `tell` posts and wakes it, and `listen` takes what it
+ * asks — what it asked before anything listened, first. `abide dev --native`'s window
+ * (`devWindow`) speaks the same.
+ */
+export function windowChannel(): {
+    tell: (message: ToWindow) => void
+    listen: (
+        hear: (message: Exclude<ToLauncher, { kind: 'wake' }>) => void,
+    ) => void
+} {
+    // A native app outlives a fault in it: it is reported, and the window stays.
+    process.on('unhandledRejection', reportUnexpected)
+    process.on('uncaughtException', reportUnexpected)
+    const parent = globalThis as unknown as {
+        postMessage(message: ToWindow): void
+        onmessage: ((event: MessageEvent<ToLauncher>) => void) | null
+    }
+    // What the window asks before this thread can answer, heard once it can.
+    const heard: Exclude<ToLauncher, { kind: 'wake' }>[] = []
+    let hear = (message: (typeof heard)[number]): void =>
+        void heard.push(message)
+    let wakePort = 0
+    parent.onmessage = ({ data }) => {
+        if (data.kind === 'wake') wakePort = data.port
+        else hear(data)
+    }
+    const tell = (message: ToWindow): void => {
+        parent.postMessage(message)
+        if (wakePort !== 0) wakeWindow(wakePort)
+    }
+    // 38.180 — a worker's `process.exit` ends the worker alone: the process ends with it, however it
+    // came — the app's own, or a quit.
+    process.on('exit', (code) => tell({ kind: 'ended', code }))
+    return {
+        tell,
+        listen(given) {
+            hear = given
+            for (const message of heard.splice(0)) hear(message)
+        },
+    }
 }

@@ -18,22 +18,37 @@
 // outlive this worker; what crosses is each frame, tagged with the connection it came over, and
 // what goes back is each frame this worker's mux sends. The mux is the one `abide start` runs.
 
-import { DEV_ADDRESS } from '#shared/ADDRESSES.ts'
+import {
+    DEV_ADDRESS,
+    DEV_LAUNCHER_ADDRESS,
+    DEV_WINDOW_ADDRESS,
+} from '#shared/ADDRESSES.ts'
 import { escapeText } from '#shared/escapeText.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { ICON_ADDRESSES, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
 
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
 import type { Mux, MuxConnection } from './answerSocket.ts'
 import { publishedUnder } from './appTree.ts'
+import { serveLocally } from './bridgeRelay.ts'
 import {
     bundleServer,
     type ClientBundle,
     clientBundle,
     type ServedFile,
 } from './clientBundle.ts'
+import { derived, shownName } from './config.ts'
+import { configFields } from './configFields.ts'
 import { bootApp, type BootedApp } from './createApp.ts'
 import { keepServing } from './faultPolicy.ts'
+import { HOOKS, inOrder } from './hooks.ts'
+import {
+    launchAnswer,
+    launchDocument,
+    type LaunchModule,
+} from './launchAnswer.ts'
+import { type Launcher, launcherOf } from './launcherOptions.ts'
 import { type Manifest, NO_MANIFEST } from './manifestOf.ts'
 import { admitsMux, muxSocketOptions } from './muxUpgrade.ts'
 import { LISTENING, RECEIVED_FROM, type ReceivedFrom } from './requestScope.ts'
@@ -65,6 +80,10 @@ export type ToWorker =
           /** Every public file, to its address, as the compile's walk found them. */
           published: Map<string, string>
           failure: string
+          /** 44.79 — `abide dev --native`'s window credential, `''` under `abide dev` alone. */
+          window: string
+          /** 38.82 — `src/native/launcher.abide`'s path, where it paints. */
+          launcher: string | undefined
       }
     | ToRelay
     | {
@@ -83,7 +102,12 @@ export type ToWorker =
  * Out: ready, a frame the mux sends a browser, and what answers a request (`FromRelay`).
  */
 export type FromWorker =
-    | { kind: 'ready'; muxOptions: ReturnType<typeof muxSocketOptions> }
+    | {
+          kind: 'ready'
+          muxOptions: ReturnType<typeof muxSocketOptions>
+          /** 38.258 — what `abide dev --native`'s window opens with; `undefined` without one, or before the app boots. */
+          native: { name: string; options: Launcher } | undefined
+      }
     | { kind: 'socket-send'; connection: number; text: string }
     | FromRelay
 
@@ -156,7 +180,15 @@ async function receive(message: ToWorker): Promise<void> {
     if (message.kind === 'start') {
         opening = open(message)
         await opening
-        toListener({ kind: 'ready', muxOptions: muxSocketOptions() })
+        toListener({
+            kind: 'ready',
+            muxOptions: muxSocketOptions(),
+            // An app that did not boot has neither, and the window waits for one that does.
+            native:
+                message.window === '' || app === undefined
+                    ? undefined
+                    : nativeWindow(),
+        })
         return
     }
     if (
@@ -206,6 +238,8 @@ async function open(
     mux = undefined
     carried = undefined
     failure = start.failure
+    // 44.79, 38.260 — the window's requests are told apart by the credential in its cookie.
+    if (start.window !== '') void serveLocally(start.window)
     if (failure !== '') return
     const root = start.root
     const compilation = start.compilation
@@ -254,7 +288,9 @@ async function open(
                                       'cache-control': 'no-store',
                                   },
                               })
-                            : bundle.framework(pathname, request),
+                            : pathname === DEV_LAUNCHER_ADDRESS
+                              ? launchPreview(start, published, request)
+                              : bundle.framework(pathname, request),
                 })),
                 explained: (thrown) => failedDocument(describe(thrown)),
             })
@@ -267,6 +303,85 @@ async function open(
     } catch (thrown) {
         failure = messageOf(thrown)
     }
+}
+
+/**
+ * 38.258 — what the window opens with: the name the app shows and what its `onLauncher` answers,
+ * the defaults where it answers something 38.80 refuses, which is said.
+ */
+function nativeWindow(): { name: string; options: Launcher } {
+    const answered = launcherOptions()
+    if (typeof answered === 'string')
+        console.error(`abide dev: ${answered}. RULEBOOK 38.80.`)
+    return {
+        name: shownName(),
+        options:
+            typeof answered === 'string'
+                ? (launcherOf(undefined) as Launcher)
+                : answered,
+    }
+}
+
+/** 38.80 — what the app's `onLauncher` answers, or the refusal naming what is wrong with it. */
+function launcherOptions(): Launcher | string {
+    return launcherOf(inOrder(HOOKS.launcher).at(-1)?.())
+}
+
+/**
+ * 38.261 — the launcher page, as the native app's launcher would show it with nothing remembered:
+ * each form it offers leads back to the app, which `abide dev` has already started.
+ */
+function launchPreview(
+    start: Extract<ToWorker, { kind: 'start' }>,
+    published: Map<string, string>,
+    request: Request,
+): Response {
+    const answering = (async () => {
+        const options = launcherOptions()
+        const offers = typeof options === 'string' ? undefined : options
+        const back = `${DEV_WINDOW_ADDRESS}/open`
+        const launchPage =
+            start.launcher === undefined
+                ? undefined
+                : ((await import(start.launcher)) as LaunchModule)
+        const focus = new URL(request.url).searchParams.get('focus')
+        return launchAnswer(
+            launchPage,
+            launchDocument(start.compilation.files[LAUNCHER_PAGE]),
+            {
+                name: shownName(),
+                start: offers?.start === false ? undefined : back,
+                connect: offers?.connect === false ? undefined : back,
+                fields: configFields({ ...derived(), ...process.env }),
+                url: '',
+                failure: undefined,
+                focus:
+                    focus === 'connect' && offers?.connect !== false
+                        ? 'connect'
+                        : undefined,
+                // 38.101 — the icon at the address the app answers it at; the accent is drawn from
+                // it by `abide native` alone, so the page shows the system's.
+                icon: published.has(ICON_ADDRESSES.png.slice(1))
+                    ? ICON_ADDRESSES.png
+                    : undefined,
+                accent: undefined,
+            },
+        )
+    })()
+    return new Response(
+        new ReadableStream({
+            async start(controller) {
+                controller.enqueue(await (await answering).bytes())
+                controller.close()
+            },
+        }),
+        {
+            headers: {
+                'content-type': 'text/html; charset=utf-8',
+                'cache-control': 'no-store',
+            },
+        },
+    )
 }
 
 /**

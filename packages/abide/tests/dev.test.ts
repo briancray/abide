@@ -394,6 +394,35 @@ test('the document loads a reload client the worker serves — 38.17', async () 
     expect(await client.text()).toContain('WebSocket')
 })
 
+// 38.261 — THE LAUNCHER PAGE, AS `abide dev` ANSWERS IT, for `--native`'s Disconnect to show: the
+// fixture has no `launcher.abide`, so abide's own, each form leading back to the app rather than
+// starting one. Without a window there is no credential to hand, so its address answers nothing.
+// THE REVERT: drop the `DEV_LAUNCHER_ADDRESS` arm of the worker's `framework`; the page is a 404.
+test('the launcher page is answered, and its forms lead back to the app — 38.261', async () => {
+    const page = await Bun.fetch(`${base}/__abide/dev/launcher`)
+    const html = await page.text()
+    const back = await Bun.fetch(`${base}/__abide/dev/window/open`, {
+        method: 'POST',
+        redirect: 'manual',
+    })
+    const handed = await Bun.fetch(`${base}/__abide/dev/window/`, {
+        redirect: 'manual',
+    })
+    expect({
+        status: page.status,
+        name: html.includes('<title>dev-fixture</title>'),
+        start: html.includes('action="/__abide/dev/window/open"'),
+        back: [back.status, back.headers.get('location')],
+        handed: [handed.status, handed.headers.get('set-cookie')],
+    }).toEqual({
+        status: 200,
+        name: true,
+        start: true,
+        back: [303, '/'],
+        handed: [404, null],
+    })
+})
+
 // THE CLAUSE ITSELF. Everything above holds for a server that read the project once.
 test('a save reaches the next request — 38.4, 38.15', async () => {
     await save('index.abide', HOME.replace('<h1>Home</h1>', '<h1>Saved</h1>'))

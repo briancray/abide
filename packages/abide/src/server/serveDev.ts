@@ -20,28 +20,41 @@
 
 import { dirname, resolve } from 'node:path' // bun exposes no path helpers of its own
 
+import { paints } from '#compiler/appLayout.ts'
 import { compilationOf, compileApp } from '#compiler/compileApp.ts'
 import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
-import { DEV_ADDRESS } from '#shared/ADDRESSES.ts'
+import { parseAbide } from '#compiler/parseAbide.ts'
+import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import {
+    ICON_ADDRESSES,
+    LAUNCHER_PAGE,
+    MENU_BAR_ICON_ADDRESS,
+} from '#shared/NATIVE_FILES.ts'
+import { randomToken } from '#shared/randomToken.ts'
 
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
+import { publishedUnder } from './appTree.ts'
+import { packageUnder } from './config.ts'
 import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
 import { DevLibraries } from './DevLibraries.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
+import type { Launcher } from './launcherOptions.ts'
 import {
     listenerOptions,
     muxSocketOptions,
     sendOrClose,
     upgraded,
 } from './muxUpgrade.ts'
+import { NATIVE_COOKIE } from './nativeWindow.ts'
 import { placeOf } from './placement.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import type { ReceivedFrom } from './requestScope.ts'
 import { askOver } from './responseRelay.ts'
 import { SETTLE_MILLISECONDS } from './SETTLE_MILLISECONDS.ts'
+import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** What `abide dev` serves, and where. */
 export type DevOptions = {
@@ -53,6 +66,8 @@ export type DevOptions = {
     port?: number | undefined
     /** 38.136 — the interface the listener binds, every one where `undefined`. */
     hostname?: string | undefined
+    /** 38.258 — `--native`: the native app's window on what is served, for as long as it is. */
+    native?: boolean | undefined
 }
 
 // The app's process, spoken to in its own protocol.
@@ -61,11 +76,28 @@ type DevWorker = {
     terminate(): void
 }
 
+/** What the listener hands `abide dev --native`'s window (`devWindow`), as JSON in `ABIDE_DEV_WINDOW`. */
+export type DevWindow = {
+    /** 38.87 — the name the app shows, as its app answered it. */
+    name: string
+    version: string
+    /** 38.80 — what the app's `onLauncher` answered as it first booted. */
+    options: Launcher
+    /** Where the listener answers, without a trailing `/`. */
+    origin: string
+    /** 44.79 — the window's credential, which the listener hands it in a cookie. */
+    credential: string
+    /** 38.166 — the public files the menu bar extra may be drawn from, by address. */
+    icons: [string, string][]
+}
+
 type Compiled = {
     compilation: Compilation
     /** The public files the compile's walk found (`appFiles`), which the worker answers. */
     published: Map<string, string>
     failure: string
+    /** 38.82 — `src/native/launcher.abide`'s path where it paints, read under `--native` alone. */
+    launcher: string | undefined
 }
 
 const LAST_DEV_PORT = 3099
@@ -137,6 +169,13 @@ export async function serveDev(
 
     const libraries = new DevLibraries(options.root)
 
+    // 38.258, 38.260 — `--native`'s window, its credential, and the public files of the compile
+    // that last opened a worker, which the window's menu bar extra is drawn from.
+    const credential = options.native ? randomToken(16, 'hex') : ''
+    let window: Bun.Subprocess | undefined
+    let waiting: Parameters<typeof openWindow>[0] | undefined
+    let published = new Map<string, string>()
+
     async function reopen(): Promise<void> {
         let compiled: Compiled
         do {
@@ -158,10 +197,17 @@ export async function serveDev(
             printDiagnoses(compiled.warnings, console.warn)
             watchDependencies(compiled.files)
             await libraries.rebuild()
+            const launcherPath = `${options.root}/${LAUNCHER_PAGE}`
             return {
                 compilation: compilationOf(compiled),
                 published: compiled.published,
                 failure: '',
+                launcher:
+                    options.native &&
+                    compiled.files[LAUNCHER_PAGE] !== undefined &&
+                    paints(parseAbide(await Bun.file(launcherPath).text()))
+                        ? launcherPath
+                        : undefined,
             }
         } catch (thrown) {
             const failure = messageOf(thrown)
@@ -176,6 +222,7 @@ export async function serveDev(
                 },
                 published: new Map(),
                 failure,
+                launcher: undefined,
             }
         }
     }
@@ -197,7 +244,13 @@ export async function serveDev(
     }
 
     // The worker, compiled and answering.
-    function open({ compilation, published, failure }: Compiled): void {
+    function open({
+        compilation,
+        published: compiledPublished,
+        failure,
+        launcher,
+    }: Compiled): void {
+        published = compiledPublished
         // 38.14 — A PROCESS, NOT A THREAD, for the header's reason: bun remembers a file it failed
         // to find for the life of the process, and a thread inherits the miss.
         //
@@ -221,6 +274,8 @@ export async function serveDev(
                         ready = true
                         muxOptions = message.muxOptions
                         served?.reload(serving(undefined))
+                        if (message.native !== undefined)
+                            openWindow(message.native)
                     } else if (message.kind === 'socket-send')
                         sendOrClose(muxed.get(message.connection), message.text)
                     else relay.take(message)
@@ -264,8 +319,10 @@ export async function serveDev(
             kind: 'start',
             root: options.root,
             compilation,
-            published,
+            published: compiledPublished,
             failure,
+            window: credential,
+            launcher,
         })
         // The worker holds every request behind its own compile, so what waited for one only had
         // to wait for it to EXIST.
@@ -294,6 +351,68 @@ export async function serveDev(
         else compiling = reopen()
     }
 
+    // 38.258, 38.259 — THE WINDOW OPENS ONCE, on the first app that boots, and stays: a save
+    // reloads its page through the reload client as it would a browser's. It is a process of its
+    // own (`devWindow` says why), and it and the command end together (38.262).
+    function openWindow(
+        native: NonNullable<Extract<FromWorker, { kind: 'ready' }>['native']>,
+    ): void {
+        if (window !== undefined || closing) return
+        if (served === undefined) {
+            waiting = native
+            return
+        }
+        const icons: [string, string][] = []
+        const paths = publishedUnder(options.root, published)
+        for (const address of [MENU_BAR_ICON_ADDRESS, ICON_ADDRESSES.png]) {
+            const path = paths.get(address.slice(1))
+            if (path !== undefined) icons.push([address.slice(1), path])
+        }
+        const given: DevWindow = {
+            name: native.name,
+            version: packageUnder(options.root).version ?? UNVERSIONED,
+            options: native.options,
+            origin: served.url.origin,
+            credential,
+            icons,
+        }
+        window = Bun.spawn(
+            [
+                process.execPath,
+                Bun.fileURLToPath(new URL('./devWindow.ts', import.meta.url)),
+            ],
+            {
+                env: {
+                    ...process.env,
+                    ABIDE_DEV_WINDOW: JSON.stringify(given),
+                },
+                stdio: ['ignore', 'inherit', 'inherit'],
+                onExit() {
+                    if (!closing) process.kill(process.pid, 'SIGINT')
+                },
+            },
+        )
+    }
+
+    // 38.260 — THE WINDOW'S CREDENTIAL, handed to it in a cookie at the address only it was told;
+    // and 38.261, the launcher page's forms led back to the app — answered without a window too,
+    // as the page they are on is.
+    function windowAnswer(asked: string): Response {
+        const rest = asked.slice(DEV_WINDOW_ADDRESS.length + 1)
+        const handing = options.native === true && rest === credential
+        if (rest !== 'open' && !handing) return plainAnswer('not found', 404)
+        const headers = new Headers({
+            location: '/',
+            'cache-control': 'no-store',
+        })
+        if (handing)
+            headers.set(
+                'set-cookie',
+                `${NATIVE_COOKIE}=${credential}; Path=/; HttpOnly; SameSite=Strict`,
+            )
+        return new Response(null, { status: 303, headers })
+    }
+
     compiling = reopen()
     await compiling
 
@@ -311,6 +430,7 @@ export async function serveDev(
             const ended = worker
             worker = undefined
             ended?.terminate()
+            window?.kill()
             void checker
                 .close()
                 .finally(() => process.kill(process.pid, signal))
@@ -335,6 +455,8 @@ export async function serveDev(
                 request.headers.get('upgrade') === 'websocket'
             // 22.12 — the peer, which only this process can see, crosses with the request.
             const from = listening.requestIP(request)
+            if (asked.startsWith(`${DEV_WINDOW_ADDRESS}/`))
+                return windowAnswer(asked)
             if (died !== undefined && asked !== DEV_ADDRESS)
                 return plainAnswer(died, 500)
             if (!mux && asked !== DEV_ADDRESS) return relay.ask(request, from)
@@ -406,6 +528,8 @@ export async function serveDev(
         options.port !== undefined || process.env.PORT
             ? listen(options.port)
             : listenOnFirstFree(listen)
+    // A worker that was ready before there was a listener to point the window at.
+    if (waiting !== undefined) openWindow(waiting)
     return served as unknown as Bun.Server<undefined>
 }
 

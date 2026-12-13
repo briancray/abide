@@ -48,6 +48,7 @@ import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
 import { isDirectory } from '#server/isDirectory.ts'
+import { launchDocument } from '#server/launchAnswer.ts'
 import { mergedPlist, plistValue } from '#server/mergedPlist.ts'
 import { namesUnder } from '#server/namesUnder.ts'
 import { notarizedApp } from '#server/notarizedApp.ts'
@@ -55,7 +56,6 @@ import { packageDirectory } from '#server/packageDirectory.ts'
 import { skipped } from '#server/placement.ts'
 import { ran } from '#server/ran.ts'
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
-import { DEFAULT_DOCUMENT, intoHead } from '#server/render.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
 import { serveDev } from '#server/serveDev.ts'
 import { swiftLibraries } from '#server/swiftLibraries.ts'
@@ -307,7 +307,7 @@ async function nativeApp(
                 paints(parseAbide(await Bun.file(launcherPath).text()))
                     ? launcherPath
                     : undefined,
-            document: launchDocument(app),
+            document: launchDocument(app.files[LAUNCHER_PAGE]),
             icon: art?.icon,
             accent: art?.accent,
             publicKey,
@@ -531,21 +531,6 @@ async function compileExecutable(
     // `sourcemap` mode, and nothing reads that copy.
     for (const output of compiled.outputs)
         if (output.kind === 'sourcemap') await rm(output.path, { force: true })
-}
-
-/**
- * The document `src/native/launcher.abide` renders into: abide's own, which the page writes its
- * `<html>` onto (35.15).
- *
- * 38.84 — THE PAGE'S OWN `<style>` IS IN ITS HEAD. A component's stylesheet reaches a browser with
- * its client module, and a launch page has none: it is rendered before the app it would load from
- * is served.
- */
-function launchDocument(app: CompiledApp): string {
-    const sheet = app.files[LAUNCHER_PAGE]?.sheet
-    return sheet === undefined
-        ? DEFAULT_DOCUMENT
-        : intoHead(DEFAULT_DOCUMENT, `<style>\n${sheet}</style>`)
 }
 
 /**
@@ -1173,7 +1158,8 @@ async function lsp({ values }: Given): Promise<number> {
 }
 
 /**
- * `abide dev`: serves the app and rebuilds it as it changes.
+ * `abide dev`: serves the app and rebuilds it as it changes, and with `--native` opens the native
+ * app's window on it (38.258).
  *
  * 38.4 — the project, watched, with the app kept up. Hands back no exit code for `start`'s
  * reason: the process IS the server.
@@ -1183,13 +1169,21 @@ async function lsp({ values }: Given): Promise<number> {
  */
 async function dev(
     { root }: AppDirectories,
-    { values: { port, hostname } }: Given,
-): Promise<undefined> {
+    { values: { port, hostname, native } }: Given,
+): Promise<number | undefined> {
+    // 38.263 — the window is AppKit's, as `abide native`'s is (38.77).
+    if (native && process.platform !== 'darwin') {
+        console.error(
+            'abide dev --native: the native window is macOS only. Run `abide dev` and open the app in a browser.',
+        )
+        return 1
+    }
     process.env.NODE_ENV ??= 'development'
     const server = await serveDev({
         root,
         port: port === undefined ? undefined : Number(port),
         hostname,
+        native,
     })
     console.log(banner('abide', 'dev', packageUnder(root), server, hostname))
     return undefined

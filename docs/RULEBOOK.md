@@ -4338,6 +4338,23 @@ on the process's main thread, under `abide dev`, `abide start` and the app `abid
 38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
 and one isolated to the main actor on the process's main thread, whether or not it is `async`.
 
+38.258 `abide dev --native` MUST open the window 38.70 names on the app it serves once that app first
+boots, at what its `onLauncher` answers (38.80).
+
+38.259 The window 38.258 opens MUST stay open across every replacement `abide dev` makes (38.15), its
+page reloaded as the reload client reloads a browser's (38.17).
+
+38.260 A request from the window 38.258 opens MUST read as from the native app's window (44.79), by a
+credential `abide dev --native` mints each time it starts.
+
+38.261 The `connect` and `disconnect` roles in the window 38.258 opens MUST show the launcher page
+with nothing remembered (38.82), and each form it offers MUST lead back to the app being served
+rather than start one.
+
+38.262 The window 38.258 opens and `abide dev --native` MUST end together, whichever ends first.
+
+38.263 `abide dev --native` MUST refuse on a platform other than macOS, naming `abide dev`.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
