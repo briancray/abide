@@ -42,8 +42,12 @@ already, so folding would state it twice. Two commands fell out of moving the Sw
 `src/native/`: `abide dev --native --headless` (**38.271**, 38.258 amended) serves the native build
 with no window, which a test or CI needs once a build is no longer tied to a window, and `abide
 compile --native` (38.268 amended) is the native build's executable without one, the windowless
-local helper of step 3. Still open: a layout per build (35.12 still refuses a
-second layout at one route).
+local helper of step 3. Slice 2c: the layout per build is **35.25** — a `layout.abide` or
+`error.abide` under a build directory stands inside the one at its route outside both, rendered
+within it and tried before it — with 35.12 narrowed to two in ONE tree, 35.15/35.16's "root
+layout" read as the outermost one at `/` (the inner of two that write `<html>` is refused), and 37.7
+ordering a shared file's hooks before a build directory's at one route, so a native layout's
+`onConfig` merges over the root's (27.N1's first half; `.env.<build>` is still open).
 
 ### Terms
 

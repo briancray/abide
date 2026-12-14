@@ -77,6 +77,8 @@ type Wrapper = (inner: () => Promise<void>) => void | Promise<void>
 type Filed<T> = {
     route: string
     segments: Segment[]
+    /** 37.7 — filed by a file under `src/native/` or `src/web/`, which stands inside one at its route outside both. */
+    inBuild: boolean
     item: T
 }
 
@@ -100,8 +102,9 @@ export const HOOKS = {
 const ROOT = '/'
 
 // The route a hook called now is filed at — the server block or rpc file being evaluated, or
-// the root.
+// the root — and whether that file is under a build directory.
 let filing: string | undefined
+let filingInBuild = false
 
 /**
  * Sets the route the hooks called next are filed at, or the root again for `undefined`.
@@ -109,8 +112,9 @@ let filing: string | undefined
  * 37.1 — what a compiled server module calls around its `<script server>`, and the plugin around an
  * rpc file; nothing an app writes.
  */
-export function fileRoute(route: string | undefined): void {
+export function fileRoute(route: string | undefined, inBuild = false): void {
     filing = route
+    filingInBuild = inBuild
 }
 
 const LIFECYCLE_LOG = namedLogger('abide:lifecycle')
@@ -120,11 +124,13 @@ function filed<T>(list: Filed<T>[], item: T): () => void {
     const entry: Filed<T> = {
         route,
         segments: parseRoutePattern(route),
+        inBuild: filingInBuild,
         item,
     }
     list.push(entry)
-    // 37.7 — by route depth, then by route, then in the order called: kept sorted as it is filed,
-    // so a reader walks it in order and sorts nothing per request. The sort is stable and the
+    // 37.7 — by route depth, then by route, then outside a build directory before inside one, then
+    // in the order called: kept sorted as it is filed, so a reader walks it in order and sorts
+    // nothing per request. The sort is stable and the
     // entry lands last, so a tie stays in the order called.
     list.sort(byRoute)
     return () => {
@@ -137,6 +143,7 @@ function byRoute(one: Filed<unknown>, two: Filed<unknown>): number {
     if (one.segments.length !== two.segments.length)
         return one.segments.length - two.segments.length
     if (one.route !== two.route) return one.route < two.route ? -1 : 1
+    if (one.inBuild !== two.inBuild) return one.inBuild ? 1 : -1
     return 0
 }
 

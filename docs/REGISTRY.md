@@ -71,9 +71,9 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
 | `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.33 |
-| `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 37.2, 41.11, 41.19, 41.23 |
-| `src/native/` | The build directory of what the native build alone carries. | 23.34, 23.35, 23.36, 23.38 |
-| `src/web/` | The build directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38 |
+| `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 35.25, 37.2, 41.11, 41.19, 41.23 |
+| `src/native/` | The build directory of what the native build alone carries. | 23.34, 23.35, 23.36, 23.38, 35.25 |
+| `src/web/` | The build directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 35.25 |
 | `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
 | `src/native/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
 | `src/native/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264, 38.265, 38.266 |
@@ -83,7 +83,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/native/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.11, 38.166 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
-| `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18 |
+| `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18, 35.25 |
 | `**/node_modules/**/*.abide` | A component a dependency ships as source, compiled with the app that imports it. | 34.23, 34.24, 34.25, 34.26, 34.27, 38.99 |
 | `import '…' with { type: 'routes' }` | A package's directory mounted at the importing file's directory, its pages, layouts, error pages and rpc files answering below it. | 23.19, 23.20 |
 | `bunfig.toml` | The file whose `[serve.static] plugins` the client is built with. | 38.43 |

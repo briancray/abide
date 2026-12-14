@@ -455,3 +455,50 @@ test('an import across a build directory is refused naming both, and one within 
         ),
     ).toEqual({ routes: ['/', '/Card'], refused: '' })
 })
+
+// 35.12, 35.16, 35.25 — A BUILD'S LAYOUT AT A ROUTE IS ONE MORE, inside the one outside both, so
+// the two are allowed; two in ONE tree at a route are still refused, and only the outermost layout
+// writes the document, so a native layout writing `<html>` beside a shared one that does is refused.
+// Error pages pair the same way. THE REVERT: key `layoutAt` by route alone in `routesOf`; the
+// allowed pair reports 35.12. Drop the `documentAt` refusal; the `<html>` case reports ''.
+test('a build directory layout or error page stands inside the shared one at its route — 35.12, 35.16, 35.25', async () => {
+    const nested = await compiledTree(
+        {
+            'layout.abide': '<div><slot/></div>',
+            'native/layout.abide': '<section><slot/></section>',
+            'zines/index.abide': '<p>zines</p>',
+            'zines/error.abide': '<p>shared failed</p>',
+            'native/zines/error.abide': '<p>native failed</p>',
+        },
+        'native',
+    )
+    expect(nested).toEqual({ routes: ['/', '/zines'], refused: '' })
+    const twice = await compiledTree(
+        {
+            '[id]/layout.abide': '<div><slot/></div>',
+            'native/[slug]/layout.abide': '<section><slot/></section>',
+            'native/[name]/layout.abide': '<aside><slot/></aside>',
+        },
+        'native',
+    )
+    expect(twice.refused).toContain('RULEBOOK 35.12')
+    const documents = await compiledTree(
+        {
+            'layout.abide': '<html><head></head><body><slot/></body></html>',
+            'native/layout.abide':
+                '<html><head></head><body><section><slot/></section></body></html>',
+        },
+        'native',
+    )
+    expect(documents.refused).toContain(
+        'native/layout.abide writes <html>, and it stands inside layout.abide',
+    )
+    const alone = await compiledTree(
+        {
+            'native/layout.abide':
+                '<html><head></head><body><section><slot/></section></body></html>',
+        },
+        'native',
+    )
+    expect(alone.refused).toBe('')
+})

@@ -34,6 +34,7 @@ const RPC_FILES = new Map([
         GRID,
         {
             scope: '/media/getGrid',
+            inBuild: false,
             client: 'export default __wire()',
             address: '/media/getGrid',
             args: undefined,
@@ -44,6 +45,7 @@ const RPC_FILES = new Map([
         MOUNTED,
         {
             scope: '/tools/users/list',
+            inBuild: false,
             client: 'export default __wire()',
             address: '/tools/users/list',
             args: undefined,

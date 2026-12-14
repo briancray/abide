@@ -3236,19 +3236,19 @@ NOT fill through markup or carry an anchor.
 35.11 A `render` MUST close when its walk is done, and MUST NOT write a sink's fill into the
 document it streams.
 
-35.12 Two `layout.abide` files, or two `error.abide` files, at one route MUST be a build error naming
-both.
+35.12 Two `layout.abide` files, or two `error.abide` files, at one route in one tree — outside both
+build directories, or in one of them — MUST be a build error naming both.
 
 35.13 A `layout.abide` with no template MUST NOT wrap a page.
 
 35.14 An `error.abide` with neither a template nor a head MUST NOT answer for a page.
 
-35.15 The outermost component of a render — the root `layout.abide` of a page, or the component given
-to `render` — written inside `<html>` MUST write the document: its `<head>`'s children
+35.15 The outermost component of a render — the outermost `layout.abide` of a page, or the component
+given to `render` — written inside `<html>` MUST write the document: its `<head>`'s children
 MUST contribute to the head as a `<head>` block's do, its `<body>`'s children MUST be its template,
 and the attributes of its `<html>` and `<body>` MUST be written onto the document's own two.
 
-35.16 An `<html>` or `<body>` in a page, an error page or any layout but the root `layout.abide`,
+35.16 An `<html>` or `<body>` in a page, an error page or any layout but the outermost `layout.abide` at `/`,
 one nested in markup, one with markup beside it, or an `<html>` holding anything but a `<head>` and a
 `<body>`, MUST be a build error, and a component writing `<html>` placed inside another MUST be
 refused where it renders.
@@ -3276,6 +3276,9 @@ name's elements, and each MUST carry `data-empty` while it holds none.
 
 35.24 An `outlet.into` whose name no `outlet.host` stands under a task after it is bound MUST warn
 once, on `abide:outlet`.
+
+35.25 A `layout.abide` or an `error.abide` under a build directory MUST stand inside the one at its
+route outside both: rendered within it, and tried before it.
 
 # 36. Environment and files
 
@@ -3381,7 +3384,8 @@ nearest route first, and on one outside every request where filed at the root ro
 start.
 
 37.7 `onConfig`, `onPrincipal`, `onStart`, `onStop`, `onHealth`, `onPairing` and `onReport` MUST each compose
-every hook filed, by route depth, then by route, then in the order called — the answers of `onConfig` and
+every hook filed, by route depth, then by route, then a file outside both build directories before one
+under a build directory, then in the order called — the answers of `onConfig` and
 `onPrincipal` merged, a later one's member over an earlier one's.
 
 37.8 Under `abide start` and `abide dev`, a rejection nothing handled and a throw nothing caught MUST

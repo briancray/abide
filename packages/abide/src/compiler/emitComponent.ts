@@ -59,6 +59,8 @@ export function emitComponent(
     settles = false,
     /** The route a `<script server>` files its hooks at (37.1). */
     route = '/',
+    /** 37.7 — the file is under `src/native/` or `src/web/`, so its hooks follow those at its route outside both. */
+    inBuild = false,
     /** 38.97 — where given, every chunk the module is written around (`sourceMapOf`). */
     chunks?: LoweredChunk[],
     /** 19.9, 11.86 — what each private handler's annotation derives, by its binding. */
@@ -98,7 +100,7 @@ export function emitComponent(
     const serverSetup = splitImports(lowering.servers(), 'source')
     const serverBody = !holdsStatement(serverSetup.body)
         ? ''
-        : `${lowering.use('fileRoute')}(${JSON.stringify(route)})
+        : `${lowering.use('fileRoute')}(${JSON.stringify(route)}${inBuild ? ', true' : ''})
 ${serverSetup.body}
 ${lowering.use('fileRoute')}(undefined)
 ${privateExports(file.servers.join('\n'), SERVER_SPECIFIER)}${heldToAnnotations(lowering, derived)}`

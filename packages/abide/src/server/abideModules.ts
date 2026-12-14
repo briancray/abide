@@ -535,7 +535,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                 if (lane.browser) return { contents: face.client, loader: 'js' }
                 const text = await Bun.file(path).text()
                 return {
-                    contents: `import { fileRoute as __fileRoute } from '${SERVER_RUNTIME_SPECIFIER}';__fileRoute(${JSON.stringify(face.scope)});${text}\n;__fileRoute(undefined)\n`,
+                    contents: `import { fileRoute as __fileRoute } from '${SERVER_RUNTIME_SPECIFIER}';__fileRoute(${JSON.stringify(face.scope)}${face.inBuild ? ',true' : ''});${text}\n;__fileRoute(undefined)\n`,
                     loader: 'ts',
                 }
             })

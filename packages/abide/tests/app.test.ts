@@ -728,3 +728,63 @@ test('the boot onStart wraps answers no port — 42.4', () => {
     unfile()
     expect(typeof unfile).toBe('function')
 })
+
+// 35.2, 35.25, 37.7 — A BUILD'S LAYOUT STANDS INSIDE THE ONE AT ITS ROUTE OUTSIDE BOTH, and its hooks
+// follow that one's: the native build renders the shared layout around the native one, and its
+// `onConfig` merges over the shared layout's, where the web build has neither. Under `zines/`, so
+// the native layout's path sorts AHEAD of the shared one's and nothing but the rule puts it inside.
+// THE REVERT: sort `layouts` in `routesOf` by depth alone; the native build's page reads `native
+// shared`. Drop the `inBuild` arm from `byRoute`; `label` reads `shared` in the native build. Drop
+// the `errors.sort` from `routesOf`; under `archive/`, which sorts ahead of `native/`, the native
+// build's missing page is painted by the shared error page.
+test('a build directory layout nests inside the shared one, and its onConfig merges over it — 35.25, 37.7', async () => {
+    const split = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'src/native/zines/layout.abide': `<script server>
+import { onConfig } from '@abide/abide/server'
+onConfig(() => ({ LABEL: 'native' }))
+</script>
+<section data-layout="native"><slot/></section>`,
+        'src/zines/layout.abide': `<script server>
+import { onConfig } from '@abide/abide/server'
+onConfig(() => ({ LABEL: 'shared' }))
+</script>
+<div data-layout="shared"><slot/></div>`,
+        'src/zines/index.abide': '<p>zines</p>',
+        'src/archive/error.abide': '<p>shared error</p>',
+        'src/native/archive/error.abide': '<p>native error</p>',
+        'src/zines/label.rpc.ts': `import { config, rpc } from '@abide/abide/server'
+export default rpc(() => config.get().LABEL as string)
+`,
+        'host.ts': `import { createApp } from '@abide/abide/server'
+
+const app = await createApp({ build: process.argv[2] as 'native' | 'web' })
+const page = await (await app.fetch(new Request('http://app.test/zines'))).text()
+const label = await (await app.fetch(new Request('http://app.test/zines/label'))).json()
+const missing = await (await app.fetch(new Request('http://app.test/archive/missing', { headers: { accept: 'text/html' } }))).text()
+await app.stop()
+const order = [...page.matchAll(/data-layout="(\\w+)"/g)].map((found) => found[1]).join(' ')
+const error = /(\\w+) error/.exec(missing)?.[1]
+console.log(JSON.stringify({ order, label, error }))
+`,
+    })
+    const ran = async (build: 'native' | 'web') =>
+        lastLinePrinted<{ order: string; label: string; error: string }>(
+            ['bun', `${split}/host.ts`, build],
+            { cwd: split, env: { ...process.env, NODE_ENV: 'production' } },
+        )
+    expect(await ran('native')).toEqual({
+        order: 'shared native',
+        label: 'native',
+        error: 'native',
+    })
+    expect(await ran('web')).toEqual({
+        order: 'shared',
+        label: 'shared',
+        error: 'shared',
+    })
+}, 90_000)

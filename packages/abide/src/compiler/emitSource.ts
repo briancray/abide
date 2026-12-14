@@ -1,5 +1,5 @@
 import { STYLE_QUERY } from '#server/MODULE_QUERIES.ts'
-import type { Placement } from '#server/placement.ts'
+import { buildOf, type Placement } from '#server/placement.ts'
 
 import type { CheckerAnswer } from './CheckerAnswer.ts'
 import type { DerivedHandlers } from './DerivedHandlers.ts'
@@ -107,6 +107,7 @@ export function emitSource(
         answer,
         kind !== 'component',
         source.scope,
+        buildOf(source.relative) !== undefined,
         serverChunks,
         derived,
     )

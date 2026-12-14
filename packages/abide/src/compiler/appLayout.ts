@@ -2,6 +2,7 @@ import { relative as relativeTo } from 'node:path' // bun exposes no path helper
 
 import type { Compilation } from '#server/abideModules.ts'
 import {
+    buildOf,
     isServerFile,
     isWorkerFile,
     type Placement,
@@ -434,8 +435,8 @@ export function paints(file: AbideFile): boolean {
  * Refuses what a source's place forbids it.
  *
  * 34.20 — a server block under a `public` directory, which holds no component that runs. 34.21 — a file imported as text that is not there, found at build rather than when its
- * module first loads. 35.16 — of the files with an address, the root layout alone writes the
- * document.
+ * module first loads. 35.16 — of the files with an address, a layout at `/` alone writes the
+ * document, and `routesOf` refuses the inner of two that do.
  */
 function refusePlace(
     source: ParsedSource,
@@ -469,7 +470,7 @@ function refusePlace(
         refusals.at(
             relative,
             new Error(
-                `abide: ${relative} writes <html>, and of the pages, layouts and error pages only the root layout.abide writes the document. RULEBOOK 35.16.`,
+                `abide: ${relative} writes <html>, and of the pages, layouts and error pages only the outermost layout.abide at / writes the document. RULEBOOK 35.16.`,
             ),
         )
 }
@@ -574,22 +575,31 @@ function refuseStrayLauncher(
  * The painting pages and error pages, each with the layouts around it, refusing two layouts or two
  * error pages at one route.
  *
- * 35.1, 35.12 — every `layout.abide` by the route it covers, one to a route; 35.13 — and one with no
- * template wraps nothing, being the route's hooks alone. 23.3, 35.14 — a page or an `error.abide`
+ * 35.1, 35.12 — every `layout.abide` by the route it covers, one to a route in each tree — outside
+ * both build directories, and in the one being built — with the build's inside the other (35.25);
+ * 35.13 — and one with no template wraps nothing, being the route's hooks alone. 23.3, 35.14 — a page or an `error.abide`
  * with nothing to paint is its route's hooks alone.
  */
 function routesOf(
     sources: readonly PlacedSource[],
     refusals: Diagnostics,
 ): { routes: AppRoute[]; errors: AppRoute[] } {
-    const layouts: { source: string; segments: Segment[] }[] = []
+    const layouts: { source: string; segments: Segment[]; inBuild: boolean }[] =
+        []
     const layoutAt = new Map<string, string>()
     const errorAt = new Map<string, string>()
+    // 35.16 — the layouts at `/` that write the document, by whether a build directory holds them.
+    const documentAt: {
+        shared: string | undefined
+        inBuild: string | undefined
+    } = { shared: undefined, inBuild: undefined }
     for (const source of sources) {
         if (source.kind !== 'layout' && source.kind !== 'error') continue
         const route = source.route as string
+        const inBuild = buildOf(source.relative) !== undefined
         const held = source.kind === 'layout' ? layoutAt : errorAt
-        const other = held.get(shapeOf(route))
+        const key = `${inBuild ? 'build' : 'shared'} ${shapeOf(route)}`
+        const other = held.get(key)
         if (other !== undefined) {
             refusals.at(
                 source.relative,
@@ -599,17 +609,31 @@ function routesOf(
             )
             continue
         }
-        held.set(shapeOf(route), source.relative)
+        held.set(key, source.relative)
+        if (source.kind === 'layout' && source.file.document !== undefined)
+            documentAt[inBuild ? 'inBuild' : 'shared'] = source.relative
         if (source.kind === 'layout' && source.file.template.length > 0)
             layouts.push({
                 source: source.relative,
                 segments: parseRoutePattern(route),
+                inBuild,
             })
     }
+    if (documentAt.shared !== undefined && documentAt.inBuild !== undefined)
+        refusals.at(
+            documentAt.inBuild,
+            new Error(
+                `abide: ${documentAt.inBuild} writes <html>, and it stands inside ${documentAt.shared}, which writes the document. Only the outermost layout writes it. RULEBOOK 35.16.`,
+            ),
+        )
     // 35.1 — every `layout.abide` whose route lies ON THE WAY DOWN to the page's wraps it and no
     // other does, so the test is a prefix of the route, kind by kind, and the nesting order is the
-    // route's depth: a shorter route is an outer one.
-    layouts.sort((one, two) => one.segments.length - two.segments.length)
+    // route's depth: a shorter route is an outer one. 35.25 — at one route, the build's inside.
+    layouts.sort(
+        (one, two) =>
+            one.segments.length - two.segments.length ||
+            Number(one.inBuild) - Number(two.inBuild),
+    )
     const routes: AppRoute[] = []
     const errors: AppRoute[] = []
     for (const source of sources) {
@@ -630,6 +654,13 @@ function routesOf(
             matchers: {},
         })
     }
+    // 35.2, 35.25 — the build's error page ahead of the one at its route outside both: `servedApp`
+    // sorts nearest first, stably, so at one route this order is the order they are tried in.
+    errors.sort(
+        (one, two) =>
+            Number(buildOf(two.source) !== undefined) -
+            Number(buildOf(one.source) !== undefined),
+    )
     return { routes, errors }
 }
 
