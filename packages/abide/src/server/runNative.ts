@@ -8,6 +8,7 @@
 // is served on loopback for the window alone. The two threads talk in `ToWindow` and `ToLauncher`,
 // and each message to the window is followed by a wake, since the main thread hears nothing until one.
 
+import { messageOf } from '#shared/messageOf.ts'
 import { ICON_ADDRESSES, MENU_BAR_ICON_ADDRESS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
@@ -23,6 +24,7 @@ import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
+import { installCommandLine } from './installCommandLine.ts'
 import { keepLogFile } from './keepLogFile.ts'
 import { launchAnswer, type LaunchModule } from './launchAnswer.ts'
 import { type Launcher, launcherOf } from './launcherOptions.ts'
@@ -41,6 +43,7 @@ import {
 import { NATIVE_COOKIE } from './nativeWindow.ts'
 import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
+import { registerMcp } from './registerMcp.ts'
 import { type ExecutableOrigin, runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
@@ -99,7 +102,13 @@ export type ToLauncher =
     | {
           kind: 'call'
           call: number
-          name: 'check' | 'forget' | 'hasPage' | 'notifications'
+          name:
+              | 'check'
+              | 'forget'
+              | 'hasPage'
+              | 'notifications'
+              | 'installCommandLine'
+              | 'registerMcp'
           address: string
       }
     | { kind: 'background'; color: [number, number, number] }
@@ -145,6 +154,7 @@ export async function openWindow(
         forget: () => call('forget'),
         hasPage: (address) => call('hasPage', address),
         requestNotifications: () => call('notifications'),
+        commandLine: (role) => call(role),
         rememberBackground: (color) => tell({ kind: 'background', color }),
         quit: (reopen) => tell({ kind: 'quit', reopen }),
         report: (error) =>
@@ -404,6 +414,14 @@ async function launch(
         // 38.190.
         if (message.name === 'notifications')
             return requestNotificationPermission()
+        if (
+            message.name === 'installCommandLine' ||
+            message.name === 'registerMcp'
+        )
+            return commandLine(
+                message.name,
+                executableName(origin.package.name),
+            )
         if (message.name === 'hasPage')
             return fetch(message.address, { method: 'HEAD' }).then(
                 (answered) => answered.ok,
@@ -459,6 +477,35 @@ async function launch(
         () => void reported(updater.checkWhenDue(false)),
         RETRY_INTERVAL,
     )
+}
+
+/**
+ * 38.285, 38.286 — what picking `role` did, as a sentence for the window: the native executable linked
+ * as `name` into `~/.local/bin`, or added to Claude Code as `name`'s MCP server — or why not.
+ */
+async function commandLine(
+    role: 'installCommandLine' | 'registerMcp',
+    name: string,
+): Promise<string> {
+    // 38.142's reason: an executable outside a `.app` is one being tried, and moves.
+    if (appOf(process.execPath) === undefined)
+        return 'This app is not installed: the command line is the installed app’s.'
+    const path = Bun.env.PATH ?? ''
+    try {
+        if (role === 'installCommandLine')
+            return await installCommandLine(
+                process.execPath,
+                name,
+                `${Bun.env.HOME ?? ''}/.local/bin`,
+                path,
+            )
+        const claude = Bun.which('claude', { PATH: path })
+        if (claude === null)
+            return 'Claude Code is not installed: install it, then add this app again.'
+        return await registerMcp(claude, name, process.execPath)
+    } catch (thrown) {
+        return messageOf(thrown)
+    }
 }
 
 /**

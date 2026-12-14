@@ -5,7 +5,7 @@
 // icon reads as a gray-green near its ground rather than the teal of its mark.
 
 import { afterAll, expect, test } from 'bun:test'
-import { rm } from 'node:fs/promises' // bun exposes no directory removal of its own
+import { chmod, readlink, rm, symlink } from 'node:fs/promises' // bun exposes no directory removal, mode change or symlink of its own
 import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
 
 import { servedBuild } from '#server/appBuild.ts'
@@ -15,6 +15,7 @@ import { derived, launcherDataDirectory } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
 import { HOOKS } from '#server/hooks.ts'
 import { iconAccent, inkOn } from '#server/iconAccent.ts'
+import { installCommandLine } from '#server/installCommandLine.ts'
 import {
     type Launcher,
     launcherOf,
@@ -34,6 +35,7 @@ import {
     servedNow,
 } from '#server/NativeSession.ts'
 import { pageBridge } from '#server/pageBridge.ts'
+import { registerMcp } from '#server/registerMcp.ts'
 import { LISTENING } from '#server/requestScope.ts'
 import { windowBridge } from '#server/windowBridge.ts'
 import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
@@ -782,6 +784,83 @@ test('a start refuses a remembered port another process holds, naming it — 38.
     } finally {
         held.stop(true)
         LISTENING.server = undefined
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.285 — THE COMMAND LINE IS LINKED INTO THE DIRECTORY, a link an app made before is replaced, and
+// a file the person put there is refused naming it. THE REVERT: remove whatever stands at the link in
+// `installCommandLine`; the person's own file is replaced and nothing throws.
+test('installing the command line links the executable, and refuses a file abide did not make — 38.285', async () => {
+    const directory = `${tmpdir()}/abide-bin-${crypto.randomUUID()}`
+    const old = '/Applications/Old.app/Contents/MacOS/ledger'
+    const now = '/Applications/Ledger.app/Contents/MacOS/ledger'
+    try {
+        expect(
+            await installCommandLine(old, 'ledger', directory, directory),
+        ).toBe('Installed `ledger`: run it in a terminal.')
+        expect(await readlink(`${directory}/ledger`)).toBe(old)
+        expect(
+            await installCommandLine(now, 'ledger', directory, '/usr/bin'),
+        ).toContain('which your PATH does not hold')
+        expect(await readlink(`${directory}/ledger`)).toBe(now)
+
+        await rm(`${directory}/ledger`)
+        await Bun.write(`${directory}/ledger`, '#!/bin/sh\n')
+        expect(
+            await installCommandLine(now, 'ledger', directory, directory).catch(
+                (thrown: Error) => thrown.message,
+            ),
+        ).toContain('RULEBOOK 38.285')
+        expect(await Bun.file(`${directory}/ledger`).text()).toBe('#!/bin/sh\n')
+        await rm(`${directory}/ledger`)
+        await symlink('/usr/local/bin/other', `${directory}/ledger`)
+        expect(
+            await installCommandLine(now, 'ledger', directory, directory).catch(
+                (thrown: Error) => thrown.message,
+            ),
+        ).toContain('RULEBOOK 38.285')
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.286 — CLAUDE CODE IS TOLD THROUGH ITS OWN `claude mcp add`, once: a server of that name for this
+// executable is already there, and one for anything else is refused naming the clause. A stand-in
+// `claude` keeps what it was added. THE REVERT: drop the `claude mcp get` check from `registerMcp`;
+// the second registration adds again and the stranger's server is overwritten.
+test('adding the app to Claude Code registers its mcp once, and refuses another of its name — 38.286', async () => {
+    const directory = `${tmpdir()}/abide-claude-${crypto.randomUUID()}`
+    const claude = `${directory}/claude`
+    const state = `${directory}/state`
+    await Bun.write(
+        claude,
+        `#!/bin/sh
+case "$2" in
+  get) if [ -f "${state}" ]; then cat "${state}"; exit 0; else echo "No MCP server found" >&2; exit 1; fi ;;
+  add) shift 2; echo "$@" > "${state}"; exit 0 ;;
+esac
+`,
+    )
+    await chmod(claude, 0o755)
+    const executable = '/Applications/Ledger.app/Contents/MacOS/ledger'
+    try {
+        expect(await registerMcp(claude, 'ledger', executable)).toContain(
+            'Added `ledger`',
+        )
+        expect((await Bun.file(state).text()).trim()).toBe(
+            `--scope user ledger -- ${executable} mcp`,
+        )
+        expect(await registerMcp(claude, 'ledger', executable)).toBe(
+            'Claude Code already has `ledger`.',
+        )
+        await Bun.write(state, 'ledger: npx some-other-server\n')
+        expect(
+            await registerMcp(claude, 'ledger', executable).catch(
+                (thrown: Error) => thrown.message,
+            ),
+        ).toContain('RULEBOOK 38.286')
+    } finally {
         await rm(directory, { recursive: true, force: true })
     }
 })

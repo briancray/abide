@@ -78,6 +78,8 @@ export type LauncherThread = {
     hasPage(address: string): Promise<boolean>
     /** 38.190 — asks the person to allow notifications, answering whether they are. */
     requestNotifications(): Promise<boolean>
+    /** 38.285, 38.286 — performs the role, answering what to tell the person. */
+    commandLine(role: 'installCommandLine' | 'registerMcp'): Promise<string>
     /** 38.156. */
     rememberBackground(color: [number, number, number]): void
     /**
@@ -633,6 +635,11 @@ export function openNativeWindow(
         if (item.role === 'disconnect')
             return void launcher.forget().then(() => navigate(base))
         if (item.role === 'reload') return void send(view, 'reload')
+        // 38.285, 38.286 — what it did, or why not, said on the window.
+        if (item.role === 'installCommandLine' || item.role === 'registerMcp')
+            return void launcher
+                .commandLine(item.role)
+                .then((told) => ask(window, nsString(told), false))
         if (item.role === 'window') return front()
         // 38.184.
         if (item.role === 'closeWindow') return void send(window, 'close')

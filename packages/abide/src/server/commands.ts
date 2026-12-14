@@ -15,6 +15,7 @@ import { banner } from './banner.ts'
 import { buildAnswering, otherBuild } from './buildAnswering.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
+import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
     callHandler,
     remoteHeaders,
@@ -682,6 +683,16 @@ async function openapi(
  * `/__abide/mcp`, and each answer is a line out.
  */
 async function mcp(host: Host, app: AppHandle, given: Given): Promise<number> {
+    // 44.126 — under the app's own bridge, which already gives the turn this app's tools.
+    if (
+        app.package.name !== undefined &&
+        process.env[OWN_BRIDGE_APP] === app.package.name
+    ) {
+        console.error(
+            `${host.name} mcp: run by ${app.package.name}'s own bridge, which gives its turns this app's tools already. RULEBOOK 44.126.`,
+        )
+        return 0
+    }
     const ask = await surfaceAt(host, app, given, MCP_ADDRESS)
     if (typeof ask === 'number') return ask
     for await (const line of console) {

@@ -35,6 +35,8 @@ export type MenuRole =
     | 'front'
     | 'window'
     | 'update'
+    | 'installCommandLine'
+    | 'registerMcp'
 
 /** One entry in the native app's menu bar, or in a menu under it. */
 export type MenuItem =

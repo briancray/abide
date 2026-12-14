@@ -388,8 +388,9 @@ test('the first bundle makes the key, and every one after it reuses it — 38.14
 })
 
 // THE REVERT is `defaultMenu` adding the item whatever `update` is: the app with no feed shows
-// Check for Updates… too.
-test("the update role stands under the app's name only where onLauncher names a feed — 38.149", () => {
+// Check for Updates… too. 38.287 — the command line and Claude Code items stand in every app's; THE
+// REVERT: drop them from `defaultMenu`, and neither role is listed.
+test("the update role stands under the app's name only where onLauncher names a feed — 38.149, 38.287", () => {
     const roles = (update: string | undefined): string => {
         const [application] = menuBar('CRM', true, [], update, false)
         if (application === undefined || application === 'separator') return ''
@@ -397,9 +398,11 @@ test("the update role stands under the app's name only where onLauncher names a 
             .map((item) => (item === 'separator' ? '—' : (item.role ?? '')))
             .join(' ')
     }
-    expect(roles(undefined)).toBe('about — hide hideOthers showAll — quit')
+    expect(roles(undefined)).toBe(
+        'about — installCommandLine registerMcp — hide hideOthers showAll — quit',
+    )
     expect(roles('Check for Updates…')).toBe(
-        'about update — hide hideOthers showAll — quit',
+        'about update — installCommandLine registerMcp — hide hideOthers showAll — quit',
     )
 })
 

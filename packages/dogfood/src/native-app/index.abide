@@ -37,6 +37,21 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
+    <Section title="Use the app from a terminal and from Claude Code">
+        <p>The <code>.app</code>'s executable is the app's command line, and its commands talk to
+            the server the window serves rather than starting a second one on the same data. Where
+            the app serves nothing, a command opens it in the background and waits for it to start.
+            Where the window is connected to an app elsewhere, the command talks to that one.</p>
+        <p>The application menu's Install Command Line Tool… links the executable into
+            <code>~/.local/bin</code> under the package's name, and Add to Claude Code… adds its
+            <code>mcp</code> to Claude Code, so every session can call the app's handlers.</p>
+        <Code code={`
+            ledger call invoices/getInvoice id=4310
+            ledger watch invoices/getTotals
+            claude mcp list
+        `} />
+    </Section>
+
     <Section title="Call Swift from the server">
         <p>Everything under <code>src/native/lib</code> goes into the <code>.app</code> that
             <code>abide build</code> builds. A Swift package there is built with it, and a

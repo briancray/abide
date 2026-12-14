@@ -35,8 +35,14 @@ else {
                       )
                     : message.name === 'notifications'
                       ? requestNotificationPermission()
-                      : // `forget` has nothing remembered to forget, and `check` no update to check.
-                        Promise.resolve(undefined)
+                      : message.name === 'installCommandLine' ||
+                          message.name === 'registerMcp'
+                        ? // 38.285, 38.286 — the command line is the built app's.
+                          Promise.resolve(
+                              'This is abide dev’s window: the command line is the built app’s — run abide build --native, and pick this in the app it writes.',
+                          )
+                        : // `forget` has nothing remembered to forget, and `check` no update to check.
+                          Promise.resolve(undefined)
             void answering.then((value) =>
                 tell({ kind: 'answer', call: message.call, value }),
             )

@@ -38,10 +38,12 @@ import { bodyWithin } from './answerRpc.ts'
 import { framed } from './answerValue.ts'
 import type { ProviderEvent, ToolAnswer } from './assistant.ts'
 import { callerOf } from './callerOf.ts'
+import { APP_PACKAGE } from './config.ts'
 import { fileIn } from './fileIn.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 import { Inbox } from './Inbox.ts'
 import { holdWindowCredential } from './nativeWindow.ts'
+import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import { holderOf, signedInAs } from './principal.ts'
 import { RESUME_MILLISECONDS } from './RESUME_MILLISECONDS.ts'
 import { onSignInChanged } from './signInChanged.ts'
@@ -244,6 +246,8 @@ async function localBridge(): Promise<Bridge> {
     if (LOCAL.bridge !== undefined) return LOCAL.bridge
     const { serveTurns } = await import('@abide/bridge/serveTurns')
     if (LOCAL.bridge !== undefined) return LOCAL.bridge
+    // 44.126 — Claude Code inherits it, and so does the app's own `mcp` it finds in the user scope.
+    process.env[OWN_BRIDGE_APP] = APP_PACKAGE.current.name ?? ''
     const bridge = newBridge('', '', {
         watched: false,
         asked: [],

@@ -272,23 +272,24 @@ the server 38.283 keeps. Decided in landing:
   already stops only the app the shell itself served.
 - **38.13 and 38.175 stand.** The command opens the same `.app`, which seals with the secret it keeps.
 
-## 7. Menu roles
+## 7. Menu roles — LANDED
 
-### New
+38.N18 is **38.285**, 38.N19 is **38.286**, 44.N1 is **44.126**; **38.287** puts both roles in the
+default application menu. Decided in landing:
 
-- **38.N18** The `installCommandLine` role MUST link the native executable as the package name into
-  `~/.local/bin`, replacing a link of that name abide made, and MUST refuse, naming it, a file there
-  abide did not make.
-- **38.N19** The `registerMcp` role MUST add the native executable's `mcp` to the user scope of the
-  visitor's Claude Code configuration under the package name.
-- **44.N1** A bridge the native app runs MUST NOT find there the server 38.N19 registered for that
-  app (44.58).
-
-### REGISTRY
-
-- `MenuRole` gains `'installCommandLine' | 'registerMcp'`, citing 38.N18, 38.N19.
-
----
+- **What "a link abide made" is (38.285).** A symlink into a `.app`: anything else at the name is
+  the person's, and refused. The item says where the link went, and that `~/.local/bin` is not on
+  the `PATH` where it is not.
+- **Claude Code is told through `claude mcp add` (38.286)**, never by writing `~/.claude.json`:
+  Claude Code rewrites that file while it runs. A server of the name whose command is this executable
+  is already registered; any other of that name is refused, naming `claude mcp remove`.
+- **44.126 is enforced in `mcp`, not in the bridge.** A bridge run `--full` (44.78) lets Claude Code
+  read the user scope itself, so the bridge cannot leave the server out. The app's own bridge runs
+  Claude Code with `ABIDE_OWN_BRIDGE_APP` naming the app, and the app's `mcp` that Claude Code
+  spawns under it relays nothing and says so — the bridge's own relayed server already carries the
+  app's tools.
+- **Outside a `.app`, and in `abide dev`'s window,** both items say the command line is the
+  installed app's, rather than linking an executable that moves.
 
 ## 8. `APP_URL`
 
@@ -402,7 +403,7 @@ Who may send, read or install is the app's own middleware (20.7).
 1. ~~`publish` (4)~~ — landed.
 2. ~~Directories and build choice (1, 2), with dev identity (38.N28)~~ — landed; health and restoration still to move.
 3. ~~Executable (3)~~ — landed.
-4. Target (5) and ownership (6) — landed; menu roles (7).
+4. ~~Target (5), ownership (6), menu roles (7)~~ — landed.
 5. `APP_URL`, the bearer seal and releases (8, 9, 10).
 6. Develop (11).
 

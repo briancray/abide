@@ -4455,6 +4455,17 @@ starts and removed before it stops, and an address whose process has ended MUST 
 38.283 keeps MUST open that `.app` without bringing its window to the front, and MUST reach the
 server it starts, or be refused naming this clause where it starts none within 30 seconds.
 
+38.285 The `installCommandLine` role MUST link the executable inside the `.app` into `~/.local/bin`
+under the name 38.46 gives the executable, replacing a link there into a `.app`, and MUST refuse,
+naming it, anything else standing there.
+
+38.286 The `registerMcp` role MUST add the `mcp` of the executable inside the `.app` to the user
+scope of Claude Code's configuration, through its `claude mcp add`, under the name 38.46 gives the
+executable, and MUST refuse, naming it, another server of that name.
+
+38.287 The default application menu MUST carry an item of the `installCommandLine` role and one of
+the `registerMcp` role, below the groups 38.88 grows it by.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -5604,6 +5615,9 @@ results, its words; the helper's answer reaches the turn as the result of the ca
 
 44.125 On macOS, a bridge MUST run each `claude` it starts as the process it spawns, with the
 responsibility of the process running the bridge disclaimed for it.
+
+44.126 `abide mcp`, and the executable's, run under the native app's own bridge (44.77) for that same
+app MUST relay nothing, and say so on stderr.
 
 # 45. Offline
 

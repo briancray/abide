@@ -555,6 +555,18 @@ test("a split app's command refuses a server of the other build — 38.281", asy
     expect(web.stdout.trim()).toBe('"answered"')
 })
 
+// 44.126 — THE APP'S `mcp` RELAYS NOTHING TO THE APP'S OWN BRIDGE, which runs Claude Code naming the
+// app, and gives its turns the app's tools already. THE REVERT: drop the check from `mcp`; it boots
+// the app and says nothing of 44.126.
+test("mcp under the app's own bridge relays nothing — 44.126", async () => {
+    const answered = await spawned(['bun', BIN, 'mcp', '--root', rootedApp()], {
+        env: { ...process.env, ABIDE_OWN_BRIDGE_APP: 'fixture' },
+    })
+    expect(answered.exitCode).toBe(0)
+    expect(answered.stdout).toBe('')
+    expect(answered.stderr).toContain('RULEBOOK 44.126')
+}, 60_000)
+
 // 38.9, 38.111 — the document from the running app, printed rather than served.
 test('openapi prints the document the app serves — 38.9, 38.111', async () => {
     const printed = await spawned(['bun', BIN, 'openapi', '--url', base])

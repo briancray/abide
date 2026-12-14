@@ -139,6 +139,13 @@ function defaultMenu(
                           { label: update, role: 'update' },
                       ] as NativeMenuItem[])),
                 'separator',
+                // 38.285, 38.286 — the app as a command line, and as Claude Code's MCP server.
+                {
+                    label: 'Install Command Line Tool…',
+                    role: 'installCommandLine',
+                },
+                { label: 'Add to Claude Code…', role: 'registerMcp' },
+                'separator',
                 { label: `Hide ${appName}`, role: 'hide', key: 'cmd+h' },
                 { label: 'Hide Others', role: 'hideOthers', key: 'cmd+alt+h' },
                 { label: 'Show All', role: 'showAll' },
