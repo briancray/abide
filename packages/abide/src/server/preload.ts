@@ -14,6 +14,7 @@ import { keepLoads } from '#shared/reactive/producer.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
+import { buildEnvironment } from './buildEnvironment.ts'
 import { addDerived, APP_PACKAGE, packageUnder } from './config.ts'
 import { appRoot } from './createApp.ts'
 import { openTestSession } from './requestScope.ts'
@@ -47,6 +48,8 @@ if (root !== undefined && !(await isWorkspaceRoot(root))) {
     if (served !== undefined) {
         // 38.276 — a test reads the build `createApp` boots, before any boots it (42.23).
         process.env.ABIDE_BUILD = served.origin.build
+        // 27.17 — and its `.env.<build>`, before a test reads the configuration.
+        await buildEnvironment(served.origin.build)
         await importConfigured(served.table)
     }
 }

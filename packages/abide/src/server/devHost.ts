@@ -31,7 +31,8 @@ export async function devHost(
 ): Promise<string | undefined> {
     if (process.platform !== 'darwin') return undefined
     const identity = packageUnder(root)
-    const executable = executableName(identity.name)
+    // 38.279 — an app of its own: not the installed one's executable, nor its identifier.
+    const executable = `${executableName(identity.name)}-dev`
     const directory = `${buildDirectory(root)}/dev-host`
     const host = `${directory}/${executable}.app`
     const installed = `${host}/Contents/MacOS/${executable}`

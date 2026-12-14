@@ -13,12 +13,14 @@ export function hasNative(root: string): boolean {
 }
 
 /**
- * Every build the app under `root` has: the native one where `native` holds a file, and the web one
- * where a file stands outside it or the native one is not there. 38.272, 38.267.
+ * Every build the app under `root` has, the web one first: the web one where a file stands outside
+ * `native` or the native one is not there, and the native one where `native` holds a file. 38.272,
+ * 38.267, 38.278.
  */
 export function buildsOf(root: string): Build[] {
-    const builds: Build[] = hasNative(root) ? ['native'] : []
-    if (builds.length === 0 || holdsOutsideNative(root)) builds.push('web')
+    const native = hasNative(root)
+    const builds: Build[] = !native || holdsOutsideNative(root) ? ['web'] : []
+    if (native) builds.push('native')
     return builds
 }
 

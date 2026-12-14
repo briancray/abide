@@ -159,3 +159,31 @@ test('a write into the build directory is not heard as a move, and a source writ
         await kept.close()
     }
 })
+
+// 38.278 — A SAVE UNDER THE OTHER BUILD'S DIRECTORY IS NO MOVE to the build that does not hold it, and
+// one beside it still is. THE REVERT: drop the caller's directories from `ignored` in the constructor;
+// the native file is heard, `native` true where false is due.
+test('a write under a directory the caller ignores is not heard, and a shared one is — 38.278', async () => {
+    const root = temporaryModule({
+        'index.abide': '<p>shared</p>',
+        'native/only.abide': '<p>native</p>',
+    })
+    await Bun.sleep(100)
+    let heard = 0
+    const kept = new KeptChecker(root, () => void (heard += 1), opener().open, [
+        `${root}/native`,
+    ])
+    try {
+        await Bun.write(`${root}/native/only.abide`, '<p>native, again</p>')
+        await Bun.sleep(200)
+        const native = heard > 0
+        await Bun.write(`${root}/index.abide`, '<p>shared, again</p>')
+        await Bun.sleep(200)
+        expect({ native, shared: heard > 0 }).toEqual({
+            native: false,
+            shared: true,
+        })
+    } finally {
+        await kept.close()
+    }
+})

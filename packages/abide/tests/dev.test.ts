@@ -11,6 +11,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { spawned } from '@abide/harness/gate'
 
+import { dataDirectory } from '#server/config.ts'
 import { appUrl } from '#server/remote.ts'
 import { decodeMappings, segmentAt } from '#server/sourceMappings.ts'
 
@@ -855,3 +856,67 @@ test('abide dev --native --headless serves the native build and opens no window 
         dev.kill()
     }
 }, 30_000)
+
+// 38.278 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
+// web build's, which has no native page, and the native build's above it, which has. 38.279 — the
+// native build as an app of its own, whose data is not the installed app's. THE REVERT: serve
+// `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV_NATIVE` from the worker's
+// environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
+test('abide dev serves each build on its own port, the native one as an app of its own — 38.278, 38.279', async () => {
+    const both = temporaryModule({
+        'package.json': JSON.stringify({ name: 'devboth', type: 'module' }),
+        'src/index.abide': '<p>shared</p>\n',
+        'src/native/only.abide': '<p>native only</p>\n',
+        'src/native/dataDir.rpc.ts':
+            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
+    })
+    const dev = Bun.spawn(
+        [
+            'bun',
+            BIN,
+            'dev',
+            '--root',
+            `${both}/src`,
+            '--headless',
+            '--port',
+            '0',
+        ],
+        { stdout: 'pipe', stderr: 'pipe' },
+    )
+    try {
+        let seen = ''
+        const origins: string[] = []
+        for await (const chunk of dev.stdout as ReadableStream<Uint8Array>) {
+            seen += new TextDecoder().decode(chunk)
+            origins.length = 0
+            for (const found of seen.matchAll(
+                /(dev --\w+)[\s\S]*?(http:\/\/[^\s\x1b/]+)(?=[\s\x1b/])/g,
+            ))
+                origins.push(
+                    `${found[1]} ${new URL(found[2] as string).origin}`,
+                )
+            if (origins.length === 2) break
+        }
+        const [web, native] = origins.map(
+            (line) => line.split(' ')[2] as string,
+        )
+        const status = async (origin: string | undefined) =>
+            (await Bun.fetch(`${origin}/only`)).status
+        const dataDir = await (await Bun.fetch(`${native}/dataDir`)).json()
+        expect({
+            builds: origins.map((line) => line.split(' ')[1]),
+            web: await status(web),
+            native: await status(native),
+            ownData: dataDir !== dataDirectory('devboth'),
+            named: dataDir === dataDirectory('devboth Dev'),
+        }).toEqual({
+            builds: ['--web', '--native'],
+            web: 404,
+            native: 200,
+            ownData: true,
+            named: true,
+        })
+    } finally {
+        dev.kill()
+    }
+}, 60_000)

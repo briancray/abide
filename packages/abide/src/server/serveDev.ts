@@ -31,6 +31,7 @@ import {
     ICON_ADDRESSES,
     LAUNCHER_PAGE,
     MENU_BAR_ICON_ADDRESS,
+    NATIVE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
@@ -67,10 +68,15 @@ export type DevOptions = {
     port?: number | undefined
     /** 38.136 — the interface the listener binds, every one where `undefined`. */
     hostname?: string | undefined
-    /** 38.269 — `--native`: the native build, served in place of the web one. */
+    /** 38.269 — this serving is the native build's, and the web build's otherwise. */
     native?: boolean | undefined
     /** 38.271 — `--headless`: the native build served with no window on it. */
     headless?: boolean | undefined
+    /**
+     * 38.278 — a port another build of this `abide dev` took, which this one, named no port,
+     * looks for a free one above.
+     */
+    above?: number | undefined
 }
 
 // The app's process, spoken to in its own protocol.
@@ -161,7 +167,12 @@ export async function serveDev(
     // one of them is something the worker read at boot. IT IS NOT UNREFFED. It holds the process
     // open, which is what a command that IS a server wants: the only ways out of `abide dev` are a
     // signal and a throw, exactly as for a served build.
-    const checker = new KeptChecker(options.root, moved)
+    //
+    // 38.278 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
+    // reloads the build that has it, alone.
+    const checker = new KeptChecker(options.root, moved, undefined, [
+        `${options.root}/${options.native ? 'web' : NATIVE_DIRECTORY}`,
+    ])
     // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
     // install, as the docs app runs it from this repository: each worker loads the runtime afresh,
     // so a change to it is a change to what the app serves. An install never changes under a
@@ -170,7 +181,10 @@ export async function serveDev(
     if (!ABIDE_DIRECTORY.includes('/node_modules/'))
         checker.watch(`${ABIDE_DIRECTORY}src/`, true)
 
-    const libraries = new DevLibraries(options.root)
+    // 23.38 — the native build's alone: no other imports Swift.
+    const libraries = options.native
+        ? new DevLibraries(options.root)
+        : undefined
     // 38.264 — the bundle the app and the window run as, where there is native code or a window to
     // ask the platform for a permission: brought up to date by each compile, as the libraries are.
     let host: string | undefined
@@ -222,9 +236,9 @@ export async function serveDev(
             // 14 and 32.14 — what the compiler has to say, on every compile.
             printDiagnoses(compiled.warnings, console.warn)
             watchDependencies(compiled.files)
-            await libraries.rebuild()
+            await libraries?.rebuild()
             host =
-                windowed || libraries.directory !== undefined
+                windowed || libraries?.directory !== undefined
                     ? await devHost(options.root, shown)
                     : undefined
             const launcherPath = `${options.root}/${LAUNCHER_PAGE}`
@@ -291,8 +305,10 @@ export async function serveDev(
             // 38.237 — and the app's native libraries, where it has any.
             env: {
                 ...process.env,
-                APP_LIBRARY_DIR: libraries.directory,
+                APP_LIBRARY_DIR: libraries?.directory,
                 ABIDE_DEV_HOST: host,
+                // 38.279 — the native build, as an app of its own.
+                ABIDE_DEV_NATIVE: options.native ? '1' : undefined,
             },
             stdio: ['inherit', 'inherit', 'inherit'],
             serialization: 'advanced',
@@ -438,22 +454,20 @@ export async function serveDev(
     // THE CHECKER AND THE WORKER GO WITH THE COMMAND. Each is a process of its own, and an app with
     // no tsconfig holds a temporary project on disk for as long as the checker is open. The worker
     // is told directly rather than left to its `disconnect`, which a worker busy inside a build
-    // reads only when the build lets go — orphaned until then. The signal is raised again once the
-    // checker is closed, so the command still ends the way that signal ends a process.
-    for (const signal of ['SIGINT', 'SIGTERM'] as const)
-        process.once(signal, () => {
-            closing = true
-            clearTimeout(settling)
-            // Let go first, as `replace` does: a worker still named here that exits is taken for one that
-            // crashed, and a new one opened with the checker this is closing.
-            const ended = worker
-            worker = undefined
-            ended?.terminate()
-            window?.kill()
-            void checker
-                .close()
-                .finally(() => process.kill(process.pid, signal))
-        })
+    // reads only when the build lets go — orphaned until then. The signal is raised again once every
+    // build's checker is closed (`closeOnSignal`), so the command still ends the way that signal ends
+    // a process.
+    closeOnSignal(() => {
+        closing = true
+        clearTimeout(settling)
+        // Let go first, as `replace` does: a worker still named here that exits is taken for one that
+        // crashed, and a new one opened with the checker this is closing.
+        const ended = worker
+        worker = undefined
+        ended?.terminate()
+        window?.kill()
+        return checker.close()
+    })
 
     // 18.28 — THE MUX'S LIMITS ARE THE APP'S CONFIGURATION, and so the worker's to resolve: each
     // worker reports them on `ready` and the listener is reloaded with them, or `abide dev` would
@@ -544,26 +558,44 @@ export async function serveDev(
     // 38.64 — A PORT SOMEONE NAMED IS THE PORT, and one taken is the failure. `Bun.serve` given
     // none reads `PORT` itself.
     served =
-        options.port !== undefined || process.env.PORT
-            ? listen(options.port)
-            : listenOnFirstFree(listen)
+        options.above !== undefined
+            ? listenOnFirstFree(listen, options.above + 1)
+            : options.port !== undefined || process.env.PORT
+              ? listen(options.port)
+              : listenOnFirstFree(listen, DEFAULT_PORT)
     // A worker that was ready before there was a listener to point the window at.
     if (waiting !== undefined) openWindow(waiting)
     return served as unknown as Bun.Server<undefined>
+}
+
+// 38.278 — EVERY BUILD'S CLOSE, on the first signal: the command ends once all of them have closed,
+// where a handler per build raising the signal again ended it with the other's checker still open.
+const CLOSES: (() => Promise<void>)[] = []
+
+function closeOnSignal(close: () => Promise<void>): void {
+    if (CLOSES.length === 0)
+        for (const signal of ['SIGINT', 'SIGTERM'] as const)
+            process.once(signal, () => {
+                void Promise.allSettled(CLOSES.map((each) => each())).finally(
+                    () => process.kill(process.pid, signal),
+                )
+            })
+    CLOSES.push(close)
 }
 
 // 38.63 — NAMED BY NOBODY, the first free port from 3000. A port taken is the next one tried, and
 // any other failure is the failure.
 function listenOnFirstFree<Listener>(
     listen: (port: number) => Listener,
+    from: number,
 ): Listener {
-    for (let port = DEFAULT_PORT; ; port += 1)
+    for (let port = from; ; port += 1)
         try {
             return listen(port)
         } catch (thrown) {
             if (
                 (thrown as { code?: unknown }).code !== 'EADDRINUSE' ||
-                port === LAST_DEV_PORT
+                port - from === LAST_DEV_PORT - DEFAULT_PORT
             )
                 throw thrown
         }

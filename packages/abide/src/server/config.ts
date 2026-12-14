@@ -149,8 +149,17 @@ export function shownName(): string {
     return typeof named === 'string' &&
         named !== '' &&
         named !== derived().APP_NAME
-        ? named
-        : executableName(APP_PACKAGE.current.name)
+        ? ownName(named)
+        : ownName(executableName(APP_PACKAGE.current.name))
+}
+
+/**
+ * 38.279 — `name`, or under `abide dev`'s native build the name of an app of its own, which the
+ * listener marks its worker as (`ABIDE_DEV_NATIVE`), and a thread inherits: it keeps no data, and
+ * shows no name, that the installed app does.
+ */
+export function ownName(name: string): string {
+    return process.env.ABIDE_DEV_NATIVE === '1' ? `${name} Dev` : name
 }
 
 /**
@@ -162,7 +171,7 @@ export function launcherDataDirectory(): string {
     const directory = beforeSchema('APP_DATA_DIR')
     return typeof directory === 'string' && directory !== ''
         ? directory
-        : dataDirectory(APP_PACKAGE.current.name ?? UNNAMED)
+        : dataDirectory(ownName(APP_PACKAGE.current.name ?? UNNAMED))
 }
 
 /** One value of the document before any schema, or `undefined` where `onConfig`'s defaults threw. */
@@ -201,7 +210,7 @@ export function derived(): Record<string, string> {
         APP_VERSION: manifest.version ?? UNVERSIONED,
         // 36.4 — A PATH, and never created here: an app that wants the directory makes it, or opens a
         // `database` (47.2).
-        APP_DATA_DIR: dataDirectory(name),
+        APP_DATA_DIR: dataDirectory(ownName(name)),
         ...BUNDLE_LIBRARIES,
     }
 }

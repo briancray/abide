@@ -185,8 +185,8 @@ async function build(
 function buildsNamed(root: string, values: Given['values']): Build[] {
     if (values.native === true || values.web === true) {
         const named: Build[] = []
-        if (values.native === true) named.push('native')
         if (values.web === true) named.push('web')
+        if (values.native === true) named.push('native')
         return named
     }
     return buildsOf(root)
@@ -957,24 +957,46 @@ async function lsp({ values }: Given): Promise<number> {
  */
 async function dev(
     { root }: AppDirectories,
-    { values: { port, hostname, native, headless } }: Given,
+    { values }: Given,
 ): Promise<number | undefined> {
+    const { port, hostname, headless } = values
+    // 38.278 — the builds named, else every one the app has, as `abide build` makes them.
+    const builds = buildsNamed(root, values)
     // 38.263 — the window is AppKit's, as the native app's is (38.77).
-    if (native && !headless && process.platform !== 'darwin') {
+    if (
+        builds.includes('native') &&
+        !headless &&
+        process.platform !== 'darwin'
+    ) {
         console.error(
-            'abide dev --native: the native window is macOS only. Run `abide dev` and open the app in a browser.',
+            'abide dev: the native window is macOS only. Run `abide dev --web` and open the app in a browser, or `abide dev --native --headless`.',
         )
         return 1
     }
     process.env.NODE_ENV ??= 'development'
-    const server = await serveDev({
-        root,
-        port: port === undefined ? undefined : Number(port),
-        hostname,
-        native,
-        headless,
-    })
-    console.log(banner('abide', 'dev', packageUnder(root), server, hostname))
+    // 38.278 — the web build first, on the port 38.63 and 38.64 give it, and the native build on the
+    // first free one above it: each in a worker of its own, and the window on the native one alone.
+    let above: number | undefined
+    for (const made of builds) {
+        const server = await serveDev({
+            root,
+            port: port === undefined ? undefined : Number(port),
+            hostname,
+            native: made === 'native',
+            headless,
+            above,
+        })
+        above = server.port
+        console.log(
+            banner(
+                'abide',
+                builds.length === 1 ? 'dev' : `dev --${made}`,
+                packageUnder(root),
+                server,
+                hostname,
+            ),
+        )
+    }
     return undefined
 }
 

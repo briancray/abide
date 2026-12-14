@@ -29,8 +29,9 @@ export class KeptChecker {
     private readonly stood = new Map<string, string>()
     // 38.255 — WHAT ABIDE WRITES IS NOT A MOVE: the build directory stands inside the root where the
     // root is the package itself, and a compile writing `.abide/types/config.d.ts` there was heard as
-    // a change, replacing the worker a moment after every fresh start.
-    private readonly built: string
+    // a change, replacing the worker a moment after every fresh start. 38.278 — nor one in a
+    // directory the caller does not serve, which the caller names.
+    private readonly ignored: string[]
     private checker: Promise<AppChecker> | undefined
     private readonly open: (root: string) => Promise<AppChecker>
 
@@ -38,11 +39,12 @@ export class KeptChecker {
         root: string,
         heard: () => void,
         open: (root: string) => Promise<AppChecker> = openChecker,
+        ignored: string[] = [],
     ) {
         this.root = root
         this.heard = heard
         this.open = open
-        this.built = buildDirectory(root)
+        this.ignored = [buildDirectory(root), ...ignored]
         this.watch(root, true)
     }
 
@@ -81,7 +83,11 @@ export class KeptChecker {
                     filename === null ? undefined : `${directory}/${filename}`
                 if (
                     path !== undefined &&
-                    (path === this.built || path.startsWith(`${this.built}/`))
+                    this.ignored.some(
+                        (directory) =>
+                            path === directory ||
+                            path.startsWith(`${directory}/`),
+                    )
                 )
                     return
                 if (path !== undefined && !this.moved(path, since)) return

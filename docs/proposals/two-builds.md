@@ -128,8 +128,12 @@ since a module can be evaluated before the app it is in is entered; a server rea
 entered (the compilation carries it), a thread inherits it, and a browser bundle has it written in.
 38.N7 is **38.267** amended (every build 38.272 makes, a shared finding once — the web build types a
 shared file against defaults the native one files, so the covering builds missed its findings) and
-**38.277** (routes, run, openapi, the preload). Still open: 38.N2's both-at-once for `dev`, 38.N4,
-38.N6, dev's own identity, and `.env.<build>`.
+**38.277** (routes, run, openapi, the preload). Slice 2e: 38.N2 for `dev` is **38.269** amended,
+38.N6 is **38.278** (a worker and port per build, the native one above the web one's, a save under
+one build's directory reloading that build alone), 38.N28 is **38.279** (` Dev` after the shown
+name, `APP_DATA_DIR` from it, a dev bundle named apart), and 27.N1's second half is **27.17**
+(`.env.<build>` over `.env`, never over what the process started with). 38.N4 holds for `dev`
+(**38.263** amended: naming `--web`); for `build` it is still the platform's refusal of `.app`.
 
 ### New
 
@@ -407,7 +411,7 @@ Who may send, read or install is the app's own middleware (20.7).
 ## Order
 
 1. ~~`publish` (4)~~ — landed.
-2. Directories and build choice (1, 2), with dev identity (38.N28) — health and restoration move.
+2. ~~Directories and build choice (1, 2), with dev identity (38.N28)~~ — landed; health and restoration still to move.
 3. ~~Executable (3)~~ — landed.
 4. Target and ownership (5, 6), then menu roles (7).
 5. `APP_URL`, the bearer seal and releases (8, 9, 10).

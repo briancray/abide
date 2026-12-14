@@ -849,3 +849,33 @@ console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
     })
     expect(await ran('web')).toEqual({ page: 'web', made: 'web', reads: 0 })
 }, 90_000)
+
+// 27.17 — `.env.<build>` IS READ OVER `.env` IN THAT BUILD ALONE, and never over what the process was
+// started with. THE REVERT: drop the `buildEnvironment` call from `enterApp`; the native build reads
+// `.env`'s `shared`.
+test('.env.native is read over .env in the native build alone — 27.17', async () => {
+    const split = temporaryModule({
+        'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+        '.env': 'LABEL=shared\nKEPT=file\n',
+        '.env.native': 'LABEL="native"\nKEPT=native\n',
+        'src/index.abide': '<p>shared</p>',
+        'src/native/only.abide': '<p>native</p>',
+        'src/label.rpc.ts': `import { rpc } from '@abide/abide/server'
+export default rpc(() => [process.env.LABEL ?? null, process.env.KEPT ?? null])
+`,
+        'host.ts': `import { createApp } from '@abide/abide/server'
+
+const app = await createApp({ build: process.argv[2] as 'native' | 'web' })
+const read = await (await app.fetch(new Request('http://app.test/label'))).json()
+await app.stop()
+console.log(JSON.stringify(read))
+`,
+    })
+    const ran = (build: 'native' | 'web') =>
+        lastLinePrinted<string[]>(['bun', `${split}/host.ts`, build], {
+            cwd: split,
+            env: { ...process.env, NODE_ENV: 'production', KEPT: 'started' },
+        })
+    expect(await ran('native')).toEqual(['native', 'started'])
+    expect(await ran('web')).toEqual(['shared', 'started'])
+}, 90_000)

@@ -17,18 +17,21 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section title="Work on the app in its window with `abide dev --native`">
-        <p><code>abide dev --native</code> serves the app as <code>abide dev</code> does and opens
-            it in the native app's window, at the size and chrome <code>onLauncher</code> asks
-            for. Every save reloads the page in the window. Menus, the titlebar, the menu bar
+        <p><code>abide dev --native</code> serves the native build and opens it in the native
+            app's window, at the size and chrome <code>onLauncher</code> asks for. Plain
+            <code>abide dev</code> serves every build the app has: the web build on its port, and
+            the native build in the window on the next free port. Every save reloads the page in the window. Menus, the titlebar, the menu bar
             extra, notifications and <code>isNative()</code> all behave as they do in the built
             <code>.app</code>, and the Swift package is rebuilt when a file under
             <code>src/native/lib</code> changes. File › Disconnect shows the launcher page, and either
             of its forms leads back to the app. Quitting the window stops the command. The
             window needs macOS.</p>
+        <p>In dev the native build is an app of its own, named with <code>Dev</code> after its
+            name. It keeps its data in a folder of its own, so it never reads or writes the
+            installed app's.</p>
         <p>The window and the server run as an app built from <code>src/native/lib/Info.plist</code>,
             so a permission prompt from Swift or the page shows the reason you wrote there, the same
-            as in the <code>.app</code>. Plain <code>abide dev</code> does the same when the app has
-            a Swift package.</p>
+            as in the <code>.app</code>.</p>
         <Code code={`
             abide dev --native
         `} />

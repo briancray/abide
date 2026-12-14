@@ -564,10 +564,11 @@ test.skipIf(!SWIFT)(
             expect(answer.status).toBe(200)
             expect(await answer.json()).toBe(42)
             // 38.264 — run as the bundle `abide build` would write, its own keys included, and
-            // responsible for itself, so the platform asks with the reason that bundle names.
+            // responsible for itself, so the platform asks with the reason that bundle names —
+            // 38.279, under an identifier of its own rather than the installed app's.
             const hosted = await fetch(`${base}/receipts?step=host`)
             expect(await hosted.json()).toEqual([
-                'abide.app.swift-app',
+                'abide.app.swift-app-dev',
                 'Sort the photos.',
                 'responsible',
             ])

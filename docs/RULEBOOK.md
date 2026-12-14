@@ -2324,6 +2324,9 @@ a field whose type it cannot write without a module that declares it as `unknown
 
 27.16 The `tsconfig.json` `abide scaffold` writes MUST include the directory 27.14's file is written in.
 
+27.17 A build MUST read the `.env.native` or `.env.web` named for it, in the directory bun reads
+`.env` from, over `.env`, and MUST NOT read it over a value the process was started with.
+
 # 28. Logging
 
 28.1 Every line MUST be appended to `log.records`, an ordinary `reactive` holding the lines kept as an
@@ -4355,22 +4358,23 @@ on the process's main thread, under `abide dev`, a served build and the native a
 38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
 and one isolated to the main actor on the process's main thread, whether or not it is `async`.
 
-38.258 `abide dev --native` given no `--headless` MUST open the window 38.70 names on the app it serves once that app first
-boots, at what its `onLauncher` answers (38.80).
+38.258 `abide dev` serving the native build given no `--headless` MUST open the window 38.70 names
+on the app it serves once that app first boots, at what its `onLauncher` answers (38.80).
 
 38.259 The window 38.258 opens MUST stay open across every replacement `abide dev` makes (38.15), its
 page reloaded as the reload client reloads a browser's (38.17).
 
 38.260 A request from the window 38.258 opens MUST read as from the native app's window (44.79), by a
-credential `abide dev --native` mints each time it starts.
+credential `abide dev` mints each time it starts.
 
 38.261 The `connect` and `disconnect` roles in the window 38.258 opens MUST show the launcher page
 with nothing remembered (38.82), and each form it offers MUST lead back to the app being served
 rather than start one.
 
-38.262 The window 38.258 opens and `abide dev --native` MUST end together, whichever ends first.
+38.262 The window 38.258 opens and `abide dev` MUST end together, whichever ends first.
 
-38.263 `abide dev --native` MUST refuse on a platform other than macOS, naming `abide dev`.
+38.263 `abide dev` serving the native build without `--headless` MUST refuse on a platform other
+than macOS, naming `abide dev --web`.
 
 38.264 On macOS, where the app has libraries 38.237 hands it or is served with `--native`, `abide dev`
 MUST run the app, and the window 38.258 opens, as the executable of a bundle whose `Info.plist` is
@@ -4389,13 +4393,14 @@ MUST report once a finding two builds both make.
 38.268 The app 38.53 serves MUST be the build `--native` or `--web` names, and given neither the
 build 42.23 names.
 
-38.269 `abide dev` MUST serve the web build, and given `--native` the native build.
+38.269 `abide dev` MUST serve each build `--native` and `--web` name, and given neither every
+build 38.272 makes.
 
 38.270 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
 a directory named for that build in the build directory beside the app (38.27), and MUST NOT write into another build's.
 
-38.271 `abide dev --native --headless` MUST open no window, and MUST serve the native build as 38.269
-states.
+38.271 `abide dev --headless` MUST open no window, and MUST serve the native build where 38.269
+serves it.
 
 38.272 `abide build` given neither `--native` nor `--web` MUST make the native build where
 `src/native/` holds a file, and the web build where a file of the app's stands outside it.
@@ -4417,6 +4422,15 @@ made.
 
 38.277 `abide routes`, `abide run`, `abide openapi` and `bun test`'s preload (38.109) MUST read the
 build 42.23 names, where no `--native` or `--web` names one.
+
+38.278 `abide dev` serving two builds MUST serve each from a worker of its own: the web build on the
+port 38.63 and 38.64 give it, and the native build on the first free port above that one. A change
+under one build's directory MUST reload that build alone, and the window 38.258 opens MUST open on
+the native build's server alone.
+
+38.279 `abide dev` MUST run the native build as an app of its own: the name 38.87 shows with ` Dev`
+after it, an `APP_DATA_DIR` derived from that name, and the bundle 38.264 runs it as named apart
+from the installed app's, executable and identifier alike.
 
 # 39. Head and view transitions
 

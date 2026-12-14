@@ -33,6 +33,7 @@ import {
     spawnedBuild,
 } from './appBuild.ts'
 import { holdsApp } from './appTree.ts'
+import { buildEnvironment } from './buildEnvironment.ts'
 import { defaultBuild } from './buildsOf.ts'
 import { presumeCaller } from './callerOf.ts'
 import {
@@ -260,6 +261,7 @@ export async function enterApp(origin: AppOrigin): Promise<void> {
     installServer()
     APP_PACKAGE.current = origin.package
     process.env.ABIDE_BUILD = origin.build
+    await buildEnvironment(origin.build)
     // 11.82 — A MODULE'S VALUE IS BUILT ONCE EVERY HOOK IS FILED. A server block's imports evaluate
     // ahead of its own `onConfig`, so a home built there ran its handler against no defaults.
     deferHomes()
