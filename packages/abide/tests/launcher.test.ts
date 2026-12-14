@@ -27,7 +27,12 @@ import {
     opensInWindow,
     panelPages,
 } from '#server/menuBar.ts'
-import { NativeSession, rememberedConnect } from '#server/NativeSession.ts'
+import {
+    launchedServer,
+    NativeSession,
+    rememberedConnect,
+    servedNow,
+} from '#server/NativeSession.ts'
 import { pageBridge } from '#server/pageBridge.ts'
 import { LISTENING } from '#server/requestScope.ts'
 import { windowBridge } from '#server/windowBridge.ts'
@@ -664,6 +669,119 @@ test("a split app's launcher refuses to connect to its web build — 38.281, 38.
         expect(await rememberedConnect(directory)).toBe(`${web.url.origin}/`)
     } finally {
         await web.stop(true)
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.283 — THE SERVER THE NATIVE APP SERVES IS KEPT WHILE IT SERVES: a start writes its address and
+// the process serving it beside `native.json`, a disconnect forgets it, and an address whose process
+// has ended is no server. THE REVERT: drop the `server.json` write from `NativeSession.start`;
+// `servedNow` reads `undefined` while the app serves.
+test('the native app keeps the address of the server it serves while it serves — 38.283', async () => {
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    try {
+        const session = await NativeSession.open(directory, async () =>
+            fakeApp([], 'here'),
+        )
+        expect(await session.start({})).toBeUndefined()
+        expect(await servedNow(directory)).toBe(session.shown as string)
+        await session.disconnect()
+        expect(await servedNow(directory)).toBeUndefined()
+        // A process that ended without forgetting.
+        const ended = Bun.spawn(['true'])
+        await ended.exited
+        await Bun.write(
+            `${directory}/server.json`,
+            JSON.stringify({ url: 'http://127.0.0.1:1/', pid: ended.pid }),
+        )
+        expect(await servedNow(directory)).toBeUndefined()
+    } finally {
+        LISTENING.server = undefined
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.284 — A COMMAND FINDING NO SERVER OPENS THE APP, and reaches the server it starts; one already
+// serving is reached without opening anything, and an app that starts none is refused naming the
+// clause. THE REVERT: drop the `launch()` call from `launchedServer`; the second ask waits out its
+// timeout and throws.
+test('a command opens the native app where it serves nothing, and reaches what it starts — 38.284', async () => {
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    const serving = (url: string) =>
+        Bun.write(
+            `${directory}/server.json`,
+            JSON.stringify({ url, pid: process.pid }),
+        )
+    try {
+        let launches = 0
+        await serving('http://127.0.0.1:2/')
+        expect(
+            await launchedServer(directory, () => void launches++, 1000),
+        ).toBe('http://127.0.0.1:2/')
+        expect(launches).toBe(0)
+
+        await rm(`${directory}/server.json`)
+        const launch = () => {
+            launches += 1
+            void serving('http://127.0.0.1:3/')
+        }
+        expect(await launchedServer(directory, launch, 5000)).toBe(
+            'http://127.0.0.1:3/',
+        )
+        expect(launches).toBe(1)
+
+        await rm(`${directory}/server.json`)
+        expect(
+            await launchedServer(directory, () => {}, 300).catch(
+                (thrown: Error) => thrown.message,
+            ),
+        ).toContain('RULEBOOK 38.284')
+    } finally {
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.75 — THE PORT THE LAST LAUNCH SERVED ON, OR A REFUSAL NAMING ITS HOLDER: the app's origin, and
+// its storage, stay where they were rather than move to a free port. THE REVERT: listen on port 0
+// where the remembered one is taken; the start is answered `undefined`.
+test('a start refuses a remembered port another process holds, naming it — 38.75', async () => {
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    const held = Bun.listen({
+        hostname: '127.0.0.1',
+        port: 0,
+        socket: { data() {} },
+    })
+    try {
+        await Bun.write(
+            `${directory}/native.json`,
+            JSON.stringify({ port: held.port }),
+        )
+        const session = await NativeSession.open(directory, async () => {
+            let server: Bun.Server<unknown> | undefined
+            return {
+                fetch: async () => new Response('here'),
+                run: async (fn) => await fn(),
+                async listen(options) {
+                    server = Bun.serve({
+                        hostname: options?.hostname ?? '127.0.0.1',
+                        port: options?.port ?? 0,
+                        fetch: () => new Response('here'),
+                    })
+                    LISTENING.server = server
+                },
+                async stop() {
+                    await server?.stop(true)
+                },
+                [Symbol.asyncDispose]: async () => {},
+            } satisfies App
+        })
+        const refused = await session.start({})
+        expect(refused?.message).toContain(`Port ${held.port}`)
+        expect(refused?.message).toContain(`pid ${process.pid}`)
+        expect(session.shown).toBeUndefined()
+    } finally {
+        held.stop(true)
+        LISTENING.server = undefined
         await rm(directory, { recursive: true, force: true })
     }
 })

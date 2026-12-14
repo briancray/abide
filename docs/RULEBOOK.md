@@ -3686,7 +3686,7 @@ not remember as the app then offers it.
 show the launcher page.
 
 38.75 The app the `.app`'s launcher serves MUST listen on loopback alone, on the port the last
-launch served it on where that port is free.
+launch served it on, and where another process holds that port MUST refuse to start, naming it.
 
 38.76 Quitting the launcher MUST stop the app it serves through `App.stop` before the process exits.
 
@@ -4437,7 +4437,8 @@ from the installed app's, executable and identifier alike.
 
 38.280 `abide call`, `abide watch`, `abide openapi`, `abide mcp` and the shell MUST reach, in order:
 the running app `--url` names; else, in the native app's executable, the one its launcher connected
-to last (38.73); else the build 38.268 names, booted in the process.
+to last (38.73), or the server it serves (38.283, 38.284); else the build 38.268 names, booted in the
+process.
 
 38.281 A command, or the launcher's connect, reaching a running app whose health account (25.6)
 names a build other than the command's own MUST refuse, naming both builds, where the app has both
@@ -4445,6 +4446,14 @@ builds and a page or an rpc file stands in either build's directory.
 
 38.282 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL`,
 and MUST be refused naming it where `APP_URL` is unset.
+
+38.283 The native app MUST keep in `server.json`, beside what 38.73 remembers under `APP_DATA_DIR`,
+the address of the server its launcher serves and the process serving it, written as that server
+starts and removed before it stops, and an address whose process has ended MUST NOT be reached.
+
+38.284 A command of the executable inside a `.app` that reaches neither a connect nor a server
+38.283 keeps MUST open that `.app` without bringing its window to the front, and MUST reach the
+server it starts, or be refused naming this clause where it starts none within 30 seconds.
 
 # 39. Head and view transitions
 

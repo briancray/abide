@@ -41,11 +41,18 @@ import Terminal from '#src/lib/Terminal.abide'
     <Section level={3} title="Call a handler through the compiled app itself">
         <p>The executable <code>abide build</code> writes answers every command
             <code>abide</code> does, so the app is its own command line. With no command it
-            serves the app and opens a shell on it, and <code>exit</code> stops it.</p>
+            serves the app and opens a shell on it, and <code>exit</code> stops it. A call that
+            names no running app boots one of its own, so name the one serving:</p>
         <Code code={`
             abide build --web
-            ./dist/web/my-app start &
-            ./dist/web/my-app call handlers/search name=2
+            ./dist/web/my-app start --port 3000 &
+            ./dist/web/my-app call handlers/search name=2 --url http://localhost:3000
+        `} />
+        <p>The native app's executable needs no <code>--url</code>: it calls the app its window
+            serves, or the one its window connected to, and opens the app in the background where
+            it serves nothing.</p>
+        <Code code={`
+            "/Applications/My App.app/Contents/MacOS/my-app" call handlers/search name=2
         `} />
     </Section>
 

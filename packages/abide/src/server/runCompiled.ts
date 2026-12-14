@@ -2,6 +2,7 @@
 // holds rather than one on disk, and spoken under the name it was started by — a `--platforms` build
 // is `ledger-linux-x64`, and that is what a reader types.
 
+import { appOf } from './appOf.ts'
 import { type Host, runCommands } from './commands.ts'
 import { launcherDataDirectory } from './config.ts'
 import {
@@ -11,7 +12,11 @@ import {
     bootEntered,
     enterApp,
 } from './createApp.ts'
-import { rememberedConnect } from './NativeSession.ts'
+import {
+    launchedServer,
+    rememberedConnect,
+    servedNow,
+} from './NativeSession.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
@@ -70,11 +75,36 @@ export async function runCompiled(
         reach: native
             ? async () => {
                   await enter()
-                  return rememberedConnect(launcherDataDirectory())
+                  return reachedNatively(launcherDataDirectory())
               }
             : undefined,
         source: undefined,
     }
     const code = await runCommands(host, Bun.argv.slice(2))
     if (code !== undefined) process.exit(code)
+}
+
+// 38.284 — how long the app opened for a command has to start serving: a boot, not a build.
+const LAUNCH_TIMEOUT_MILLISECONDS = 30_000
+
+/**
+ * What a command of the native app's executable reaches, its window's data under `directory`: the app
+ * its launcher connected to last (38.280), else the server it serves (38.283) — the app opened in the
+ * background where it serves none (38.284) — else, outside a `.app`, nothing, and the build is booted
+ * here.
+ */
+async function reachedNatively(directory: string): Promise<string | undefined> {
+    const connected = await rememberedConnect(directory)
+    if (connected !== undefined) return connected
+    const bundle = appOf(process.execPath)
+    if (bundle === undefined) return servedNow(directory)
+    return launchedServer(
+        directory,
+        // `-g`: opened in the background, its window not brought to the front.
+        () =>
+            void Bun.spawn(['open', '-g', bundle], {
+                stdio: ['ignore', 'ignore', 'ignore'],
+            }).unref(),
+        LAUNCH_TIMEOUT_MILLISECONDS,
+    )
 }

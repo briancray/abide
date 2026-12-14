@@ -253,31 +253,24 @@ amended; `ABIDE_APP_URL` is deleted. Decided in landing:
 - **`ABIDE_APP_TOKEN` stays** until the bearer seal (9) replaces it; 36.6 now says the command line
   sends it to whatever 38.280 reaches.
 
-## 6. The `.app` owns its server
+## 6. The `.app` owns its server — LANDED
 
-### New
+38.N13 is **38.283**, 38.N15 is **38.284**; 38.N16 is folded into **38.75**, amended in place rather
+than added and 38.75 deleted (which would renumber every clause after it). 38.280 is amended to reach
+the server 38.283 keeps. Decided in landing:
 
-- **38.N13** The native app MUST keep, beside what 38.73 remembers, the loopback address of the
-  server it serves and a credential for commands, both written as that server starts and removed as
-  it stops.
-- **38.N14** The credential 38.N13 keeps MUST be minted at each launch, MUST NOT read as the window's
-  (44.79), and a request carrying it MUST be answered as from this machine.
-- **38.N15** A command of the native executable finding no server 38.N13 names MUST launch the app
-  without its window coming to the front, and reach it once 38.N13 names it.
-- **38.N16** The server the native app serves MUST listen on the port 38.73 remembers, and MUST
-  refuse to start, naming the process holding it, where that port is taken by another.
-- **38.N17** Leaving a shell, or ending `mcp`, reached through 38.N13 MUST NOT stop the server.
-
-### Amended
-
-- **38.13** stands: `mcp` is a relay a model client spawns and kills, never the server.
-- **38.53** — "no running app to talk to" now means none 38.N10 reaches.
-- **38.54** — "MUST stop the app" applies to an app that shell served alone (38.N17).
-- **38.75** — absorbed by 38.N16.
-- **38.175** — the secret is kept where 38.N13 keeps its address; a server a command launched seals
-  with it too.
-
----
+- **No command credential yet (38.N14).** Nothing in abide reads a request as "from this machine",
+  so a credential minted for commands would be machinery no reader checks. It lands with the bearer
+  seal (9), where a command's credential has a principal to carry; until then a command reaches the
+  loopback server as any local process can, and `ABIDE_APP_TOKEN` is still the bearer it sends.
+- **38.283 keeps the process too.** `server.json` holds the address and the pid serving it; an
+  address whose process has ended — the app crashed without forgetting — is no server.
+- **38.284 waits 30 seconds** for the opened app to serve, then refuses naming the clause: an app
+  whose launcher asks for values before it starts serves nothing until someone starts it. A native
+  executable outside a `.app` opens nothing and boots its build in the process.
+- **38.N17 is not a clause.** A shell or `mcp` reaching the app over http never owned it, and 38.54
+  already stops only the app the shell itself served.
+- **38.13 and 38.175 stand.** The command opens the same `.app`, which seals with the secret it keeps.
 
 ## 7. Menu roles
 
@@ -409,7 +402,7 @@ Who may send, read or install is the app's own middleware (20.7).
 1. ~~`publish` (4)~~ — landed.
 2. ~~Directories and build choice (1, 2), with dev identity (38.N28)~~ — landed; health and restoration still to move.
 3. ~~Executable (3)~~ — landed.
-4. Target (5) — landed; ownership (6), then menu roles (7).
+4. Target (5) and ownership (6) — landed; menu roles (7).
 5. `APP_URL`, the bearer seal and releases (8, 9, 10).
 6. Develop (11).
 

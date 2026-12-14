@@ -7,6 +7,7 @@ import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
+import { messageOf } from '#shared/messageOf.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
@@ -379,7 +380,13 @@ async function reached(
 ): Promise<string | undefined | number> {
     const named = given.values.url
     let url: string | undefined
-    if (named === undefined) url = await host.reach?.()
+    if (named === undefined)
+        try {
+            url = await host.reach?.()
+        } catch (thrown) {
+            console.error(`${spoken(host, given)}: ${messageOf(thrown)}`)
+            return 1
+        }
     else {
         url = named === '' ? process.env.APP_URL : named
         if (url === undefined || url === '') {

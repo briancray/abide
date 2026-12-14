@@ -39,6 +39,8 @@ const CONNECT_TIMEOUT_MILLISECONDS = 5000
  */
 export class NativeSession {
     private readonly stateFile: string
+    /** 38.283 — where the address of the server this session serves is kept while it serves. */
+    private readonly serverFile: string
     private readonly boot: () => Promise<App>
     /** 38.281 — whether the app's two builds answer differently, so a connect to the web one is refused. */
     private readonly split: boolean
@@ -55,6 +57,7 @@ export class NativeSession {
         remembered: Remembered,
     ) {
         this.stateFile = `${directory}/native.json`
+        this.serverFile = serverFileOf(directory)
         this.boot = boot
         this.split = split
         this.remembered = remembered
@@ -119,15 +122,23 @@ export class NativeSession {
         } catch (thrown) {
             return this.refuse(refused(thrown))
         }
+        // 38.75 — THE PORT THE LAST LAUNCH SERVED ON, so the app's origin — and its storage with it —
+        // is the one it had, and refused naming its holder where another has it, rather than moved:
+        // a move would leave the app's storage behind at the old origin.
+        const port = this.remembered.port
         try {
-            await app
-                // 38.75.
-                .listen({ hostname: LOOPBACK, port: this.remembered.port })
-                // The port the last launch served on, so the app's origin — and its storage with
-                // it — is the one it had; any free one where that is taken.
-                .catch(() => app.listen({ hostname: LOOPBACK, port: 0 }))
+            await app.listen({ hostname: LOOPBACK, port })
         } catch (thrown) {
             await app.stop().catch(reportUnexpected)
+            if (
+                port !== 0 &&
+                (thrown as { code?: unknown }).code === 'EADDRINUSE'
+            )
+                return this.refuse({
+                    form: 'start',
+                    message: `Port ${port}, which this app serves on, is held by ${await holderOf(port)}. Quit it, then start again.`,
+                    issues: {},
+                })
             return this.refuse(refused(thrown))
         }
         const server = LISTENING.server as Bun.Server<unknown>
@@ -137,7 +148,17 @@ export class NativeSession {
             url: `${server.url.origin}${configuredMount()}/`,
             app,
         }
-        await this.remember()
+        await Promise.all([
+            this.remember(),
+            // 38.283 — what a command of the native executable reaches.
+            Bun.write(
+                this.serverFile,
+                JSON.stringify({
+                    url: this.current.url,
+                    pid: process.pid,
+                } satisfies Served),
+            ),
+        ])
         return undefined
     }
 
@@ -191,8 +212,12 @@ export class NativeSession {
     async disconnect(): Promise<void> {
         const leaving = this.current
         this.current = undefined
-        if (leaving?.app !== undefined)
-            await leaving.app.stop().catch(reportUnexpected)
+        if (leaving?.app === undefined) return
+        // 38.283 — forgotten before the stop, so no command reaches a server that is going.
+        await Bun.file(this.serverFile)
+            .delete()
+            .catch(() => undefined)
+        await leaving.app.stop().catch(reportUnexpected)
     }
 
     /** 38.74 — disconnects, and forgets what was done last so the next launch does not redo it. */
@@ -269,6 +294,79 @@ export async function rememberedConnect(
     return last !== null && last !== undefined && 'connect' in last
         ? last.connect
         : undefined
+}
+
+/** What 38.283 keeps of the server the native app serves: its address, and the process serving it. */
+type Served = { url: string; pid: number }
+
+// 38.283 — beside `native.json`.
+function serverFileOf(directory: string): string {
+    return `${directory}/server.json`
+}
+
+/**
+ * The address of the server the native app serves, as 38.283 keeps it under `directory`, or
+ * `undefined` where it serves none — or where the process that wrote it has ended without forgetting.
+ */
+export async function servedNow(
+    directory: string,
+): Promise<string | undefined> {
+    const served = (await Bun.file(serverFileOf(directory))
+        .json()
+        .catch(() => undefined)) as Served | undefined
+    if (served === undefined) return undefined
+    try {
+        // Signal 0 sends nothing: it throws where no such process is.
+        process.kill(served.pid, 0)
+    } catch {
+        return undefined
+    }
+    return served.url
+}
+
+/**
+ * The server the native app serves, launching the app with `launch` where it serves none and waiting
+ * up to `timeout` for it to start one. 38.284. Throws where it starts none in that time.
+ */
+export async function launchedServer(
+    directory: string,
+    launch: () => void,
+    timeout: number,
+): Promise<string> {
+    const now = await servedNow(directory)
+    if (now !== undefined) return now
+    launch()
+    const until = Date.now() + timeout
+    while (Date.now() < until) {
+        await Bun.sleep(LAUNCH_POLL_MILLISECONDS)
+        const served = await servedNow(directory)
+        if (served !== undefined) return served
+    }
+    throw new Error(
+        `the app was opened and started nothing within ${timeout / 1000} seconds — start it from its window, then run this again. RULEBOOK 38.284.`,
+    )
+}
+
+const LAUNCH_POLL_MILLISECONDS = 100
+
+/** What holds `port` on loopback, as `lsof` names it: its command and pid, or a process where it cannot say. */
+async function holderOf(port: number): Promise<string> {
+    try {
+        const listed = Bun.spawn(
+            ['lsof', '-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fpc'],
+            { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' },
+        )
+        const text = await new Response(listed.stdout).text()
+        let pid = ''
+        let command = ''
+        for (const line of text.split('\n')) {
+            if (line.startsWith('p') && pid === '') pid = line.slice(1)
+            else if (line.startsWith('c') && command === '')
+                command = line.slice(1)
+        }
+        if (pid !== '') return `${command || 'a process'} (pid ${pid})`
+    } catch {}
+    return 'another process'
 }
 
 // `url` with no query, no fragment and no trailing slash: what an address below the app is put after.
