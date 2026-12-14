@@ -371,7 +371,7 @@ test('an app with a page under a rest directory builds — 23.5', async () => {
     expect(built.stderr).not.toContain('must be absolute')
     expect(built.exitCode).toBe(0)
     const manifest = (await Bun.file(
-        buildFiles(`${fixture}/.abide`).manifest,
+        buildFiles(`${fixture}/.abide`, 'web').manifest,
     ).json()) as {
         chunks: Record<string, string[]>
     }
@@ -379,7 +379,7 @@ test('an app with a page under a rest directory builds — 23.5', async () => {
     expect(own).toBeDefined()
     expect(
         await Bun.file(
-            `${buildFiles(`${fixture}/.abide`).client}/${own}`,
+            `${buildFiles(`${fixture}/.abide`, 'web').client}/${own}`,
         ).text(),
     ).toContain('rest-page')
 }, 60_000)

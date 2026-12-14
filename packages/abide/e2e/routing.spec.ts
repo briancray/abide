@@ -81,7 +81,7 @@ test.beforeAll(async ({}, testInfo) => {
     })
     await buildFixture(APP)
     const compilation: Compilation = await Bun.file(
-        `${APP}/.abide/compilation.json`,
+        `${APP}/.abide/web/compilation.json`,
     ).json()
     // `__ALIVE__` is what a reload erases, and the whole of "MUST NOT reload the document". The
     // entry carrying it is one more of the build's own modules, bundled through the plugin that
@@ -107,7 +107,7 @@ test.beforeAll(async ({}, testInfo) => {
     // about a navigation REPLACING what a server wrote.
     serveCompilation(
         APP,
-        await Bun.file(`${APP}/.abide/compilation.json`).json(),
+        await Bun.file(`${APP}/.abide/web/compilation.json`).json(),
     )
     const painted: Record<string, { body: string; head: string }> = {}
     for (const page of ['index', 'plain/index']) {

@@ -21,7 +21,6 @@ export function servedModules(
         written[name] = compiled.source ?? ''
     const dir = temporaryModule(written)
     const compilation: Parameters<typeof serveCompilation>[1] = {
-        build: 'web',
         files: {},
         rpcFiles: {},
         tables: {},

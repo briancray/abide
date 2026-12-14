@@ -38,7 +38,6 @@ export { relative, withExtension, withoutExtension }
 `,
     })
     serveCompilation(dir, {
-        build: 'web',
         files: {},
         rpcFiles: {
             'media/getGrid.rpc.ts': {

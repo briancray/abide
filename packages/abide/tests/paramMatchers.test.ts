@@ -73,12 +73,12 @@ test('a part a matcher refuses falls through to the next route — 30.37', async
 test("the client's route table carries each row's matcher — 23.26", async () => {
     let carried = false
     for await (const file of new Glob('*.js').scan(
-        buildFiles(`${app}/.abide`).client,
+        buildFiles(`${app}/.abide`, 'web').client,
     ))
         if (
             /matchers:\{"?TICKER"?:/.test(
                 await Bun.file(
-                    `${buildFiles(`${app}/.abide`).client}/${file}`,
+                    `${buildFiles(`${app}/.abide`, 'web').client}/${file}`,
                 ).text(),
             )
         )

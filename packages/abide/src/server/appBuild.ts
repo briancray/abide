@@ -37,8 +37,10 @@ export type Builder = (
     build: Build,
 ) => Promise<unknown>
 
-/** Where each part of the build in `out` is. */
+/** Where each part of one build in `out` is. */
 export type BuildFiles = {
+    /** 38.270 — the build's own directory in `out`, named for it: two builds never write one file. */
+    directory: string
     /** The compilation — every `.abide` compiled, and the build's tables — and the marker. */
     compilation: string
     /** 38.5 — beside the bundle rather than in it: everything under `client` is the browser's. */
@@ -59,12 +61,14 @@ const KEPT_BUILDS = 4
 // One lookup per app per test process, however many files in it call `createApp`.
 const TEST_BUILDS = new Map<string, Promise<string>>()
 
-export function buildFiles(out: string): BuildFiles {
+export function buildFiles(out: string, build: Build): BuildFiles {
+    const directory = `${out}/${build}`
     return {
-        compilation: `${out}/compilation.json`,
-        manifest: `${out}/manifest.json`,
-        client: `${out}/client`,
-        published: `${out}/public`,
+        directory,
+        compilation: `${directory}/compilation.json`,
+        manifest: `${directory}/manifest.json`,
+        client: `${directory}/client`,
+        published: `${directory}/public`,
     }
 }
 
@@ -72,8 +76,11 @@ export function buildFiles(out: string): BuildFiles {
  * The files a build into `out` writes, its previous marker removed first — so that from here until
  * `markBuild`, `out` holds no build.
  */
-export async function unmarkedBuild(out: string): Promise<BuildFiles> {
-    const files = buildFiles(out)
+export async function unmarkedBuild(
+    out: string,
+    build: Build,
+): Promise<BuildFiles> {
+    const files = buildFiles(out, build)
     await rm(files.compilation, { force: true })
     return files
 }
@@ -100,13 +107,16 @@ export async function writeWhole(
     await rename(partial, path)
 }
 
-/** What a build in `out` holds beside its compilation: the manifest, and every file it serves. */
-export async function builtFiles(out: string): Promise<{
+/** What `build` in `out` holds beside its compilation: the manifest, and every file it serves. */
+export async function builtFiles(
+    out: string,
+    build: Build,
+): Promise<{
     manifest: Manifest
     client: Map<string, string>
     published: Map<string, string>
 }> {
-    const files = buildFiles(out)
+    const files = buildFiles(out, build)
     return {
         manifest: (await Bun.file(files.manifest).json()) as Manifest,
         client: pathsUnder(files.client),
@@ -115,33 +125,29 @@ export async function builtFiles(out: string): Promise<{
 }
 
 /**
- * The build in `out` served to this process's imports, with the sources an `App` is booted over —
- * or `undefined` where `out` holds no build and `build` made none.
+ * `wanted`, the build in `out`, served to this process's imports, with the sources an `App` is booted
+ * over — or `undefined` where `out` holds no such build and `build` made none.
  *
  * 38.6 — what `abide start` boots: no compiler is loaded, and every `.abide` the app imports is
  * answered out of what the build compiled. 38.100 — AN APP NOBODY BUILT IS BUILT, by `build`,
  * rather than refused; `undefined` builds nothing, for a reader aimed at a build already there.
- * 42.23 — `wanted` is the build to serve: one of another build in `out` is built again, by `build`.
+ * 42.23 — `wanted` defaults to the build `createApp` boots given none.
  */
 export async function servedBuild(
     root: string,
     out: string,
     build: Builder | undefined,
-    wanted?: Build,
+    wanted: Build = defaultBuild(root),
 ): Promise<(ServedApp & { load: () => Promise<AppSources> }) | undefined> {
-    const marker = buildFiles(out).compilation
+    const marker = buildFiles(out, wanted).compilation
     let compilation = await markedCompilation(marker)
-    if (
-        build !== undefined &&
-        (compilation === undefined ||
-            (wanted !== undefined && compilation.build !== wanted))
-    ) {
-        await build(root, out, wanted ?? defaultBuild(root))
+    if (build !== undefined && compilation === undefined) {
+        await build(root, out, wanted)
         compilation = await markedCompilation(marker)
     }
     if (compilation === undefined) return undefined
     // Read beside the table's import rather than after it; a boot that never loads drops it.
-    const files = builtFiles(out)
+    const files = builtFiles(out, wanted)
     files.catch(() => {})
     const served = await serveApp(root, compilation)
     return {

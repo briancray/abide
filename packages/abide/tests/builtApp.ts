@@ -32,7 +32,7 @@ export function appFixture(files: Record<string, string>): string {
 
 /** The one stylesheet a build of `app` wrote, as text. */
 export async function builtStylesheet(app: string): Promise<string> {
-    const { client } = buildFiles(buildDirectory(app))
+    const { client } = buildFiles(buildDirectory(app), 'web')
     const sheets = [...new Bun.Glob('*.css').scanSync(client)]
     expect(sheets.length).toBe(1)
     return Bun.file(`${client}/${sheets[0]}`).text()
@@ -141,7 +141,9 @@ export async function builtCompilation(
     app: string,
     out = buildDirectory(app),
 ): Promise<Compilation> {
-    return (await Bun.file(buildFiles(out).compilation).json()) as Compilation
+    return (await Bun.file(
+        buildFiles(out, 'web').compilation,
+    ).json()) as Compilation
 }
 
 // The handler table a build wrote, served to this process as `abide start` serves it.

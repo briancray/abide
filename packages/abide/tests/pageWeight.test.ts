@@ -27,7 +27,9 @@ const COOKIE_STORE = 'past the'
 // The static closure a page's document loads — the entry, then each chunk the manifest names for
 // the page, and every chunk those import.
 async function closureText(out: string, page: string): Promise<string> {
-    const manifest = (await Bun.file(buildFiles(out).manifest).json()) as {
+    const manifest = (await Bun.file(
+        buildFiles(out, 'web').manifest,
+    ).json()) as {
         entry: string
         chunks: Record<string, string[]>
     }
@@ -38,7 +40,9 @@ async function closureText(out: string, page: string): Promise<string> {
         const name = pending.pop() as string
         if (seen.has(name)) continue
         seen.add(name)
-        const source = await Bun.file(`${out}/client/${name}`).text()
+        const source = await Bun.file(
+            `${buildFiles(out, 'web').client}/${name}`,
+        ).text()
         text += source
         for (const imported of source.matchAll(
             /(?:from|import)\s*"\.\/([\w-]+\.js)"/g,

@@ -161,7 +161,6 @@ const dir = temporaryModule({
     'lib/served.worker.ts': SERVED,
 })
 serveCompilation(dir, {
-    build: 'web',
     files: {},
     rpcFiles: {},
     tables: {},

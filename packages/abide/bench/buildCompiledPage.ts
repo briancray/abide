@@ -168,7 +168,6 @@ export async function servedFiles(
         tables: {},
         workers: {},
         classes: [],
-        build: 'web',
     }
     let at = 0
     for (const entry of files) {

@@ -434,7 +434,9 @@ test('a call to --url builds nothing where it is run — 38.7, 38.8', async () =
     expect(answered.stderr).toBe('')
     expect(answered.stdout).toBe('5\n')
     expect(
-        await Bun.file(buildFiles(`${here}/.abide`).compilation).exists(),
+        await Bun.file(
+            buildFiles(`${here}/.abide`, 'web').compilation,
+        ).exists(),
     ).toBe(false)
 })
 

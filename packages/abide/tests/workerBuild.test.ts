@@ -53,7 +53,7 @@ afterAll(() => {
 })
 
 test('the browser bundle holds the worker file a page reaches and none other, and its page names it — 55.1, 55.13', async () => {
-    const { client } = buildFiles(buildDirectory(served.app))
+    const { client } = buildFiles(buildDirectory(served.app), 'web')
     const names = [...new Bun.Glob('*.js').scanSync(client)]
     const threads = names.filter((name) => name.includes('.worker-'))
     expect(threads).toHaveLength(1)

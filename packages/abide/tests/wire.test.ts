@@ -305,10 +305,10 @@ test('a 429 runs again on the next reach, and not before its Retry-After — 15.
 async function clientBundle(): Promise<string> {
     let bundle = ''
     for (const chunk of new Bun.Glob('**/*.js').scanSync({
-        cwd: buildFiles(`${app}/.abide`).client,
+        cwd: buildFiles(`${app}/.abide`, 'web').client,
     }))
         bundle += await Bun.file(
-            `${buildFiles(`${app}/.abide`).client}/${chunk}`,
+            `${buildFiles(`${app}/.abide`, 'web').client}/${chunk}`,
         ).text()
     return bundle
 }

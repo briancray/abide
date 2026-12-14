@@ -1066,12 +1066,12 @@ test('ABIDE_OFFLINE decides the worker abide start answers, whether a page regis
     expect(built.exitCode).toBe(0)
     let registers = false
     for (const name of new Bun.Glob('*.js').scanSync(
-        buildFiles(`${app}/.abide`).client,
+        buildFiles(`${app}/.abide`, 'web').client,
     ))
         if (
             (
                 await Bun.file(
-                    `${buildFiles(`${app}/.abide`).client}/${name}`,
+                    `${buildFiles(`${app}/.abide`, 'web').client}/${name}`,
                 ).text()
             ).includes('did not register')
         )

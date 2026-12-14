@@ -148,7 +148,7 @@ async function writeBuild(
     // 38.66 — what this build may remove is only what was written before it began.
     const began = Date.now()
     // 38.100 — before anything can fail, so a build that fails leaves no build.
-    const files = await unmarkedBuild(out)
+    const files = await unmarkedBuild(out, made)
     const app = await compileApp(root, undefined, made)
     printDiagnoses(app.warnings, console.warn)
     if (
@@ -172,7 +172,7 @@ async function writeBuild(
     const copied = await copyPublic(root, files, app.published, began)
     await markBuild(files, compilation)
     say(
-        `abide build: ${app.sources} source(s), ${copied} public file(s) -> ${out}`,
+        `abide build: ${app.sources} source(s), ${copied} public file(s) -> ${files.directory}`,
     )
     return app
 }
@@ -440,7 +440,12 @@ async function nativeApp(
  * enters it, since the bundle's name is fixed before the app ever runs.
  */
 async function nativeName(root: string): Promise<string> {
-    const served = await servedBuild(root, buildDirectory(root), undefined)
+    const served = await servedBuild(
+        root,
+        buildDirectory(root),
+        undefined,
+        'native',
+    )
     if (served !== undefined) await enterApp(served.origin)
     return shownName()
 }
@@ -460,13 +465,10 @@ async function writtenEntry(
 ): Promise<{ entry: string; compilation: Compilation } | undefined> {
     const out = buildDirectory(root)
     // 38.268 — `abide native`'s is the native build, and `abide compile`'s the web one.
-    const app = await writeBuild(
-        { root, out },
-        console.log,
-        native === undefined ? 'web' : 'native',
-    )
+    const made: Build = native === undefined ? 'web' : 'native'
+    const app = await writeBuild({ root, out }, console.log, made)
     if (app === undefined) return undefined
-    const entry = `${out}/compiled.ts`
+    const entry = `${buildFiles(out, made).directory}/compiled.ts`
     await Bun.write(
         entry,
         compiledEntry({
@@ -474,7 +476,7 @@ async function writtenEntry(
             root,
             sourceMaps: serverMapsOf(app, root),
             package: packageUnder(root),
-            ...(await builtFiles(out)),
+            ...(await builtFiles(out, made)),
         }),
     )
     return { entry, compilation: app }
@@ -627,7 +629,7 @@ async function writeIcon(root: string, resources: string): Promise<boolean> {
 
 /** 38.79 — the public file the app's icon is drawn from: `/icon.icns`, else `/icon.png`. */
 async function publishedIcon(root: string): Promise<string | undefined> {
-    const { published } = buildFiles(buildDirectory(root))
+    const { published } = buildFiles(buildDirectory(root), 'native')
     for (const address of [ICON_ADDRESSES.icns, ICON_ADDRESSES.png])
         if (await Bun.file(`${published}${address}`).exists())
             return `${published}${address}`

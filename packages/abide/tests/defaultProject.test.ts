@@ -46,7 +46,7 @@ test('an app with no tsconfig.json is typed against a default project — 38.30'
     ])
     expect(built.exitCode).toBe(0)
     const { files } = (await Bun.file(
-        buildFiles(`${app}/.abide`).compilation,
+        buildFiles(`${app}/.abide`, 'web').compilation,
     ).json()) as { files: Record<string, { server: string; client: string }> }
     const server = files['index.abide']?.server ?? ''
     const client = files['index.abide']?.client ?? ''

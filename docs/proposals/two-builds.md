@@ -111,8 +111,9 @@ layout at one route).
 **PARTLY LANDED (slice 2a), as an interim.** One build per command for now: `abide build`,
 `compile`, `start` and the app 38.53 serves make web, `abide native` and `abide build --native`
 native (**38.268**); `abide dev` web, `--native` native (**38.269**); `abide check` checks the fewest
-builds that cover every file (**38.267**); 42.N1 is **42.23**. A `.abide` output holds one build and
-its `compilation.json` names which, so a build of the other is rebuilt rather than served. Still
+builds that cover every file (**38.267**); 42.N1 is **42.23**. Each build is written to a directory
+of the output named for it, `.abide/web/` and `.abide/native/` (**38.270**), so neither overwrites
+the other. Still
 open: 38.N2's both-at-once, 38.N4, 38.N5's `build` value, 38.N6, dev's own identity, and
 `.env.<build>`.
 

@@ -44,17 +44,17 @@ test('an app is found at src/ where the command is run — 38.25, 38.27', async 
     // BESIDE THE APP, which is the other half of saying nothing: a build whose output lands
     // wherever the shell happened to stand is one `abide start` cannot find twice running.
     expect(
-        await Bun.file(buildFiles(`${app}/.abide`).compilation).exists(),
+        await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(true)
     // THE ENTRY UNDER THE NAME THE MANIFEST GIVES IT, which a build hashes (38.5).
     const manifest = (await Bun.file(
-        buildFiles(`${app}/.abide`).manifest,
+        buildFiles(`${app}/.abide`, 'web').manifest,
     ).json()) as {
         entry: string
     }
     expect(
         await Bun.file(
-            `${buildFiles(`${app}/.abide`).client}/${manifest.entry}`,
+            `${buildFiles(`${app}/.abide`, 'web').client}/${manifest.entry}`,
         ).exists(),
     ).toBe(true)
 })
@@ -66,7 +66,7 @@ test('an app is found where the command is run, when ui/ is right there — 38.2
     // `dirname(root)` again, and the root here IS `src` — so the build goes beside it rather
     // than inside the tree it compiled.
     expect(
-        await Bun.file(buildFiles(`${app}/.abide`).compilation).exists(),
+        await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(true)
 })
 

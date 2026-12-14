@@ -704,6 +704,6 @@ test('a build that fails leaves no build for start to boot — 38.100', async ()
     await Bun.write(`${app}/public/about`, 'the file that shadows the page')
     expect((await buildApp(app)).exitCode).not.toBe(0)
     expect(
-        await Bun.file(buildFiles(`${app}/.abide`).compilation).exists(),
+        await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(false)
 }, 30_000)

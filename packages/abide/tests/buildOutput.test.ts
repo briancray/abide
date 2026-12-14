@@ -21,13 +21,20 @@ let count = reactive(0)
 <button onclick={() => { count = count + 1 }}>{count}</button>`
 
 async function manifestNamesExist(out: string): Promise<boolean> {
-    const manifest = (await Bun.file(buildFiles(out).manifest).json()) as {
+    const manifest = (await Bun.file(
+        buildFiles(out, 'web').manifest,
+    ).json()) as {
         entry: string
         chunks: Record<string, string[]>
     }
     const names = [manifest.entry, ...Object.values(manifest.chunks).flat()]
     for (const name of names)
-        if (!(await Bun.file(`${out}/client/${name}`).exists())) return false
+        if (
+            !(await Bun.file(
+                `${buildFiles(out, 'web').client}/${name}`,
+            ).exists())
+        )
+            return false
     return names.length > 0
 }
 
@@ -36,15 +43,16 @@ async function manifestNamesExist(out: string): Promise<boolean> {
 test('a build removes the stale chunks and keeps a concurrent build’s — 38.66', async () => {
     const app = appFixture({ 'index.abide': PAGE })
     const out = `${app}/.abide`
+    const { client } = buildFiles(out, 'web')
     expect((await buildApp(app)).exitCode).toBe(0)
     const now = Date.now() / 1000
-    await Bun.write(`${out}/client/stale-1.js`, '')
-    utimesSync(`${out}/client/stale-1.js`, now - 60, now - 60)
-    await Bun.write(`${out}/client/concurrent-1.js`, '')
-    utimesSync(`${out}/client/concurrent-1.js`, now + 60, now + 60)
+    await Bun.write(`${client}/stale-1.js`, '')
+    utimesSync(`${client}/stale-1.js`, now - 60, now - 60)
+    await Bun.write(`${client}/concurrent-1.js`, '')
+    utimesSync(`${client}/concurrent-1.js`, now + 60, now + 60)
     expect((await buildApp(app)).exitCode).toBe(0)
-    expect(await Bun.file(`${out}/client/stale-1.js`).exists()).toBe(false)
-    expect(await Bun.file(`${out}/client/concurrent-1.js`).exists()).toBe(true)
+    expect(await Bun.file(`${client}/stale-1.js`).exists()).toBe(false)
+    expect(await Bun.file(`${client}/concurrent-1.js`).exists()).toBe(true)
     expect(await manifestNamesExist(out)).toBe(true)
     expect([
         ...new Bun.Glob('.staging-*').scanSync({
@@ -75,9 +83,42 @@ test('a public file the app removed leaves the output with it — 38.66', async 
     })
     const out = `${app}/.abide`
     expect((await buildApp(app)).exitCode).toBe(0)
-    expect(await Bun.file(`${out}/public/gone.txt`).exists()).toBe(true)
+    expect(
+        await Bun.file(`${buildFiles(out, 'web').published}/gone.txt`).exists(),
+    ).toBe(true)
     rmSync(`${app}/public/gone.txt`)
     expect((await buildApp(app)).exitCode).toBe(0)
-    expect(await Bun.file(`${out}/public/gone.txt`).exists()).toBe(false)
-    expect(await Bun.file(`${out}/public/kept.txt`).text()).toBe('kept')
+    expect(
+        await Bun.file(`${buildFiles(out, 'web').published}/gone.txt`).exists(),
+    ).toBe(false)
+    expect(
+        await Bun.file(`${buildFiles(out, 'web').published}/kept.txt`).text(),
+    ).toBe('kept')
+}, 60_000)
+
+// 38.270 — EACH BUILD IN A DIRECTORY OF ITS OWN: building the native build after the web one leaves
+// the web build's compilation as it was, so `abide start` and `abide start --native` never serve
+// one over the other or rebuild it.
+//
+// THE REVERT: name `buildFiles`' directory `out` alone; the native build's compilation replaces the
+// web one's, which then carries `native/Card.abide`.
+test('building one build leaves the other in place — 38.270', async () => {
+    const app = appFixture({
+        'index.abide': PAGE,
+        'native/Card.abide': '<p>card</p>',
+        'web/About.abide': '<p>about</p>',
+    })
+    const out = `${app}/.abide`
+    expect((await buildApp(app)).exitCode).toBe(0)
+    expect((await buildApp(app, out, ['--native'])).exitCode).toBe(0)
+    const filesOf = async (build: 'native' | 'web') =>
+        Object.keys(
+            (
+                (await Bun.file(buildFiles(out, build).compilation).json()) as {
+                    files: Record<string, unknown>
+                }
+            ).files,
+        ).filter((path) => path.includes('/'))
+    expect(await filesOf('web')).toEqual(['web/About.abide'])
+    expect(await filesOf('native')).toEqual(['native/Card.abide'])
 }, 60_000)

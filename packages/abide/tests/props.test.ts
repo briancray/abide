@@ -353,7 +353,9 @@ let count = reactive(0)
     ])
     expect(built.exitCode).toBe(0)
 
-    const { files } = (await Bun.file(buildFiles(out).compilation).json()) as {
+    const { files } = (await Bun.file(
+        buildFiles(out, 'web').compilation,
+    ).json()) as {
         files: Record<string, { client: string }>
     }
     const client = files['lib/Static.abide']?.client ?? ''

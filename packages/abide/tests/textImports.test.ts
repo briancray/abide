@@ -133,7 +133,7 @@ test('a file with no extension imported as text is its text built, started and b
         const body = await response.text()
         for (const text of Object.values(EXTENSIONLESS))
             expect(body).toContain(text)
-        const { client } = buildFiles(buildDirectory(app))
+        const { client } = buildFiles(buildDirectory(app), 'web')
         let bundled = ''
         for (const chunk of new Bun.Glob('*.js').scanSync(client))
             bundled += await Bun.file(`${client}/${chunk}`).text()

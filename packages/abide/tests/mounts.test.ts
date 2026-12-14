@@ -233,10 +233,10 @@ const names = list()
     expect(built.exitCode, built.stderr).toBe(0)
     let bundle = ''
     for (const chunk of new Bun.Glob('**/*.js').scanSync({
-        cwd: buildFiles(`${app}/.abide`).client,
+        cwd: buildFiles(`${app}/.abide`, 'web').client,
     }))
         bundle += await Bun.file(
-            `${buildFiles(`${app}/.abide`).client}/${chunk}`,
+            `${buildFiles(`${app}/.abide`, 'web').client}/${chunk}`,
         ).text()
     expect(bundle).toContain('tools/users/list')
     expect(bundle.split('handler-body-marker').length - 1).toBe(0)
@@ -265,7 +265,7 @@ const names = list()
     })
     const built = await buildApp(app)
     expect(built.exitCode, built.stderr).toBe(0)
-    const client = buildFiles(`${app}/.abide`).client
+    const client = buildFiles(`${app}/.abide`, 'web').client
     let bundle = ''
     for (const chunk of new Bun.Glob('**/*.js').scanSync({ cwd: client }))
         bundle += await Bun.file(`${client}/${chunk}`).text()

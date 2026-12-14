@@ -4383,6 +4383,9 @@ of the web build where `src/web/` holds one or `src/native/` holds none.
 
 38.269 `abide dev` MUST serve the web build, and given `--native` the native build.
 
+38.270 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
+a directory of the output named for that build, and MUST NOT write into another build's.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
