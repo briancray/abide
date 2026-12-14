@@ -627,7 +627,7 @@ export function receivedAsUpgrade(request: Request, upgrade: Request): void {
 /**
  * The address the request being served came from, or `'in-process'` for one no listener received.
  *
- * 22.12, 22.13 — the same under `abide start`, `abide dev` and `App.listen`; `null` where the
+ * 22.12, 22.13 — the same under a served build, `abide dev` and `App.listen`; `null` where the
  * listener names no peer, as a unix socket does. A socket mux frame answers its upgrade's.
  */
 function ip(): ReceivedFrom | 'in-process' {

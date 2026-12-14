@@ -1,5 +1,5 @@
 // 38.5, 38.16 — THE CLIENT BUNDLE, for both lanes that build one: `abide build`, which writes it to
-// disk for `abide start`, and `abide dev`'s worker, which holds it in memory. What decides what the
+// disk for a served build, and `abide dev`'s worker, which holds it in memory. What decides what the
 // bundle IS — its plugins and their order, whether there is a page to boot, how a stylesheet's
 // addresses are written, the manifest — is here once, so dev resolves an address the way the
 // built app does by construction; a lane picks only a `mode`. And both answer it at

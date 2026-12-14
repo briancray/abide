@@ -124,7 +124,7 @@ export function listenerOptions(
 /**
  * The far end of one connection to the mux, which its frames are written to as text.
  *
- * Bun's socket under `abide start`, and under `abide dev` a stand-in that posts each frame to the
+ * Bun's socket under a served build, and under `abide dev` a stand-in that posts each frame to the
  * listener holding the real one (38.14).
  */
 export type Socket = {

@@ -28,9 +28,6 @@ packages/dogfood/.starters/
 packages/dogfood/.member-docs.json
 packages/dogfood/.starter-data/
 
-# `abide native` in the docs app: the native app, written where it was run (RULEBOOK 38.79).
-packages/dogfood/abide-docs.app/
-packages/dogfood/updates/
 
 # What `@abide/abide` ships for a reader with only node_modules, copied at pack time (scripts/packDocs.ts).
 packages/abide/docs/

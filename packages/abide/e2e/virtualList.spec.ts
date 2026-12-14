@@ -1,4 +1,4 @@
-// 51.63, 51.64, 51.206, 51.207, 51.208 IN A REAL BROWSER, against `abide start`: a list the WINDOW scrolls, in a layout
+// 51.63, 51.64, 51.206, 51.207, 51.208 IN A REAL BROWSER, against a served build: a list the WINDOW scrolls, in a layout
 // switched and a window resized, and one under a sticky header its scroll padding stands for. What a
 // resize delivery changes while it is under way, and where a fractional scroll lands, are questions
 // only a browser answers.

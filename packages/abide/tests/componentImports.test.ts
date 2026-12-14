@@ -35,7 +35,7 @@ async function answered(base: string): Promise<[number, string]> {
     return [answer.status, await answer.text()]
 }
 
-test('abide start renders a component a handler imports — 35.4', async () => {
+test('a served build renders a component a handler imports — 35.4', async () => {
     const app = appFixture(FILES)
     const built = await buildApp(app)
     expect(built.exitCode).toBe(0)

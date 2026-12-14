@@ -1,5 +1,5 @@
 // SECTION 42 — THE APP OBJECT. What a host, a test or a script holds the app as, and what both
-// commands that serve are built on: `abide start` over what the build wrote and `abide dev` over
+// commands that serve are built on: a served build over what the build wrote and `abide dev` over
 // what its worker compiled. Where the parts come from is the caller's (`sources`); what is done with
 // them — the hooks, the onion, the one scope a request is answered in — is here, once.
 

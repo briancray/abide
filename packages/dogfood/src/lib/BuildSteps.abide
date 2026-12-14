@@ -218,21 +218,22 @@ const greeting = reactive(() => hello({ name: 'Ada' }))
         </div>
         <div class="step-panel flow" {...panes[1].tab('Build and serve').panel}>
             <Code code={`
-                abide build
-                abide start --port 8080
+                abide build --web
+                ./dist/web/my-app start --port 8080
             `} />
             <StepSee routes={['/cli/commands', '/app/environment']} />
         </div>
         <div class="step-panel flow" {...panes[1].tab('Standalone binary').panel}>
             <Code code={`
-                abide compile               # one executable: client, server and runtime
+                abide build --web           # one executable: client, server and runtime
+                cd dist/web
                 ./my-app start --port 8080  # it is the abide command for the app
                 ./my-app                    # and a full interactive CLI on it
             `} />
             <StepSee routes={['/cli/commands', '/cli/call']} />
         </div>
         <div class="step-panel flow" {...panes[1].tab('Native app').panel}>
-            <Code code={`abide native`} />
+            <Code code={`abide build --native`} />
             <StepSee routes={['/native-app/is-native', '/native-app/on-menu']} />
         </div>
     </article>
@@ -387,7 +388,10 @@ const greeting = reactive(() => hello({ name: 'Ada' }))
             <StepSee routes={['/app/on-start', '/app/on-error']} />
         </div>
         <div class="step-panel flow" {...panes[5].tab('Traces and reports').panel}>
-            <Code code={`OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com abide start`} />
+            <Code code={`
+                OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com \\
+                    ./dist/web/my-app start
+            `} />
             <StepSee routes={['/operating/trace', '/operating/report', '/app/on-report']} />
         </div>
     </article>

@@ -1,4 +1,4 @@
-// BOOTING AN APP FROM A COMPILATION: what every supplier — `abide start` off disk, `abide dev` out of
+// BOOTING AN APP FROM A COMPILATION: what every supplier — a served build off disk, `abide dev` out of
 // memory, a compiled app out of itself, and a test over modules it holds — hands `bootApp`, and how
 // the sources are assembled from what it hands. Where a part came from is the supplier's; how the
 // app is assembled from it is here, once (`appSources`).
@@ -82,7 +82,7 @@ export async function serveApp(
 /**
  * What `abide build` produced, as the parts an `App` is booted over.
  *
- * Read off disk by `abide start` (`servedBuild`), and out of the executable itself by a compiled app
+ * Read off disk by a served build (`servedBuild`), and out of the executable itself by a compiled app
  * (38.10). ONE SHAPE, so the two are answered by one path and differ only in where a byte is read
  * from — a file is a PATH in both, and `Bun.file` reads the executable's own the same way it reads
  * the disk's.
@@ -135,7 +135,7 @@ export function builtSources(parts: BuildParts): Promise<AppSources> {
 /**
  * What a command hands `appSources`: the parts it read, built or compiled, and the client lane.
  *
- * ONE SHAPE FOR EVERY SUPPLIER — `abide start` off disk, a compiled app out of itself, `abide dev` out
+ * ONE SHAPE FOR EVERY SUPPLIER — a served build off disk, a compiled app out of itself, `abide dev` out
  * of memory, and a test handing over modules it already holds — so what differs between them is
  * where a part came from and never how the app is assembled from it.
  */

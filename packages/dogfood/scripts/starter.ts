@@ -1,6 +1,6 @@
 // THE STARTERS THE HOME PAGE RUNS: exactly what `abide scaffold` writes — the least an app is, and
-// with `--todo` the todo app — each scaffolded fresh into `.starters/<name>` and built, so
-// `scripts/front.ts` can start it. Run ahead of the docs' own build and dev, so the starters shown are
+// with `--todo` the todo app — each scaffolded fresh into `.starters/<name>` and built as its web
+// executable, so `scripts/front.ts` can start it. Run ahead of the docs' own build and dev, so the starters shown are
 // always the ones this checkout's scaffold writes.
 import { mkdir, rm } from 'node:fs/promises' // bun has no recursive remove or make of its own
 
@@ -32,7 +32,7 @@ await rm(ROOT, { recursive: true, force: true })
 await mkdir(ROOT, { recursive: true })
 for (const { name, flags } of STARTERS) {
     await ran(['bun', ABIDE, 'scaffold', name, ...flags], ROOT)
-    await ran(['bun', ABIDE, 'build'], `${ROOT}/${name}`)
+    await ran(['bun', ABIDE, 'build', '--web'], `${ROOT}/${name}`)
     // 38.108 — every address the starter answers and the file answering it, as `abide routes` prints
     // them, beside the build: what the home page's editor reads each file's addresses off.
     const printed = await ran(

@@ -44,7 +44,7 @@ async function nameFrom(base: string): Promise<unknown> {
     return await (await Bun.fetch(`${base}${ADDRESS}`)).json()
 }
 
-test('abide start names the environment production where none was given — 36.3', async () => {
+test('a served build names the environment production where none was given — 36.3', async () => {
     const { base, stop } = await startApp(app, without('NODE_ENV'))
     stops.push(stop)
     expect(await nameFrom(base)).toBe('production')

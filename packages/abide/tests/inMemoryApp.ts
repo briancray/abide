@@ -1,5 +1,5 @@
 // AN APP BOOTED IN THIS PROCESS OVER MODULES THE TEST ALREADY HOLDS — `bootApp` and `appSources`, the
-// path `abide start`, a compiled app and `abide dev` all boot through, with no build ahead of it. What
+// path a served build, a compiled app and `abide dev` all boot through, with no build ahead of it. What
 // the build would have supplied is the handler table, and that is derived here off each handler
 // file's default through the row `handlersUnder` builds (`rpcFileMount`) — at its file's route
 // (16.2, 23.14), with what the handler says of itself at run time and no type-derived `args` schema

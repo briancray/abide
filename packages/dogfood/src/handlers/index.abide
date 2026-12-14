@@ -31,11 +31,11 @@ import Section from '#src/lib/Section.abide'
                 <code>/__abide/mcp</code>, called as the person asking, and over stdio with
                 <code>abide mcp</code>. See <a href={url('/handlers/mcp')}>MCP</a>.</li>
             <li><strong>A command-line program</strong>: every handler called with
-                <code>abide call</code> or the executable <code>abide compile</code> writes,
+                <code>abide call</code> or the executable <code>abide build</code> writes,
                 followed with <code>watch</code>, or worked in a shell. See
                 <a href={url('/cli/call')}><code>abide call</code></a>.</li>
             <li><strong>A desktop app</strong>: the same pages in a native window
-                <code>abide native</code> builds, with a launcher, menus, signed updates and Swift
+                <code>abide build</code> builds, with a launcher, menus, signed updates and Swift
                 of its own. See <a href={url('/native-app')}>Shipping the native app</a>.</li>
         </ul>
         <p>Every handler answers on every surface, and the sections below follow one through
@@ -136,12 +136,12 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Open the same pages as a desktop app">
-        <p><code>abide native</code> builds a <code>.app</code> whose window shows the app's
+        <p><code>abide build --native</code> builds a <code>.app</code> whose window shows the app's
             pages, and the update that installs it. A page tells the window from a browser with
             <a href={url('/native-app/is-native')}><code>isNative</code></a>, and adds menus with
             <a href={url('/native-app/on-menu')}><code>onMenu</code></a>.</p>
         <Code code={`
-            abide native --out dist/MyApp.app
+            abide build --native
         `} />
     </Section>
 

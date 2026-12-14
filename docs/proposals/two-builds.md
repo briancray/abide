@@ -119,9 +119,8 @@ ordering a shared file's hooks before a build directory's at one route, so a nat
 
 ## 2. Choosing builds
 
-**PARTLY LANDED (slice 2a), as an interim.** One build per command for now: `abide build`,
-`compile`, `start` and the app 38.53 serves make web, `abide native` and `abide build --native`
-native (**38.268**); `abide dev` web, `--native` native (**38.269**); `abide check` checks the fewest
+**PARTLY LANDED (slice 2a), as an interim.** The app 38.53 serves makes web, and `--native` native
+(**38.268**); `abide build` makes every build the app has (**38.272**, step 3); `abide dev` web, `--native` native (**38.269**); `abide check` checks the fewest
 builds that cover every file (**38.267**); 42.N1 is **42.23**. Each build is written to a directory
 of the output named for it, `.abide/web/` and `.abide/native/` (**38.270**), so neither overwrites
 the other. Still
@@ -165,7 +164,28 @@ open: 38.N2's both-at-once, 38.N4, 38.N5's `build` value, 38.N6, dev's own ident
 
 ---
 
-## 3. `abide build` writes the executable
+## 3. `abide build` writes the executable — LANDED
+
+Landed as: **38.10** (each build a standalone executable), **38.46** (`--out` defaults to `dist` in
+the app's package), **38.272** (no flag: native where `src/native/` holds a file, web where a file
+stands outside it — 38.N2's `build` half and 38.N3), **38.273** (`web/<name>`, `native/<Name>.app`
+with `updates`, `--headless` as `native/<name>`), **38.274** (`--target` / `--platforms` refused
+where the `.app` is made — the open question below, decided), **38.275** (`compile`, `native` and
+`start` refused as unknown, naming the replacement), and **38.77** amended to name `--web` rather
+than merged with 38.263, which is about `dev` and stays. A term, **served build**, carries what
+`abide start` named (the executable's `start`, and 38.53's app); 38.6 is amended rather than
+deleted, and 38.268 now says only what 38.53 serves. Nothing renumbered. The test gate and
+`createApp` keep the unbundled build, spawned as `src/compiler/unbundledBuild.ts`: a compile costs
+~0.4 s and ~100 MB per fixture against ~0.16 s for the unbundled build. `--publish` waits for 10.
+
+The docs app is NOT served as an executable: `Example.abide` reads `src/lib/examples.css` and the
+example sources off disk at render, which 38.44 forbids an executable, so every page 500s from one.
+`scripts/front.ts` and the sub-path e2e server serve it with `abide` and no command, over the
+unbundled build `bun run build` writes through `unbundledBuild.ts`; the starters run as executables.
+The docs `.app` (`bun run bundle`) has the same gap, which it had under `abide native` too — it
+blocks item 6 of the earlier plan (the docs as a native app) until the pages read their sources
+through an import rather than the disk.
+
 
 ### New / amended
 
@@ -384,7 +404,7 @@ Who may send, read or install is the app's own middleware (20.7).
 
 1. ~~`publish` (4)~~ — landed.
 2. Directories and build choice (1, 2), with dev identity (38.N28) — health and restoration move.
-3. Executable (3), after timing the test gate's build against a compile.
+3. ~~Executable (3)~~ — landed.
 4. Target and ownership (5, 6), then menu roles (7).
 5. `APP_URL`, the bearer seal and releases (8, 9, 10).
 6. Develop (11).
@@ -393,4 +413,5 @@ Who may send, read or install is the app's own middleware (20.7).
 
 - The name of `build` (38.N5).
 - Whether `/__abide/snapshot` copies files outside a database consistently, or only databases.
-- Whether `abide build` with `--target` and no `--web` refuses on an app with a native build.
+- ~~Whether `abide build` with `--target` and no `--web` refuses on an app with a native build~~ —
+  it does (38.274).

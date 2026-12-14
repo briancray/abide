@@ -18,7 +18,7 @@ const ADDRESS = '/health/ping'
 
 afterAll(removeTemporaryModules)
 
-test('abide start answers an app of handlers alone — 16.2', async () => {
+test('a served build answers an app of handlers alone — 16.2', async () => {
     const app = appFixture({ 'health/ping.rpc.ts': HANDLER })
     const built = await buildApp(app)
     expect(built.stderr).toBe('')

@@ -15,7 +15,7 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/abide/tests/environment.test.ts',
             from: [
-                "test('abide start names the environment production where none was given",
+                "test('a served build names the environment production where none was given",
             ],
         },
         {
@@ -31,13 +31,13 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Serve the app under a sub-path">
         <p>Every page, handler and asset answers below the path, with nothing rebuilt. Addresses
             built with <code>url</code> follow it.</p>
-        <Code code={`APP_URL=https://example.com/docs abide start`} />
+        <Code code={`APP_URL=https://example.com/docs ./dist/web/my-app start`} />
     </Section>
 
     <Section level={3} title="Rotate the secret that seals the principal cookie">
         <p>List the new secret first and keep the old one after it, so a cookie sealed before the
             change still opens.</p>
-        <Code code={`ABIDE_PRINCIPAL_SECRET=$NEW_SECRET,$OLD_SECRET abide start`} />
+        <Code code={`ABIDE_PRINCIPAL_SECRET=$NEW_SECRET,$OLD_SECRET ./dist/web/my-app start`} />
     </Section>
 
     <Section level={3} title="Turn on debug lines for one part of the app">
@@ -49,7 +49,7 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Keep the app readable when the network drops">
         <p>Each page a browser opens is kept on the device with its handlers' answers and the
             bundle, and opens from there offline.</p>
-        <Code code={`ABIDE_OFFLINE=1 abide start`} />
+        <Code code={`ABIDE_OFFLINE=1 ./dist/web/my-app start`} />
     </Section>
 
     <Section level={3} title="Send lines and spans to an OpenTelemetry backend">
@@ -57,7 +57,7 @@ import Section from '#src/lib/Section.abide'
             OTLP over HTTP. Unset, nothing is sent.</p>
         <Code code={`
             OTEL_EXPORTER_OTLP_ENDPOINT=https://api.honeycomb.io \\
-            OTEL_EXPORTER_OTLP_HEADERS=x-honeycomb-team=$KEY abide start
+            OTEL_EXPORTER_OTLP_HEADERS=x-honeycomb-team=$KEY ./dist/web/my-app start
         `} />
     </Section>
 </Doc>

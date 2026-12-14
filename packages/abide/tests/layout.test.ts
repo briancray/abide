@@ -1,5 +1,5 @@
 // 35.1 — A LAYOUT WRAPS THE PAGES UNDER IT, end to end: `abide build` finds the chain off the
-// file tree and `abide start` serves a page inside it. There is no layout API and no second kind
+// file tree and a served build serves a page inside it. There is no layout API and no second kind
 // of component — a layout is a component with a `<slot/>` (32.18) and the router is what puts a
 // page in it — so what is asserted here is the COMPOSITION rather than a second mechanism.
 //
@@ -8,9 +8,7 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 
-import { spawned } from '@abide/harness/gate'
-
-import { addressOf, BIN } from './builtApp.ts'
+import { addressOf, BIN, buildApp } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 // The app's own document and chrome, and the one thing every page under it renders inside. ITS HEAD
@@ -65,12 +63,13 @@ const { params } = props<{ params: { id: string } }>()
         }),
     })
 
-    const built = await spawned(['bun', BIN, 'build'], { cwd: app })
+    const built = await buildApp(app)
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
 
-    server = Bun.spawn(['bun', BIN, 'start', '--port', '0'], {
+    server = Bun.spawn(['bun', BIN, '--port', '0'], {
         cwd: app,
+        stdin: 'ignore',
         stdout: 'pipe',
         stderr: 'pipe',
     })

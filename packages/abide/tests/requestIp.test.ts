@@ -1,5 +1,5 @@
 // 22.12, 22.13, 38.136 — WHERE A REQUEST CAME FROM, and the interface it could come in on: `request.ip`
-// answers the peer under `abide start` (and under `abide dev`, in `dev.test.ts`), `'in-process'` for a
+// answers the peer under a served build (and under `abide dev`, in `dev.test.ts`), `'in-process'` for a
 // request no listener received, and `--hostname` binds the one interface it names.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -56,7 +56,7 @@ test('the banner lists no network address for a named interface — 38.58, 38.13
     )
 })
 
-// 22.12 — UNDER `abide start` THE PEER IS BUN'S, and a call the app makes of itself in process is
+// 22.12 — UNDER a served build THE PEER IS BUN'S, and a call the app makes of itself in process is
 // `'in-process'`. THE REVERT: drop the `RECEIVED_FROM.set` from `App.listen`'s fetch; the http call
 // reads `'in-process'` too.
 test('request.ip answers the peer under start, and in-process for a call the app makes of itself — 22.12, 22.13', async () => {

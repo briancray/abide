@@ -1,4 +1,4 @@
-// SECTION 45 IN A REAL BROWSER, against `abide start`. A service worker exists nowhere else: no
+// SECTION 45 IN A REAL BROWSER, against a served build. A service worker exists nowhere else: no
 // emulator installs one, so whether a page comes back with the network gone is a question only a
 // browser can answer.
 //

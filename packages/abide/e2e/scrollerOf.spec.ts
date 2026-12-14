@@ -1,4 +1,4 @@
-// 51.61, 51.171 IN A REAL BROWSER, against `abide start`: what scrolls a list or a page of sections that
+// 51.61, 51.171 IN A REAL BROWSER, against a served build: what scrolls a list or a page of sections that
 // stands in a wrapper scrolling sideways alone. That its `overflow-y` computes to `auto`, and that it is
 // as tall as what it holds, are a browser's to say.
 

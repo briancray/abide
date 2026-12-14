@@ -4,8 +4,11 @@
 // home page frames the real starters, their own documents, links, handlers and sockets, each at
 // `/starter/<name>`.
 //
-// `bun scripts/front.ts [--dev] [--port N]`: under `--dev` the docs run `abide dev`, else `abide
-// start`. The port is `--port`, else `PORT`, else — as `abide dev` and `abide start` choose — 3000
+// `bun scripts/front.ts [--dev] [--port N]`: under `--dev` the docs run `abide dev`, else `abide` with
+// no command over the build `bun run build` wrote (38.53) — never an executable, since a page reads
+// the docs' own source off disk, which an executable does not carry (38.44). Each starter runs the
+// executable `abide build --web` wrote (38.273). The port is `--port`, else `PORT`, else — as
+// `abide dev` and a served build choose — 3000
 // and the next free one under `--dev`, 3131 otherwise. The docs and the starters take free ones
 // behind it, and print nothing but what goes wrong: the address to open is the front's.
 import type { ServerWebSocket, Subprocess } from 'bun'
@@ -43,6 +46,8 @@ function run(
     const child = Bun.spawn(argv, {
         cwd,
         env,
+        // 38.55 — no input, so the shell the docs are served under keeps serving.
+        stdin: 'ignore',
         // Each prints its own banner, on a port nobody opens.
         stdout: 'ignore',
         stderr: 'inherit',
@@ -220,13 +225,13 @@ const appUrl = new URL(process.env.APP_URL ?? `http://localhost:${server.port}`)
 const mount = appUrl.pathname.replace(/\/$/, '')
 
 run(
-    ['bun', ABIDE, dev ? 'dev' : 'start', '--port', String(docsPort)],
+    ['bun', ABIDE, ...(dev ? ['dev'] : []), '--port', String(docsPort)],
     DOGFOOD,
     { ...process.env, APP_URL: appUrl.href },
 )
 for (const [name, port] of starterPorts)
     run(
-        ['bun', ABIDE, 'start', '--port', String(port)],
+        [`./dist/web/${name}`, 'start', '--port', String(port)],
         `${DOGFOOD}.starters/${name}`,
         // A starter is a reader's app, and is handed nothing of the docs' environment: no secret,
         // no setting, only where it answers and keeps its data, and the path its `bun` is found on.

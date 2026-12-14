@@ -18,7 +18,9 @@ import { buildFiles } from '#server/appBuild.ts'
 
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
-const BIN = Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url))
+const UNBUNDLED_BUILD = Bun.fileURLToPath(
+    new URL('../src/compiler/unbundledBuild.ts', import.meta.url),
+)
 
 afterAll(removeTemporaryModules)
 
@@ -37,8 +39,7 @@ test('an app with no tsconfig.json is typed against a default project — 38.30'
 
     const built = await spawned([
         'bun',
-        BIN,
-        'build',
+        UNBUNDLED_BUILD,
         '--root',
         app,
         '--out',

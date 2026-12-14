@@ -1,6 +1,6 @@
 // AN APP BUILT AND SERVED BY THE CLI, as an author runs it — for the files whose contract only
-// holds across the real process boundary: a browser's call, a cookie, a response streamed off
-// `abide start`. The app is a temporary module, so `removeTemporaryModules` takes it away.
+// holds across the real process boundary: a browser's call, a cookie, a response streamed off the
+// served build. The app is a temporary module, so `removeTemporaryModules` takes it away.
 
 import { expect } from 'bun:test'
 
@@ -15,6 +15,12 @@ import { temporaryModule } from './temporaryModule.ts'
 
 export const BIN = Bun.fileURLToPath(
     new URL('../bin/abide.ts', import.meta.url),
+)
+
+// The unbundled build alone, which `abide build` compiles an executable on top of: what a test
+// serving an app needs, at a fraction of the time and none of the hundred megabytes.
+export const UNBUNDLED_BUILD = Bun.fileURLToPath(
+    new URL('../src/compiler/unbundledBuild.ts', import.meta.url),
 )
 
 // The shell and the package every fixture needs, under `files`. No tsconfig: an app without one is
@@ -38,17 +44,26 @@ export async function builtStylesheet(app: string): Promise<string> {
     return Bun.file(`${client}/${sheets[0]}`).text()
 }
 
-// `flags` are laid after the command's own.
+// The unbundled build of `app` into `out`. `flags` are laid after the script's own.
 export function buildApp(
     app: string,
     out = buildDirectory(app),
     flags: string[] = [],
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-    return spawned(['bun', BIN, 'build', '--root', app, '--out', out, ...flags])
+    return spawned([
+        'bun',
+        UNBUNDLED_BUILD,
+        '--root',
+        app,
+        '--out',
+        out,
+        ...flags,
+    ])
 }
 
-// `abide start` on a built app, on a port the OS picks — answered once it has printed where.
-// `flags` are laid after the command's own.
+// `abide` with no command on a built app (38.53), on a port the OS picks — answered once it has
+// printed where. Its input is closed, which leaves it serving (38.55). `flags` are laid after the
+// command's own.
 export async function startApp(
     app: string,
     env: Record<string, string | undefined> = process.env,
@@ -56,23 +71,12 @@ export async function startApp(
     flags: string[] = [],
 ): Promise<{ base: string; stop: () => void }> {
     const server = Bun.spawn(
-        [
-            'bun',
-            BIN,
-            'start',
-            '--root',
-            app,
-            '--out',
-            out,
-            '--port',
-            '0',
-            ...flags,
-        ],
+        ['bun', BIN, '--root', app, '--out', out, '--port', '0', ...flags],
         // THE ENVIRONMENT AS IT STANDS, which a spawn does not take by default: bun hands a child
         // the one this process started with, so a test that set a variable would not reach it.
-        { stdout: 'pipe', stderr: 'pipe', env },
+        { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', env },
     )
-    // `SIGKILL`, which no handler takes: `start` catches `SIGTERM` to stop the app (37.11), and a
+    // `SIGKILL`, which no handler takes: the served app catches `SIGTERM` to stop the app (37.11), and a
     // test that failed with the app mid-stop would leave the process serving.
     return {
         base: await addressOf(server),
@@ -80,7 +84,7 @@ export async function startApp(
     }
 }
 
-// The origin `abide start` or `abide dev` printed. Read rather than assumed — and a boot that fails
+// The origin `abide` or `abide dev` printed. Read rather than assumed — and a boot that fails
 // says so here rather than leaving every request after it to time out against a socket nothing is on.
 // `told` is the child's stderr, for a caller already reading it. A `'pipe'` nobody reads does not
 // stall the child: bun drains it into memory itself — 32 MB written to stderr by a handler under
@@ -124,7 +128,7 @@ export async function serveApp(
     flags: string[] = [],
 ): Promise<{ app: string; base: string; stop: () => void }> {
     const app = appFixture(files)
-    // 38.268 — the build `start` serves under `--native` is the one built under it.
+    // 38.268 — the build the shell serves under `--native` is the one built under it.
     const built = await buildApp(
         app,
         undefined,
@@ -135,7 +139,7 @@ export async function serveApp(
     return { app, ...(await startApp(app, env, undefined, flags)) }
 }
 
-// WHAT A BUILD KEPT, read as `abide start` reads it: each `.abide` compiled and each rpc file's
+// WHAT A BUILD KEPT, read as the served build reads it: each `.abide` compiled and each rpc file's
 // face, by its path below the app.
 export async function builtCompilation(
     app: string,
@@ -146,7 +150,7 @@ export async function builtCompilation(
     ).json()) as Compilation
 }
 
-// The handler table a build wrote, served to this process as `abide start` serves it.
+// The handler table a build wrote, served to this process as `abide` serves it.
 export async function builtHandlers(
     app: string,
     out = buildDirectory(app),

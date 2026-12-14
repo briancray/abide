@@ -1,4 +1,4 @@
-// 53.61-53.78 IN A REAL BROWSER, against `abide start`. The emulator lays nothing out and snaps
+// 53.61-53.78 IN A REAL BROWSER, against a served build. The emulator lays nothing out and snaps
 // nothing, so where the scroller rests, and which item a scroll centers, is only a browser's to say —
 // in both engines, since chromium reports its snaps (53.66) and webkit is measured once a frame (53.64).
 

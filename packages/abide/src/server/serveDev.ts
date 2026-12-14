@@ -160,7 +160,7 @@ export async function serveDev(
     // pages, the layouts, the stylesheets and every `public` directory are all under it, and every
     // one of them is something the worker read at boot. IT IS NOT UNREFFED. It holds the process
     // open, which is what a command that IS a server wants: the only ways out of `abide dev` are a
-    // signal and a throw, exactly as for `abide start`.
+    // signal and a throw, exactly as for a served build.
     const checker = new KeptChecker(options.root, moved)
     // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
     // install, as the docs app runs it from this repository: each worker loads the runtime afresh,

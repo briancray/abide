@@ -1,4 +1,4 @@
-// 55.1 IN A REAL BROWSER, against `abide start`: a page calling a worker file's exports runs them in
+// 55.1 IN A REAL BROWSER, against a served build: a page calling a worker file's exports runs them in
 // a Web Worker started from the thread's entry the build wrote beside the page's chunks — a call and
 // a stream alike, their answers painted where the test reads them.
 //

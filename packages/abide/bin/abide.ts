@@ -2,7 +2,7 @@
 // The `abide` CLI: `commands.ts`'s list over the app on disk, and the commands that need the source
 // and the compiler, which a compiled app's executable does not hold.
 
-import { lstat, mkdir, rename, rm } from 'node:fs/promises' // bun exposes no symlink stat, directory creation, rename or recursive directory removal of its own
+import { lstat, mkdir, rm } from 'node:fs/promises' // bun exposes no symlink stat, directory creation or recursive directory removal of its own
 import { dirname, relative, resolve } from 'node:path' // bun exposes no path helpers of its own
 
 import { agentNoteFindings } from '#compiler/agentNotes.ts'
@@ -10,17 +10,14 @@ import { paints } from '#compiler/appLayout.ts'
 import { appMap, mapText } from '#compiler/appMap.ts'
 import { BuildRefusal } from '#compiler/BuildRefusal.ts'
 import { checkApp } from '#compiler/checkApp.ts'
-import {
-    compilationOf,
-    compileApp,
-    type CompiledApp,
-} from '#compiler/compileApp.ts'
+import type { CompiledApp } from '#compiler/compileApp.ts'
 import { compiledEntry } from '#compiler/compiledEntry.ts'
 import { type Diagnosis, printDiagnoses } from '#compiler/Diagnostics.ts'
 import { formatAbide } from '#compiler/formatAbide.ts'
 import { parseAbide } from '#compiler/parseAbide.ts'
 import { scaffold } from '#compiler/scaffold.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
+import { writeBuild } from '#compiler/writeBuild.ts'
 import {
     abideModules,
     type Compilation,
@@ -28,21 +25,11 @@ import {
     workerFilesOf,
     workerFilesPlugin,
 } from '#server/abideModules.ts'
-import {
-    type BuildFiles,
-    buildFiles,
-    builtFiles,
-    markBuild,
-    servedBuild,
-    unmarkedBuild,
-    writeWhole,
-} from '#server/appBuild.ts'
+import { buildFiles, builtFiles, servedBuild } from '#server/appBuild.ts'
 import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
-import { ENCODING_SUFFIX } from '#server/CLIENT_BUILD.ts'
-import { type ClientBundle, clientBundle } from '#server/clientBundle.ts'
+import { hasNative, holdsOutsideNative } from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
-import { BROTLI_MAX_QUALITY, brotliOffLoop } from '#server/compressAnswer.ts'
 import { packageUnder, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
 import { executableName } from '#server/executableName.ts'
@@ -77,7 +64,7 @@ import {
 import abidePackage from '../package.json' with { type: 'json' }
 
 // 38.123 — the bun this process runs on, held to abide's `engines.bun` before anything is built or
-// booted. A compiled app carries the bun `abide compile` ran on, which this held already.
+// booted. A compiled app carries the bun `abide build` ran on, which this held already.
 const RUNTIME_REFUSAL = runtimeRefusal(Bun.version, abidePackage.engines.bun)
 
 /** How many files `abide format` formats at once, each spawning `bun fmt` for its pieces. */
@@ -96,8 +83,7 @@ const DISK: Host = {
     // 38.100 — built in this process rather than a child, where nobody built it, and said on
     // stderr: the command's stdout is its own — `openapi`'s document, `mcp`'s messages.
     app: ({ values }) => {
-        // 38.268 — what `abide start` and the shell serve is the web build, and the native one
-        // under `--native`.
+        // 38.268 — what the shell serves is the web build, and the native one under `--native`.
         const handle = appOnDisk(
             directoriesOf(values),
             (root, out, made) => writeBuild({ root, out }, console.error, made),
@@ -117,64 +103,8 @@ const DISK: Host = {
                 ? format(namedPaths(given.positionals), given)
                 : inApp(({ root }) => format([root], given))(given),
         routes: inApp(routes),
-        compile: inApp(compile),
-        native: inApp(nativeApp),
         lsp,
     },
-}
-
-/**
- * `abide build`: compiles the app, bundles its client and copies its public files into `out` — the
- * web build, or the native one under `--native` (38.268).
- */
-async function build(
-    directories: AppDirectories,
-    { values }: Given,
-): Promise<number> {
-    await writeBuild(directories, console.log, values.native ? 'native' : 'web')
-    return 0
-}
-
-/**
- * `build`'s work; answers the app it built, or `undefined` where there was nothing under `root`.
- * `say` is where its summary goes.
- */
-async function writeBuild(
-    { root, out }: AppDirectories,
-    say: (line: string) => void = console.log,
-    made: Build = 'web',
-): Promise<CompiledApp | undefined> {
-    process.env.NODE_ENV ??= 'production'
-    // 38.66 — what this build may remove is only what was written before it began.
-    const began = Date.now()
-    // 38.100 — before anything can fail, so a build that fails leaves no build.
-    const files = await unmarkedBuild(out, made)
-    const app = await compileApp(root, undefined, made)
-    printDiagnoses(app.warnings, console.warn)
-    if (
-        Object.keys(app.files).length === 0 &&
-        Object.keys(app.rpcFiles).length === 0
-    ) {
-        say(`abide build: no .abide sources or rpc files under ${root}`)
-        return undefined
-    }
-    // 38.6 — THE COMPILATION, KEPT WHOLE: `abide start` serves every `.abide` out of it at the
-    // file's own path, with no compiler, and a module's imports resolve from the source they name.
-    const compilation = compilationOf(app)
-    // 36.11 — the directories above `public` and the path below it ARE the address.
-    // `src/public/favicon.ico` answers at `/favicon.ico`, and nothing declares that anywhere.
-    await writeClient(
-        files,
-        await clientBundle(root, compilation, app.published, 'build'),
-        began,
-    )
-    // An app's static files are its own whether or not it has a page yet.
-    const copied = await copyPublic(root, files, app.published, began)
-    await markBuild(files, compilation)
-    say(
-        `abide build: ${app.sources} source(s), ${copied} public file(s) -> ${files.directory}`,
-    )
-    return app
 }
 
 /**
@@ -196,72 +126,111 @@ const SERVER_STYLESHEETS: Bun.BunPlugin = {
 }
 
 /**
- * `abide compile`: builds the app, then one executable per target platform.
+ * `abide build`: every build the app has, or the ones `--native` and `--web` name, each as one
+ * executable below `--out` — `dist` in the app's package where none is named. 38.10.
  *
- * 38.10 — THE BUILD, AND THEN ONE EXECUTABLE PER TARGET with all of it inside (`compiledEntry`).
- * `--out` is the executable rather than the build, which goes where `abide build` puts it; with no
- * `--out` the executable is the app's own name, in the directory the command was run from (38.46).
+ * 38.273 — the web build at `web/<name>`, the native one as `native/<Name>.app` with its update
+ * beside it in `native/updates`, or under `--headless` as `native/<name>` with no window.
  */
-async function compile(
+async function build(
     { root }: AppDirectories,
     { values }: Given,
 ): Promise<number> {
-    // 38.48.
-    if (values.target !== undefined && values.platforms !== undefined) {
+    const builds = buildsNamed(root, values)
+    const windowed = builds.includes('native') && values.headless !== true
+    // 38.77.
+    if (windowed && process.platform !== 'darwin') {
         console.error(
-            'abide compile: --target is one platform and --platforms is several; give one of them.',
+            `abide build: the native app is built for macOS, and this is ${process.platform}. \`abide build --web\` builds the web executable, for any platform.`,
         )
         return 1
     }
-    // 38.268 — the web build, and the native one under `--native`: its executable, with no window.
-    const written = await writtenEntry(
-        root,
-        values.native ? 'native' : 'web',
-        undefined,
-    )
-    if (written === undefined) {
-        console.error(`abide compile: nothing under ${root} to compile.`)
+    // 38.48.
+    if (values.target !== undefined && values.platforms !== undefined) {
+        console.error(
+            'abide build: --target is one platform and --platforms is several; give one of them.',
+        )
         return 1
     }
-    const named = resolve(values.out ?? executableName(packageUnder(root).name))
-    const platforms =
-        values.platforms?.split(',') ??
-        (values.target === undefined ? [undefined] : [values.target])
-    for (const platform of platforms) {
-        // 38.47.
-        const outfile =
-            values.platforms === undefined ? named : `${named}-${platform}`
-        await compileExecutable(root, written, platform, outfile)
-        console.log(`abide compile: ${outfile}`)
+    // 38.274.
+    if (
+        windowed &&
+        (values.target !== undefined || values.platforms !== undefined)
+    ) {
+        console.error(
+            "abide build: the native app is built for this Mac, so --target and --platforms are the web build's; give --web, or --native --headless.",
+        )
+        return 1
+    }
+    const out = resolve(values.out ?? `${packageDirectory(root)}/dist`)
+    for (const made of builds) {
+        const code =
+            made === 'native' && windowed
+                ? await nativeApp(root, values, `${out}/native`)
+                : await executables(root, made, values, `${out}/${made}`)
+        if (code !== 0) return code
     }
     return 0
 }
 
 /**
- * `abide native`: builds the app, then a native app for this platform around its executable.
+ * The builds `abide build` writes: the ones `--native` and `--web` name, else every one the app has
+ * — the native one where `native` holds a file, and the web one where anything outside it does.
+ * 38.272.
+ */
+function buildsNamed(root: string, values: Given['values']): Build[] {
+    if (values.native === true || values.web === true) {
+        const named: Build[] = []
+        if (values.native === true) named.push('native')
+        if (values.web === true) named.push('web')
+        return named
+    }
+    const builds: Build[] = hasNative(root) ? ['native'] : []
+    if (builds.length === 0 || holdsOutsideNative(root)) builds.push('web')
+    return builds
+}
+
+/**
+ * One executable per target platform of the `made` build, with all of it inside, named after the
+ * app in `directory` (38.46, 38.47).
+ */
+async function executables(
+    root: string,
+    made: Build,
+    values: Given['values'],
+    directory: string,
+): Promise<number> {
+    const written = await writtenEntry(root, made, undefined)
+    if (written === undefined) {
+        console.error(`abide build: nothing under ${root} to build.`)
+        return 1
+    }
+    const named = `${directory}/${executableName(packageUnder(root).name)}`
+    const platforms =
+        values.platforms?.split(',') ??
+        (values.target === undefined ? [undefined] : [values.target])
+    for (const platform of platforms) {
+        const outfile =
+            values.platforms === undefined ? named : `${named}-${platform}`
+        await compileExecutable(root, written, platform, outfile)
+        console.log(`abide build: ${outfile}`)
+    }
+    return 0
+}
+
+/**
+ * The native build as a native app for this platform around its executable, in `directory`, and
+ * its update beside it.
  *
- * 38.10, 38.70 — `compile`'s executable, started from `runNative`, inside a `.app` named after the
- * app where the command was run, or at `--out`.
+ * 38.10, 38.70 — the executable, started from `runNative`, inside a `.app` named after the app.
  */
 async function nativeApp(
-    { root }: AppDirectories,
-    { values }: Given,
+    root: string,
+    values: Given['values'],
+    directory: string,
 ): Promise<number> {
-    // 38.77.
-    if (process.platform !== 'darwin') {
-        console.error(
-            `abide native: a native app is built for macOS, and this is ${process.platform}. \`abide compile\` builds an executable for any platform.`,
-        )
-        return 1
-    }
     const identity = packageUnder(root)
     const executable = executableName(identity.name)
-    if (values.out !== undefined && !values.out.endsWith('.app')) {
-        console.error(
-            `abide native: --out names the .app to write, and ${resolve(values.out)} is not one.`,
-        )
-        return 1
-    }
     const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
     const notary = process.env.ABIDE_NOTARY_PROFILE?.trim() || undefined
     // 38.240, 38.244 — refused before the build: neither can happen once it is written.
@@ -274,13 +243,13 @@ async function nativeApp(
                   : undefined
         if (named !== undefined) {
             console.error(
-                `abide native: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
+                `abide build --native: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
             )
             return 1
         }
     } else if (notary !== undefined && signer === undefined) {
         console.error(
-            `abide native: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
+            `abide build --native: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
         )
         return 1
     }
@@ -290,7 +259,7 @@ async function nativeApp(
         const file = Bun.file(resolve(values.notes))
         if (!(await file.exists())) {
             console.error(
-                `abide native: --notes names ${resolve(values.notes)}, and there is no such file.`,
+                `abide build --native: --notes names ${resolve(values.notes)}, and there is no such file.`,
             )
             return 1
         }
@@ -304,7 +273,7 @@ async function nativeApp(
     try {
         libraries = await swiftLibraries(root, staged)
     } catch (thrown) {
-        console.error(`abide native: ${messageOf(thrown)}`)
+        console.error(`abide build --native: ${messageOf(thrown)}`)
         return 1
     }
     // 38.147 — the key is the build's: its public half is built into the executable.
@@ -332,11 +301,11 @@ async function nativeApp(
         }
     })
     if (entry === undefined) {
-        console.error(`abide native: nothing under ${root} to build.`)
+        console.error(`abide build --native: nothing under ${root} to build.`)
         return 1
     }
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
-    const out = resolve(values.out ?? `${name.replaceAll('/', '-')}.app`)
+    const out = `${directory}/${name.replaceAll('/', '-')}.app`
     // 38.225-38.231 — what the author supplies is checked before the executable is compiled.
     const icon = await writeIcon(root, `${out}/Contents/Resources`)
     const plistPath = `${out}/Contents/Info.plist`
@@ -358,7 +327,7 @@ async function nativeApp(
         (await bundledContents(root, out, executable, staged, libraries))
     if (refusal !== undefined) {
         await rm(entitlements, { force: true })
-        console.error(`abide native: ${refusal}`)
+        console.error(`abide build --native: ${refusal}`)
         return 1
     }
     await compileExecutable(
@@ -370,9 +339,9 @@ async function nativeApp(
     // 38.243 — the .app as it would be signed, and the entitlements it would be signed with beside
     // it, for a signer of the author's own; no update, since 38.146 zips the build that is signed.
     if (values.unsigned === true) {
-        console.log(`abide native: ${out}, unsigned`)
+        console.log(`abide build --native: ${out}, unsigned`)
         console.log(
-            `abide native: ${entitlements} — the entitlements to sign it with, nested code first (38.233)`,
+            `abide build --native: ${entitlements} — the entitlements to sign it with, nested code first (38.233)`,
         )
         return 0
     }
@@ -403,7 +372,7 @@ async function nativeApp(
     if (notary !== undefined) {
         const refused = await notarizedApp(out, notary)
         if (refused !== undefined) {
-            console.error(`abide native: ${refused}`)
+            console.error(`abide build --native: ${refused}`)
             return 1
         }
     }
@@ -419,22 +388,22 @@ async function nativeApp(
         },
         key.privateKey,
     )
-    console.log(`abide native: ${out}`)
+    console.log(`abide build --native: ${out}`)
     console.log(
-        `abide native: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
+        `abide build --native: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
     )
     if (identity.version === undefined)
         console.warn(
-            `abide native: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
+            `abide build --native: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
         )
     // 38.219.
     if (signer === undefined)
         console.warn(
-            `abide native: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
+            `abide build --native: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
         )
     if (key.made !== undefined)
         console.log(
-            `abide native: made the key this app's updates are signed with, at ${key.made}. Keep a copy: every copy of the app installed trusts it and no other. To build the native app anywhere else, set ABIDE_UPDATE_KEY to what it holds.`,
+            `abide build --native: made the key this app's updates are signed with, at ${key.made}. Keep a copy: every copy of the app installed trusts it and no other. To build the native app anywhere else, set ABIDE_UPDATE_KEY to what it holds.`,
         )
     return 0
 }
@@ -458,7 +427,7 @@ async function nativeName(root: string): Promise<string> {
 /**
  * Builds the app and writes the entry an executable starts from; `undefined` where there is no app.
  *
- * `native` is `abide native`'s, read once the build it reads from exists.
+ * `native` is the native app's, read once the build it reads from exists.
  */
 async function writtenEntry(
     root: string,
@@ -493,7 +462,7 @@ async function compileExecutable(
     platform: string | undefined,
     outfile: string,
 ): Promise<void> {
-    // 34.16 — every `.abide` the app imports, as `abide start` serves it.
+    // 34.16 — every `.abide` the app imports, as the unbundled build serves it.
     const plugins = [
         SERVER_STYLESHEETS,
         abideModules(root, written.compilation),
@@ -544,7 +513,7 @@ async function compileExecutable(
             outfile,
             // 38.45 — THE EXECUTABLE IS THE BUILD'S, not the machine's: a `bunfig.toml`
             // wherever it is started must not change what it runs. `.env` is still read, as
-            // `abide start` reads it — configuration is the environment's (27.8).
+            // `abide` reads it — configuration is the environment's (27.8).
             autoloadBunfig: false,
             // 38.181 — bun's fetch trusts only its own roots unless started with this, and an app
             // opened from the Finder has no `NODE_EXTRA_CA_CERTS` to stand in for it.
@@ -645,7 +614,7 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
     return ran([tool, ...args]).then(
         () => true,
         (thrown: Error) => {
-            console.warn(`abide native: ${thrown.message}`)
+            console.warn(`abide build --native: ${thrown.message}`)
             return false
         },
     )
@@ -785,128 +754,6 @@ async function embeddedProfile(
 }
 
 /**
- * Copies the app's public files into the build output, each at its address, and returns how many.
- *
- * 38.18 — every `public` directory, copied into the built output at the address each file is
- * answered at, so `abide start` reads the address off the output's own layout. Copied rather than
- * left where it is, so `abide start` answers out of what the build produced and an app moving a
- * file after a build cannot change what is served.
- */
-async function copyPublic(
-    root: string,
-    files: BuildFiles,
-    published: Map<string, string>,
-    began: number,
-): Promise<number> {
-    const copies: Promise<void>[] = []
-    const produced = new Set<string>()
-    // 36.12 — the bytes as authored. `Bun.write` of a `BunFile` is a copy and not a re-encode.
-    for (const [source, address] of published) {
-        produced.add(address.slice(1))
-        copies.push(
-            writeWhole(
-                `${files.published}${address}`,
-                Bun.file(`${root}/${source}`),
-            ),
-        )
-    }
-    await Promise.all(copies)
-    // 38.66 — a public file the app no longer has is no longer answered.
-    await pruneStale(files.published, produced, began)
-    return published.size
-}
-
-/**
- * Writes the client bundle (`clientBundle`) into the build, with its manifest and precompressed copies.
- *
- * 38.5 — the manifest beside the bundle, and every file in each encoding (`precompressed`). AN APP
- * OF HANDLERS ALONE is written no client, and its manifest anyway, so `abide start` reads one shape
- * whatever the app holds.
- */
-async function writeClient(
-    files: BuildFiles,
-    bundle: ClientBundle,
-    began: number,
-): Promise<void> {
-    const { client } = files
-    // 38.66 — STAGED, THEN MOVED IN FILE BY FILE. A second build into the same `out` — or `abide
-    // start` serving it — read a chunk half written, and emptying `client/` first took the one it
-    // was serving away. Every name but the manifest's is a hash of what it holds, so two builds of
-    // one tree move in the same bytes under the same names.
-    const staging = `${dirname(client)}/.staging-${crypto.randomUUID()}`
-    try {
-        const written: Promise<void>[] = []
-        for (const [name, { bytes }] of bundle.files)
-            written.push(precompressed(`${staging}/${name}`, bytes))
-        await Promise.all(written)
-        const produced = new Set<string>()
-        const moves: Promise<void>[] = []
-        for (const name of namesUnder(staging)) {
-            produced.add(name)
-            moves.push(
-                mkdir(dirname(`${client}/${name}`), { recursive: true }).then(
-                    () => rename(`${staging}/${name}`, `${client}/${name}`),
-                ),
-            )
-        }
-        await Promise.all(moves)
-        await pruneStale(client, produced, began)
-        await writeWhole(files.manifest, JSON.stringify(bundle.manifest))
-    } finally {
-        await rm(staging, { recursive: true, force: true })
-    }
-}
-
-/**
- * Writes `bytes` to `path`, and brotli and gzip copies of them beside it.
- *
- * 38.5 — EVERY FILE THE BUNDLE WROTE, BESIDE ITSELF IN EACH OF `ENCODING_SUFFIX`'s ENCODINGS, at
- * the highest level each has. The price is paid here once, where a server compressing per request
- * would pay it on every response or settle for a worse level to keep the response fast.
- *
- * ALL AT ONCE. The async brotli runs off the main thread, so the files compress side by side
- * rather than one after another — brotli at 11 is most of what this step costs.
- */
-async function precompressed(
-    path: string,
-    bytes: Uint8Array<ArrayBuffer>,
-): Promise<void> {
-    const brotli = await brotliOffLoop(bytes, BROTLI_MAX_QUALITY)
-    await Promise.all([
-        Bun.write(path, bytes),
-        Bun.write(path + ENCODING_SUFFIX.br, brotli),
-        Bun.write(
-            path + ENCODING_SUFFIX.gzip,
-            Bun.gzipSync(bytes, { level: 9 }),
-        ),
-    ])
-}
-
-/**
- * Removes from `directory` what this build did not produce.
- *
- * A CHUNK WHOSE HASH CHANGED leaves the old one behind otherwise, and the directory is the union of
- * every build ever run into it — and the cost is not disk: a grep over the built output answers about
- * code no page loads. 38.66 — only what was written before this build began: anything newer is a
- * concurrent build's, and its manifest may name it.
- */
-async function pruneStale(
-    directory: string,
-    produced: ReadonlySet<string>,
-    began: number,
-): Promise<void> {
-    const stale: Promise<void>[] = []
-    // A file gone since the scan reads as last written in the far future, and is left alone.
-    for (const name of namesUnder(directory))
-        if (
-            !produced.has(name) &&
-            Bun.file(`${directory}/${name}`).lastModified < began
-        )
-            stale.push(rm(`${directory}/${name}`, { force: true }))
-    await Promise.all(stale)
-}
-
-/**
  * Wraps a command body with the app's absolute root and build directory, or fails with no app.
  *
  * The app a command builds or serves, found once and handed over ABSOLUTE. Every consumer below
@@ -938,7 +785,7 @@ function inApp<Answer>(
  *
  * BESIDE THE APP RATHER THAN BESIDE THE SHELL. An app's build belongs to the app, so
  * `abide build --root packages/app/src` run from anywhere puts it in `packages/app/.abide` — and
- * `abide start --root packages/app/src` then finds it without being told twice.
+ * `abide --root packages/app/src` then finds it without being told twice.
  */
 function directoriesOf(values: Given['values']): AppDirectories | undefined {
     const root = appRoot(values.root)
@@ -1109,7 +956,7 @@ async function dev(
     { root }: AppDirectories,
     { values: { port, hostname, native, headless } }: Given,
 ): Promise<number | undefined> {
-    // 38.263 — the window is AppKit's, as `abide native`'s is (38.77).
+    // 38.263 — the window is AppKit's, as the native app's is (38.77).
     if (native && !headless && process.platform !== 'darwin') {
         console.error(
             'abide dev --native: the native window is macOS only. Run `abide dev` and open the app in a browser.',

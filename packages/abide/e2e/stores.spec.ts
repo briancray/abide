@@ -1,4 +1,4 @@
-// SECTION 8'S BROWSER STORES IN A REAL BROWSER, against `abide start`. The emulator has neither
+// SECTION 8'S BROWSER STORES IN A REAL BROWSER, against a served build. The emulator has neither
 // IndexedDB nor a `cookieStore`, and a cookie a SERVER renders from (8.37) is a request a browser
 // sends — so what `stores.test.ts` can only show inert is shown here working.
 

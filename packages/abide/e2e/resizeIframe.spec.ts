@@ -1,4 +1,4 @@
-// 53.113-53.114 IN A REAL BROWSER, against `abide start`. The emulator loads no frame's page and
+// 53.113-53.114 IN A REAL BROWSER, against a served build. The emulator loads no frame's page and
 // lays nothing out, so whether a frame lands at its content's height — growing and shrinking, as its
 // `srcdoc` is swapped, as a page it names grows, and as it navigates — is a browser's to answer, in
 // both engines.

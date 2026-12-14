@@ -25,7 +25,7 @@ import Section from '#src/lib/Section.abide'
     <Section title="A hook is a call in an rpc file or a server script">
         <p>Booting an app imports every rpc file and every
             <code>&lt;script server&gt;</code>, and each hook they call is filed at that
-            file's route. <code>abide start</code> then boots the app and binds the port.
+            file's route. The app's <code>start</code> then boots it and binds the port.
             <a href={url('/app/create-app')}><code>createApp</code></a> boots the same app with
             no port, so a test asks it through <code>app.fetch</code>.</p>
         <Code language="ts" caption="server" code={`

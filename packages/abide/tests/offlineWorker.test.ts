@@ -1044,12 +1044,12 @@ test("the worker is allowed the whole of the app's mount — 45.2", () => {
     }
 })
 
-// 45.1, 45.9, 45.14 — WHAT `abide start` ANSWERS, by the setting it was started under: the tag the
+// 45.1, 45.9, 45.14 — WHAT a served build ANSWERS, by the setting it was started under: the tag the
 // browser registers by and the worker saving this build only where `ABIDE_OFFLINE` turns it on, and
 // otherwise neither of them and the removing worker — unset and unreadable included. THE REVERT:
 // have `settingOn` answer `true` for a setting unset or unreadable, as before; `undefined` and `yes`
 // read `tag true`.
-test('ABIDE_OFFLINE decides the worker abide start answers, whether a page registers it and links a manifest — 45.1, 45.9, 45.14, 45.15', async () => {
+test('ABIDE_OFFLINE decides the worker a served build answers, whether a page registers it and links a manifest — 45.1, 45.9, 45.14, 45.15', async () => {
     const app = appFixture({
         'layout.abide':
             '<html lang="en"><head></head><body><slot/></body></html>',

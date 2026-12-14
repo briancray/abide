@@ -101,22 +101,13 @@ test('an upgrade some other address answers 204 opens nothing — 37.3', async (
     ).toEqual(['open', 'refused'])
 })
 
-// 18.1 — A MUX CONNECTION OPENED IS A LINE ON `abide:socket`, under `abide start` as under the mux alone.
+// 18.1 — A MUX CONNECTION OPENED IS A LINE ON `abide:socket`, under a served build as under the mux alone.
 // THE REVERT: override the listener's `open` without calling the mux's; 0 lines where there was 1.
-test('abide start logs each mux connection on abide:socket — 18.1', async () => {
+test('a served build logs each mux connection on abide:socket — 18.1', async () => {
     const server = Bun.spawn(
-        [
-            'bun',
-            BIN,
-            'start',
-            '--root',
-            app,
-            '--out',
-            `${app}/.abide`,
-            '--port',
-            '0',
-        ],
+        ['bun', BIN, '--root', app, '--out', `${app}/.abide`, '--port', '0'],
         {
+            stdin: 'ignore',
             stdout: 'pipe',
             stderr: 'pipe',
             env: { ...process.env, DEBUG: 'abide:socket' },
@@ -128,7 +119,7 @@ test('abide start logs each mux connection on abide:socket — 18.1', async () =
         let address: RegExpExecArray | null = null
         while (address === null) {
             const { value, done } = await reader.read()
-            if (done) throw new Error(`abide start printed no address: ${seen}`)
+            if (done) throw new Error(`abide printed no address: ${seen}`)
             seen += new TextDecoder().decode(value)
             address = /http:\/\/[^\s]+/.exec(seen)
         }

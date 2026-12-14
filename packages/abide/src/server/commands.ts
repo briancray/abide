@@ -32,15 +32,7 @@ type Command = (given: Given) => Promise<number | undefined>
 
 /** The commands that need the app's source and the compiler, which only `abide` holds. */
 type SourceCommands = Record<
-    | 'scaffold'
-    | 'dev'
-    | 'build'
-    | 'check'
-    | 'format'
-    | 'routes'
-    | 'compile'
-    | 'native'
-    | 'lsp',
+    'scaffold' | 'dev' | 'build' | 'check' | 'format' | 'routes' | 'lsp',
     Command
 >
 
@@ -89,8 +81,11 @@ export async function runCommands(
     }
     if (command === undefined)
         return await shellOn(host, host.app(given), given)
-    let nearest: string | undefined
-    let nearestDistance = NEAREST_COMMAND_DISTANCE + 1
+    // 38.275 — a command `abide build` replaced is named as what replaced it.
+    let nearest: string | undefined =
+        host.source === undefined ? undefined : REPLACED_COMMANDS[command]
+    let nearestDistance =
+        nearest === undefined ? NEAREST_COMMAND_DISTANCE + 1 : 0
     for (const [name, , body] of commands) {
         const word = name.split(' ')[0] as string
         if (word === command) return await body(given)
@@ -107,6 +102,13 @@ export async function runCommands(
             : `${host.name}: unknown command '${command}' — did you mean \`${host.name} ${nearest}\`?`,
     )
     return 1
+}
+
+// What `abide` answers for a command it no longer has: the one that does its work now.
+const REPLACED_COMMANDS: Record<string, string> = {
+    compile: 'build --web',
+    native: 'build --native',
+    start: "build --web`, then the executable's `start",
 }
 
 // Two edits covers a dropped, doubled or swapped letter; three reaches unrelated words.
@@ -168,16 +170,22 @@ function commandsOf(host: Host): Row[] {
             'dev',
         ),
         fromSource(
-            'build [--native]',
-            'compile the web build into .abide/, or with --native the native build',
+            'build [--native] [--web] [--headless]',
+            'every build the app has, or the ones named, as an executable each — the native one as a .app',
             'build',
         ),
-        [
-            'start [--native]',
-            'serve the app, or with --native its native build',
-            (given) => start(host, host.app(given), given),
-            false,
-        ],
+        // 38.275 — `start` is the executable's: an app on disk is served by `abide dev`, or by
+        // `abide` with no command.
+        ...(host.source === undefined
+            ? [
+                  [
+                      'start',
+                      'serve the app',
+                      (given: Given) => start(host, host.app(given), given),
+                      false,
+                  ] satisfies Row,
+              ]
+            : []),
         [
             'call <address> [args]',
             'one call to one handler',
@@ -217,16 +225,6 @@ function commandsOf(host: Host): Row[] {
             'every address the app answers, its file, and where each hook is filed',
             'routes',
         ),
-        fromSource(
-            'compile [--native]',
-            'the web build, or with --native the native one, as one executable named after the app',
-            'compile',
-        ),
-        fromSource(
-            'native [--required] [--notes <file>] [--unsigned]',
-            'the build, as a native app for this platform, and its update',
-            'native',
-        ),
         fromSource('lsp', 'the .abide language server, over stdio', 'lsp'),
     ]
 }
@@ -264,18 +262,18 @@ function usage(host: Host, commands: Row[]): string {
     text += `
   --root       the app's source directory, where its pages sit —
                src/ where you stand, or where you stand, whichever has one
-  --out        where the build goes, beside the app by default; the file compile and
-               native write — named after the app, where you stand
-  --port       the listen port for dev, start and the shell's app
+  --out        where build writes its executables — dist/ beside the app by default
+  --port       the listen port for dev and the shell's app
   --hostname   the interface they listen on — every one where none is named
   --url        the running app the shell, call, watch, openapi and mcp talk to
-  --target     the platform compile builds for — linux-x64, darwin-arm64, windows-x64…
+  --target     the platform build writes the web executable for — linux-x64, darwin-arm64…
   --platforms  several of them, comma-separated, one executable each
-  --required   marks the update native writes as one to install now
-  --notes      a file whose text native's update carries, for the page to show
-  --unsigned   writes native's .app unsigned, for a signer of your own, and no update
-  --native     the native build: build's and start's, and dev's in the native window, macOS only
-  --headless   dev's native build with no window on it
+  --required   marks the native app's update as one to install now
+  --notes      a file whose text the native app's update carries, for the page to show
+  --unsigned   writes the native .app unsigned, for a signer of your own, and no update
+  --native     the native build: build's .app, the shell's, and dev's in the native window
+  --web        the web build: build's executable
+  --headless   the native build with no window on it — build's executable, dev's server
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
 `
@@ -316,14 +314,17 @@ function parseFlags(argv: string[]) {
             url: { type: 'string' },
             method: { type: 'string' },
             target: { type: 'string' },
-            // 38.146 — what the update `abide native` writes says of itself.
+            // 38.146 — what the update `abide build --native` writes says of itself.
             required: { type: 'boolean' },
             notes: { type: 'string' },
-            // 38.243 — `abide native --unsigned`: the .app for a signer of the author's own.
+            // 38.243 — `abide build --native --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
-            // 38.258, 38.268 — `abide dev --native`, the native window on the native build; `abide build --native`.
+            // 38.258, 38.268, 38.272 — `abide dev --native`, the native window on the native build;
+            // `abide build --native`, its .app.
             native: { type: 'boolean' },
-            // 38.271 — `abide dev --native --headless`: the native build with no window on it.
+            // 38.272 — `abide build --web`, the web executable.
+            web: { type: 'boolean' },
+            // 38.271, 38.273 — the native build with no window on it, served or written.
             headless: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
@@ -349,7 +350,7 @@ async function served(
     app: AppHandle,
     given: Given,
 ): Promise<{ app: App; url: string; heading: string } | number> {
-    // 36.3 — `dev`, `build` and `start` each name the environment where the process was started with
+    // 36.3 — `dev`, `build`, the shell and `start` each name the environment where the process was started with
     // none, and leave one it was started with exactly as given.
     process.env.NODE_ENV ??= 'production'
     const booted = await booting(host, app, given)

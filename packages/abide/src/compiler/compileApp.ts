@@ -539,7 +539,7 @@ function refuseSharedRoutes(
  * 36.13 — the walks that find routes and public files cannot see each other's collisions from
  * inside either one; this is where they meet, and naming BOTH is the clause. Two `public`
  * directories can claim one address too, since each mounts at the path above it (36.11). IN THE
- * COMPILE, so the build, dev and check all ask it (38.33), and `abide start` trusts the build:
+ * COMPILE, so the build, dev and check all ask it (38.33), and a served build trusts the build:
  * `answerRequest` answers a public file AHEAD of any route on the ground that a collision cannot
  * exist at run time, and 30.8 says dev resolves an address the way the built app does.
  */

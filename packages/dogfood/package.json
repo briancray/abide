@@ -11,14 +11,13 @@
         ]
     },
     "scripts": {
-        "build": "bun scripts/starter.ts && bun scripts/memberDocs.ts && abide build",
-        "compile": "abide compile",
+        "build": "bun scripts/starter.ts && bun scripts/memberDocs.ts && bun ../abide/src/compiler/unbundledBuild.ts --root src --out .abide",
         "start": "bun scripts/front.ts --port 3131",
         "dev": "bun scripts/starter.ts && bun scripts/memberDocs.ts && bun scripts/front.ts --dev",
         "check": "abide check",
         "test": "bun test --isolate --parallel",
         "typecheck": "bun check",
-        "bundle": "abide native"
+        "bundle": "bun scripts/memberDocs.ts && abide build --native"
     },
     "dependencies": {
         "@abide/abide": "workspace:*",

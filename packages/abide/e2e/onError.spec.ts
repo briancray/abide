@@ -1,4 +1,4 @@
-// 37.16, 37.17 IN A REAL BROWSER, against `abide start`: a layout's `onError` hears what nothing on
+// 37.16, 37.17 IN A REAL BROWSER, against a served build: a layout's `onError` hears what nothing on
 // the page caught — a call's refusal no handler awaited or caught, and an effect's throw — once
 // each, and does not hear what the page caught. Only a browser says what an unhandled rejection
 // and an uncaught throw are, so only one can say the hook hears exactly those.

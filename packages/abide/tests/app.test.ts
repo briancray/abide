@@ -1,6 +1,6 @@
 // SECTIONS 37 AND 42 — the lifecycle hooks a root layout's `<script server>` calls, and the `App`
 // they wrap.
-// Served by `abide start`, and held in process by a script calling `createApp` — both spawned, for
+// Served by a served build, and held in process by a script calling `createApp` — both spawned, for
 // `serve.test.ts`'s reason: happy-dom's preload clobbers `Response`.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -12,11 +12,11 @@ import { onStart } from '#server'
 import abidePackage from '../package.json' with { type: 'json' }
 import {
     appFixture,
-    BIN,
     buildApp,
     lastLinePrinted,
     serveApp,
     startApp,
+    UNBUNDLED_BUILD,
 } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
@@ -250,7 +250,14 @@ test('boots', async () => {
 }, 60_000)
 `,
     })
-    const built = await spawned(['bun', BIN, 'build', '--root', `${fresh}/src`])
+    const built = await spawned([
+        'bun',
+        UNBUNDLED_BUILD,
+        '--root',
+        `${fresh}/src`,
+        '--out',
+        `${fresh}/.abide`,
+    ])
     expect(built.exitCode).toBe(0)
     await Bun.write(
         `${fresh}/src/index.abide`,
@@ -260,10 +267,10 @@ test('boots', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`).toBe('0 true')
 }, 90_000)
 
-// 38.100 — AN APP NOBODY BUILT IS BUILT, by `abide start` and by `createApp` outside a test. THE
-// REVERT: drop the `build` call from `servedBuild`, and `abide start` reports nothing to serve while
+// 38.100 — AN APP NOBODY BUILT IS BUILT, by a served build and by `createApp` outside a test. THE
+// REVERT: drop the `build` call from `servedBuild`, and a served build reports nothing to serve while
 // `createApp` throws that it found nothing to build.
-test('abide start and createApp build an app nobody built — 38.100', async () => {
+test('the shell and createApp build an app nobody built — 38.100', async () => {
     const fresh = temporaryModule({
         'package.json': JSON.stringify({
             name: 'fixture',
@@ -504,7 +511,7 @@ console.log(JSON.stringify({ fetched: await fetched.text(), served }))
     ).toEqual({ fetched: 'own route for GET', served: 'refused' })
 }, 30_000)
 
-// 37.6 — A THROWING `onStart` FAILS HARD: `abide start` exits rather than serving. THE REVERT: catch
+// 37.6 — A THROWING `onStart` FAILS HARD: a served build exits rather than serving. THE REVERT: catch
 // around `compose(HOOKS.starts, …)` in `bootApp`; the command prints an address and serves.
 test('a throwing onStart stops the server starting — 37.6', async () => {
     const broken = appFixture({
@@ -517,7 +524,6 @@ import { onStart } from '@abide/abide/server'\n\nonStart(async () => {\n    thro
     const started = await spawned([
         'bun',
         Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url)),
-        'start',
         '--root',
         broken,
         '--out',

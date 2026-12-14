@@ -1,4 +1,4 @@
-// 16.23, 16.56, 16.57 — WHAT BUN'S IDLE TIMEOUT ENDS, under `abide start`: nothing being answered —
+// 16.23, 16.56, 16.57 — WHAT BUN'S IDLE TIMEOUT ENDS, under a served build: nothing being answered —
 // a slow answer, a stream gone quiet, a follow between changes — and everything else, a body that
 // stopped arriving and a kept-alive connection between requests. On the real clock, every case at
 // once: the timeout is native, so no fake timer reaches it, and each read has to outlast the ten

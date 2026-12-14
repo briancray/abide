@@ -1,5 +1,5 @@
 // 37.10-37.12, 42.15 — HOW A SERVED APP ENDS: through `App.stop`, so `onStop` runs, whether the
-// process was signaled or faulted. `abide start` spawned, for `serve.test.ts`'s reason, and every
+// process was signaled or faulted. a served build spawned, for `serve.test.ts`'s reason, and every
 // wait bounded, so a revert fails here rather than hanging the suite.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -65,17 +65,7 @@ async function started(
     env: Record<string, string> = {},
 ): Promise<{ base: string; served: Bun.Subprocess<'ignore', 'pipe', 'pipe'> }> {
     const served = Bun.spawn(
-        [
-            'bun',
-            BIN,
-            'start',
-            '--root',
-            app,
-            '--out',
-            `${app}/.abide`,
-            '--port',
-            '0',
-        ],
+        ['bun', BIN, '--root', app, '--out', `${app}/.abide`, '--port', '0'],
         {
             stdin: 'ignore',
             stdout: 'pipe',

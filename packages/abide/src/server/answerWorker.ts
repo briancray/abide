@@ -2,7 +2,7 @@
 // build's own file list, which the server holds (38.5), and a script whose bytes change with the
 // build is how a browser learns there is a new one to install.
 //
-// WRITTEN AS TEXT, NOT AS A FUNCTION'S SOURCE: an executable `abide compile` writes carries its code
+// WRITTEN AS TEXT, NOT AS A FUNCTION'S SOURCE: an executable `abide build` writes carries its code
 // as bytecode (38.93), where a function has no source to read back.
 
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'

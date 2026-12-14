@@ -1,4 +1,4 @@
-// 50.25, 53.14, 53.15 IN A REAL BROWSER, against `abide start`: an Escape closes ONE layer, the
+// 50.25, 53.14, 53.15 IN A REAL BROWSER, against a served build: an Escape closes ONE layer, the
 // innermost — and a native `<dialog>` cancels only on an Escape no layer took. The emulator has no
 // close request for a `<dialog>` to cancel on, so only a browser can say whether a layer's
 // `preventDefault` kept the dialog open — in both engines, since each ships its own.

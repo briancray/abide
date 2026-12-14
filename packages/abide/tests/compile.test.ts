@@ -1,5 +1,5 @@
-// 38.10 — `abide compile`: the app as ONE executable, named after it, in the directory the command
-// ran from — and holding everything it serves. The app's source and its build are deleted before
+// 38.10 — `abide build --web`: the web build as ONE executable, named after the app, in the output's
+// `web` directory (38.273) — and holding everything it serves. The app's source and its build are deleted before
 // the executable starts, so every answer below came out of the executable itself.
 //
 // THE REVERT: hand `runCompiled` the build's paths on disk rather than the entry's imports; every
@@ -103,18 +103,18 @@ beforeAll(async () => {
         'src/visits/index.abide': COUNTED,
         'src/lib/thread.worker.ts': THREAD,
         'src/identity/thread.rpc.ts': ON_THREAD,
+        // A native build too, which `--web` leaves unmade.
+        'src/native/settings.abide': '<main>settings</main>',
     })
-    where = temporaryModule({})
+    const out = temporaryModule({})
     const compiled = await spawned(
-        ['bun', BIN, 'compile', '--root', `${app}/src`],
-        {
-            cwd: where,
-            env: process.env,
-        },
+        ['bun', BIN, 'build', '--web', '--root', `${app}/src`, '--out', out],
+        { cwd: out, env: process.env },
     )
     if (compiled.exitCode !== 0)
-        throw new Error(`abide compile failed: ${compiled.stderr}`)
-    listed = readdirSync(where)
+        throw new Error(`abide build failed: ${compiled.stderr}`)
+    listed = (readdirSync(out, { recursive: true }) as string[]).sort()
+    where = `${out}/web`
     rmSync(app, { recursive: true, force: true })
 
     const served = Bun.spawn([`${where}/ledger`, '--port', '0'], {
@@ -133,9 +133,39 @@ afterAll(() => {
     removeTemporaryModules()
 })
 
-test('one file, named after the app without its scope, where the command ran — 38.10', () => {
-    expect(listed).toEqual(['ledger'])
+// 38.273 — THE WEB BUILD ALONE, in its own directory: `--web` names one build of an app that has
+// two. THE REVERT: make every build the app has whatever is named; `native` is listed beside `web`.
+test('--web writes one file, named after the app without its scope, in the output web directory — 38.10, 38.46, 38.273', () => {
+    expect(listed).toEqual(['web', 'web/ledger'])
 })
+
+// 38.67 — THE EXECUTABLE'S `start` ONLY SERVES: the `exit` piped to it is never read, and the process
+// is still serving when the bound runs out. THE REVERT: open the shell from `start` too, and the
+// `exit` stops the app with 0.
+test('the executable serves a page through start, and start reads no input — 38.49, 38.67', async () => {
+    const started = Bun.spawn([`${where}/ledger`, 'start', '--port', '0'], {
+        cwd: where,
+        stdin: 'pipe',
+        stdout: 'pipe',
+        stderr: 'pipe',
+        env: process.env,
+    })
+    started.stdin.write('exit\n')
+    started.stdin.end()
+    try {
+        const served = await addressOf(started)
+        const exited = await Promise.race([
+            started.exited,
+            Bun.sleep(1_000).then(() => 'still serving'),
+        ])
+        expect(exited).toBe('still serving')
+        expect(await (await Bun.fetch(`${served}/`)).text()).toContain(
+            '<h1>compiled</h1>',
+        )
+    } finally {
+        started.kill('SIGKILL')
+    }
+}, 30_000)
 
 test('the executable serves its pages, bundle and public files with no build on disk — 38.10', async () => {
     const page = await Bun.fetch(`${base}/`)
@@ -172,7 +202,8 @@ test('the executable runs a worker file in a thread of its own — 55.1', async 
 
 // 11.66 — A MODULE'S `reactive` IS BUILT AFRESH IN EVERY REQUEST, even where the first request to
 // reach the page is what evaluated the module: an executable's `import()` carries the request's
-// async context into the evaluation, where `abide start`'s plugin-loaded module happened to lose it.
+// async context into the evaluation, where the unbundled build's plugin-loaded module happened to
+// lose it.
 // THE REVERT: in `render.ts`'s `boundPage`, call `loadedModules(page)` without `runInScope`; the
 // value is built as the first request's own and the counts read 1, 2, 3 — a refusal one signed-out
 // render left stood for every caller after it.
@@ -185,11 +216,12 @@ test("a module's reactive is built afresh in each request that renders it — 11
     expect(counts).toEqual(['1', '1', '1'])
 })
 
-test('--target and --platforms together are refused — 38.10', async () => {
+test('--target and --platforms together are refused — 38.48', async () => {
     const refused = await spawned([
         'bun',
         BIN,
-        'compile',
+        'build',
+        '--web',
         '--root',
         appFixture({}),
         '--target',
@@ -199,6 +231,50 @@ test('--target and --platforms together are refused — 38.10', async () => {
     ])
     expect(refused.exitCode).toBe(1)
     expect(refused.stderr).toContain('give one of them')
+})
+
+// 38.274 — THE `.app` IS BUILT FOR THIS MAC: a platform named for it is refused before anything is
+// built. THE REVERT: drop the refusal from `build`; the `.app` is written and the exit is 0.
+test('--target is refused where the native app is built — 38.274', async () => {
+    const refused = await spawned([
+        'bun',
+        BIN,
+        'build',
+        '--native',
+        '--root',
+        appFixture({ 'index.abide': '<main>board</main>' }),
+        '--target',
+        'linux-x64',
+    ])
+    expect(refused.exitCode).toBe(1)
+    expect(refused.stderr).toContain(
+        '--target and --platforms are the web build',
+    )
+})
+
+// 38.77 — OFF macOS THE NATIVE APP IS REFUSED, NAMING `--web`: the platform is the one bun reports,
+// set to Linux ahead of the command. THE REVERT: drop the platform check from `build`; the build goes
+// on as on a Mac until the Linux it is told it runs on fails it, and nothing names `--web`.
+test('off macOS the native app is refused, naming --web — 38.77', async () => {
+    const linux = temporaryModule({
+        'linux.ts':
+            "Object.defineProperty(process, 'platform', { value: 'linux' })\n",
+    })
+    const refused = await spawned([
+        'bun',
+        '--preload',
+        `${linux}/linux.ts`,
+        BIN,
+        'build',
+        '--native',
+        '--root',
+        appFixture({ 'index.abide': '<main>board</main>' }),
+        '--out',
+        temporaryModule({}),
+    ])
+    expect(refused.exitCode).toBe(1)
+    expect(refused.stderr).toContain('`abide build --web`')
+    expect(refused.stderr).toContain('this is linux')
 })
 
 // 38.50 — THE EXECUTABLE'S COMMAND LINE IS `abide`'s, spoken under its own name.
@@ -215,15 +291,7 @@ test('the executable prints usage of what it runs, and refuses a command it does
     ])
         expect(usage).toContain(`  ${command}`)
     // 38.52 — nothing listed that the executable only refuses.
-    for (const command of [
-        'dev',
-        'build',
-        'check',
-        'compile',
-        'lsp',
-        'scaffold',
-        'native',
-    ])
+    for (const command of ['dev', 'build', 'check', 'lsp', 'scaffold'])
         expect(usage).not.toContain(`  ${command}`)
     for (const flag of ['--root', '--target', '--platforms'])
         expect(usage).not.toContain(flag)

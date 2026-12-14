@@ -1,5 +1,5 @@
-// 38.70 — WHAT `abide native` WRITES, STARTED WITH NO COMMAND: a window on the app. Given a command
-// it is the executable `abide compile` writes (`runCompiled`), so a terminal still reaches every one.
+// 38.70 — WHAT `abide build` WRITES AS THE NATIVE APP, STARTED WITH NO COMMAND: a window on the app. Given a command
+// it is the executable `abide build` writes (`runCompiled`), so a terminal still reaches every one.
 //
 // ONE PROCESS, TWO THREADS, ONE ENTRY. The main thread holds the window (`openNativeWindow`) and
 // sleeps in AppKit's wait (`appKitLoop`); the launcher's thread — a worker the main thread starts on
@@ -46,7 +46,7 @@ import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 import { wakeWindow } from './wakeWindow.ts'
 
-/** What `abide native` read of the launcher's files, carried in the executable. */
+/** What `abide build` read of the launcher's files, carried in the executable. */
 export type NativeBuild = {
     /** 38.87 — the name the app shows in its menu bar, its window and its `Launch`. */
     name: string
@@ -57,7 +57,7 @@ export type NativeBuild = {
     /** 38.101 — the app's icon as a data URL, and the accent taken from it. */
     icon: string | undefined
     accent: string | undefined
-    /** 38.143 — the public half of the key `abide native` signed this build's updates with. */
+    /** 38.143 — the public half of the key `abide build` signed this build's updates with. */
     publicKey: string
 }
 

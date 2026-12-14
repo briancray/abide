@@ -1,4 +1,4 @@
-// SECTION 29 — `csp` as an app's rung, served by `abide start` (spawned, for `serve.test.ts`'s reason).
+// SECTION 29 — `csp` as an app's rung, served by a served build (spawned, for `serve.test.ts`'s reason).
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 

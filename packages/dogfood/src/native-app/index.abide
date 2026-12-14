@@ -36,7 +36,7 @@ import Section from '#src/lib/Section.abide'
 
     <Section title="Call Swift from the server">
         <p>Everything under <code>src/native/lib</code> goes into the <code>.app</code> that
-            <code>abide native</code> builds. A Swift package there is built with it, and a
+            <code>abide build</code> builds. A Swift package there is built with it, and a
             server file imports one of its <code>.swift</code> files by path, the same as any
             module. It needs a Swift toolchain: <code>xcode-select --install</code>.</p>
 
@@ -195,7 +195,7 @@ import Section from '#src/lib/Section.abide'
             xcrun notarytool store-credentials notes-notary
             ABIDE_SIGN_IDENTITY="Developer ID Application: Example (TEAM123456)" \\
             ABIDE_NOTARY_PROFILE=notes-notary \\
-                abide native --out dist/Notes.app
+                abide build --native
         `} />
     </Section>
 
@@ -203,9 +203,9 @@ import Section from '#src/lib/Section.abide'
         <p>The <code>.app</code> is written without a signature, beside the entitlements to
             sign it with, for a pipeline that signs on another machine. No update is written.</p>
         <Code code={`
-            abide native --unsigned --out dist/Notes.app
+            abide build --native --unsigned
 
-            dist/
+            dist/native/
               Notes.app
               Notes.app.entitlements
         `} />

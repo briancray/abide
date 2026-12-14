@@ -1,7 +1,7 @@
-// 38.142-38.147 — A NATIVE APP UPDATING ITSELF, apart from the window: what `abide native`
+// 38.142-38.147 — A NATIVE APP UPDATING ITSELF, apart from the window: what `abide build`
 // publishes, served as a host would, read back by the updater an installed copy runs. A fake `.app`
 // is a directory with an `Info.plist` — what the updater moves is the directory, not what runs. And
-// 38.78, 38.87 — the one real `.app` below, and the names `abide native` gives it.
+// 38.78, 38.87 — the one real `.app` below, and the names `abide build` gives it.
 
 import { afterAll, expect, test } from 'bun:test'
 import { rm } from 'node:fs/promises' // bun exposes no removal of its own
@@ -419,7 +419,7 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
 
 // 38.78, 38.87 — THE APP IS SHOWN BY ITS `APP_NAME` and kept by its package's name: the bundle's
 // name, its display name and the `.app` are `Faster`, read from the `onConfig` its root layout files
-// as `abide native` runs — past a schema that requires what only the start form supplies — and the
+// as `abide build` runs — past a schema that requires what only the start form supplies — and the
 // executable and the identifier the platform keeps the app's state under stay `faster-app`. THE
 // REVERT: name `infoPlist` and `out` by `executableName(identity.name)`, as before; the bundle is
 // `faster-app.app` and its name `faster-app`. 38.194 — and it names the reasons the camera, the
@@ -427,8 +427,12 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
 // a bundle that names none. THE REVERT: drop the three entries from `infoPlist`; the camera's
 // reason reads undefined. 38.218, 38.219 — with no identity named, signed ad hoc and said so. THE
 // REVERT: drop the warning; `signed ad hoc` is not in what it says.
+//
+// 38.272, 38.273 — GIVEN NEITHER `--native` NOR `--web`, AN APP WITH A NATIVE BUILD GETS BOTH, each
+// in its own directory of `dist` (38.46). THE REVERT: answer `['native']` alone from `buildsNamed`;
+// `dist/web/faster-app` is not there.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named — 38.78, 38.87, 38.194, 38.218, 38.219',
+    'abide build names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named, and writes the web build beside it — 38.78, 38.87, 38.194, 38.218, 38.219, 38.272, 38.273',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({
@@ -456,12 +460,13 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
 
 <slot />
 `,
+            'src/native/settings.abide': '<main>settings</main>',
         })
-        const into = await workspace()
+        const into = `${app}/dist/native`
         const built = await spawned(
-            ['bun', BIN, 'native', '--root', `${app}/src`],
+            ['bun', BIN, 'build', '--root', `${app}/src`],
             {
-                cwd: into,
+                cwd: await workspace(),
                 env: {
                     ...process.env,
                     ABIDE_UPDATE_KEY: await newUpdateKey(),
@@ -505,6 +510,7 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
                 `${into}/Faster.app/Contents/MacOS/faster-app`,
             ).exists(),
         ).toBe(true)
+        expect(await Bun.file(`${app}/dist/web/faster-app`).exists()).toBe(true)
     },
     120_000,
 )
@@ -512,7 +518,7 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
 // 38.218 — THE IDENTITY NAMED IS THE ONE SIGNED WITH: one no keychain holds fails the build, naming
 // it. THE REVERT: sign with `-` whatever `ABIDE_SIGN_IDENTITY` names; the build passes, exit 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native signs with the identity ABIDE_SIGN_IDENTITY names — 38.218',
+    'abide build signs with the identity ABIDE_SIGN_IDENTITY names — 38.218',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({
@@ -523,7 +529,7 @@ test.skipIf(process.platform !== 'darwin')(
             'src/index.abide': '<main>board</main>',
         })
         const built = await spawned(
-            ['bun', BIN, 'native', '--root', `${app}/src`],
+            ['bun', BIN, 'build', '--native', '--root', `${app}/src`],
             {
                 cwd: await workspace(),
                 env: {
@@ -541,8 +547,7 @@ test.skipIf(process.platform !== 'darwin')(
 
 const PROFILE = `${import.meta.dir}/fixtures/native/acme.provisionprofile`
 
-/** `abide native` over a one-page app holding `files` beside it, run where `into` is. */
-/** `abide native` on a fresh app holding `files`. */
+/** `abide build --native` on a fresh app holding `files`. */
 async function nativeBuildOf(
     files: Record<string, string>,
     environment: Record<string, string | undefined>,
@@ -576,9 +581,9 @@ function plistOf(body: string): string {
 // does not take, and the build exits 1. THE REVERT: drop `--options runtime`; the flags read
 // `0x2(adhoc)`, with no `runtime`.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native merges src/native/lib/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
+    'abide build merges src/native/lib/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
     async () => {
-        const out = `${await workspace()}/Plist App.app`
+        const out = `${await workspace()}/native/plist-app.app`
         const built = await nativeBuildOf(
             {
                 'src/native/lib/Info.plist': plistOf(
@@ -649,7 +654,7 @@ test.skipIf(process.platform !== 'darwin')(
 // nothing is compiled. THE REVERT: drop `RESERVED_PLIST_KEYS` from the merge; the version case
 // exits 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses a reserved key, a plist with no dictionary, a missing profile and one for another bundle — 38.226, 38.227, 38.230, 38.231',
+    'abide build refuses a reserved key, a plist with no dictionary, a missing profile and one for another bundle — 38.226, 38.227, 38.230, 38.231',
     async () => {
         const cases: [
             Record<string, string>,
@@ -685,7 +690,7 @@ test.skipIf(process.platform !== 'darwin')(
             ],
         ]
         for (const [files, environment, says] of cases) {
-            const out = `${await workspace()}/Refused.app`
+            const out = `${await workspace()}/native/plist-app.app`
             const built = await nativeBuildOf(files, environment, out)
             expect(built.stderr).toContain(says)
             expect(built.exitCode).toBe(1)
@@ -746,10 +751,10 @@ fi
 // holds the stapled bundle. THE REVERT: staple after `publishUpdate`; the zip lists no `stapled`.
 // THE REVERT: drop the `--timestamp` push; no codesign line names it.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native notarizes the signed .app with ABIDE_NOTARY_PROFILE and staples it before the update is zipped — 38.239, 38.242',
+    'abide build notarizes the signed .app with ABIDE_NOTARY_PROFILE and staples it before the update is zipped — 38.239, 38.242',
     async () => {
         const tools = await standIns('Accepted')
-        const out = `${await workspace()}/Notarized App.app`
+        const out = `${await workspace()}/native/plist-app.app`
         const built = await nativeBuildOf(
             {},
             {
@@ -780,9 +785,9 @@ test.skipIf(process.platform !== 'darwin')(
         const zipped = await ran([
             'unzip',
             '-l',
-            `${dirname(out)}/updates/Notarized App-1.0.0.zip`,
+            `${dirname(out)}/updates/plist-app-1.0.0.zip`,
         ])
-        expect(zipped).toContain('Notarized App.app/Contents/stapled')
+        expect(zipped).toContain('plist-app.app/Contents/stapled')
     },
     120_000,
 )
@@ -790,10 +795,10 @@ test.skipIf(process.platform !== 'darwin')(
 // 38.241 — A REJECTED SUBMISSION FAILS THE BUILD, naming the submission and how to read why, and no
 // update is written. THE REVERT: return `undefined` whatever the status; the build exits 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses an .app the notary service does not accept, naming the submission — 38.241',
+    'abide build refuses an .app the notary service does not accept, naming the submission — 38.241',
     async () => {
         const tools = await standIns('Invalid')
-        const out = `${await workspace()}/Rejected.app`
+        const out = `${await workspace()}/native/plist-app.app`
         const built = await nativeBuildOf(
             {},
             {
@@ -818,9 +823,9 @@ test.skipIf(process.platform !== 'darwin')(
 // the entitlements it would be signed with stand beside it, and no update is written. THE REVERT:
 // drop the `--unsigned` return; `_CodeSignature` stands and the entitlements file is removed.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.243',
+    'abide build --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.243',
     async () => {
-        const out = `${await workspace()}/Unsigned.app`
+        const out = `${await workspace()}/native/plist-app.app`
         const built = await nativeBuildOf({}, {}, out, ['--unsigned'])
         expect(built.stderr).toBe('')
         expect(built.exitCode).toBe(0)
@@ -837,7 +842,7 @@ test.skipIf(process.platform !== 'darwin')(
 // sign by, and --unsigned beside a variable naming what abide would sign or notarize with. THE
 // REVERT: drop the `--unsigned` check; the identity case exits 0.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses notarizing an ad hoc signature, and --unsigned beside a signing variable — 38.240, 38.244',
+    'abide build refuses notarizing an ad hoc signature, and --unsigned beside a signing variable — 38.240, 38.244',
     async () => {
         const cases: [Record<string, string>, string[], string][] = [
             [
@@ -857,7 +862,7 @@ test.skipIf(process.platform !== 'darwin')(
             ],
         ]
         for (const [environment, flags, says] of cases) {
-            const out = `${await workspace()}/Refused.app`
+            const out = `${await workspace()}/native/plist-app.app`
             const built = await nativeBuildOf({}, environment, out, flags)
             expect(built.stderr).toContain(says)
             expect(built.exitCode).toBe(1)

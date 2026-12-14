@@ -3,7 +3,7 @@
 // `scripts/packDocs.ts` reads `/abide.md` off them for the published package.
 //
 // A SUBPROCESS RUNNING THE REAL COMMAND. The docs are an abide app now, so what a script drives
-// has to be `abide start` over `abide build`'s output — a second server reading the same files
+// has to be a served build over `abide build`'s output — a second server reading the same files
 // would be a second answer to "what does this address serve", and the whole point of driving the
 // built app is that a card measured here is the card a reader gets.
 
@@ -16,13 +16,13 @@ import { buildApp, startApp } from '../tests/builtApp.ts'
 const DOGFOOD = Bun.fileURLToPath(new URL('../../dogfood/', import.meta.url))
 
 export type DocsApp = {
-    /** The origin `abide start` bound, with no trailing slash. */
+    /** The origin a served build bound, with no trailing slash. */
     origin: string
     stop: () => void
 }
 
 /**
- * Builds the docs app, starts `abide start` on it, and returns its origin and a stop.
+ * Builds the docs app, starts a served build on it, and returns its origin and a stop.
  *
  * `--port 0` and the address read back off stdout: this runs beside whatever else a developer has
  * bound, and a fixed port is the one way a script that works alone fails on a busy machine.

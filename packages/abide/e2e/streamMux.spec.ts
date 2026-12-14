@@ -1,4 +1,4 @@
-// 16.93 IN A REAL BROWSER, against `abide start`: a page reading K streaming `GET`s holds no http
+// 16.93 IN A REAL BROWSER, against a served build: a page reading K streaming `GET`s holds no http
 // connection while they stream — they are read over the socket mux the page already holds — so the
 // page reaches `networkidle` with every stream still flowing. Only a browser counts its own
 // connections, and only a real one holds ~6 of them per origin, which is the cost being removed.

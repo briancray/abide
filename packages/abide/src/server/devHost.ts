@@ -13,7 +13,7 @@ import { RESERVED_PLIST_KEYS } from './RESERVED_PLIST_KEYS.ts'
 
 /**
  * 38.264 — the bundle `abide dev` runs its app and window as (`disclaimedExec`): the `Info.plist`
- * `abide native` writes, the app's own keys over abide's (38.225), around a copy of the bun running
+ * `abide build` writes, the app's own keys over abide's (38.225), around a copy of the bun running
  * the command, signed ad hoc so the platform reads the two as one app. Named as the app last said it
  * shows itself (`shown`), which only a booted app knows, so the first bundle ever written is named
  * by the executable and the next compile after the app boots names it as the `.app` is named.

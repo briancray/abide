@@ -1,10 +1,10 @@
 // THE BUILD OF THE APP UNDER A ROOT, ON DISK: where it lives (38.27), what is in it, whether there
-// is one, and making one where there is not (38.100). `abide build` writes it, and `abide start`,
+// is one, and making one where there is not (38.100). `abide build` writes it, and a served build,
 // `createApp`, the test preload and the CLI's own reads take it — every one through here, so the
 // layout is spelled once and "is there a build" has one answer.
 //
 // THE COMPILATION IS THE MARKER. A build removes it before writing anything and writes it last, so a
-// build that failed partway leaves no build — `abide start` builds again and says why, rather than
+// build that failed partway leaves no build — a served build builds again and says why, rather than
 // booting what is left (38.100).
 //
 // 42.16 — UNDER `bun test`, THE BUILD IS ONE PER STATE OF THE APP'S SOURCES: its directory is named
@@ -51,8 +51,9 @@ export type BuildFiles = {
     published: string
 }
 
-// The CLI, spawned rather than imported: the compiler is not reachable from the server seam.
-const ABIDE_BIN = `${ABIDE_DIRECTORY}bin/abide.ts`
+// The unbundled build, spawned rather than imported: the compiler is not reachable from the server
+// seam, and `abide build` compiles an executable on top of it that nothing here runs.
+const UNBUNDLED_BUILD = `${ABIDE_DIRECTORY}src/compiler/unbundledBuild.ts`
 const POLL_MS = 50
 // 42.22 — the test builds kept, by when a process last asked for one. More than one, so a suite
 // still running on the sources as they were keeps its build while an edit makes the next.
@@ -128,7 +129,7 @@ export async function builtFiles(
  * `wanted`, the build in `out`, served to this process's imports, with the sources an `App` is booted
  * over — or `undefined` where `out` holds no such build and `build` made none.
  *
- * 38.6 — what `abide start` boots: no compiler is loaded, and every `.abide` the app imports is
+ * 38.6 — what a served build boots: no compiler is loaded, and every `.abide` the app imports is
  * answered out of what the build compiled. 38.100 — AN APP NOBODY BUILT IS BUILT, by `build`,
  * rather than refused; `undefined` builds nothing, for a reader aimed at a build already there.
  * 42.23 — `wanted` defaults to the build `createApp` boots given none.
@@ -175,7 +176,7 @@ async function markedCompilation(
         : undefined
 }
 
-/** `abide build` of the app under `root` into `out`, as `build` carries it, run as the CLI. */
+/** The unbundled build of the app under `root` into `out`, as `build` carries it, in a process of its own. */
 export async function spawnedBuild(
     root: string,
     out: string,
@@ -183,8 +184,7 @@ export async function spawnedBuild(
 ): Promise<void> {
     await ran([
         process.execPath,
-        ABIDE_BIN,
-        'build',
+        UNBUNDLED_BUILD,
         '--root',
         root,
         '--out',

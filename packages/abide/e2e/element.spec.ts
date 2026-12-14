@@ -1,4 +1,4 @@
-// 32.79-32.90 AND 23.30 IN A REAL BROWSER, against `abide start`. The emulator lays nothing out, so
+// 32.79-32.90 AND 23.30 IN A REAL BROWSER, against a served build. The emulator lays nothing out, so
 // whether an observer delivers a size, an intersection or a media change is a question only a
 // browser can answer — in both engines, since each ships its own observers.
 

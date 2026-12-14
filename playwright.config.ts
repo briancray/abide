@@ -60,7 +60,7 @@ export default defineConfig({
     ],
     webServer: [
         {
-            // BUILT, THEN STARTED. `abide start` boots what `abide build` produced (38.6), so a
+            // BUILT, THEN STARTED. A served build boots what `abide build` built (38.6), so a
             // gate that only starts is a gate against whatever was last built — a page edited and
             // not rebuilt passes or fails on the previous markup, which cost a debugging session.
             command:
@@ -73,7 +73,7 @@ export default defineConfig({
             // THE SAME BUILD, STARTED ONLY: playwright starts its servers in order and waits on
             // each, so this boots what the one above has just built — and the build is the one
             // artifact both serve, which is 16.10's whole claim.
-            command: `bun ../abide/bin/abide.ts start --port ${SUB_PORT}`,
+            command: `bun ../abide/bin/abide.ts --port ${SUB_PORT} < /dev/null`,
             cwd: 'packages/dogfood',
             env: { APP_URL: SUB_BASE },
             url: `${SUB_BASE}/`,

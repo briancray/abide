@@ -20,7 +20,7 @@ export const CLIENT_ENTRY = 'entry'
  *
  * 38.5 — in the order a tie is broken. Brotli first: it is the smaller of the two on the bundle,
  * and every browser that sends it over https decodes it. Gzip is the one a browser asks for over
- * plain http. The build writes these and `abide start` reads them, so the suffix spelled twice is
+ * plain http. The build writes these and a served build reads them, so the suffix spelled twice is
  * a build that precompresses into files nothing ever serves.
  */
 export const ENCODING_SUFFIX = { br: '.br', gzip: '.gz' } as const

@@ -1,4 +1,4 @@
-// 38.258 — `abide dev --native`'s WINDOW: the one `abide native`'s executable opens (`openWindow`),
+// 38.258 — `abide dev --native`'s WINDOW: the one the native app's executable opens (`openWindow`),
 // in a process of its own, on the app `abide dev` serves. Its own process because the window takes
 // the main thread for AppKit's wait (`appKitLoop`) and the listener needs bun's loop on its own; the
 // listener spawns this once, and it outlives every app it replaces, so a save reloads the page and

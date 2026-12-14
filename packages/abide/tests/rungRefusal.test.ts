@@ -1,5 +1,5 @@
 // 37.14, 37.15 — A REFUSAL A `middleware` RUNG RETURNS IS ANSWERED IN ITS LANE, and one rung typed
-// `Middleware` sits in a layout's lane and on a handler alike. Served by `abide start`, for
+// `Middleware` sits in a layout's lane and on a handler alike. Served by a served build, for
 // `serve.test.ts`'s reason: happy-dom's preload clobbers `Response`.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'

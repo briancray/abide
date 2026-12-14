@@ -1,4 +1,4 @@
-// 32.101-32.103 IN A REAL BROWSER, against `abide start`. The emulator lays nothing out, so where
+// 32.101-32.103 IN A REAL BROWSER, against a served build. The emulator lays nothing out, so where
 // a scroll position lands against an element's overflow, which way a right-to-left scroller's runs,
 // and what a closed `<details>` leaves to measure are questions only a browser answers — in both
 // engines.

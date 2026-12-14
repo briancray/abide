@@ -84,7 +84,7 @@ test('the checker types a .abide imported as text a string — 34.21', async () 
 // bun's runtime asks no plugin's `onResolve` of a specifier whose last segment has no extension, so
 // a face spelled as a query alone (`./Dockerfile?text`) was loaded as JavaScript, and the page
 // answered 500. THE REVERT: `TEXT_SUFFIX` back to `'?text'` — the runtime's import throws
-// `Expected ";"` and `abide start` answers 500.
+// `Expected ";"` and a served build answers 500.
 const EXTENSIONLESS = {
     Dockerfile: 'FROM oven/bun:1\nCMD ["bun", "start"]\n',
     LICENSE: 'MIT License\n',

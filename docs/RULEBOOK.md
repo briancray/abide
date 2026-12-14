@@ -133,6 +133,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | fence | A `public` or `lib` directory. |
 | build | What one of the app's two makings carries: native, the app in its own window, or web. |
 | build directory | The root's `native` or `web` directory. |
+| served build | The app the executable's `start` serves, or the one 38.53 serves where no running app is named. |
 | server file | A file named `<name>.server.<extension>`. |
 | worker file | A file named `<name>.worker.ts` under a `lib` directory, of the app's own or under a directory it mounts. |
 | thread | The worker a worker file's exports run in: a `Worker` on a server, a Web Worker in a browser. |
@@ -2054,7 +2055,7 @@ be that scope's alone.
 document, and MUST be false everywhere else.
 
 22.12 `request.ip` MUST answer the address of the peer the listener received the request being
-served from, the same under `abide start`, `abide dev` and `App.listen`, and `null` where the
+served from, the same under a served build, `abide dev` and `App.listen`, and `null` where the
 listener names none.
 
 22.13 `request.ip` MUST answer `'in-process'` for a request no listener received: one `App.fetch` or
@@ -3143,7 +3144,7 @@ is written in.
 compiles to, as a static import of it does.
 
 34.16 A `.abide` file a server module imports MUST resolve to a function that binds its props and
-answers a `Component`, under `abide dev`, `abide start` and `abide compile` alike.
+answers a `Component`, under `abide dev`, a served build and the executable `abide build` writes alike.
 
 34.17 An `export` in a `<script>`, however the language spells it, and one in a `<script server>`
 other than of one name a `const`, `let`, `var` or `function` declares, MUST be a compile error.
@@ -3321,7 +3322,7 @@ to that address below the path `APP_URL` names, and MUST NOT be resolved as a pa
 `abide build` or by `abide dev`.
 
 36.16 `NODE_ENV` MUST default to `development` under `abide dev`, and to `production` under
-`abide build` and `abide start`.
+`abide build` and a served build.
 
 36.17 A file under a `public` directory whose `content-type` is `text/*` MUST name `charset=utf-8` where
 its extension's type names none.
@@ -3372,7 +3373,7 @@ route below it answers, outermost route first.
 37.3 `middleware` filed at the root route MUST run pre-routing, over the request and the response, and over the upgrade to the
 socket mux, which MUST open only at its own address below the mount, only in an app with a handler
 to carry, and MUST NOT open where a rung answered in the lane's place — under `abide dev` as under
-`abide start`.
+a served build.
 
 37.4 `onStart` MUST wrap `createApp` and `onStop` MUST wrap `App.stop`, each composed in the order 37.7
 states, the first filed outermost.
@@ -3388,17 +3389,16 @@ every hook filed, by route depth, then by route, then a file outside both build 
 under a build directory, then in the order called — the answers of `onConfig` and
 `onPrincipal` merged, a later one's member over an earlier one's.
 
-37.8 Under `abide start` and `abide dev`, a rejection nothing handled and a throw nothing caught MUST
+37.8 Under a served build and `abide dev`, a rejection nothing handled and a throw nothing caught MUST
 reach `onError` as 37.5's error does.
 
 37.9 Under `abide dev`, a rejection nothing handled and a throw nothing caught MUST NOT end the
 process.
 
-37.10 Under `abide start` and the executable's `start`, a rejection nothing handled and a throw
-nothing caught MUST stop the app through `App.stop`, and the process MUST then exit with 1 — save
+37.10 Under a served build, a rejection nothing handled and a throw nothing caught MUST stop the app through `App.stop`, and the process MUST then exit with 1 — save
 37.28's abort, which MUST NOT stop it.
 
-37.11 Under `abide start` and the executable's `start`, `SIGTERM` and `SIGINT` MUST stop the app
+37.11 Under a served build, `SIGTERM` and `SIGINT` MUST stop the app
 through `App.stop`, and the process MUST then exit with 0.
 
 37.12 A second `SIGTERM` or `SIGINT` while the app is stopping MUST end the process at once.
@@ -3482,7 +3482,7 @@ and MUST reach no `onError`, on a server as in a browser.
 
 38.5 `abide build` MUST emit content-hashed chunks and a manifest, minified and precompressed.
 
-38.6 `abide start` MUST boot what `abide build` produced.
+38.6 A served build MUST boot what `abide build` built.
 
 38.7 `abide` given `--url` and no command MUST boot nothing.
 
@@ -3491,16 +3491,16 @@ and MUST reach no `onError`, on a server as in a browser.
 38.9 `abide openapi` and `abide mcp` MUST derive from the same route table the served surfaces do,
 per 20.1.
 
-38.10 `abide compile` and `abide native` MUST produce a standalone artifact.
+38.10 `abide build` MUST write each build it makes as a standalone executable.
 
 38.11 `abide lsp` MUST speak over stdio.
 
 38.12 Asking `abide` for help MUST be a success, and an unknown command MUST NOT be.
 
-38.13 `abide mcp` MUST be a bridge a model client spawns and kills, and `abide start` MUST NOT be
-put in that position.
+38.13 `abide mcp` MUST be a bridge a model client spawns and kills, and the executable's `start` MUST NOT
+be put in that position.
 
-## `dev`, `build`, `start` and `check`
+## `dev`, `build`, a served build and `check`
 
 38.14 `abide dev` MUST hold the app in a child process and keep the listener in its own.
 
@@ -3518,14 +3518,14 @@ listed in the manifest 38.5 emits.
 
 38.19 `abide dev` MUST answer a file under a `public` directory out of the source tree, per 38.16.
 
-38.20 `abide start` MUST answer what `abide build` bundled under `/__abide/client`, and MUST answer
+38.20 A served build MUST answer what `abide build` bundled under `/__abide/client`, and MUST answer
 nothing else there.
 
-38.21 `abide start` MUST answer 404 at an address no route matches, per 30.8.
+38.21 A served build MUST answer 404 at an address no route matches, per 30.8.
 
-38.22 The document `abide start` serves MUST load the client entry, and MUST load it from the head.
+38.22 The document a served build serves MUST load the client entry, and MUST load it from the head.
 
-38.23 The document `abide start` serves MUST link the stylesheet `abide build` bundled, and MUST
+38.23 The document a served build serves MUST link the stylesheet `abide build` bundled, and MUST
 link none where the build bundled none.
 
 38.24 A request `abide dev` has not begun to answer when it replaces the worker MUST be answered
@@ -3539,10 +3539,10 @@ boots, serves and announces.
 
 38.27 `--out` MUST default beside the app rather than beside the working directory.
 
-38.28 The document `abide start` or `abide dev` serves MUST preload, from the head, every chunk its
+38.28 The document a served build or `abide dev` serves MUST preload, from the head, every chunk its
 route imports statically, and MUST NOT preload a chunk reached only through a dynamic import.
 
-38.29 `abide start` MUST answer the document, the bundle and an `Rpc`'s JSON answer in an
+38.29 A served build MUST answer the document, the bundle and an `Rpc`'s JSON answer in an
 encoding the request accepts where it has one, and MUST name `accept-encoding` in `vary`.
 
 38.30 `abide build` and `abide dev` MUST type an app with no `tsconfig.json` against a default
@@ -3588,27 +3588,27 @@ installs, and MUST type the runtime its server modules run on.
 38.43 `abide build` and `abide dev` MUST build the client with the plugins the app's `bunfig.toml`
 names under `[serve.static] plugins`, after abide's own.
 
-38.44 The executable `abide compile` writes MUST read nothing from the app's source tree or its build
+38.44 The executable `abide build` writes MUST read nothing from the app's source tree or its build
 when it runs.
 
-38.45 The executable `abide compile` writes MUST NOT read a `bunfig.toml` where it is started.
+38.45 The executable `abide build` writes MUST NOT read a `bunfig.toml` where it is started.
 
-38.46 `abide compile` given no `--out` MUST write the executable into the directory it was run from,
-named after the app's `package.json` name without its scope.
+38.46 `abide build` given no `--out` MUST write into `dist` in the app's package, and MUST name each
+executable after the app's `package.json` name without its scope.
 
-38.47 `abide compile --platforms` MUST write one executable per platform, each named with its
+38.47 `abide build --platforms` MUST write one executable per platform, each named with its
 platform as a suffix.
 
-38.48 `abide compile` MUST refuse `--target` and `--platforms` given together.
+38.48 `abide build` MUST refuse `--target` and `--platforms` given together.
 
-38.49 The executable `abide compile` writes MUST take `--port` on `start` as `abide start` does.
+38.49 The executable `abide build` writes MUST take `--port` on `start` as 38.53 takes it.
 
-38.50 The executable `abide compile` writes MUST answer every command `abide` answers.
+38.50 The executable `abide build` writes MUST answer every command `abide` answers.
 
-38.51 The executable `abide compile` writes MUST refuse a command that needs the app's source, naming
+38.51 The executable `abide build` writes MUST refuse a command that needs the app's source, naming
 the `abide` command that runs it.
 
-38.52 The usage the executable `abide compile` writes prints MUST NOT list a command it refuses, nor a
+38.52 The usage the executable `abide build` writes prints MUST NOT list a command it refuses, nor a
 flag only such a command reads.
 
 38.53 `abide` and the executable given no command and no running app to talk to MUST serve the app
@@ -3623,7 +3623,7 @@ files to the ones the executable holds.
 
 38.57 `abide run` and the executable's `run` MUST resolve the configuration under the app's identity.
 
-38.58 `abide dev`, `abide start` and the app 38.53 serves MUST print every address the app answers at,
+38.58 `abide dev` and a served build MUST print every address the app answers at,
 the local one first.
 
 38.59 38.7's shell MUST answer `help` with every word it takes.
@@ -3651,7 +3651,7 @@ the same process found MUST NOT change what a later one emits.
 38.66 Each file `abide build` writes MUST replace its predecessor whole, and a build MUST remove from
 its output only a file it did not produce that was written before it began.
 
-38.67 `abide start` and the executable's `start` MUST NOT read their input.
+38.67 The executable's `start` MUST NOT read its input.
 
 38.68 An `Rpc`'s JSON answer under 1024 bytes MUST be answered in the identity encoding.
 
@@ -3660,10 +3660,10 @@ its output only a file it did not produce that was written before it began.
 
 ## The native app
 
-38.70 The executable `abide native` writes, started on macOS with no command, MUST open a window on
+38.70 The executable in the `.app` `abide build` writes, started on macOS with no command, MUST open a window on
 the app rather than 38.53's shell, and given a command MUST answer it as 38.50 does.
 
-38.71 The window `abide native`'s executable opens MUST show the launcher page where nothing is
+38.71 The window the `.app`'s executable opens MUST show the launcher page where nothing is
 remembered and 38.182 starts nothing, offering to start the app in the process and to connect to
 one running at a URL.
 
@@ -3679,17 +3679,18 @@ not remember as the app then offers it.
 38.74 The `disconnect` role MUST stop the app the launcher serves, forget what 38.73 remembered, and
 show the launcher page.
 
-38.75 The app `abide native`'s launcher serves MUST listen on loopback alone, on the port the last
+38.75 The app the `.app`'s launcher serves MUST listen on loopback alone, on the port the last
 launch served it on where that port is free.
 
 38.76 Quitting the launcher MUST stop the app it serves through `App.stop` before the process exits.
 
-38.77 `abide native` MUST refuse on a platform other than macOS, naming `abide compile`.
+38.77 `abide build` MUST refuse to make the native build's `.app` on a platform other than macOS,
+naming `--web`.
 
-38.78 `abide native` given no `--out` MUST write the `.app` into the directory it was run from, named
-as 38.87 names the app.
+38.78 `abide build` MUST write the `.app` into its output's `native` directory (38.273), named as
+38.87 names the app.
 
-38.79 `abide native` MUST give the `.app` the icon the public file answered at `/icon.icns` holds,
+38.79 `abide build` MUST give the `.app` the icon the public file answered at `/icon.icns` holds,
 or one drawn at every size from the one at `/icon.png` where there is no `.icns`.
 
 38.80 The native app MUST read what the `onLauncher` `src/native/launcher.abide` calls answers as it
@@ -3716,7 +3717,7 @@ show its own page in its place.
 38.86 The window MUST open at the `width` and `height` `onLauncher` answers where no launch
 before it left a size, and MUST NOT be resized below its `minWidth` and `minHeight`.
 
-38.87 The app's `APP_NAME`, as the defaults of every `onConfig` and the environment `abide native`
+38.87 The app's `APP_NAME`, as the defaults of every `onConfig` and the environment `abide build`
 runs in give it before any schema, or else its package name as 38.46 names the executable, MUST name
 the app in its bundle's name and display name, its menu bar, its window and its `Launch`; the
 package name, as 38.46 names it, MUST name the bundle's executable and identifier, save a key of
@@ -3743,20 +3744,20 @@ until the page loaded tells it its route's menus.
 
 ## Bytecode, chunks and tooling
 
-38.93 The executable `abide compile` writes MUST carry the app's code as bytecode, and MUST still
+38.93 The executable `abide build` writes MUST carry the app's code as bytecode, and MUST still
 report an error at its source line.
 
 38.94 The chunks `abide build` and `abide dev` emit MUST NOT load, for a route, a module of the
 framework that no name the route imports reaches.
 
-38.95 `abide start` MUST compress an answer of 64 KB or more off the event loop, into the bytes the
+38.95 A served build MUST compress an answer of 64 KB or more off the event loop, into the bytes the
 same encoding and quality make on it, and MUST compress a smaller one without yielding.
 
 38.96 `abide dev` MUST abort a request's signal when its caller hangs up, and when the process
 answering it is replaced or ended.
 
 38.97 A stack frame in a module compiled from a `.abide` MUST name the `.abide` and the line written
-there, under `abide dev`, `abide start` and `abide compile` alike, and the client bundle `abide dev`
+there, under `abide dev`, a served build and the executable `abide build` writes alike, and the client bundle `abide dev`
 serves MUST carry a source map placing its positions in the `.abide`; the bundle `abide build` writes
 MUST NOT carry one.
 
@@ -3765,10 +3766,10 @@ last checked holds there, as 38.39 answers a hover.
 
 38.99 `abide dev` MUST rebuild when a dependency's `.abide` it compiled changes.
 
-38.100 `abide start` and `createApp` MUST build the app first where its output holds no build.
+38.100 The app 38.53 serves and `createApp` MUST build the app first where its output holds no build.
 
 38.101 The launcher's accent MUST be the most saturated hue of the app's icon (38.79), taken when
-`abide native` runs, and the platform's own accent where the icon gives none; `Launch` MUST carry
+`abide build` runs, and the platform's own accent where the icon gives none; `Launch` MUST carry
 the accent and the icon to `src/native/launcher.abide`.
 
 38.102 The launcher's own page MUST show the app's icon, its name and a button for each form
@@ -3798,7 +3799,7 @@ the same as one JSON document.
 38.109 Under `bun test` with `@abide/abide/test` preloaded, a test MUST import a `.abide` of the app as
 the module it compiles to, whether or not `createApp` has run.
 
-38.110 A build `abide start`, `abide call`, `abide openapi` or `abide mcp` makes first (38.100) MUST
+38.110 A build `abide`, `abide call`, `abide openapi` or `abide mcp` makes first (38.100) MUST
 be reported on stderr, leaving the command's stdout to its own output.
 
 38.111 `abide openapi` MUST print the OpenAPI document on stdout.
@@ -3837,7 +3838,7 @@ the process has no DOM.
 
 38.120 Under `bun test` with `@abide/abide/test` preloaded, an app that declares no
 `ABIDE_PRINCIPAL_SECRET` MUST seal and verify the principal cookie with a secret the preload
-supplies, and `abide start` MUST NOT supply that secret.
+supplies, and a served build MUST NOT supply that secret.
 
 38.121 Under `mount`, a call the component's browser module makes to a private handler MUST be
 answered in the test's process by the handler the component's server module declares.
@@ -3878,7 +3879,7 @@ editor holds.
 in its `bunfig.toml` (38.43), and a stylesheet importing `tailwindcss` that its root layout imports.
 
 38.132 The project `abide scaffold` writes MUST carry a Dockerfile whose image holds the executable
-`abide compile` writes and nothing else of the app.
+`abide build --web` writes and nothing else of the app.
 
 38.133 Under `bun test` with `@abide/abide/test` preloaded, each test after the first in a process
 MUST start as a bare `invalidate` (13.6) leaves the values the tests before it loaded.
@@ -3892,7 +3893,7 @@ names, as written — an entry by the function it calls or the name it refers to
 spreads, an inline function as `<inline>`, and a value that is no array as one entry — and MUST say
 where that declaration's options are not an object written inline.
 
-38.136 `abide dev`, `abide start`, the executable's `start` and the app 38.53 serves MUST listen on
+38.136 `abide dev` and a served build MUST listen on
 the interface `--hostname` names alone, and on every interface where it names none.
 
 38.137 `abide format` MUST leave as it is a file it has formatted: a second run over what a run
@@ -3910,7 +3911,7 @@ prop an inline component only hands on as its `Reactive` (33.27) included.
 38.139 A refusal that stops `abide build`, or the build 38.100 makes, MUST be printed as `abide check`
 prints it and fail the command, and MUST NOT be printed as a stack.
 
-38.140 The window `abide native`'s executable opens, and the menu bar extra's panel, MUST append
+38.140 The window the native app's executable opens, and the menu bar extra's panel, MUST append
 `abide-native/` and the version of the app it was built from, then a comment holding the name 38.87
 gives it, to the user agent of every request each makes.
 
@@ -3926,7 +3927,7 @@ read. It MUST go on reading the feed with an update staged, MUST stage only a ve
 `Bun.semver.order` places after both the version it was built from and the one staged, and MUST
 log one line per read naming what it found.
 
-38.143 The native app MUST NOT stage an update whose feed the key `abide native` built into it did
+38.143 The native app MUST NOT stage an update whose feed the key `abide build` built into it did
 not sign, or whose zip's digest is not the one the feed names, and MUST report one it refuses
 through `onError`.
 
@@ -3936,11 +3937,11 @@ has returned (38.76), and MUST leave itself in place where that fails.
 38.145 Picking the `update` role with an update staged, or calling `StagedUpdate.install`, MUST quit
 the native app (38.144) and open the update.
 
-38.146 `abide native` MUST write an `updates` directory beside the `.app`, holding the `.app` zipped
+38.146 `abide build` MUST write an `updates` directory beside the native build's `.app`, holding the `.app` zipped
 after it is signed and a feed naming the zip, its digest, its version, whether `--required` was given
 and the text of the file `--notes` names.
 
-38.147 `abide native` MUST sign the feed with the key `ABIDE_UPDATE_KEY` holds, or else with one it
+38.147 `abide build` MUST sign the feed with the key `ABIDE_UPDATE_KEY` holds, or else with one it
 made the first time it built the app and reads every time after, and MUST print where it made
 one.
 
@@ -4026,24 +4027,24 @@ its own (38.178).
 38.172 Where `onLauncher` answers `menuBarExtra: true`, closing the window MUST hide it rather than
 quit the app.
 
-38.173 Activating the app `abide native` writes from the Dock MUST bring its window to the front
+38.173 Activating the `.app` from the Dock MUST bring its window to the front
 where it is hidden.
 
-38.174 The window `abide native`'s executable opens, and its menu bar extra's panel, MUST hand a
+38.174 The window the native app's executable opens, and its menu bar extra's panel, MUST hand a
 navigation to a scheme other than `http`, `https`, `about`, `blob`, `data` and `file` to the system
 to open, and MUST NOT load it.
 
-38.175 An app the launcher of `abide native`'s executable starts that declares no
+38.175 An app the launcher of the native app's executable starts that declares no
 `ABIDE_PRINCIPAL_SECRET` MUST seal and verify the principal cookie with a secret the launcher minted
 once and keeps under `APP_DATA_DIR` beside what 38.73 remembers, and that 38.74 does not forget.
 
-38.176 A page in the window `abide native`'s executable opens, or in its menu bar extra's panel, asking
+38.176 A page in the window the native app's executable opens, or in its menu bar extra's panel, asking
 for a new window onto an address under the app the window shows MUST have that address shown in the
 window, bring the window to the front and close the panel, rather than hand it to the system.
 
 38.177 Picking the `window` role MUST bring the window to the front, showing it where it is hidden.
 
-38.178 A page's `alert`, `confirm` and `prompt` in the window `abide native`'s executable opens, or
+38.178 A page's `alert`, `confirm` and `prompt` in the window the native app's executable opens, or
 in its menu bar extra's panel, MUST show as a sheet on that window or panel, `prompt`'s with a field
 holding the text it was given and answering what the field holds, or `null` where it is cancelled.
 Picking the `update` role with none staged MUST bring the window to the front and show the check as
@@ -4052,16 +4053,16 @@ to the front again. A cancelled sheet MUST show nothing of what its check finds,
 again while one is open MUST only bring the window to the front, and the sheet MUST NOT keep the app
 from quitting.
 
-38.179 The app `abide native`'s executable starts, its launcher's page and its timers MUST go on
+38.179 The app the `.app`'s executable starts, its launcher's page and its timers MUST go on
 answering while the window is resized, a menu of it is held open or a sheet of 38.178 is shown, and
 the window MUST NOT wake while nothing reaches it.
 
-38.180 The app `abide native`'s executable starts MUST run on a thread apart from the window's. Its
+38.180 The app the native app's executable starts MUST run on a thread apart from the window's. Its
 `process.exit` MUST end the executable with the code it was given, and a `SIGTERM` or `SIGINT` the
 executable is sent MUST stop it through `App.stop` (38.76) and MUST NOT reach a handler the app
 registered with `process.on`.
 
-38.181 The executable `abide compile` or `abide native` writes MUST reach a host over a certificate
+38.181 The executable `abide build` writes MUST reach a host over a certificate
 that either bun's own authorities or the authorities its machine trusts sign, however it was started.
 
 38.182 Where `onLauncher` turns `connect` off and the start form asks for nothing, the launcher MUST
@@ -4077,7 +4078,7 @@ window (38.172) rather than quit the app.
 38.185 `LauncherOptions` MUST NOT admit `dock: 'window'` without `menuBarExtra: true`, and the native
 app MUST refuse to launch on an `onLauncher` answer that does.
 
-38.186 The executable `abide native` writes, started on macOS with no command and with neither its
+38.186 The native app's executable, started on macOS with no command and with neither its
 stdout nor its stderr on a terminal, MUST write both to `<name>.log` under `~/Library/Logs/<folder>`
 from the moment the app's `onConfig` is filed, a failure to file it included, `<name>` the package
 name 38.46 names the executable with and `<folder>` the last folder of the directory 38.73 remembers
@@ -4088,16 +4089,16 @@ a `log` line in it reads, and MUST be set aside as `<name>.1.log` at each launch
 38.187 Where `onLauncher` answers `start: 'immediately'`, the launcher MUST start the app with the
 values its start form offers at a launch where 38.73 does nothing, rather than show its page.
 
-38.188 A page in the window `abide native`'s executable opens, or in its menu bar extra's panel, MUST
+38.188 A page in the window the native app's executable opens, or in its menu bar extra's panel, MUST
 have `navigator.setAppBadge` and `navigator.clearAppBadge` as the W3C Badging API defines them, the
 badge they set drawn on the native app's Dock icon as its count, as a mark with no number where none
 is given, and as nothing where it is cleared, once the person has allowed the native app's
 notifications per 38.190. The window showing the launcher's page MUST clear it.
 
-38.189 A page's `print` in the window `abide native`'s executable opens, or in its menu bar extra's
+38.189 A page's `print` in the window the native app's executable opens, or in its menu bar extra's
 panel, MUST open the platform's print panel on that page, as a sheet on that window or panel.
 
-38.190 A page in the window `abide native`'s executable opens, or in its menu bar extra's panel, MUST
+38.190 A page in the window the native app's executable opens, or in its menu bar extra's panel, MUST
 have a `Notification` whose `requestPermission` asks the person through the platform, for the badge
 38.188 draws as well as alerts and sounds, and answers what they chose, and whose instance, once permission is `granted`, MUST show as the platform's
 notification under the native app's name, replacing the one shown under the same `tag`, and MUST
@@ -4106,21 +4107,21 @@ not `granted` the instance MUST dispatch `error` and show nothing. `Notification
 start at what the person last chose for the native app, and at `denied` where the executable runs
 outside a `.app`.
 
-38.191 An element's `requestFullscreen` in the window `abide native`'s executable opens MUST show
+38.191 An element's `requestFullscreen` in the window the native app's executable opens MUST show
 that element over the whole screen.
 
-38.192 A link marked `download` in the window `abide native`'s executable opens, or in its menu bar
+38.192 A link marked `download` in the window the native app's executable opens, or in its menu bar
 extra's panel, and an answer that the web view cannot show or that is sent with a
 `Content-Disposition` of `attachment`, MUST be saved to the person's Downloads folder under the
 name it suggests, numbered where that name is taken, and the page MUST stay where it is. A download
 that fails MUST be told on the window it was asked from.
 
-38.193 A file input in the window `abide native`'s executable opens, or in its menu bar extra's
+38.193 A file input in the window the native app's executable opens, or in its menu bar extra's
 panel, MUST open the platform's open panel as a sheet on that window or panel, admitting several
 files where the input is `multiple`.
 
 38.194 A page's `navigator.mediaDevices` and `navigator.geolocation` in the window the `.app`
-`abide native` writes opens MUST be present, and MUST reach the camera, the microphone and the
+`abide build` writes opens MUST be present, and MUST reach the camera, the microphone and the
 person's location only once the person allows it through the platform.
 
 ## Agent notes
@@ -4219,10 +4220,10 @@ they reach a page following it (7.10, 13.15).
 or key whose type may be a promise that is no `Reactive`, naming a `reactive` holding it as the
 repair.
 
-38.218 `abide native` MUST sign the `.app` with the code signing identity `ABIDE_SIGN_IDENTITY`
+38.218 `abide build` MUST sign the `.app` with the code signing identity `ABIDE_SIGN_IDENTITY`
 names, and ad hoc where it names none, before it zips the `.app` (38.146).
 
-38.219 `abide native` MUST warn, where it signs the `.app` ad hoc, that what the person grants an ad
+38.219 `abide build` MUST warn, where it signs the `.app` ad hoc, that what the person grants an ad
 hoc signed app is asked for again after each update.
 
 38.220 `abide scaffold` without `--todo` MUST write the project 38.1's does with, in place of its
@@ -4242,41 +4243,41 @@ of the app's 38.222 imports files, whether or not `createApp` has run.
 38.224 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST derive what 27.3 derives from
 the `package.json` `createApp` boots the app with, whether or not `createApp` has run.
 
-38.225 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/lib/Info.plist`
+38.225 `abide build` MUST write into the `.app`'s `Info.plist` every key `src/native/lib/Info.plist`
 holds, in place of the value abide would write for that key.
 
-38.226 `abide native` MUST refuse a `src/native/lib/Info.plist` that sets `CFBundleExecutable`,
+38.226 `abide build` MUST refuse a `src/native/lib/Info.plist` that sets `CFBundleExecutable`,
 `CFBundleShortVersionString` or `CFBundleVersion`, naming the key.
 
-38.227 `abide native` MUST refuse a `src/native/lib/Info.plist` or a `src/native/lib/entitlements.plist` that
+38.227 `abide build` MUST refuse a `src/native/lib/Info.plist` or a `src/native/lib/entitlements.plist` that
 is not a property list holding a dictionary, naming the file.
 
-38.228 `abide native` MUST sign the `.app` with the hardened runtime and with abide's entitlements —
+38.228 `abide build` MUST sign the `.app` with the hardened runtime and with abide's entitlements —
 the JIT, libraries signed by any team, and the devices 38.194 reaches — each key
 `src/native/lib/entitlements.plist` holds in place of abide's for that key.
 
-38.229 `abide native` MUST copy the file `ABIDE_PROVISIONING_PROFILE` names into the `.app` as
+38.229 `abide build` MUST copy the file `ABIDE_PROVISIONING_PROFILE` names into the `.app` as
 `Contents/embedded.provisionprofile` before it signs the `.app`.
 
-38.230 `abide native` MUST refuse a provisioning profile `ABIDE_PROVISIONING_PROFILE` names whose
+38.230 `abide build` MUST refuse a provisioning profile `ABIDE_PROVISIONING_PROFILE` names whose
 application identifier does not take the bundle identifier, naming both.
 
-38.231 `abide native` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
+38.231 `abide build` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
 provisioning profile naming an application identifier, naming the path.
 
-38.232 `abide native` MUST copy every file under `src/native/lib/Contents/` into the `.app`'s `Contents`
+38.232 `abide build` MUST copy every file under `src/native/lib/Contents/` into the `.app`'s `Contents`
 at the same path, symlinks as symlinks, and MUST refuse one standing where abide writes a file of the
 bundle's own, naming it.
 
-38.233 `abide native` MUST sign every Mach-O file in the `.app`'s `Contents` but its executable, and
+38.233 `abide build` MUST sign every Mach-O file in the `.app`'s `Contents` but its executable, and
 every bundle within `Contents` holding one, with the identity 38.218 names, deepest first, before it
 signs the `.app`.
 
-38.234 Where `src/native/lib/Package.swift` stands, `abide native` MUST build the Swift package it
+38.234 Where `src/native/lib/Package.swift` stands, `abide build` MUST build the Swift package it
 declares for release, outside the app's source, and MUST copy each dynamic library the build writes
 into the `.app`'s `Contents/Frameworks`, refusing one a file 38.232 copies stands at.
 
-38.235 Where `src/native/lib/Package.swift` stands and no Swift toolchain is installed, `abide native`
+38.235 Where `src/native/lib/Package.swift` stands and no Swift toolchain is installed, `abide build`
 and `abide dev` MUST refuse, naming `xcode-select --install`.
 
 38.236 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
@@ -4289,24 +4290,24 @@ take from them (38.232, 38.234).
 38.238 `abide dev` MUST rebuild the directory 38.237 names when a file under `src/native/lib`
 changes, and MUST NOT build the Swift package where none has.
 
-38.239 Where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, `abide native` MUST submit
+38.239 Where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, `abide build` MUST submit
 the signed `.app` to Apple's notary service with it, wait for the answer, and staple the ticket to
 the `.app` before it zips the `.app` (38.146).
 
-38.240 `abide native` MUST refuse, before it builds, where `ABIDE_NOTARY_PROFILE` names a profile and
+38.240 `abide build` MUST refuse, before it builds, where `ABIDE_NOTARY_PROFILE` names a profile and
 `ABIDE_SIGN_IDENTITY` names no identity.
 
-38.241 `abide native` MUST refuse where the notary service does not accept the `.app`, naming the
+38.241 `abide build` MUST refuse where the notary service does not accept the `.app`, naming the
 submission and the `notarytool log` command that reads why.
 
-38.242 `abide native` MUST sign with a secure timestamp wherever it signs with the identity
+38.242 `abide build` MUST sign with a secure timestamp wherever it signs with the identity
 `ABIDE_SIGN_IDENTITY` names.
 
-38.243 `abide native --unsigned` MUST write the `.app` without signing it or anything in it, MUST
+38.243 `abide build --native --unsigned` MUST write the `.app` without signing it or anything in it, MUST
 leave the entitlements 38.228 would sign it with beside it as `<out>.entitlements`, and MUST NOT
 write the update 38.146 names, in place of 38.218, 38.228, 38.233 and 38.239.
 
-38.244 `abide native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
+38.244 `abide build --native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
 `ABIDE_NOTARY_PROFILE` names anything, naming the variable.
 
 38.245 An import of a `.swift` file of the Swift package `src/native/lib/Package.swift` declares MUST be a
@@ -4349,7 +4350,7 @@ answer a `ReadableStream` of its elements, and a failure of the Swift sequence M
 the project.
 
 38.256 A Swift function a `.swift` import calls MUST be answered where what it awaits is delivered
-on the process's main thread, under `abide dev`, `abide start` and the app `abide native` writes alike.
+on the process's main thread, under `abide dev`, a served build and the native app alike.
 
 38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
 and one isolated to the main actor on the process's main thread, whether or not it is `async`.
@@ -4376,7 +4377,7 @@ MUST run the app, and the window 38.258 opens, as the executable of a bundle who
 the one 38.225 merges, and responsible for itself rather than for the process that started `abide
 dev`, so the platform asks for a permission with the reason that `Info.plist` names.
 
-38.265 `abide native` MUST read the native app's bundle files from `src/native/lib/`: its `Info.plist`,
+38.265 `abide build` MUST read the native app's bundle files from `src/native/lib/`: its `Info.plist`,
 its `entitlements.plist`, its `Contents/` and its `Package.swift`.
 
 38.266 An `Info.plist`, an `entitlements.plist`, a `Package.swift`, a `Contents` or a `Sources` directly
@@ -4385,17 +4386,28 @@ in `src/native/` MUST be a build error naming where under `src/native/lib/` it g
 38.267 `abide check` MUST check every file of the native build where `src/native/` holds a file, and
 of the web build where `src/web/` holds one or `src/native/` holds none.
 
-38.268 `abide build`, `abide start` and the app 38.53 serves MUST make the web build, and given
-`--native` the native build; `abide compile` MUST make the web build, and given `--native` the native
-build, and `abide native` the native.
+38.268 The app 38.53 serves MUST be the web build, and given `--native` the native build.
 
 38.269 `abide dev` MUST serve the web build, and given `--native` the native build.
 
 38.270 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
-a directory of the output named for that build, and MUST NOT write into another build's.
+a directory named for that build in the build directory beside the app (38.27), and MUST NOT write into another build's.
 
 38.271 `abide dev --native --headless` MUST open no window, and MUST serve the native build as 38.269
 states.
+
+38.272 `abide build` given neither `--native` nor `--web` MUST make the native build where
+`src/native/` holds a file, and the web build where a file of the app's stands outside it.
+
+38.273 `abide build` MUST write each build into a directory of its output named for that build: the
+web build's executable as `web/<name>`, the native build's `.app` and its `updates` into `native`,
+and under `--headless` the native build's executable, which opens no window, as `native/<name>`.
+
+38.274 `abide build` MUST refuse `--target` and `--platforms` where it makes the native build's
+`.app`.
+
+38.275 `abide` MUST refuse `compile`, `native` and `start` as unknown commands, naming as 38.114's
+near miss the `abide build` spelling that does each one's work.
 
 # 39. Head and view transitions
 
@@ -5352,7 +5364,7 @@ pairing changes, and where the code it was last answered with expires or pairs.
 behind the command's `--tools`, the arguments every `onPairing` answers in the asking request's
 scope, each quoted where a shell would split or expand it, and the link MUST carry none of them.
 
-44.77 A request from the window `abide native`'s executable opens onto the app it started, by the
+44.77 A request from the window the native app's executable opens onto the app it started, by the
 credential 44.79 hands it, MUST read as paired with the native app's own bridge — this machine's
 Claude Code, run in the app's process — whatever browser and sign-in it carries, with no code spent
 and no question asked, wherever `claude` is on the `PATH` it runs with; a bridge paired by a code
@@ -5926,7 +5938,7 @@ trace id the `traceresponse` of the answer carrying the refusal it was given as 
 48.3 A `ReportDraft` on a server MUST hold the newest 200 of the server's `log.records` whose trace
 is among its `traces`.
 
-48.4 A `ReportDraft` in the window `abide native`'s executable opens MUST also hold the lines 48.3
+48.4 A `ReportDraft` in the window the native app's executable opens MUST also hold the lines 48.3
 names, handed to the window by the credential 44.79 names.
 
 48.5 The server MUST NOT hand a line it wrote to a `ReportDraft` anywhere 48.4 does not name.
@@ -8045,7 +8057,7 @@ until that run first reports, and a report made once its run has ended MUST writ
 # 55. Worker files
 
 55.1 An import of a worker file MUST answer each export with a function running that export in the
-file's thread, on a server, in a browser and in the executable `abide compile` writes alike.
+file's thread, on a server, in a browser and in the executable `abide build` writes alike.
 
 55.2 An argument or an answer the structured clone algorithm refuses MUST reject its call, and MUST
 NOT end the thread.

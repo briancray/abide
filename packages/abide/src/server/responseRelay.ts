@@ -158,7 +158,7 @@ export function serveOver(
     /**
      * Sends the next chunk of an answer's body, or its end.
      *
-     * ONE CHUNK PER ASK. A throw in the middle ends the stream in an error, as `abide start` does —
+     * ONE CHUNK PER ASK. A throw in the middle ends the stream in an error, as a served build does —
      * and where the answer is html a handler streams, what broke goes out as markup first, a reader
      * shown a blank tab otherwise being told nothing. A page is never here: it is built whole (41.1).
      */
@@ -407,7 +407,7 @@ export function askOver(
          * Ends what a worker that is gone was answering. A request whose head has not gone out is
          * asked again of the next (38.24) where `reask`, and answered 500 where not — the request in
          * hand may be what ended the app (38.41). 38.37 — one whose head has gone out cannot be
-         * answered again, and ends as `abide start`'s does.
+         * answered again, and ends as a served build's does.
          */
         endAll(why: string, reask: boolean): void {
             for (const held of inFlight.values()) {

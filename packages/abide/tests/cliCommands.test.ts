@@ -7,7 +7,13 @@ import { spawned } from '@abide/harness/gate'
 
 import { buildFiles } from '#server/appBuild.ts'
 
-import { BIN, builtStylesheet, rpcFiles, serveApp } from './builtApp.ts'
+import {
+    BIN,
+    builtStylesheet,
+    rpcFiles,
+    serveApp,
+    UNBUNDLED_BUILD,
+} from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 const HANDLERS = `import { jsonSchema, memo, refuse, rpc } from '@abide/abide/server'
@@ -135,10 +141,10 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
     // 38.132 — the last stage starts from nothing of the build and takes the executable alone.
     // THE REVERT: serve with `bun run start` on the build stage, and no stage copies an executable.
     const dockerfile = await Bun.file(`${app}/Dockerfile`).text()
-    expect(dockerfile).toContain('RUN bun x abide compile --out /app/server\n')
+    expect(dockerfile).toContain('RUN bun x abide build --web\n')
     const image = dockerfile.slice(dockerfile.lastIndexOf('FROM '))
     expect(image.match(/^(COPY|ADD) .*$/gm)).toEqual([
-        'COPY --from=build /app/server /server',
+        `COPY --from=build /app/dist/web/${manifest.name} /server`,
     ])
     expect(image).toContain('CMD ["/server", "start"]')
     // 38.122 — THE REVERT: drop `[install]` from the bunfig, and `peer` is undefined.
@@ -165,7 +171,18 @@ test('scaffold --todo writes a starter project, skips what is there, builds and 
         `${app}/src/lib/Struck.abide`,
         '<p class:line-through={true}>struck</p>\n',
     )
-    const built = await spawned(['bun', BIN, 'build'], { cwd: app })
+    // The unbundled build, which the stylesheet and the tests read; the executable is compile.test's.
+    const built = await spawned(
+        [
+            'bun',
+            UNBUNDLED_BUILD,
+            '--root',
+            `${app}/src`,
+            '--out',
+            `${app}/.abide`,
+        ],
+        { cwd: app },
+    )
     expect(built.stderr).toBe('')
     expect(built.exitCode).toBe(0)
     // 38.131 — THE TAILWIND THE STARTER INSTALLS IS THE ONE THE DOCS APP IS BUILT WITH, the only
@@ -220,7 +237,18 @@ test('scaffold writes a layout, a page and its test by default, builds and passe
     expect(Bun.file(`${app}/package.json`).size).toBeGreaterThan(0)
     const { include } = await Bun.file(`${app}/tsconfig.json`).json()
     expect(include).toContain('.abide/types')
-    const built = await spawned(['bun', BIN, 'build'], { cwd: app })
+    // The unbundled build, which the stylesheet and the tests read; the executable is compile.test's.
+    const built = await spawned(
+        [
+            'bun',
+            UNBUNDLED_BUILD,
+            '--root',
+            `${app}/src`,
+            '--out',
+            `${app}/.abide`,
+        ],
+        { cwd: app },
+    )
     expect(built.exitCode).toBe(0)
     const tested = await spawned(['bun', 'run', 'test'], { cwd: app })
     expect(
@@ -272,7 +300,18 @@ test('build runs the plugins bunfig.toml declares over the client — 38.43', as
         'src/index.abide':
             "<script>\nimport '#src/lib/app.css'\n</script>\n<main>hi</main>",
     })
-    const built = await spawned(['bun', BIN, 'build'], { cwd: app })
+    // The unbundled build, which the stylesheet and the tests read; the executable is compile.test's.
+    const built = await spawned(
+        [
+            'bun',
+            UNBUNDLED_BUILD,
+            '--root',
+            `${app}/src`,
+            '--out',
+            `${app}/.abide`,
+        ],
+        { cwd: app },
+    )
     expect(built.stderr).toBe('')
     expect(await builtStylesheet(app)).toContain('.stamped-by-plugin')
 })
@@ -453,11 +492,11 @@ test('openapi prints the document the app serves — 38.9, 38.111', async () => 
 // 38.25 — `--root` IS THE APP FOR EVERY PART OF A COMMAND, run from inside another package. THE
 // REVERT: announce the package found under the working directory rather than the one `--root`
 // found; the banner names `elsewhere`, the package the shell stood in.
-test('start --root announces the app it serves, wherever it is run — 38.25, 38.6', async () => {
+test('abide --root announces the app it serves, wherever it is run — 38.25, 38.6', async () => {
     const here = temporaryModule({ 'package.json': '{"name":"elsewhere"}' })
     const server = Bun.spawn(
-        ['bun', BIN, 'start', '--root', rootedApp(), '--port', '0'],
-        { cwd: here, stdout: 'pipe', stderr: 'pipe' },
+        ['bun', BIN, '--root', rootedApp(), '--port', '0'],
+        { cwd: here, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' },
     )
     let printed = ''
     try {

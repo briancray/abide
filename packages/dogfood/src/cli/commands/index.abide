@@ -29,22 +29,24 @@ import Terminal from '#src/lib/Terminal.abide'
     <Section level={3} title="Check, build and serve the app in CI">
         <p><code>abide check</code> type-checks the whole package, its <code>.abide</code> files
             and every <code>.ts</code> its <code>tsconfig.json</code> includes, and reports on the
-            line you wrote. <code>abide start</code> serves what <code>abide build</code>
-            wrote.</p>
+            line you wrote. <code>abide build</code> writes the app as one executable, and its
+            <code>start</code> serves it.</p>
         <Code code={`
-            abide check && abide format --check && abide build && bun test
-            abide start --port 8080
+            abide check && abide format --check && bun test && abide build --web
+            ./dist/web/my-app start --port 8080
         `} />
         <p>This site's check, run when this page loaded:</p>
         <Terminal command="abide check" />
     </Section>
 
     <Section level={3} title="Ship the app as one executable">
-        <p><code>abide compile</code> writes one file holding the built client, the server and
-            the runtime. The file is the <code>abide</code> command for that app.</p>
+        <p><code>abide build</code> writes one file per build holding the built client, the
+            server and the runtime: <code>dist/web/my-app</code>, and the native app beside it in
+            <code>dist/native</code> where the app has one. The file is the <code>abide</code>
+            command for that app.</p>
         <Code code={`
-            abide compile
-            ./my-app start --port 8080
+            abide build --web
+            ./dist/web/my-app start --port 8080
         `} />
     </Section>
 </Doc>

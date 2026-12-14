@@ -76,36 +76,23 @@ test('abide alone serves, prints its address, then help, handlers and a name=val
     expect(printed).toContain('"Ada Lovelace"')
 }, 30_000)
 
-// 38.67 — `start` ONLY SERVES: the `exit` piped to it is never read, and the process is still serving
-// when the bound runs out. THE REVERT: open the shell from `start` too, and the `exit` stops the app
-// with 0.
+// 38.55 — INPUT THAT ENDS LEAVES THE APP SERVING: the process is still serving when the bound runs
+// out. THE REVERT: stop the app when the shell's input ends, and the process exits.
 //
 // 38.7 — `abide --url` IS THE SHELL ON THAT APP, BOOTING NOTHING: a call is answered by the app
-// `start` serves, and no address of its own is printed. THE REVERT: ignore `--url`, and the shell
+// the other serves, and no address of its own is printed. THE REVERT: ignore `--url`, and the shell
 // serves the build itself and prints a `Local:` address.
-test('start reads no input and keeps serving, and abide --url is a shell on it — 38.67, 38.7', async () => {
+test('ended input leaves the app serving, and abide --url is a shell on it — 38.55, 38.7', async () => {
     const started = Bun.spawn(
-        [
-            'bun',
-            BIN,
-            'start',
-            '--root',
-            app,
-            '--out',
-            `${app}/.abide`,
-            '--port',
-            '0',
-        ],
+        ['bun', BIN, '--root', app, '--out', `${app}/.abide`, '--port', '0'],
         {
             cwd: '/',
-            stdin: 'pipe',
+            stdin: 'ignore',
             stdout: 'pipe',
             stderr: 'pipe',
             env: process.env,
         },
     )
-    started.stdin.write('exit\n')
-    started.stdin.end()
     const base = await addressOf(started)
     const exited = await Promise.race([
         started.exited,

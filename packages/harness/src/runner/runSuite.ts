@@ -21,7 +21,7 @@ import type { TestCase } from '../rows/index.ts'
 // A killed suite never reaches the end where its JUnit file is written, so there is none to delete.
 //
 // SIGINT, NOT SIGTERM, passed on: playwright tears down its `webServer` on the first and not the
-// second, which left `abide start` holding port 3131 under launchd after every Stop.
+// second, which left a served build holding port 3131 under launchd after every Stop.
 //
 // TO THE SUITE'S WHOLE GROUP. A test file that serves an app spawns `abide dev` itself and stops it
 // in `afterAll`, which a stopped file never reaches — so each suite leads a group of its own and

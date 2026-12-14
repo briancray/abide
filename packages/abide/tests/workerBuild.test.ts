@@ -1,4 +1,4 @@
-// 55 — A WORKER FILE THROUGH `abide build` AND `abide start`: the browser's bundle holds a thread's
+// 55 — A WORKER FILE THROUGH `abide build` AND a served build: the browser's bundle holds a thread's
 // entry for each worker file a page reaches and none other, and a page's stand-ins name it; a server
 // started from the build runs the rest.
 //

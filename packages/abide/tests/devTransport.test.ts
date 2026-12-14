@@ -164,7 +164,7 @@ test('an upgrade some other address answers 204 opens nothing under abide dev �
 }, 20_000)
 
 // 37.3 — AN APP WITH NO SOCKET AND NO HANDLER HAS NO MUX, whatever a rung answers its upgrade with,
-// under `abide dev` as under `abide start`. THE REVERT: drop the tables from `admitsMux`; the rung's
+// under `abide dev` as under a served build. THE REVERT: drop the tables from `admitsMux`; the rung's
 // 204 at the mux's own address opens a mux over nothing, and this reads ['open'].
 test('a rung answering 204 opens no mux where the app carries nothing under abide dev — 37.3', async () => {
     const bare = temporaryModule({

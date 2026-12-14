@@ -1,6 +1,6 @@
 // 38.4 — `abide dev`, end to end: the command is spawned, a browser's worth of requests are made
 // against it, and the project is EDITED underneath it. The edit is the whole point — every other
-// arm of this file would pass against `abide start` with a watcher bolted on, and what the clause
+// arm of this file would pass against a served build with a watcher bolted on, and what the clause
 // asks for is that the app a reader gets after a save is the app the source now says.
 //
 // THE SERVER IS A SUBPROCESS for `serve.test.ts`'s reasons: `bunfig.toml` preloads happy-dom over
@@ -304,7 +304,7 @@ test("a client chunk's source map carries none of a server block — 16.28, 34.1
     expect(listed).not.toContain("new Error('placed')")
 })
 
-// 28.4 IN DEV — THE DOCUMENT NAMES THE APP its configuration resolved, as `abide start`'s does: dev
+// 28.4 IN DEV — THE DOCUMENT NAMES THE APP its configuration resolved, as a served build's does: dev
 // read its sources before the boot resolved the configuration and named every document `app`.
 // THE REVERT: read `appSources` ahead of `bootApp` in `devWorker`'s `open`; the meta says `app`.
 test('a dev document carries the app name its configuration resolved — 28.4', async () => {
@@ -313,7 +313,7 @@ test('a dev document carries the app name its configuration resolved — 28.4', 
 })
 
 // 45.1, 45.9 — DEV REGISTERS NOTHING, `ABIDE_OFFLINE` on or not: no tag for the
-// browser to register by, and the removing worker for one `abide start` left on this origin.
+// browser to register by, and the removing worker for one a served build left on this origin.
 // THE REVERT: `offline: true` on dev's client lane in `devWorker`; the tag is written and the worker
 // saves the dev bundle.
 test('a dev page registers no worker, and the worker address removes one — 45.1, 45.9', async () => {
@@ -683,7 +683,7 @@ afterAll(() => {
 // 36.13 IN THE DEV LANE. The clause was enforced inside `abide build`'s copy loop, so `abide dev`
 // — which has no build step — checked nothing, while `answerRequest` answers a public file ahead
 // of any route on the stated ground that a collision cannot exist at run time. 30.8 is what that
-// breaks: the same address resolved to the PAGE under `abide start` and to the FILE under
+// breaks: the same address resolved to the PAGE under a served build and to the FILE under
 // `abide dev`.
 //
 // THE REVERT: drop the `refuseAddressCollision` call in `compileApp`'s `emitApp` and this boots clean,
@@ -782,7 +782,7 @@ test('PORT defaults to 3000, and --port overrides it — 36.1', async () => {
     }
 }, 30_000)
 
-// 38.136 — `abide dev --hostname` LISTENS ON THAT INTERFACE ALONE, as `abide start`'s does
+// 38.136 — `abide dev --hostname` LISTENS ON THAT INTERFACE ALONE, as a served build's does
 // (`requestIp.test.ts`). THE REVERT: drop `hostname` from what `serveDev` hands `Bun.serve`; the
 // address prints as `localhost` and the IPv6 loopback answers.
 test('dev --hostname listens on the interface it names alone — 38.136', async () => {
@@ -796,7 +796,7 @@ test('dev --hostname listens on the interface it names alone — 38.136', async 
 })
 
 // 22.12 — THE PEER CROSSES TO THE WORKER WITH THE REQUEST, so a handler under `abide dev` reads what
-// one under `abide start` does. THE REVERT: drop the `RECEIVED_FROM.set` from the worker's `fetch`;
+// one under a served build does. THE REVERT: drop the `RECEIVED_FROM.set` from the worker's `fetch`;
 // the call reads `'in-process'`.
 test('request.ip answers the peer the listener received under dev — 22.12', async () => {
     const from = (await (

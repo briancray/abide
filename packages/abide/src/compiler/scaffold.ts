@@ -8,6 +8,7 @@
 // half-made project finishes it rather than overwriting it.
 
 import { ABIDE_DIRECTORY } from '#server/ABIDE_DIRECTORY.ts'
+import { executableName } from '#server/executableName.ts'
 import { withoutTrailingSlash } from '#server/withoutTrailingSlash.ts'
 
 import abidePackage from '../../package.json' with { type: 'json' }
@@ -51,13 +52,15 @@ export const BUNFIG =
 // the tarball (`bun pm pack` both, `npm pack` the second), so neither survives as a starter file —
 // and the Dockerfile names the bun that is running, which no file can.
 function filesFor(name: string): Record<string, string> {
+    // 38.46, 38.273 — where `abide build` writes the web build's executable.
+    const executable = `dist/web/${executableName(name)}`
     return {
         'bunfig.toml': BUNFIG,
-        '.gitignore': 'node_modules\n.abide\n',
+        '.gitignore': 'node_modules\n.abide\ndist\n',
         // 38.132 — the build stage on the bun that scaffolded the project, the image on nothing but
         // the executable it compiles.
-        Dockerfile: `FROM oven/bun:${Bun.version} AS build\nWORKDIR /app\nCOPY package.json bun.lock bunfig.toml ./\nRUN bun install --frozen-lockfile\nCOPY . .\nRUN bun x abide compile --out /app/server\n\nFROM gcr.io/distroless/cc-debian12\nCOPY --from=build /app/server /server\nENV NODE_ENV=production\nEXPOSE 3000\nCMD ["/server", "start"]\n`,
-        '.dockerignore': 'node_modules\n.abide\n.git\n.env\n.env.*\n',
+        Dockerfile: `FROM oven/bun:${Bun.version} AS build\nWORKDIR /app\nCOPY package.json bun.lock bunfig.toml ./\nRUN bun install --frozen-lockfile\nCOPY . .\nRUN bun x abide build --web\n\nFROM gcr.io/distroless/cc-debian12\nCOPY --from=build /app/${executable} /server\nENV NODE_ENV=production\nEXPOSE 3000\nCMD ["/server", "start"]\n`,
+        '.dockerignore': 'node_modules\n.abide\ndist\n.git\n.env\n.env.*\n',
         'package.json': `${JSON.stringify(
             {
                 name,
@@ -70,7 +73,8 @@ function filesFor(name: string): Record<string, string> {
                     format: 'abide format && bun fmt',
                     dev: 'abide dev',
                     build: 'abide build',
-                    start: 'abide start',
+                    // 38.49 — the executable `build` wrote, serving.
+                    start: `./${executable} start`,
                     // 38.108 — every address, and the file answering it.
                     routes: 'abide routes',
                     // 38.112 — the starter's own test, under the 38.109 preload.

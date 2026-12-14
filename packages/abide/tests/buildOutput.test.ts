@@ -74,7 +74,7 @@ test('two builds of one tree into one out both finish, and what the manifest nam
 }, 60_000)
 
 // THE REVERT: drop the `pruneStale` call from `copyPublic`; `gone.txt` stays in the output, and
-// `abide start` answers it after the app removed it.
+// a served build answers it after the app removed it.
 test('a public file the app removed leaves the output with it — 38.66', async () => {
     const app = appFixture({
         'index.abide': PAGE,
@@ -97,7 +97,7 @@ test('a public file the app removed leaves the output with it — 38.66', async 
 }, 60_000)
 
 // 38.270 — EACH BUILD IN A DIRECTORY OF ITS OWN: building the native build after the web one leaves
-// the web build's compilation as it was, so `abide start` and `abide start --native` never serve
+// the web build's compilation as it was, so the web build and the native one never serve
 // one over the other or rebuild it.
 //
 // THE REVERT: name `buildFiles`' directory `out` alone; the native build's compilation replaces the

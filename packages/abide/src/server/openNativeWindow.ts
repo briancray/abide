@@ -1,4 +1,4 @@
-// 38.70 — THE WINDOW `abide native`'S EXECUTABLE OPENS, over AppKit through `bun:ffi`: a WKWebView and
+// 38.70 — THE WINDOW THE NATIVE APP'S EXECUTABLE OPENS, over AppKit through `bun:ffi`: a WKWebView and
 // the page's menu bar, on the main thread, which sleeps in AppKit's wait (`appKitLoop`). What it
 // shows is the launcher's thread's to decide, and everything that needs bun's own loop — the
 // session, the updater, a fetch — is asked of that thread rather than done here.

@@ -1,4 +1,4 @@
-// 38.6 — `abide start`, end to end and in one process: the CLI builds an app, `abide start` answers
+// 38.6 — a served build, end to end and in one process: the CLI builds an app, a served build answers
 // it, and what comes back over http is the document a browser would get.
 //
 // THE PARAM PAGE IS THE POINT OF THE FIXTURE. A page with no props renders the same whether its
@@ -7,7 +7,7 @@
 
 // THE SERVER IS A SUBPROCESS, AND IT HAS TO BE. `bunfig.toml` preloads happy-dom for every test
 // file, which replaces the global `Response` — and `Bun.serve` refuses one it did not define, so
-// `serveApp` called in here cannot answer a single request. Spawning `abide start` is both the
+// `serveApp` called in here cannot answer a single request. Spawning a served build is both the
 // way around that and the more honest arm: what is gated is the command a host runs.
 //
 // `Bun.fetch` for the other half of the same clobbering: the global `fetch` in a test file is the
@@ -661,7 +661,7 @@ test('an app that imports no stylesheet links none — 38.23', async () => {
     expect(html).not.toContain('rel="stylesheet"')
 })
 
-// THE REVERT: scan the public directory without testing for it, and `abide start` throws at boot
+// THE REVERT: scan the public directory without testing for it, and a served build throws at boot
 // rather than at a request — so this app serves nothing at all and the failure is the address
 // never being printed.
 test('an app with no public directory still boots and serves — 38.18', async () => {
@@ -694,7 +694,7 @@ test('a public file claiming a page address is a build error naming both — 36.
     expect(said).toContain('36.13')
 }, 30_000)
 
-// 38.100 OVER 38.6 — A BUILD THAT FAILED LEAVES NO BUILD BEHIND, so `abide start` builds again and
+// 38.100 OVER 38.6 — A BUILD THAT FAILED LEAVES NO BUILD BEHIND, so a served build builds again and
 // says why rather than booting the half a refusal left. THE REVERT: write `compilation.json` ahead
 // of 36.13's check; the second build fails with the first one's marker still there, and `start`
 // boots it.

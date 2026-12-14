@@ -27,7 +27,7 @@ import SiteCard from '#src/lib/SiteCard.abide'
         },
         {
             path: 'packages/abide/tests/componentImports.test.ts',
-            from: ["test('abide start renders a component a handler imports"],
+            from: ["test('a served build renders a component a handler imports"],
         },
     ]}
 >

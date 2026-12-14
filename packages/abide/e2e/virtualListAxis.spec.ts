@@ -1,4 +1,4 @@
-// 51.209 IN A REAL BROWSER, against `abide start`: a list run across — from either side, in rows of a
+// 51.209 IN A REAL BROWSER, against a served build: a list run across — from either side, in rows of a
 // grid, in a wrapper scrolling down alone, scrolled by the window — and one turned while it stands. The
 // sign of a right-to-left scroll and what inline padding adds to a scroll width are a browser's to say.
 

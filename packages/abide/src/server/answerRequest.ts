@@ -1,4 +1,4 @@
-// HOW AN APP ANSWERS, given what it has. Two commands supply the parts — `abide start` off what
+// HOW AN APP ANSWERS, given what it has. Two commands supply the parts — a served build off what
 // the build wrote (38.6) and `abide dev` out of memory (38.16) — and the request path itself is
 // this one, because a dev server that resolves an address differently from the served one is a
 // bug a reader meets in production and never in development.
@@ -124,7 +124,7 @@ export type AppSources = {
     /**
      * A file's address below `public`, to the file itself.
      *
-     * 38.18 and 38.19 — from the built output for `abide start` and from the source tree for
+     * 38.18 and 38.19 — from the built output for a served build and from the source tree for
      * `abide dev`.
      */
     published: Map<string, PublicFile>
@@ -140,7 +140,7 @@ export type AppSources = {
      * What a page that threw, unrefused, is answered with in place of 16.41's bare 500.
      *
      * 38.4 — `abide dev`'s document naming what broke, for the author looking at the browser.
-     * `abide start` has none, and says nothing about itself to the caller.
+     * a served build has none, and says nothing about itself to the caller.
      */
     explained: ((thrown: unknown) => Response) | undefined
 }

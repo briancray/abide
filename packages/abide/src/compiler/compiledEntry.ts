@@ -7,7 +7,7 @@ import { SERVER_TABLE } from '#server/TABLES.ts'
 
 import abidePackage from '../../package.json' with { type: 'json' }
 
-// What the executable starts from: `abide compile`'s, and `abide native`'s window over it (38.70).
+// What the executable starts from: the executable `abide build` writes, and the native app's window over it (38.70).
 const INSTALL_SOURCE_MAPS = `${ABIDE_DIRECTORY}src/server/installSourceMaps.ts`
 
 const RUNNERS = {
@@ -61,8 +61,8 @@ function abideEntries(): Map<string, string> {
  */
 export function compiledEntry(app: {
     /**
-     * 38.70 — what `abide native` read of the launcher's files: `launch` the path of its
-     * `launcher.abide` where that file has markup of its own; `undefined` for `abide compile`.
+     * 38.70 — what `abide build` read of the launcher's files: `launch` the path of its
+     * `launcher.abide` where that file has markup of its own; `undefined` for `abide build`.
      */
     native:
         | (Omit<NativeBuild, 'launch'> & { launch: string | undefined })
@@ -110,7 +110,7 @@ import * as table from ${JSON.stringify(tablePath(app.root, SERVER_TABLE))}
         accent: ${JSON.stringify(app.native.accent)},
         publicKey: ${JSON.stringify(app.native.publicKey)},
     },`
-    return `// Written by \`abide compile\`. The whole app, as what one executable holds.
+    return `// Written by \`abide build\`. The whole app, as what one executable holds.
 ${imports}
 // 38.56 — a file declaring handlers as a script names it through the app's one alias:
 // \`#src/invoices/getInvoice.server.ts\`, to the module it is.

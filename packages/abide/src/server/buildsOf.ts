@@ -20,6 +20,25 @@ export function hasWeb(root: string): boolean {
 }
 
 /**
+ * Whether the app under `root` holds a file outside its `native` directory — the web build has
+ * something of its own to serve. 38.272.
+ */
+export function holdsOutsideNative(root: string): boolean {
+    let entries: Dirent[]
+    try {
+        entries = readdirSync(root, { withFileTypes: true })
+    } catch {
+        return false
+    }
+    for (const entry of entries) {
+        if (skipped(entry.name) || entry.name === NATIVE_DIRECTORY) continue
+        if (!entry.isDirectory()) return true
+        if (holdsFile(`${root}/${entry.name}`)) return true
+    }
+    return false
+}
+
+/**
  * The builds whose files are every file of the app's, fewest first: the native one, holding all but
  * the `web` directory's, and the web one where that holds a file or there is no native build.
  * 38.267.

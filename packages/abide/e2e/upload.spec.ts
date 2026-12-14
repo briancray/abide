@@ -1,4 +1,4 @@
-// 16.126, 16.132 IN A REAL BROWSER, against `abide start`: a file picked in a page is an arg of the
+// 16.126, 16.132 IN A REAL BROWSER, against a served build: a file picked in a page is an arg of the
 // call it is handed to, and the call's `onprogress` hears its body go out. Only a browser reports an
 // upload's progress, so only one can say the call hears it.
 

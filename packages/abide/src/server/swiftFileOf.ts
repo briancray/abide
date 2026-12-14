@@ -55,7 +55,7 @@ export function swiftFileOf(path: string): SwiftFile | Error {
         manifest = kept.manifest
     } catch {
         return new Error(
-            `${path} is Swift, and the app's Swift package has not been built: \`abide dev\` and \`abide native\` build it.`,
+            `${path} is Swift, and the app's Swift package has not been built: \`abide dev\` and \`abide build --native\` build it.`,
         )
     }
     return (

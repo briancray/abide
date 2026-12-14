@@ -7,7 +7,7 @@
 // in, so the compiler is loaded once for every reload — `serveDev` says what that saves.
 //
 // NOTHING IS WRITTEN TO DISK (38.16). The compilation arrives as text and is served through the one
-// plugin `abide start` serves a build's through (`abideModules`): at runtime for the server modules
+// plugin a served build serves a build's through (`abideModules`): at runtime for the server modules
 // this worker imports, and in the bundle a browser fetches — each `.abide` at its own path, so a
 // module's imports resolve from the source that wrote them in either.
 //
@@ -16,7 +16,7 @@
 //
 // 18.1, 18.3 — AND SO DOES A SOCKET. The listener holds the browser's web socket, which has to
 // outlive this worker; what crosses is each frame, tagged with the connection it came over, and
-// what goes back is each frame this worker's mux sends. The mux is the one `abide start` runs.
+// what goes back is each frame this worker's mux sends. The mux is the one a served build runs.
 
 import {
     DEV_ADDRESS,
@@ -161,7 +161,7 @@ const relay = serveOver(
 // the request bun handed it.
 LISTENING.timeout = relay.timeout
 
-// EVERY REQUEST IN FLIGHT HANGS UP WITH THIS WORKER, as each would with `abide start`'s process: a
+// EVERY REQUEST IN FLIGHT HANGS UP WITH THIS WORKER, as each would with a served build's process: a
 // handler that spawned under `request().signal` takes its child down, where an exit alone left it
 // running under launchd. The listener ends this worker on every reload, and its own end — killed
 // rather than ended — is a disconnect.
@@ -265,8 +265,8 @@ async function open(
         const bundling = bundleInMemory(root, compilation, start.published)
         const { origin, table } = await serving
 
-        // THE SAME `App` `abide start` boots, so an app's hooks and middleware run in dev too — and its
-        // sources are read INSIDE the boot, as `abide start` reads them: a document's head carries
+        // THE SAME `App` a served build boots, so an app's hooks and middleware run in dev too — and its
+        // sources are read INSIDE the boot, as a served build reads them: a document's head carries
         // what the resolved configuration says (28.4's app name), which is not resolved before it.
         app = await bootApp(origin, async () => {
             // 38.17 — THE RELOAD CLIENT IS THIS WORKER'S, not the bundle's, and it goes in whether or
@@ -279,7 +279,7 @@ async function open(
                 client: bundling.then((bundle) => ({
                     manifest: bundle.manifest,
                     head: `<script type="module" src="${RELOAD_CLIENT_ADDRESS}"></script>`,
-                    // 45.9 — a worker `abide start` registered on this origin is removed rather than
+                    // 45.9 — a worker a served build registered on this origin is removed rather than
                     // left answering a dev server from what it saved.
                     offline: false,
                     framework: (pathname, request) =>
@@ -363,7 +363,7 @@ function launchPreview(
                         ? 'connect'
                         : undefined,
                 // 38.101 — the icon at the address the app answers it at; the accent is drawn from
-                // it by `abide native` alone, so the page shows the system's.
+                // it by `abide build` alone, so the page shows the system's.
                 icon: published.has(ICON_ADDRESSES.png.slice(1))
                     ? ICON_ADDRESSES.png
                     : undefined,

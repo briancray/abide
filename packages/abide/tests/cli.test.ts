@@ -42,7 +42,7 @@ test('an app is found at src/ where the command is run — 38.25, 38.27', async 
     expect(built.exitCode).toBe(0)
 
     // BESIDE THE APP, which is the other half of saying nothing: a build whose output lands
-    // wherever the shell happened to stand is one `abide start` cannot find twice running.
+    // wherever the shell happened to stand is one a served build cannot find twice running.
     expect(
         await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(true)
@@ -57,7 +57,7 @@ test('an app is found at src/ where the command is run — 38.25, 38.27', async 
             `${buildFiles(`${app}/.abide`, 'web').client}/${manifest.entry}`,
         ).exists(),
     ).toBe(true)
-})
+}, 30_000)
 
 test('an app is found where the command is run, when ui/ is right there — 38.25', async () => {
     const app = scaffolded()
@@ -68,7 +68,7 @@ test('an app is found where the command is run, when ui/ is right there — 38.2
     expect(
         await Bun.file(buildFiles(`${app}/.abide`, 'web').compilation).exists(),
     ).toBe(true)
-})
+}, 30_000)
 
 test('a directory with no app is a refusal naming where it looked — 38.26', async () => {
     const nowhere = temporaryModule({ 'readme.md': 'nothing to build here\n' })
@@ -109,10 +109,7 @@ test('asking for help is a success and an unknown command is not — 38.12', asy
 test('a flag nobody reads is one line and the usage, not a stack — 38.113', async () => {
     for (const [argv, line] of [
         [['help', '--bogus'], "abide: unknown option '--bogus'"],
-        [
-            ['start', '--port'],
-            "abide: option '--port <value>' argument missing",
-        ],
+        [['dev', '--port'], "abide: option '--port <value>' argument missing"],
     ] as const) {
         const refused = await spawned(['bun', BIN, ...argv])
         expect(refused.exitCode).toBe(1)
@@ -129,6 +126,23 @@ test('a near miss names the command it was near — 38.114', async () => {
     expect(near.stderr.trim()).toBe(
         "abide: unknown command 'chek' — did you mean `abide check`?",
     )
+})
+
+// 38.275 — A COMMAND `abide build` REPLACED IS NAMED AS ITS REPLACEMENT, not as the nearest word: `start`
+// is within two edits of nothing, and `native` of nothing either. THE REVERT: empty
+// `REPLACED_COMMANDS`; `compile` and `native` print the whole usage, and `start` too.
+test('compile, native and start are refused, naming the abide build that replaced each — 38.275', async () => {
+    for (const [command, replacement] of [
+        ['compile', '`abide build --web`'],
+        ['native', '`abide build --native`'],
+        ['start', "`abide build --web`, then the executable's `start`"],
+    ] as const) {
+        const refused = await spawned(['bun', BIN, command])
+        expect(refused.exitCode).toBe(1)
+        expect(refused.stderr.trim()).toBe(
+            `abide: unknown command '${command}' — did you mean ${replacement}?`,
+        )
+    }
 })
 
 // THE REVERT: drop the `version` flag, and `--version` is refused as an unknown option.

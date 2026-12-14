@@ -3,7 +3,7 @@
 // assert everything up to the socket; what they cannot see is the RELOAD, which is a client
 // holding a socket open, the listener force-closing it, and the page coming back by itself.
 //
-// THE DEV SERVER IS THIS SPEC'S OWN. The config's `webServer` runs `abide start` for every other
+// THE DEV SERVER IS THIS SPEC'S OWN. The config's `webServer` runs a served build for every other
 // spec, and a second one here would be two servers over one tree — so this spawns `abide dev`
 // on a socket of its own and kills it afterwards.
 //

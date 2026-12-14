@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs' // bun has no sync mkdir/rm of its own
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs' // bun has no sync exists/mkdir/rm of its own
 import { dirname, join } from 'node:path' // bun has no path helpers of its own
 
 import type { Subprocess } from 'bun'
@@ -13,6 +13,12 @@ import { addressOf } from '../tests/builtApp.ts'
 const REPO = Bun.fileURLToPath(new URL('../../../', import.meta.url))
 const cliOf = (repo: string): string =>
     join(repo, 'packages/abide/bin/abide.ts')
+// The unbundled build alone; a checkout from before it was a script of its own builds through
+// `abide build`, which wrote the unbundled build then.
+const builderOf = (repo: string): string[] => {
+    const script = join(repo, 'packages/abide/src/compiler/unbundledBuild.ts')
+    return existsSync(script) ? [script] : [cliOf(repo), 'build']
+}
 
 /**
  * An app of `files` — paths below its root, `#src/*` resolving there — written fresh to
@@ -54,15 +60,15 @@ export function writeFixture(app: string, files: Record<string, string>): void {
     }
 }
 
-/** `abide build` over `app`, as a deploy does. */
+/** The unbundled build of `app`, which the served build serves. */
 export async function buildFixture(app: string, repo = REPO): Promise<void> {
-    await Bun.$`${process.execPath} ${cliOf(repo)} build --root ${app} --out ${app}/.abide`
+    await Bun.$`${process.execPath} ${builderOf(repo)} --root ${app} --out ${app}/.abide`
         .cwd(repo)
         .quiet()
 }
 
 /**
- * `abide start` over the build `app` holds, under `env`, on `port` — `0` for a free one. A spec that
+ * `abide` with no command over the build `app` holds, its input closed so it keeps serving (38.55), under `env`, on `port` — `0` for a free one. A spec that
  * restarts an app on the address it had passes that address's port, since a browser keeps a service
  * worker per origin.
  */
@@ -76,7 +82,6 @@ export async function startedFixture(
         [
             process.execPath,
             cliOf(repo),
-            'start',
             '--root',
             app,
             '--out',
@@ -87,6 +92,7 @@ export async function startedFixture(
         {
             cwd: repo,
             env: { ...process.env, ...env },
+            stdin: 'ignore',
             stdout: 'pipe',
             stderr: 'inherit',
         },

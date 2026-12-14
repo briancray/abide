@@ -49,7 +49,7 @@ test.skipIf(process.platform !== 'darwin')(
 )
 
 // IN A COMPILED APP, `process.execPath` IS THE APP: the command runs through it only while
-// `BUN_BE_BUN` makes it answer as bun. Built as `abide native` builds its executable — bytecode, ESM
+// `BUN_BE_BUN` makes it answer as bun. Built as `abide build` builds its executable — bytecode, ESM
 // — whose entry refuses to run a second time, the way a native app would start a second copy of
 // itself. THE REVERT: drop `BUN_BE_BUN` from `disclaimed`'s environment; the entry runs again,
 // `entry ran twice`.

@@ -31,7 +31,7 @@ export type LauncherOptions = {
     height?: number | undefined
     minWidth?: number | undefined
     minHeight?: number | undefined
-    /** 38.142 — the address `abide native`'s `updates` directory is served at. */
+    /** 38.142 — the address `abide build`'s `updates` directory is served at. */
     update?: string | undefined
     maxWidth?: number | undefined
     maxHeight?: number | undefined

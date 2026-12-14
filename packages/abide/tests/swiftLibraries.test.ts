@@ -10,7 +10,7 @@ import { spawned } from '@abide/harness/gate'
 
 import { DevLibraries } from '#server/DevLibraries.ts'
 
-import { addressOf, BIN } from './builtApp.ts'
+import { addressOf, BIN, UNBUNDLED_BUILD } from './builtApp.ts'
 import { nativeBuild, removeWorkspaces, workspace } from './nativeBuild.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
@@ -364,9 +364,9 @@ if (SWIFT) {
 // 38.257 — THE REVERT: drop `globalActors`' conformance loop; the bridge calls `record` from a
 // synchronous closure, which Swift refuses, and the whole build fails, exit 1.
 test.skipIf(!SWIFT)(
-    'abide native builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254, 38.256, 38.257',
+    'abide build builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254, 38.256, 38.257',
     async () => {
-        const out = `${await workspace()}/Swift App.app`
+        const out = `${await workspace()}/native/swift-app.app`
         const built = await nativeBuild(APP, out)
         expect(built.stderr).not.toContain('error')
         expect(built.exitCode).toBe(0)
@@ -386,7 +386,7 @@ test.skipIf(!SWIFT)(
         expect(
             (await spawned(['codesign', '--verify', '--strict', out])).exitCode,
         ).toBe(0)
-        // The executable serving the app as `abide start` does (38.49), on a port nothing holds.
+        // The executable serving the app (38.49), on a port nothing holds.
         const free = Bun.serve({ port: 0, fetch: () => new Response() })
         const port = free.port
         free.stop(true)
@@ -475,7 +475,7 @@ test.skipIf(!SWIFT)(
 // 38.232 — A FILE WHERE abide WRITES THE BUNDLE'S OWN is refused, naming it, before anything is
 // compiled. THE REVERT: empty `owned`; the build passes, exit 0, its `Info.plist` the author's.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native refuses a Contents file standing where abide writes one — 38.232',
+    'abide build refuses a Contents file standing where abide writes one — 38.232',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({
@@ -487,7 +487,7 @@ test.skipIf(process.platform !== 'darwin')(
             'src/native/lib/Contents/Info.plist':
                 '<plist version="1.0"><dict/></plist>',
         })
-        const out = `${await workspace()}/Clash.app`
+        const out = `${await workspace()}/native/clash-app.app`
         const built = await nativeBuild(app, out)
         expect(built.stderr).toContain(
             'Contents/Info.plist stands where abide writes the bundle',
@@ -563,7 +563,7 @@ test.skipIf(!SWIFT)(
             const answer = await fetch(`${base}/receipts?step=doubled`)
             expect(answer.status).toBe(200)
             expect(await answer.json()).toBe(42)
-            // 38.264 — run as the bundle `abide native` would write, its own keys included, and
+            // 38.264 — run as the bundle `abide build` would write, its own keys included, and
             // responsible for itself, so the platform asks with the reason that bundle names.
             const hosted = await fetch(`${base}/receipts?step=host`)
             expect(await hosted.json()).toEqual([
@@ -647,13 +647,15 @@ export default rpc(() => String(${name}))
 `,
             )
             try {
-                // `compile`, which bundles the app's server code, where `build` leaves it to load.
+                // The executable, which bundles the app's server code, where the unbundled build
+                // leaves it to load; `--headless`, so no Swift package is built ahead of it.
                 const built = await spawned(
                     [
                         'bun',
                         BIN,
-                        'compile',
+                        'build',
                         '--native',
+                        '--headless',
                         '--root',
                         `${APP}/src`,
                         '--out',
@@ -681,7 +683,15 @@ import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
         )
         try {
             const built = await spawned(
-                ['bun', BIN, 'build', '--native', '--root', `${APP}/src`],
+                [
+                    'bun',
+                    UNBUNDLED_BUILD,
+                    '--native',
+                    '--root',
+                    `${APP}/src`,
+                    '--out',
+                    await workspace(),
+                ],
                 { cwd: APP },
             )
             expect(`${built.stdout}${built.stderr}`).toContain(

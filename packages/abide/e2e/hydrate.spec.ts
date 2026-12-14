@@ -1,4 +1,4 @@
-// 41.24-41.27 IN A REAL BROWSER, against `abide start`. What the server painted and what the
+// 41.24-41.27 IN A REAL BROWSER, against a served build. What the server painted and what the
 // browser's setup reads race: the bundle and the page's early calls (41.20) are on the wire at once,
 // and which lands first decides whether a value is settled or in flight where the page adopts. Only
 // a browser with a real network races them, so only one can say the page adopted the arm it shows.

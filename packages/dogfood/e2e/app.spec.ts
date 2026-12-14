@@ -1,4 +1,4 @@
-// THE DOCS, AS A READER GETS THEM: `abide build`, then `abide start`, then a browser. The server
+// THE DOCS, AS A READER GETS THEM: `abide build`, then a served build, then a browser. The server
 // tests in `packages/abide/tests/serve.test.ts` assert what goes out on the wire; nothing there
 // can tell a document that hydrated from one that merely looks right, which is what this is for
 // and the one thing only a browser can say.
