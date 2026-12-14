@@ -34,9 +34,16 @@ else is in both. An app with neither directory is one app built two ways, as tod
 **PARTLY LANDED (slice 2a).** In RULEBOOK now: 23.N1 is **23.34**, 23.N2 is **23.35**, what a build
 directory carries is **23.36**, 23.N5 is **23.37**, 38.N1 is **38.265** with its refusal **38.266**.
 23.N3 needed no clause: 19.1, 36.13 and 35.12 already refuse two files at one address naming both.
-The old 23.33 fence is deleted and 23.34 renumbered 23.33. Still open: **23.N4** (an import across
-a build directory) and its 38.250 amendment, and a layout per build (35.12 still refuses a second
-layout at one route).
+The old 23.33 fence is deleted and 23.34 renumbered 23.33. Slice 2b: 23.N4 is **23.38**, read in
+the layout every build and `abide check` walk (`refuseCrossBuildImports.ts`); it also covers a native or web
+file reaching into the other build's directory. 38.250 is unchanged: its two cases (Swift outside the
+package, Swift in the browser) are not 23.38's, and a Swift import from a shared module is 23.38's
+already, so folding would state it twice. Two commands fell out of moving the Swift fixtures into
+`src/native/`: `abide dev --native --headless` (**38.271**, 38.258 amended) serves the native build
+with no window, which a test or CI needs once a build is no longer tied to a window, and `abide
+compile --native` (38.268 amended) is the native build's executable without one, the windowless
+local helper of step 3. Still open: a layout per build (35.12 still refuses a
+second layout at one route).
 
 ### Terms
 

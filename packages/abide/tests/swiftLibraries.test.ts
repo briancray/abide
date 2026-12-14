@@ -247,9 +247,9 @@ public func link(_ value: Link) {}
         },
         include: ['**/*'],
     }),
-    'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/lib/Sources/Greeter/Receipts.swift'
-import { endings, endless, evens, frames, framesMade, ticks, words } from './native/lib/Sources/Greeter/Frames.swift'
+    'src/native/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
+import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './lib/Sources/Greeter/Receipts.swift'
+import { endings, endless, evens, frames, framesMade, ticks, words } from './lib/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
     if (args.step === 'frames') {
@@ -541,7 +541,17 @@ test.skipIf(!SWIFT)(
     'abide dev serves a .swift import from the library it builds, as the bundle it writes — 38.237, 38.245, 38.264',
     async () => {
         const dev = Bun.spawn(
-            ['bun', BIN, 'dev', '--root', `${APP}/src`, '--port', '0'],
+            [
+                'bun',
+                BIN,
+                'dev',
+                '--root',
+                `${APP}/src`,
+                '--native',
+                '--headless',
+                '--port',
+                '0',
+            ],
             {
                 env: { ...process.env, APP_LIBRARY_DIR: undefined },
                 stdout: 'pipe',
@@ -582,11 +592,11 @@ test.skipIf(!SWIFT)(
     'abide check types a .swift import, and the build refuses a file no import crosses — 38.249, 38.250, 38.251',
     async () => {
         await new DevLibraries(`${APP}/src`).rebuild()
-        const wrong = `${APP}/src/wrong.rpc.ts`
+        const wrong = `${APP}/src/native/wrong.rpc.ts`
         await Bun.write(
             wrong,
             `import { rpc } from '@abide/abide/server'
-import { doubled } from './native/lib/Sources/Greeter/Receipts.swift'
+import { doubled } from './lib/Sources/Greeter/Receipts.swift'
 
 export default rpc(() => doubled(2, 'twenty-one'))
 `,
@@ -607,7 +617,7 @@ export default rpc(() => doubled(2, 'twenty-one'))
         }
         const cases: [string, string, string[]][] = [
             [
-                './native/lib/Sources/Greeter/Refused.swift',
+                './lib/Sources/Greeter/Refused.swift',
                 'pointer',
                 [
                     'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
@@ -621,13 +631,13 @@ export default rpc(() => doubled(2, 'twenty-one'))
                 ],
             ],
             [
-                './lib/Loose.swift',
+                '../lib/Loose.swift',
                 'loose',
                 ["is Swift outside src/native/lib/Package.swift's package"],
             ],
         ]
         for (const [file, name, says] of cases) {
-            const importing = `${APP}/src/refused.rpc.ts`
+            const importing = `${APP}/src/native/refused.rpc.ts`
             await Bun.write(
                 importing,
                 `import { rpc } from '@abide/abide/server'
@@ -643,6 +653,7 @@ export default rpc(() => String(${name}))
                         'bun',
                         BIN,
                         'compile',
+                        '--native',
                         '--root',
                         `${APP}/src`,
                         '--out',
@@ -658,11 +669,11 @@ export default rpc(() => String(${name}))
             }
         }
         // A page's script runs in the browser too, where no Swift is.
-        const page = `${APP}/src/swifty/index.abide`
+        const page = `${APP}/src/native/swifty/index.abide`
         await Bun.write(
             page,
             `<script>
-import { doubled } from '../native/lib/Sources/Greeter/Receipts.swift'
+import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
 </script>
 
 <main>{String(doubled)}</main>
@@ -670,7 +681,7 @@ import { doubled } from '../native/lib/Sources/Greeter/Receipts.swift'
         )
         try {
             const built = await spawned(
-                ['bun', BIN, 'build', '--root', `${APP}/src`],
+                ['bun', BIN, 'build', '--native', '--root', `${APP}/src`],
                 { cwd: APP },
             )
             expect(`${built.stdout}${built.stderr}`).toContain(
@@ -678,7 +689,7 @@ import { doubled } from '../native/lib/Sources/Greeter/Receipts.swift'
             )
             expect(built.exitCode).toBe(1)
         } finally {
-            await rm(`${APP}/src/swifty`, { recursive: true })
+            await rm(`${APP}/src/native/swifty`, { recursive: true })
         }
     },
     300_000,

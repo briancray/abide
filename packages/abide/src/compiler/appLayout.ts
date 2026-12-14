@@ -39,6 +39,7 @@ import {
 import { mountsOf } from './mountsOf.ts'
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
 import { type ParsedSource, parseSources } from './readSources.ts'
+import { refuseCrossBuildImports } from './refuseCrossBuildImports.ts'
 import { type Resolve, resolverIn } from './resolverIn.ts'
 import { attributedImports } from './splitImports.ts'
 
@@ -137,8 +138,18 @@ export async function appLayout(
         refusals,
         build,
     )
-    const workers = await readModules(root, modules, refusals)
     const resolve = resolverIn()
+    const workers = await readModules(root, modules, refusals, resolve)
+    // 23.38 — a param file's imports, as every other file of the app's own is read for them.
+    const paramTexts = await textsAt(params.map((path) => `${root}/${path}`))
+    for (let at = 0; at < params.length; at += 1)
+        refuseCrossBuildImports(
+            root,
+            params[at] as string,
+            [(paramTexts[at] as { text: string }).text],
+            resolve,
+            refusals,
+        )
     const unparsed = new Diagnostics(root, true)
     const own = parseSources(
         await textsAt(abide.map((path) => `${root}/${path}`)),
@@ -159,6 +170,7 @@ export async function appLayout(
             root,
             found.workers.map((path) => relativeTo(root, path)),
             refusals,
+            resolve,
         ),
     )
     const sources: PlacedSource[] = []
@@ -168,6 +180,14 @@ export async function appLayout(
             found.positions.get(source.path) ?? positionOf(relative)
         const placed = placement(relative, position)
         refusePlace(source, placed, resolve, refusals)
+        if (!placed.dependency)
+            refuseCrossBuildImports(
+                root,
+                relative,
+                scriptBodies(source.file),
+                resolve,
+                refusals,
+            )
         // By where the file stands, not the route placement gives it: the menu bar extra's page is
         // placed in abide's namespace by abide (38.167).
         if (placed.route !== undefined)
@@ -183,6 +203,14 @@ export async function appLayout(
         const { text } = texts[at] as { text: string }
         const route = routeOf(file.position)
         refuseFrameworkRoute(route, file.relative, refusals)
+        if (!file.relative.startsWith('..'))
+            refuseCrossBuildImports(
+                root,
+                file.relative,
+                [text],
+                resolve,
+                refusals,
+            )
         placedRpcFiles.push({
             ...file,
             route,
@@ -473,7 +501,8 @@ export function strayHook(module: string, hook: string): Error {
 
 /**
  * Every worker file among the modules under a `lib` directory, to its exports, refusing each module
- * that calls a hook and each worker file exporting what no thread can run, naming the module.
+ * that calls a hook, each worker file exporting what no thread can run, and each of the app's own
+ * importing across a build directory (23.38), naming the module.
  *
  * 37.13 — a hook called in a module that is neither a `.abide` nor an rpc file runs as the module
  * is imported, before any file's route is set, and not at all where nothing imports it. 55.3 — a
@@ -483,12 +512,15 @@ async function readModules(
     root: string,
     modules: readonly string[],
     refusals: Diagnostics,
+    resolve: Resolve,
 ): Promise<Compilation['workers']> {
     const texts = await textsAt(modules.map((module) => `${root}/${module}`))
     const workers: Compilation['workers'] = {}
     for (let at = 0; at < modules.length; at += 1) {
         const module = modules[at] as string
         const { text } = texts[at] as { text: string }
+        if (!module.startsWith('..'))
+            refuseCrossBuildImports(root, module, [text], resolve, refusals)
         const hook = hookCalls(text)[0]?.hook
         if (hook !== undefined) refusals.at(module, strayHook(module, hook))
         // 16.73 — an `rpc` answers at the path of the rpc file exporting it, so one a server file

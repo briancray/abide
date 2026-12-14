@@ -2167,6 +2167,9 @@ names (23.19) included, MUST be a directory like any other.
 23.37 `src/native/launcher.abide` MUST NOT be a page, and `src/native/menubar.abide` MUST NOT be one at
 the route 23.34 would give it.
 
+23.38 An import, by a module of the app's own, of a file under a build directory the module is not
+under MUST be a build error naming both.
+
 # 24. Tracing
 
 24.1 `trace` MUST be built on first ask and held for the request.
@@ -4347,7 +4350,7 @@ on the process's main thread, under `abide dev`, `abide start` and the app `abid
 38.257 A public function 38.245 exports that is isolated to a global actor MUST run on that actor,
 and one isolated to the main actor on the process's main thread, whether or not it is `async`.
 
-38.258 `abide dev --native` MUST open the window 38.70 names on the app it serves once that app first
+38.258 `abide dev --native` given no `--headless` MUST open the window 38.70 names on the app it serves once that app first
 boots, at what its `onLauncher` answers (38.80).
 
 38.259 The window 38.258 opens MUST stay open across every replacement `abide dev` makes (38.15), its
@@ -4379,12 +4382,16 @@ in `src/native/` MUST be a build error naming where under `src/native/lib/` it g
 of the web build where `src/web/` holds one or `src/native/` holds none.
 
 38.268 `abide build`, `abide start` and the app 38.53 serves MUST make the web build, and given
-`--native` the native build; `abide compile` MUST make the web build and `abide native` the native.
+`--native` the native build; `abide compile` MUST make the web build, and given `--native` the native
+build, and `abide native` the native.
 
 38.269 `abide dev` MUST serve the web build, and given `--native` the native build.
 
 38.270 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
 a directory of the output named for that build, and MUST NOT write into another build's.
+
+38.271 `abide dev --native --headless` MUST open no window, and MUST serve the native build as 38.269
+states.
 
 # 39. Head and view transitions
 

@@ -163,7 +163,7 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         fromSource(
-            'dev [--native]',
+            'dev [--native [--headless]]',
             'serve with the compiler in the loop, and with --native in the native window',
             'dev',
         ),
@@ -218,8 +218,8 @@ function commandsOf(host: Host): Row[] {
             'routes',
         ),
         fromSource(
-            'compile',
-            'the build, as one executable named after the app',
+            'compile [--native]',
+            'the web build, or with --native the native one, as one executable named after the app',
             'compile',
         ),
         fromSource(
@@ -275,6 +275,7 @@ function usage(host: Host, commands: Row[]): string {
   --notes      a file whose text native's update carries, for the page to show
   --unsigned   writes native's .app unsigned, for a signer of your own, and no update
   --native     the native build: build's and start's, and dev's in the native window, macOS only
+  --headless   dev's native build with no window on it
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
 `
@@ -322,6 +323,8 @@ function parseFlags(argv: string[]) {
             unsigned: { type: 'boolean' },
             // 38.258, 38.268 — `abide dev --native`, the native window on the native build; `abide build --native`.
             native: { type: 'boolean' },
+            // 38.271 — `abide dev --native --headless`: the native build with no window on it.
+            headless: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
             check: { type: 'boolean' },

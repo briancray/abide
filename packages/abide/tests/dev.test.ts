@@ -808,3 +808,50 @@ test('request.ip answers the peer the listener received under dev — 22.12', as
         'number',
     ])
 })
+
+// 38.271 — `--headless` SEPARATES THE BUILD FROM THE WINDOW: the native build is served and no
+// window process is spawned, so a test or a machine with no screen can serve what the window would
+// show. Read off the process tree, since a window is a child of the command (38.262). THE REVERT:
+// `windowed = options.native === true` in `serveDev`; the command spawns `devWindow.ts` once the
+// app boots, and the list below holds one.
+test('abide dev --native --headless serves the native build and opens no window — 38.271', async () => {
+    const native = temporaryModule({
+        'src/index.abide': '<p>shared</p>\n',
+        'src/native/only.abide': '<p>native only</p>\n',
+    })
+    const dev = Bun.spawn(
+        [
+            'bun',
+            BIN,
+            'dev',
+            '--root',
+            `${native}/src`,
+            '--native',
+            '--headless',
+            '--port',
+            '0',
+        ],
+        { stdout: 'pipe', stderr: 'pipe' },
+    )
+    try {
+        const origin = await addressOf(dev)
+        const page = await Bun.fetch(`${origin}/only`)
+        expect([
+            page.status,
+            (await page.text()).includes('native only'),
+        ]).toEqual([200, true])
+        const tree = await spawned(['ps', '-A', '-o', 'ppid=,command='])
+        const windows: string[] = []
+        for (const line of tree.stdout.split('\n')) {
+            const [parent, ...command] = line.trim().split(/\s+/)
+            if (
+                Number(parent) === dev.pid &&
+                command.join(' ').includes('devWindow.ts')
+            )
+                windows.push(line.trim())
+        }
+        expect(windows).toEqual([])
+    } finally {
+        dev.kill()
+    }
+}, 30_000)

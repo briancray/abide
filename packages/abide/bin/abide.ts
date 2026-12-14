@@ -213,7 +213,12 @@ async function compile(
         )
         return 1
     }
-    const written = await writtenEntry(root, undefined)
+    // 38.268 — the web build, and the native one under `--native`: its executable, with no window.
+    const written = await writtenEntry(
+        root,
+        values.native ? 'native' : 'web',
+        undefined,
+    )
     if (written === undefined) {
         console.error(`abide compile: nothing under ${root} to compile.`)
         return 1
@@ -306,7 +311,7 @@ async function nativeApp(
     const key = await updateKey(executable)
     const publicKey = await publicKeyOf(key.privateKey)
     let name = executable
-    const entry = await writtenEntry(root, async (app) => {
+    const entry = await writtenEntry(root, 'native', async (app) => {
         const launcherPath = `${root}/${LAUNCHER_PAGE}`
         const hasLauncher = app.files[LAUNCHER_PAGE] !== undefined
         const art = await launcherIcon(root)
@@ -457,6 +462,7 @@ async function nativeName(root: string): Promise<string> {
  */
 async function writtenEntry(
     root: string,
+    made: Build,
     native:
         | ((
               app: CompiledApp,
@@ -464,8 +470,6 @@ async function writtenEntry(
         | undefined,
 ): Promise<{ entry: string; compilation: Compilation } | undefined> {
     const out = buildDirectory(root)
-    // 38.268 — `abide native`'s is the native build, and `abide compile`'s the web one.
-    const made: Build = native === undefined ? 'web' : 'native'
     const app = await writeBuild({ root, out }, console.log, made)
     if (app === undefined) return undefined
     const entry = `${buildFiles(out, made).directory}/compiled.ts`
@@ -1103,10 +1107,10 @@ async function lsp({ values }: Given): Promise<number> {
  */
 async function dev(
     { root }: AppDirectories,
-    { values: { port, hostname, native } }: Given,
+    { values: { port, hostname, native, headless } }: Given,
 ): Promise<number | undefined> {
     // 38.263 — the window is AppKit's, as `abide native`'s is (38.77).
-    if (native && process.platform !== 'darwin') {
+    if (native && !headless && process.platform !== 'darwin') {
         console.error(
             'abide dev --native: the native window is macOS only. Run `abide dev` and open the app in a browser.',
         )
@@ -1118,6 +1122,7 @@ async function dev(
         port: port === undefined ? undefined : Number(port),
         hostname,
         native,
+        headless,
     })
     console.log(banner('abide', 'dev', packageUnder(root), server, hostname))
     return undefined

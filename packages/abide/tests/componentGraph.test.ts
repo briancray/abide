@@ -398,3 +398,60 @@ test('a bundle file directly in src/native is refused naming src/native/lib — 
     expect(stale.refused).toContain('native/lib')
     expect(stale.refused).toContain('Info.plist')
 })
+
+// 23.38 — WHAT ONE BUILD ALONE CARRIES IS IMPORTED FROM THAT BUILD ALONE: a shared page reaching into
+// `native/` is refused in both builds, a native file reaching into `web/` in the native build, and a
+// Swift file — the native build's — from a shared rpc file; each naming the importer and the file.
+// An import within one build's tree, or within the shared one, is no refusal.
+//
+// THE REVERT: drop the `carried === own` test in `refuseCrossBuildImports`; the native page's import
+// of its own lib is refused too, and the allowed tree reports a refusal where '' is due. THE REVERT:
+// drop the call from `appLayout`; every crossing builds, and the refused trees report ''.
+test('an import across a build directory is refused naming both, and one within a tree is not — 23.38', async () => {
+    const shared = {
+        'index.abide':
+            "<script>\nimport Panel from '#src/native/lib/Panel.abide'\n</script>\n\n<Panel />",
+        'native/lib/Panel.abide': '<p>panel</p>',
+    }
+    for (const build of ['native', 'web'] as const) {
+        const refused = (await compiledTree(shared, build)).refused
+        expect(refused).toContain('index.abide imports native/lib/Panel.abide')
+        expect(refused).toContain('RULEBOOK 23.38')
+    }
+    const across = await compiledTree(
+        {
+            'native/Card.abide':
+                "<script>\nimport { NAME } from '#src/web/lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
+            'web/lib/NAME.ts': "export const NAME = 'web'\n",
+        },
+        'native',
+    )
+    expect(across.refused).toContain(
+        'native/Card.abide imports web/lib/NAME.ts',
+    )
+    const swift = await compiledTree(
+        {
+            'save.rpc.ts':
+                "import { rpc } from '@abide/abide/server'\nimport { hello } from './native/lib/Sources/App/hello.swift'\n\nexport default rpc(() => hello())\n",
+            'native/lib/Package.swift': '// swift-tools-version:5.9\n',
+            'native/lib/Sources/App/hello.swift':
+                'public func hello() -> String { "hi" }\n',
+        },
+        'web',
+    )
+    expect(swift.refused).toContain(
+        'save.rpc.ts imports native/lib/Sources/App/hello.swift',
+    )
+    expect(
+        await compiledTree(
+            {
+                'native/Card.abide':
+                    "<script>\nimport { NAME } from './lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
+                'native/lib/NAME.ts': "export const NAME = 'native'\n",
+                'lib/shared.ts': "export { WORD } from './WORD.ts'\n",
+                'lib/WORD.ts': "export const WORD = 'both'\n",
+            },
+            'native',
+        ),
+    ).toEqual({ routes: ['/', '/Card'], refused: '' })
+})

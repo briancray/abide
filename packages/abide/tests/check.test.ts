@@ -1859,3 +1859,21 @@ test('a declare module of abide in a file importing nothing is named at its line
             )
     expect(named).toEqual(['types/health.d.ts:1'])
 }, 60_000)
+
+// 23.38, 38.33 — AN IMPORT ACROSS A BUILD DIRECTORY IS A CHECK'S FINDING at the importer, as it is a
+// build's refusal: the layout both walk is where it is read.
+//
+// THE REVERT: drop the call from `appLayout`; the check finds nothing at `index.abide`.
+test('abide check reports an import across a build directory at the importer — 23.38, 38.33', async () => {
+    const app = appFixture({
+        'index.abide':
+            "<script>\nimport { NAME } from '#src/native/lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
+        'native/lib/NAME.ts': "export const NAME = 'native'\n",
+    })
+    const found = (await checkApp(app)).filter((finding) =>
+        finding.message.includes('RULEBOOK 23.38'),
+    )
+    expect(
+        found.map((finding) => relative(realpathSync(app), finding.path)),
+    ).toEqual(['index.abide'])
+})

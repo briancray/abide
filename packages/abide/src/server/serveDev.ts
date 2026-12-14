@@ -67,8 +67,10 @@ export type DevOptions = {
     port?: number | undefined
     /** 38.136 — the interface the listener binds, every one where `undefined`. */
     hostname?: string | undefined
-    /** 38.258 — `--native`: the native app's window on what is served, for as long as it is. */
+    /** 38.269 — `--native`: the native build, served in place of the web one. */
     native?: boolean | undefined
+    /** 38.271 — `--headless`: the native build served with no window on it. */
+    headless?: boolean | undefined
 }
 
 // The app's process, spoken to in its own protocol.
@@ -189,7 +191,8 @@ export async function serveDev(
 
     // 38.258, 38.260 — `--native`'s window, its credential, and the public files of the compile
     // that last opened a worker, which the window's menu bar extra is drawn from.
-    const credential = options.native ? randomToken(16, 'hex') : ''
+    const windowed = options.native === true && options.headless !== true
+    const credential = windowed ? randomToken(16, 'hex') : ''
     let window: Bun.Subprocess | undefined
     let waiting: Parameters<typeof openWindow>[0] | undefined
     let published = new Map<string, string>()
@@ -221,7 +224,7 @@ export async function serveDev(
             watchDependencies(compiled.files)
             await libraries.rebuild()
             host =
-                options.native || libraries.directory !== undefined
+                windowed || libraries.directory !== undefined
                     ? await devHost(options.root, shown)
                     : undefined
             const launcherPath = `${options.root}/${LAUNCHER_PAGE}`
@@ -230,7 +233,7 @@ export async function serveDev(
                 published: compiled.published,
                 failure: '',
                 launcher:
-                    options.native &&
+                    windowed &&
                     compiled.files[LAUNCHER_PAGE] !== undefined &&
                     paints(parseAbide(await Bun.file(launcherPath).text()))
                         ? launcherPath
@@ -414,7 +417,7 @@ export async function serveDev(
     // as the page they are on is.
     function windowAnswer(asked: string): Response {
         const rest = asked.slice(DEV_WINDOW_ADDRESS.length + 1)
-        const handing = options.native === true && rest === credential
+        const handing = windowed && rest === credential
         if (rest !== 'open' && !handing) return plainAnswer('not found', 404)
         const headers = new Headers({
             location: '/',
