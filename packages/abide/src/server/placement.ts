@@ -4,13 +4,13 @@
 // build's and the server's alone, so it stays out of the client's closure.
 
 import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
-import { MENU_BAR_PAGE, NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
+import { type Build, BUILDS } from '#shared/BUILDS.ts'
+import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
 
 import { RESERVED_DIRECTORIES } from './RESERVED_DIRECTORIES.ts'
 
 /** Where a file sits in an app, which is what it is to every reader (`placeOf`). */
-export type Place =
-    'address' | 'public' | 'lib' | 'native' | 'dependency' | 'skipped'
+export type Place = 'address' | 'public' | 'lib' | 'dependency' | 'skipped'
 
 /** Whether a `.abide` is a page, a layout, an error page or a component. */
 type FileKind = 'page' | 'layout' | 'error' | 'component'
@@ -39,19 +39,33 @@ export type Placement = {
  * The file at `relative` placed at `position`.
  *
  * 23.21 — WHERE IT SITS, THEN ITS NAME. Every `.abide` directly in an address directory is a page
- * but a `layout.abide` and an `error.abide`; one under a fence is a component whatever it is called,
- * save the menu bar extra's page (38.167). 37.1 — its hooks are filed at an address's own route;
- * under a `lib` directory, at the route of the directory holding it, so a component an admin page
- * renders runs under the admin route's rungs; under a `public` or the `native` directory, and for a
- * dependency's file, at the root's.
+ * but a `layout.abide` and an `error.abide`; one under a fence is a component whatever it is called.
+ * 23.37 — the native launcher is no page, and the menu bar extra's is one in abide's namespace
+ * (38.167). 37.1 — its hooks are filed at an address's own route; under a `lib` directory, at the
+ * route of the directory holding it, so a component an admin page renders runs under the admin
+ * route's rungs; under a `public` directory, and for a dependency's file, at the root's.
  *
  * `position` is RELATIVE TO THE APP'S ROOT: its directories are its route, so an absolute path would
- * read the machine's directories as the app's.
+ * read the machine's directories as the app's. 23.34 — an own file's is its path with its build
+ * directory dropped (`positionOf`).
  */
-export function placement(relative: string, position = relative): Placement {
+export function placement(
+    relative: string,
+    position = positionOf(relative),
+): Placement {
     const place = placeOf(position)
     let kind: FileKind = 'component'
     let scope = '/'
+    if (position === LAUNCHER_PAGE)
+        return {
+            relative,
+            position,
+            place,
+            kind,
+            route: undefined,
+            scope,
+            dependency: false,
+        }
     // 38.167 — the menu bar extra's page, answered in abide's namespace.
     if (position === MENU_BAR_PAGE)
         return {
@@ -95,15 +109,16 @@ export function placement(relative: string, position = relative): Placement {
  *   are its package's layout and none of the app's;
  * - `skipped` — under a dot directory, which no walk of the app enters;
  * - `public` or `lib` — 23.15: under that fence, the nearest to the root deciding;
- * - `native` — 23.33: under the root's `native` directory, which is a fence there alone;
  * - `address` — 23.14: everywhere else, its directories the segments of its route.
+ *
+ * `path` is a POSITION: an own file's build directory is dropped from it first (`positionOf`), so a
+ * `native` or `web` directory here is one like any other (23.35).
  *
  * The last part is the file itself, so a path ending in `/` is a directory and every part is read.
  */
 export function placeOf(path: string): Place {
     if (path.startsWith('../') || path.startsWith('/')) return 'dependency'
     const parts = path.split('/')
-    if (parts.length > 1 && parts[0] === NATIVE_DIRECTORY) return 'native'
     for (let index = 0; index < parts.length - 1; index += 1) {
         const part = parts[index] as string
         if (skipped(part))
@@ -111,6 +126,30 @@ export function placeOf(path: string): Place {
         if (RESERVED_DIRECTORIES.has(part)) return part as Place
     }
     return 'address'
+}
+
+/**
+ * The build whose directory the app's own file at `relative` sits in, or `undefined` where it sits
+ * in neither and is in every build. 23.34.
+ */
+export function buildOf(relative: string): Build | undefined {
+    const slash = relative.indexOf('/')
+    if (slash === -1) return undefined
+    const first = relative.slice(0, slash)
+    return (BUILDS as readonly string[]).includes(first)
+        ? (first as Build)
+        : undefined
+}
+
+/**
+ * Where the app's own file at `relative` is placed: its path with its build directory dropped
+ * (23.34), save the native app's own two pages, which keep theirs (23.37).
+ */
+export function positionOf(relative: string): string {
+    if (relative === LAUNCHER_PAGE || relative === MENU_BAR_PAGE)
+        return relative
+    const build = buildOf(relative)
+    return build === undefined ? relative : relative.slice(build.length + 1)
 }
 
 /** 16.29 — whether `path` names a server file, `<name>.server.<extension>`, which only the server loads. */

@@ -24,13 +24,18 @@ import {
     isServerFile,
     isTestFile,
     placeOf,
+    positionOf,
     skipped,
 } from '#server/placement.ts'
 import {
     PUBLIC_DIRECTORY,
     RESERVED_DIRECTORIES,
 } from '#server/RESERVED_DIRECTORIES.ts'
-import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
+import { type Build, BUILDS } from '#shared/BUILDS.ts'
+import {
+    NATIVE_BUNDLE_DIRECTORY,
+    NATIVE_DIRECTORY,
+} from '#shared/NATIVE_FILES.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
 
@@ -52,9 +57,17 @@ type AppFiles = {
  * The app's `.abide` sources, rpc files, lib modules and public files, refusing a tree 23.16,
  * 23.18, 23.22 or 23.23 forbids into `refusals`, each at its path below the root.
  *
+ * 23.34 — `build` is the build being made: the root's directory of the other build is passed over,
+ * and its own is walked as the files below it would be. `undefined` walks a tree that has no builds —
+ * a mounted package's (23.35) — where a `native` or `web` directory is one like any other.
+ *
  * A missing root is an app with nothing in it, not a fault.
  */
-export function appFiles(root: string, refusals: Diagnostics): AppFiles {
+export function appFiles(
+    root: string,
+    refusals: Diagnostics,
+    build?: Build,
+): AppFiles {
     const files: AppFiles = {
         abide: [],
         rpcFiles: [],
@@ -65,7 +78,7 @@ export function appFiles(root: string, refusals: Diagnostics): AppFiles {
     // 23.22, 38.25 — a root that is its package's directory holds the package's own files beside its
     // pages.
     const packaged = packageDirectory(root) === root
-    walk(root, '', undefined, files, refusals, packaged)
+    walk(root, '', undefined, files, refusals, build, packaged)
     files.abide.sort()
     files.rpcFiles.sort()
     files.params.sort()
@@ -82,6 +95,7 @@ function walk(
     reserved: { path: string; name: string } | undefined,
     files: AppFiles,
     refusals: Diagnostics,
+    build: Build | undefined,
     packaged = false,
 ): void {
     let entries: Dirent[]
@@ -94,13 +108,31 @@ function walk(
     for (const entry of entries) {
         if (skipped(entry.name)) continue
         const path = `${relative}${entry.name}`
+        // 38.266 — the bundle's files stand in the native build's `lib`.
+        if (
+            build !== undefined &&
+            relative === `${NATIVE_DIRECTORY}/` &&
+            MOVED.has(entry.name)
+        ) {
+            refusals.at(
+                path,
+                new Error(
+                    `abide: ${path} is a file of the native app's bundle, which stands in ${NATIVE_BUNDLE_DIRECTORY}. Move it to ${NATIVE_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.265, 38.266.`,
+                ),
+            )
+            continue
+        }
         if (entry.isDirectory()) {
-            let within = reserved
-            // 23.33 — `native` is a fence at the root alone.
+            // 23.34 — the other build's directory is not this build's at all.
             if (
-                RESERVED_DIRECTORIES.has(entry.name) ||
-                (relative === '' && entry.name === NATIVE_DIRECTORY)
-            ) {
+                relative === '' &&
+                build !== undefined &&
+                entry.name !== build &&
+                (BUILDS as readonly string[]).includes(entry.name)
+            )
+                continue
+            let within = reserved
+            if (RESERVED_DIRECTORIES.has(entry.name)) {
                 if (reserved !== undefined)
                     refusals.at(
                         path,
@@ -116,10 +148,11 @@ function walk(
                 within,
                 files,
                 refusals,
+                build,
             )
             continue
         }
-        const place = placeOf(path)
+        const place = placeOf(build === undefined ? path : positionOf(path))
         // 23.23 — a server file is code the server alone runs, and stands in a lib directory.
         if (isServerFile(path) && place !== 'lib') {
             refusals.at(
@@ -130,12 +163,12 @@ function walk(
             )
             continue
         }
-        // 23.34 — an rpc file answers at its path, and nothing under a fence has one.
+        // 23.33 — an rpc file answers at its path, and nothing under a fence has one.
         if (isRpcFile(path) && place !== 'address') {
             refusals.at(
                 path,
                 new Error(
-                    `abide: ${path} is an rpc file under a ${place} directory, where nothing has an address. Move it into the address directory it answers in, or export its function from a <name>.server.ts and wrap it in an \`rpc\` there. RULEBOOK 23.34.`,
+                    `abide: ${path} is an rpc file under a ${place} directory, where nothing has an address. Move it into the address directory it answers in, or export its function from a <name>.server.ts and wrap it in an \`rpc\` there. RULEBOOK 23.33.`,
                 ),
             )
             continue
@@ -177,11 +210,25 @@ function walk(
                 ),
             )
         else if (place === 'public')
-            files.published.set(path, publicAddress(path, fence.path))
-        else if ((place === 'lib' || place === 'native') && isModule(path))
-            files.modules.push(path)
+            files.published.set(
+                path,
+                publicAddress(
+                    build === undefined ? path : positionOf(path),
+                    build === undefined ? fence.path : positionOf(fence.path),
+                ),
+            )
+        else if (place === 'lib' && isModule(path)) files.modules.push(path)
     }
 }
+
+/** 38.265 — what stood directly in `src/native/` before the bundle's files moved to its `lib`. */
+const MOVED: ReadonlySet<string> = new Set([
+    'Info.plist',
+    'entitlements.plist',
+    'Package.swift',
+    'Contents',
+    'Sources',
+])
 
 /** Whether `path` names a module the app runs — neither a declaration, a test nor a bench. */
 function isModule(path: string): boolean {

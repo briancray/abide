@@ -6,6 +6,7 @@ import {
     isWorkerFile,
     type Placement,
     placement,
+    positionOf,
     routeOf,
 } from '#server/placement.ts'
 import { workerExports } from '#server/workerExports.ts'
@@ -16,6 +17,7 @@ import {
     OPENAPI_ADDRESS,
     PRINCIPAL_ADDRESS,
 } from '#shared/ADDRESSES.ts'
+import type { Build } from '#shared/BUILDS.ts'
 import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
 import {
     coversRoute,
@@ -123,13 +125,17 @@ export type AppLayout = {
  * ONE WALK (`appFiles`), then each `.abide` parsed and followed through its component imports and its
  * mounts (`withDependencies`), then each placed. A missing root is an app with nothing in it.
  */
-export async function appLayout(root: string): Promise<AppLayout> {
+export async function appLayout(
+    root: string,
+    build: Build,
+): Promise<AppLayout> {
     // COLLECTED, whoever asks: a layout is kept across checks (`AppChecker`), and a build adopts
     // what it found (`Diagnostics.adopt`).
     const refusals = new Diagnostics(root, true)
     const { abide, rpcFiles, params, modules, published } = appFiles(
         root,
         refusals,
+        build,
     )
     const workers = await readModules(root, modules, refusals)
     const resolve = resolverIn()
@@ -158,7 +164,8 @@ export async function appLayout(root: string): Promise<AppLayout> {
     const sources: PlacedSource[] = []
     for (const source of found.sources) {
         const relative = relativeTo(root, source.path)
-        const position = found.positions.get(source.path) ?? relative
+        const position =
+            found.positions.get(source.path) ?? positionOf(relative)
         const placed = placement(relative, position)
         refusePlace(source, placed, resolve, refusals)
         // By where the file stands, not the route placement gives it: the menu bar extra's page is
@@ -291,7 +298,7 @@ async function withDependencies(
         rpcFiles.push({
             path: `${root}/${relative}`,
             relative,
-            position: relative,
+            position: positionOf(relative),
         })
     // The mounted rpc files placed so far; the app's own is never mounted (23.20).
     const placedOnce = new Set<string>()
@@ -320,7 +327,8 @@ async function withDependencies(
     for (let at = 0; at < all.length; at += 1) {
         const source = all[at] as ParsedSource
         const position =
-            positions.get(source.path) ?? relativeTo(root, source.path)
+            positions.get(source.path) ??
+            positionOf(relativeTo(root, source.path))
         for (const mount of mountsOf(
             root,
             source.path,

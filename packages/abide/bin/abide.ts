@@ -64,13 +64,14 @@ import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
 import { workerBundles } from '#server/workerBundles.ts'
+import type { Build } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ENTITLEMENTS_PLIST,
     ICON_ADDRESSES,
     INFO_PLIST,
     LAUNCHER_PAGE,
-    NATIVE_DIRECTORY,
+    NATIVE_BUNDLE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
 import abidePackage from '../package.json' with { type: 'json' }
@@ -95,8 +96,12 @@ const DISK: Host = {
     // 38.100 — built in this process rather than a child, where nobody built it, and said on
     // stderr: the command's stdout is its own — `openapi`'s document, `mcp`'s messages.
     app: ({ values }) => {
-        const handle = appOnDisk(directoriesOf(values), (root, out) =>
-            writeBuild({ root, out }, console.error),
+        // 38.268 — what `abide start` and the shell serve is the web build, and the native one
+        // under `--native`.
+        const handle = appOnDisk(
+            directoriesOf(values),
+            (root, out, made) => writeBuild({ root, out }, console.error, made),
+            values.native ? 'native' : 'web',
         )
         return RUNTIME_REFUSAL === undefined
             ? handle
@@ -118,9 +123,15 @@ const DISK: Host = {
     },
 }
 
-/** `abide build`: compiles the app, bundles its client and copies its public files into `out`. */
-async function build(directories: AppDirectories): Promise<number> {
-    await writeBuild(directories)
+/**
+ * `abide build`: compiles the app, bundles its client and copies its public files into `out` — the
+ * web build, or the native one under `--native` (38.268).
+ */
+async function build(
+    directories: AppDirectories,
+    { values }: Given,
+): Promise<number> {
+    await writeBuild(directories, console.log, values.native ? 'native' : 'web')
     return 0
 }
 
@@ -131,13 +142,14 @@ async function build(directories: AppDirectories): Promise<number> {
 async function writeBuild(
     { root, out }: AppDirectories,
     say: (line: string) => void = console.log,
+    made: Build = 'web',
 ): Promise<CompiledApp | undefined> {
     process.env.NODE_ENV ??= 'production'
     // 38.66 — what this build may remove is only what was written before it began.
     const began = Date.now()
     // 38.100 — before anything can fail, so a build that fails leaves no build.
     const files = await unmarkedBuild(out)
-    const app = await compileApp(root)
+    const app = await compileApp(root, undefined, made)
     printDiagnoses(app.warnings, console.warn)
     if (
         Object.keys(app.files).length === 0 &&
@@ -447,7 +459,12 @@ async function writtenEntry(
         | undefined,
 ): Promise<{ entry: string; compilation: Compilation } | undefined> {
     const out = buildDirectory(root)
-    const app = await writeBuild({ root, out })
+    // 38.268 — `abide native`'s is the native build, and `abide compile`'s the web one.
+    const app = await writeBuild(
+        { root, out },
+        console.log,
+        native === undefined ? 'web' : 'native',
+    )
     if (app === undefined) return undefined
     const entry = `${out}/compiled.ts`
     await Bun.write(
@@ -629,7 +646,7 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
 }
 
 /**
- * 38.232, 38.234 — copies `src/native/Contents/` into the bundle as authored, symlinks included, and
+ * 38.232, 38.234 — copies `src/native/lib/Contents/` into the bundle as authored, symlinks included, and
  * the Swift package's `libraries`, built into `staged`, into its `Frameworks`, answering the refusal
  * where either lands on a path abide writes.
  */
@@ -640,7 +657,7 @@ async function bundledContents(
     staged: string,
     libraries: string[],
 ): Promise<string | undefined> {
-    const authored = `${root}/${NATIVE_DIRECTORY}/Contents`
+    const authored = `${root}/${NATIVE_BUNDLE_DIRECTORY}/Contents`
     const owned = new Set([
         'Info.plist',
         'embedded.provisionprofile',

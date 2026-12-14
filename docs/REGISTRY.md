@@ -70,16 +70,17 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
-| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.34 |
+| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.33 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 37.2, 41.11, 41.19, 41.23 |
-| `src/native/` | The native app's own pages, which are no routes of the app's. | 23.15, 23.33 |
-| `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 38.80, 38.82, 38.84, 38.85, 38.107 |
-| `src/native/menubar.abide` | The page the menu bar extra's panel shows. | 38.167, 38.168, 38.169, 38.171, 38.176 |
-| `src/native/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264 |
-| `src/native/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228 |
-| `src/native/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237 |
-| `src/native/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238 |
-| `src/native/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
+| `src/native/` | The build directory of what the native build alone carries. | 23.34, 23.35, 23.36 |
+| `src/web/` | The build directory of what the web build alone carries. | 23.34, 23.35, 23.36 |
+| `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
+| `src/native/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
+| `src/native/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264, 38.265, 38.266 |
+| `src/native/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.265, 38.266 |
+| `src/native/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.265, 38.266 |
+| `src/native/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.265, 38.266 |
+| `src/native/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.11, 38.166 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18 |
@@ -1713,12 +1714,12 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- |
 | `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210, 27.16 |
 | `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222 |
-| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251 |
+| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.267 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135 |
-| `abide dev [--port <n>] [--hostname <host>] [--native]` | Watches the project and keeps the app up, in the native app's window with `--native`. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264 |
-| `abide build` | Builds the client into content-hashed chunks and a manifest. | 38.43, 38.5, 38.18, 38.25, 38.26, 38.27, 38.30, 38.66, 38.94, 38.123, 38.139, 38.210 |
-| `abide start [--port <n>] [--hostname <host>]` | Boots the built app. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.100, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.58, 38.67, 38.68, 38.95, 38.97, 38.110, 38.123, 38.136, 38.139 |
+| `abide dev [--port <n>] [--hostname <host>] [--native]` | Watches the project and keeps the app up, in the native app's window with `--native`. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269 |
+| `abide build [--native]` | Builds the client into content-hashed chunks and a manifest, of the native build with `--native`. | 38.268, 38.43, 38.5, 38.18, 38.25, 38.26, 38.27, 38.30, 38.66, 38.94, 38.123, 38.139, 38.210 |
+| `abide start [--port <n>] [--hostname <host>] [--native]` | Boots the built app, its native build with `--native`. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.100, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.58, 38.67, 38.68, 38.95, 38.97, 38.110, 38.123, 38.136, 38.139, 38.268 |
 | `abide openapi [--url <origin>]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123 |
 | `abide mcp [--url <origin>]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123 |
 | `abide compile [--target] [--out] [--platforms]` | One standalone executable. | 37.8, 37.10, 37.11, 37.12, 38.10, 38.25, 38.26, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.93, 38.97, 38.123, 38.136, 38.181 |
@@ -1740,7 +1741,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `createApp` | `() => Promise<App>` | The app built and booted, with no socket bound. | 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `createApp` | `(options?: { build?: 'native' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
 | `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
 | `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
 | `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |

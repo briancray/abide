@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs' // bun exposes no sync existence check, file read, realpath or stat of its own, and a checker's stand-in is answered synchronously
-import { basename, dirname } from 'node:path' // bun exposes no path helpers of its own
+import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
-import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
+import { NATIVE_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { buildDirectory } from './buildDirectory.ts'
 import type { SwiftFile, SwiftManifest } from './swiftBridge.ts'
@@ -30,20 +30,19 @@ export function swiftFileOf(path: string): SwiftFile | Error {
     } catch {
         return new Error(`${path}: there is no such file.`)
     }
-    let native = dirname(real)
-    while (
-        basename(native) !== NATIVE_DIRECTORY ||
-        !existsSync(`${native}/Package.swift`)
-    ) {
-        if (dirname(native) === native)
-            return new Error(
-                `${path} is Swift outside src/${NATIVE_DIRECTORY}/Package.swift's package, and only a file of that package is imported.`,
-            )
-        native = dirname(native)
-    }
+    // 38.265 — the package is the one `src/native/lib/Package.swift` declares, at that path alone.
+    const at = real.lastIndexOf(`/${NATIVE_BUNDLE_DIRECTORY}/`)
+    const native =
+        at === -1
+            ? undefined
+            : real.slice(0, at + NATIVE_BUNDLE_DIRECTORY.length + 1)
+    if (native === undefined || !existsSync(`${native}/Package.swift`))
+        return new Error(
+            `${path} is Swift outside src/${NATIVE_BUNDLE_DIRECTORY}/Package.swift's package, and only a file of that package is imported.`,
+        )
     let manifest: SwiftManifest
     try {
-        const written = swiftManifestPath(dirname(native))
+        const written = swiftManifestPath(dirname(dirname(native)))
         const modified = statSync(written).mtimeMs
         let kept = MANIFESTS.get(written)
         if (kept?.modified !== modified) {

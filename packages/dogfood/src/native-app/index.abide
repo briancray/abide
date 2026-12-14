@@ -22,10 +22,10 @@ import Section from '#src/lib/Section.abide'
             for. Every save reloads the page in the window. Menus, the titlebar, the menu bar
             extra, notifications and <code>isNative()</code> all behave as they do in the built
             <code>.app</code>, and the Swift package is rebuilt when a file under
-            <code>src/native</code> changes. File › Disconnect shows the launcher page, and either
+            <code>src/native/lib</code> changes. File › Disconnect shows the launcher page, and either
             of its forms leads back to the app. Quitting the window stops the command. The
             window needs macOS.</p>
-        <p>The window and the server run as an app built from <code>src/native/Info.plist</code>,
+        <p>The window and the server run as an app built from <code>src/native/lib/Info.plist</code>,
             so a permission prompt from Swift or the page shows the reason you wrote there, the same
             as in the <code>.app</code>. Plain <code>abide dev</code> does the same when the app has
             a Swift package.</p>
@@ -35,12 +35,12 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Call Swift from the server">
-        <p>Everything under <code>src/native</code> goes into the <code>.app</code> that
+        <p>Everything under <code>src/native/lib</code> goes into the <code>.app</code> that
             <code>abide native</code> builds. A Swift package there is built with it, and a
             server file imports one of its <code>.swift</code> files by path, the same as any
             module. It needs a Swift toolchain: <code>xcode-select --install</code>.</p>
 
-        <Section level={3} title="Declare a Swift package in `src/native/Package.swift`">
+        <Section level={3} title="Declare a Swift package in `src/native/lib/Package.swift`">
             <p>Each dynamic library it builds goes into the <code>.app</code>'s
                 <code>Contents/Frameworks</code>.</p>
             <Code language="swift" caption="server" code={`
@@ -64,11 +64,11 @@ import Section from '#src/lib/Section.abide'
             <Code language="ts" caption="server" code={`
                 // src/device/name.rpc.ts
                 import { rpc } from '@abide/abide/server'
-                import { computerName } from '../native/Sources/Device/Device.swift'
+                import { computerName } from '../native/lib/Sources/Device/Device.swift'
 
                 export default rpc(() => computerName())
             `} />
-            <p>The Swift it calls, in <code>src/native/Sources/Device/Device.swift</code>:</p>
+            <p>The Swift it calls, in <code>src/native/lib/Sources/Device/Device.swift</code>:</p>
             <Code language="swift" caption="server" code={`
                 import Foundation
 
@@ -91,7 +91,7 @@ import Section from '#src/lib/Section.abide'
             <Code language="ts" caption="server" code={`
                 // src/device/copied.rpc.ts
                 import { rpc } from '@abide/abide/server'
-                import { copied } from '../native/Sources/Device/Clipboard.swift'
+                import { copied } from '../native/lib/Sources/Device/Clipboard.swift'
 
                 export default rpc(() => copied())
             `} />
@@ -141,7 +141,7 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Set the app's own `Info.plist` keys">
-        <p>Each key in <code>src/native/Info.plist</code> replaces the one abide writes. This one
+        <p>Each key in <code>src/native/lib/Info.plist</code> replaces the one abide writes. This one
             sets the bundle identifier and the words the microphone prompt shows. The version
             keys and <code>CFBundleExecutable</code> are abide's, and the build refuses a file
             that sets them.</p>
@@ -161,7 +161,7 @@ import Section from '#src/lib/Section.abide'
     <Section title="Add an entitlement with `entitlements.plist`">
         <p>The <code>.app</code> is signed with the hardened runtime. abide's own entitlements
             already allow the JIT, other teams' libraries, the camera, the microphone and
-            location. <code>src/native/entitlements.plist</code> adds one, here sending Apple
+            location. <code>src/native/lib/entitlements.plist</code> adds one, here sending Apple
             events to other apps, which also needs <code>NSAppleEventsUsageDescription</code>
             in <code>Info.plist</code>.</p>
         <Code code={`
@@ -175,11 +175,11 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section title="Put files in the bundle with `src/native/Contents`">
+    <Section title="Put files in the bundle with `src/native/lib/Contents`">
         <p>Each file under it is copied into the <code>.app</code>'s <code>Contents</code> at
             the same path. Any code among them is signed before the app is.</p>
         <Code code={`
-            src/native/Contents/Resources/done.aiff
+            src/native/lib/Contents/Resources/done.aiff
               -> Notes.app/Contents/Resources/done.aiff
         `} />
     </Section>

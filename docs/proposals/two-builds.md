@@ -31,6 +31,13 @@ else is in both. An app with neither directory is one app built two ways, as tod
 
 ## 1. Directories
 
+**PARTLY LANDED (slice 2a).** In RULEBOOK now: 23.N1 is **23.34**, 23.N2 is **23.35**, what a build
+directory carries is **23.36**, 23.N5 is **23.37**, 38.N1 is **38.265** with its refusal **38.266**.
+23.N3 needed no clause: 19.1, 36.13 and 35.12 already refuse two files at one address naming both.
+The old 23.33 fence is deleted and 23.34 renumbered 23.33. Still open: **23.N4** (an import across
+a build directory) and its 38.250 amendment, and a layout per build (35.12 still refuses a second
+layout at one route).
+
 ### Terms
 
 | Term | Definition |
@@ -100,6 +107,14 @@ else is in both. An app with neither directory is one app built two ways, as tod
 ---
 
 ## 2. Choosing builds
+
+**PARTLY LANDED (slice 2a), as an interim.** One build per command for now: `abide build`,
+`compile`, `start` and the app 38.53 serves make web, `abide native` and `abide build --native`
+native (**38.268**); `abide dev` web, `--native` native (**38.269**); `abide check` checks the fewest
+builds that cover every file (**38.267**); 42.N1 is **42.23**. A `.abide` output holds one build and
+its `compilation.json` names which, so a build of the other is rebuilt rather than served. Still
+open: 38.N2's both-at-once, 38.N4, 38.N5's `build` value, 38.N6, dev's own identity, and
+`.env.<build>`.
 
 ### New
 

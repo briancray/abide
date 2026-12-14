@@ -1,6 +1,8 @@
+import { realpathSync } from 'node:fs' // bun exposes no sync realpath of its own
 import { relative } from 'node:path' // bun exposes no path helpers of its own
 
-import { placement } from '#server/placement.ts'
+import { buildsCovering } from '#server/buildsOf.ts'
+import { buildOf, placement } from '#server/placement.ts'
 
 import { type PlacedSource, placedSource } from './appLayout.ts'
 import { type AppChecker, compiled, compiledSources } from './compileApp.ts'
@@ -27,7 +29,19 @@ export async function checkApp(
     appRoot: string,
     kept?: AppChecker,
 ): Promise<Diagnosis[]> {
-    return (await compiled(appRoot, kept, true)).findings
+    // 38.267 — every file of every build, each build checked once and a file shared by two
+    // reported once.
+    const findings: Diagnosis[] = []
+    const seen = new Set<string>()
+    for (const build of buildsCovering(realpathSync(appRoot)))
+        for (const finding of (await compiled(appRoot, kept, true, build))
+            .findings) {
+            const key = `${finding.path}:${finding.line}:${finding.column}:${finding.code}:${finding.message}`
+            if (seen.has(key)) continue
+            seen.add(key)
+            findings.push(finding)
+        }
+    return findings
 }
 
 /**
@@ -48,7 +62,8 @@ export async function checkSource(
     held: (path: string) => string | undefined = () => undefined,
 ): Promise<Diagnosis[]> {
     const { session, root } = checker
-    const layout = await checker.layout()
+    // 23.34 — the build a file in a build directory is in; a shared file is in every build.
+    const layout = await checker.layout(buildOf(relative(root, path)))
     const diagnostics = new Diagnostics(root, true)
     // 38.33 — WHAT THE TREE REFUSES OF IT, off the layout the checker keeps until a move is heard.
     // What the parser refuses is the held text's, below, never the disk's (`layout.unparsed`).

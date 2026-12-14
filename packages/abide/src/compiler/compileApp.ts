@@ -6,12 +6,14 @@ import {
     type CompiledFile,
     resolvedFile,
 } from '#server/abideModules.ts'
+import { defaultBuild } from '#server/buildsOf.ts'
 import { CLIENT_ENTRY } from '#server/CLIENT_BUILD.ts'
 import { COMPONENT_QUERY } from '#server/MODULE_QUERIES.ts'
 import type { Mount } from '#server/mountHandlers.ts'
 import { ROUTES_TABLE, SERVER_TABLE } from '#server/TABLES.ts'
 import { VIRTUAL_DIRECTORY } from '#server/VIRTUAL_DIRECTORY.ts'
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'
+import type { Build } from '#shared/BUILDS.ts'
 import { ROUTING_SPECIFIER, WIRE_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import {
@@ -77,10 +79,11 @@ export type AppChecker = {
      */
     saw: (path: string | undefined) => void
     /**
-     * The app, laid out (`appLayout`) — kept until `saw` hears anything move, so a check asked again
-     * and again while an editor types re-reads nothing on disk.
+     * The app, laid out (`appLayout`) as `build` carries it, the one `defaultBuild` names where none
+     * is given — kept until `saw` hears anything move, so a check asked again and again while an
+     * editor types re-reads nothing on disk.
      */
-    layout: () => Promise<AppLayout>
+    layout: (build?: Build) => Promise<AppLayout>
     /**
      * Whether the project it was opened on is still the app's; if so, flushes what `saw` held.
      *
@@ -112,20 +115,24 @@ export async function openChecker(appRoot: string): Promise<AppChecker> {
     const session = await TypeSession.open(project.tsconfig, root)
     const moved = new Set<string>()
     let movedSomewhere = false
-    let layout: Promise<AppLayout> | undefined
+    const layouts = new Map<Build, Promise<AppLayout>>()
     return {
         session,
         root,
         saw: (path) => {
-            layout = undefined
+            layouts.clear()
             if (path === undefined) movedSomewhere = true
             else moved.add(path)
         },
-        layout: () => {
-            layout ??= appLayout(root).catch((thrown: unknown) => {
-                layout = undefined
-                throw thrown
-            })
+        layout: (build = defaultBuild(root)) => {
+            let layout = layouts.get(build)
+            if (layout === undefined) {
+                layout = appLayout(root, build).catch((thrown: unknown) => {
+                    layouts.delete(build)
+                    throw thrown
+                })
+                layouts.set(build, layout)
+            }
             return layout
         },
         current: () => {
@@ -164,6 +171,7 @@ export function compilationOf(app: CompiledApp): Compilation {
         tables: app.tables,
         workers: app.workers,
         classes: app.classes,
+        build: app.build,
     }
 }
 
@@ -171,13 +179,15 @@ export function compilationOf(app: CompiledApp): Compilation {
  * Compiles every `.abide` source and handler of the app at `appRoot` (`Compilation`), stopping at
  * the first thing it refuses.
  *
- * `kept` is a checker the caller holds across compiles and closes itself.
+ * `kept` is a checker the caller holds across compiles and closes itself; `build` is the build made,
+ * the one `defaultBuild` names where none is given (42.23).
  */
 export async function compileApp(
     appRoot: string,
     kept?: AppChecker,
+    build?: Build,
 ): Promise<CompiledApp> {
-    return (await compiled(appRoot, kept, false)).app
+    return (await compiled(appRoot, kept, false, build)).app
 }
 
 /**
@@ -191,12 +201,14 @@ export async function compiled(
     appRoot: string,
     kept: AppChecker | undefined,
     checking: boolean,
+    build?: Build,
 ): Promise<{ app: CompiledApp; findings: Diagnosis[] }> {
     const root = realpathSync(appRoot)
+    const made = build ?? defaultBuild(root)
     const diagnostics = new Diagnostics(root, checking)
     // ONE LAYOUT for the sources, the rpc files and the public files, and what the tree refuses
     // is met before the checker is asked anything.
-    const layout = await (kept?.layout() ?? appLayout(root))
+    const layout = await (kept?.layout(made) ?? appLayout(root, made))
     diagnostics.adopt([...layout.unparsed, ...layout.refused])
     const app: CompiledApp = {
         files: {},
@@ -204,6 +216,7 @@ export async function compiled(
         rpcFiles: {},
         workers: layout.workers,
         classes: [],
+        build: made,
         routes: [],
         mounts: [],
         sources: layout.own,

@@ -15,10 +15,13 @@
 import { mkdir, rename, rm, utimes, writeFile } from 'node:fs/promises' // bun exposes no directory creation, rename, removal, mtime write or exclusive create of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
+import type { Build } from '#shared/BUILDS.ts'
+
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
 import { buildDirectory } from './buildDirectory.ts'
+import { defaultBuild } from './buildsOf.ts'
 import { isDirectory } from './isDirectory.ts'
 import { isRunning } from './isRunning.ts'
 import type { Manifest } from './manifestOf.ts'
@@ -27,8 +30,12 @@ import { packageDirectory } from './packageDirectory.ts'
 import { ran } from './ran.ts'
 import { builtSources, serveApp, type ServedApp } from './servedApp.ts'
 
-/** What builds the app under `root` into `out` where nobody has: spawned, or the CLI's own. */
-export type Builder = (root: string, out: string) => Promise<unknown>
+/** What builds the app under `root` into `out`, as `build` carries it: spawned, or the CLI's own. */
+export type Builder = (
+    root: string,
+    out: string,
+    build: Build,
+) => Promise<unknown>
 
 /** Where each part of the build in `out` is. */
 export type BuildFiles = {
@@ -114,26 +121,29 @@ export async function builtFiles(out: string): Promise<{
  * 38.6 — what `abide start` boots: no compiler is loaded, and every `.abide` the app imports is
  * answered out of what the build compiled. 38.100 — AN APP NOBODY BUILT IS BUILT, by `build`,
  * rather than refused; `undefined` builds nothing, for a reader aimed at a build already there.
+ * 42.23 — `wanted` is the build to serve: one of another build in `out` is built again, by `build`.
  */
 export async function servedBuild(
     root: string,
     out: string,
     build: Builder | undefined,
+    wanted?: Build,
 ): Promise<(ServedApp & { load: () => Promise<AppSources> }) | undefined> {
     const marker = buildFiles(out).compilation
-    if (!(await Bun.file(marker).exists())) {
-        if (build === undefined) return undefined
-        await build(root, out)
-        // A FRESH HANDLE: one taken before the build wrote the file reads it as empty.
-        if (!(await Bun.file(marker).exists())) return undefined
+    let compilation = await markedCompilation(marker)
+    if (
+        build !== undefined &&
+        (compilation === undefined ||
+            (wanted !== undefined && compilation.build !== wanted))
+    ) {
+        await build(root, out, wanted ?? defaultBuild(root))
+        compilation = await markedCompilation(marker)
     }
+    if (compilation === undefined) return undefined
     // Read beside the table's import rather than after it; a boot that never loads drops it.
     const files = builtFiles(out)
     files.catch(() => {})
-    const served = await serveApp(
-        root,
-        (await Bun.file(marker).json()) as Compilation,
-    )
+    const served = await serveApp(root, compilation)
     return {
         ...served,
         load: async () =>
@@ -145,8 +155,26 @@ export async function servedBuild(
     }
 }
 
-/** `abide build` of the app under `root` into `out`, run as the CLI. */
-export async function spawnedBuild(root: string, out: string): Promise<void> {
+/**
+ * The compilation the build in `out` marked itself with, or `undefined` where there is none.
+ *
+ * A FRESH HANDLE each read: one taken before a build wrote the file reads it as empty.
+ */
+async function markedCompilation(
+    marker: string,
+): Promise<Compilation | undefined> {
+    const file = Bun.file(marker)
+    return (await file.exists())
+        ? ((await file.json()) as Compilation)
+        : undefined
+}
+
+/** `abide build` of the app under `root` into `out`, as `build` carries it, run as the CLI. */
+export async function spawnedBuild(
+    root: string,
+    out: string,
+    build: Build,
+): Promise<void> {
     await ran([
         process.execPath,
         ABIDE_BIN,
@@ -155,6 +183,7 @@ export async function spawnedBuild(root: string, out: string): Promise<void> {
         root,
         '--out',
         out,
+        ...(build === 'native' ? ['--native'] : []),
     ]).catch((thrown: Error) => {
         throw new Error(
             `abide: could not build the app under ${root}.\n${thrown.message}`,
@@ -169,20 +198,21 @@ export async function spawnedBuild(root: string, out: string): Promise<void> {
 export async function processBuild(
     root: string,
     fresh = process.env.NODE_ENV === 'test',
+    build: Build = defaultBuild(root),
 ): Promise<string> {
     if (!fresh) return buildDirectory(root)
-    let built = TEST_BUILDS.get(root)
+    let built = TEST_BUILDS.get(`${build}:${root}`)
     if (built === undefined) {
         // UNDER `node_modules`, so a bare import in the built modules resolves as it does from the
         // app, and so it is ignored wherever `node_modules` is.
         built = sourceHash(root).then((key) =>
             sharedBuild(
                 `${packageDirectory(root)}/node_modules/.cache/abide`,
-                `build-${key}`,
-                (out) => spawnedBuild(root, out),
+                `build-${build}-${key}`,
+                (out) => spawnedBuild(root, out, build),
             ),
         )
-        TEST_BUILDS.set(root, built)
+        TEST_BUILDS.set(`${build}:${root}`, built)
     }
     return built
 }

@@ -576,17 +576,17 @@ function plistOf(body: string): string {
 // does not take, and the build exits 1. THE REVERT: drop `--options runtime`; the flags read
 // `0x2(adhoc)`, with no `runtime`.
 test.skipIf(process.platform !== 'darwin')(
-    'abide native merges src/native/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
+    'abide native merges src/native/lib/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
     async () => {
         const out = `${await workspace()}/Plist App.app`
         const built = await nativeBuildOf(
             {
-                'src/native/Info.plist': plistOf(
+                'src/native/lib/Info.plist': plistOf(
                     `<key>CFBundleIdentifier</key><string>com.acme.faster</string>
 <key>NSCameraUsageDescription</key><string>Scans receipts.</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.finance</string>`,
                 ),
-                'src/native/entitlements.plist': plistOf(
+                'src/native/lib/entitlements.plist': plistOf(
                     `<key>com.apple.security.cs.disable-library-validation</key><false/>
 <key>com.apple.security.network.client</key><true/>`,
                 ),
@@ -658,7 +658,7 @@ test.skipIf(process.platform !== 'darwin')(
         ][] = [
             [
                 {
-                    'src/native/Info.plist': plistOf(
+                    'src/native/lib/Info.plist': plistOf(
                         '<key>CFBundleVersion</key><string>9</string>',
                     ),
                 },
@@ -667,7 +667,7 @@ test.skipIf(process.platform !== 'darwin')(
             ],
             [
                 {
-                    'src/native/entitlements.plist':
+                    'src/native/lib/entitlements.plist':
                         '<plist version="1.0"><array/></plist>',
                 },
                 {},

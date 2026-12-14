@@ -88,7 +88,7 @@ affected code saying what it did, and tell the user.
   server-side import gets the same call, run in process under the same middleware (RULEBOOK 16.11).
 - The work behind a handler lives in `lib/` as a plain function in a `.server.ts`, and the
   handler wraps it: `export default rpc(({ id }) => findInvoice(id))`. A `.server.ts` never
-  exports an `rpc`, and a `.rpc.ts` never sits under `lib/` (RULEBOOK 16.73, 23.34): `lib/` is code,
+  exports an `rpc`, and a `.rpc.ts` never sits under `lib/` (RULEBOOK 16.73, 23.33): `lib/` is code,
   the directories around it are addresses.
 - A `.abide` exports its component as its default, and by name whatever its `<script module>`
   exports — a function that drives the component, or a value its instances share:

@@ -120,6 +120,7 @@ async function appTree(session: TypeSession): Promise<{
     const invoked = componentGraph(files, resolverIn())
     const { answers } = await session.readsFor(files)
     const compilation: Compilation = {
+        build: 'web',
         files: {},
         rpcFiles: {},
         tables: {},

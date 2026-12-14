@@ -130,9 +130,11 @@ REGISTRY.md because none of them is a name an app author writes.
 | sink | What 35.7 defines. |
 | implementation | Anything claiming conformance to this document. |
 | dependency's `.abide` | A `.abide` file under a `node_modules` directory or outside the app's root. |
-| fence | A `public` or `lib` directory, or the root's `native` directory. |
+| fence | A `public` or `lib` directory. |
+| build | What one of the app's two makings carries: native, the app in its own window, or web. |
+| build directory | The root's `native` or `web` directory. |
 | server file | A file named `<name>.server.<extension>`. |
-| worker file | A file named `<name>.worker.ts` under a `lib` directory or the root's `native` directory, of the app's own or under a directory it mounts. |
+| worker file | A file named `<name>.worker.ts` under a `lib` directory, of the app's own or under a directory it mounts. |
 | thread | The worker a worker file's exports run in: a `Worker` on a server, a Web Worker in a browser. |
 | test file | A `.test.ts` file. |
 | declaration file | A `.d.ts` file. |
@@ -2096,7 +2098,7 @@ entry nothing subscribes to (6.2).
 file's being `.rpc.ts`, and an `index.abide`'s, a `layout.abide`'s and an `error.abide`'s MUST be
 its directory's.
 
-23.15 A file under a fence MUST NOT have a route, save `src/native/menubar.abide` (38.167).
+23.15 A file under a fence MUST NOT have a route.
 
 23.16 A fence under a fence MUST be a build error naming both.
 
@@ -2152,10 +2154,18 @@ follow its `change` event, save while 41.32 holds it.
 23.32 `media` MUST hand back the same value for the same query text, and MUST NOT add a listener
 for a query it already holds.
 
-23.33 The root's `native` directory MUST be a fence, and a `native` directory anywhere else MUST
-NOT be one.
+23.33 A `<name>.rpc.ts` of the app's own under a fence MUST be a build error naming the file.
 
-23.34 A `<name>.rpc.ts` of the app's own under a fence MUST be a build error naming the file.
+23.34 A file of the app's own under a build directory MUST be placed as the file at its path below
+that directory would be placed below the root, and MUST be carried by that build alone.
+
+23.35 A `native` or `web` directory anywhere but directly in the root, the top of a directory a mount
+names (23.19) included, MUST be a directory like any other.
+
+23.36 What a file under a build directory mounts (23.19) MUST be carried by that build alone.
+
+23.37 `src/native/launcher.abide` MUST NOT be a page, and `src/native/menubar.abide` MUST NOT be one at
+the route 23.34 would give it.
 
 # 24. Tracing
 
@@ -4225,18 +4235,18 @@ of the app's 38.222 imports files, whether or not `createApp` has run.
 38.224 Under `bun test` with `@abide/abide/test` preloaded, `config` MUST derive what 27.3 derives from
 the `package.json` `createApp` boots the app with, whether or not `createApp` has run.
 
-38.225 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/Info.plist`
+38.225 `abide native` MUST write into the `.app`'s `Info.plist` every key `src/native/lib/Info.plist`
 holds, in place of the value abide would write for that key.
 
-38.226 `abide native` MUST refuse a `src/native/Info.plist` that sets `CFBundleExecutable`,
+38.226 `abide native` MUST refuse a `src/native/lib/Info.plist` that sets `CFBundleExecutable`,
 `CFBundleShortVersionString` or `CFBundleVersion`, naming the key.
 
-38.227 `abide native` MUST refuse a `src/native/Info.plist` or a `src/native/entitlements.plist` that
+38.227 `abide native` MUST refuse a `src/native/lib/Info.plist` or a `src/native/lib/entitlements.plist` that
 is not a property list holding a dictionary, naming the file.
 
 38.228 `abide native` MUST sign the `.app` with the hardened runtime and with abide's entitlements —
 the JIT, libraries signed by any team, and the devices 38.194 reaches — each key
-`src/native/entitlements.plist` holds in place of abide's for that key.
+`src/native/lib/entitlements.plist` holds in place of abide's for that key.
 
 38.229 `abide native` MUST copy the file `ABIDE_PROVISIONING_PROFILE` names into the `.app` as
 `Contents/embedded.provisionprofile` before it signs the `.app`.
@@ -4247,7 +4257,7 @@ application identifier does not take the bundle identifier, naming both.
 38.231 `abide native` MUST refuse where `ABIDE_PROVISIONING_PROFILE` names no file, or one that is no
 provisioning profile naming an application identifier, naming the path.
 
-38.232 `abide native` MUST copy every file under `src/native/Contents/` into the `.app`'s `Contents`
+38.232 `abide native` MUST copy every file under `src/native/lib/Contents/` into the `.app`'s `Contents`
 at the same path, symlinks as symlinks, and MUST refuse one standing where abide writes a file of the
 bundle's own, naming it.
 
@@ -4255,22 +4265,22 @@ bundle's own, naming it.
 every bundle within `Contents` holding one, with the identity 38.218 names, deepest first, before it
 signs the `.app`.
 
-38.234 Where `src/native/Package.swift` stands, `abide native` MUST build the Swift package it
+38.234 Where `src/native/lib/Package.swift` stands, `abide native` MUST build the Swift package it
 declares for release, outside the app's source, and MUST copy each dynamic library the build writes
 into the `.app`'s `Contents/Frameworks`, refusing one a file 38.232 copies stands at.
 
-38.235 Where `src/native/Package.swift` stands and no Swift toolchain is installed, `abide native`
+38.235 Where `src/native/lib/Package.swift` stands and no Swift toolchain is installed, `abide native`
 and `abide dev` MUST refuse, naming `xcode-select --install`.
 
 38.236 `APP_LIBRARY_DIR` MUST be the `Contents/Frameworks` of the `.app` the process runs from, where
 it runs from one other than the bundle 38.264 names.
 
-38.237 Under `abide dev`, where `src/native/Package.swift` or `src/native/Contents/Frameworks`
+38.237 Under `abide dev`, where `src/native/lib/Package.swift` or `src/native/lib/Contents/Frameworks`
 stands, `APP_LIBRARY_DIR` MUST be a directory holding what the `.app`'s `Contents/Frameworks` would
 take from them (38.232, 38.234).
 
-38.238 `abide dev` MUST rebuild the directory 38.237 names when a file under `src/native` other than
-a `.abide` changes, and MUST NOT build the Swift package where none has.
+38.238 `abide dev` MUST rebuild the directory 38.237 names when a file under `src/native/lib`
+changes, and MUST NOT build the Swift package where none has.
 
 38.239 Where `ABIDE_NOTARY_PROFILE` names a `notarytool` keychain profile, `abide native` MUST submit
 the signed `.app` to Apple's notary service with it, wait for the answer, and staple the ticket to
@@ -4292,7 +4302,7 @@ write the update 38.146 names, in place of 38.218, 38.228, 38.233 and 38.239.
 38.244 `abide native --unsigned` MUST refuse, before it builds, where `ABIDE_SIGN_IDENTITY` or
 `ABIDE_NOTARY_PROFILE` names anything, naming the variable.
 
-38.245 An import of a `.swift` file of the Swift package `src/native/Package.swift` declares MUST be a
+38.245 An import of a `.swift` file of the Swift package `src/native/lib/Package.swift` declares MUST be a
 module exporting, for each public function the file declares at its top level, a function of the
 same name that takes its parameters in order and answers a promise of what it returns, save
 where 38.252 answers a stream.
@@ -4358,6 +4368,20 @@ rather than start one.
 MUST run the app, and the window 38.258 opens, as the executable of a bundle whose `Info.plist` is
 the one 38.225 merges, and responsible for itself rather than for the process that started `abide
 dev`, so the platform asks for a permission with the reason that `Info.plist` names.
+
+38.265 `abide native` MUST read the native app's bundle files from `src/native/lib/`: its `Info.plist`,
+its `entitlements.plist`, its `Contents/` and its `Package.swift`.
+
+38.266 An `Info.plist`, an `entitlements.plist`, a `Package.swift`, a `Contents` or a `Sources` directly
+in `src/native/` MUST be a build error naming where under `src/native/lib/` it goes.
+
+38.267 `abide check` MUST check every file of the native build where `src/native/` holds a file, and
+of the web build where `src/web/` holds one or `src/native/` holds none.
+
+38.268 `abide build`, `abide start` and the app 38.53 serves MUST make the web build, and given
+`--native` the native build; `abide compile` MUST make the web build and `abide native` the native.
+
+38.269 `abide dev` MUST serve the web build, and given `--native` the native build.
 
 # 39. Head and view transitions
 
@@ -4857,6 +4881,9 @@ request where `request` is not given.
 
 42.22 Under `bun test`, `createApp` MUST keep no more of the app's builds than the four whose states of
 its sources were most recently asked for, the one it boots among them.
+
+42.23 `createApp` given `build` MUST boot that build of the app, and given none MUST boot the native
+build where `src/native/` holds a file and the web build where it holds none.
 
 # 43. The measurement harness
 

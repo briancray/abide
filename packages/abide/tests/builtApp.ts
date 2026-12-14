@@ -38,11 +38,13 @@ export async function builtStylesheet(app: string): Promise<string> {
     return Bun.file(`${client}/${sheets[0]}`).text()
 }
 
+// `flags` are laid after the command's own.
 export function buildApp(
     app: string,
     out = buildDirectory(app),
+    flags: string[] = [],
 ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-    return spawned(['bun', BIN, 'build', '--root', app, '--out', out])
+    return spawned(['bun', BIN, 'build', '--root', app, '--out', out, ...flags])
 }
 
 // `abide start` on a built app, on a port the OS picks — answered once it has printed where.
@@ -122,7 +124,12 @@ export async function serveApp(
     flags: string[] = [],
 ): Promise<{ app: string; base: string; stop: () => void }> {
     const app = appFixture(files)
-    const built = await buildApp(app)
+    // 38.268 — the build `start` serves under `--native` is the one built under it.
+    const built = await buildApp(
+        app,
+        undefined,
+        flags.filter((flag) => flag === '--native'),
+    )
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)
     return { app, ...(await startApp(app, env, undefined, flags)) }

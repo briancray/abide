@@ -1,6 +1,6 @@
 import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creation or recursive removal of its own
 
-import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
+import { NATIVE_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { buildDirectory } from './buildDirectory.ts'
 import { isDirectory } from './isDirectory.ts'
@@ -9,10 +9,10 @@ import { swiftLibraries } from './swiftLibraries.ts'
 
 /**
  * 38.237, 38.238 — the directory `abide dev` hands its app as `APP_LIBRARY_DIR`: the libraries
- * `src/native/Contents/Frameworks` holds and those the Swift package builds, as the `.app` carries
+ * `src/native/lib/Contents/Frameworks` holds and those the Swift package builds, as the `.app` carries
  * them (38.232, 38.234).
  *
- * REBUILT ONLY WHEN SOMETHING UNDER `src/native` BUT A PAGE MOVED: `swift build` takes seconds to
+ * REBUILT ONLY WHEN SOMETHING UNDER `src/native/lib` MOVED: `swift build` takes seconds to
  * start even with nothing to do, and every save of the app compiles it again.
  */
 export class DevLibraries {
@@ -28,7 +28,7 @@ export class DevLibraries {
     /** Brings `directory` up to date; throws what the Swift package's build refused. */
     async rebuild(): Promise<void> {
         if (process.platform !== 'darwin') return
-        const native = `${this.root}/${NATIVE_DIRECTORY}`
+        const native = `${this.root}/${NATIVE_BUNDLE_DIRECTORY}`
         const prebuilt = `${native}/Contents/Frameworks`
         const hasPrebuilt = await isDirectory(prebuilt)
         if (

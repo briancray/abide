@@ -6,6 +6,7 @@
 import { existsSync } from 'node:fs' // bun exposes no sync existence check of its own
 import { resolve } from 'node:path' // bun exposes no path helpers of its own
 
+import type { Build } from '#shared/BUILDS.ts'
 import { FAILURE_STATUS_TEXT } from '#shared/FAILURE_STATUS_TEXT.ts'
 import { framingOf } from '#shared/framing.ts'
 import { IN_PROCESS_ORIGIN } from '#shared/IN_PROCESS_ORIGIN.ts'
@@ -32,6 +33,7 @@ import {
     spawnedBuild,
 } from './appBuild.ts'
 import { holdsApp } from './appTree.ts'
+import { defaultBuild } from './buildsOf.ts'
 import { presumeCaller } from './callerOf.ts'
 import {
     APP_PACKAGE,
@@ -123,13 +125,19 @@ export interface App {
  * 42.1 — found where the CLI finds it (38.25), and booted off the build (38.27) — under `bun test`,
  * the build of its sources as they stand (42.16), which the test preload served already (38.109).
  */
-export async function createApp(): Promise<App> {
+export async function createApp(options?: {
+    build?: Build | undefined
+}): Promise<App> {
     const root = appRoot(undefined)
+    // 42.23 — the build named, or the one `defaultBuild` names.
+    const build =
+        options?.build ?? (root === undefined ? 'web' : defaultBuild(root))
     const app = await appOnDisk(
         root === undefined
             ? undefined
-            : { root, out: await processBuild(root) },
+            : { root, out: await processBuild(root, undefined, build) },
         spawnedBuild,
+        build,
     ).boot()
     if (typeof app === 'string')
         throw new Error(`abide: createApp found ${app}`)
@@ -165,6 +173,7 @@ export function noAppHere(): string {
 export function appOnDisk(
     found: { root: string; out: string } | undefined,
     build: Builder,
+    wanted: Build,
 ): AppHandle {
     if (found === undefined)
         return {
@@ -178,7 +187,7 @@ export function appOnDisk(
         handlers: async () =>
             (await servedBuild(root, out, undefined))?.table.handlers ?? [],
         boot: async () => {
-            const served = await servedBuild(root, out, build)
+            const served = await servedBuild(root, out, build, wanted)
             if (served === undefined) return `nothing under ${root} to build.`
             return bootApp(served.origin, served.load)
         },

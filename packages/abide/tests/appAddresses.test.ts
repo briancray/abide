@@ -1340,9 +1340,9 @@ test('a server file exporting an rpc is refused — 16.73', async () => {
     expect(refused).toContain('media/lib/catalog.server.ts')
 })
 
-// 23.34 — NOTHING UNDER A FENCE HAS AN ADDRESS, an rpc file's included. THE REVERT: drop the
+// 23.33 — NOTHING UNDER A FENCE HAS AN ADDRESS, an rpc file's included. THE REVERT: drop the
 // `isRpcFile(path) && place !== 'address'` refusal in `appFiles`'s `walk`; the build succeeds.
-test('an rpc file under a lib directory is refused — 23.34', async () => {
+test('an rpc file under a lib directory is refused — 23.33', async () => {
     const refused = await refusal(
         compileApp(
             appFixture({
@@ -1351,7 +1351,7 @@ test('an rpc file under a lib directory is refused — 23.34', async () => {
             }),
         ),
     )
-    expect(refused).toContain('23.34')
+    expect(refused).toContain('23.33')
     expect(refused).toContain('media/lib/getGrid.rpc.ts')
 })
 

@@ -386,7 +386,7 @@ onLauncher(() => ({ width: 1200 }))
 </script>
 `,
     })
-    const built = await buildApp(app)
+    const built = await buildApp(app, undefined, ['--native'])
     expect(built.exitCode, built.stderr).toBe(0)
     const before = HOOKS.launcher.length
     await servedBuild(app, buildDirectory(app), undefined)
@@ -421,11 +421,15 @@ onLauncher(() => ({ width: 1200 }))
 // framework lane answers it, a 404. Or drop the `MENU_BAR_PAGE` guard in `routesOf`; the root
 // layout's `chrome` wraps the panel.
 test('native/menubar.abide is a page answered outside every layout — 38.167', async () => {
-    const { base, stop } = await serveApp({
-        'index.abide': '<main>home</main>',
-        'layout.abide': '<nav>chrome</nav><slot/>',
-        'native/menubar.abide': '<main>panel</main>',
-    })
+    const { base, stop } = await serveApp(
+        {
+            'index.abide': '<main>home</main>',
+            'layout.abide': '<nav>chrome</nav><slot/>',
+            'native/menubar.abide': '<main>panel</main>',
+        },
+        process.env,
+        ['--native'],
+    )
     try {
         const answered = await fetch(`${base}/__abide/menubar`)
         expect(answered.status).toBe(200)

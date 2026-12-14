@@ -1,6 +1,6 @@
 import { mkdir, realpath, rm } from 'node:fs/promises' // bun exposes no directory creation, realpath or recursive removal of its own
 
-import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
+import { NATIVE_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { buildDirectory } from './buildDirectory.ts'
 import { ran } from './ran.ts'
@@ -21,8 +21,13 @@ type Described = {
 // `abide dev` it is a `swift` start (~0.2 s) of every rebuild after a Swift edit (~3.2 s).
 const DESCRIBED = new Map<string, Described>()
 
+// SwiftPM names a package depended on by path after its directory's last name, case folded.
+const PACKAGE_IDENTITY = NATIVE_BUNDLE_DIRECTORY.slice(
+    NATIVE_BUNDLE_DIRECTORY.lastIndexOf('/') + 1,
+).toLowerCase()
+
 /**
- * 38.234, 38.235, 38.245 — builds the Swift package `src/native/Package.swift` declares for release,
+ * 38.234, 38.235, 38.245 — builds the Swift package `src/native/lib/Package.swift` declares for release,
  * outside the source tree, behind the bridge every `.swift` import calls through, and copies each
  * dynamic library the build writes into `into`, answering the file names written; nothing where the
  * app declares no package. Writes what each file's import is beside the build (`swiftManifestPath`).
@@ -37,7 +42,7 @@ export async function swiftLibraries(
     root: string,
     into: string,
 ): Promise<string[]> {
-    const nativeDirectory = `${root}/${NATIVE_DIRECTORY}`
+    const nativeDirectory = `${root}/${NATIVE_BUNDLE_DIRECTORY}`
     const manifest = `${nativeDirectory}/Package.swift`
     if (!(await Bun.file(manifest).exists())) return []
     // `/usr/bin/swift` stands on every Mac, and without the Command Line Tools it is a stub that
@@ -95,7 +100,7 @@ let package = Package(
     targets: [
         .target(
             name: "AbideSwift",
-            dependencies: [${libraries.map((product) => `.product(name: ${JSON.stringify(product.name)}, package: ${JSON.stringify(NATIVE_DIRECTORY)})`).join(', ')}]
+            dependencies: [${libraries.map((product) => `.product(name: ${JSON.stringify(product.name)}, package: ${JSON.stringify(PACKAGE_IDENTITY)})`).join(', ')}]
         ),
     ]
 )

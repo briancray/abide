@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os' // bun exposes no temp-directory helper of its 
 
 import { compileApp } from '#compiler/compileApp.ts'
 import { isServerFile, placement, placeOf } from '#server/placement.ts'
+import type { Build } from '#shared/BUILDS.ts'
 
 import { appFixture } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
@@ -127,6 +128,7 @@ test('a dynamic import of a .abide lands on its compiled module, in both lanes �
 // An app holding `files` beside a home page, compiled — or the refusal that stopped it.
 async function compiledTree(
     files: Record<string, string>,
+    build?: Build,
 ): Promise<{ routes: string[]; refused: string }> {
     let routes: string[] = []
     const refused = await refusal(
@@ -135,6 +137,8 @@ async function compiledTree(
                 'index.abide': '<p>home</p>',
                 ...files,
             }),
+            undefined,
+            build,
         ).then((compiled) => {
             routes = compiled.routes.map((route) => route.pattern)
         }),
@@ -311,21 +315,86 @@ export default server.rpc(() => 'ok')
     expect(moved.refused).toContain('src/native/launcher.abide')
 })
 
-// 23.33, 38.167 — THE ROOT'S `native` IS A FENCE, AND THE MENU BAR EXTRA'S PAGE IS ITS ONE ROUTE: it
-// answers in abide's own namespace, and a `native` directory anywhere else is an address like any.
+// 23.34, 23.36 — A BUILD DIRECTORY'S FILE ANSWERS AT ITS PATH BELOW IT, IN ITS OWN BUILD ALONE: the
+// native build answers `native/Card.abide` at `/Card` and has no `/About`, and the web build the
+// reverse.
 //
-// THE REVERT: drop the `native` arm of `placeOf`; `native/Card.abide` is a page at `/native/Card` —
-// 3 routes where 2 are due.
-test("the root native directory is a fence whose menubar.abide is a page in abide's namespace — 23.33, 38.167", async () => {
-    expect(placement('native/Card.abide').kind).toBe('component')
+// THE REVERT: drop the strip in `positionOf`; `native/Card.abide` answers at `/native/Card`. THE
+// REVERT: drop the other build's skip in `appFiles`' walk; each build answers both pages — 3 routes
+// where 2 are due.
+test("a build directory's page answers at its path below it, in that build alone — 23.34, 23.36", async () => {
+    const files = {
+        'native/Card.abide': '<p>card</p>',
+        'web/About.abide': '<p>about</p>',
+    }
+    expect(await compiledTree(files, 'native')).toEqual({
+        routes: ['/', '/Card'],
+        refused: '',
+    })
+    expect(await compiledTree(files, 'web')).toEqual({
+        routes: ['/', '/About'],
+        refused: '',
+    })
+})
+
+// 23.34, 19.1 — A BUILD DIRECTORY'S FILE AND A SHARED ONE AT ONE ADDRESS ARE ONE ROUTE TWICE, refused
+// naming both; the two build directories never meet, so each may hold its own.
+//
+// THE REVERT: drop the strip in `positionOf`; the native home answers at `/native` and the build
+// refuses nothing.
+test('a build directory and the shared tree at one address are refused naming both — 23.34, 19.1', async () => {
+    const twice = await compiledTree(
+        { 'native/index.abide': '<p>native home</p>' },
+        'native',
+    )
+    expect(twice.refused).toContain('native/index.abide')
+    expect(twice.refused).toContain('index.abide and native/index.abide')
+    expect(
+        await compiledTree(
+            {
+                'native/media/index.abide': '<p>native</p>',
+                'web/media/index.abide': '<p>web</p>',
+            },
+            'web',
+        ),
+    ).toEqual({ routes: ['/', '/media'], refused: '' })
+})
+
+// 23.35, 23.37, 38.167 — THE LAUNCHER IS NO ROUTE AND THE MENU BAR EXTRA'S PAGE ANSWERS IN ABIDE'S OWN
+// NAMESPACE, and a `native` directory below the root is an address like any.
+//
+// THE REVERT: drop the `LAUNCHER_PAGE` arm of `placement`; the launcher is a page at
+// `/native/launcher` — 3 routes where 2 are due.
+test("the launcher is no route and the menu bar extra's page answers in abide's namespace — 23.35, 23.37, 38.167", async () => {
+    expect(placement('native/launcher.abide').route).toBeUndefined()
     expect(placement('native/menubar.abide')).toMatchObject({
         kind: 'page',
         route: '/__abide/menubar',
     })
-    expect(placement('media/native/Card.abide').kind).toBe('page')
-    const tree = await compiledTree({
-        'native/menubar.abide': '<p>panel</p>',
-        'native/Card.abide': '<p>card</p>',
+    expect(placement('media/native/Card.abide')).toMatchObject({
+        kind: 'page',
+        route: '/media/native/Card',
     })
+    const tree = await compiledTree(
+        {
+            'native/menubar.abide': '<p>panel</p>',
+            'native/launcher.abide': '<p>launch</p>',
+        },
+        'native',
+    )
     expect(tree).toEqual({ routes: ['/', '/__abide/menubar'], refused: '' })
+})
+
+// 38.266 — A BUNDLE FILE WHERE IT STOOD BEFORE IS REFUSED NAMING WHERE IT GOES, rather than a native
+// app built without it.
+//
+// THE REVERT: drop the `MOVED` check in `appFiles`; the plist is refused as a stray file in an
+// address directory (23.22), naming nowhere it belongs.
+test('a bundle file directly in src/native is refused naming src/native/lib — 38.266', async () => {
+    const stale = await compiledTree(
+        { 'native/Info.plist': '<plist/>' },
+        'native',
+    )
+    expect(stale.refused).toContain('native/lib')
+    expect(stale.refused).toContain('Info.plist')
 })

@@ -40,7 +40,7 @@ export default rpc((args: { n: number }) => {
     return library.symbols.greeter_answer(args.n)
 })
 `,
-    'src/native/Package.swift': `// swift-tools-version:5.9
+    'src/native/lib/Package.swift': `// swift-tools-version:5.9
 import PackageDescription
 
 let package = Package(
@@ -50,11 +50,11 @@ let package = Package(
     targets: [.target(name: "Greeter")]
 )
 `,
-    'src/native/Sources/Greeter/Greeter.swift': `@_cdecl("greeter_answer")
+    'src/native/lib/Sources/Greeter/Greeter.swift': `@_cdecl("greeter_answer")
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 `,
-    'src/native/Contents/Resources/notes.txt': 'carried as written',
-    'src/native/Info.plist': `<?xml version="1.0" encoding="UTF-8"?>
+    'src/native/lib/Contents/Resources/notes.txt': 'carried as written',
+    'src/native/lib/Info.plist': `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
     <key>NSPhotoLibraryUsageDescription</key>
@@ -63,7 +63,7 @@ public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 </plist>
 `,
     // 38.245-38.248 — Swift as written, imported by name.
-    'src/native/Sources/Greeter/Receipts.swift': `import Foundation
+    'src/native/lib/Sources/Greeter/Receipts.swift': `import Foundation
 
 public struct Receipt: Codable {
     public let total: Double
@@ -154,7 +154,7 @@ public func onMain() async -> Bool {
 }
 `,
     // 38.252 — streams, pulled an element at a time and cancelled from the reader.
-    'src/native/Sources/Greeter/Frames.swift': `import Foundation
+    'src/native/lib/Sources/Greeter/Frames.swift': `import Foundation
 
 final class Count: @unchecked Sendable {
     private let lock = NSLock()
@@ -222,7 +222,7 @@ public func words() -> any AsyncSequence<String, any Error> {
 }
 `,
     // 38.249 — what no import crosses, refused only where it is imported.
-    'src/native/Sources/Greeter/Refused.swift': `import Foundation
+    'src/native/lib/Sources/Greeter/Refused.swift': `import Foundation
 public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
@@ -248,8 +248,8 @@ public func link(_ value: Link) {}
         include: ['**/*'],
     }),
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/Sources/Greeter/Receipts.swift'
-import { endings, endless, evens, frames, framesMade, ticks, words } from './native/Sources/Greeter/Frames.swift'
+import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './native/lib/Sources/Greeter/Receipts.swift'
+import { endings, endless, evens, frames, framesMade, ticks, words } from './native/lib/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
     if (args.step === 'frames') {
@@ -334,9 +334,11 @@ export default rpc(async (args: { step: string }) => {
 // the linker signs what it writes ad hoc, and `codesign` takes a bundle around ad hoc signed code,
 // so only an unsigned one shows the bundle's nested code being signed by abide.
 if (SWIFT) {
-    const plain = `${APP}/src/native/Contents/Frameworks/libPlain.dylib`
+    const plain = `${APP}/src/native/lib/Contents/Frameworks/libPlain.dylib`
     await Bun.write(`${APP}/plain.c`, 'int plain_answer(void) { return 7; }\n')
-    await mkdir(`${APP}/src/native/Contents/Frameworks`, { recursive: true })
+    await mkdir(`${APP}/src/native/lib/Contents/Frameworks`, {
+        recursive: true,
+    })
     await spawned(['clang', '-dynamiclib', `${APP}/plain.c`, '-o', plain])
     await spawned(['codesign', '--remove-signature', plain])
 }
@@ -482,7 +484,7 @@ test.skipIf(process.platform !== 'darwin')(
                 type: 'module',
             }),
             'src/index.abide': '<main>board</main>',
-            'src/native/Contents/Info.plist':
+            'src/native/lib/Contents/Info.plist':
                 '<plist version="1.0"><dict/></plist>',
         })
         const out = `${await workspace()}/Clash.app`
@@ -498,14 +500,14 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.237, 38.238 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/native` moved:
+// 38.237, 38.238 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/native/lib` moved:
 // a second rebuild with nothing changed leaves the library it copied untouched, and a changed Swift
 // source rebuilds it; the prebuilt library is beside the built one. THE REVERT: drop the stamp
 // comparison; the second rebuild writes the library afresh, under a new inode. THE REVERT: drop
-// `dump-package`'s `--scratch-path`; it writes `.build` into `src/native`, and the second rebuild
+// `dump-package`'s `--scratch-path`; it writes `.build` into `src/native/lib`, and the second rebuild
 // reads that as a change.
 test.skipIf(!SWIFT)(
-    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/native moves — 38.237, 38.238',
+    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/native/lib moves — 38.237, 38.238',
     async () => {
         const libraries = new DevLibraries(`${APP}/src`)
         await libraries.rebuild()
@@ -518,7 +520,7 @@ test.skipIf(!SWIFT)(
         await libraries.rebuild()
         expect((await Bun.file(library).stat()).ino).toBe(first)
         await Bun.write(
-            `${APP}/src/native/Sources/Greeter/Greeter.swift`,
+            `${APP}/src/native/lib/Sources/Greeter/Greeter.swift`,
             `@_cdecl("greeter_answer")
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 3 }
 `,
@@ -584,7 +586,7 @@ test.skipIf(!SWIFT)(
         await Bun.write(
             wrong,
             `import { rpc } from '@abide/abide/server'
-import { doubled } from './native/Sources/Greeter/Receipts.swift'
+import { doubled } from './native/lib/Sources/Greeter/Receipts.swift'
 
 export default rpc(() => doubled(2, 'twenty-one'))
 `,
@@ -605,7 +607,7 @@ export default rpc(() => doubled(2, 'twenty-one'))
         }
         const cases: [string, string, string[]][] = [
             [
-                './native/Sources/Greeter/Refused.swift',
+                './native/lib/Sources/Greeter/Refused.swift',
                 'pointer',
                 [
                     'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
@@ -621,7 +623,7 @@ export default rpc(() => doubled(2, 'twenty-one'))
             [
                 './lib/Loose.swift',
                 'loose',
-                ["is Swift outside src/native/Package.swift's package"],
+                ["is Swift outside src/native/lib/Package.swift's package"],
             ],
         ]
         for (const [file, name, says] of cases) {
@@ -660,7 +662,7 @@ export default rpc(() => String(${name}))
         await Bun.write(
             page,
             `<script>
-import { doubled } from '../native/Sources/Greeter/Receipts.swift'
+import { doubled } from '../native/lib/Sources/Greeter/Receipts.swift'
 </script>
 
 <main>{String(doubled)}</main>

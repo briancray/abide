@@ -209,7 +209,12 @@ export async function serveDev(
     async function compile(): Promise<Compiled> {
         try {
             const compiled = await checker.run((live) =>
-                compileApp(options.root, live),
+                // 38.269 — the native build under `--native`, and the web one otherwise.
+                compileApp(
+                    options.root,
+                    live,
+                    options.native ? 'native' : 'web',
+                ),
             )
             // 14 and 32.14 — what the compiler has to say, on every compile.
             printDiagnoses(compiled.warnings, console.warn)
@@ -241,6 +246,7 @@ export async function serveDev(
                     tables: {},
                     workers: {},
                     classes: [],
+                    build: options.native ? 'native' : 'web',
                 },
                 published: new Map(),
                 failure,
