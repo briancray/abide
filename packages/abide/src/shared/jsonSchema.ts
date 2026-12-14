@@ -12,7 +12,7 @@ import { issuesByPath } from './validateJson.ts'
  *
  * A STANDARD SCHEMA, because that is the form that already reports WHERE: each issue's path is
  * `validateJson`'s own, split at the dots `runSchema` joins it back at. And the document is
- * exposed where a Standard Schema exposes its JSON Schema, so 20.11's one probe publishes it with
+ * exposed where a Standard Schema exposes its JSON Schema, so 20.10's one probe publishes it with
  * no case of its own.
  *
  * 19.23 — WITH NO TYPE ARGUMENT IT IS `Untyped`, whose `validate` answers `any`: assignable to every

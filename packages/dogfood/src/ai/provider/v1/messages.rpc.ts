@@ -12,6 +12,6 @@ export default rpc.POST(
             ),
         ),
     {
-        clients: { ui: false, mcp: false, cli: false, openapi: false },
+        publish: { mcp: false, cli: false, openapi: false },
     },
 )

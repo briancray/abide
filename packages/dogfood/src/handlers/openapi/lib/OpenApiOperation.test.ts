@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { createApp } from '@abide/abide/server'
 
 // THE REVERT: annotate `search`'s parameter `{ name?: string }`, and `required` reads false.
-test('the handler is an operation, with its sentence and type — 19.21, 20.6, 20.13', async () => {
+test('the handler is an operation, with its sentence and type — 19.21, 20.5, 20.12', async () => {
     await using app = await createApp()
     const answer = await app.fetch(
         new Request('http://docs.invalid/__abide/openapi.json'),

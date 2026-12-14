@@ -5,7 +5,7 @@ import { createApp } from '@abide/abide/server'
 const TOOL = 'get_handlers_search'
 
 // THE REVERT: drop `description` from `search.rpc.ts`, and the tool's reads undefined.
-test('a model lists the handler as a tool, and calls it — 20.9, 20.13', async () => {
+test('a model lists the handler as a tool, and calls it — 20.8, 20.12', async () => {
     await using app = await createApp()
     const ask = async (method: string, params: object) => {
         const answer = await app.fetch(

@@ -1,4 +1,4 @@
-// 20.19, 20.20 — A TOOL'S `inputSchema` IS AN OBJECT AT ITS TOP LEVEL, which is all MCP accepts: a
+// 20.18, 20.19 — A TOOL'S `inputSchema` IS AN OBJECT AT ITS TOP LEVEL, which is all MCP accepts: a
 // client refusing one tool's refuses the whole `tools/list`, and the app reads as having none.
 
 import { expect, test } from 'bun:test'
@@ -26,7 +26,7 @@ function surfaceOver(args: unknown): McpSurface {
         private: false,
         mcp: true,
         result: undefined,
-        handler: { clients: {}, keyed: false, description: 'Match.' },
+        handler: { publish: {}, keyed: false, description: 'Match.' },
     } as unknown as Mounted
     if (args !== undefined) derivedArgs(mounted.handler, args as JsonValue)
     return new McpSurface(
@@ -37,7 +37,7 @@ function surfaceOver(args: unknown): McpSurface {
 
 // THE REVERT: list `tool.schema ?? { type: 'object' }`; a union's `inputSchema` is a bare `anyOf`,
 // its `type` undefined.
-test('a union of objects is listed as an object, its anyOf kept — 20.19', () => {
+test('a union of objects is listed as an object, its anyOf kept — 20.18', () => {
     const [tool] = surfaceOver({ anyOf: [BY_MEDIA, BY_FILES] }).list()
     expect(tool?.inputSchema).toEqual({
         anyOf: [BY_MEDIA, BY_FILES],
@@ -54,7 +54,7 @@ test('a union of objects is listed as an object, its anyOf kept — 20.19', () =
 
 // THE REVERT: drop the constructor's check; `surfaceOver` returns, and the tool is listed with a
 // schema no call can satisfy.
-test('args that can never be an object refuse the app, naming the tool — 20.20', () => {
+test('args that can never be an object refuse the app, naming the tool — 20.19', () => {
     for (const args of [
         { type: 'string' },
         { anyOf: [{ type: 'string' }, { type: 'number' }] },
@@ -67,6 +67,6 @@ test('args that can never be an object refuse the app, naming the tool — 20.20
             thrown = (error as Error).message
         }
         expect(thrown).toContain('post_match')
-        expect(thrown).toContain('RULEBOOK 20.20')
+        expect(thrown).toContain('RULEBOOK 20.19')
     }
 })

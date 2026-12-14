@@ -47,5 +47,5 @@ export function browserHealthReport():
 export const health: Rpc<Health, undefined> = /* @__PURE__ */ rpc(
     () => HEALTH.report(),
     // 20.1 — no generated surface: abide mounts it, not the app's tree.
-    { clients: { ui: false, mcp: false, cli: false, openapi: false } },
+    { publish: { mcp: false, cli: false, openapi: false } },
 ) as Rpc<Health, undefined>

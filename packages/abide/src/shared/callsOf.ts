@@ -1,5 +1,5 @@
 // 44.51, 53.109 — THE CALLS A CONVERSATION MADE TO ONE HANDLER, found by the tool its surface lists it
-// under (20.13, 20.24) and read as they stand: what each was handed, what it answered, and whether it
+// under (20.12, 20.23) and read as they stand: what each was handed, what it answered, and whether it
 // failed or is still running. One reading, so `chat`'s `calls` and `resultsOf` cannot disagree on
 // which calls are a handler's or on what one answered.
 

@@ -1,5 +1,5 @@
 // THE ORIGIN GATE, for every lane a browser on another origin can reach: a handler's over http
-// (16.13, 21.19) and over the mux (18.2), and the MCP endpoint's (20.12), all against the one own
+// (16.13, 21.19) and over the mux (18.2), and the MCP endpoint's (20.11), all against the one own
 // origin (36.2).
 
 import type { Failed } from '#shared/Failed.ts'

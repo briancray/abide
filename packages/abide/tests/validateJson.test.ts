@@ -1,4 +1,4 @@
-// THE NATIVE VALIDATOR. It is the form abide generates and reads back (19.7, 20.6), so it
+// THE NATIVE VALIDATOR. It is the form abide generates and reads back (19.7, 20.5), so it
 // is the one a library cannot be handed. What it answers is WHERE, keyed by dot-joined
 // path (19.5), which is what `jsonSchema` carries into the Standard form of `Schema`.
 

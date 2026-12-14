@@ -107,12 +107,12 @@ export async function handlersUnder(
                 const address = each.address ?? route
                 refuseUndeclaredParameters(address, each.args, relative)
                 for (const method of each.methods) {
-                    // 20.13 — one name per handler on every generated surface.
+                    // 20.12 — one name per handler on every generated surface.
                     const surface = surfaceName(method, address)
                     const named = names.get(surface)
                     if (named !== undefined)
                         throw new Error(
-                            `abide: ${named} and ${relative} are both named ${surface} on the generated surfaces. RULEBOOK 20.13.`,
+                            `abide: ${named} and ${relative} are both named ${surface} on the generated surfaces. RULEBOOK 20.12.`,
                         )
                     names.set(surface, relative)
                     mounts.push(
@@ -157,7 +157,6 @@ export async function handlersUnder(
                     scope,
                     matchers: {},
                     private: true,
-                    ui: each.ui,
                     cli: false,
                     mcp: false,
                     description: each.description,

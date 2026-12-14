@@ -187,12 +187,12 @@ export type ReadRpc<
     raw(args?: Args, init?: RequestInit): Promise<Response>
     /** Where the handler answers: its route under the mount, once its file has loaded (16.88). */
     address: string | undefined
-    /** What MCP and OpenAPI name the handler, once it has an address (20.13, 20.24). */
+    /** What MCP and OpenAPI name the handler, once it has an address (20.12, 20.23). */
     readonly tool: string | undefined
     timeout: number | undefined
     crossOrigin: boolean | string[]
     maxBodySize: number | undefined
-    clients: Clients
+    publish: Publish
     /**
      * Whether the handler declared rungs.
      *
@@ -231,9 +231,8 @@ type Derived<Member, Whole = Member> = Member extends
           : never
       : never
 
-/** Which generated surfaces carry a handler (20.1). */
-export type Clients = {
-    ui?: boolean | undefined
+/** Which generated listings carry a handler (20.1). */
+export type Publish = {
     mcp?: boolean | undefined
     cli?: boolean | undefined
     openapi?: boolean | undefined
@@ -312,7 +311,7 @@ export type RpcOptions<
         | readonly HandlerRung<NoInfer<Args>, unknown>[]
         | undefined
     timeout?: number | undefined
-    clients?: Clients | undefined
+    publish?: Publish | undefined
     crossOrigin?: boolean | string[] | undefined
     maxBodySize?: number | undefined
     /**
@@ -958,7 +957,7 @@ export function declare<Declared extends Method>(
             timeout: options?.timeout,
             crossOrigin: options?.crossOrigin ?? false,
             maxBodySize: options?.maxBodySize,
-            clients: options?.clients ?? {},
+            publish: options?.publish ?? {},
             guarded: rungs.length > 0,
             [DERIVED_ARGS]: undefined as HeldToAnnotation[typeof DERIVED_ARGS],
             [DATED_ARGS]: undefined as HeldToAnnotation[typeof DATED_ARGS],
@@ -992,7 +991,7 @@ export function declare<Declared extends Method>(
             },
         }) satisfies Gated<unknown>
         const members = rpc as unknown as Record<string, unknown>
-        // 20.24 — read as it is asked for: the address is given once the file has loaded (16.88).
+        // 20.23 — read as it is asked for: the address is given once the file has loaded (16.88).
         Object.defineProperty(rpc, 'tool', {
             get: (): string | undefined =>
                 rpc.address === undefined
@@ -1325,7 +1324,7 @@ function facesOptions(options: RpcOptions): RpcOptions {
         description: options.description,
         middleware: options.middleware,
         timeout: options.timeout,
-        clients: options.clients,
+        publish: options.publish,
         crossOrigin: options.crossOrigin,
         maxBodySize: options.maxBodySize,
     }

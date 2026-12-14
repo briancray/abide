@@ -55,7 +55,7 @@ const app = await inMemoryApp({
             },
             {
                 middleware: [presumeFromHeader],
-                clients: { mcp: false },
+                publish: { mcp: false },
                 description: 'Asks.',
             },
         ),

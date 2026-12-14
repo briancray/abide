@@ -27,6 +27,6 @@ export default rpc.POST(
     },
     {
         description: 'Asks the recorded assistant.',
-        clients: { mcp: false },
+        publish: { mcp: false },
     },
 )

@@ -174,11 +174,11 @@ import Section from '#src/lib/Section.abide'
          />
     </Section>
 
-    <Section title="Keep a handler off one surface">
-        <p>Set the surface to <code>false</code> in
-            <a href={url('/handlers/rpc')}><code>clients</code></a>. The list answers a
+    <Section title="Keep a handler off one listing">
+        <p>Set the listing to <code>false</code> in
+            <a href={url('/handlers/rpc')}><code>publish</code></a>. The list answers a
             page's download button and is no tool, so a model asking for it is told there is
-            none. <code>clients</code> withholds a surface, and guards nothing.</p>
+            none. <code>publish</code> decides a listing, and guards nothing.</p>
         <Code language="ts" caption="server" code={`
             // src/handlers/list.rpc.ts
             import { rpc } from '@abide/abide/server'
@@ -186,7 +186,7 @@ import Section from '#src/lib/Section.abide'
 
             export default rpc(() => ITEMS, {
                 description: 'Every item, for the download button.',
-                clients: { mcp: false },
+                publish: { mcp: false },
             })
         `} />
         <Exchange

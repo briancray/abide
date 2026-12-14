@@ -100,10 +100,10 @@ test('url writes a period into a segment naming a matcher, and no dot-segment �
     )
 })
 
-// 20.23 — THE GENERATED SURFACES SAY WHAT A SEGMENT TAKES, and its matcher names no tool and no path:
+// 20.22 — THE GENERATED SURFACES SAY WHAT A SEGMENT TAKES, and its matcher names no tool and no path:
 // the path a client asks is `{symbol}`, and the tool the one a plain `[symbol]` would be. THE REVERT:
 // publish the declared schema alone in `openApiOf` and `list`; neither carries the pattern.
-test('OpenAPI and MCP publish the pattern a segment takes, and no matcher name — 20.23', async () => {
+test('OpenAPI and MCP publish the pattern a segment takes, and no matcher name — 20.22', async () => {
     const TICKER = '^(?!\\.\\.?$)(?:[A-Z]+(?:\\.[A-Z]+)?)$'
     const document = (await (
         await Bun.fetch(`${base}/__abide/openapi.json`)

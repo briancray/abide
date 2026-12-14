@@ -1,7 +1,7 @@
 // 19.9 — A HANDLER'S ARGS, AS THE JSON SCHEMA ITS TYPESCRIPT ANNOTATION SAYS, derived at build by
 // the checker the build already holds. A URL carries text and a caller outside the process carries
 // whatever it likes, so `({ id }: { id: number })` is a promise only the in-process call keeps; this
-// is what lets the wire keep it too — coerced (19.7), validated, and published (20.11) with no
+// is what lets the wire keep it too — coerced (19.7), validated, and published (20.10) with no
 // schema written twice.
 //
 // 19.11 — THE DIALECT IS `validateJson`'s, and a type it cannot say is `{}` — no constraint — rather than a

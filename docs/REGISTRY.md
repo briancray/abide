@@ -97,7 +97,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `[[name]]` | An optional segment. | 23.5, 30.4, 30.34, 30.36 |
 | `[...name]` | A rest segment, terminal. | 23.5, 30.5, 30.34, 30.36 |
 | `[name=NAME]` · `[[name=NAME]]` · `[...name=NAME]` | A dynamic segment a param file's matcher decides. | 19.1, 23.26, 23.27, 30.19, 30.35, 30.36, 30.37 |
-| `/__abide/**` | Every endpoint abide controls. | 20.8, 37.19 |
+| `/__abide/**` | Every endpoint abide controls. | 20.7, 37.19 |
 
 ## Mount paths
 
@@ -992,11 +992,11 @@ type Reached = { readonly [REACHED]: true }
 | `description` | `string` | The human description carried onto every generated surface. | 16.28 |
 | `middleware` | `{ [At in keyof Answers]: (next: (ctx?: { request: Request; args: () => Args }) => Promise<Reached>, ctx: { request: Request; args: () => Args }) => Answers[At] \| Promise<Answers[At]> } \| readonly ((next: (ctx?: { request: Request; args: () => NoInfer<Args> }) => Promise<Reached>, ctx: { request: Request; args: () => NoInfer<Args> }) => unknown)[]` | The rungs run per call. | 16.8, 16.11, 16.12, 16.16, 16.17, 16.18, 16.19, 16.20, 16.86 |
 | `timeout` | `number` | How long the call may go without its answer, or a stream without its first chunk. | 16.22, 16.58, 16.59, 16.60, 16.61, 16.77 |
-| `clients` | `Clients` | Which surfaces carry this handler. | 16.37, 20.3, 20.4 |
+| `publish` | `Publish` | The listings that carry this handler. | 16.37, 20.3 |
 | `crossOrigin` | `boolean \| string[]` | Whether other origins may call it, or follow it over the mux. | 16.24, 18.2, 21.19 |
 | `maxBodySize` | `number` | The largest request body a mutation will accept, in bytes. | 16.13, 16.54, 16.55 |
 | `refreshes` | `readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| ((args: Args) => readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[] \| PromiseLike<readonly (string \| Selection \| readonly [Selection, Record<string, unknown>] \| readonly [Rpc, Record<string, unknown> \| undefined, { caller?: string \| true }])[]>)` | The tags and selections a run of a mutation refreshes once it answers. | 16.89, 16.90, 16.91, 16.92, 16.101, 16.102, 16.103, 16.104 |
-| `Clients` | `{ ui?: boolean; mcp?: boolean; cli?: boolean; openapi?: boolean }` | Which surfaces carry a handler. | 20.1, 20.2, 20.3, 20.4 |
+| `Publish` | `{ mcp?: boolean; cli?: boolean; openapi?: boolean }` | The listings a handler can be carried by. | 20.1, 20.2, 20.3 |
 
 ### A handler
 
@@ -1014,7 +1014,7 @@ type Reached = { readonly [REACHED]: true }
 | `handler.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
 | `handler.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
 | `handler.address` | `string \| undefined` | Where the handler answers. | 16.88 |
-| `handler.tool` | `string \| undefined` | The name MCP and OpenAPI list the handler by. | 20.13, 20.24 |
+| `handler.tool` | `string \| undefined` | The name MCP and OpenAPI list the handler by. | 20.12, 20.23 |
 | `handler.description` | `string \| undefined` | The human description. | 16.28 |
 
 ## `render`
@@ -1054,14 +1054,14 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.5, 20.6, 20.7, 20.8, 20.11, 20.13, 20.15, 20.23, 36.7 |
-| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.6 |
+| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 36.7 |
+| `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.5 |
 
 ## MCP
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.5, 20.7, 20.8, 20.9, 20.10, 20.12, 20.13, 20.14, 20.16, 20.17, 20.19, 20.20, 20.21, 20.22, 20.23, 36.7, 16.78 |
+| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 36.7, 16.78 |
 
 ## `abide call`
 
@@ -1374,9 +1374,9 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
 | `abide:principal` | `debug` `warning` | A principal set or cleared. | 28.8 |
 | `abide:health` | `warning` | An `onHealth` that threw or answered a non-object. | 25.2, 28.8 |
-| `abide:mcp` | `debug` `warning` | A handler withheld from MCP, a tool call answered, or a tool published with no description. | 20.3, 20.9, 20.18, 28.8 |
+| `abide:mcp` | `debug` `warning` | A handler withheld from MCP, a tool call answered, or a tool published with no description. | 20.3, 20.8, 20.17, 28.8 |
 | `abide:assistant` | `debug` | One line per conversation, once it ends. | 44.31 |
-| `abide:openapi` | `warning` | A handler whose schema had no JSON Schema export. | 20.11, 28.8 |
+| `abide:openapi` | `warning` | A handler whose schema had no JSON Schema export. | 20.10, 28.8 |
 | `abide:render` | `warning` | An `error.abide` that itself failed. | 28.8 |
 | `abide:refuse` | `warning` | A message formatter that threw. | 15.13, 28.8 |
 | `abide:reactive` | `warning` | A failed revalidation over a value still being served, or a failed `refreshes` after a write. | 4.12, 16.102, 28.8 |
@@ -1507,14 +1507,14 @@ site's `provider.claudeCode`.
 | `Provider` | `{ run(messages: (AssistantMessage & { content: AssistantContent[] })[], tools: Toolbox, limits: { maxTurns: number; signal: AbortSignal }): AsyncGenerator<ProviderEvent> }` | What runs a conversation. | 44.2, 44.28, 44.39, 44.50, 44.57 |
 | `ProviderEvent` | `Exclude<AssistantEvent, { type: 'tool_result' }> \| Omit<Extract<AssistantEvent, { type: 'tool_result' }>, 'value'>` | An `AssistantEvent` as a provider yields it, before `assistant` reads a call's value off the app's surface. | 44.2, 44.28, 44.35, 44.50, 44.104 |
 | `Toolbox` | `{ list: ToolDefinition[]; call(name: string, input: unknown): Promise<ToolAnswer> }` | The app's MCP tools, called as the asker. | 44.6, 44.7, 44.35 |
-| `ToolAnswer` | `{ content: ({ type: 'text'; text: string } \| { type: 'image'; data: string; mimeType: string })[]; isError: boolean }` | What a tool call answered, as MCP has it: its content, and whether it failed. | 20.21, 20.22, 44.35, 44.93 |
-| `ToolDefinition` | `{ name: string; description: string; inputSchema: unknown; annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean }; outputSchema: unknown }` | A tool as the app's MCP surface lists it. | 20.14, 20.16, 20.19, 44.6 |
+| `ToolAnswer` | `{ content: ({ type: 'text'; text: string } \| { type: 'image'; data: string; mimeType: string })[]; isError: boolean }` | What a tool call answered, as MCP has it: its content, and whether it failed. | 20.20, 20.21, 44.35, 44.93 |
+| `ToolDefinition` | `{ name: string; description: string; inputSchema: unknown; annotations: { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean }; outputSchema: unknown }` | A tool as the app's MCP surface lists it. | 20.13, 20.15, 20.18, 44.6 |
 
 ## `resultsOf`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `resultsOf` | `<Value>(messages: readonly AssistantMessage[], handler: ((...args: never) => Reactive<Value, never, unknown, unknown>) & { tool: string \| undefined }) => Value[]` | What a conversation's calls to one handler answered. | 20.13, 20.24, 44.51, 44.106 |
+| `resultsOf` | `<Value>(messages: readonly AssistantMessage[], handler: ((...args: never) => Reactive<Value, never, unknown, unknown>) & { tool: string \| undefined }) => Value[]` | What a conversation's calls to one handler answered. | 20.12, 20.23, 44.51, 44.106 |
 
 ## `assistantMessage`
 
@@ -1630,7 +1630,7 @@ site's `provider.claudeCode`.
 | --- | --- | --- | --- |
 | `JsonValue` | `null \| boolean \| number \| string \| JsonValue[] \| { [k: string]: JsonValue }` | A value JSON writes. | — |
 | `JsonSchema` | `JsonValue` | A JSON Schema document, the native form. | 19.7, 19.30, 19.31, 19.32, 19.14, 19.33, 19.34 |
-| `jsonSchema` | `<T>(document: JsonSchema) => StandardSchemaV1<T>` | A JSON Schema document as a `Schema`, carrying its validator. | 19.13, 19.14, 19.23, 20.11, 19.28 |
+| `jsonSchema` | `<T>(document: JsonSchema) => StandardSchemaV1<T>` | A JSON Schema document as a `Schema`, carrying its validator. | 19.13, 19.14, 19.23, 20.10, 19.28 |
 
 ## `isEditableTarget`
 

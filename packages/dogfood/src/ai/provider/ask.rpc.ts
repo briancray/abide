@@ -26,6 +26,6 @@ export default rpc.POST(
     },
     {
         description: 'Asks Claude, on the API.',
-        clients: { mcp: false },
+        publish: { mcp: false },
     },
 )

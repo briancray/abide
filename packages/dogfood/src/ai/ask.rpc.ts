@@ -23,5 +23,5 @@ export default rpc.POST(
     async function* ({ messages }: { messages: AssistantMessage[] }) {
         yield* assistant(messages, recorded, { tools: true })
     },
-    { description: 'Asks a recorded model.', clients: { mcp: false } },
+    { description: 'Asks a recorded model.', publish: { mcp: false } },
 )

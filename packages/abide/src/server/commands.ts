@@ -570,7 +570,7 @@ async function openapi(
     const answer = await ask()
     if (!answer.ok) {
         console.error(
-            `${host.name} openapi: the app answered ${answer.status}. The document lists every handler with openapi in its clients; none is.`,
+            `${host.name} openapi: the app answered ${answer.status}. The document lists every handler with openapi in its publish; none is.`,
         )
         return 1
     }

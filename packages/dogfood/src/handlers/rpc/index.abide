@@ -158,7 +158,7 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
         {
             path: 'packages/abide/tests/surfaceOf.test.ts',
             from: [
-                "test('the shell lists and completes no handler whose clients.cli is false — 20.3, 38.62'",
+                "test('the shell lists and completes no handler whose publish.cli is false — 20.3, 38.62'",
             ],
         },
     ]}
@@ -215,8 +215,8 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
         <p>The handler answers there in place of its file's route.</p>
         <Example code={address} exchange={{ path: '/api/v1/items' }}><Address /></Example>
     </Section>
-    <Section level={3} title="Keep a handler off a model's tool list with `clients`">
-        <p>Set a surface to <code>false</code> in <code>clients</code>. The list is no MCP tool,
+    <Section level={3} title="Keep a handler off a model's tool list with `publish`">
+        <p>Set a listing to <code>false</code> in <code>publish</code>. The list is no MCP tool,
             and its address still answers a page's download button.</p>
         <Code language="ts" caption="server" code={`
             // src/handlers/list.rpc.ts
@@ -225,31 +225,11 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
 
             export default rpc(() => ITEMS, {
                 description: 'Every item, for the download button.',
-                clients: { mcp: false },
+                publish: { mcp: false },
             })
         `} />
         <p>A model calling it as a tool, and this site's answer:</p>
         <Exchange method="POST" path="/__abide/mcp" body={toolCall('get_handlers_list')} />
     </Section>
 
-    <Section level={3} title="Keep a webhook out of every page with `clients`">
-        <p>With <code>ui: false</code> no page can import the handler: the import fails the
-            build, naming it. OpenAPI, MCP and the command line still list it.</p>
-        <Code language="ts" caption="server" code={`
-            // save.rpc.ts
-            import { rpc } from '@abide/abide/server'
-
-            const saved: string[] = []
-
-            export default rpc.POST(
-                ({ text }: { text: string }) => {
-                    saved.push(text)
-                },
-                {
-                    description: 'Saves a text, from another service.',
-                    clients: { ui: false },
-                },
-            )
-        `} />
-    </Section>
 </Doc>

@@ -1,5 +1,5 @@
 // THE NATIVE VALIDATOR. A `JsonSchema` is the form abide can generate, publish and read
-// back (19.7, 20.6), so it is the one form that cannot be delegated to a library an app
+// back (19.7, 20.5), so it is the one form that cannot be delegated to a library an app
 // happens to have — the OpenAPI document and the MCP tool description are the same
 // document this validates against.
 //
@@ -73,7 +73,7 @@ function fails(schema: JsonValue, value: unknown, path: string): boolean {
  * THE HEADER'S RULE, APPLIED ONE LEVEL DOWN. An unknown KEYWORD throws, and so does a known one
  * holding a value this cannot read: skipped, it is a declared constraint silently not applied.
  * `{minimum: 5, exclusiveMinimum: true}` is the case that matters — draft-04's spelling of a strict
- * bound, where 20.6 publishes the one holding a NUMBER — and `{required: "a"}` or `{anyOf: {}}`
+ * bound, where 20.5 publishes the one holding a NUMBER — and `{required: "a"}` or `{anyOf: {}}`
  * otherwise validate nothing.
  */
 function verifyShape(node: Node, path: string): void {
@@ -127,7 +127,7 @@ const ANNOTATIONS = new Set([
  *
  * THE SHAPE IS CHECKED WHERE THE KEYWORD STANDS, not where its check happens to run. Read inside
  * `checkNumber` / `checkObject`, the refusal was DATA-dependent: `{minimum: 5, exclusiveMinimum:
- * true}` — the draft-04 spelling 20.6 replaced — validated a string or a null with no complaint
+ * true}` — the draft-04 spelling 20.5 replaced — validated a string or a null with no complaint
  * and threw only the first time an actual number arrived, so a malformed schema passed every test
  * that did not happen to feed it one. `{required: "a"}`, `{enum: "a"}`, `{type: 42}`, `{anyOf: {}}`
  * and `{properties: []}` each walked past an `Array.isArray` and validated NOTHING at all.

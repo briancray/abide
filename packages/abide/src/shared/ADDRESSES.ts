@@ -7,7 +7,7 @@
 /**
  * The namespace every framework address lives under.
  *
- * UNDER `/__abide`, which is the namespace the framework's own addresses live in (20.5, 25.1).
+ * UNDER `/__abide`, which is the namespace the framework's own addresses live in (20.4, 25.1).
  * That is what keeps the app's routes and abide's own addresses from colliding: a route whose first
  * segment is `__abide` is refused at build (23.17), so nothing can be shadowed at run time. 38.20
  * is the clause.
@@ -30,7 +30,7 @@ export const PRIVATE_HANDLERS_ADDRESS = `${ABIDE_ADDRESS}/handlers`
 /** Where the page the menu bar extra's panel shows is answered, outside every layout (38.167). */
 export const MENU_BAR_ADDRESS = `${ABIDE_ADDRESS}/menubar`
 
-// 20.5, 20.9, 36.7 — the generated surfaces, which the CLI reaches as well as the server answers.
+// 20.4, 20.8, 36.7 — the generated surfaces, which the CLI reaches as well as the server answers.
 
 /** The generated OpenAPI document. */
 export const OPENAPI_ADDRESS = `${ABIDE_ADDRESS}/openapi.json`

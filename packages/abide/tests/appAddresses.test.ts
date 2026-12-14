@@ -775,9 +775,9 @@ const retries: number = policy.retries
     )
 }, 60_000)
 
-// 20.13 — the method, then the route, brackets dropped. THE REVERT: name by the path alone;
+// 20.12 — the method, then the route, brackets dropped. THE REVERT: name by the path alone;
 // `post_media_id` reads `media_id`, the GET's name.
-test('a handler is named on MCP and OpenAPI by its method and its route — 20.13', () => {
+test('a handler is named on MCP and OpenAPI by its method and its route — 20.12', () => {
     expect(surfaceName('GET', '/media/[id]')).toBe('get_media_id')
     expect(surfaceName('POST', '/media/[id]')).toBe('post_media_id')
     expect(surfaceName('GET', '/files/[...rest]')).toBe('get_files_rest')
@@ -786,7 +786,7 @@ test('a handler is named on MCP and OpenAPI by its method and its route — 20.1
 
 // THE REVERT: name the tool by `rpc.address` as it stands — under `/docs` it reads
 // `post_docs_figures_draw` where `post_figures_draw` is due.
-test('rpc.tool is the name MCP lists the handler by, under a mount too — 20.24', () => {
+test('rpc.tool is the name MCP lists the handler by, under a mount too — 20.23', () => {
     const draw = rpc.POST(({ shape }: { shape: string }) => shape)
     expect(draw.tool).toBeUndefined()
     draw.address = '/figures/draw'

@@ -1,16 +1,16 @@
 // SECTION 20 — WHAT IS GENERATED OFF THE ROUTE TABLE: the OpenAPI document and the MCP endpoint. Each
 // is derived from the handlers the app mounted (20.1) and none is authored beside them; each is open
-// exactly where the route table lists a handler for it, and a closed one is a 404 (20.7, 36.7).
+// exactly where the route table lists a handler for it, and a closed one is a 404 (20.6, 36.7).
 //
-// THE SURFACES ANSWER INSIDE THE APP'S OWN MIDDLEWARE (20.8), because they are answered from the one
-// request path everything under `/__abide` is — and a tool call is a request through it again (20.10).
+// THE SURFACES ANSWER INSIDE THE APP'S OWN MIDDLEWARE (20.7), because they are answered from the one
+// request path everything under `/__abide` is — and a tool call is a request through it again (20.9).
 //
 // WHAT EACH SURFACE LISTS, AND AS WHAT, is `surfaceOf`'s — the command line's listing reads it too —
 // and the MCP protocol is `McpSurface`'s alone, whoever frames it: this endpoint over http, or a
 // provider that speaks MCP itself (`assistant`'s `forwardOf`).
 //
 // WHAT ONLY THE TYPE SAYS IS THE BUILD'S, arriving here on the mount: 16.37's default of `mcp` and
-// `cli` to false for a handler returning a `Response`, 20.4's `ui: false`, and 20.11's type-derived
+// `cli` to false for a handler returning a `Response`, and 20.10's type-derived
 // schema (19.9) as `argsDocument`.
 
 import { isFailed } from '#shared/Failed.ts'
@@ -36,7 +36,7 @@ const OPENAPI_LOG = namedLogger('abide:openapi')
 const MCP_LOG = namedLogger('abide:mcp')
 
 // What OpenAPI adds to a listing: whether the handler gates its args, so a gate with no JSON Schema
-// to publish is said aloud rather than published as nothing (20.11).
+// to publish is said aloud rather than published as nothing (20.10).
 type Published = Listed & { gated: boolean }
 
 /** Every handler `surface` lists (`surfaceOf`). */
@@ -94,7 +94,7 @@ function withoutMembers(
     return { ...schema, properties, required }
 }
 
-/** The OpenAPI 3.1 document, each handler's `JsonSchema` published as it stands. 20.6. */
+/** The OpenAPI 3.1 document, each handler's `JsonSchema` published as it stands. 20.5. */
 function openApiOf(handlers: Map<string, Mounted>): {
     openapi: string
     info: { title: string; version: string }
@@ -107,7 +107,7 @@ function openApiOf(handlers: Map<string, Mounted>): {
             responses: {
                 '200': {
                     description: 'The value.',
-                    // 20.15 — what the handler answers, where its type says (19.21).
+                    // 20.14 — what the handler answers, where its type says (19.21).
                     content: {
                         'application/json':
                             each.result === undefined
@@ -153,7 +153,7 @@ function openApiOf(handlers: Map<string, Mounted>): {
             const declared = schema?.properties?.[segment.name] ?? {
                 type: 'string',
             }
-            // 20.23 — and what the segment takes, save a rest's: its value is the parts joined,
+            // 20.22 — and what the segment takes, save a rest's: its value is the parts joined,
             // which one part's pattern does not describe.
             const parameter: Record<string, unknown> = {
                 name: segment.name,
@@ -208,7 +208,7 @@ function openApiOf(handlers: Map<string, Mounted>): {
 }
 
 /**
- * 20.5 — DERIVED FROM THE ROUTE TABLE, AND KEPT WHILE IT STANDS: the table is fixed for the life of
+ * 20.4 — DERIVED FROM THE ROUTE TABLE, AND KEPT WHILE IT STANDS: the table is fixed for the life of
  * the app, so the document is built once and served thereafter, and an app that never asks for it
  * never builds it.
  */
@@ -217,7 +217,7 @@ const DOCUMENTS = new WeakMap<
     ReturnType<typeof openApiOf>
 >()
 
-/** The OpenAPI document over the route table, or `undefined` where it lists no handler. 20.7. */
+/** The OpenAPI document over the route table, or `undefined` where it lists no handler. 20.6. */
 export function openApi(
     handlers: Map<string, Mounted>,
 ): ReturnType<typeof openApiOf> | undefined {
@@ -252,11 +252,11 @@ export function mcpFailure(code: number, message: string): McpReply {
  * ONE PER APP, held by every scope that app answers (`AnsweringApp`), so the endpoint, a `Toolbox`
  * and a bridge's Claude Code all answer from it in process — the JSON-RPC envelope is only the
  * endpoint's to frame. A call is still a request through the app's own `fetch`, so its rungs run
- * and refuse as they would for anyone (20.10), and in the app it was made to (42.12).
+ * and refuse as they would for anyone (20.9), and in the app it was made to (42.12).
  */
 export class McpSurface {
-    // Every handler the MCP surface lists, each a tool — a read as much as a mutation. 20.9. Built
-    // once: the route table is fixed for the life of the app (20.5).
+    // Every handler the MCP surface lists, each a tool — a read as much as a mutation. 20.8. Built
+    // once: the route table is fixed for the life of the app (20.4).
     readonly #published: Published[]
     readonly #answer: (
         request: Request,
@@ -268,22 +268,22 @@ export class McpSurface {
         answer: (request: Request, presumed?: Presumed) => Promise<Response>,
     ) {
         this.#published = listed(handlers, 'mcp')
-        // 20.20 — a tool's arguments are an object, so args that can never be one are no tool.
+        // 20.19 — a tool's arguments are an object, so args that can never be one are no tool.
         for (const tool of this.#published) {
             if (toolInput(tool.schema) === undefined)
                 throw new Error(
-                    `abide: ${tool.name}'s args can never be an object, which is all an MCP tool is called with — give it object args, or \`clients: { mcp: false }\`. RULEBOOK 20.20.`,
+                    `abide: ${tool.name}'s args can never be an object, which is all an MCP tool is called with — give it object args, or \`publish: { mcp: false }\`. RULEBOOK 20.19.`,
                 )
         }
         this.#answer = answer
     }
 
-    /** Whether the route table publishes any handler to it. 20.7. */
+    /** Whether the route table publishes any handler to it. 20.6. */
     get opened(): boolean {
         return this.#published.length > 0
     }
 
-    /** Every tool it lists. 20.9. */
+    /** Every tool it lists. 20.8. */
     list(): ToolDefinition[] {
         const listing: ToolDefinition[] = []
         for (const tool of this.#published) {
@@ -297,7 +297,7 @@ export class McpSurface {
                 inputSchema: toolInput(
                     withPathPatterns(tool.schema, tool.address, tool.matchers),
                 ),
-                // 20.14 — what the method promises: a `GET` is safe, and a `GET`, a `PUT` and a
+                // 20.13 — what the method promises: a `GET` is safe, and a `GET`, a `PUT` and a
                 // `DELETE` idempotent. Any other write may destroy, and nothing says it does not.
                 annotations: {
                     readOnlyHint: tool.method === 'GET',
@@ -365,7 +365,7 @@ export class McpSurface {
         }
         const mimeType = essenceOf(answer.headers.get('content-type'))
         if (answer.status < 400 && mimeType.startsWith('image/')) {
-            // 20.22 — a tool that promised a value and answered a picture has no structured content
+            // 20.21 — a tool that promised a value and answered a picture has no structured content
             // to carry: its handler's type is wrong, and the call says so where it happened.
             if (structured(one)) {
                 await answer.body?.cancel()
@@ -380,7 +380,7 @@ export class McpSurface {
                     isError: true,
                 }
             }
-            // 20.21 — AN IMAGE A MODEL IS SHOWN IS THE IMAGE, handed on as one rather than its bytes
+            // 20.20 — AN IMAGE A MODEL IS SHOWN IS THE IMAGE, handed on as one rather than its bytes
             // read as text, so a model looks at what a handler drew. Any other (an svg) is its text.
             if (IMAGE_TYPES.has(mimeType)) {
                 const data = (await answer.bytes()).toBase64()
@@ -438,11 +438,11 @@ export class McpSurface {
                 const [piece] = content
                 return {
                     result: {
-                        // 20.21 — a `ToolAnswer`'s pieces are already MCP content items.
+                        // 20.20 — a `ToolAnswer`'s pieces are already MCP content items.
                         content,
-                        // 20.16 — the same value as structured content, where the tool declares
+                        // 20.15 — the same value as structured content, where the tool declares
                         // its shape; a refusal is not that value. A tool declaring one answers no
-                        // image (20.22), so its one piece is its text.
+                        // image (20.21), so its one piece is its text.
                         structuredContent:
                             isError ||
                             !structured(tool) ||
@@ -459,7 +459,7 @@ export class McpSurface {
     }
 }
 
-// 20.18 — ONE LINE PER CALL, whoever framed it: this endpoint or a provider's `Toolbox`, and a call
+// 20.17 — ONE LINE PER CALL, whoever framed it: this endpoint or a provider's `Toolbox`, and a call
 // to a tool that is not published (404) or whose answer threw (500) included. `started` is unset
 // where nothing ran, or where the namespace is closed (28.7).
 function logCall(
@@ -485,7 +485,7 @@ function patterned(declared: unknown, pattern: string): unknown {
 }
 
 /**
- * 20.23 — `schema` with each route parameter it declares constrained to what its segment takes, a
+ * 20.22 — `schema` with each route parameter it declares constrained to what its segment takes, a
  * rest's on each of its items; `schema` itself where the route has no parameter it declares.
  */
 function withPathPatterns(
@@ -527,7 +527,7 @@ function withPathPatterns(
 
 /**
  * `schema` as a tool's `inputSchema`, its top-level `type` `object` whatever it declared there, or
- * `undefined` where no value it admits is an object. 20.19, 20.20.
+ * `undefined` where no value it admits is an object. 20.18, 20.19.
  */
 function toolInput(schema: unknown): object | undefined {
     if (schema === undefined || schema === true) return { type: 'object' }
@@ -553,7 +553,7 @@ function admitsObject(schema: unknown): boolean {
 
 /**
  * Whether a tool declares an `outputSchema`: MCP's structured content is an object, so only a
- * result schema that is one. 20.16.
+ * result schema that is one. 20.15.
  */
 function structured(tool: Listed): boolean {
     return (tool.result as { type?: unknown } | undefined)?.type === 'object'
@@ -562,7 +562,7 @@ function structured(tool: Listed): boolean {
 /**
  * Answers one MCP JSON-RPC request over `surface`, or `undefined` where it publishes nothing.
  *
- * 20.9 — THE STREAMABLE-HTTP MCP ENDPOINT, answering JSON-RPC over `POST`, as the request's own
+ * 20.8 — THE STREAMABLE-HTTP MCP ENDPOINT, answering JSON-RPC over `POST`, as the request's own
  * caller: every handler it lists is a tool, a read as much as a mutation.
  */
 export async function answerMcp(
@@ -572,7 +572,7 @@ export async function answerMcp(
     if (!surface.opened) return undefined
     if (request.method !== 'POST')
         return new Response(null, { status: 405, headers: { allow: 'POST' } })
-    // 20.12, 16.13 — A POST FROM ANOTHER ORIGIN IS REFUSED, as a mutation's is: a tool call runs a handler
+    // 20.11, 16.13 — A POST FROM ANOTHER ORIGIN IS REFUSED, as a mutation's is: a tool call runs a handler
     // with the caller's own cookies, and a `text/plain` body is sent cross-origin with no preflight.
     const crossing = crossingOrigin(request.headers.get('origin'), request.url)
     if (crossing !== null) return answered(crossingRefusal(crossing, 'POST'))

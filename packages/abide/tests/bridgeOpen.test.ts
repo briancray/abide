@@ -23,11 +23,11 @@ const STARTS = `${DIRECTORY}/starts`
 
 const HANDLERS = `import { assistant, provider, request, rpc, type AssistantMessage } from '@abide/abide/server'
 
-const HIDDEN = { clients: { mcp: false } }
+const HIDDEN = { publish: { mcp: false } }
 
 export const command = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })(), HIDDEN)
 
-export const whoami = rpc.POST(() => /who=(\\w+)/.exec(request().headers.get('cookie') ?? '')?.[1] ?? 'nobody', { clients: { mcp: true } })
+export const whoami = rpc.POST(() => /who=(\\w+)/.exec(request().headers.get('cookie') ?? '')?.[1] ?? 'nobody', { publish: { mcp: true } })
 
 const held = new Map<string, ReturnType<typeof provider.claudeCode.open>>()
 

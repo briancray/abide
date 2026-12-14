@@ -420,11 +420,11 @@ test('a JSON answer from the floor up is compressed in the encoding asked, and u
     expect(await small.json()).toEqual({ id: 'row_0', status: 'open' })
 })
 
-// 38.68, 20.9 — AN MCP READ IS MADE IN PROCESS WITH THE CALLER'S HEADERS, and the handler's answer is
+// 38.68, 20.8 — AN MCP READ IS MADE IN PROCESS WITH THE CALLER'S HEADERS, and the handler's answer is
 // read there rather than sent on: a client asking for brotli still has the tool's JSON read whole,
 // and only the reply is encoded. THE REVERT: keep `accept-encoding` in `callOf`; the list is read
 // as brotli bytes, and the tool's text is not the rows.
-test('an MCP read takes its handler answer uncompressed, whatever the client accepts — 38.68, 20.9', async () => {
+test('an MCP read takes its handler answer uncompressed, whatever the client accepts — 38.68, 20.8', async () => {
     const answer = await Bun.fetch(`${base}/__abide/mcp`, {
         method: 'POST',
         headers: {
@@ -637,10 +637,10 @@ afterAll(() => {
     stopBare?.()
 })
 
-// 20.7, 36.7 — MCP AND OPENAPI ARE OPEN WHERE A HANDLER IS LISTED FOR THEM, and this app has none.
+// 20.6, 36.7 — MCP AND OPENAPI ARE OPEN WHERE A HANDLER IS LISTED FOR THEM, and this app has none.
 // THE REVERT: answer `McpSurface.opened` true, or hand back `openApi`'s document whatever its paths,
 // and that one is answered 200 with an empty list.
-test('an app that lists no handler for MCP or OpenAPI answers both 404 — 20.7, 36.7', async () => {
+test('an app that lists no handler for MCP or OpenAPI answers both 404 — 20.6, 36.7', async () => {
     const mcp = await Bun.fetch(`${bareBase}/__abide/mcp`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

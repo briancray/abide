@@ -158,7 +158,7 @@ export function installReporting(): void {
 }
 
 const NO_SURFACE = {
-    clients: { ui: false, mcp: false, cli: false, openapi: false },
+    publish: { mcp: false, cli: false, openapi: false },
 }
 
 // 48.4, 48.5 — THE WINDOW'S, BY ITS CREDENTIAL (44.79): its user agent is a hint any client can

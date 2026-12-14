@@ -188,10 +188,10 @@ test('the root below a mount is the bare mount — 19.17', async () => {
     expect(answer.headers.get('location')).toBe('/docs?from=bar')
 })
 
-// 20.10, 36.11 — AN MCP CALL IS THE REQUEST A BROWSER UNDER THE MOUNT WOULD MAKE, so it reaches the
+// 20.9, 36.11 — AN MCP CALL IS THE REQUEST A BROWSER UNDER THE MOUNT WOULD MAKE, so it reaches the
 // handler the tool names. THE REVERT: build `callOf`'s URL from the bare address; `/docs/getDoc`
 // loses the `/docs` it never had for the mount and is asked as `/getDoc`, a 404.
-test('an MCP tool call reaches its handler under the mount — 20.10, 36.11', async () => {
+test('an MCP tool call reaches its handler under the mount — 20.9, 36.11', async () => {
     const answer = await Bun.fetch(`${base}/docs/__abide/mcp`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

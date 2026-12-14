@@ -1260,8 +1260,8 @@ ETag it derives, and answer 206, 416 and 304 as the protocol requires.
 
 16.36 A handler MAY return a `Response`, and an in-process caller MUST receive it unconverted.
 
-16.37 Where a handler returns a `Response`, or its `Args` type a member as a `Blob`, `clients.mcp` and
-`clients.cli` MUST default to false.
+16.37 Where a handler returns a `Response`, or its `Args` type a member as a `Blob`, `publish.mcp` and
+`publish.cli` MUST default to false.
 
 16.38 A mutation MUST answer a request preferring `text/html` as a navigation: a returned
 `response.redirect` passes through, a returned value becomes 303 back to the referrer, and a failure
@@ -1881,81 +1881,78 @@ anything else.
 
 # 20. Generated surfaces
 
-20.1 Every surface `Clients` names MUST be derived from the route table, and MUST NOT be authored
+20.1 Every listing `Publish` names MUST be derived from the route table, and MUST NOT be authored
 beside it.
 
-20.2 Every key of `Clients` MUST default to true, but where 16.37 defaults it to false.
+20.2 Every key of `Publish` MUST default to true, but where 16.37 defaults it to false.
 
-20.3 `Clients` MUST decide what is generated and listed, and MUST NOT decide who may call.
+20.3 `Publish` MUST decide what is listed, and MUST NOT decide who may call.
 
-20.4 `ui: false` MUST generate no client wrapper, and importing that handler from the client graph
-MUST then be a compile error naming it.
-
-20.5 `/__abide/openapi.json` and `/__abide/mcp` MUST be served from a value derived from the route
+20.4 `/__abide/openapi.json` and `/__abide/mcp` MUST be served from a value derived from the route
 table, and MUST NOT expire while the route table stands.
 
-20.6 `/__abide/openapi.json` MUST publish OpenAPI 3.1, and MUST publish a handler's `JsonSchema`
+20.5 `/__abide/openapi.json` MUST publish OpenAPI 3.1, and MUST publish a handler's `JsonSchema`
 with no translation. It MUST declare every path parameter, with or without a schema, an optional or
 rest one as present and required as OpenAPI requires.
 
-20.7 `/__abide/openapi.json` and `/__abide/mcp` MUST each be open exactly where the route table
+20.6 `/__abide/openapi.json` and `/__abide/mcp` MUST each be open exactly where the route table
 lists a handler for it. What a closed one answers is 36.7.
 
-20.8 Every `/__abide/**` address MUST run inside the app's own middleware.
+20.7 Every `/__abide/**` address MUST run inside the app's own middleware.
 
-20.9 `/__abide/mcp` MUST publish every handler it lists as a tool, a `GET` taking no args included,
+20.8 `/__abide/mcp` MUST publish every handler it lists as a tool, a `GET` taking no args included,
 and MUST NOT publish one as a resource.
 
-20.10 A handler whose own `Middleware` rung would refuse a caller MUST still be listed, and MUST
+20.9 A handler whose own `Middleware` rung would refuse a caller MUST still be listed, and MUST
 still be refused on the call.
 
-20.11 `/__abide/openapi.json` MUST publish a `Schema`'s own JSON Schema where it has one, probing
+20.10 `/__abide/openapi.json` MUST publish a `Schema`'s own JSON Schema where it has one, probing
 one spelling for it, and MUST publish the type-derived `JsonSchema` where it has none.
 
-20.12 `/__abide/mcp` MUST refuse 403 a request whose `Origin` is another origin's, before it reads
+20.11 `/__abide/mcp` MUST refuse 403 a request whose `Origin` is another origin's, before it reads
 the body.
 
-20.13 A handler's name on `/__abide/mcp` and `/__abide/openapi.json` MUST be its method in lower case
+20.12 A handler's name on `/__abide/mcp` and `/__abide/openapi.json` MUST be its method in lower case
 and then its route, each joined by `_`, with every character but a letter, a digit and `-` written
 `_` and a segment's brackets and dots dropped, and two handlers sharing one MUST be a build error
 naming both.
 
-20.14 Every tool `/__abide/mcp` lists MUST carry `annotations` read off its handler's method:
+20.13 Every tool `/__abide/mcp` lists MUST carry `annotations` read off its handler's method:
 `readOnlyHint` true for a `GET` alone, `idempotentHint` true for a `GET`, a `PUT` and a `DELETE`
 alone, and `destructiveHint` true for every method but `GET`.
 
-20.15 `/__abide/openapi.json` MUST publish a handler's 19.21 schema as its `200` response's, and
+20.14 `/__abide/openapi.json` MUST publish a handler's 19.21 schema as its `200` response's, and
 MUST publish none where 19.21 derives none.
 
-20.16 A tool `/__abide/mcp` lists MUST declare its handler's 19.21 schema as its `outputSchema`
+20.15 A tool `/__abide/mcp` lists MUST declare its handler's 19.21 schema as its `outputSchema`
 where that schema is an object, and MUST declare none otherwise.
 
-20.17 A `tools/call` that `/__abide/mcp` answers for a tool declaring an `outputSchema` MUST carry
+20.16 A `tools/call` that `/__abide/mcp` answers for a tool declaring an `outputSchema` MUST carry
 the value as `structuredContent` beside its text, and a refused call MUST carry none.
 
-20.18 Every tool call the MCP surface answers MUST write one `debug` line on `abide:mcp` naming the
+20.17 Every tool call the MCP surface answers MUST write one `debug` line on `abide:mcp` naming the
 tool, the status it was answered with and how long it took, whether `/__abide/mcp` or a `Toolbox`
 made the call — a call naming a tool it does not publish answered 404, and one whose answer threw
 500.
 
-20.19 A tool `/__abide/mcp` lists MUST declare an `inputSchema` whose top-level `type` is `object`,
+20.18 A tool `/__abide/mcp` lists MUST declare an `inputSchema` whose top-level `type` is `object`,
 whatever its handler's args schema declares there.
 
-20.20 A handler `/__abide/mcp` would list whose args schema can never be an object MUST refuse the
+20.19 A handler `/__abide/mcp` would list whose args schema can never be an object MUST refuse the
 app at boot, naming the handler.
 
-20.21 A `tools/call` that `/__abide/mcp` answers for a call answered with an image body of a type
+20.20 A `tools/call` that `/__abide/mcp` answers for a call answered with an image body of a type
 44.36 names MUST carry that body as one `image` content item, base64 with its type, in place of its
 text, and MUST carry no `structuredContent`.
 
-20.22 A call to a tool declaring an `outputSchema` that is answered with an `image/*` body MUST be
-refused, its text naming the tool and the image's type, and MUST be logged per 20.18 as a 500.
+20.21 A call to a tool declaring an `outputSchema` that is answered with an `image/*` body MUST be
+refused, its text naming the tool and the image's type, and MUST be logged per 20.17 as a 500.
 
-20.23 A path parameter `/__abide/openapi.json` publishes, save a rest's, and a route parameter an MCP
+20.22 A path parameter `/__abide/openapi.json` publishes, save a rest's, and a route parameter an MCP
 tool's input declares, a rest's on each of its items, MUST carry the pattern its segment takes a part
 by, anchored, and a matcher's name MUST be no part of the path, the operation or the tool.
 
-20.24 `handler.tool` MUST be the name 20.13 gives its handler, read from its `handler.address` with the mount
+20.23 `handler.tool` MUST be the name 20.12 gives its handler, read from its `handler.address` with the mount
 (16.10) taken off, and MUST be `undefined` while its `handler.address` is.
 
 # 21. Generated headers
@@ -3282,7 +3279,7 @@ against, and the request's own origin where no `APP_URL` is declared.
 
 36.6 `ABIDE_APP_TOKEN` and `ABIDE_APP_URL` MUST be read by the remote CLI only.
 
-36.7 A closed surface — `/__abide/openapi.json` or `/__abide/mcp` (20.7), or `/__abide/bridge`
+36.7 A closed surface — `/__abide/openapi.json` or `/__abide/mcp` (20.6), or `/__abide/bridge`
 (44.19) — MUST answer 404.
 
 36.8 `ABIDE_LOG_FORMAT` unset MUST follow the TTY.
@@ -3621,7 +3618,7 @@ nor the line being typed — `log` or the console alike.
 19.7 coerces a query's and a name given twice a list, or one JSON object where the first word opens
 one.
 
-38.62 38.7's shell MUST list and complete each handler `call` reaches that `clients.cli` does not
+38.62 38.7's shell MUST list and complete each handler `call` reaches that `publish.cli` does not
 withhold, with its args, and with its `description` where the declaration writes one as a literal.
 
 ## Ports, rebuilds and encodings
@@ -5206,7 +5203,7 @@ report that turn failed.
 the authorities its machine trusts sign, however the bridge was started.
 
 44.48 An `AssistantEvent` MUST name the handler a call reached by nothing but its `tool_use` block's
-`name`, the tool name 20.13 lists the handler under.
+`name`, the tool name 20.12 lists the handler under.
 
 44.49 A `tool_result` `AssistantEvent` MUST carry as its `value` its `content`'s words read as
 JSON where its call did not fail and its handler has a schema 19.21 derives, and MUST carry
@@ -5215,7 +5212,7 @@ JSON where its call did not fail and its handler has a schema 19.21 derives, and
 44.50 A `Provider` MUST name the tool of each `tool_use` block it streams as its `Toolbox` lists it.
 
 44.51 `resultsOf` MUST hand back, in order, the value 44.106 reads for each call among the messages
-it is given whose `tool_use` names the tool 20.13 lists the `Rpc` it is given under, and none for a
+it is given whose `tool_use` names the tool 20.12 lists the `Rpc` it is given under, and none for a
 call that failed or answered no value.
 
 44.52 `assistantMessage` MUST draw an image longer than 1568 pixels on its long side down to 1568,

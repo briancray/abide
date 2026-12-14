@@ -734,9 +734,8 @@ function clientModules(route: AppRoute): string {
 function standInsOf(mounts: Mount[]): Map<string, string> {
     const lines = new Map<string, string[]>()
     for (const mount of mounts) {
-        // 20.4 — withheld from the browser: no wrapper, so a call of it there names nothing. 16.111 —
-        // one wrapper per `rpc`, written off the row of the verb its call sends.
-        if (!mount.ui || mount.method !== mount.methods[0]) continue
+        // 16.111 — one wrapper per `rpc`, written off the row of the verb its call sends.
+        if (mount.method !== mount.methods[0]) continue
         const held = lines.get(mount.source) ?? []
         held.push(
             wireLine(

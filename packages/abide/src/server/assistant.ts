@@ -71,7 +71,7 @@ export type ToolDefinition = {
     outputSchema: unknown
 }
 
-/** What a tool call answered, as MCP's result has it: its content, and whether it failed. 20.21, 44.35. */
+/** What a tool call answered, as MCP's result has it: its content, and whether it failed. 20.20, 44.35. */
 export type ToolAnswer = {
     content: (
         | { type: 'text'; text: string }
@@ -428,7 +428,7 @@ function appSurface(): McpSurface {
         throw new Error(
             'abide: assistant tools are the app’s MCP surface, and no app is answering this request. RULEBOOK 44.6.',
         )
-    // 44.8, 20.7 — asking for tools where no handler is published to MCP is a mistake to name.
+    // 44.8, 20.6 — asking for tools where no handler is published to MCP is a mistake to name.
     if (!app.mcp.opened)
         throw new Error(
             'abide: assistant was asked for tools, and this app publishes no handler to MCP. RULEBOOK 44.8.',
@@ -524,7 +524,7 @@ export function toolBlocksOf(
                 type: 'image',
                 source: {
                     type: 'base64',
-                    // 20.21 — an MCP image the app's surface answers is one a model is shown.
+                    // 20.20 — an MCP image the app's surface answers is one a model is shown.
                     media_type: piece.mimeType as 'image/png',
                     data: piece.data,
                 },

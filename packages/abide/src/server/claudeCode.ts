@@ -655,7 +655,7 @@ const pairingHandler = rpc(
         })
         return Array.isArray(missing) ? status(missing) : missing.then(status)
     },
-    { clients: { ui: false, mcp: false, cli: false, openapi: false } },
+    { publish: { mcp: false, cli: false, openapi: false } },
 )
 
 /** The handler `/__abide/pairing` is answered by, followed over the mux. */

@@ -185,7 +185,6 @@ test('a mounted row holds its handler to the schema the build derived — 19.9',
                 },
                 {
                     method: 'GET',
-                    ui: false,
                     cli: false,
                     mcp: false,
                     description: undefined,

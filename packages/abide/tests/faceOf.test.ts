@@ -1,4 +1,4 @@
-// 16.2, 16.74, 20.4, 32.17, 34.4, 34.16, 34.21, 38.121 — WHICH FACE AN IMPORT IS ANSWERED WITH, as one table of
+// 16.2, 16.74, 32.17, 34.4, 34.16, 34.21, 38.121 — WHICH FACE AN IMPORT IS ANSWERED WITH, as one table of
 // lane by ask by importer against the one function that decides it (`faceOf`), with no bundle built:
 // `rpcFileImports.test.ts` and `mounts.test.ts` are where bun's hooks are seen to hand it the ask.
 
@@ -28,7 +28,6 @@ const BROWSER_BUNDLE: Lane = { bundling: true, browser: true }
 const CARD = '/app/lib/Card.abide'
 const PAGE = '/app/index.abide'
 const GRID = '/app/media/getGrid.ts'
-const STAFF = '/app/staff/internal.ts'
 const MOUNTED = '/app/node_modules/kit/admin/users/list.ts'
 const RPC_FILES = new Map([
     [
@@ -37,16 +36,6 @@ const RPC_FILES = new Map([
             scope: '/media/getGrid',
             client: 'export default __wire()',
             address: '/media/getGrid',
-            args: undefined,
-            takesRecord: false,
-        },
-    ],
-    [
-        STAFF,
-        {
-            scope: '/staff/internal',
-            client: '',
-            address: '/staff/internal',
             args: undefined,
             takesRecord: false,
         },
@@ -150,7 +139,7 @@ test('a text import and a stylesheet each answer at a path of their own — 34.2
 
 // 16.74, 23.19 — THE REVERT: answer `undefined` for an importer under `node_modules`; the mounted
 // package's own page imports its rpc file raw, and the row reads `undefined` where the face is due.
-test('an rpc file is its face whoever imports it, and no browser import where withheld — 16.74, 20.4', () => {
+test('an rpc file is its face whoever imports it — 16.74', () => {
     for (const lane of [RUNTIME, SERVER_BUNDLE, BROWSER_BUNDLE])
         for (const importer of [
             PAGE,
@@ -163,14 +152,6 @@ test('an rpc file is its face whoever imports it, and no browser import where wi
             })
     expect(face('rpc', '/app/lib/plain.ts', PAGE, BROWSER_BUNDLE)).toBe(
         undefined,
-    )
-    expect(face('rpc', STAFF, PAGE, SERVER_BUNDLE)).toEqual({
-        path: `${STAFF}${RPC_FILE_SUFFIX}`,
-        namespace: 'file',
-    })
-    expect(face('rpc', STAFF, PAGE, BROWSER_BUNDLE)).toContain('RULEBOOK 20.4')
-    expect(face('rpc', STAFF, `${PAGE}${CLIENT}`, RUNTIME)).toContain(
-        'RULEBOOK 20.4',
     )
 })
 

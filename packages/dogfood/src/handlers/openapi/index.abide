@@ -16,13 +16,13 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/dogfood/src/handlers/openapi/lib/OpenApiOperation.test.ts',
             from: [
-                "test('the handler is an operation, with its sentence and type — 19.21, 20.6, 20.13'",
+                "test('the handler is an operation, with its sentence and type — 19.21, 20.5, 20.12'",
             ],
         },
         {
             path: 'packages/abide/tests/generated.test.ts',
             from: [
-                "test('the OpenAPI document publishes what each handler answers — 19.21, 19.22, 19.23, 20.15'",
+                "test('the OpenAPI document publishes what each handler answers — 19.21, 19.22, 19.23, 20.14'",
             ],
         },
     ]}

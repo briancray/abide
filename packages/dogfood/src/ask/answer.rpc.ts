@@ -34,6 +34,6 @@ export default rpc.POST(
     {
         description:
             "Asks the visitor's Claude Code how to do something in abide.",
-        clients: { mcp: false },
+        publish: { mcp: false },
     },
 )

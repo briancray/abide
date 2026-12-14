@@ -447,18 +447,18 @@ test('a handler declared any way the language allows is mounted with its method 
     })
 })
 
-// 20.3, 38.62 — `clients: { cli: false }` IS READ OFF THE DECLARATION INTO THE TABLE THE BUILD WRITES,
+// 20.3, 38.62 — `publish: { cli: false }` IS READ OFF THE DECLARATION INTO THE TABLE THE BUILD WRITES,
 // the only thing the shell holds of an app it may never have booted (38.7). THE REVERT: read
 // `withheldFrom(call, 'ui')` for `cli` in `declaringMethod`; `internal` reads `cli: true`, and the shell
-// lists it. 16.37 — AND ONE TYPED AS RETURNING A `Response` IS WRITTEN WITHHELD unless its `clients`
+// lists it. 16.37 — AND ONE TYPED AS RETURNING A `Response` IS WRITTEN WITHHELD unless its `publish`
 // puts it back. THE REVERT: default `cli` to true in `declaringMethod`; `raw` reads `cli: true`.
-test('a handler with clients.cli false, or returning a Response, is written to the table withheld from the shell — 16.37, 20.3, 38.62', async () => {
+test('a handler with publish.cli false, or returning a Response, is written to the table withheld from the shell — 16.37, 20.3, 38.62', async () => {
     const app = appFixture({
         'index.abide': '<p>home</p>',
-        'staff/internal.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { clients: { cli: false } })\n`,
+        'staff/internal.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { publish: { cli: false } })\n`,
         'staff/open.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'anyone')\n`,
         'staff/raw.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(async () => new Response('bytes'))\n`,
-        'staff/shown.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => new Response('{}'), { clients: { cli: true } })\n`,
+        'staff/shown.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => new Response('{}'), { publish: { cli: true } })\n`,
     })
     const built = await buildApp(app)
     expect(built.stderr).toBe('')
@@ -972,44 +972,6 @@ test('the build marks a handler returning an async generator as a stream in its 
     expect(lineOf('arrowLines')).toContain('{"stream":true}')
     expect(lineOf('awaitedLines')).toContain('{"stream":true}')
     expect(lineOf('getInvoice')).not.toContain('stream')
-})
-
-// 20.4 — A HANDLER WITHHELD FROM THE UI GETS NO WRAPPER, so a page importing it is 16.29's compile
-// error rather than a call the browser was quietly handed; the handler still answers over http. THE
-// REVERT: write an rpc file's face whatever `mount.ui` says in `compileApp`; the build succeeds and
-// the page ships a call to a handler its author withheld.
-test('a handler with clients.ui false gets no browser wrapper — 20.4', async () => {
-    const HANDLERS = {
-        'staff/internal.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'staff only', { clients: { ui: false } })\n`,
-        'staff/open.rpc.ts': `import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 'anyone')\n`,
-    }
-    const refused = appFixture({
-        'index.abide': `<script>
-import { reactive } from '@abide/abide'
-import internal from '#src/staff/internal.rpc.ts'
-
-const value = reactive(() => internal())
-</script>
-
-<p>{value()}</p>`,
-        ...HANDLERS,
-    })
-    const built = await buildApp(refused)
-    expect(built.exitCode).not.toBe(0)
-    expect(built.stderr).toContain('internal')
-
-    const allowed = appFixture({
-        'index.abide': `<script>
-import { reactive } from '@abide/abide'
-import open from '#src/staff/open.rpc.ts'
-
-const value = reactive(() => open())
-</script>
-
-<p>{value()}</p>`,
-        ...HANDLERS,
-    })
-    expect((await buildApp(allowed)).exitCode).toBe(0)
 })
 
 // 41.25 — HYDRATION WAITS ON A CALL PAINTED SETTLED THAT HAS NOT ANSWERED, and on nothing else: not

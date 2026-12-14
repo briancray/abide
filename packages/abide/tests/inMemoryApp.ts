@@ -40,8 +40,7 @@ export function inMemoryApp(
                         methods: handler.methods ?? [handler.method],
                         description: handler.description,
                         middleware: [],
-                        // Every surface, as a declaration that names none is listed on (20.3, 20.4).
-                        ui: true,
+                        // Every listing, as a declaration that names none is listed on (20.3).
                         cli: true,
                         mcp: true,
                         copy: undefined,

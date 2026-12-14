@@ -19,7 +19,7 @@ import { METHODS } from '#shared/METHODS.ts'
  * The options object literal a value is built with — `reactive(x, { … })`, or `rpc(f, { … })` over
  * a function written in place (16.6) — or `undefined`.
  *
- * The WRITTEN object is what the build can read without running it (20.4). `undefined` where
+ * The WRITTEN object is what the build can read without running it (38.62). `undefined` where
  * `call` is neither, or where its options are built elsewhere.
  */
 export function reactiveOptions(

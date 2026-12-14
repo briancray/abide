@@ -73,7 +73,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                 async function* ({ messages }: Asked) {
                     yield* assistant(messages, claude, { tools: true })
                 },
-                { clients: { mcp: false } },
+                { publish: { mcp: false } },
             )
         `} />
         <p>This page's assistant runs the same loop on a recorded model. Asked when this page
@@ -105,9 +105,9 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
 
     <Section title="Keep a handler off the model's tool list">
         <p>Set <code>mcp</code> to <code>false</code> in
-            <a href={url('/handlers/rpc')}><code>clients</code></a>. This page's assistant
-            handler withholds itself, so the model cannot call the assistant from inside a
-            conversation. <code>clients</code> withholds a surface and guards nothing: the
+            <a href={url('/handlers/rpc')}><code>publish</code></a>. This page's assistant
+            handler leaves itself off, so the model cannot call the assistant from inside a
+            conversation. <code>publish</code> decides a listing and guards nothing: the
             address still answers a page.</p>
         <Exchange
             method="POST"
@@ -145,7 +145,7 @@ const transcript = (messages: { role: string; content: unknown }[]) =>
                 },
                 {
                     description: "Asks the visitor's Claude Code.",
-                    clients: { mcp: false },
+                    publish: { mcp: false },
                 },
             )
         `} />

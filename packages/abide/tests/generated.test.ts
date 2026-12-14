@@ -14,7 +14,7 @@ export const getInvoice = rpc(async ({ id }: { id: number }) => ({ id, total: id
 
 export const pay = rpc.POST(({ amount }: { amount: number }) => ({ paid: amount }), { description: 'Pay.' })
 
-export const hidden = rpc(() => 'secret', { clients: { mcp: false, openapi: false } })
+export const hidden = rpc(() => 'secret', { publish: { mcp: false, openapi: false } })
 
 export const guarded = rpc.POST(() => 'never', { description: 'Refused by its rung.',
     middleware: [async () => refuse(401, 'no')],
@@ -32,11 +32,11 @@ export const stamped = rpc(() => ({ at: new Date(), count: 1 }), { description: 
 
 export const traced = rpc(
     () => (log.records.peek() ?? []).filter((record) => record.namespace === 'abide:mcp').map((record) => record.message),
-    { clients: { mcp: false, openapi: false } },
+    { publish: { mcp: false, openapi: false } },
 )
 
 export const tagged = rpc.POST(({ id }: { id: string }) => Response.json({ id }), { description: 'Back on.',
-    clients: { mcp: true },
+    publish: { mcp: true },
 })
 
 export const drawn = rpc(() => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), {
@@ -64,11 +64,11 @@ beforeAll(async () => {
             'files/[[folder]]/listFiles.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(({ folder }: { folder?: string }) => [folder ?? '/'], {
-    clients: { mcp: false },
+    publish: { mcp: false },
 })
 `,
         },
-        // 20.18's lines are `debug`, kept in `log.records` only once `DEBUG` opens them.
+        // 20.17's lines are `debug`, kept in `log.records` only once `DEBUG` opens them.
         { ...process.env, DEBUG: 'abide:mcp' },
     ))
 }, 30_000)
@@ -105,9 +105,9 @@ test('the OpenAPI document and an MCP answer are never cached — 21.4', async (
     expect(await answer.json()).toEqual({ jsonrpc: '2.0', id: 1, result: {} })
 })
 
-// 20.1, 20.3, 20.6, 20.11 — EVERY HANDLER BUT THE ONE WITHHELD, with its schema as it was declared.
-// THE REVERT: skip the `clients` test in `surfaceOf`; `hidden` is published.
-test('the OpenAPI document is derived from the route table — 20.1, 20.6, 20.11', async () => {
+// 20.1, 20.3, 20.5, 20.10 — EVERY HANDLER BUT THE ONE WITHHELD, with its schema as it was declared.
+// THE REVERT: skip the `publish` test in `surfaceOf`; `hidden` is published.
+test('the OpenAPI document is derived from the route table — 20.1, 20.5, 20.10', async () => {
     const answer = await Bun.fetch(`${base}/__abide/openapi.json`)
     const document = (await answer.json()) as {
         openapi: string
@@ -144,10 +144,10 @@ test('the OpenAPI document is derived from the route table — 20.1, 20.6, 20.11
     ])
 })
 
-// 20.6 — EVERY PATH PARAMETER IS DECLARED, an optional one as present and required, as OpenAPI has no
+// 20.5 — EVERY PATH PARAMETER IS DECLARED, an optional one as present and required, as OpenAPI has no
 // other kind, and saying it may be left out. THE REVERT: drop the description from `openApi`'s path
 // parameters; `folder` reads as a segment every address carries.
-test('every path parameter is declared, an optional one as required — 20.6', async () => {
+test('every path parameter is declared, an optional one as required — 20.5', async () => {
     const answer = await Bun.fetch(`${base}/__abide/openapi.json`)
     const document = (await answer.json()) as {
         paths: Record<string, Record<string, { parameters?: unknown[] }>>
@@ -159,20 +159,20 @@ test('every path parameter is declared, an optional one as required — 20.6', a
             name: 'folder',
             in: 'path',
             required: true,
-            // 20.23 — what 30.34 has the segment take, naming no matcher.
+            // 20.22 — what 30.34 has the segment take, naming no matcher.
             schema: { type: 'string', pattern: '^[^.]+$' },
             description: 'May be left out, with its segment.',
         },
     ])
 })
 
-// 20.9 — EVERY LISTED HANDLER IS A TOOL, a `GET` taking no args included: a client that only calls
+// 20.8 — EVERY LISTED HANDLER IS A TOOL, a `GET` taking no args included: a client that only calls
 // tools (a bridge's Claude Code among them) reaches every read. THE REVERT: list a `GET` taking no
 // args as a resource; `get_invoices_listInvoices` is not a tool.
-// 16.37 — AND ONE TYPED AS RETURNING A `Response` IS NEITHER unless its `clients` puts it back:
+// 16.37 — AND ONE TYPED AS RETURNING A `Response` IS NEITHER unless its `publish` puts it back:
 // `playlist` is withheld, `tagged` listed. THE REVERT: default `mcp` to true in `declaringMethod`;
 // `invoices_playlist` is listed, ten tools rather than nine.
-test('MCP lists every handler as a tool — 20.9', async () => {
+test('MCP lists every handler as a tool — 20.8', async () => {
     const init = (await mcp('initialize')).result as {
         capabilities: Record<string, unknown>
     }
@@ -198,9 +198,9 @@ test('MCP lists every handler as a tool — 20.9', async () => {
     expect(resources.code).toBe(-32601)
 })
 
-// 20.10, 19.7 — A CALL IS A REQUEST THROUGH THE APP, so a rung refuses it as it would anyone, and the
+// 20.9, 19.7 — A CALL IS A REQUEST THROUGH THE APP, so a rung refuses it as it would anyone, and the
 // args arrive coerced as a browser's would.
-test('an MCP call is answered through the app, refusals included — 20.10', async () => {
+test('an MCP call is answered through the app, refusals included — 20.9', async () => {
     const called = (
         await mcp('tools/call', {
             name: 'get_invoices_getInvoice',
@@ -227,10 +227,10 @@ test('an MCP call is answered through the app, refusals included — 20.10', asy
     expect(JSON.parse(read.content[0]?.text as string)).toEqual([{ id: 1 }])
 })
 
-// 20.21 — AN IMAGE ANSWERED IS ONE IMAGE ITEM, base64 with its type, in place of its bytes read as
+// 20.20 — AN IMAGE ANSWERED IS ONE IMAGE ITEM, base64 with its type, in place of its bytes read as
 // text, and no structured content. THE REVERT: drop the image branch in `#called` and the call
 // answers its PNG's bytes as a text item.
-test('an MCP call answered with an image carries it as an image item — 20.21', async () => {
+test('an MCP call answered with an image carries it as an image item — 20.20', async () => {
     const called = (await mcp('tools/call', { name: 'get_invoices_drawn' }))
         .result as {
         content: {
@@ -249,9 +249,9 @@ test('an MCP call answered with an image carries it as an image item — 20.21',
     expect(called.structuredContent).toBeUndefined()
 })
 
-// 20.21 — AN IMAGE OF A TYPE A MODEL IS NOT SHOWN IS ITS TEXT: an svg answers as a text item. THE
+// 20.20 — AN IMAGE OF A TYPE A MODEL IS NOT SHOWN IS ITS TEXT: an svg answers as a text item. THE
 // REVERT: take any `image/*` as an image in `#called` and the call answers an image item no model takes.
-test('an MCP call answered with an svg carries it as its text — 20.21', async () => {
+test('an MCP call answered with an svg carries it as its text — 20.20', async () => {
     const called = (await mcp('tools/call', { name: 'get_invoices_sketched' }))
         .result as {
         content: { type: string; text?: string }[]
@@ -261,10 +261,10 @@ test('an MCP call answered with an svg carries it as its text — 20.21', async 
     expect(called.content).toEqual([{ type: 'text', text: '<svg/>' }])
 })
 
-// 20.22 — A TOOL THAT DECLARES AN `outputSchema` AND ANSWERS AN IMAGE IS REFUSED, naming the tool and
+// 20.21 — A TOOL THAT DECLARES AN `outputSchema` AND ANSWERS AN IMAGE IS REFUSED, naming the tool and
 // the type, rather than handing a client an image with no structured content. THE REVERT: drop the
 // `structured(one)` branch in `#called` and the call answers `isError: false` with an image item.
-test('a tool declaring a result schema that answers an image is refused — 20.22', async () => {
+test('a tool declaring a result schema that answers an image is refused — 20.21', async () => {
     const listed = (await mcp('tools/list')).result as {
         tools: { name: string; outputSchema?: { type?: string } }[]
     }
@@ -288,11 +288,11 @@ test('a tool declaring a result schema that answers an image is refused — 20.2
     expect(called.structuredContent).toBeUndefined()
 })
 
-// 20.18 — EVERY TOOL CALL WRITES ONE LINE ON `abide:mcp`, naming the tool and its status, a refused
+// 20.17 — EVERY TOOL CALL WRITES ONE LINE ON `abide:mcp`, naming the tool and its status, a refused
 // call and a call to a tool not published included. THE REVERT: drop the `logCall` in `#called`
 // and neither published call writes a line; drop the one before `mcpFailure` and the missing one
 // writes none.
-test('every tool call writes one debug line on abide:mcp — 20.18', async () => {
+test('every tool call writes one debug line on abide:mcp — 20.17', async () => {
     await mcp('tools/call', { name: 'get_invoices_stamped' })
     await mcp('tools/call', { name: 'post_invoices_guarded', arguments: {} })
     await mcp('tools/call', { name: 'get_invoices_nowhere' })
@@ -351,9 +351,9 @@ async function listedTools(): Promise<Map<string, Tool>> {
     return byName
 }
 
-// 20.14 — A TOOL SAYS WHAT ITS METHOD PROMISES: a `GET` safe and idempotent, a `POST` a write that may
+// 20.13 — A TOOL SAYS WHAT ITS METHOD PROMISES: a `GET` safe and idempotent, a `POST` a write that may
 // destroy. THE REVERT: drop `annotations` from `McpSurface.list`; both read `undefined`.
-test('a tool is annotated from its handler’s method — 20.14', async () => {
+test('a tool is annotated from its handler’s method — 20.13', async () => {
     const tools = await listedTools()
     expect(tools.get('get_invoices_getInvoice')?.annotations).toEqual({
         readOnlyHint: true,
@@ -367,13 +367,13 @@ test('a tool is annotated from its handler’s method — 20.14', async () => {
     })
 })
 
-// 19.21, 19.22, 19.23, 20.15 — WHAT A HANDLER ANSWERS IS PUBLISHED AS ITS TYPE SAYS, and nothing is published
+// 19.21, 19.22, 19.23, 20.14 — WHAT A HANDLER ANSWERS IS PUBLISHED AS ITS TYPE SAYS, and nothing is published
 // where it says nothing true: no `additionalProperties: false` on an answer, a `Date` member left
 // unconstrained, and no schema for a value that may be nothing or is a whole `Response`. THE REVERTS:
 // drop `result` from `surfaceOf`, and `pay` publishes none; keep `additionalProperties: false` on an
 // answer, and `pay`'s schema carries it; walk an instance's members, and `at` is an object
 // with every method of `Date` required.
-test('the OpenAPI document publishes what each handler answers — 19.21, 19.22, 19.23, 20.15', async () => {
+test('the OpenAPI document publishes what each handler answers — 19.21, 19.22, 19.23, 20.14', async () => {
     const answer = await Bun.fetch(`${base}/__abide/openapi.json`)
     const document = (await answer.json()) as {
         paths: Record<
@@ -422,10 +422,10 @@ test('the OpenAPI document publishes what each handler answers — 19.21, 19.22,
     expect(answered('/invoices/playlist', 'post')).toBeUndefined()
 })
 
-// 20.16 — A TOOL ANSWERING AN OBJECT DECLARES ITS SHAPE AND ANSWERS IT STRUCTURED, the text kept beside
+// 20.15 — A TOOL ANSWERING AN OBJECT DECLARES ITS SHAPE AND ANSWERS IT STRUCTURED, the text kept beside
 // it; one answering anything else declares none. THE REVERT: leave `structuredContent` out of
 // `tools/call`; the call reads `undefined`.
-test('a tool answering an object declares an output schema and answers structured content — 20.16, 20.17', async () => {
+test('a tool answering an object declares an output schema and answers structured content — 20.15, 20.16', async () => {
     const tools = await listedTools()
     expect(tools.get('post_invoices_pay')?.outputSchema).toEqual({
         type: 'object',

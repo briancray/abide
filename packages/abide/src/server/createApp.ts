@@ -400,7 +400,7 @@ export async function bootEntered(
         }
     }
 
-    // 20.10, 42.12 — THE APP'S MCP SURFACE CALLS THROUGH ITS OWN `fetch`, whichever scope asks.
+    // 20.9, 42.12 — THE APP'S MCP SURFACE CALLS THROUGH ITS OWN `fetch`, whichever scope asks.
     const answering: AnsweringApp = {
         answer: fetch,
         mcp: new McpSurface(booted.handlers, fetch),

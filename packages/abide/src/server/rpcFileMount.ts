@@ -10,7 +10,6 @@ export function rpcFileMount(
     declared: Pick<
         Mount,
         | 'method'
-        | 'ui'
         | 'cli'
         | 'mcp'
         | 'description'
@@ -33,7 +32,6 @@ export function rpcFileMount(
         scope: file.scope,
         matchers: file.matchers,
         private: false,
-        ui: declared.ui,
         cli: declared.cli,
         mcp: declared.mcp,
         description: declared.description,

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { createApp } from '@abide/abide/server'
 
-// THE REVERT: drop `clients: { mcp: false }` from `list.rpc.ts`, and the tool is listed.
+// THE REVERT: drop `publish: { mcp: false }` from `list.rpc.ts`, and the tool is listed.
 test('a handler kept off mcp is no tool, and its address still answers — 20.3', async () => {
     await using app = await createApp()
     const listing = await app.fetch(

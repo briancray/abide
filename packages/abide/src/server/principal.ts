@@ -353,7 +353,7 @@ function clear(): void {
 // again. Built on the core's `declare` with no generated surface (20.1) — abide mounts it, not the
 // app's tree.
 const principalDocument = rpc(resolvePrincipal, {
-    clients: { ui: false, mcp: false, cli: false, openapi: false },
+    publish: { mcp: false, cli: false, openapi: false },
 })
 
 /** The handler `/__abide/principal` is answered by. */

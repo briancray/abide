@@ -229,7 +229,6 @@ async function exportsIn(
                                     : undefined,
                             methods: declared?.methods ?? [],
                             address: declared?.address,
-                            ui: declared?.ui ?? true,
                             cli: declared?.cli ?? !offSurfaces,
                             mcp: declared?.mcp ?? !offSurfaces,
                             description: declared?.description,
@@ -270,7 +269,6 @@ type Declared = Mount['method']
 type DeclaredExport = Pick<
     Mount,
     | 'name'
-    | 'ui'
     | 'cli'
     | 'mcp'
     | 'copy'
@@ -308,8 +306,7 @@ async function declaringMethod(
           method: Declared
           methods: Method[]
           address: string | undefined
-          ui: boolean
-          /** Where its `clients` says, and `undefined` for 16.37's default. */
+          /** Where its `publish` says, and `undefined` for 16.37's default. */
           cli: boolean | undefined
           mcp: boolean | undefined
           /** 16.37 — whether it answers a whole `Response`. */
@@ -367,7 +364,6 @@ async function declaredBy(
         return declaredBy(checker, inner, abide)
     const pinned = await rpcVerbOf(checker, call, abide)
     if (pinned === null) return undefined
-    const ui = declaredFor(call, 'ui') ?? true
     const description = literalOption(call, 'description')
     // 16.111, 16.112, 16.117, 16.122 — the verbs it answers: the one its member names, the ones
     // `methods` names, or the ones its value does, and the members a source's copy writes by.
@@ -397,7 +393,7 @@ async function declaredBy(
     if (await isGenerator(checker, returned))
         declared.copy = { ...declared.copy, stream: true }
     // 16.37 — A HANDLER ANSWERING A WHOLE `Response` HAS NO VALUE A TOOL OR THE SHELL CAN PUBLISH, so
-    // both default off where its `clients` does not say — as where its args take a file, read once
+    // both default off where its `publish` does not say — as where its args take a file, read once
     // the args' schema is. Read off the type, since the runtime only
     // learns it by calling the handler; `response.page`, `response.redirect` and the stream helpers hand back what
     // they were given, and are not a `Response`.
@@ -406,7 +402,6 @@ async function declaredBy(
         method,
         methods,
         address: literalOption(call, 'address'),
-        ui,
         cli: declaredFor(call, 'cli'),
         mcp: declaredFor(call, 'mcp'),
         answersResponse,
@@ -532,7 +527,7 @@ function literalDefaults(node: Node | undefined): Defaults | null {
  * The browser-copy options a `GET` declares, read statically, and the values that could not be.
  *
  * 18.4 — WHAT A `GET`'s VALUE DECLARES THAT ITS BROWSER COPY BEHAVES BY, read off its declaration for
- * 20.4's reason: what the build can read without running it. The `reactive(…)` the `GET` is handed,
+ * 38.62's reason: what the build can read without running it. The `reactive(…)` the `GET` is handed,
  * or the `GET`'s own options where it is handed a plain function (16.6), and the options object,
  * each written inline or bound to a name first. A value is
  * read off its TYPE, so `key: KEY` over a `const KEY = 'id'` carries `'id'` as `key: 'id'` does: a
@@ -658,7 +653,7 @@ async function isGenerator(
  * Whether a handler's returned type is a `Response`, or a union with one in it.
  *
  * 16.37 — ANY ARM: an arm answering a whole `Response` has no value to publish however the others
- * answer, and leaving a surface off is what `clients` turns back on. Read by the type's own name,
+ * answer, and leaving a listing off is what `publish` turns back on. Read by the type's own name,
  * which the lib's global and Bun's both carry.
  */
 async function isResponse(returned: Type | undefined): Promise<boolean> {
@@ -872,7 +867,7 @@ async function declaresGlobal(
 /**
  * The option `name` a handler call's inline options write as a string literal, or `undefined`.
  *
- * What the build can read without running the handler, as `declaredFor` reads `clients`: 16.113's
+ * What the build can read without running the handler, as `declaredFor` reads `publish`: 16.113's
  * `address`, and the `description` the shell lists from the table the build wrote. One built at
  * run time still reaches OpenAPI and MCP off the handler itself, and is not in the table.
  */
@@ -925,23 +920,23 @@ function rungName(entry: Node): string {
 }
 
 /**
- * What a handler call's inline `clients` declares for `surface`, or `undefined` where it does not.
+ * What a handler call's inline `publish` declares for `surface`, or `undefined` where it does not.
  *
- * 20.4, 38.62 — written on the declaration, which is what the build can read without running it:
- * `ui: false` gives the file's browser copy no stand-in for it; `cli: false` keeps it off the
+ * 38.62 — written on the declaration, which is what the build can read without running it:
+ * `cli: false` keeps it off the
  * shell's listing, which reads the table the build wrote (38.7); and an explicit `true` overrides
  * 16.37's default. An options object built elsewhere, or a value that is not a literal, is not read.
  */
 function declaredFor(
     call: Node & { arguments?: readonly Node[] | undefined },
-    surface: 'ui' | 'cli' | 'mcp',
+    surface: 'cli' | 'mcp',
 ): boolean | undefined {
     const options = inlineOptions(call)
     if (options === undefined) return undefined
-    const clients = optionNamed(options, 'clients')
-    if (clients === undefined || !isObjectLiteralExpression(clients))
+    const publish = optionNamed(options, 'publish')
+    if (publish === undefined || !isObjectLiteralExpression(publish))
         return undefined
-    const kind = optionNamed(clients, surface)?.kind
+    const kind = optionNamed(publish, surface)?.kind
     return kind === SyntaxKind.FalseKeyword
         ? false
         : kind === SyntaxKind.TrueKeyword

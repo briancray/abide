@@ -22,7 +22,7 @@ const SCRATCH: string[] = []
 
 const HANDLERS = `import { provider, rpc } from '@abide/abide/server'
 
-const HIDDEN = { clients: { mcp: false } }
+const HIDDEN = { publish: { mcp: false } }
 
 export const command = rpc(() => (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })(), HIDDEN)
 

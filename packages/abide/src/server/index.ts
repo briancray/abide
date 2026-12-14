@@ -15,7 +15,7 @@ export * from '#shared'
 export type { PatchOp } from '#shared/reactive/patchLog.ts'
 export {
     type CallAnswer,
-    type Clients,
+    type Publish,
     type Rpc,
     type RpcOptions,
     rpc,

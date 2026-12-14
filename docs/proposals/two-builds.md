@@ -170,37 +170,10 @@ The unbundled build under `.abide/` (`appOnDisk`, `writeBuild`) stays as the bui
 
 ---
 
-## 4. `publish`
+## 4. `publish` — LANDED
 
-### Amended
-
-- **16.37** Where a handler returns a `Response`, or its `Args` type a member as a `Blob`,
-  `publish.mcp` and `publish.cli` MUST default to false.
-- **20.1** Every listing `Publish` names MUST be derived from the route table …
-- **20.2** Every key of `Publish` MUST default to true, but where 16.37 defaults it to false.
-- **20.3** `Publish` MUST decide what is listed, and MUST NOT decide who may call.
-
-### Deleted
-
-- **20.4** — a page is handed a wrapper only for what it imports.
-
-### Behavior change, no clause
-
-A mux follow (18.x) no longer checks `ui`; `followedIn` becomes `found ?? OWN_FOLLOWED.get(address)`.
-abide's own handlers are not in the app's table, so nothing new becomes followable but the app's own
-`GET`s, which 18.20's SSE follow and 38.69's `watch` already followed.
-
-### REGISTRY
-
-| Name | Type | Meaning | Rules |
-| --- | --- | --- | --- |
-| `publish` | `Publish` | The listings that carry this handler. | 16.37, 20.3 |
-| `Publish` | `{ mcp?: boolean; cli?: boolean; openapi?: boolean }` | The listings a handler can be carried by. | 20.1, 20.2, 20.3 |
-
-### BRAND
-
-- Row 91 "One handler, four surfaces" becomes "A page, and three listings": cites 20.1–20.3.
-- The `surface` row stops naming `ui` among the four.
+In RULEBOOK (16.37, 20.1-20.3, 38.62), REGISTRY and BRAND. 20.4 was deleted and 20.5-20.24 closed
+the gap, so every 20.x this file cited past 20.3 was swept down by one.
 
 ---
 
@@ -322,7 +295,7 @@ abide's own handlers are not in the app's table, so nothing new becomes followab
   `onLauncher` names none.
 - **38.N27** `/__abide/releases` and `/__abide/install` MUST answer 404 where nothing is kept.
 
-Who may send, read or install is the app's own middleware (20.8).
+Who may send, read or install is the app's own middleware (20.7).
 
 ---
 
@@ -382,7 +355,7 @@ Who may send, read or install is the app's own middleware (20.8).
 
 ## Order
 
-1. `publish` (4) — self-contained, a rename plus a deletion.
+1. ~~`publish` (4)~~ — landed.
 2. Directories and build choice (1, 2), with dev identity (38.N28) — health and restoration move.
 3. Executable (3), after timing the test gate's build against a compile.
 4. Target and ownership (5, 6), then menu roles (7).

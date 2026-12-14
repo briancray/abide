@@ -69,13 +69,13 @@ export default rpc(() => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { 
 const SIGN_IN = `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc.POST(({ id }: { id: string }) => principal.set({ id }), { clients: { mcp: false } })
+export default rpc.POST(({ id }: { id: string }) => principal.set({ id }), { publish: { mcp: false } })
 `
 
 const SIGN_OUT = `import { principal } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 
-export default rpc.POST(() => principal.clear(), { clients: { mcp: false } })
+export default rpc.POST(() => principal.clear(), { publish: { mcp: false } })
 `
 
 // The claims carry an `iat` of their own, which the seal's overwrites, so the code this mints is
@@ -86,12 +86,12 @@ import { provider, rpc } from '@abide/abide/server'
 export default rpc.POST(async ({ id }: { id: string }) => {
     await principal.set({ id, iat: 1 })
     return (async (o) => { for await (const status of provider.claudeCode.bridge(o)) return status })()
-}, { clients: { mcp: false } })
+}, { publish: { mcp: false } })
 `
 
 const ASK = `import { assistant, type AssistantMessage, type ClaudeCodeConfig, type Provider, provider, rpc } from '@abide/abide/server'
 
-const HIDDEN = { clients: { mcp: false } }
+const HIDDEN = { publish: { mcp: false } }
 
 // A provider an app wrote: one run calling the app's tool, a tool of its own, the app's tool again to be
 // refused, and a handler that answers no value — each named as the Toolbox lists it (44.50) — and
@@ -465,7 +465,7 @@ test('an answer carries its value, and resultsOf finds a handler’s calls by it
 }, 30_000)
 
 // 44.51 — ANY HANDLER IS ONE `resultsOf` TAKES, whatever it is called with: it reads the handler's
-// tool (20.24), and its value's type off the call. Types only: `setHome` takes args, and the
+// tool (20.23), and its value's type off the call. Types only: `setHome` takes args, and the
 // value read back is a `string`. THE REVERT: type the parameter `Rpc<Value, never, unknown, unknown>`
 // — an `Rpc` is contravariant in its `Args`, and `setHome` is refused.
 test('a handler that takes args is one resultsOf reads — 44.51', () => {

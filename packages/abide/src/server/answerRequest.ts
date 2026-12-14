@@ -290,7 +290,7 @@ function armOf(
     // handlers abide mounts.
     const own = OWN_HANDLERS.get(asked)
     if (own !== undefined) return { kind: 'own', own }
-    // 20.5, 20.9, 36.7 — a surface of abide's own.
+    // 20.4, 20.8, 36.7 — a surface of abide's own.
     const surface = SURFACES.get(asked)
     if (surface !== undefined) return { kind: 'surface', surface }
     if (asksForMux(asked, request, app)) return { kind: 'mux' }

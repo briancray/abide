@@ -30,7 +30,7 @@ import { validateJson } from '#shared/validateJson.ts'
 import type { Mounted } from './mountHandlers.ts'
 import { standardJsonSchemaOf } from './standardJsonSchemaOf.ts'
 
-// Each handler's document, read once: 19.7, 20.11 — a third-party schema converts itself on every
+// Each handler's document, read once: 19.7, 20.10 — a third-party schema converts itself on every
 // probe. 19.9 — the one its annotation derives is filed here by `derivedArgs`.
 const DOCUMENTS = new WeakMap<object, SchemaDocument | undefined>()
 

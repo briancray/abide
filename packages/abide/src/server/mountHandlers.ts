@@ -35,12 +35,10 @@ export type Mount = {
     matchers: Record<string, string>
     /** Whether it is a private handler, listed nowhere (16.71). */
     private: boolean
-    /** Whether a browser is handed a wrapper for it. 20.4. */
-    ui: boolean
     /** Whether the command line lists it — the shell's listing and completion, never whether `call` reaches it. 20.3, 38.62. */
     cli: boolean
     /**
-     * Whether MCP lists it where its runtime `clients` does not say.
+     * Whether MCP lists it where its runtime `publish` does not say.
      *
      * 16.37 — false for a handler typed as returning a `Response`, which only the build can tell.
      */
@@ -96,15 +94,15 @@ export type Mounted = Mount & {
 export type FollowedHandler = Pick<Mounted, 'address' | 'rungs' | 'handler'>
 
 /**
- * The `GET` a browser follows at each address among `handlers` — one it is handed a wrapper for
- * (20.4) — or `undefined`; or one abide mounts itself that `followedOwn` made followable.
+ * The `GET` a browser follows at each address among `handlers`, or `undefined`; or one abide mounts
+ * itself that `followedOwn` made followable.
  */
 export function followedIn(
     handlers: Map<string, Mounted>,
 ): (address: string) => FollowedHandler | undefined {
     return (address) => {
         const found = handlers.get(handlerKey('GET', address))
-        return found?.ui === true ? found : OWN_FOLLOWED.get(address)
+        return found ?? OWN_FOLLOWED.get(address)
     }
 }
 
@@ -166,7 +164,6 @@ export function mountedOwn(
             scope: '/',
             matchers: {},
             private: false,
-            ui: false,
             cli: false,
             mcp: false,
             description: undefined,

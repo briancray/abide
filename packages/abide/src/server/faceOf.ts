@@ -74,7 +74,7 @@ export type RpcFileFace = {
  *   face, and in a browser the component module itself;
  * - 16.2, 16.74 — an rpc file, however its import is spelled and whoever imports it — the app or a
  *   package whose directory the app mounts (23.19) — is the one face the server mounts, and in a
- *   browser the wrapper; 20.4 — one withholding itself from the browser is no browser import.
+ *   browser the wrapper.
  */
 export function faceOf(
     asked: Asked,
@@ -112,10 +112,6 @@ export function faceOf(
         case 'rpc': {
             const face = rpcFiles.get(file)
             if (face === undefined) return undefined
-            if (inBrowser && face.client === '')
-                return new Error(
-                    `abide: ${realFileOf(importer)} imports ${file}, whose rpc withholds itself from the browser (\`clients: { ui: false }\`). Call it from a <script server>, or let the browser have it. RULEBOOK 20.4.`,
-                )
             return { path: `${file}${RPC_FILE_SUFFIX}`, namespace: 'file' }
         }
     }

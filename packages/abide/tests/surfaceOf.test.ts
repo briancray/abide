@@ -28,7 +28,6 @@ function row(path: string, rest: Partial<Mount> = {}): Mount {
         scope: `/${path}`,
         matchers: {},
         private: false,
-        ui: true,
         cli: true,
         mcp: true,
         description: undefined,
@@ -62,9 +61,9 @@ const TABLE: Mount[] = [
 const plain = (_code: string, text: string): string => text
 
 // 20.3, 38.62 — A ROW WITHHOLDING ITSELF FROM THE COMMAND LINE IS NOT LISTED, COMPLETED OR SUGGESTED.
-// THE REVERT: drop the `clients[surface] === false` test in `surfaceOf`;
+// THE REVERT: drop the `publish[surface] === false` test in `surfaceOf`;
 // `invoices/audit` is listed and completed, and this reads three paths.
-test('the shell lists and completes no handler whose clients.cli is false — 20.3, 38.62', () => {
+test('the shell lists and completes no handler whose publish.cli is false — 20.3, 38.62', () => {
     const listed = cliListing(TABLE)
     expect(listed.map((one) => one.path)).toEqual([
         'invoices/getInvoice',
@@ -79,13 +78,13 @@ test('the shell lists and completes no handler whose clients.cli is false — 20
     expect(completionOf('call invoices/a', words, listed).hits).toEqual([])
 })
 
-// 20.1, 20.11 — A MOUNTED HANDLER IS READ OFF THE HANDLER: its runtime `clients` and `description`,
+// 20.1, 20.10 — A MOUNTED HANDLER IS READ OFF THE HANDLER: its runtime `publish` and `description`,
 // and the schema probed at mount, where a row is read off what the build wrote. THE REVERT: read
-// `clients` off the row for a mounted handler too; `hidden` is published to MCP.
-test('a mounted handler is projected off the handler, a row off the build — 20.1, 20.11', () => {
+// `publish` off the row for a mounted handler too; `hidden` is published to MCP.
+test('a mounted handler is projected off the handler, a row off the build — 20.1, 20.10', () => {
     const hidden = rpc(() => 'secret', {
         description: 'At run time.',
-        clients: { mcp: false },
+        publish: { mcp: false },
     })
     const mounted: Mounted = {
         ...row('invoices/hidden', { description: 'Read by the build.' }),
@@ -113,13 +112,13 @@ test('a mounted handler is projected off the handler, a row off the build — 20
     )
 })
 
-// 16.37 — THE BUILD'S DEFAULT HOLDS WHERE THE HANDLER'S `clients` IS SILENT, and gives way where it
-// speaks. THE REVERT: read only the handler's `clients` for a mounted handler; `silent` is published.
-test("a Response handler's row keeps it off MCP unless its clients puts it back — 16.37", () => {
-    const mountedAs = (clients: { mcp?: boolean }): Mounted => ({
+// 16.37 — THE BUILD'S DEFAULT HOLDS WHERE THE HANDLER'S `publish` IS SILENT, and gives way where it
+// speaks. THE REVERT: read only the handler's `publish` for a mounted handler; `silent` is published.
+test("a Response handler's row keeps it off MCP unless its publish puts it back — 16.37", () => {
+    const mountedAs = (publish: { mcp?: boolean }): Mounted => ({
         ...row('media/playlist', { mcp: false }),
         method: 'GET',
-        handler: rpc(() => new Response(''), { clients }) as Mounted['handler'],
+        handler: rpc(() => new Response(''), { publish }) as Mounted['handler'],
         rungs: [],
     })
     expect(surfaceOf(mountedAs({}), 'mcp')).toBeUndefined()

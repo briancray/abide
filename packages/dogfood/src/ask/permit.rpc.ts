@@ -6,6 +6,6 @@ export default rpc.POST(
     {
         description:
             "Answers a permission prompt of the visitor's Claude Code, from the prompt bar.",
-        clients: { mcp: false },
+        publish: { mcp: false },
     },
 )

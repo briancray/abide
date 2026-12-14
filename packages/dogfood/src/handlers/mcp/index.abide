@@ -18,12 +18,12 @@ import Section from '#src/lib/Section.abide'
         {
             path: 'packages/dogfood/src/handlers/mcp/lib/ModelToolCall.test.ts',
             from: [
-                "test('a model lists the handler as a tool, and calls it — 20.9, 20.13'",
+                "test('a model lists the handler as a tool, and calls it — 20.8, 20.12'",
             ],
         },
         {
             path: 'packages/abide/tests/generated.test.ts',
-            from: ["test('a tool is annotated from its handler’s method — 20.14'"],
+            from: ["test('a tool is annotated from its handler’s method — 20.13'"],
         },
     ]}
 >

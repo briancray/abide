@@ -2,7 +2,7 @@
  * The JSON Schema a Standard JSON Schema `schema` declares for its input, or `undefined` where it
  * declares none or its converter throws.
  *
- * 20.11 — asked for draft 2020-12, the target the spec makes every caller name: a converter may
+ * 20.10 — asked for draft 2020-12, the target the spec makes every caller name: a converter may
  * read it unguarded, and one that throws describes nothing rather than failing the caller.
  */
 export function standardJsonSchemaOf(schema: unknown): object | undefined {

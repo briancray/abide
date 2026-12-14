@@ -15,6 +15,6 @@ export default rpc.POST(
     },
     {
         description: "Asks the visitor's Claude Code.",
-        clients: { mcp: false },
+        publish: { mcp: false },
     },
 )

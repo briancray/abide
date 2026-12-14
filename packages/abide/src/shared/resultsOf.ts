@@ -7,7 +7,7 @@ import type { Rpc } from './rpc.ts'
  * answered no value, left out. 44.51. For a conversation outside `chat`, a stored one read on a
  * server say; inside one, `calls` reads the same calls live.
  *
- * A call is the handler's by the tool name its MCP surface lists it under (20.13, 20.24).
+ * A call is the handler's by the tool name its MCP surface lists it under (20.12, 20.23).
  */
 export function resultsOf<Value>(
     messages: readonly AssistantMessage[],

@@ -1,4 +1,4 @@
-// 16.23, 16.56, 20.10, 42.12 — WHAT AN `App` DOES WITH A CALL, held in this process over
+// 16.23, 16.56, 20.9, 42.12 — WHAT AN `App` DOES WITH A CALL, held in this process over
 // modules already loaded (`inMemoryApp.ts`): the same `bootApp` and `appSources` every command boots
 // through, with no `abide build` and no child process ahead of it.
 
@@ -79,12 +79,12 @@ test('a call is never reaped while answered, and reaped once idle again — 16.2
     })
 })
 
-// 20.10, 42.12 — AN MCP CALL IS ANSWERED BY THE APP IT WAS MADE TO, not by whichever `App` the process
+// 20.9, 42.12 — AN MCP CALL IS ANSWERED BY THE APP IT WAS MADE TO, not by whichever `App` the process
 // built last: two held in one process, the second stopped, and the first still answers its tools. THE
 // REVERT: build the `McpSurface` in `bootApp` over `RPC_SERVER.raw` rather than the app's own `fetch`,
 // and set that to `fetch` alone; the stopped app answers the call, and its text reads "the app is
 // stopping".
-test('an MCP call is answered by its own App, not the last one built — 20.10, 42.12', async () => {
+test('an MCP call is answered by its own App, not the last one built — 20.9, 42.12', async () => {
     const modules = INVOICES
     await using first = await inMemoryApp(modules)
     const second = await inMemoryApp(modules)
@@ -158,12 +158,12 @@ const ASKED = {
     },
 }
 
-// 20.9, 20.10, 44.7 — THE MCP SURFACE IN PROCESS, as a `Toolbox` holds it, with no JSON-RPC between: it
+// 20.8, 20.9, 44.7 — THE MCP SURFACE IN PROCESS, as a `Toolbox` holds it, with no JSON-RPC between: it
 // lists what the endpoint lists, and a call is still a request through the app made as the asker, so
 // the handler reads the asker's credentials and a rung refuses it as it would anyone. THE REVERTS: start
 // `callOf`'s headers empty rather than from the asker's, and `whoami` reads "nobody"; answer a call
 // off the handler's own function rather than through the app, and `guarded` is not refused.
-test('the MCP surface lists and calls in process, as the asker — 20.9, 20.10, 44.7', async () => {
+test('the MCP surface lists and calls in process, as the asker — 20.8, 20.9, 44.7', async () => {
     await using app = await inMemoryApp(ASKED)
     const surface = await app.run(
         () => currentRequestScope()?.app?.mcp as McpSurface,
