@@ -794,3 +794,58 @@ console.log(JSON.stringify({ order, label, error }))
         error: 'shared',
     })
 }, 90_000)
+
+// 38.276 — `build()` IS THE BUILD THE WORK WAS MADE FOR, on the server that entered it and in the
+// browser bundle made of it, where it is written in rather than read. THE REVERT: drop the
+// `ABIDE_BUILD` line from `enterApp`; the native build's handler and page answer `web`. Drop the
+// define from `clientBundle`; each build's bundle still reads `ABIDE_BUILD` off a `process` a
+// browser has none of.
+test('build() reads the build on the server and is written into the browser bundle — 38.276', async () => {
+    const split = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'fixture',
+            type: 'module',
+            imports: { '#src/*': './src/*' },
+        }),
+        'src/index.abide': `<script>
+import { build } from '@abide/abide'
+</script>
+<p>made for {build()}</p>`,
+        'src/native/settings.abide': '<p>settings</p>',
+        'src/made.rpc.ts': `import { build } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+export default rpc(() => build())
+`,
+        'host.ts': `import { createApp } from '@abide/abide/server'
+
+const app = await createApp({ build: process.argv[2] as 'native' | 'web' })
+const page = await (await app.fetch(new Request('http://app.test/'))).text()
+const made = await (await app.fetch(new Request('http://app.test/made'))).json()
+await app.stop()
+console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
+`,
+    })
+    const ran = async (build: 'native' | 'web') => {
+        const read = await lastLinePrinted<{ page: string; made: string }>(
+            ['bun', `${split}/host.ts`, build],
+            { cwd: split, env: { ...process.env, NODE_ENV: 'production' } },
+        )
+        let reads = 0
+        for (const file of new Bun.Glob(`.abide/${build}/client/*.js`).scanSync(
+            split,
+        ))
+            if (
+                (await Bun.file(`${split}/${file}`).text()).includes(
+                    'ABIDE_BUILD',
+                )
+            )
+                reads += 1
+        return { ...read, reads }
+    }
+    expect(await ran('native')).toEqual({
+        page: 'native',
+        made: 'native',
+        reads: 0,
+    })
+    expect(await ran('web')).toEqual({ page: 'web', made: 'web', reads: 0 })
+}, 90_000)

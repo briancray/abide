@@ -436,6 +436,14 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 tagline: 'Running on the server, or in the browser?',
             },
+            {
+                route: '/ambients/build',
+                title: '`build`',
+                description:
+                    'Tell which build the running code was made for, native or web, to branch code both builds share.',
+                where: 'anywhere',
+                tagline: 'Made for the native app, or the web?',
+            },
         ],
     },
     {

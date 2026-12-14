@@ -3,8 +3,6 @@ import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listi
 import type { Build } from '#shared/BUILDS.ts'
 import { NATIVE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
-const WEB_DIRECTORY: Build = 'web'
-
 import { skipped } from './placement.ts'
 
 /**
@@ -14,16 +12,18 @@ export function hasNative(root: string): boolean {
     return holdsFile(`${root}/${NATIVE_DIRECTORY}`)
 }
 
-/** Whether the app under `root` carries files the web build alone has: its `web` directory holds one. */
-export function hasWeb(root: string): boolean {
-    return holdsFile(`${root}/${WEB_DIRECTORY}`)
+/**
+ * Every build the app under `root` has: the native one where `native` holds a file, and the web one
+ * where a file stands outside it or the native one is not there. 38.272, 38.267.
+ */
+export function buildsOf(root: string): Build[] {
+    const builds: Build[] = hasNative(root) ? ['native'] : []
+    if (builds.length === 0 || holdsOutsideNative(root)) builds.push('web')
+    return builds
 }
 
-/**
- * Whether the app under `root` holds a file outside its `native` directory — the web build has
- * something of its own to serve. 38.272.
- */
-export function holdsOutsideNative(root: string): boolean {
+// Whether the app under `root` holds a file outside its `native` directory.
+function holdsOutsideNative(root: string): boolean {
     let entries: Dirent[]
     try {
         entries = readdirSync(root, { withFileTypes: true })
@@ -36,18 +36,6 @@ export function holdsOutsideNative(root: string): boolean {
         if (holdsFile(`${root}/${entry.name}`)) return true
     }
     return false
-}
-
-/**
- * The builds whose files are every file of the app's, fewest first: the native one, holding all but
- * the `web` directory's, and the web one where that holds a file or there is no native build.
- * 38.267.
- */
-export function buildsCovering(root: string): Build[] {
-    const native = hasNative(root)
-    const builds: Build[] = native ? ['native'] : []
-    if (!native || hasWeb(root)) builds.push('web')
-    return builds
 }
 
 /**

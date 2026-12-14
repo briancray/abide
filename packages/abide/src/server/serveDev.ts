@@ -249,6 +249,7 @@ export async function serveDev(
                     tables: {},
                     workers: {},
                     classes: [],
+                    build: options.native ? 'native' : 'web',
                 },
                 published: new Map(),
                 failure,

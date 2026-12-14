@@ -4383,10 +4383,11 @@ its `entitlements.plist`, its `Contents/` and its `Package.swift`.
 38.266 An `Info.plist`, an `entitlements.plist`, a `Package.swift`, a `Contents` or a `Sources` directly
 in `src/native/` MUST be a build error naming where under `src/native/lib/` it goes.
 
-38.267 `abide check` MUST check every file of the native build where `src/native/` holds a file, and
-of the web build where `src/web/` holds one or `src/native/` holds none.
+38.267 `abide check` MUST check every build 38.272 makes given neither `--native` nor `--web`, and
+MUST report once a finding two builds both make.
 
-38.268 The app 38.53 serves MUST be the web build, and given `--native` the native build.
+38.268 The app 38.53 serves MUST be the build `--native` or `--web` names, and given neither the
+build 42.23 names.
 
 38.269 `abide dev` MUST serve the web build, and given `--native` the native build.
 
@@ -4408,6 +4409,14 @@ and under `--headless` the native build's executable, which opens no window, as 
 
 38.275 `abide` MUST refuse `compile`, `native` and `start` as unknown commands, naming as 38.114's
 near miss the `abide build` spelling that does each one's work.
+
+38.276 `build()` MUST answer the build the work running was made for, `'native'` or `'web'`: on a
+server, the build it entered and never one a request names; in a thread a server starts, that
+server's; and in a browser, the build its bundle was made of, written into the bundle when it is
+made.
+
+38.277 `abide routes`, `abide run`, `abide openapi` and `bun test`'s preload (38.109) MUST read the
+build 42.23 names, where no `--native` or `--web` names one.
 
 # 39. Head and view transitions
 

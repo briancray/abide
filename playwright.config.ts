@@ -73,7 +73,7 @@ export default defineConfig({
             // THE SAME BUILD, STARTED ONLY: playwright starts its servers in order and waits on
             // each, so this boots what the one above has just built — and the build is the one
             // artifact both serve, which is 16.10's whole claim.
-            command: `bun ../abide/bin/abide.ts --port ${SUB_PORT} < /dev/null`,
+            command: `bun ../abide/bin/abide.ts --web --port ${SUB_PORT} < /dev/null`,
             cwd: 'packages/dogfood',
             env: { APP_URL: SUB_BASE },
             url: `${SUB_BASE}/`,

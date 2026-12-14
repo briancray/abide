@@ -482,6 +482,7 @@ async function run(
     await enterApp({
         hooks: served && (() => importConfigured(served.table)),
         package: app.package,
+        build: app.build,
     })
     await inScope(undefined, () => import(Bun.pathToFileURL(path).href))
     return undefined

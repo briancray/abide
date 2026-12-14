@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs' // bun exposes no sync realpath of its own
 import { relative } from 'node:path' // bun exposes no path helpers of its own
 
-import { buildsCovering } from '#server/buildsOf.ts'
+import { buildsOf } from '#server/buildsOf.ts'
 import { buildOf, placement } from '#server/placement.ts'
 
 import { type PlacedSource, placedSource } from './appLayout.ts'
@@ -29,11 +29,11 @@ export async function checkApp(
     appRoot: string,
     kept?: AppChecker,
 ): Promise<Diagnosis[]> {
-    // 38.267 — every file of every build, each build checked once and a file shared by two
-    // reported once.
+    // 38.267 — every build the app has, as `abide build` makes it: a file both builds hold is typed
+    // twice — the defaults each build's `onConfig` files differ — and what both say of it is said once.
     const findings: Diagnosis[] = []
     const seen = new Set<string>()
-    for (const build of buildsCovering(realpathSync(appRoot)))
+    for (const build of buildsOf(realpathSync(appRoot)))
         for (const finding of (await compiled(appRoot, kept, true, build))
             .findings) {
             const key = `${finding.path}:${finding.line}:${finding.column}:${finding.code}:${finding.message}`

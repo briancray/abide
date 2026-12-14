@@ -54,7 +54,7 @@ export function inMemoryApp(
                 ...rows.find((row) => row.address === address),
             })
     }
-    return bootApp({ hooks: undefined, package: {} }, () =>
+    return bootApp({ hooks: undefined, package: {}, build: 'web' }, () =>
         appSources({
             table: { routes: [], errors: [] },
             handlers,

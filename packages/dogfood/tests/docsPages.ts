@@ -61,6 +61,7 @@ export function servedDocs(): Promise<{ base: string }> {
                 WHILE_OPEN,
                 'bun',
                 BIN,
+                '--web',
                 '--root',
                 `${DOGFOOD}src`,
                 '--out',

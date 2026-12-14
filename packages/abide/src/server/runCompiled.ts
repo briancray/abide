@@ -31,6 +31,7 @@ export async function runCompiled(
         package: origin.package,
         handlers: async () => parts.handlers,
         boot: async () => bootApp(origin, () => builtSources(parts)),
+        build: origin.build,
     }
     const host: Host = {
         name: process.execPath.slice(process.execPath.lastIndexOf('/') + 1),

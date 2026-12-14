@@ -172,6 +172,7 @@ export function compilationOf(app: CompiledApp): Compilation {
         tables: app.tables,
         workers: app.workers,
         classes: app.classes,
+        build: app.build,
     }
 }
 
@@ -216,6 +217,7 @@ export async function compiled(
         rpcFiles: {},
         workers: layout.workers,
         classes: [],
+        build: made,
         routes: [],
         mounts: [],
         sources: layout.own,

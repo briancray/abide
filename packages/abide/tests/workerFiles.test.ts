@@ -165,6 +165,7 @@ serveCompilation(dir, {
     rpcFiles: {},
     tables: {},
     classes: [],
+    build: 'web',
     workers: {
         'lib/thread.worker.ts': workerExports(
             'lib/thread.worker.ts',

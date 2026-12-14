@@ -52,6 +52,7 @@ export { relative, withExtension, withoutExtension }
         tables: {},
         workers: {},
         classes: [],
+        build: 'web',
     })
     const spellings = await import(`${dir}/lib/spellings.ts`)
     const mounted = await import(

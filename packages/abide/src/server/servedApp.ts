@@ -74,6 +74,7 @@ export async function serveApp(
         origin: {
             hooks: () => Promise.all(table.servers.map((load) => load())),
             package: packageUnder(root),
+            build: compilation.build,
         },
         table,
     }

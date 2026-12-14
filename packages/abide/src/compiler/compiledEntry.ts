@@ -4,6 +4,7 @@ import type { AppPackage } from '#server/config.ts'
 import type { SourceMaps } from '#server/installSourceMaps.ts'
 import type { NativeBuild } from '#server/runNative.ts'
 import { SERVER_TABLE } from '#server/TABLES.ts'
+import type { Build } from '#shared/BUILDS.ts'
 
 import abidePackage from '../../package.json' with { type: 'json' }
 
@@ -72,6 +73,8 @@ export function compiledEntry(app: {
     /** 38.97 — each server module's map, by the `.abide` it is served at. */
     sourceMaps: SourceMaps
     package: AppPackage
+    /** 38.276 — the build the executable holds. */
+    build: Build
     manifest: unknown
     /** Every file under the build's `client/`, by name to the file. */
     client: Map<string, string>
@@ -126,6 +129,7 @@ await ${runner.name}(
     {
         hooks: () => Promise.all(table.servers.map((load) => load())),
         package: ${JSON.stringify(app.package)},
+        build: ${JSON.stringify(app.build)},
     },
     {
         table,

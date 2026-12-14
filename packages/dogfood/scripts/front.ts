@@ -225,7 +225,14 @@ const appUrl = new URL(process.env.APP_URL ?? `http://localhost:${server.port}`)
 const mount = appUrl.pathname.replace(/\/$/, '')
 
 run(
-    ['bun', ABIDE, ...(dev ? ['dev'] : []), '--port', String(docsPort)],
+    [
+        'bun',
+        ABIDE,
+        ...(dev ? ['dev'] : []),
+        '--web',
+        '--port',
+        String(docsPort),
+    ],
     DOGFOOD,
     { ...process.env, APP_URL: appUrl.href },
 )

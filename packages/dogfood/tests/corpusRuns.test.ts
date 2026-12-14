@@ -125,6 +125,7 @@ async function appTree(session: TypeSession): Promise<{
         tables: {},
         workers: {},
         classes: [],
+        build: 'web',
     }
     for (let at = 0; at < files.length; at += 1) {
         const {

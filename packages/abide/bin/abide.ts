@@ -28,7 +28,7 @@ import {
 import { buildFiles, builtFiles, servedBuild } from '#server/appBuild.ts'
 import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
-import { hasNative, holdsOutsideNative } from '#server/buildsOf.ts'
+import { buildsOf, defaultBuild } from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
 import { packageUnder, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
@@ -83,11 +83,16 @@ const DISK: Host = {
     // 38.100 — built in this process rather than a child, where nobody built it, and said on
     // stderr: the command's stdout is its own — `openapi`'s document, `mcp`'s messages.
     app: ({ values }) => {
-        // 38.268 — what the shell serves is the web build, and the native one under `--native`.
+        // 38.268 — the build named, or the one 42.23 names.
+        const directories = directoriesOf(values)
         const handle = appOnDisk(
-            directoriesOf(values),
+            directories,
             (root, out, made) => writeBuild({ root, out }, console.error, made),
-            values.native ? 'native' : 'web',
+            values.native
+                ? 'native'
+                : values.web || directories === undefined
+                  ? 'web'
+                  : defaultBuild(directories.root),
         )
         return RUNTIME_REFUSAL === undefined
             ? handle
@@ -174,8 +179,7 @@ async function build(
 }
 
 /**
- * The builds `abide build` writes: the ones `--native` and `--web` name, else every one the app has
- * — the native one where `native` holds a file, and the web one where anything outside it does.
+ * The builds `abide build` writes: the ones `--native` and `--web` name, else every one the app has.
  * 38.272.
  */
 function buildsNamed(root: string, values: Given['values']): Build[] {
@@ -185,9 +189,7 @@ function buildsNamed(root: string, values: Given['values']): Build[] {
         if (values.web === true) named.push('web')
         return named
     }
-    const builds: Build[] = hasNative(root) ? ['native'] : []
-    if (builds.length === 0 || holdsOutsideNative(root)) builds.push('web')
-    return builds
+    return buildsOf(root)
 }
 
 /**
@@ -449,6 +451,7 @@ async function writtenEntry(
             root,
             sourceMaps: serverMapsOf(app, root),
             package: packageUnder(root),
+            build: made,
             ...(await builtFiles(out, made)),
         }),
     )

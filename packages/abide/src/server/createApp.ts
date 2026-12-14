@@ -160,6 +160,8 @@ export type AppHandle = {
     handlers: () => Promise<Mount[]>
     /** The app's build made this process's, and booted — or why there is nothing to boot. */
     boot: () => Promise<App | string>
+    /** 38.276 — the build `boot` boots, and the one a script `run` enters. */
+    build: Build
 }
 
 /** Why there is no app where none was named: where 38.25 looked. 38.26. */
@@ -181,17 +183,20 @@ export function appOnDisk(
             package: packageUnder(process.cwd()),
             handlers: async () => [],
             boot: async () => noAppHere(),
+            build: wanted,
         }
     const { root, out } = found
     return {
         package: packageUnder(root),
         handlers: async () =>
-            (await servedBuild(root, out, undefined))?.table.handlers ?? [],
+            (await servedBuild(root, out, undefined, wanted))?.table.handlers ??
+            [],
         boot: async () => {
             const served = await servedBuild(root, out, build, wanted)
             if (served === undefined) return `nothing under ${root} to build.`
             return bootApp(served.origin, served.load)
         },
+        build: wanted,
     }
 }
 
@@ -232,6 +237,8 @@ export type AppOrigin = {
     hooks: (() => Promise<unknown>) | undefined
     /** 27.3's name and version. */
     package: AppPackage
+    /** 38.276 — the build entered, which `build()` reads. */
+    build: Build
 }
 
 /**
@@ -252,6 +259,7 @@ export type BootedApp = App & { openMux(): Mux }
 export async function enterApp(origin: AppOrigin): Promise<void> {
     installServer()
     APP_PACKAGE.current = origin.package
+    process.env.ABIDE_BUILD = origin.build
     // 11.82 — A MODULE'S VALUE IS BUILT ONCE EVERY HOOK IS FILED. A server block's imports evaluate
     // ahead of its own `onConfig`, so a home built there ran its handler against no defaults.
     deferHomes()

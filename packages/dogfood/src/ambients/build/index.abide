@@ -1,0 +1,31 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/ambients/is-server', '/ambients/config']}
+    tests={[
+        {
+            path: 'packages/abide/tests/app.test.ts',
+            from: [
+                "test('build() reads the build on the server and is written into the browser bundle",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Branch shared code on the build it was made for">
+        <p>A file outside <code>src/native/</code> and <code>src/web/</code> is in both builds.
+            Where it has to differ, <code>build()</code> says which one it is running in. The answer
+            is fixed when the build is made, so a request cannot change it. A browser's bundle has
+            it written in, and a server reads the build it booted.</p>
+        <Code language="ts" caption="shared" code={`
+            import { build } from '@abide/abide'
+
+            export function helpLink(): string {
+                return build() === 'native' ? '/help/offline' : '/help'
+            }
+        `} />
+    </Section>
+</Doc>

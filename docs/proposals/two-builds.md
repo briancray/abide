@@ -119,13 +119,17 @@ ordering a shared file's hooks before a build directory's at one route, so a nat
 
 ## 2. Choosing builds
 
-**PARTLY LANDED (slice 2a), as an interim.** The app 38.53 serves makes web, and `--native` native
-(**38.268**); `abide build` makes every build the app has (**38.272**, step 3); `abide dev` web, `--native` native (**38.269**); `abide check` checks the fewest
-builds that cover every file (**38.267**); 42.N1 is **42.23**. Each build is written to a directory
-of the output named for it, `.abide/web/` and `.abide/native/` (**38.270**), so neither overwrites
-the other. Still
-open: 38.N2's both-at-once, 38.N4, 38.N5's `build` value, 38.N6, dev's own identity, and
-`.env.<build>`.
+**PARTLY LANDED (slices 2a, 2d).** The app 38.53 serves is the build a flag names, else 42.23's
+(**38.268**); `abide build` makes every build the app has (**38.272**, step 3); `abide dev` web,
+`--native` native (**38.269**); 42.N1 is **42.23**. Each build is written to a directory of the
+output named for it, `.abide/web/` and `.abide/native/` (**38.270**), so neither overwrites the
+other. Slice 2d: 38.N5 is **38.276** — `build()`, a FUNCTION as `isServer()` and `isNative()` are,
+since a module can be evaluated before the app it is in is entered; a server reads the build it
+entered (the compilation carries it), a thread inherits it, and a browser bundle has it written in.
+38.N7 is **38.267** amended (every build 38.272 makes, a shared finding once — the web build types a
+shared file against defaults the native one files, so the covering builds missed its findings) and
+**38.277** (routes, run, openapi, the preload). Still open: 38.N2's both-at-once for `dev`, 38.N4,
+38.N6, dev's own identity, and `.env.<build>`.
 
 ### New
 
@@ -158,7 +162,7 @@ open: 38.N2's both-at-once, 38.N4, 38.N5's `build` value, 38.N6, dev's own ident
 
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
-| `build` | `'native' \| 'web'` | The build the work running was made for. | 38.N5 |
+| `build` | `() => 'native' \| 'web'` | The build the work running was made for. | 38.276 |
 | `abide dev [--native] [--web] [--port <n>] [--hostname <host>]` | — | Watches the project and keeps each build up, the native one in its window. | … , 38.N2, 38.N4, 38.N6 |
 | `createApp` | `(options?: { build?: 'native' \| 'web' }) => Promise<App>` | *(unchanged)* | … , 42.N1 |
 
@@ -411,7 +415,7 @@ Who may send, read or install is the app's own middleware (20.7).
 
 ## Still open
 
-- The name of `build` (38.N5).
+- ~~The name of `build` (38.N5)~~ — `build()`, a function (38.276).
 - Whether `/__abide/snapshot` copies files outside a database consistently, or only databases.
 - ~~Whether `abide build` with `--target` and no `--web` refuses on an app with a native build~~ —
   it does (38.274).

@@ -44,7 +44,11 @@ if (root !== undefined && !(await isWorkspaceRoot(root))) {
         await processBuild(root, true),
         spawnedBuild,
     )
-    if (served !== undefined) await importConfigured(served.table)
+    if (served !== undefined) {
+        // 38.276 — a test reads the build `createApp` boots, before any boots it (42.23).
+        process.env.ABIDE_BUILD = served.origin.build
+        await importConfigured(served.table)
+    }
 }
 
 // 38.133 — EACH TEST STARTS COLD: a handler's answer another test settled is otherwise served at once

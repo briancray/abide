@@ -81,6 +81,8 @@ export async function clientBundle(
             'process.env.NODE_ENV': JSON.stringify(
                 mode === 'build' ? 'production' : 'development',
             ),
+            // 38.276 — the build this bundle is of, written in rather than read in the browser.
+            'process.env.ABIDE_BUILD': JSON.stringify(compilation.build),
         },
         ...(mode === 'build'
             ? {

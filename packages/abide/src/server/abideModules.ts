@@ -19,6 +19,7 @@
 
 import { basename, dirname, resolve } from 'node:path' // bun exposes no path helpers of its own
 
+import type { Build } from '#shared/BUILDS.ts'
 import {
     SERVER_RUNTIME_SPECIFIER,
     WORKER_SPECIFIER,
@@ -91,6 +92,8 @@ export type Compilation = {
     workers: Record<string, Record<string, WorkerExport>>
     /** 34.36 — every class a `class:name` directive writes, which the client build lists for a stylesheet tool. */
     classes: string[]
+    /** 38.276 — the build this compilation is of, which `build()` reads in its server and its browser. */
+    build: Build
 }
 
 const RELATIVE_OR_SUBPATH = /^(?:\.\.?\/|#)/
