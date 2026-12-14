@@ -30,10 +30,12 @@ import Terminal from '#src/lib/Terminal.abide'
         <Code code={`
             abide call handlers/search name=2
         `} />
-        <p>Run in this site's directory against this site, which <code>ABIDE_APP_URL</code> names,
-            when this page loaded. The answer, then a refusal of the same call without its argument:</p>
-        <Terminal command="abide call handlers/search name=2" />
-        <Terminal command="abide call handlers/search" />
+        <p><code>--url</code> given no address calls the app <code>APP_URL</code> names; given
+            none at all, the call boots the app where it is run. Run in this site's directory against
+            this site, which <code>APP_URL</code> names, when this page loaded. The answer, then a
+            refusal of the same call without its argument:</p>
+        <Terminal command="abide call handlers/search name=2 --url" />
+        <Terminal command="abide call handlers/search --url" />
     </Section>
 
     <Section level={3} title="Call a handler through the compiled app itself">

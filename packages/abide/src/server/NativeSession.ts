@@ -5,6 +5,7 @@ import { isFailed } from '#shared/Failed.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
+import { buildAnswering, otherBuild } from './buildAnswering.ts'
 import { configuredMount } from './config.ts'
 import type { App } from './createApp.ts'
 import { reportUnexpected } from './hooks.ts'
@@ -39,6 +40,8 @@ const CONNECT_TIMEOUT_MILLISECONDS = 5000
 export class NativeSession {
     private readonly stateFile: string
     private readonly boot: () => Promise<App>
+    /** 38.281 — whether the app's two builds answer differently, so a connect to the web one is refused. */
+    private readonly split: boolean
     readonly remembered: Remembered
     /** What the window shows: the app served here, one elsewhere, or neither. */
     private current: { url: string; app: App | undefined } | undefined
@@ -48,19 +51,25 @@ export class NativeSession {
     private constructor(
         directory: string,
         boot: () => Promise<App>,
+        split: boolean,
         remembered: Remembered,
     ) {
         this.stateFile = `${directory}/native.json`
         this.boot = boot
+        this.split = split
         this.remembered = remembered
         this.current = undefined
         this.failure = undefined
     }
 
-    /** The session `directory`'s `native.json` remembers, or a fresh one where there is none. */
+    /**
+     * The session `directory`'s `native.json` remembers, or a fresh one where there is none. `split`
+     * is whether the app's two builds answer differently (38.281).
+     */
     static async open(
         directory: string,
         boot: () => Promise<App>,
+        split = false,
     ): Promise<NativeSession> {
         const remembered: Remembered = {
             last: null,
@@ -73,7 +82,7 @@ export class NativeSession {
                 .json()
                 .catch(() => ({}))),
         }
-        return new NativeSession(directory, boot, remembered)
+        return new NativeSession(directory, boot, split, remembered)
     }
 
     /** The address the window shows, `undefined` where it shows the launcher. */
@@ -160,6 +169,17 @@ export class NativeSession {
                 issues: {},
             })
         }
+        // 38.281 — the window shows the native build's pages, which a split app's web build lacks.
+        if (this.split) {
+            const reached = withoutSlash(url)
+            const theirs = await buildAnswering(reached)
+            if (theirs !== undefined && theirs !== 'native')
+                return this.refuse({
+                    form: 'connect',
+                    message: otherBuild(reached, theirs, 'native'),
+                    issues: {},
+                })
+        }
         await this.disconnect()
         this.remembered.last = { connect: url.href }
         this.current = { url: url.href, app: undefined }
@@ -233,6 +253,27 @@ export class NativeSession {
             JSON.stringify(this.remembered, null, 4),
         )
     }
+}
+
+/**
+ * The URL a launcher connected to last, as `directory`'s `native.json` remembers it, or `undefined`
+ * where its last was a start or nothing. 38.280.
+ */
+export async function rememberedConnect(
+    directory: string,
+): Promise<string | undefined> {
+    const remembered = (await Bun.file(`${directory}/native.json`)
+        .json()
+        .catch(() => ({}))) as Partial<Remembered>
+    const last = remembered.last
+    return last !== null && last !== undefined && 'connect' in last
+        ? last.connect
+        : undefined
+}
+
+// `url` with no query, no fragment and no trailing slash: what an address below the app is put after.
+function withoutSlash(url: URL): string {
+    return `${url.origin}${url.pathname.replace(/\/$/, '')}`
 }
 
 /** A start's refusal: 27.7's issues by field, or the error's message. */

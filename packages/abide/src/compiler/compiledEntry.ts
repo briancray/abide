@@ -75,6 +75,8 @@ export function compiledEntry(app: {
     package: AppPackage
     /** 38.276 — the build the executable holds. */
     build: Build
+    /** 38.281 — whether the app's two builds answer differently. */
+    split: boolean
     manifest: unknown
     /** Every file under the build's `client/`, by name to the file. */
     client: Map<string, string>
@@ -101,9 +103,11 @@ import * as table from ${JSON.stringify(tablePath(app.root, SERVER_TABLE))}
     let specifiers = ''
     for (const [specifier, path] of abideEntries())
         specifiers += `\n    ${JSON.stringify(specifier)}: () => import(${JSON.stringify(path)}),`
+    // `runCompiled`'s last argument is whether it is the native app's; `runNative`'s, what it read.
     const native =
         app.native === undefined
-            ? ''
+            ? `
+    false,`
             : `
     {
         name: ${JSON.stringify(app.native.name)},
@@ -130,6 +134,7 @@ await ${runner.name}(
         hooks: () => Promise.all(table.servers.map((load) => load())),
         package: ${JSON.stringify(app.package)},
         build: ${JSON.stringify(app.build)},
+        split: ${JSON.stringify(app.split)},
     },
     {
         table,

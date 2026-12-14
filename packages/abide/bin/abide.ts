@@ -28,7 +28,7 @@ import {
 import { buildFiles, builtFiles, servedBuild } from '#server/appBuild.ts'
 import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
-import { buildsOf, defaultBuild } from '#server/buildsOf.ts'
+import { buildsOf, defaultBuild, isSplit } from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
 import { packageUnder, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
@@ -98,6 +98,9 @@ const DISK: Host = {
             ? handle
             : { ...handle, boot: async () => RUNTIME_REFUSAL }
     },
+    // 38.280 — the source tree remembers no running app: a command names one with `--url`, or boots
+    // the build here.
+    reach: undefined,
     source: {
         scaffold: scaffoldCommand,
         dev: inApp(dev),
@@ -452,6 +455,7 @@ async function writtenEntry(
             sourceMaps: serverMapsOf(app, root),
             package: packageUnder(root),
             build: made,
+            split: isSplit(root),
             ...(await builtFiles(out, made)),
         }),
     )

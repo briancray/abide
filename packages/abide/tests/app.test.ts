@@ -708,6 +708,16 @@ test('/__abide/health answers the account, the app winning collisions — 25.1, 
     expect(Number.isNaN(Date.parse(account.startedAt as string))).toBe(false)
 })
 
+// 25.6 — THE ACCOUNT NAMES THE BUILD ANSWERING, which a command reaching the app reads to refuse a
+// server of the other build (38.281). THE REVERT: drop `build` from `reportHealth`'s account; it reads
+// `undefined`.
+test('/__abide/health names the build answering — 25.6', async () => {
+    const account = (await (
+        await Bun.fetch(`${base}/__abide/health`)
+    ).json()) as Record<string, string>
+    expect(account.build).toBe('web')
+})
+
 // 25.5 — A REPORT THAT REFUSES IS THE ANSWER, at its own status, so a load balancer's check can read an
 // app as down whatever a later report spells. THE REVERT: drop the `isFailed` arm from `reportHealth`;
 // the refusal is merged as a record, the later report's `status: 'ok'` lands over its 503, and the

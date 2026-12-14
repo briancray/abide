@@ -1,4 +1,4 @@
-// 38.7 — THE SHELL AGAINST A RUNNING APP, the one served here or the one `--url` names: a line is a
+// 38.7 — THE SHELL AGAINST A RUNNING APP, the one served here or the one a command reached (38.280): a line is a
 // command, read with readline in a terminal's `LogPanel` or off a pipe, and what it lists, completes
 // and suggests is derived from the handler table alone — so all of that is pure, and the loop below
 // is the only part that needs a terminal. A call goes over http through `remote.ts`, as any client's.
@@ -11,7 +11,7 @@ import { paint as painted } from '#shared/paint.ts'
 
 import { LogPanel } from './LogPanel.ts'
 import type { Mount } from './mountHandlers.ts'
-import { callHandler, watch } from './remote.ts'
+import { callHandler, type Send, watch } from './remote.ts'
 import { type Listed, surfaceOf } from './surfaceOf.ts'
 
 /**
@@ -58,12 +58,12 @@ function argWords(restOfLine: string): string[] {
  * `local` is the app in this process — the one `abide` alone serves — whose `exit` stops it.
  */
 export async function shell(options: {
-    url: string
+    send: Send
     handlers: Mount[]
     heading: string
     local: boolean
 }): Promise<'exit' | 'ended'> {
-    const { url, handlers, local } = options
+    const { send, handlers, local } = options
     const words = shellWords(local)
     const listed = cliListing(handlers)
     // A PROMPT IS FOR A TERMINAL. Input piped in is answered without one, and a process whose output
@@ -193,7 +193,7 @@ export async function shell(options: {
             else if (word === 'call' && address !== undefined) {
                 running = new AbortController()
                 const answered = await callHandler(
-                    url,
+                    send,
                     address,
                     argWords(restOfLine),
                     undefined,
@@ -217,7 +217,12 @@ export async function shell(options: {
             else if (word === 'watch' && address !== undefined) {
                 const following = new AbortController()
                 watching.add(following)
-                void watch(url, address, argWords(restOfLine), following.signal)
+                void watch(
+                    send,
+                    address,
+                    argWords(restOfLine),
+                    following.signal,
+                )
                     .catch((thrown: Error) => {
                         if (!following.signal.aborted)
                             console.log(`watch: ${thrown.message}`)

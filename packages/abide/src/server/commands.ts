@@ -7,18 +7,19 @@ import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
-import { IN_PROCESS_ORIGIN } from '#shared/IN_PROCESS_ORIGIN.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { banner } from './banner.ts'
+import { buildAnswering, otherBuild } from './buildAnswering.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import {
-    appUrl,
     callHandler,
     remoteHeaders,
-    remoteUrl,
+    type Send,
+    sendHere,
+    sendTo,
     watch as watchAddress,
 } from './remote.ts'
 import { inScope, LISTENING } from './requestScope.ts'
@@ -47,6 +48,11 @@ export type Host = {
      * boots, lists or announces it derives from this one handle.
      */
     app: (given: Given) => AppHandle
+    /**
+     * 38.280 — the running app a command reaches where `--url` names none: the native executable's,
+     * as its window left it. `undefined` where the host remembers none, and the build is booted here.
+     */
+    reach: (() => Promise<string | undefined>) | undefined
     source: SourceCommands | undefined
 }
 
@@ -64,7 +70,9 @@ export async function runCommands(
     // 38.2 — EVERYTHING AFTER THE FILE IS THE SCRIPT'S, flags included, so `run` is taken before the
     // parser sees an argument it does not know.
     const given =
-        argv[0] === 'run' ? { positionals: argv, values: {} } : parsed(argv)
+        argv[0] === 'run'
+            ? { positionals: argv, values: {} }
+            : parsed(withBareUrl(argv))
     // 38.113 — a flag the parser refuses is one line and the usage, never the parser's stack.
     if (typeof given === 'string') {
         console.error(`${host.name}: ${given}\n\n${usage(host, commands)}`)
@@ -207,7 +215,7 @@ function commandsOf(host: Host): Row[] {
         [
             'watch <address> [args]',
             "a live subscription to one of the app's followed GETs",
-            (given) => watch(host, given),
+            (given) => watch(host, host.app(given), given),
             false,
         ],
         fromSource(
@@ -247,7 +255,7 @@ function usage(host: Host, commands: Row[]): string {
     let width = 0
     for (const [command, , , needs] of commands)
         if (sourced || !needs) width = Math.max(width, command.length)
-    let text = `${host.name} <command>\n${host.name} [--url <origin>]  a shell on the app — served here, or the running one --url names\n\n`
+    let text = `${host.name} <command>\n${host.name} [--url [<origin>]]  a shell on the app — served here, or the running one --url names\n\n`
     for (const [command, meaning, , needs] of commands)
         if (sourced || !needs)
             text += `  ${command.padEnd(width)}  ${meaning}\n`
@@ -255,7 +263,7 @@ function usage(host: Host, commands: Row[]): string {
         return `${text}
   --port      the listen port the app is served on
   --hostname  the interface it listens on — every one where none is named
-  --url       the running app the shell, call, watch, openapi and mcp talk to
+  --url       the running app the shell, call, watch, openapi and mcp talk to — APP_URL given none
   --method    the method call sends, where the handler answers more than one
   --version   the version of this executable's app
 `
@@ -265,7 +273,7 @@ function usage(host: Host, commands: Row[]): string {
   --out        where build writes its executables — dist/ beside the app by default
   --port       the listen port for dev and the shell's app
   --hostname   the interface they listen on — every one where none is named
-  --url        the running app the shell, call, watch, openapi and mcp talk to
+  --url        the running app the shell, call, watch, openapi and mcp talk to — APP_URL given none
   --target     the platform build writes the web executable for — linux-x64, darwin-arm64…
   --platforms  several of them, comma-separated, one executable each
   --required   marks the native app's update as one to install now
@@ -278,6 +286,24 @@ function usage(host: Host, commands: Row[]): string {
   --version    the version of abide
 `
     return text
+}
+
+/**
+ * `argv` with a `--url` given no value — the last word, or one before another flag — written as
+ * `--url=`, which the parser reads as the empty value 38.282 means `APP_URL` by.
+ */
+function withBareUrl(argv: string[]): string[] {
+    const written: string[] = []
+    for (let index = 0; index < argv.length; index += 1) {
+        const word = argv[index] as string
+        const next = argv[index + 1]
+        written.push(
+            word === '--url' && (next === undefined || next.startsWith('-'))
+                ? '--url='
+                : word,
+        )
+    }
+    return written
 }
 
 /** The words and flags `argv` holds, or the parser's refusal of a flag, as one line. */
@@ -339,6 +365,68 @@ function parseFlags(argv: string[]) {
 }
 
 /**
+ * The running app a command talks to, with no trailing slash; `undefined` where it boots the build
+ * here; or the exit code of a refusal.
+ *
+ * 38.280 — `--url`'s app, else the one `host.reach` remembers, else none. 38.282 — `--url` given no
+ * value names `APP_URL`. 38.281 — an app whose builds answer differently is never talked to by the
+ * other build's command line.
+ */
+async function reached(
+    host: Host,
+    app: AppHandle,
+    given: Given,
+): Promise<string | undefined | number> {
+    const named = given.values.url
+    let url: string | undefined
+    if (named === undefined) url = await host.reach?.()
+    else {
+        url = named === '' ? process.env.APP_URL : named
+        if (url === undefined || url === '') {
+            console.error(
+                `${spoken(host, given)}: --url given no value names APP_URL, and none is set.`,
+            )
+            return 1
+        }
+    }
+    if (url === undefined) return undefined
+    url = withoutTrailingSlash(url)
+    if (app.split) {
+        const theirs = await buildAnswering(url, remoteHeaders())
+        if (theirs !== undefined && theirs !== app.build) {
+            console.error(
+                `${spoken(host, given)}: ${otherBuild(url, theirs, app.build)}`,
+            )
+            return 1
+        }
+    }
+    return url
+}
+
+/** What a command's messages are said as: the host, and the command where one was given. */
+function spoken(host: Host, given: Given): string {
+    const command = given.positionals[0]
+    return command === undefined ? host.name : `${host.name} ${command}`
+}
+
+/**
+ * How a command sends to the app it reached — or to the build booted here, where it reached none
+ * (38.280) — or the exit code of a refusal.
+ */
+async function sending(
+    host: Host,
+    app: AppHandle,
+    given: Given,
+): Promise<Send | number> {
+    const url = await reached(host, app, given)
+    if (typeof url === 'number') return url
+    if (url !== undefined) return sendTo(url)
+    const booted = await booting(host, app, given)
+    if (typeof booted === 'number') return booted
+    return sendHere(booted)
+}
+
+/**
  * The app served and listening, with the address it answers at and the banner it is announced by —
  * or the exit code of a refusal to. 38.6.
  *
@@ -377,10 +465,7 @@ async function booting(
 ): Promise<App | number> {
     const booted = await app.boot()
     if (typeof booted === 'string') {
-        const command = given.positionals[0]
-        console.error(
-            `${command === undefined ? host.name : `${host.name} ${command}`}: ${booted}`,
-        )
+        console.error(`${spoken(host, given)}: ${booted}`)
         return 1
     }
     return booted
@@ -404,10 +489,10 @@ async function start(
 }
 
 /**
- * The command line with no command: 38.7's shell, on the running app `--url` names or on the app
+ * The command line with no command: 38.7's shell, on the running app 38.280 reaches or on the app
  * served here.
  *
- * 38.7 — WITH `--url`, BOOTS NOTHING. 38.53 — without, the app served and the shell on it, over http
+ * 38.7 — REACHING ONE, BOOTS NOTHING. 38.53 — without, the app served and the shell on it, over http
  * as a remote one's is. 38.54 — `exit` stops the app. 38.55 — input that ends leaves it serving, and
  * hands back no code for the process to exit on.
  */
@@ -416,11 +501,11 @@ async function shellOn(
     app: AppHandle,
     given: Given,
 ): Promise<number | undefined> {
-    const remote = remoteUrl(given.values.url)
-    if (remote !== undefined) {
-        const url = appUrl(remote)
+    const url = await reached(host, app, given)
+    if (typeof url === 'number') return url
+    if (url !== undefined) {
         await shell({
-            url,
+            send: sendTo(url),
             handlers: await app.handlers(),
             heading: `${host.name}: ${url}`,
             local: false,
@@ -431,7 +516,7 @@ async function shellOn(
     if (typeof serving === 'number') return serving
     // After the serve, which built the app where nothing had.
     const ended = await shell({
-        url: serving.url,
+        send: sendTo(serving.url),
         handlers: await app.handlers(),
         heading: serving.heading,
         local: true,
@@ -489,10 +574,13 @@ async function run(
 }
 
 /** `watch <address> [args]`: a `GET`'s value and each patch, as its event stream sends them (38.69). */
-async function watch(host: Host, given: Given): Promise<number> {
+async function watch(
+    host: Host,
+    app: AppHandle,
+    given: Given,
+): Promise<number> {
     const {
         positionals: [, address, ...args],
-        values: { url },
     } = given
     if (address === undefined) {
         console.error(
@@ -500,7 +588,9 @@ async function watch(host: Host, given: Given): Promise<number> {
         )
         return 1
     }
-    return watchAddress(appUrl(url), address, args).catch((thrown: Error) => {
+    const send = await sending(host, app, given)
+    if (typeof send === 'number') return send
+    return watchAddress(send, address, args).catch((thrown: Error) => {
         console.error(`${host.name} watch: ${thrown.message}`)
         return 1
     })
@@ -510,7 +600,7 @@ async function watch(host: Host, given: Given): Promise<number> {
 async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
     const {
         positionals: [, address, ...args],
-        values: { url, method },
+        values: { method },
     } = given
     if (address === undefined) {
         console.error(
@@ -518,8 +608,11 @@ async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
         )
         return 1
     }
+    const send = await sending(host, app, given)
+    if (typeof send === 'number') return send
+    // After `sending`, whose boot built the app where nothing had.
     const answered = await callHandler(
-        appUrl(url),
+        send,
         address,
         args,
         method,
@@ -531,8 +624,8 @@ async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
 }
 
 /**
- * A fetch against a generated surface, on the app `--url` names or on one booted here — or the exit
- * code of a refusal to boot one.
+ * A fetch against a generated surface, on the app 38.280 reaches or on one booted here — or the exit
+ * code of a refusal.
  *
  * 38.9 — the app booted in this process derives it from the same route table the served one does.
  */
@@ -547,23 +640,15 @@ async function surfaceAt(
       ) => Promise<Response>)
     | number
 > {
-    const remote = remoteUrl(given.values.url)
-    if (remote !== undefined)
-        return (init) =>
-            fetch(`${appUrl(remote)}${address}`, {
-                ...init,
-                headers: { ...init?.headers, ...remoteHeaders() },
-            })
-    const booted = await booting(host, app, given)
-    if (typeof booted === 'number') return booted
-    return (init) =>
-        booted.fetch(new Request(`${IN_PROCESS_ORIGIN}${address}`, init))
+    const send = await sending(host, app, given)
+    if (typeof send === 'number') return send
+    return (init) => send(address, init ?? {})
 }
 
 /**
  * `openapi`: prints the OpenAPI document — redirected to a file, where one is wanted.
  *
- * 38.9 — from `--url` where one is given and from the app in this process where not.
+ * 38.9 — from the route table of the build reached (38.280).
  */
 async function openapi(
     host: Host,

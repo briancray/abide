@@ -20,7 +20,7 @@ import {
     launcherDataDirectory,
 } from './config.ts'
 import { configFields } from './configFields.ts'
-import { type AppOrigin, bootEntered, enterApp } from './createApp.ts'
+import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
 import { keepLogFile } from './keepLogFile.ts'
@@ -41,7 +41,7 @@ import {
 import { NATIVE_COOKIE } from './nativeWindow.ts'
 import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
-import { runCompiled } from './runCompiled.ts'
+import { type ExecutableOrigin, runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 import { wakeWindow } from './wakeWindow.ts'
@@ -62,13 +62,13 @@ export type NativeBuild = {
 }
 
 export async function runNative(
-    origin: AppOrigin,
+    origin: ExecutableOrigin,
     parts: BuildParts,
     specifiers: Record<string, () => Promise<Record<string, unknown>>>,
     native: NativeBuild,
 ): Promise<void> {
     if (Bun.argv.length > 2 || process.platform !== 'darwin')
-        return runCompiled(origin, parts, specifiers)
+        return runCompiled(origin, parts, specifiers, true)
     if (Bun.isMainThread)
         return openWindow(
             native.name,
@@ -213,7 +213,7 @@ export async function menuBarIcon(
  * window asks of them.
  */
 async function launch(
-    origin: AppOrigin,
+    origin: ExecutableOrigin,
     load: () => ReturnType<typeof builtSources>,
     {
         name: appName,
@@ -254,8 +254,10 @@ async function launch(
     // 38.80 — an `onLauncher` answer the checker would have refused, written where nothing checked it,
     // refused naming the clause it breaks.
     if (typeof options === 'string') throw new Error(`abide: ${options}.`)
-    const session = await NativeSession.open(dataDirectory, () =>
-        bootEntered(load),
+    const session = await NativeSession.open(
+        dataDirectory,
+        () => bootEntered(load),
+        origin.split,
     )
     // What the window holds of `session.shown`, told again whenever it moves.
     let toldShown: string | undefined

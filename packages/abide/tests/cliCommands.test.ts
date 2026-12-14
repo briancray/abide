@@ -479,6 +479,82 @@ test('a call to --url builds nothing where it is run — 38.7, 38.8', async () =
     ).toBe(false)
 })
 
+// 38.280 — A CALL THAT NAMES NO RUNNING APP BOOTS THE BUILD HERE, the one `--root` names, and is
+// answered by it. THE REVERT: send to `localhost:3000` in `sending` where nothing was reached, as
+// before; nothing answers there, and the call exits 1 on a refused connection.
+test('a call naming no running app is answered by the build booted here — 38.280', async () => {
+    const env: Record<string, string | undefined> = { ...process.env }
+    delete env.PORT
+    delete env.APP_URL
+    const answered = await spawned(
+        ['bun', BIN, 'call', '--root', rootedApp(), 'things/add', 'a=2', 'b=3'],
+        { env },
+    )
+    expect(answered.stdout).toBe('5\n')
+    expect(answered.exitCode).toBe(0)
+}, 60_000)
+
+// 38.282 — `--url` GIVEN NO VALUE IS `APP_URL`, at the end of the line or before another flag, and is
+// refused naming it where none is set. THE REVERT: drop `withBareUrl` from `runCommands`; the parser
+// refuses `--url` with no argument, and the first call exits 1.
+test('--url given no value names APP_URL — 38.282', async () => {
+    const env: Record<string, string | undefined> = { ...process.env }
+    delete env.APP_URL
+    const call = (words: string[], appUrl: string | undefined) =>
+        spawned(['bun', BIN, 'call', ...words], {
+            env: appUrl === undefined ? env : { ...env, APP_URL: appUrl },
+        })
+    const last = await call(['things/add', 'a=2', 'b=3', '--url'], base)
+    expect(last.stderr).toBe('')
+    expect(last.stdout).toBe('5\n')
+    const beforeFlag = await call(
+        ['things/echo', 'id=1', '--url', '--method', 'GET'],
+        base,
+    )
+    expect(JSON.parse(beforeFlag.stdout)).toEqual({ id: '1' })
+    const unset = await call(['things/add', 'a=2', '--url'], undefined)
+    expect(unset.exitCode).toBe(1)
+    expect(unset.stderr).toContain('--url given no value names APP_URL')
+})
+
+// 38.281 — A SPLIT APP'S COMMAND LINE REFUSES THE OTHER BUILD'S SERVER, by the build its health
+// account names (25.6), and talks to its own. An app with a page in `native/` is split. THE REVERT:
+// drop the `app.split` check from `reached`; the native build's call reaches the web server and
+// exits 0.
+test("a split app's command refuses a server of the other build — 38.281", async () => {
+    using server = Bun.serve({
+        port: 0,
+        fetch: (request) =>
+            new URL(request.url).pathname === '/__abide/health'
+                ? Response.json({ build: 'web' })
+                : Response.json('answered'),
+    })
+    const split = temporaryModule({
+        'package.json': JSON.stringify({ name: 'split', type: 'module' }),
+        'src/index.abide': '<main>home</main>',
+        'src/native/studio.abide': '<main>studio</main>',
+    })
+    const call = (...flags: string[]) =>
+        spawned([
+            'bun',
+            BIN,
+            'call',
+            '--root',
+            `${split}/src`,
+            '--url',
+            server.url.origin,
+            'things/ping',
+            ...flags,
+        ])
+    const native = await call()
+    expect(native.exitCode).toBe(1)
+    expect(native.stderr).toContain('serves the web build')
+    expect(native.stderr).toContain('38.281')
+    const web = await call('--web')
+    expect(web.stderr).toBe('')
+    expect(web.stdout.trim()).toBe('"answered"')
+})
+
 // 38.9, 38.111 — the document from the running app, printed rather than served.
 test('openapi prints the document the app serves — 38.9, 38.111', async () => {
     const printed = await spawned(['bun', BIN, 'openapi', '--url', base])

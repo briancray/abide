@@ -10,8 +10,8 @@ import { ownOrigin } from './ownOrigin.server.ts'
 // writes a file, and a `call` reaches only a `GET`, or a refusal that runs nothing.
 const COMMANDS = new Set([
     'abide check',
-    'abide call handlers/search name=2',
-    'abide call handlers/search',
+    'abide call handlers/search name=2 --url',
+    'abide call handlers/search --url',
     'abide-bridge',
 ])
 // The package that declares each program as its `bin`.
@@ -48,7 +48,7 @@ async function ran(
                 HOME: process.env.HOME ?? '',
                 TMPDIR: process.env.TMPDIR ?? '',
                 NO_COLOR: '1',
-                ABIDE_APP_URL: origin,
+                APP_URL: origin,
             },
             stdin: 'ignore',
             stdout: 'pipe',
@@ -68,7 +68,7 @@ async function ran(
     // directory and the origin it was aimed at, each shown as what it is.
     let output = `${stdout}${stderr}`
         .replaceAll(docsDirectory(), '.')
-        .replaceAll(origin, '$ABIDE_APP_URL')
+        .replaceAll(origin, '$APP_URL')
     if (process.env.HOME) output = output.replaceAll(process.env.HOME, '~')
     let lines = folded(output.trimEnd()).split('\n')
     if (lines.length > LONGEST) lines = [...lines.slice(0, LONGEST), '…']
@@ -84,7 +84,7 @@ const transcriptOf = memo(
 )
 
 // A REAL COMMAND, RUN IN THE DOCS APP AS ITS PAGE WRITES IT, and what it printed and exited with
-// (40.45), aimed by `ABIDE_APP_URL` at this server, whose own handlers answer it (40.26).
+// (40.45), where `APP_URL` names this server for `--url` (38.282), whose own handlers answer it (40.26).
 export const transcript = async ({ command }: { command: string }) => {
     if (!COMMANDS.has(command))
         return refuse(404, `docs: ${command} is not a command the docs run`)

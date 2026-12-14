@@ -9,6 +9,7 @@
 // PURE, for `online`'s reason: an app that never names `health` does not ship it.
 
 import { HEALTH_ADDRESS } from './ADDRESSES.ts'
+import type { Build } from './BUILDS.ts'
 import type { Failed } from './Failed.ts'
 import { type Rpc, rpc } from './rpc.ts'
 import { seededDocument } from './seededDocument.ts'
@@ -18,6 +19,8 @@ export interface Health {
     version: string
     abide: string
     startedAt: string
+    /** 25.6 — the build the server answering was made for. */
+    build: Build
 }
 
 /**

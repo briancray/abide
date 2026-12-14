@@ -2212,6 +2212,8 @@ above.
 25.5 Where an `onHealth` report answers a refusal, `health` MUST answer the first such refusal, at its
 status, in place of the account.
 
+25.6 `Health` MUST carry as `build` the build the server answering was made for (38.276).
+
 # 26. Principal
 
 26.1 Each member of `principal` MUST be its own `Reactive`, per 23.1.
@@ -3297,7 +3299,8 @@ against, and the request's own origin where no `APP_URL` is declared.
 
 36.5 `ABIDE_PRINCIPAL_SECRET` MUST accept a comma-separated list.
 
-36.6 `ABIDE_APP_TOKEN` and `ABIDE_APP_URL` MUST be read by the remote CLI only.
+36.6 `ABIDE_APP_TOKEN` MUST be read by the command line alone, and sent as the bearer of each request
+it makes of a running app 38.280 reaches.
 
 36.7 A closed surface — `/__abide/openapi.json` or `/__abide/mcp` (20.6), or `/__abide/bridge`
 (44.19) — MUST answer 404.
@@ -3487,12 +3490,12 @@ and MUST reach no `onError`, on a server as in a browser.
 
 38.6 A served build MUST boot what `abide build` built.
 
-38.7 `abide` given `--url` and no command MUST boot nothing.
+38.7 `abide` given no command, reaching a running app (38.280), MUST boot nothing.
 
 38.8 `abide call` MUST be the one spelling for calling a handler, in argv and in the shell alike.
 
-38.9 `abide openapi` and `abide mcp` MUST derive from the same route table the served surfaces do,
-per 20.1.
+38.9 `abide openapi` and `abide mcp` MUST derive from the route table of the build 38.280 reaches,
+as its served surfaces do, per 20.1.
 
 38.10 `abide build` MUST write each build it makes as a standalone executable.
 
@@ -3614,8 +3617,8 @@ the `abide` command that runs it.
 38.52 The usage the executable `abide build` writes prints MUST NOT list a command it refuses, nor a
 flag only such a command reads.
 
-38.53 `abide` and the executable given no command and no running app to talk to MUST serve the app
-and open 38.7's shell on it.
+38.53 `abide` and the executable given no command, and reaching no running app (38.280), MUST serve
+the app and open 38.7's shell on it.
 
 38.54 Leaving the shell 38.53 opens with `exit` MUST stop the app.
 
@@ -4180,9 +4183,9 @@ function on a `keydown` in a browser page that `hotkeys` would match to that key
 38.208 A function `MenuEntry.on` filed in a component's setup MUST be unfiled once that component is
 disposed.
 
-38.209 `abide call` given no `--method`, for a handler no build where it runs names, MUST call again
-with the one method a `405` answer's `Allow` names besides `HEAD` and `OPTIONS`, and MUST NOT call
-again where `--method` was given.
+38.209 `abide call` given no `--method`, for a handler its own build's route table does not name,
+MUST call again with the one method a `405` answer's `Allow` names besides `HEAD` and `OPTIONS`, and
+MUST NOT call again where `--method` was given.
 
 38.210 The `tsconfig.json` `abide scaffold` writes, and the default project 38.30 types an app
 against, MUST read every `.ts` file as a module, one with no `import` or `export` among them.
@@ -4431,6 +4434,17 @@ the native build's server alone.
 38.279 `abide dev` MUST run the native build as an app of its own: the name 38.87 shows with ` Dev`
 after it, an `APP_DATA_DIR` derived from that name, and the bundle 38.264 runs it as named apart
 from the installed app's, executable and identifier alike.
+
+38.280 `abide call`, `abide watch`, `abide openapi`, `abide mcp` and the shell MUST reach, in order:
+the running app `--url` names; else, in the native app's executable, the one its launcher connected
+to last (38.73); else the build 38.268 names, booted in the process.
+
+38.281 A command, or the launcher's connect, reaching a running app whose health account (25.6)
+names a build other than the command's own MUST refuse, naming both builds, where the app has both
+builds and a page or an rpc file stands in either build's directory.
+
+38.282 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL`,
+and MUST be refused naming it where `APP_URL` is unset.
 
 # 39. Head and view transitions
 

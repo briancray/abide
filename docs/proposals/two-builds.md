@@ -232,30 +232,26 @@ the gap, so every 20.x this file cited past 20.3 was swept down by one.
 
 ---
 
-## 5. The target decides the build
+## 5. The target decides the build — LANDED
 
-### New
+25.N1 is **25.6**; 38.N10–38.N12 are **38.280–38.282**. 36.6, 38.7, 38.9, 38.53 and 38.209 are
+amended; `ABIDE_APP_URL` is deleted. Decided in landing:
 
-- **25.N1** `Health` MUST carry the build the server answering was made for.
-- **38.N10** `call`, `watch`, `mcp`, `openapi` and the shell MUST reach, in order: the address
-  `--url` names; else, in a native executable, what 38.73 remembers — a connect's URL, or the server
-  38.N13 names; else, in the source tree, the build 42.N1 boots.
-- **38.N11** A command or a launcher connect reaching a server of another build than its own, where
-  the app has both builds and either directory holds a route, MUST refuse, naming both builds.
-- **38.N12** `--url` given no value MUST name `APP_URL`.
-
-### Amended
-
-- **36.6** — `ABIDE_APP_URL` is deleted (38.N12); `ABIDE_APP_TOKEN` is deleted (9).
-- **38.9** — "from the app in this process" becomes "from the route table of the build reached".
-- **38.209** — "no build where it runs names" becomes "the build reached does not name".
-
-### REGISTRY
-
-- `Health` gains `build: 'native' | 'web'`.
-- Rows deleted: `ABIDE_APP_URL`, `ABIDE_APP_TOKEN`.
-
----
+- **What "split" is (38.281).** The app has both builds and a page or an rpc file stands in either
+  build directory; the native app's own two pages, its bundle and its components are none
+  (`isSplit`). `abide build` writes it into the executable; the source tree reads it off disk. An
+  unsplit app's command line, and its launcher's connect, reach either build without asking.
+- **Which build a server is** is read off `/__abide/health` (25.6), and only where the app is split.
+  A server that keeps the account from the command, or is older than 25.6, is not refused for what
+  it did not say.
+- **The source tree boots the build** where nothing is reached (38.280): `call` and `watch` no longer
+  guess `localhost:$PORT`. The native executable reads its launcher's last connect; the server its
+  window serves is 38.N13's, still to land.
+- **`--url` with no value** is the last word or one before another flag; anything else after it is its
+  value (38.282). It reads `APP_URL` from the environment for now; section 8 makes `APP_URL` the
+  public URL in both builds.
+- **`ABIDE_APP_TOKEN` stays** until the bearer seal (9) replaces it; 36.6 now says the command line
+  sends it to whatever 38.280 reaches.
 
 ## 6. The `.app` owns its server
 
@@ -413,7 +409,7 @@ Who may send, read or install is the app's own middleware (20.7).
 1. ~~`publish` (4)~~ — landed.
 2. ~~Directories and build choice (1, 2), with dev identity (38.N28)~~ — landed; health and restoration still to move.
 3. ~~Executable (3)~~ — landed.
-4. Target and ownership (5, 6), then menu roles (7).
+4. Target (5) — landed; ownership (6), then menu roles (7).
 5. `APP_URL`, the bearer seal and releases (8, 9, 10).
 6. Develop (11).
 

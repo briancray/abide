@@ -1,44 +1,45 @@
-// THE CLIENT FOR A RUNNING APP — what the shell (`shell.ts`), `call`, `watch`, `openapi` and `mcp` talk to
-// it with, the shell on the app served here included.
-// Which app is `--url`, then `ABIDE_APP_URL`, then the local one; `ABIDE_APP_TOKEN` is the bearer
-// sent (36.6), and neither variable is read anywhere else.
+// THE CLIENT FOR AN APP — what the shell (`shell.ts`), `call`, `watch`, `openapi` and `mcp` talk to it
+// with: over http to the app a command reached (38.280), or to the build booted in this process.
+// `ABIDE_APP_TOKEN` is the bearer sent over http (36.6), and is read nowhere else.
 
 import { patchedCopy } from '#shared/applyPatch.ts'
 import { isTransient } from '#shared/Failed.ts'
 import { thrownError } from '#shared/filledSegments.ts'
 import { eventsOf, framingOf } from '#shared/framing.ts'
 import { HandlerRoute } from '#shared/HandlerRoute.ts'
+import { IN_PROCESS_ORIGIN } from '#shared/IN_PROCESS_ORIGIN.ts'
 import { firstMatch, partsOf } from '#shared/matchRoute.ts'
 import type { PatchOp } from '#shared/reactive/patchLog.ts'
 import { rankRoutes } from '#shared/routePattern.ts'
 import type { Method } from '#shared/rpc.ts'
 import { argsInURL, rpcRequest } from '#shared/rpcRequest.ts'
 
-import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
+import type { App } from './createApp.ts'
 import type { Mount } from './mountHandlers.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
-/**
- * The running app asked for, or `undefined` where none is.
- *
- * `undefined` is where `openapi` and `mcp` boot the local one instead.
- */
-export function remoteUrl(given: string | undefined): string | undefined {
-    return given ?? process.env.ABIDE_APP_URL
-}
-
-/** The URL of the running app asked for, or the local one, with no trailing slash. */
-export function appUrl(given: string | undefined): string {
-    return withoutTrailingSlash(
-        remoteUrl(given) ??
-            `http://localhost:${process.env.PORT ?? DEFAULT_PORT}`,
-    )
-}
+/** How a command sends a request to the app it talks to: the address below the app, and the init. */
+export type Send = (address: string, init: RequestInit) => Promise<Response>
 
 /** The headers a call to a running app carries: `ABIDE_APP_TOKEN` as the bearer, where set. */
 export function remoteHeaders(): Record<string, string> {
     const token = process.env.ABIDE_APP_TOKEN
     return token === undefined ? {} : { authorization: `Bearer ${token}` }
+}
+
+/** Sends to the running app at `url`, with no trailing slash, carrying `remoteHeaders`. */
+export function sendTo(url: string): Send {
+    return (address, init) => {
+        const headers = new Headers(init.headers)
+        for (const [name, value] of Object.entries(remoteHeaders()))
+            headers.set(name, value)
+        return fetch(`${url}${address}`, { ...init, headers })
+    }
+}
+
+/** Sends to `app`, booted in this process. 38.280. */
+export function sendHere(app: App): Send {
+    return (address, init) =>
+        app.fetch(new Request(`${IN_PROCESS_ORIGIN}${address}`, init))
 }
 
 // The exit codes the CLI answers a call with: 0 answered, 7 refused, 8 faulted — or, 15.19, refused
@@ -53,7 +54,7 @@ const FAULTED = 8
  * the route carries the parameter — in argv and in the shell alike, and 38.61's args.
  */
 export async function callHandler(
-    url: string,
+    send: Send,
     path: string,
     given: string[],
     method: string | undefined,
@@ -65,15 +66,11 @@ export async function callHandler(
     const handler = handlerAt(handlers, address, asked)
     const args = callArgs(given)
     const guessed = asked === undefined && handler === undefined
-    const send = (method: Method): Promise<Response> => {
+    const sendAs = (method: Method): Promise<Response> => {
         const request = requestFor(method, address, args)
-        return fetch(`${url}${request.url}`, {
-            ...request.init,
-            headers: { ...remoteHeaders(), ...request.init.headers },
-            signal: signal ?? null,
-        })
+        return send(request.url, { ...request.init, signal: signal ?? null })
     }
-    let answer = await send(
+    let answer = await sendAs(
         (asked ??
             (handler?.method as Method | undefined) ??
             (args === undefined ? 'GET' : 'POST')) as Method,
@@ -87,7 +84,7 @@ export async function callHandler(
                 allowed.push(method.trim())
         if (allowed.length === 1) {
             await answer.body?.cancel()
-            answer = await send(allowed[0] as Method)
+            answer = await sendAs(allowed[0] as Method)
         }
     }
     const text = await answer.text()
@@ -202,7 +199,7 @@ function textRequest(
 }
 
 /**
- * Follows a `GET` of the app at `url` as an event stream, printing its value and its value after each
+ * Follows a `GET` of the app `send` reaches as an event stream, printing its value and its value after each
  * patch; returns the exit code.
  *
  * 38.69, 18.20 — THE EVENT STREAM ANY CLIENT MAY ASK A FOLLOWED `GET` FOR, read by one: `event: value`
@@ -210,17 +207,16 @@ function textRequest(
  * not follow — one built per request — answers once, and is printed once.
  */
 export async function watch(
-    url: string,
+    send: Send,
     address: string,
     given: string[],
     signal?: AbortSignal,
 ): Promise<number> {
     const request = requestFor('GET', addressOf(address), callArgs(given))
-    const answer = await fetch(`${url}${request.url}`, {
+    const answer = await send(request.url, {
         ...request.init,
         headers: {
-            ...remoteHeaders(),
-            ...request.init.headers,
+            ...(request.init.headers as Record<string, string> | undefined),
             accept: 'text/event-stream',
         },
         signal: signal ?? null,

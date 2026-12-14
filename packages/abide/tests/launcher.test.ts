@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { servedBuild } from '#server/appBuild.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
+import { isSplit } from '#server/buildsOf.ts'
 import { derived, launcherDataDirectory } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
 import { HOOKS } from '#server/hooks.ts'
@@ -26,14 +27,14 @@ import {
     opensInWindow,
     panelPages,
 } from '#server/menuBar.ts'
-import { NativeSession } from '#server/NativeSession.ts'
+import { NativeSession, rememberedConnect } from '#server/NativeSession.ts'
 import { pageBridge } from '#server/pageBridge.ts'
 import { LISTENING } from '#server/requestScope.ts'
 import { windowBridge } from '#server/windowBridge.ts'
 import { LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
 
 import { appFixture, buildApp, serveApp } from './builtApp.ts'
-import { removeTemporaryModules } from './temporaryModule.ts'
+import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
 
 afterAll(removeTemporaryModules)
 
@@ -635,6 +636,68 @@ test('a session switches between the app it started and one it connected to — 
         await elsewhere.stop(true)
         await rm(directory, { recursive: true, force: true })
     }
+})
+
+// 38.281 — A SPLIT APP'S WINDOW CONNECTS TO ITS NATIVE BUILD ALONE: a server whose health account
+// names the web build is refused, the session showing what it showed; an unsplit app's connects to it.
+// 38.280 — what the window connected to is what a command of the native executable reaches. THE
+// REVERT: drop the `this.split` check from `NativeSession.connect`; the split session connects, and
+// `shown` reads the web server.
+test("a split app's launcher refuses to connect to its web build — 38.281, 38.280", async () => {
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    const web = Bun.serve({
+        hostname: '127.0.0.1',
+        port: 0,
+        fetch: () => Response.json({ build: 'web' }),
+    })
+    const boot = async () => fakeApp([], 'here')
+    try {
+        const split = await NativeSession.open(directory, boot, true)
+        const refused = await split.connect(web.url.origin)
+        expect(refused?.message).toContain('serves the web build')
+        expect(split.shown).toBeUndefined()
+        expect(await rememberedConnect(directory)).toBeUndefined()
+
+        const unsplit = await NativeSession.open(directory, boot, false)
+        expect(await unsplit.connect(web.url.origin)).toBeUndefined()
+        expect(unsplit.shown).toBe(`${web.url.origin}/`)
+        expect(await rememberedConnect(directory)).toBe(`${web.url.origin}/`)
+    } finally {
+        await web.stop(true)
+        await rm(directory, { recursive: true, force: true })
+    }
+})
+
+// 38.281 — AN APP IS SPLIT WHERE IT HAS BOTH BUILDS AND A BUILD DIRECTORY HOLDS A PAGE OR AN RPC FILE.
+// The native app's own two pages, its bundle and a component are none. THE REVERT: answer
+// `buildsOf(root).length === 2` alone in `isSplit`; the app holding only the launcher and the bundle
+// reads as split.
+test('an app is split by a route in a build directory, never by the native app’s own files — 38.281', () => {
+    const app = (files: Record<string, string>) =>
+        `${temporaryModule({ 'src/index.abide': '<main>x</main>', ...files })}/src`
+    expect(isSplit(app({}))).toBe(false)
+    expect(
+        isSplit(
+            app({
+                'src/native/launcher.abide': '<main>launch</main>',
+                'src/native/menubar.abide': '<main>menu</main>',
+                'src/native/lib/Info.plist': '<plist/>',
+                'src/native/lib/Panel.abide': '<p>panel</p>',
+                'src/native/layout.abide': '<slot />',
+            }),
+        ),
+    ).toBe(false)
+    expect(isSplit(app({ 'src/native/studio.abide': '<main>s</main>' }))).toBe(
+        true,
+    )
+    expect(
+        isSplit(
+            app({
+                'src/native/launcher.abide': '<main>launch</main>',
+                'src/web/getFeed.rpc.ts': 'export default 1',
+            }),
+        ),
+    ).toBe(true)
 })
 
 // 38.73 — A VALUE NOBODY CHANGED IS NOT REMEMBERED, so the next launch takes what the app offers

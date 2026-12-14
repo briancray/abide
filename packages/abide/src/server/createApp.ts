@@ -34,7 +34,7 @@ import {
 } from './appBuild.ts'
 import { holdsApp } from './appTree.ts'
 import { buildEnvironment } from './buildEnvironment.ts'
-import { defaultBuild } from './buildsOf.ts'
+import { defaultBuild, isSplit } from './buildsOf.ts'
 import { presumeCaller } from './callerOf.ts'
 import {
     APP_PACKAGE,
@@ -163,6 +163,8 @@ export type AppHandle = {
     boot: () => Promise<App | string>
     /** 38.276 — the build `boot` boots, and the one a script `run` enters. */
     build: Build
+    /** 38.281 — whether the app's two builds answer differently (`isSplit`). */
+    split: boolean
 }
 
 /** Why there is no app where none was named: where 38.25 looked. 38.26. */
@@ -185,6 +187,7 @@ export function appOnDisk(
             handlers: async () => [],
             boot: async () => noAppHere(),
             build: wanted,
+            split: false,
         }
     const { root, out } = found
     return {
@@ -198,6 +201,7 @@ export function appOnDisk(
             return bootApp(served.origin, served.load)
         },
         build: wanted,
+        split: isSplit(root),
     }
 }
 

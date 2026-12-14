@@ -6,6 +6,7 @@
 //
 // What `health` reports through on a server: `installServer` fills `HEALTH` with it.
 
+import { build } from '#shared/build.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import type { Health } from '#shared/health.ts'
 import { isRecord } from '#shared/isRecord.ts'
@@ -28,6 +29,7 @@ export async function reportHealth(): Promise<
         version: appIdentity().version,
         abide: abidePackage.version,
         startedAt: STARTED_AT,
+        build: build(),
     }
     for (const report of inOrder(HOOKS.health)) {
         let answered: unknown
