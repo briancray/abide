@@ -1,0 +1,396 @@
+# Proposal: two builds of one app
+
+Status: DRAFT. Nothing here holds yet. RULEBOOK format rule 7 admits only what holds today, so these
+clauses move into RULEBOOK.md, and the rows into REGISTRY.md, in the change that makes them true —
+and this file is deleted in that change. New clauses carry a placeholder number (`23.N1`); deleted
+ones close their gaps when they land, and every citation of a moved number is swept then (format
+rule 7, `conventions.test.ts`).
+
+## The shape
+
+An app is built into a `native` build (the macOS `.app`, its server on loopback inside it) and a
+`web` build (deployed). `src/native/` and `src/web/` hold what one build alone carries; everything
+else is in both. An app with neither directory is one app built two ways, as today.
+
+| # | Decision |
+| --- | --- |
+| 1 | Three kinds of directory: segment, fence (`lib`, `public`), build (`native`, `web`, at the root only). |
+| 2 | `--native` / `--web` on `build` and `dev`; none means every build the app has. A build-time `build` value. |
+| 3 | `abide build` writes the standalone executable; `--native` wraps it in the `.app`. `compile`, `start` and `native` go. |
+| 4 | `clients: { ui, mcp, cli, openapi }` becomes `publish: { mcp, cli, openapi }`. |
+| 5 | The target decides the build: the executable run, the source tree's default, or what `--url` reaches. A server reports its build. |
+| 6 | The `.app` owns its server. Every command is a client of it, by a credential of its own. |
+| 7 | Two menu roles: install the command line, register with Claude Code. |
+| 8 | `APP_URL` is the app's public URL in both builds; the native build serves on its own loopback. |
+| 9 | A `principal` seal carried as a bearer reads as the cookie does; a sign-in handoff gives the native app one. |
+| 10 | The web build keeps and serves the native app's releases, its feed and an install script. |
+| 11 | A Develop menu in dev windows; `abide data clear` / `abide data pull`; a snapshot address that refuses until an app opens it. |
+| — | Dev runs under an identity of its own. Build-specific `onConfig`. `createApp({ build })`. |
+
+---
+
+## 1. Directories
+
+### Terms
+
+| Term | Definition |
+| --- | --- |
+| fence | A `public` or `lib` directory. |
+| build directory | The root's `native` or `web` directory. |
+| build | `native` or `web`: what `abide build` makes, and the files it carries. |
+| worker file | A file named `<name>.worker.ts` under a `lib` directory, of the app's own or under a directory it mounts. |
+
+### New
+
+- **23.N1** A file under a build directory MUST be placed as the file at its path below that
+  directory would be placed below the root, and MUST be carried by that build alone.
+- **23.N2** A `native` or `web` directory anywhere but the root MUST be a directory like any other,
+  a mounted package's top included (23.19).
+- **23.N3** Two pages, two handlers at one method, or two `public` files at one address, one in a
+  build directory and one outside both, MUST be a build error naming both.
+- **23.N4** An import from a module outside a build directory of a module under it MUST be a build
+  error naming both.
+- **23.N5** `src/native/launcher.abide` and `src/native/menubar.abide` MUST NOT be pages.
+- **35.N1** A `layout.abide` or an `error.abide` in a build directory MUST stand inside the one at the
+  same route outside both, and MUST NOT be refused by 35.12.
+- **38.N1** `abide build --native` MUST read the native app's bundle files under `src/native/lib/`:
+  `Info.plist`, `entitlements.plist`, `Contents/` and `Package.swift`.
+
+### Amended
+
+- **16.70** … named by its file's path below the root, *a build directory dropped*, a segment's
+  brackets and dots dropped, …
+- **23.14** A route MUST be the path of its file below the app's `--root`, *a build directory
+  dropped (23.N1)*, without its extension, …
+- **23.15** A file under a fence MUST NOT have a route. *(the menubar "save" goes)*
+- **23.19** … a specifier naming no directory MUST be a build error; *a directory named from within a
+  build directory MUST be carried by that build alone.*
+- **35.15 / 35.16** "the root `layout.abide`" becomes "the outermost `layout.abide`", so a build
+  directory's `layout.abide` at `/` MUST NOT write `<html>`.
+- **36.11** … at that directory's path below the app's `--root`, *a build directory dropped*, …
+- **37.1** … at the route of the directory holding that one, *a build directory dropped*, …
+- **37.7** … by route depth, then by route, *then the hook outside a build directory before the one
+  in it*, then in the order called …
+- **38.225, 38.227, 38.232, 38.234, 38.235, 38.237, 38.238, 38.245** — every `src/native/X` naming a
+  bundle file becomes `src/native/lib/X`. 38.238's "any file under `src/native` but a `.abide`"
+  becomes "any file under `src/native/lib`".
+- **38.250** becomes a case of 23.N4: an import of a `.swift` file from a module outside
+  `src/native/`, or from code that runs in the browser, MUST be a build error naming the file.
+
+### Deleted
+
+- **23.33** — 23.N1 and 23.N2 state the root's `native` directory.
+- **23.16, 23.18, 23.34** stand, now over `lib` and `public` alone; `src/native/lib` is no longer a
+  fence under a fence.
+
+### REGISTRY — Files
+
+| Path | Meaning | Rules |
+| --- | --- | --- |
+| `src/native/` | What the native build alone carries, placed as if one directory up. | 23.N1, 23.N4 |
+| `src/web/` | What the web build alone carries, placed as if one directory up. | 23.N1, 23.N4 |
+| `src/native/launcher.abide` | *(unchanged meaning)* | 38.80, 38.82, 38.84, 38.85, 38.107, 23.N5 |
+| `src/native/menubar.abide` | *(unchanged meaning)* | 38.167, 38.168, 38.169, 38.171, 38.176, 23.N5 |
+| `src/native/lib/Info.plist` | *(was `src/native/Info.plist`)* | 38.225, 38.226, 38.227, 38.264, 38.N1 |
+| `src/native/lib/entitlements.plist` | *(moved)* | 38.227, 38.228, 38.N1 |
+| `src/native/lib/Contents/**` | *(moved)* | 38.232, 38.233, 38.237, 38.N1 |
+| `src/native/lib/Package.swift` | *(moved)* | 38.234, 38.235, 38.237, 38.238, 38.N1 |
+| `src/native/lib/**/*.swift` | *(moved)* | 38.245 … 38.257 |
+
+---
+
+## 2. Choosing builds
+
+### New
+
+- **38.N2** `abide build` and `abide dev` MUST make each build a flag names, `--native` and `--web`,
+  and every build the app has where neither is given.
+- **38.N3** An app MUST have the native build where `src/native/` holds a file, and the web build
+  where any route stands outside `src/native/`.
+- **38.N4** `abide build` and `abide dev` asked for the native build on a platform other than macOS
+  MUST refuse, naming `--web` — whether the build was named or implied by 38.N2.
+- **38.N5** `build` MUST be the name of the build the work running was made for, in a server and in
+  a browser alike.
+- **38.N6** `abide dev` making both builds MUST serve each from its own worker, on its own port, and
+  MUST open the native window on the native build's alone.
+- **42.N1** `createApp` given `build` MUST boot that build, and given none MUST boot the native build
+  where the app has one and the web build where it has not.
+- **38.N7** `abide check` MUST check every build the app has; `abide routes`, `abide run`, `abide
+  openapi` and the test preload MUST read the build 42.N1 boots.
+- **27.N1** An `onConfig` filed from a build directory MUST compose over the root's (37.7), and a
+  `.env.<build>` MUST be read over `.env` in that build.
+
+### Amended
+
+- **38.63 / 38.64** — "a port" becomes "a port per build", the native build's taken from the web
+  build's plus one where no `PORT` names it.
+- **38.258–38.262** — "`abide dev --native`" becomes "`abide dev` making the native build". The
+  `--native` flag of `dev` keeps its spelling and now means 38.N2.
+- **38.263** — deleted; 38.N4 states it. **38.77** — deleted; 38.N4 states it.
+
+### REGISTRY
+
+| Name | Type | Meaning | Rules |
+| --- | --- | --- | --- |
+| `build` | `'native' \| 'web'` | The build the work running was made for. | 38.N5 |
+| `abide dev [--native] [--web] [--port <n>] [--hostname <host>]` | — | Watches the project and keeps each build up, the native one in its window. | … , 38.N2, 38.N4, 38.N6 |
+| `createApp` | `(options?: { build?: 'native' \| 'web' }) => Promise<App>` | *(unchanged)* | … , 42.N1 |
+
+---
+
+## 3. `abide build` writes the executable
+
+### New / amended
+
+- **38.5** `abide build` MUST write, per build (38.N2), one standalone executable carrying the app's
+  code as bytecode (38.93) and its client as content-hashed chunks and a manifest, minified and
+  precompressed.
+- **38.6** — deleted. The executable's own `start` (38.49, 38.50) boots it.
+- **38.10** — deleted; 38.5 states it.
+- **38.N8** `abide build --native` MUST write the native build's executable inside a `.app`, as
+  `abide native` did (38.70 onward).
+- **38.N9** `abide build` given `--target` or `--platforms` MUST apply them to the web build alone.
+- **38.27 / 38.46 / 38.78** — `--out` names the directory every build is written into, each under its
+  build's name: `<out>/web/<name>`, `<out>/native/<Name>.app` and `<out>/native/updates/`.
+
+Every clause saying "`abide compile`'s executable" says "the executable `abide build` writes"; every
+"`abide native`" says "`abide build --native`"; every "`abide start`" says "the executable's
+`start`". That sweep touches 36.16, 37.3, 37.8, 37.10–37.12, 38.13, 38.20–38.23, 38.28, 38.29,
+38.44–38.52, 38.58, 38.67, 38.70–38.264, 38.93, 38.95, 38.97, 38.100, 38.110, 38.136, 38.181, the
+34.x and 55.x clauses naming `compile`, 44.77 and 48.4.
+
+The unbundled build under `.abide/` (`appOnDisk`, `writeBuild`) stays as the build 38.53, 38.100,
+38.110 and `createApp` boot; it stops being a command.
+
+### REGISTRY — Commands
+
+- `abide build [--native] [--web] [--out] [--target] [--platforms] [--required] [--notes <file>] [--unsigned] [--publish]`
+  — "Builds each build into a standalone executable, the native one inside its `.app`."
+- Rows deleted: `abide start`, `abide compile`, `abide native`.
+
+---
+
+## 4. `publish`
+
+### Amended
+
+- **16.37** Where a handler returns a `Response`, or its `Args` type a member as a `Blob`,
+  `publish.mcp` and `publish.cli` MUST default to false.
+- **20.1** Every listing `Publish` names MUST be derived from the route table …
+- **20.2** Every key of `Publish` MUST default to true, but where 16.37 defaults it to false.
+- **20.3** `Publish` MUST decide what is listed, and MUST NOT decide who may call.
+
+### Deleted
+
+- **20.4** — a page is handed a wrapper only for what it imports.
+
+### Behavior change, no clause
+
+A mux follow (18.x) no longer checks `ui`; `followedIn` becomes `found ?? OWN_FOLLOWED.get(address)`.
+abide's own handlers are not in the app's table, so nothing new becomes followable but the app's own
+`GET`s, which 18.20's SSE follow and 38.69's `watch` already followed.
+
+### REGISTRY
+
+| Name | Type | Meaning | Rules |
+| --- | --- | --- | --- |
+| `publish` | `Publish` | The listings that carry this handler. | 16.37, 20.3 |
+| `Publish` | `{ mcp?: boolean; cli?: boolean; openapi?: boolean }` | The listings a handler can be carried by. | 20.1, 20.2, 20.3 |
+
+### BRAND
+
+- Row 91 "One handler, four surfaces" becomes "A page, and three listings": cites 20.1–20.3.
+- The `surface` row stops naming `ui` among the four.
+
+---
+
+## 5. The target decides the build
+
+### New
+
+- **25.N1** `Health` MUST carry the build the server answering was made for.
+- **38.N10** `call`, `watch`, `mcp`, `openapi` and the shell MUST reach, in order: the address
+  `--url` names; else, in a native executable, what 38.73 remembers — a connect's URL, or the server
+  38.N13 names; else, in the source tree, the build 42.N1 boots.
+- **38.N11** A command or a launcher connect reaching a server of another build than its own, where
+  the app has both builds and either directory holds a route, MUST refuse, naming both builds.
+- **38.N12** `--url` given no value MUST name `APP_URL`.
+
+### Amended
+
+- **36.6** — `ABIDE_APP_URL` is deleted (38.N12); `ABIDE_APP_TOKEN` is deleted (9).
+- **38.9** — "from the app in this process" becomes "from the route table of the build reached".
+- **38.209** — "no build where it runs names" becomes "the build reached does not name".
+
+### REGISTRY
+
+- `Health` gains `build: 'native' | 'web'`.
+- Rows deleted: `ABIDE_APP_URL`, `ABIDE_APP_TOKEN`.
+
+---
+
+## 6. The `.app` owns its server
+
+### New
+
+- **38.N13** The native app MUST keep, beside what 38.73 remembers, the loopback address of the
+  server it serves and a credential for commands, both written as that server starts and removed as
+  it stops.
+- **38.N14** The credential 38.N13 keeps MUST be minted at each launch, MUST NOT read as the window's
+  (44.79), and a request carrying it MUST be answered as from this machine.
+- **38.N15** A command of the native executable finding no server 38.N13 names MUST launch the app
+  without its window coming to the front, and reach it once 38.N13 names it.
+- **38.N16** The server the native app serves MUST listen on the port 38.73 remembers, and MUST
+  refuse to start, naming the process holding it, where that port is taken by another.
+- **38.N17** Leaving a shell, or ending `mcp`, reached through 38.N13 MUST NOT stop the server.
+
+### Amended
+
+- **38.13** stands: `mcp` is a relay a model client spawns and kills, never the server.
+- **38.53** — "no running app to talk to" now means none 38.N10 reaches.
+- **38.54** — "MUST stop the app" applies to an app that shell served alone (38.N17).
+- **38.75** — absorbed by 38.N16.
+- **38.175** — the secret is kept where 38.N13 keeps its address; a server a command launched seals
+  with it too.
+
+---
+
+## 7. Menu roles
+
+### New
+
+- **38.N18** The `installCommandLine` role MUST link the native executable as the package name into
+  `~/.local/bin`, replacing a link of that name abide made, and MUST refuse, naming it, a file there
+  abide did not make.
+- **38.N19** The `registerMcp` role MUST add the native executable's `mcp` to the user scope of the
+  visitor's Claude Code configuration under the package name.
+- **44.N1** A bridge the native app runs MUST NOT find there the server 38.N19 registered for that
+  app (44.58).
+
+### REGISTRY
+
+- `MenuRole` gains `'installCommandLine' | 'registerMcp'`, citing 38.N18, 38.N19.
+
+---
+
+## 8. `APP_URL`
+
+### New
+
+- **36.N1** The native build's own origin, for 36.2 and 36.25, and its mount, for 19.17 and 37.20,
+  MUST be the loopback address it serves at, whatever `APP_URL` names.
+- **38.N20** The launcher's connect form MUST offer `APP_URL` where one is configured.
+- **38.N21** The launcher's start form MUST NOT ask for a key named `APP_` and then anything, save
+  where the `onConfig` schema declares it (38.72).
+
+### REGISTRY
+
+- `APP_URL` — "The app's public URL." stands; rules gain 36.N1.
+
+---
+
+## 9. A seal carried as a bearer
+
+### New
+
+- **26.N1** A request whose `authorization` is `Bearer` and a `principal` seal MUST resolve
+  `principal` as the cookie 26.18 names would, and a request carrying both MUST read the cookie.
+- **26.N2** A refreshed seal (26.15) for a request that carried a bearer MUST be answered in a
+  header, and MUST NOT be set as a cookie.
+- **26.N3** `GET /__abide/signin/native` MUST, once `principal` is authenticated, hand the seal to
+  the loopback address its `return` names, and MUST refuse a `return` that is not loopback.
+- **38.N22** The native app MUST keep a seal it was handed by 26.N3 in the platform's keychain, and
+  MUST send it as a bearer on every call it makes to `APP_URL`.
+
+### REGISTRY
+
+- New header row for 26.N2's header, and `/__abide/signin/native` under addresses abide controls.
+
+---
+
+## 10. Releases
+
+### New
+
+- **38.N23** `abide build --native --publish` MUST send the zipped `.app` and its feed to
+  `APP_URL`'s `/__abide/releases`, carrying the seal 38.N22 keeps.
+- **38.N24** A server MUST keep what 38.N23 sends under `APP_DATA_DIR`, and MUST answer
+  `/__abide/releases/latest.json`, the zip it names, and `/__abide/install` from what it keeps.
+- **38.N25** `/__abide/install` MUST answer a script that fetches the zip the feed names, refuses one
+  whose digest differs, and installs the `.app` into `/Applications`.
+- **38.N26** The native app's `update` MUST default to `APP_URL`'s `/__abide/releases` where
+  `onLauncher` names none.
+- **38.N27** `/__abide/releases` and `/__abide/install` MUST answer 404 where nothing is kept.
+
+Who may send, read or install is the app's own middleware (20.8).
+
+---
+
+## 11. Develop
+
+### New
+
+- **38.N28** `abide dev` MUST run the native build as an app of its own: its name and display name
+  `APP_NAME` followed by ` Dev`, its identifier and `APP_DATA_DIR` named apart from the installed
+  app's.
+- **38.N29** The window `abide dev` opens MUST carry a Develop menu offering `abide data clear`,
+  `abide data pull` from the installed app, and, where the app has one build, from `APP_URL`, and
+  the data folder shown in the Finder; a shipped `.app` MUST NOT carry it.
+- **38.N30** `abide data clear` MUST stop the server, empty `APP_DATA_DIR`, and start it again.
+- **38.N31** `abide data pull [--from <url>]` MUST replace `APP_DATA_DIR` with the snapshot the server
+  it reaches answers, after keeping the folder it replaces as the one most recent backup.
+- **38.N32** `GET /__abide/snapshot` MUST answer every file under `APP_DATA_DIR`, each database
+  copied whole while the server serves, and MUST refuse 404 save where an `onSnapshot` the app filed
+  answers for the caller.
+- **38.N33** The installed native app MUST answer 38.N32 for a request carrying 38.N14's credential.
+- **38.N34** `abide data pull` MUST refuse a snapshot of another build (38.N11).
+
+### REGISTRY
+
+- `onSnapshot` — `(answer: (caller: Principal) => boolean | Promise<boolean>) => () => void` —
+  "Who may take a snapshot of the app's data." — 38.N32.
+- `abide data clear` / `abide data pull [--from <url>]` command rows.
+
+---
+
+## Code sites (from the review)
+
+- Directories: `shared/NATIVE_FILES.ts`, `server/RESERVED_DIRECTORIES.ts`, `server/placement.ts`
+  (place `'native'`, menubar cases at :55-65), `compiler/appFiles.ts:96-183`, `compiler/appLayout.ts:505-600`,
+  `compiler/mountsOf.ts`, `server/answerRequest.ts:311-321`, `ADDRESSES.ts:31`.
+- Swift: `server/swiftFileOf.ts:32-42` (one fixed path), `server/swiftLibraries.ts:40-41,98` (package
+  identity), `server/DevLibraries.ts:31-36`, `bin/abide.ts:632-660`.
+- Commands: `bin/abide.ts:122-423, 1076-1105`, `server/commands.ts`, `server/remote.ts:26-42`,
+  `compiler/scaffold.ts:59,71-73`.
+- Native: `runNative.ts:70-79, 238-345, 425-439`, `NativeSession.ts`, `nativeWindow.ts`, `keepLogFile.ts`,
+  `serveDev.ts`, `devWindow.ts`, `devHost.ts`, `config.ts:161, 204-217`.
+- Updates: `updateFeed.ts:85-145`, `NativeUpdater.ts:63-80, 140-250`.
+- `publish`: `rpc.ts:235-240, 961, 1328`, `declaredExports.ts`, `handlersUnder.ts:160`,
+  `rpcFileMount.ts`, `compileApp.ts:428, 739`, `mountHandlers.ts:38-39, 99-108, 169`, `faceOf.ts:112-118`,
+  `generatedSurfaces.ts`, `surfaceOf.ts:46`, the `NO_SURFACE` constants.
+- Tests: `tests/builtApp.ts`, `tests/nativeBuild.ts`, and the compile, cliCommands, launcher, layout
+  and swiftLibraries suites.
+
+## Apps
+
+| App | Moves | Deleted | Left to the app |
+| --- | --- | --- | --- |
+| health | ~300 files to `src/native/`, ~24 to `src/web/`, `index.abide` split | `COPY`, `onComputer`, `onThisComputer` (96 uses), `githubPublisher`, `githubReleaser`, `src/updates/`, `src/install/`, most of `release.ts` and `scripts/dev.ts` | `allowedLogin` / `onlyThisPerson` as middleware; `dayTurnJob` moves to `src/native/layout.abide`; Omnibar and AskShortcut move into that layout's markup |
+| restoration | `src/studio` (243) to `src/native/studio`, Swift to `src/native/lib`, `sync/` to `src/web` | `.dockerignore` lines, the Dockerfile's `cp web/index.abide`, `scripts/dev.ts` and `devServer/`, `sendToWeb`'s fetch and `gh auth token`, `publisher.server.ts`'s GitHub lookup | `PUBLISHERS` as middleware |
+| docs app | `src/native/` gains the REPL and native Ask home | `scripts/front.ts`'s `abide start` | Ask branches on `build` (paired on web, local on native) |
+| finances, media | — | `abide compile` becomes `abide build --web` | `clients` renamed `publish` |
+
+## Order
+
+1. `publish` (4) — self-contained, a rename plus a deletion.
+2. Directories and build choice (1, 2), with dev identity (38.N28) — health and restoration move.
+3. Executable (3), after timing the test gate's build against a compile.
+4. Target and ownership (5, 6), then menu roles (7).
+5. `APP_URL`, the bearer seal and releases (8, 9, 10).
+6. Develop (11).
+
+## Still open
+
+- The name of `build` (38.N5).
+- Whether `/__abide/snapshot` copies files outside a database consistently, or only databases.
+- Whether `abide build` with `--target` and no `--web` refuses on an app with a native build.
