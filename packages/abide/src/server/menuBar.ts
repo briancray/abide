@@ -76,7 +76,9 @@ export function menuBar(
 }
 
 /** 38.301 — `abide dev`'s Develop menu: the data folder emptied, pulled into, and shown. */
-function developMenu(production: boolean): NativeMenuItem {
+function developMenu(
+    production: boolean,
+): Exclude<NativeMenuItem, 'separator'> {
     return {
         label: 'Develop',
         items: [
