@@ -16,7 +16,7 @@
 
 import { dirname, relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 
-import { platformOf, isRpcFile } from '#server/placement.ts'
+import { isRpcFile, platformOf } from '#server/placement.ts'
 import { type Build, isBuild } from '#shared/BUILDS.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
@@ -60,11 +60,7 @@ export function refuseCrossBuildImports(
             if (below.startsWith('..') || below.startsWith('/')) continue
             const carried = platformOf(below)
             if (carried === undefined || carried === own) continue
-            if (
-                own !== undefined &&
-                isRpcFile(below) &&
-                isBuild(carried)
-            ) {
+            if (own !== undefined && isRpcFile(below) && isBuild(carried)) {
                 reached.set(below, carried)
                 continue
             }
@@ -73,7 +69,7 @@ export function refuseCrossBuildImports(
             refusals.at(
                 importer,
                 new Error(
-                    `abide: ${importer} imports ${below}, which the ${carried} platform alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} platform's own`}. Move what both need outside every platform directory, or move ${importer} into src/${carried}/. RULEBOOK 23.38, 23.39.`,
+                    `abide: ${importer} imports ${below}, which the ${carried} platform alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} platform's own`}. Move what both need outside every platform directory, or move ${importer} into src/${carried}/. RULEBOOK ${below.endsWith('.swift') ? '23.40' : '23.38, 23.39'}.`,
                 ),
             )
         }

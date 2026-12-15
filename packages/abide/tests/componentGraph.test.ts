@@ -448,7 +448,7 @@ test('a platform no build serves refuses a route, Swift, or any file of a reserv
 // THE REVERT: drop the `carried === own` test in `refuseCrossBuildImports`; the native page's import
 // of its own lib is refused too, and the allowed tree reports a refusal where '' is due. THE REVERT:
 // drop the call from `appLayout`; every crossing builds, and the refused trees report ''.
-test('an import across a build directory is refused naming both, and one within a tree is not — 23.38', async () => {
+test('an import across a build directory is refused naming both, and one within a tree is not — 23.38, 23.40', async () => {
     const shared = {
         'index.abide':
             "<script>\nimport Panel from '#src/macos/lib/Panel.abide'\n</script>\n\n<Panel />",
@@ -481,6 +481,9 @@ test('an import across a build directory is refused naming both, and one within 
     expect(swift.refused).toContain(
         'save.rpc.ts imports macos/lib/Sources/App/hello.swift',
     )
+    // 23.40 — Swift is imported only by a module of a platform with Swift: the Swift package sits
+    // under `src/macos/`, so the refusal above is this clause's, and says so.
+    expect(swift.refused).toContain('RULEBOOK 23.40')
     // 23.39 — save an rpc file of the other build, imported from a build directory; from the shared
     // tree it is refused all the same. THE REVERT: drop the `isRpcFile` arm of
     // `refuseCrossBuildImports`; the native page's import is refused. Drop its `own !== undefined`
