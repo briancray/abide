@@ -109,7 +109,8 @@ test('building one build leaves the other in place — 38.269', async () => {
         'web/About.abide': '<p>about</p>',
     })
     const out = `${app}/.abide`
-    expect((await buildApp(app)).exitCode).toBe(0)
+    // named, since an app with `src/macos/` builds the Mac build when none is (38.267)
+    expect((await buildApp(app, out, ['--web'])).exitCode).toBe(0)
     expect((await buildApp(app, out, ['--macos'])).exitCode).toBe(0)
     const filesOf = async (build: 'macos' | 'web') =>
         Object.keys(
