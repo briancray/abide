@@ -175,6 +175,23 @@ test('a segment naming no param file is refused — 23.26', async () => {
     )
 }, 30_000)
 
+// 23.26, 23.34 — A FILE UNDER A PLATFORM DIRECTORY NAMES THE PARAM FILE BESIDE IT THERE, and above
+// it up to the root, not at the position it is placed at. THE REVERT: drop `directories` from the
+// walk in `matchersOf`; both segments are refused, each naming its matcher and 23.26.
+test('a segment under a platform directory names the param file beside it there — 23.26, 23.34', async () => {
+    const app = appFixture({
+        'index.abide': '<p>home</p>',
+        'web/updates/UPDATE_TOKEN.param.ts':
+            'export const UPDATE_TOKEN = /[a-f0-9]+/',
+        'web/UPDATE_FILE.param.ts': 'export const UPDATE_FILE = /[a-z]+\\.zip/',
+        'web/updates/[token=UPDATE_TOKEN]/[file=UPDATE_FILE].rpc.ts': `import { rpc } from '@abide/abide/server'
+export default rpc(({ token, file }: { token: string; file: string }) => token + file)
+`,
+    })
+    const found = await checkApp(app)
+    expect(found.map(({ message }) => message)).toEqual([])
+}, 60_000)
+
 // THE REVERT: drop the `other.found !== found` refusal from `matchersOf`; a page under `/a/[x=WORD]`
 // and one under `/a/[y]/b` decide one position two ways, and the build passes.
 test('two routes deciding one position by two matchers are refused — 23.27', async () => {

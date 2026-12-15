@@ -9,6 +9,7 @@
 // layout whose segment refused it would be wrapped by a layout no address of its own reaches.
 
 import { belowRoot } from '#server/belowRoot.ts'
+import { platformOf } from '#server/placement.ts'
 import { parseRoutePattern, type Segment } from '#shared/routePattern.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
@@ -66,6 +67,14 @@ export async function matchersOf(
     for (const file of routed) {
         const matchers: Record<string, string> = {}
         const tree = treeOf(file.path, trees)
+        // 23.26 — THE DIRECTORIES THE FILE IS IN, not the position 23.34 places it at: a file under a
+        // platform directory names a param file beside it there.
+        const platform =
+            tree === undefined ? platformOf(file.relative) : undefined
+        const directories =
+            platform === undefined || file.position.startsWith(`${platform}/`)
+                ? []
+                : [platform]
         const positionParts = file.position.split('/')
         let shape = ''
         let at = 0
@@ -80,7 +89,7 @@ export async function matchersOf(
                     : nearestParam(
                           root,
                           tree,
-                          positionParts.slice(0, index),
+                          [...directories, ...positionParts.slice(0, index)],
                           segment.matcher,
                           sources,
                       )
