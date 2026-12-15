@@ -7,7 +7,7 @@
 import { PRINCIPAL_ADDRESS } from '#shared/ADDRESSES.ts'
 import { COOKIE_BYTES } from '#shared/COOKIE_BYTES.ts'
 import { cookies } from '#shared/cookies.ts'
-import { isFailed } from '#shared/Failed.ts'
+import { isFailed, problemOf } from '#shared/Failed.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { namedLogger } from '#shared/log.ts'
 import {
@@ -182,9 +182,9 @@ async function documentOf(
         return {
             authenticated: false,
             expiresAt: undefined,
-            error: isFailed(thrown)
-                ? thrown
-                : refuse(500, 'onPrincipal failed'),
+            error: problemOf(
+                isFailed(thrown) ? thrown : refuse(500, 'onPrincipal failed'),
+            ),
         }
     }
 }

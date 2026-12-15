@@ -102,7 +102,6 @@ test('a refused seed is the refusal, and the principal it refuses is unauthentic
     try {
         const document = await PRINCIPAL.document()
         expect(document.authenticated).toBe(false)
-        expect(isFailed(document.error)).toBe(true)
         expect(document.error?.status).toBe(502)
         const account = await HEALTH.report()
         expect(isFailed(account)).toBe(true)

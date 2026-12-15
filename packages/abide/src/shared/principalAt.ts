@@ -17,7 +17,7 @@ import {
     PRINCIPAL_AT_LOGIN_ADDRESS,
 } from './ADDRESSES.ts'
 import { answeredValue } from './answerOf.ts'
-import { type Failed, isFailed } from './Failed.ts'
+import { type Failed, isFailed, type Problem, problemOf } from './Failed.ts'
 import { mounted } from './mount.ts'
 import type { Principal } from './principal.ts'
 import { processWide } from './reactive/index.ts'
@@ -32,7 +32,7 @@ export type PrincipalAt = {
     /** When that seal lapses. */
     expiresAt: Reactive<string | undefined>
     /** That app's resolver having failed, or the read of it refused. */
-    error: Reactive<Failed<string, unknown> | undefined>
+    error: Reactive<Problem | undefined>
     /** What that app's `onPrincipal` made of the claims in the seal. */
     resolved: Reactive<Principal>
     /** 26.35 — logs this app in to that app as the `login` role does (38.294). */
@@ -74,7 +74,11 @@ export function principalOf(
     loaded: Principal | Failed<string, unknown>,
 ): Principal {
     return isFailed(loaded)
-        ? { authenticated: false, expiresAt: undefined, error: loaded }
+        ? {
+              authenticated: false,
+              expiresAt: undefined,
+              error: problemOf(loaded),
+          }
         : loaded
 }
 

@@ -102,7 +102,7 @@ export {
 export { isNative } from './isNative.ts'
 // 38.148 — the update the native app's window has staged.
 export { pendingUpdate, type StagedUpdate } from './pendingUpdate.ts'
-export { type Failed, isFailed } from './Failed.ts'
+export { type Failed, isFailed, type Problem } from './Failed.ts'
 // 53.1-53.11 — keyboard shortcuts, the fields they stand aside for, and a binding as a person reads it.
 export { type Hotkey } from './hotkeyListener.ts'
 export { hotkeys } from './hotkeys.ts'

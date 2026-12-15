@@ -179,7 +179,10 @@ test('principal.at is refused in the web build — 26.34', async () => {
         expect(await at.authenticated).toBe(false)
         const { error } = await at.resolved
         expect(error?.status).toBe(501)
-        expect(error?.message).toContain('RULEBOOK 26.34')
+        expect(error?.detail).toContain('RULEBOOK 26.34')
+        // 26.23 — and the member itself is read as a value, not thrown: hand `principalOf` the
+        // `Failed` itself and this rejects with it.
+        expect((await at.error)?.status).toBe(501)
         await expect(at.clear()).rejects.toThrow('RULEBOOK 26.34')
     } finally {
         process.env.ABIDE_BUILD = 'macos'
@@ -195,7 +198,7 @@ test('principal.at with no URL reaches the web build as a stand-in does, on this
     try {
         const { error } = await principal.at().resolved
         expect(error?.status).toBe(503)
-        expect(error?.message).toContain('RULEBOOK 16.140')
+        expect(error?.detail).toContain('RULEBOOK 16.140')
     } finally {
         delete process.env.APP_URL
         config.invalidate()

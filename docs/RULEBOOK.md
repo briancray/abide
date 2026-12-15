@@ -2279,7 +2279,9 @@ status, in place of the account.
 
 26.2 The identity members of `principal` MUST share one resolve per request.
 
-26.3 A caller carrying `principal.error` MUST NOT be authenticated.
+26.3 A caller carrying `principal.error` MUST NOT be authenticated, and `principal.error` MUST hold
+the refusal as the Problem Details it crosses a wire as (15.21), read as a value rather than
+refusing.
 
 26.4 The baseline MUST win every collision in `Principal`.
 
@@ -2324,7 +2326,7 @@ naming the byte count.
 26.22 `principal.caller` MUST throw in a browser.
 
 26.23 Where a browser's load of the `principal` document is refused, `principal` MUST report an
-unauthenticated caller carrying that refusal as `principal.error`.
+unauthenticated caller carrying that refusal as `principal.error`, as 26.3 holds it.
 
 26.24 Where a handler's `principal.set` or `principal.clear` ran, its answer MUST say so in an
 `abide-principal` header, and on it a browser MUST, in every tab and once in each, refresh

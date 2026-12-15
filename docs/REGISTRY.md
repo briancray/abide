@@ -332,6 +332,7 @@ type StoredOf<Calls> = Calls extends Reactive<infer Stored, never, unknown, unkn
 | `refuse.named` | `<Name extends string>(name: Name, options?: { status?: number; message?: string }) => ((data?: undefined) => Failed<Name, undefined>) & { is: (error: unknown) => error is Failed<Name, undefined> }` | A reusable factory for a named, narrowable failure. | 15.3, 15.13, 15.18 |
 | `refuse.named` | `<Name extends string, Data extends JsonValue>(name: Name, options: { status?: number; message?: string \| ((data: Data) => string); schema: Schema<Data> }) => ((data?: Data) => Failed<Name, Data>) & { is: (error: unknown) => error is Failed<Name, Data> }` | A reusable factory for a named failure whose data its schema declares and checks. | 15.3, 15.11, 15.12, 15.13, 15.14, 15.15, 15.18 |
 | `return myError(data)` | `Failed<Name, Data>` | The one spelling for every refusal. | 15.4, 15.5 |
+| `Problem` | `{ type: string; title: string; status: number; detail: string; data?: unknown }` | A refusal as the Problem Details it crosses a wire as, held as a value. | 15.21, 26.3 |
 | `refuse.notFound` | `(data?: { path: string; method: string }) => Failed<'NotFound', { path: string; method: string }>` | abide's own refusal for an address nothing answers. | 15.7, 15.9, 15.22 |
 | `refuse.validation` | `<T>(data?: Issues<T>) => Failed<'ValidationError', Issues<T>>` | abide's own refusal for a schema or an `args` gate that refused, or a call's route parameter no segment can spell. | 15.8, 15.9 |
 | `refuse.aborted` | `(data?: undefined) => Failed<'Aborted', undefined>` | abide's own refusal for a load every caller aborted, and for a client that left. | 15.9, 16.49, 16.63 |
@@ -1129,18 +1130,18 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- | --- |
 | `principal.authenticated` | `Reactive<boolean>` | Whether this caller presented something the server accepted. | 26.1, 26.2 |
 | `principal.expiresAt` | `Reactive<string \| undefined>` | When the seal lapses. | 26.1, 26.2 |
-| `principal.error` | `Reactive<Failed<string, unknown> \| undefined>` | The app's resolver, or a browser's load of the document, having failed. | 26.1, 26.3, 26.23 |
+| `principal.error` | `Reactive<Problem \| undefined>` | The app's resolver, or a browser's load of the document, having failed. | 26.1, 26.3, 26.23 |
 | `principal.resolved` | `Reactive<Principal>` | What `onPrincipal` returned, merged over the baseline. | 26.1, 26.4, 26.25, 26.26 |
 | `principal.caller` | `Reactive<string>` | Which browser, as against who they are. | 22.10, 26.5, 26.6, 26.7, 26.19, 26.22 |
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
 | `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
-| `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Failed<string, unknown> \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 38.287, 38.288 |
+| `principal.at` | `(url?: string) => { authenticated: Reactive<boolean>; expiresAt: Reactive<string \| undefined>; error: Reactive<Problem \| undefined>; resolved: Reactive<Principal>; login(): Promise<void>; clear(): Promise<void> }` | Who this app is to the app at that URL, its web build where none is named. | 26.31, 26.32, 26.33, 26.34, 26.35, 26.36, 38.287, 38.288 |
 | `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `APP_LOGIN_URL` first. | 26.30 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |
-| `error` | `Failed<string, unknown> \| undefined` | The app's resolver having failed. | 26.3 |
+| `error` | `Problem \| undefined` | The app's resolver having failed. | 26.3 |
 
 ## `onPrincipal`
 

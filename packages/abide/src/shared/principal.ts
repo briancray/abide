@@ -7,7 +7,7 @@
 // import would load the document on every page whether anything read it or not.
 
 import { PRINCIPAL_ADDRESS } from './ADDRESSES.ts'
-import type { Failed } from './Failed.ts'
+import type { Problem } from './Failed.ts'
 import { type PrincipalAt, principalAt, principalOf } from './principalAt.ts'
 import { onPrincipalRotated } from './principalRotated.ts'
 import { ambient } from './reactive/index.ts'
@@ -25,7 +25,7 @@ export interface Principal {
     [claim: string]: unknown
     authenticated: boolean
     expiresAt?: string | undefined
-    error?: Failed<string, unknown> | undefined
+    error?: Problem | undefined
 }
 
 /** A browser's defaults for the slots `principal` reads through. */
@@ -80,7 +80,7 @@ type Members = {
     document: Reactive<Principal>
     authenticated: Reactive<boolean>
     expiresAt: Reactive<string | undefined>
-    error: Reactive<Failed<string, unknown> | undefined>
+    error: Reactive<Problem | undefined>
     resolved: Reactive<Principal>
     caller: Reactive<string>
 }
@@ -104,7 +104,7 @@ export function principalMembers(): Members {
         ) as unknown as Reactive<string | undefined>,
         error: ambient('principal.error')(
             () => document.get().error,
-        ) as unknown as Reactive<Failed<string, unknown> | undefined>,
+        ) as unknown as Reactive<Problem | undefined>,
         resolved: ambient('principal.resolved')(() =>
             document.get(),
         ) as unknown as Reactive<Principal>,
@@ -148,7 +148,7 @@ export const principal = {
     get expiresAt(): Reactive<string | undefined> {
         return principalMembers().expiresAt
     },
-    get error(): Reactive<Failed<string, unknown> | undefined> {
+    get error(): Reactive<Problem | undefined> {
         return principalMembers().error
     },
     get resolved(): Reactive<Principal> {
