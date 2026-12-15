@@ -93,7 +93,8 @@ beforeAll(async () => {
             type: 'module',
             imports: { '#src/*': './src/*' },
         }),
-        'src/index.abide': '<main><h1>compiled</h1></main>',
+        'src/index.abide':
+            '<main><h1>compiled</h1></main>\n\n<style>\n    h1 { color: rebeccapurple; }\n</style>',
         'src/public/robots.txt': 'User-agent: *\n',
         'src/identity/name.rpc.ts': NAME,
         'src/identity/fail.rpc.ts': FAIL,
@@ -160,7 +161,7 @@ test('the executable serves a page through start, and start reads no input — 3
         ])
         expect(exited).toBe('still serving')
         expect(await (await Bun.fetch(`${served}/`)).text()).toContain(
-            '<h1>compiled</h1>',
+            '>compiled</h1>',
         )
     } finally {
         started.kill('SIGKILL')
@@ -171,7 +172,7 @@ test('the executable serves its pages, bundle and public files with no build on 
     const page = await Bun.fetch(`${base}/`)
     expect(page.status).toBe(200)
     const document = await page.text()
-    expect(document).toContain('<h1>compiled</h1>')
+    expect(document).toContain('>compiled</h1>')
 
     const entry = /src="(\/__abide\/client\/entry-[^"]+\.js)"/.exec(document)
     expect(entry).not.toBeNull()
@@ -181,6 +182,17 @@ test('the executable serves its pages, bundle and public files with no build on 
     expect(script.status).toBe(200)
     expect(script.headers.get('content-encoding')).toBe('br')
     expect(script.headers.get('content-type')).toStartWith('text/javascript')
+
+    // THE STYLESHEET AS WELL, to a request taking no encoding: the copy served as is. THE REVERT:
+    // load every `.css` the executable's server imports as nothing (`serverStylesheets`); the
+    // embedded file is no path, and this answers 500.
+    const sheet = /href="(\/__abide\/client\/[^"]+\.css)"/.exec(document)
+    expect(sheet).not.toBeNull()
+    const style = await Bun.fetch(`${base}${sheet?.[1]}`, {
+        headers: { 'accept-encoding': 'identity' },
+    })
+    expect(style.status).toBe(200)
+    expect(await style.text()).toContain('color:')
 
     const robots = await Bun.fetch(`${base}/robots.txt`)
     expect(robots.headers.get('content-type')).toStartWith('text/plain')

@@ -18,6 +18,7 @@ import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { answered } from './answerFailure.ts'
 import { publicUrl } from './config.ts'
+import { isLoopbackUrl } from './nativeLogin.ts'
 import { sendTo } from './remote.ts'
 
 /**
@@ -43,6 +44,16 @@ export function elsewhere(
         (path, init) => {
             const app = appAt()
             if (app === undefined) return refusing(build, address)
+            // 16.140 — a test reaches a web build on this machine, never the one deployed.
+            if (process.env.NODE_ENV === 'test' && !isLoopbackUrl(new URL(app)))
+                return Promise.resolve(
+                    answered(
+                        refuse(
+                            503,
+                            `${address} is the web build's, and under bun test it is reached on this machine alone, where APP_URL is ${app}. Set APP_URL to a web build the test serves on this machine. RULEBOOK 16.140.`,
+                        ),
+                    ),
+                )
             return sendTo(app)(path, init)
         },
         UNLISTED,

@@ -7,7 +7,7 @@
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import { build } from '#shared/build.ts'
-import { atAppUrl } from '#shared/BUILDS.ts'
+import { atAppUrl, type Build } from '#shared/BUILDS.ts'
 import { dev as isDev } from '#shared/dev.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
@@ -155,26 +155,29 @@ export function shownName(): string {
 }
 
 /**
- * 38.276 — `name`, or under `abide dev`'s Mac build the name of an app of its own: it keeps no
- * data, and shows no name, that the installed app does. `dev`: whether the reader is `abide dev`'s
- * worker serving the Mac build (`dev()`), or a thread it starts.
+ * 38.276 — `name`, or under `abide dev` the name of an app of its own: it keeps no data, and shows no
+ * name, that the installed app does, nor that the other build's dev server does. `dev`: the build
+ * `abide dev` runs the reader as (`dev()`), or `undefined` where it is no dev server's.
  */
-export function ownName(
-    name: string,
-    dev = isDev() && build() === 'macos',
-): string {
-    return dev ? `${name} Dev` : name
+export function ownName(name: string, dev = devBuild()): string {
+    return dev === undefined ? name : `${name}${DEV_SUFFIXES[dev]}`
+}
+
+// The Mac build's is the window's title too, so it says no more than ` Dev`.
+const DEV_SUFFIXES: Record<Build, string> = { macos: ' Dev', web: ' Web Dev' }
+
+/** The build `abide dev` runs this process as, or `undefined` where it is no dev server. */
+function devBuild(): Build | undefined {
+    return isDev() ? build() : undefined
 }
 
 /**
  * 38.73 — where the native launcher remembers what it did: `APP_DATA_DIR` as the environment and
  * `onConfig`'s defaults set it, else the derived one — read before any schema, for `shownName`'s
- * reason, and before any start, since what a start sends is among what it remembers. `dev`: as
- * `abide dev`'s Mac build keeps it (38.276), where the reader is not that build's worker.
+ * reason, and before any start, since what a start sends is among what it remembers. `dev`: the
+ * build whose dev folder it is (38.276), where the reader is not that build's dev server.
  */
-export function launcherDataDirectory(
-    dev = isDev() && build() === 'macos',
-): string {
+export function launcherDataDirectory(dev = devBuild()): string {
     const named = APP_PACKAGE.current.name ?? UNNAMED
     const directory = declaredString('APP_DATA_DIR')
     return directory !== undefined &&

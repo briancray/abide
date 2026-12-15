@@ -58,8 +58,9 @@ export async function sealedFetch(
     fetcher: typeof fetch = fetch,
 ): Promise<Response> {
     const headers = new Headers(init.headers)
+    // 38.287 — a caller's own `authorization` is sent as it named it.
     for (const [name, value] of Object.entries(await sealedHeaders(app)))
-        headers.set(name, value)
+        if (!headers.has(name)) headers.set(name, value)
     const answer = await fetcher(url, { ...init, headers })
     await keepRefreshed(app, answer)
     return answer

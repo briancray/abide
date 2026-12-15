@@ -127,6 +127,18 @@ test('a stand-in of src/web refuses where no APP_URL is set — 16.138', async (
     expect(seen.refused[1]).toContain('RULEBOOK 16.138')
 }, 90_000)
 
+// 16.140 — UNDER `bun test` A STAND-IN REACHES NO SERVER OFF THIS MACHINE: an `APP_URL` the app
+// defaults to its deployed web build is refused rather than called. THE REVERT: drop the test arm
+// from `elsewhere`'s send; the call goes out to the unreachable address and fails naming nothing.
+test('under bun test a stand-in of src/web refuses an APP_URL off this machine — 16.140', async () => {
+    const seen = await native({
+        APP_URL: 'https://web.invalid',
+        NODE_ENV: 'test',
+    })
+    expect(seen.refused[0]).toBe(503)
+    expect(seen.refused[1]).toContain('RULEBOOK 16.140')
+}, 90_000)
+
 // 16.139 — THE WEB BUILD CANNOT REACH THE NATIVE ONE, so its stand-in of a native rpc file refuses at
 // each call, naming the clause, and the native body never runs. THE REVERT: drop the `native` arm of
 // `refusing`; the call is sent to the app's own `APP_URL`, none, and answered 503 naming 16.138.

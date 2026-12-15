@@ -859,16 +859,19 @@ test('abide dev --macos --headless serves the native build and opens no window �
 }, 30_000)
 
 // 38.275 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
-// web build's, which has no native page, and the native build's above it, which has. 38.276 — the
-// native build as an app of its own, whose data is not the installed app's. THE REVERT: serve
-// `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV` from the worker's
-// environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
-test('abide dev serves each build on its own port, the native one as an app of its own — 38.275, 38.276', async () => {
+// web build's, which has no native page, and the native build's above it, which has. 38.276 — each
+// build as an app of its own, whose data is neither the installed app's nor the other build's.
+// THE REVERT: serve `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV` from the
+// worker's environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
+// Give the web build no suffix in `ownName`; its `APP_DATA_DIR` is the installed app's.
+test('abide dev serves each build on its own port, each as an app of its own — 38.275, 38.276', async () => {
     const both = temporaryModule({
         'package.json': JSON.stringify({ name: 'devboth', type: 'module' }),
         'src/index.abide': '<p>shared</p>\n',
         'src/macos/only.abide': '<p>native only</p>\n',
         'src/macos/dataDir.rpc.ts':
+            "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
+        'src/web/webDataDir.rpc.ts':
             "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
     })
     const dev = Bun.spawn(
@@ -904,18 +907,21 @@ test('abide dev serves each build on its own port, the native one as an app of i
         const status = async (origin: string | undefined) =>
             (await Bun.fetch(`${origin}/only`)).status
         const dataDir = await (await Bun.fetch(`${native}/dataDir`)).json()
+        const webDataDir = await (await Bun.fetch(`${web}/webDataDir`)).json()
         expect({
             builds: origins.map((line) => line.split(' ')[1]),
             web: await status(web),
             native: await status(native),
             ownData: dataDir !== dataDirectory('devboth'),
             named: dataDir === dataDirectory('devboth Dev'),
+            webNamed: webDataDir === dataDirectory('devboth Web Dev'),
         }).toEqual({
             builds: ['--web', '--macos'],
             web: 404,
             native: 200,
             ownData: true,
             named: true,
+            webNamed: true,
         })
     } finally {
         dev.kill()

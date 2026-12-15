@@ -1617,6 +1617,9 @@ MUST be listed on no surface (20.1).
 16.139 In the web build, the stand-in for an rpc file under `src/macos/` (23.39) MUST refuse each
 call with 501, naming this clause: the native app listens on its own machine (36.25).
 
+16.140 Under `bun test`, the stand-in 16.137 names MUST refuse each call with 503, naming this
+clause, where `APP_URL` is not an http address on this machine.
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -4479,9 +4482,10 @@ port 38.63 and 38.64 give it, and the Mac build on the first free port above tha
 under one build's directory MUST reload that build alone, and the window 38.258 opens MUST open on
 the Mac build's server alone.
 
-38.276 `abide dev` MUST run the Mac build as an app of its own: the name 38.87 shows with ` Dev`
-after it, an `APP_DATA_DIR` derived from that name, and the bundle 38.263 runs it as named apart
-from the installed app's, executable and identifier alike.
+38.276 `abide dev` MUST run each build as an app of its own: the name 38.87 shows with ` Dev` after
+it for the Mac build and ` Web Dev` for the web build, an `APP_DATA_DIR` derived from that name, and
+for the Mac build the bundle 38.263 runs it as named apart from the installed app's, executable and
+identifier alike.
 
 38.277 `abide call`, `abide watch`, `abide openapi`, `abide mcp` and the shell MUST reach, in order:
 the running app `--url` names; else, in the native app's executable, the one its launcher connected
@@ -4523,7 +4527,8 @@ the `onConfig` schema declares it (38.72).
 38.287 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
 update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134) and `abide dev`'s
-Develop menu (38.301) make of that app over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
+Develop menu (38.301) make of that app over https, and of none over http, save a request whose caller
+names an `authorization` of its own, and MUST be replaced by one an answer refreshes (26.29).
 
 38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there

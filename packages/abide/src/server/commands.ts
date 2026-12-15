@@ -660,9 +660,9 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
         return 1
     }
     // 38.296 — what the Develop menu does, read as the app configures its folders (`publicUrl`
-    // enters it), the Mac build's under its ` Dev` name.
+    // enters it), the build's under its dev name.
     await app.publicUrl()
-    const folders = developFolders(app.package.name, installed, target)
+    const folders = developFolders(app.package.name, app.build, target)
     try {
         console.log(
             `${said}: ${await developed(

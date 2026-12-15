@@ -145,21 +145,27 @@ const DISK: Host = {
 }
 
 /**
- * A plugin that loads every stylesheet a server module imports as nothing.
+ * A plugin that loads every stylesheet a server module imports as nothing — save the client
+ * bundle's own under `client`, which the executable embeds as files to serve (`with { type:
+ * 'file' }`), and which emptied would be served as no stylesheet at all.
  *
  * A STYLESHEET A SERVER MODULE IMPORTS IS THE CLIENT BUNDLE'S. The page's markup runs on both sides
  * and imports its stylesheet for the side that paints; the server's half has nothing to apply it to,
  * and bundling it anyway resolves every `url()` in it against a filesystem the executable will not
  * have.
  */
-const SERVER_STYLESHEETS: Bun.BunPlugin = {
-    name: 'abide:server-stylesheets',
-    setup(build) {
-        build.onLoad({ filter: /\.css$/ }, () => ({
-            contents: '',
-            loader: 'js',
-        }))
-    },
+function serverStylesheets(client: string): Bun.BunPlugin {
+    return {
+        name: 'abide:server-stylesheets',
+        setup(build) {
+            build.onLoad({ filter: /\.css$/ }, (args) =>
+                // Nothing answered, so bun loads the file as the import asked.
+                args.path.startsWith(`${client}/`)
+                    ? (undefined as never)
+                    : { contents: '', loader: 'js' },
+            )
+        },
+    }
 }
 
 /**
@@ -608,7 +614,7 @@ async function bundledWorkers(
 ) {
     // 34.16 — every `.abide` the app imports, as the unbundled build serves it.
     const plugins = [
-        SERVER_STYLESHEETS,
+        serverStylesheets(`${out}/client`),
         abideModules(root, written.compilation),
     ]
     // 55.1 — EVERY WORKER FILE, BUILT FIRST AND EMBEDDED AS AN ENTRY OF ITS OWN, at its path below
@@ -1170,7 +1176,7 @@ async function dev(
                 directory: `${buildDirectory(root)}/visionos`,
                 executable,
                 // 38.276 — the dev app's own name, as the Mac build's is
-                name: ownName(executable, true),
+                name: ownName(executable, 'macos'),
                 identity,
                 address: `http://${LOOPBACK}:${server.port}`,
                 signer: undefined,

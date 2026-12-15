@@ -49,13 +49,12 @@ export type DevelopFolders = {
 
 /**
  * 38.276, 38.296 — the folders the Develop menu and `abide data` work on: the one `abide dev` runs
- * the build with — the Mac build's under its ` Dev` name (`dev`, read from the process where not
- * given) — the installed app's, and the
- * production app a pull reaches, where there is one.
+ * the build `dev` with under its dev name (read from the process where not given), the installed
+ * app's, and the production app a pull reaches, where there is one.
  */
 export function developFolders(
     name: string | undefined,
-    dev: boolean | undefined,
+    dev: Build | undefined,
     production: string | undefined,
 ): DevelopFolders {
     return {

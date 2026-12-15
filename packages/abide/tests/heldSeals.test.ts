@@ -9,6 +9,7 @@ import {
     logIn,
     loginLabel,
     loginOffered,
+    sealedFetch,
     sealedHeaders,
 } from '#server/heldSeals.ts'
 
@@ -135,4 +136,24 @@ test('the health account is read carrying the seal kept for its app — 38.278, 
     }) as typeof fetch
     expect((await healthOf('https://app.test/', fetcher))?.build).toBe('web')
     expect(bearer).toBe('Bearer sealed')
+})
+
+// 38.287 — A CALLER'S OWN `authorization` IS SENT AS IT NAMED IT: an app that carries a credential of
+// its own through `handler.at` or a relayed stand-in keeps it after a `login` to the same app. THE
+// REVERT: `set` the kept seal over every header the caller named; the bearer is the seal.
+test("a caller's own authorization is sent over the seal kept for its app — 38.287", async () => {
+    kept.set('https://app.test', 'sealed')
+    const sent: (string | null)[] = []
+    const fetcher = (async (_address: string, init?: RequestInit) => {
+        sent.push(new Headers(init?.headers).get('authorization'))
+        return new Response('ok')
+    }) as typeof fetch
+    await sealedFetch(
+        'https://app.test',
+        'https://app.test/sync',
+        { headers: { authorization: 'Bearer own' } },
+        fetcher,
+    )
+    await sealedFetch('https://app.test', 'https://app.test/sync', {}, fetcher)
+    expect(sent).toEqual(['Bearer own', 'Bearer sealed'])
 })
