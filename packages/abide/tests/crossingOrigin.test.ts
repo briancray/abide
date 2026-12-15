@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test'
 
-import { config, ownOrigin } from '#server/config.ts'
+import {
+    config,
+    configuredMount,
+    ownOrigin,
+    publicUrl,
+} from '#server/config.ts'
 import { closedTo, crossingOrigin } from '#server/crossingOrigin.ts'
 
 // 36.2 — THE OWN ORIGIN IS THE REQUEST'S where no `APP_URL` names one, and a request with no
@@ -48,6 +53,32 @@ test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 
     } finally {
         delete process.env.APP_URL
         delete process.env.APP_ORIGINS
+        config.invalidate()
+    }
+})
+
+// 36.26 — THE NATIVE BUILD IS SERVED AT ITS LOOPBACK, whatever `APP_URL` names: there it is the
+// public app the native one calls, never its own origin or mount. THE REVERT: read `APP_URL` in
+// `appUrl` whatever the build; the loopback request crosses and the mount is `/health`.
+test("the native build's own origin and mount are its loopback's, whatever APP_URL names — 36.26", () => {
+    const before = process.env.ABIDE_BUILD
+    process.env.APP_URL = 'https://app.test/health'
+    process.env.ABIDE_BUILD = 'native'
+    config.invalidate()
+    try {
+        const loopback = 'http://127.0.0.1:52100/record'
+        expect(crossingOrigin('http://127.0.0.1:52100', loopback)).toBeNull()
+        expect(ownOrigin(loopback)).toBe('http://127.0.0.1:52100')
+        expect(configuredMount()).toBe('')
+        expect(publicUrl()).toBe('https://app.test/health')
+        process.env.ABIDE_BUILD = 'web'
+        config.invalidate()
+        expect(ownOrigin(loopback)).toBe('https://app.test')
+        expect(configuredMount()).toBe('/health')
+    } finally {
+        delete process.env.APP_URL
+        if (before === undefined) delete process.env.ABIDE_BUILD
+        else process.env.ABIDE_BUILD = before
         config.invalidate()
     }
 })

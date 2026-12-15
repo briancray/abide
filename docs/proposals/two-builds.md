@@ -291,19 +291,18 @@ default application menu. Decided in landing:
 - **Outside a `.app`, and in `abide dev`'s window,** both items say the command line is the
   installed app's, rather than linking an executable that moves.
 
-## 8. `APP_URL`
+## 8. `APP_URL` — LANDED
 
-### New
+36.N1 is **36.26**; 38.N20 is **38.288**, 38.N21 is **38.289**; 38.282 is amended. Decided in landing:
 
-- **36.N1** The native build's own origin, for 36.2 and 36.25, and its mount, for 19.17 and 37.20,
-  MUST be the loopback address it serves at, whatever `APP_URL` names.
-- **38.N20** The launcher's connect form MUST offer `APP_URL` where one is configured.
-- **38.N21** The launcher's start form MUST NOT ask for a key named `APP_` and then anything, save
-  where the `onConfig` schema declares it (38.72).
-
-### REGISTRY
-
-- `APP_URL` — "The app's public URL." stands; rules gain 36.N1.
+- **What a bare `--url` reads (38.282).** `APP_URL` as the app configures it: its `onConfig` defaults
+  under the environment. The native executable enters the app it holds to read them; the source tree
+  builds the app and enters it; with no app where the command runs, the environment alone.
+- **`APP_ORIGINS` still applies in the native build.** Only `APP_URL` stops naming the build's own
+  origin and mount (36.26); a list of origins the native window is reached from is still the app's to
+  give.
+- **The connect form offers what it connected to last, else `APP_URL` (38.288)**, so a person who
+  pointed the app elsewhere keeps their own choice.
 
 ---
 

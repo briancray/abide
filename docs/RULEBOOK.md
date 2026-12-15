@@ -3366,6 +3366,9 @@ out — and MUST report a failed send on stderr once until a send succeeds, and 
 36.25 The app's own origin for a request MUST be the request's where 36.2 admits it, and `APP_URL`'s
 where not.
 
+36.26 In the native build, `APP_URL` MUST name the public app alone: the build's own origin, for
+36.2 and 36.25, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at.
+
 # 37. Lifecycle hooks
 
 37.1 A lifecycle hook MUST be filed at the route of the `.abide` or the rpc file that called it,
@@ -4444,8 +4447,9 @@ process.
 names a build other than the command's own MUST refuse, naming both builds, where the app has both
 builds and a page or an rpc file stands in either build's directory.
 
-38.282 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL`,
-and MUST be refused naming it where `APP_URL` is unset.
+38.282 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL` as
+the app configures it, its `onConfig` defaults under the environment, and MUST be refused naming it
+where none is set.
 
 38.283 The native app MUST keep in `server.json`, beside what 38.73 remembers under `APP_DATA_DIR`,
 the address of the server its launcher serves and the process serving it, written as that server
@@ -4465,6 +4469,11 @@ executable, and MUST refuse, naming it, another server of that name.
 
 38.287 The default application menu MUST carry an item of the `installCommandLine` role and one of
 the `registerMcp` role, below the groups 38.88 grows it by.
+
+38.288 The launcher's connect form MUST offer the URL it connected to last, else `APP_URL`.
+
+38.289 The launcher's start form MUST NOT ask for a field named `APP_` and then anything, save where
+the `onConfig` schema declares it (38.72).
 
 # 39. Head and view transitions
 

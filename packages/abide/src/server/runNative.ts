@@ -371,7 +371,7 @@ async function launch(
             start: options.start ? `${base}start` : undefined,
             connect: options.connect ? `${base}connect` : undefined,
             fields: configFields(derived()),
-            url: session.remembered.url,
+            url: session.connectOffered,
             failure: shown,
             focus:
                 shown?.form ??

@@ -13,7 +13,8 @@ import { buildDirectory } from '#server/buildDirectory.ts'
 import { isSplit } from '#server/buildsOf.ts'
 import { derived, launcherDataDirectory } from '#server/config.ts'
 import type { App } from '#server/createApp.ts'
-import { HOOKS } from '#server/hooks.ts'
+import { configFields } from '#server/configFields.ts'
+import { HOOKS, onConfig } from '#server/hooks.ts'
 import { iconAccent, inkOn } from '#server/iconAccent.ts'
 import { installCommandLine } from '#server/installCommandLine.ts'
 import {
@@ -1114,4 +1115,30 @@ test('a notification closed as it is made is not shown — 38.190', async () => 
 // catches. THE REVERT: hand the text to `new URL`; it throws.
 test('an address that is none opens in no window of the app — 38.176', () => {
     expect(opensInWindow('', 'https://x.test/app')).toBe(false)
+})
+
+// 38.288, 38.289 — THE PUBLIC URL IS SET AS THE APP IS BUILT, NOT ASKED OF WHOEVER STARTS IT: the
+// connect form offers it where nothing was connected to, and the start form leaves a default named
+// `APP_` off unless a schema declares it. THE REVERT: keep every default's name in `configFields`;
+// `APP_URL` is a field on the form. Drop `publicUrl()` from `connectOffered`; the form offers ''.
+test('the connect form offers APP_URL, and the start form asks for no APP_ default — 38.288, 38.289', async () => {
+    const unfile = onConfig(() => ({
+        APP_URL: 'https://app.test/health',
+        NATIVE_TEST_REGION: 'eu',
+    }))
+    const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
+    try {
+        expect(configFields({}).map((field) => field.name)).toEqual([
+            'NATIVE_TEST_REGION',
+        ])
+        const session = await NativeSession.open(directory, async () => {
+            throw new Error('not booted')
+        })
+        expect(session.connectOffered).toBe('https://app.test/health')
+        session.remembered.url = 'http://nas.local:3000/'
+        expect(session.connectOffered).toBe('http://nas.local:3000/')
+    } finally {
+        unfile()
+        await rm(directory, { recursive: true, force: true })
+    }
 })

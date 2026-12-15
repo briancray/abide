@@ -389,7 +389,7 @@ async function reached(
             return 1
         }
     else {
-        url = named === '' ? process.env.APP_URL : named
+        url = named === '' ? await app.publicUrl() : named
         if (url === undefined || url === '') {
             console.error(
                 `${spoken(host, given)}: --url given no value names APP_URL, and none is set.`,

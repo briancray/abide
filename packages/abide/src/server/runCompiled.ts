@@ -4,7 +4,7 @@
 
 import { appOf } from './appOf.ts'
 import { type Host, runCommands } from './commands.ts'
-import { launcherDataDirectory } from './config.ts'
+import { launcherDataDirectory, publicUrl } from './config.ts'
 import {
     type AppHandle,
     type AppOrigin,
@@ -67,6 +67,10 @@ export async function runCompiled(
             : async () => bootApp(origin, load),
         build: origin.build,
         split: origin.split,
+        publicUrl: async () => {
+            await enter()
+            return publicUrl()
+        },
     }
     const host: Host = {
         name: process.execPath.slice(process.execPath.lastIndexOf('/') + 1),

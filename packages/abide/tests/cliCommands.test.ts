@@ -2,6 +2,7 @@
 // against a scaffolded tree or a served app.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { tmpdir } from 'node:os' // bun exposes no temporary directory of its own
 
 import { spawned } from '@abide/harness/gate'
 
@@ -500,8 +501,11 @@ test('a call naming no running app is answered by the build booted here — 38.2
 test('--url given no value names APP_URL — 38.282', async () => {
     const env: Record<string, string | undefined> = { ...process.env }
     delete env.APP_URL
+    // FROM NO APP'S DIRECTORY, so `APP_URL` is the environment's alone: in an app's, it is what the
+    // app configures (the test below).
     const call = (words: string[], appUrl: string | undefined) =>
         spawned(['bun', BIN, 'call', ...words], {
+            cwd: tmpdir(),
             env: appUrl === undefined ? env : { ...env, APP_URL: appUrl },
         })
     const last = await call(['things/add', 'a=2', 'b=3', '--url'], base)
@@ -516,6 +520,28 @@ test('--url given no value names APP_URL — 38.282', async () => {
     expect(unset.exitCode).toBe(1)
     expect(unset.stderr).toContain('--url given no value names APP_URL')
 })
+
+// 38.282 — `APP_URL` AS THE APP CONFIGURES IT: an `onConfig` default reaches a bare `--url` as the
+// environment does. THE REVERT: read `process.env.APP_URL` in `reached`; the default is never read and
+// the call is refused naming APP_URL.
+test("a bare --url reads APP_URL from the app's onConfig defaults — 38.282", async () => {
+    const env: Record<string, string | undefined> = { ...process.env }
+    delete env.APP_URL
+    const root = temporaryModule({
+        'package.json': JSON.stringify({ name: 'configured', type: 'module' }),
+        'src/index.abide': `<script server>
+import { onConfig } from '@abide/abide/server'
+onConfig(() => ({ APP_URL: '${base}' }))
+</script>
+<main>home</main>`,
+    })
+    const call = await spawned(
+        ['bun', BIN, 'call', '--root', `${root}/src`, 'things/add', 'a=2', 'b=3', '--url'],
+        { env },
+    )
+    expect(call.stderr).not.toContain('APP_URL')
+    expect(call.stdout).toBe('5\n')
+}, 30_000)
 
 // 38.281 — A SPLIT APP'S COMMAND LINE REFUSES THE OTHER BUILD'S SERVER, by the build its health
 // account names (25.6), and talks to its own. An app with a page in `native/` is split. THE REVERT:

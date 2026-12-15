@@ -6,7 +6,7 @@ import { messageOf } from '#shared/messageOf.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { buildAnswering, otherBuild } from './buildAnswering.ts'
-import { configuredMount } from './config.ts'
+import { configuredMount, publicUrl } from './config.ts'
 import type { App } from './createApp.ts'
 import { reportUnexpected } from './hooks.ts'
 import type { Launcher } from './launcherOptions.ts'
@@ -91,6 +91,11 @@ export class NativeSession {
     /** The address the window shows, `undefined` where it shows the launcher. */
     get shown(): string | undefined {
         return this.current?.url
+    }
+
+    /** 38.288 — what the connect form offers: the URL connected to last, else the app's public URL. */
+    get connectOffered(): string {
+        return this.remembered.url || (publicUrl() ?? '')
     }
 
     /** The refusal the page has yet to show, handed over once. */

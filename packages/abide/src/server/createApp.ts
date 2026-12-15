@@ -42,6 +42,7 @@ import {
     config,
     packageUnder,
     positiveSetting,
+    publicUrl,
 } from './config.ts'
 import { fileIfLoading } from './filedLoads.ts'
 import { Followers } from './Followers.ts'
@@ -165,6 +166,11 @@ export type AppHandle = {
     build: Build
     /** 38.281 — whether the app's two builds answer differently (`isSplit`). */
     split: boolean
+    /**
+     * 38.282 — `APP_URL` as the app configures it: its `onConfig` defaults, read once the build is
+     * entered, under the environment. `undefined` where none is set.
+     */
+    publicUrl: () => Promise<string | undefined>
 }
 
 /** Why there is no app where none was named: where 38.25 looked. 38.26. */
@@ -188,6 +194,10 @@ export function appOnDisk(
             boot: async () => noAppHere(),
             build: wanted,
             split: false,
+            publicUrl: async () => {
+                await buildEnvironment(wanted)
+                return publicUrl()
+            },
         }
     const { root, out } = found
     return {
@@ -202,6 +212,12 @@ export function appOnDisk(
         },
         build: wanted,
         split: isSplit(root),
+        publicUrl: async () => {
+            const served = await servedBuild(root, out, build, wanted)
+            if (served === undefined) await buildEnvironment(wanted)
+            else await enterApp(served.origin)
+            return publicUrl()
+        },
     }
 }
 

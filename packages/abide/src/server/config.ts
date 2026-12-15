@@ -6,6 +6,7 @@
 
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 
+import { build } from '#shared/build.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
 import { processWide } from '#shared/reactive/index.ts'
@@ -282,11 +283,13 @@ export function listSetting(name: string): string[] {
 
 // 36.2 — `APP_URL`, parsed once per text it holds, and `undefined` where there is none or it will not
 // parse. Read through the configuration, so an environment that moves it moves every address.
+// 36.26 — THE NATIVE BUILD'S OWN ADDRESS IS ITS LOOPBACK: there `APP_URL` names the public app it
+// calls, never the origin or the mount it is served at, so it reads as none.
 let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
 let mountIs = ''
 function appUrl(): URL | undefined {
-    const declared = config.peek()?.APP_URL
+    const declared = build() === 'native' ? undefined : config.peek()?.APP_URL
     const text = typeof declared === 'string' ? declared : ''
     if (text !== appUrlFor) {
         appUrlFor = text
@@ -322,6 +325,23 @@ function listedOrigins(): ReadonlySet<string> {
         listedAre = origins
     }
     return listedAre
+}
+
+/**
+ * 36.26, 38.282 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
+ * slash dropped, in either build; `undefined` where none is set. Read before any schema checks the
+ * document, which may require what only the launcher's start form supplies.
+ */
+export function publicUrl(): string | undefined {
+    let declared: unknown
+    try {
+        declared = unchecked().APP_URL
+    } catch {
+        return undefined
+    }
+    return typeof declared === 'string' && declared !== ''
+        ? withoutTrailingSlash(declared)
+        : undefined
 }
 
 /**
