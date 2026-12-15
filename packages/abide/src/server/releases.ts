@@ -58,6 +58,11 @@ function keptFeed(): Promise<KeptFeed | undefined> {
     return held
 }
 
+/** 25.8 — whether a release is kept, so the feed below `/__abide/releases` answers (38.293). */
+export async function keepsRelease(): Promise<boolean> {
+    return (await keptFeed()) !== undefined
+}
+
 /** The keep under way, which the next one waits for. */
 let keeping: Promise<void> = Promise.resolve()
 

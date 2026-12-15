@@ -57,7 +57,9 @@ import Section from '#src/lib/Section.abide'
             someone: for its updates, for <code>abide build --macos --publish</code>, and for a
             handler's <code>at</code>. <code>login</code> logs in through the browser, and keeps
             the login in the keychain for every call to that app over https. Where
-            <code>APP_URL</code> is https, the application menu's Log In to … does the same.</p>
+            <code>APP_URL</code> is https and its health check says it has a login page, the
+            application menu's Log In to … does the same. An app that logs people in its own way
+            names none, and shows no Log In item.</p>
         <p>The web build says where its login page is in <code>APP_LOGIN_URL</code>: a browser
             that is not logged in yet is sent there, with a <code>return</code> to send it back to
             once it has logged them in. An app behind a proxy that logs people in first sets it to
@@ -306,7 +308,10 @@ import Section from '#src/lib/Section.abide'
             <code>abide build</code> signs with, whose public half it prints when the web build
             refuses. It keeps the update in its data folder, takes only a newer version, and
             refuses a zip whose digest is not the one its feed names. Every installed copy whose
-            <code>onLauncher</code> names no <code>update</code> checks there.</p>
+            <code>onLauncher</code> names no <code>update</code> checks there, once the web build's
+            health check says an update is kept. Until then it shows no Check for Updates… item and
+            asks for nothing. Where the web build cannot be reached, the menu keeps what it last
+            heard.</p>
         <p><code>/__abide/install</code> answers a script that downloads the kept build, checks
             its digest and installs it in <code>/Applications</code>. Both answer 404 until a
             build is published, and who may read or install is the app's own middleware.</p>

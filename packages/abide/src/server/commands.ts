@@ -17,7 +17,7 @@ import { banner } from './banner.ts'
 import { buildAnswering, buildRefusal } from './buildAnswering.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
-import { logIn, loginOffered } from './heldSeals.ts'
+import { logIn, OFFERED_UNREAD, offeredBy } from './heldSeals.ts'
 import { opened } from './opened.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
@@ -732,7 +732,7 @@ async function login(
         )
         return 1
     }
-    if ((await loginOffered(url)) === false) {
+    if (!(await offeredBy(url, OFFERED_UNREAD)).login) {
         console.error(
             `${host.name} login: ${url} names no login page (APP_LOGIN_URL). RULEBOOK 38.288.`,
         )

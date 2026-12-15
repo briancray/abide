@@ -151,6 +151,16 @@ test('a build sent is kept, answered, and refused older or torn — 38.289, 38.2
     await rm(torn.directory, { recursive: true, force: true })
 }, 30_000)
 
+// 25.8 — THE HEALTH ACCOUNT SAYS WHETHER A RELEASE IS KEPT, which the Mac build reads before
+// checking `APP_URL` for updates (38.330). THE REVERT: report `releases` as `false` in
+// `reportHealth`; the app keeping 1.1.0 says it keeps none.
+test('the health account says whether a release is kept — 25.8', async () => {
+    const releasesOf = async (app: string): Promise<unknown> =>
+        (await (await fetch(`${app}/__abide/health`)).json()).releases
+    expect(await releasesOf(base)).toBe(true)
+    expect(await releasesOf(closedBase)).toBe(false)
+})
+
 // 38.321 — WHO MAY SEND IS THE APP'S, CLOSED WHERE IT FILES NO `onRelease`. THE REVERT: keep a release
 // whatever `onRelease` answers; the app filing none keeps an anonymous build, and Theo's is kept.
 test('a release is kept only from a caller onRelease lets send one, and nowhere it files none — 38.321', async () => {

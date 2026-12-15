@@ -25,7 +25,13 @@ import {
 import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
-import { logIn, loginLabel } from './heldSeals.ts'
+import {
+    logIn,
+    loginLabel,
+    type Offered,
+    OFFERED_UNREAD,
+    offeredBy,
+} from './heldSeals.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
 import { installCommandLine } from './installCommandLine.ts'
 import { keepLogFile } from './keepLogFile.ts'
@@ -100,7 +106,8 @@ export type ToWindow =
     | { kind: 'navigate'; address: string }
     | { kind: 'shown'; address: string | undefined }
     | { kind: 'staged'; staged: Staged | undefined }
-    | { kind: 'login'; label: string | undefined }
+    /** 38.292, 38.294, 38.330 — what `APP_URL` offers: the login item's label, and whether updates are read. */
+    | { kind: 'offered'; login: string | undefined; updates: boolean }
     | { kind: 'answer'; call: number; value: unknown }
     | { kind: 'ended'; code: number }
 
@@ -192,7 +199,7 @@ export async function openWindow(
         get develop() {
             return develop
         },
-        onLogin: () => {},
+        onOffered: () => {},
         forget: () => call('forget'),
         hasPage: (address) => call('hasPage', address),
         requestNotifications: () => call('notifications'),
@@ -216,6 +223,8 @@ export async function openWindow(
                 if (data.updates)
                     updates = {
                         staged: undefined,
+                        // 38.330 — until the launcher's thread has read what `APP_URL` offers.
+                        offered: false,
                         check: () => call('check'),
                         nudge: () => tell({ kind: 'nudge' }),
                         onStaged: () => {},
@@ -232,9 +241,10 @@ export async function openWindow(
                 resolve()
             } else if (data.kind === 'navigate') navigate?.(data.address)
             else if (data.kind === 'shown') shown = data.address
-            else if (data.kind === 'login') {
-                login = data.label
-                launcher.onLogin()
+            else if (data.kind === 'offered') {
+                login = data.login
+                if (updates !== undefined) updates.offered = data.updates
+                launcher.onOffered()
             } else if (data.kind === 'staged' && updates !== undefined) {
                 updates.staged = data.staged
                 updates.onStaged()
@@ -431,6 +441,36 @@ async function launch(
     // 38.292 — `onLauncher`'s `update`, else the releases `APP_URL` keeps (38.290).
     const appUrl = publicUrl()
     const update = updateAddress(options.update, appUrl)
+    const appUrlsFeed =
+        appUrl !== undefined &&
+        update !== undefined &&
+        update.startsWith(`${appUrl}/`)
+    // 38.330 — what `APP_URL` offers, read as the app launches and before each read of its feed;
+    // reads asked at once share one, and the window hears the first and then only a change.
+    let appUrlOffers: Offered | undefined
+    let reading: Promise<Offered> | undefined
+    const readOffered = (): Promise<Offered> => {
+        reading ??= (
+            appUrl === undefined
+                ? Promise.resolve(OFFERED_UNREAD)
+                : offeredBy(appUrl, appUrlOffers ?? OFFERED_UNREAD)
+        ).then((read) => {
+            reading = undefined
+            if (
+                appUrlOffers === undefined ||
+                read.login !== appUrlOffers.login ||
+                read.releases !== appUrlOffers.releases
+            )
+                tell({
+                    kind: 'offered',
+                    login: loginLabel(appUrl, read),
+                    updates: !appUrlsFeed || read.releases,
+                })
+            appUrlOffers = read
+            return read
+        })
+        return reading
+    }
     const updater =
         update === undefined || bundled === undefined
             ? undefined
@@ -440,8 +480,9 @@ async function launch(
                   bundled,
                   version,
                   (staged) => tell({ kind: 'staged', staged }),
-                  appUrl !== undefined && update.startsWith(`${appUrl}/`)
-                      ? appUrl
+                  appUrlsFeed ? appUrl : undefined,
+                  appUrlsFeed
+                      ? async () => (await readOffered()).releases
                       : undefined,
               )
     // 38.143 — a feed that refused is reported, wherever the check was asked from.
@@ -508,8 +549,9 @@ async function launch(
     await session.resume(options, offered())
     tellShown()
     tell({ kind: 'navigate', address: `${base}open` })
-    // 38.294 — asked once the app is up: a feed that takes its time does not hold the window.
-    void loginLabel(appUrl).then((label) => tell({ kind: 'login', label }))
+    // 38.294, 38.330 — asked once the app is up: an account that takes its time does not hold the
+    // window.
+    void readOffered()
     if (updater === undefined) return
     // 38.142 — as it launches, and whenever the wall clock says one is due: hourly, or sooner
     // after a feed that could not be read, which is why the clock is read as often as a retry can

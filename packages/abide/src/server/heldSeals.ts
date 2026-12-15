@@ -96,29 +96,39 @@ export async function healthOf(
 
 const HEALTH_TIMEOUT_MILLISECONDS = 5000
 
-/**
- * 25.7, 38.288 — whether the app at `app` can be logged in to, as its health account says: `false`
- * where it says it names no login page, and `undefined` where it says nothing a command can read,
- * which is not a no.
- */
-export async function loginOffered(
-    app: string,
-    fetcher: typeof fetch = fetch,
-): Promise<boolean | undefined> {
-    const account = await healthOf(app, fetcher)
-    return typeof account?.login === 'boolean' ? account.login : undefined
-}
+/** 38.330 — what a web build's health account says it offers: a login (25.7) and a release feed (25.8). */
+export type Offered = { login: boolean; releases: boolean }
+
+/** 38.330 — what is offered before any account is read: a yes, since an account unread is not a no. */
+export const OFFERED_UNREAD: Offered = { login: true, releases: true }
 
 /**
- * 38.294 — the label of the native app's login item: where `APP_URL` names an https app whose health
- * account does not say it names no login page, `undefined` where not.
+ * 25.7, 25.8, 38.288, 38.330 — what the app at `app` offers, as its health account says. A field the
+ * account does not carry — none read, offline, a proxy asking for a login first, a server from before
+ * the field — keeps what `last` answered for it, so a menu does not flap with the network.
  */
-export async function loginLabel(
-    app: string | undefined,
+export async function offeredBy(
+    app: string,
+    last: Offered,
     fetcher: typeof fetch = fetch,
-): Promise<string | undefined> {
-    if (app === undefined || !app.startsWith('https://')) return undefined
-    if ((await loginOffered(app, fetcher)) === false) return undefined
+): Promise<Offered> {
+    const account = await healthOf(app, fetcher)
+    return {
+        login: typeof account?.login === 'boolean' ? account.login : last.login,
+        releases:
+            typeof account?.releases === 'boolean'
+                ? account.releases
+                : last.releases,
+    }
+}
+
+/** 38.294 — the label of the native app's login item, where `APP_URL` is https and offers a login. */
+export function loginLabel(
+    app: string | undefined,
+    offered: Offered,
+): string | undefined {
+    if (app === undefined || !app.startsWith('https://') || !offered.login)
+        return undefined
     return `Log In to ${new URL(app).host}…`
 }
 

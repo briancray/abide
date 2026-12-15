@@ -124,7 +124,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.279, 38.285, 38.318 |
+| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.279, 38.285, 38.292, 38.294, 38.318, 38.330 |
 | `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24 |
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
 | `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
@@ -1440,7 +1440,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3, 25.5 |
-| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'macos' \| 'web'; login: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7 |
+| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'macos' \| 'web'; login: boolean; releases: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7, 25.8, 38.330 |
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |

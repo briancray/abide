@@ -12,7 +12,7 @@ import { spawned } from '@abide/harness/gate'
 import { appOf } from '#server/appOf.ts'
 import { isDirectory } from '#server/isDirectory.ts'
 import { launcherOf } from '#server/launcherOptions.ts'
-import { menuBar } from '#server/menuBar.ts'
+import { menuBar, updateItemLabel } from '#server/menuBar.ts'
 import { plistValue } from '#server/mergedPlist.ts'
 import {
     CHECK_INTERVAL,
@@ -355,6 +355,42 @@ test('a feed that cannot be reached stages nothing and is not a refusal — 38.1
     expect((await updater.check()).outcome).toBe('unreachable')
 })
 
+// 38.292, 38.330 — A FEED `APP_URL`'S ACCOUNT SAYS IS NOT KEPT IS NOT READ, and is asked again at
+// the next check. THE REVERT: drop the `offered` test from `checked`; the feed is read.
+test('a feed whose web build keeps no release is not read, and is asked again each check — 38.292, 38.330', async () => {
+    const reads: string[] = []
+    using server = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        fetch(request) {
+            reads.push(new URL(request.url).pathname)
+            return new Response('missing', { status: 404 })
+        },
+    })
+    const key = await newUpdateKey()
+    const { app } = await installed('1.0.0', `${server.url}updates`, key)
+    let asked = 0
+    let keeps = false
+    const updater = new NativeUpdater(
+        `${server.url}updates`,
+        await publicKeyOf(key),
+        app,
+        '1.0.0',
+        () => {},
+        undefined,
+        async () => {
+            asked += 1
+            return keeps
+        },
+    )
+    expect(outcome(await updater.check())).toBe('current')
+    expect(reads).toEqual([])
+    keeps = true
+    await updater.check()
+    expect(asked).toBe(2)
+    expect(reads).toEqual(['/updates/latest.json'])
+})
+
 test('an update reads the app it replaces off the executable inside it', () => {
     expect(appOf('/Applications/CRM.app/Contents/MacOS/CRM')).toBe(
         '/Applications/CRM.app',
@@ -425,6 +461,22 @@ test("the update role stands under the app's name only where onLauncher names a 
         label: 'Log In to crm.example.com…',
         role: 'login',
     })
+})
+
+// 38.149, 38.330 — THE UPDATE ITEM STANDS WHERE THE FEED IS OFFERED, and a staged update's restart
+// stands whatever the account says. THE REVERT: drop the `offered` test from `updateItemLabel`; the
+// app whose web build keeps no release shows Check for Updates….
+test('the update item stands where the feed is offered, or an update is staged — 38.149, 38.330', () => {
+    expect(updateItemLabel(undefined)).toBeUndefined()
+    expect(updateItemLabel({ staged: undefined, offered: true })).toBe(
+        'Check for Updates…',
+    )
+    expect(
+        updateItemLabel({ staged: undefined, offered: false }),
+    ).toBeUndefined()
+    expect(
+        updateItemLabel({ staged: { version: '1.2.0' }, offered: false }),
+    ).toBe('Restart to Install 1.2.0')
 })
 
 test('onLauncher takes an update address, and refuses one that is not a URL — 38.80', () => {

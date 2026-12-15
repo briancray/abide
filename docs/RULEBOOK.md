@@ -2267,6 +2267,8 @@ status, in place of the account.
 
 25.7 `Health` MUST carry as `login` whether `APP_LOGIN_URL` is set.
 
+25.8 `Health` MUST carry as `releases` whether 38.290 keeps a release.
+
 # 26. Principal
 
 26.1 Each member of `principal` MUST be its own `Reactive`, per 23.1.
@@ -4568,13 +4570,13 @@ one whose digest is not the feed's, and installs the `.app` it holds into `/Appl
 `~/Applications` where that is not writable.
 
 38.292 The native app's update address MUST be `onLauncher`'s `update`, else `/__abide/releases` on
-`APP_URL`, else none.
+`APP_URL` where `APP_URL`'s `Health`, as 38.330 reads it, answers `releases` true (25.8), else none.
 
 38.293 `/__abide/releases/**` and `/__abide/install` MUST answer 404 where 38.290 keeps nothing.
 
 38.294 The default application menu MUST carry an item of the `login` role, labelled for the host of
-`APP_URL`, where `APP_URL` is https and its `Health` does not answer `login` false (25.7), and picking
-it MUST log in to `APP_URL` as 38.288 does.
+`APP_URL`, where `APP_URL` is https and its `Health`, as 38.330 reads it, answers `login` true (25.7),
+and picking it MUST log in to `APP_URL` as 38.288 does.
 
 38.295 `abide data` MUST act on the data folder `abide dev` runs the build it names with (38.276),
 and the executable `abide build` writes MUST refuse it (38.51).
@@ -4704,6 +4706,10 @@ against that build's routes and components.
 
 38.329 `abide routes` MUST mark the stand-in 23.39 hands a build as relayed to the build that answers
 its file, and MUST NOT list it as one of that build's own handlers.
+
+38.330 The native app MUST read `APP_URL`'s `Health` as it launches and each time 38.142 would read
+the feed under `/__abide/releases` on `APP_URL`, and MUST take each of `login` and `releases` as the
+last `Health` it read carrying that field answered it, and as true where none has.
 
 # 39. Head and view transitions
 

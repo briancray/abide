@@ -162,6 +162,21 @@ export function panelPages(
     }
 }
 
+/**
+ * 38.149 — the `update` item's label: a staged update's restart, else the check where the feed is
+ * offered (38.292, 38.330), else none.
+ */
+export function updateItemLabel(
+    updates:
+        | { staged: { version: string } | undefined; offered: boolean }
+        | undefined,
+): string | undefined {
+    if (updates === undefined) return undefined
+    if (updates.staged !== undefined)
+        return `Restart to Install ${updates.staged.version}`
+    return updates.offered ? 'Check for Updates…' : undefined
+}
+
 /** What the default menus hold beside the app's name, read as the window stands. */
 export type MenuStanding = {
     /** 38.83 — whether Connect… stands. */

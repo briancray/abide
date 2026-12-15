@@ -36,6 +36,7 @@ export const RETRY_INTERVAL = 60 * 1000
 /** 38.142 — how long after a check the app waking or coming to the front checks again. */
 export const NUDGE_INTERVAL = 5 * 60 * 1000
 const FEED_TIMEOUT = 30 * 1000
+const OFFERED_ALWAYS = async (): Promise<boolean> => true
 const ZIP_TIMEOUT = 10 * 60 * 1000
 
 const logged = log.named('update')
@@ -62,6 +63,8 @@ export class NativeUpdater {
     stopping: AbortController
     /** 38.287 — the app whose kept seal each read carries, where the feed is that app's. */
     sealedFor: string | undefined
+    /** 38.292, 38.330 — asked before each read: whether the feed is offered at all. */
+    offered: () => Promise<boolean>
 
     constructor(
         update: string,
@@ -70,6 +73,7 @@ export class NativeUpdater {
         version: string,
         onStaged: (staged: Staged | undefined) => void,
         sealedFor: string | undefined = undefined,
+        offered: () => Promise<boolean> = OFFERED_ALWAYS,
     ) {
         this.feed = new URL(
             FEED_FILE,
@@ -86,6 +90,7 @@ export class NativeUpdater {
         this.unreachableInARow = 0
         this.stopping = new AbortController()
         this.sealedFor = sealedFor
+        this.offered = offered
     }
 
     /**
@@ -154,6 +159,8 @@ export class NativeUpdater {
     async checked(): Promise<Checked> {
         const { signal } = this.stopping
         const newest = this.staged?.version ?? this.version
+        // 38.292 — a web build whose account says it keeps no release is not read.
+        if (!(await this.offered())) return this.current()
         let answered: unknown
         try {
             const response = await this.read(this.feed, {
@@ -180,10 +187,7 @@ export class NativeUpdater {
             return { outcome: 'refused', reason: feed }
         // 38.142 — only forward: a feed rolled back to an older build leaves this one standing, and
         // one naming what is staged leaves that staged.
-        if (Bun.semver.order(feed.version, newest) <= 0)
-            return this.staged === undefined
-                ? { outcome: 'current' }
-                : { outcome: 'staged', staged: this.staged }
+        if (Bun.semver.order(feed.version, newest) <= 0) return this.current()
         const zip = await this.read(new URL(feed.file, this.feed), {
             signal: AbortSignal.any([signal, AbortSignal.timeout(ZIP_TIMEOUT)]),
         })
@@ -237,6 +241,13 @@ export class NativeUpdater {
         }
         this.onStaged(this.staged)
         return { outcome: 'staged', staged: this.staged }
+    }
+
+    /** No newer update read: what is staged stays staged. */
+    current(): Checked {
+        return this.staged === undefined
+            ? { outcome: 'current' }
+            : { outcome: 'staged', staged: this.staged }
     }
 
     /**

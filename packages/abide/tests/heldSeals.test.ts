@@ -8,7 +8,8 @@ import {
     keepRefreshed,
     logIn,
     loginLabel,
-    loginOffered,
+    OFFERED_UNREAD,
+    offeredBy,
     sealedFetch,
     sealedHeaders,
 } from '#server/heldSeals.ts'
@@ -64,63 +65,74 @@ test('logging in keeps the seal handed back to the loopback return — 38.288', 
     )
 })
 
-/** A stand-in for `fetch` answering every address with `answer`, keeping what it was asked. */
-const account = (login: unknown) => () =>
+/** A health account answering `login` and `releases` as given; `undefined` leaves a field out. */
+const account = (login: unknown, releases?: unknown) => () =>
     Response.json({
         version: '1',
         abide: '1',
         startedAt: '',
         build: 'web',
         login,
+        releases,
     })
 
-// 25.7, 38.288 — WHAT A HEALTH ACCOUNT SAYS OF LOGGING IN, and a proxy asking for a login first, or a
-// server from before 25.7, is no answer rather than a no. THE REVERT: read a missing `login` as
-// `false` in `loginOffered`; the server from before 25.7 reads as a no, and `login` refuses it.
-test('the health account says whether the app can be logged in to, and a redirect says nothing — 25.7, 38.288', async () => {
+// 25.7, 25.8, 38.288, 38.330 — WHAT A HEALTH ACCOUNT SAYS IT OFFERS, and a proxy asking for a login
+// first, a server from before a field, or one not reached, is no answer rather than a no: each keeps
+// what was read last, so the Mac build's menu does not flap with the network. THE REVERT: read a
+// field the account does not carry as `false` in `offeredBy`; the redirect reads as no login, and
+// the account from before 25.8 as no releases after they were offered.
+test('the health account says what the app offers, and an account unread keeps the last answer — 25.7, 25.8, 38.288, 38.330', async () => {
     const asked: string[] = []
     expect(
-        await loginOffered(
+        await offeredBy(
             'https://app.test/health/',
-            answering(account(true), asked),
+            OFFERED_UNREAD,
+            answering(account(true, false), asked),
         ),
-    ).toBe(true)
+    ).toEqual({ login: true, releases: false })
     expect(asked).toEqual(['https://app.test/health/__abide/health'])
+    const said = await offeredBy(
+        'https://app.test',
+        OFFERED_UNREAD,
+        answering(account(false, true)),
+    )
+    expect(said).toEqual({ login: false, releases: true })
+    const redirected = answering(
+        () =>
+            new Response(null, {
+                status: 302,
+                headers: { location: 'https://login.test/' },
+            }),
+    )
     expect(
-        await loginOffered('https://app.test', answering(account(false))),
-    ).toBe(false)
+        await offeredBy('https://app.test', OFFERED_UNREAD, redirected),
+    ).toEqual(OFFERED_UNREAD)
+    expect(await offeredBy('https://app.test', said, redirected)).toEqual(said)
     expect(
-        await loginOffered(
+        await offeredBy('https://app.test', said, answering(account(true))),
+    ).toEqual({ login: true, releases: true })
+    expect(
+        await offeredBy(
             'https://app.test',
-            answering(
-                () =>
-                    new Response(null, {
-                        status: 302,
-                        headers: { location: 'https://github.com/login' },
-                    }),
-            ),
+            { login: false, releases: false },
+            answering(() => {
+                throw new TypeError('offline')
+            }),
         ),
-    ).toBeUndefined()
-    expect(
-        await loginOffered('https://app.test', answering(account(undefined))),
-    ).toBeUndefined()
+    ).toEqual({ login: false, releases: false })
 })
 
-// 38.294 — THE LOGIN ITEM STANDS for an https APP_URL whose health does not say no. THE REVERT: drop
-// the `false` test from `loginLabel`; the app naming no login page shows the item.
-test('the login item is labelled for an https app that does not say it has no login — 38.294', async () => {
+// 38.294 — THE LOGIN ITEM STANDS for an https APP_URL that offers a login. THE REVERT: drop the
+// `offered.login` test from `loginLabel`; the app offering no login shows the item.
+test('the login item is labelled for an https app that offers a login — 38.294', () => {
+    expect(loginLabel('https://app.test/health', OFFERED_UNREAD)).toBe(
+        'Log In to app.test…',
+    )
     expect(
-        await loginLabel('https://app.test/health', answering(account(true))),
-    ).toBe('Log In to app.test…')
-    expect(
-        await loginLabel('https://app.test', answering(account(false))),
+        loginLabel('https://app.test', { login: false, releases: true }),
     ).toBeUndefined()
-    expect(
-        await loginLabel('http://app.test', answering(account(true))),
-    ).toBeUndefined()
-    expect(
-        await loginLabel(undefined, answering(account(true))),
-    ).toBeUndefined()
+    expect(loginLabel('http://app.test', OFFERED_UNREAD)).toBeUndefined()
+    expect(loginLabel(undefined, OFFERED_UNREAD)).toBeUndefined()
 })
 
 // 38.278, 38.287 — THE HEALTH ACCOUNT IS READ WITH THE SEAL KEPT FOR ITS APP, the one read behind both a

@@ -37,7 +37,12 @@ import { onSignal, sleepInAppKit } from './appKitLoop.ts'
 import { ask } from './ask.ts'
 import { installMenu } from './installMenu.ts'
 import { type Launcher, VIBRANCY_MATERIALS } from './launcherOptions.ts'
-import { menuBar, menuBarExtraMenu, opensInWindow } from './menuBar.ts'
+import {
+    menuBar,
+    menuBarExtraMenu,
+    opensInWindow,
+    updateItemLabel,
+} from './menuBar.ts'
 import { type MenuBarIcon, openMenuBarExtra } from './menuBarExtra.ts'
 import {
     closeNotification,
@@ -70,6 +75,8 @@ export type LauncherThread = {
     readonly updates:
         | {
               staged: Staged | undefined
+              /** 38.292, 38.330 — whether the feed is offered, so the `update` item stands. */
+              offered: boolean
               check(): Promise<Checked>
               /** The Mac woke, or the app came to the front: a check where one is due. */
               nudge(): void
@@ -82,9 +89,10 @@ export type LauncherThread = {
     hasPage(address: string): Promise<boolean>
     /** 38.190 — asks the person to allow notifications, answering whether they are. */
     requestNotifications(): Promise<boolean>
-    /** 38.294 — the login item's label, `undefined` where there is none; `onLogin` is the window's to set. */
+    /** 38.294 — the login item's label, `undefined` where there is none. */
     readonly login: string | undefined
-    onLogin: () => void
+    /** 38.330 — told that what `APP_URL` offers changed; the window's to set. */
+    onOffered: () => void
     /** 38.301 — `abide dev`'s Develop menu, `undefined` in a built app. */
     readonly develop: { production: boolean } | undefined
     /** 38.282, 38.283, 38.294, 38.301 — performs the role, answering what to tell the person. */
@@ -628,7 +636,7 @@ export function openNativeWindow(
         const built = installMenu(
             menuBar(appName, told, {
                 connect: options.connect,
-                update: updateLabel(),
+                update: updateItemLabel(updates),
                 login: launcher.login,
                 dockFollowsWindow: options.dock === 'window',
                 develop: launcher.develop,
@@ -670,12 +678,6 @@ export function openNativeWindow(
                 null,
             )
     }
-    const updateLabel = (): string | undefined =>
-        updates === undefined
-            ? undefined
-            : updates.staged === undefined
-              ? 'Check for Updates…'
-              : `Restart to Install ${updates.staged.version}`
     // 38.148 — what the page's `pendingUpdate` holds: the staged update, or nothing.
     const tellPage = (): void => {
         const staged = updates?.staged
@@ -693,7 +695,7 @@ export function openNativeWindow(
         updates === undefined
             ? undefined
             : updateChecker(window, appName, version, updates, front, restart)
-    launcher.onLogin = () => showMenu(shownMenu)
+    launcher.onOffered = () => showMenu(shownMenu)
     if (updates !== undefined)
         updates.onStaged = () => {
             showMenu(shownMenu)

@@ -19,6 +19,7 @@ test('a field an app declares on Health is typed — 25.4', () => {
         startedAt: '2026-10-05T00:00:00.000Z',
         build: 'web',
         login: false,
+        releases: false,
         reachable: ['tmdb'],
     }
     const reachable: string[] = report.reachable

@@ -24,6 +24,8 @@ export interface Health {
     build: Build
     /** 25.7 — whether the app names a login page (`APP_LOGIN_URL`) to log in to it through. */
     login: boolean
+    /** 25.8 — whether the app keeps a release of its native app (38.290), so `/__abide/releases` answers a feed. */
+    releases: boolean
 }
 
 /**
