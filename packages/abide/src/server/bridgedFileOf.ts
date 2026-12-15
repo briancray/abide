@@ -1,7 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs' // bun exposes no sync existence check or realpath of its own, and a checker's stand-in is answered synchronously
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
-import type { Platform } from '#shared/BUILDS.ts'
 import { MACOS_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import type { BridgedFile, BridgedManifest } from './bridgeFiles.ts'
@@ -26,8 +25,6 @@ export type BridgedLanguage = {
     carried: string | undefined
     /** The commands that build it. */
     builtBy: string
-    /** The one platform whose builds carry its library, or `undefined` where every build does. */
-    platform: Platform | undefined
     /** The directory below the app's source root holding its package. */
     directory: string
     /** What its toolchain writes inside `directory` when run there, which no build reads. */
@@ -47,7 +44,6 @@ export const BRIDGED_LANGUAGES = {
         fenced: '38.250',
         carried: '23.40',
         builtBy: '`abide dev` and `abide build --macos`',
-        platform: 'macos',
         directory: MACOS_BUNDLE_DIRECTORY,
         outputs: ['.build', '.swiftpm'],
         packageOf(real) {
@@ -72,7 +68,6 @@ export const BRIDGED_LANGUAGES = {
         fenced: '38.311',
         carried: undefined,
         builtBy: '`abide dev` and `abide build`',
-        platform: undefined,
         directory: RUST_CRATE_DIRECTORY,
         outputs: ['target'],
         packageOf(real) {
