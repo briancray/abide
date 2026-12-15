@@ -511,7 +511,8 @@ test.skipIf(process.platform !== 'darwin')(
 // source rebuilds it; the prebuilt library is beside the built one. THE REVERT: drop the stamp
 // comparison; the second rebuild writes the library afresh, under a new inode. THE REVERT: drop
 // `dump-package`'s `--scratch-path`; it writes `.build` into `src/macos/lib`, and the second rebuild
-// reads that as a change.
+// reads that as a change. THE REVERT: stamp every file under `src/macos/lib`; a module of the Mac
+// build saved there rebuilds the package.
 test.skipIf(!SWIFT)(
     'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/macos/lib moves — 38.237, 38.238',
     async () => {
@@ -524,6 +525,14 @@ test.skipIf(!SWIFT)(
             await Bun.file(`${libraries.directory}/libPlain.dylib`).exists(),
         ).toBe(true)
         await libraries.rebuild()
+        expect((await Bun.file(library).stat()).ino).toBe(first)
+        const module = `${APP}/src/macos/lib/shown.ts`
+        await Bun.write(module, 'export const shown = 1\n')
+        try {
+            await libraries.rebuild()
+        } finally {
+            await rm(module)
+        }
         expect((await Bun.file(library).stat()).ino).toBe(first)
         await Bun.write(
             `${APP}/src/macos/lib/Sources/Greeter/Greeter.swift`,

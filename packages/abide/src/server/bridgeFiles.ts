@@ -153,19 +153,26 @@ export function parameterName(
 }
 
 /**
- * Exports the function `name` from `entry`'s module and declares it answering `returns`: the module's
- * opens `call` — the runtime's call and any arguments before the rest — with the bridge's `key`, the values, how its answer reads (`decoding`) and, where a
- * parameter holds bytes inside it, where they lie. A parameter that is bytes itself crosses as them.
+ * Exports the function `name` from `entry`'s module, declared answering `result` — or a stream of it,
+ * where `stream` — through the runtime's `${runtime}Call` or `${runtime}Stream` with the bridge's
+ * `key`, the values, how its answer reads and, where a parameter holds bytes inside it, where they
+ * lie. A parameter that is bytes itself crosses as them, and so does a result.
  */
 export function exportedFunction(
     entry: BridgedEntry,
     name: string,
     parameters: { name: string; crossing: Crossed }[],
-    returns: string,
-    call: string,
+    result: Crossed | undefined,
+    stream: boolean,
+    runtime: '__swift' | '__rust',
     key: string,
-    decoding: string,
 ): void {
+    const decoding =
+        result === undefined
+            ? "'json'"
+            : result.bytes
+              ? "'bytes'"
+              : (result.shape ?? "'json'")
     let list = ''
     let values = ''
     let shaped = false
@@ -182,10 +189,10 @@ export function exportedFunction(
         shapes += `${separator}${shape ?? 'undefined'}`
     }
     entry.declarations.push(
-        `export declare function ${name}(${list}): ${returns}`,
+        `export declare function ${name}(${list}): ${stream ? 'ReadableStream' : 'Promise'}<${result?.ts ?? 'undefined'}>`,
     )
     entry.functions.push(
-        `export const ${name} = (${values}) => ${call}${JSON.stringify(key)}, [${values}], ${decoding}${shaped ? `, [${shapes}]` : ''})`,
+        `export const ${name} = (${values}) => ${runtime}${stream ? 'Stream' : 'Call'}(${JSON.stringify(key)}, [${values}], ${decoding}${shaped ? `, [${shapes}]` : ''})`,
     )
 }
 
@@ -215,4 +222,62 @@ export function bridgedManifest(
         }
     }
     return { files }
+}
+
+/**
+ * 38.246, 38.249, 38.303, 38.307 — the TypeScript name of the struct `id`, declared in `reached` from
+ * `fields` the first time any function of the file reaches it: `name`, or `path` where a struct of
+ * that name is declared already. Declared before its fields are walked, so a struct reaching itself
+ * names it; `shape`, where its bytes lie, likewise. Where a field does not cross, answers why
+ * (`crossed`'s answer for it) and rolls back what this walk declared, since a struct finished inside
+ * it may have read this one as crossing while it was in progress.
+ */
+export function declaredStruct<Field>(
+    reached: Reached,
+    id: string,
+    name: string,
+    path: string,
+    shape: string | undefined,
+    fields: readonly Field[],
+    crossed: (
+        field: Field,
+    ) => { json: string; optional: boolean; crossing: Crossed } | string,
+): string | { refused: string } {
+    let named = reached.names.get(id)
+    if (named === undefined) {
+        named = name
+        for (const taken of reached.names.values())
+            if (taken === named) named = path
+        reached.names.set(id, named)
+    }
+    const types = reached.types
+    if (types.has(id)) return named
+    const from = types.size
+    types.set(id, '')
+    const assigned: string[] = []
+    if (shape !== undefined) reached.shapes.set(id, { shape, assigned })
+    const declared: string[] = []
+    for (const field of fields) {
+        const crossing = crossed(field)
+        if (typeof crossing === 'string') {
+            reached.refused.set(id, crossing)
+            for (const undone of [...types.keys()].slice(from)) {
+                types.delete(undone)
+                reached.shapes.delete(undone)
+            }
+            return { refused: crossing }
+        }
+        const key = IDENTIFIER.test(crossing.json)
+            ? crossing.json
+            : JSON.stringify(crossing.json)
+        declared.push(
+            `${key}${crossing.optional ? '?' : ''}: ${crossing.crossing.ts}`,
+        )
+        if (shape !== undefined && crossing.crossing.shape !== undefined)
+            assigned.push(
+                `${shape}[${JSON.stringify(crossing.json)}] = ${crossing.crossing.shape}`,
+            )
+    }
+    types.set(id, `export type ${named} = { ${declared.join('; ')} }`)
+    return named
 }

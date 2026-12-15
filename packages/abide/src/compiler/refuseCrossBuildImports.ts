@@ -16,6 +16,7 @@
 
 import { dirname, relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 
+import { bridgedLanguageOf } from '#server/bridgedFileOf.ts'
 import { isRpcFile, platformOf } from '#server/placement.ts'
 import { type Build, isBuild } from '#shared/BUILDS.ts'
 
@@ -69,7 +70,7 @@ export function refuseCrossBuildImports(
             refusals.at(
                 importer,
                 new Error(
-                    `abide: ${importer} imports ${below}, which the ${carried} platform alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} platform's own`}. Move what both need outside every platform directory, or move ${importer} into src/${carried}/. RULEBOOK ${below.endsWith('.swift') ? '23.40' : '23.38, 23.39'}.`,
+                    `abide: ${importer} imports ${below}, which the ${carried} platform alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} platform's own`}. Move what both need outside every platform directory, or move ${importer} into src/${carried}/. RULEBOOK ${bridgedLanguageOf(below)?.carried ?? '23.38, 23.39'}.`,
                 ),
             )
         }

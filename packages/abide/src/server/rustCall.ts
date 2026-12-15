@@ -8,6 +8,7 @@ import {
     openedBridge,
     type Shape,
 } from './bridgeCall.ts'
+import { BRIDGED_LANGUAGES } from './bridgedFileOf.ts'
 import { RUST_LIBRARY_NAME } from './RUST_CRATE.ts'
 
 let bridge: Bridge | undefined
@@ -29,7 +30,7 @@ function bridgeFor(built: string): Bridge | Error {
         path = `${dirname(Bun.main)}/${name}`
         break
     }
-    const opened = openedBridge(path, 'rust')
+    const opened = openedBridge(path, BRIDGED_LANGUAGES.rs)
     if (opened instanceof Error) return opened
     bridge = opened
     return bridge

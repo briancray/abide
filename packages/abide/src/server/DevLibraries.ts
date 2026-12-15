@@ -8,12 +8,15 @@ import { ran } from './ran.ts'
 import { sourceStamp } from './sourceStamp.ts'
 import { swiftLibraries } from './swiftLibraries.ts'
 
+const SWIFT_SOURCE = /\.(?:swift|h|m|mm|c|cpp|modulemap)$/
+const SWIFT_WRITES: ReadonlySet<string> = new Set(['.build', '.swiftpm'])
+
 /**
  * 38.237, 38.238 — the directory `abide dev` hands its app as `APP_LIBRARY_DIR`: the libraries
  * `src/macos/lib/Contents/Frameworks` holds and those the Swift package builds, as the `.app` carries
  * them (38.232, 38.234).
  *
- * REBUILT ONLY WHEN SOMETHING UNDER `src/macos/lib` MOVED: `swift build` takes seconds to
+ * REBUILT ONLY WHEN THE PACKAGE OR A LIBRARY UNDER `src/macos/lib` MOVED: `swift build` takes seconds to
  * start even with nothing to do, and every save of the app compiles it again.
  */
 export class DevLibraries {
@@ -40,14 +43,16 @@ export class DevLibraries {
             this.#stamp = undefined
             return
         }
-        // A page, and what Xcode or `swift build` run in place write there.
+        // The package's sources and the libraries carried as built — not the Mac build's own
+        // modules beside them, nor what Xcode or `swift build` run in place write there.
         const { stamp } = await sourceStamp(
             native,
-            '**/*',
             (file) =>
-                file.endsWith('.abide') ||
-                file.startsWith('.build/') ||
-                file.startsWith('.swiftpm/'),
+                file.startsWith('Contents/Frameworks/') ||
+                file === 'Package.swift' ||
+                file === 'Package.resolved' ||
+                SWIFT_SOURCE.test(file),
+            SWIFT_WRITES,
         )
         if (stamp === this.#stamp) return
         const into = `${buildDirectory(this.root)}/macos/Frameworks`

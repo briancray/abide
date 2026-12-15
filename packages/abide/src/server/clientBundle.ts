@@ -24,6 +24,7 @@ import { type Manifest, manifestOf, NO_MANIFEST } from './manifestOf.ts'
 import { RPC_FILE_SUFFIX } from './MODULE_QUERIES.ts'
 import { type Encoding, negotiateEncoding } from './negotiateEncoding.ts'
 import { workerBundles } from './workerBundles.ts'
+import { writeChanged } from './writeChanged.ts'
 
 /** One file the bundle produced: its bytes — a stylesheet's already rewritten — and its kind. */
 type BundledFile = {
@@ -285,10 +286,10 @@ const SERVER_EXPORT_MISSING = new RegExp(
  * tool runs inside, and only where it changed, so its mtime says when the list last did.
  */
 async function listClasses(root: string, classes: string[]): Promise<void> {
-    const list = Bun.file(`${buildDirectory(root)}/${CLASSES_FILE}`)
-    const text = classes.length === 0 ? '' : `${classes.join('\n')}\n`
-    if ((await list.exists()) && (await list.text()) === text) return
-    await Bun.write(list, text)
+    await writeChanged(
+        `${buildDirectory(root)}/${CLASSES_FILE}`,
+        classes.length === 0 ? '' : `${classes.join('\n')}\n`,
+    )
 }
 
 // The file `listClasses` writes, below the build directory.

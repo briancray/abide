@@ -12,7 +12,7 @@ import { RUST_CRATE_DIRECTORY } from './RUST_CRATE.ts'
 // checker (`ShadowHost`) and the browser's fence (`fenceServer`), so a third is one more row.
 
 /** A language whose source files a server module imports, through a library abide builds from them. */
-type BridgedLanguage = {
+export type BridgedLanguage = {
     name: 'Swift' | 'Rust'
     /** Its directory in the build directory, where its build writes. */
     built: 'swift' | 'rust'
@@ -21,13 +21,16 @@ type BridgedLanguage = {
     kind: 'package' | 'crate'
     /** The clause refusing a file of it to the browser's bundle. */
     fenced: string
+    /** The clause refusing a file of it to a module of another platform, where one platform holds it. */
+    carried: string | undefined
     /** The commands that build it. */
     builtBy: string
     /** The directory holding the package a file at `real` is of, and the app source root above it. */
     packageOf: (real: string) => { directory: string; root: string } | undefined
 }
 
-const LANGUAGES: Record<string, BridgedLanguage> = {
+/** Each bridged language, by its files' extension. */
+export const BRIDGED_LANGUAGES = {
     // 38.245, 38.250, 38.264 — the package `src/macos/lib/Package.swift` declares, at that path alone.
     swift: {
         name: 'Swift',
@@ -35,6 +38,7 @@ const LANGUAGES: Record<string, BridgedLanguage> = {
         holder: `src/${MACOS_BUNDLE_DIRECTORY}/Package.swift's package`,
         kind: 'package',
         fenced: '38.250',
+        carried: '23.40',
         builtBy: '`abide dev` and `abide build --macos`',
         packageOf(real) {
             const at = real.lastIndexOf(`/${MACOS_BUNDLE_DIRECTORY}/`)
@@ -56,6 +60,7 @@ const LANGUAGES: Record<string, BridgedLanguage> = {
         holder: `src/${RUST_CRATE_DIRECTORY}/Cargo.toml's crate`,
         kind: 'crate',
         fenced: '38.311',
+        carried: undefined,
         builtBy: '`abide dev` and `abide build`',
         packageOf(real) {
             for (
@@ -70,14 +75,18 @@ const LANGUAGES: Record<string, BridgedLanguage> = {
             return undefined
         },
     },
-}
+} satisfies Record<string, BridgedLanguage>
 
 /** A file whose import a native library answers. */
-export const BRIDGED_FILE = /\.(?:swift|rs)$/
+export const BRIDGED_FILE = new RegExp(
+    `\\.(?:${Object.keys(BRIDGED_LANGUAGES).join('|')})$`,
+)
 
 /** The language of the file at `path`, by its extension; `undefined` where none is bridged. */
 export function bridgedLanguageOf(path: string): BridgedLanguage | undefined {
-    return LANGUAGES[path.slice(path.lastIndexOf('.') + 1)]
+    return (BRIDGED_LANGUAGES as Record<string, BridgedLanguage>)[
+        path.slice(path.lastIndexOf('.') + 1)
+    ]
 }
 
 /** Where a native build writes what each file's import is, for the app under `root`. */

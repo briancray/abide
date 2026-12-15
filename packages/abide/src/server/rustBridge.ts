@@ -7,8 +7,8 @@ import {
     type BridgedManifest,
     bridgedManifest,
     claimedName,
+    declaredStruct,
     exportedFunction,
-    IDENTIFIER,
     parameterName,
     type Reached,
 } from './bridgeFiles.ts'
@@ -247,21 +247,14 @@ export function rustBridge(
             }
             const { result, stream, failing } = answered
             cases.push(bridgeCase(key, parameters, result, stream, failing))
-            const resultType = result?.ts ?? 'undefined'
             exportedFunction(
                 entry,
                 name,
                 parameters,
-                stream
-                    ? `ReadableStream<${resultType}>`
-                    : `Promise<${resultType}>`,
-                stream ? '__rustStream(__library, ' : '__rustCall(__library, ',
+                result,
+                stream,
+                '__rust',
                 key,
-                result === undefined
-                    ? "'json'"
-                    : result.bytes
-                      ? "'bytes'"
-                      : (result.shape ?? "'json'"),
             )
         }
     }
@@ -270,7 +263,10 @@ export function rustBridge(
         rust: bridgeRust(cases),
         manifest: bridgedManifest(
             byFile,
-            `import { rustCall as __rustCall, rustStream as __rustStream } from '${SERVER_RUNTIME_SPECIFIER}'\nconst __library = ${JSON.stringify(library)}`,
+            `import { rustCall, rustStream } from '${SERVER_RUNTIME_SPECIFIER}'
+const __library = ${JSON.stringify(library)}
+const __rustCall = (...given) => rustCall(__library, ...given)
+const __rustStream = (...given) => rustStream(__library, ...given)`,
         ),
     }
 }
@@ -828,29 +824,18 @@ function crossingOf(
             field = refused
             return undefined
         }
-        const types = reached.types
-        let named = reached.names.get(precise)
-        if (named === undefined) {
-            // A second struct of one name is declared by its path, so neither shadows the other.
-            named = struct.name
-            for (const taken of reached.names.values())
-                if (taken === named) named = struct.rust.replaceAll('::', '_')
-            reached.names.set(precise, named)
-        }
-        // Named by the item, which two structs of one name do not share, and declared before its
-        // fields are walked, so a struct reaching itself names it.
+        // Named by the item, which two structs of one name do not share.
         const shape = holdsBytes(precise, structs, pathOf)
             ? `__shape_${precise.replace(/\W/g, '_')}`
             : undefined
-        if (!types.has(precise)) {
-            // What this walk declares from here on, rolled back where it fails.
-            const from = types.size
-            types.set(precise, '')
-            const assigned: string[] = []
-            if (shape !== undefined)
-                reached.shapes.set(precise, { shape, assigned })
-            const fields: string[] = []
-            for (const each of struct.fields) {
+        const named = declaredStruct(
+            reached,
+            precise,
+            struct.name,
+            struct.rust.replaceAll('::', '_'),
+            shape,
+            struct.fields,
+            (each) => {
                 const crossed = crossingOf(
                     each.type,
                     'nested',
@@ -858,32 +843,20 @@ function crossingOf(
                     reached,
                     pathOf,
                 )
-                if (typeof crossed === 'string') {
-                    field = `${struct.name}.${each.json} is ${crossed}`
-                    reached.refused.set(precise, field)
-                    // A struct finished inside this walk may have read this one as crossing, being
-                    // in progress then, so each is walked again.
-                    for (const undone of [...types.keys()].slice(from)) {
-                        types.delete(undone)
-                        reached.shapes.delete(undone)
-                    }
-                    return undefined
-                }
-                const optional =
-                    each.optional || crossed.rust.startsWith('Option<')
-                const key = IDENTIFIER.test(each.json)
-                    ? each.json
-                    : JSON.stringify(each.json)
-                fields.push(`${key}${optional ? '?' : ''}: ${crossed.ts}`)
-                if (shape !== undefined && crossed.shape !== undefined)
-                    assigned.push(
-                        `${shape}[${JSON.stringify(each.json)}] = ${crossed.shape}`,
-                    )
-            }
-            types.set(
-                precise,
-                `export type ${named} = { ${fields.join('; ')} }`,
-            )
+                return typeof crossed === 'string'
+                    ? `${struct.name}.${each.json} is ${crossed}`
+                    : {
+                          json: each.json,
+                          optional:
+                              each.optional ||
+                              crossed.rust.startsWith('Option<'),
+                          crossing: crossed,
+                      }
+            },
+        )
+        if (typeof named !== 'string') {
+            field = named.refused
+            return undefined
         }
         return plain(named, struct.rust, shape)
     }

@@ -9,6 +9,7 @@ import {
     openedBridge,
     type Shape,
 } from './bridgeCall.ts'
+import { BRIDGED_LANGUAGES } from './bridgedFileOf.ts'
 import { config } from './config.ts'
 import { SWIFT_BRIDGE_NAME } from './SWIFT_BRIDGE_NAME.ts'
 
@@ -28,7 +29,7 @@ function bridgeFor(name: string): Bridge | Error {
             )
         const opened = openedBridge(
             `${directory}/lib${SWIFT_BRIDGE_NAME}.dylib`,
-            'swift',
+            BRIDGED_LANGUAGES.swift,
             { abide_swift_serve_main: { args: [], returns: FFIType.bool } },
         )
         if (opened instanceof Error) return opened

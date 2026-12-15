@@ -8,6 +8,7 @@ import {
 } from 'bun:ffi'
 
 import { BRIDGE_REPLY } from './BRIDGE_REPLY.ts'
+import type { BridgedLanguage } from './bridgedFileOf.ts'
 
 // ONE CALLING CONVENTION FOR EVERY NATIVE BRIDGE: a library abide compiles from the app's Swift
 // (`swiftBridge`) or Rust (`rustBridge`) exports the same four C entry points under its language's
@@ -135,13 +136,14 @@ function encoded(value: unknown, shape: Shape): unknown {
  */
 export function openedBridge(
     path: string,
-    language: 'swift' | 'rust',
+    language: BridgedLanguage,
     extra: Record<string, FFIFunction> = {},
 ): Bridge | Error {
+    const prefix = `abide_${language.built}`
     let library: ReturnType<typeof dlopen>
     try {
         library = dlopen(path, {
-            [`abide_${language}_call`]: {
+            [`${prefix}_call`]: {
                 args: [
                     FFIType.i64,
                     FFIType.ptr,
@@ -152,15 +154,15 @@ export function openedBridge(
                 ],
                 returns: FFIType.void,
             },
-            [`abide_${language}_free`]: {
+            [`${prefix}_free`]: {
                 args: [FFIType.ptr],
                 returns: FFIType.void,
             },
-            [`abide_${language}_pull`]: {
+            [`${prefix}_pull`]: {
                 args: [FFIType.i64],
                 returns: FFIType.void,
             },
-            [`abide_${language}_cancel`]: {
+            [`${prefix}_cancel`]: {
                 args: [FFIType.i64],
                 returns: FFIType.void,
             },
@@ -168,15 +170,15 @@ export function openedBridge(
         })
     } catch (thrown) {
         return new Error(
-            `the app's ${language === 'swift' ? 'Swift' : 'Rust'} library did not open: ${(thrown as Error).message}`,
+            `the app's ${language.name} library did not open: ${(thrown as Error).message}`,
         )
     }
     const symbols = library.symbols as Record<
         string,
         (...args: never[]) => unknown
     >
-    const free = symbols[`abide_${language}_free`] as (pointer: Pointer) => void
-    const cancel = symbols[`abide_${language}_cancel`] as Bridge['cancel']
+    const free = symbols[`${prefix}_free`] as (pointer: Pointer) => void
+    const cancel = symbols[`${prefix}_cancel`] as Bridge['cancel']
     // 38.247 — THREADSAFE: the library answers from a thread of its own, and bun queues the call onto
     // this one, so what it hands back is copied here and freed after.
     const done = new JSCallback(
@@ -243,8 +245,8 @@ export function openedBridge(
         },
     )
     return {
-        call: symbols[`abide_${language}_call`] as Bridge['call'],
-        pull: symbols[`abide_${language}_pull`] as Bridge['pull'],
+        call: symbols[`${prefix}_call`] as Bridge['call'],
+        pull: symbols[`${prefix}_pull`] as Bridge['pull'],
         cancel,
         done,
         symbols,

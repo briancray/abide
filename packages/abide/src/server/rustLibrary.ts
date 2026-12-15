@@ -10,6 +10,7 @@ import {
 } from './RUST_CRATE.ts'
 import { rustBridge, type RustDoc } from './rustBridge.ts'
 import { sourceStamp } from './sourceStamp.ts'
+import { writeChanged } from './writeChanged.ts'
 
 /** The Rust target each platform `--target` names builds for. 38.314. */
 const TARGETS: Record<string, string> = {
@@ -22,6 +23,9 @@ const TARGETS: Record<string, string> = {
     'windows-x64': 'x86_64-pc-windows-msvc',
     'windows-arm64': 'aarch64-pc-windows-msvc',
 }
+
+// Where cargo writes inside a crate, which no build reads as a source.
+const CARGO_WRITES: ReadonlySet<string> = new Set(['target'])
 
 // What each crate was last built from, by its directory and target: under `abide dev` every save
 // compiles the app, and cargo takes a fraction of a second to find nothing to do.
@@ -81,8 +85,8 @@ async function builtLibrary(
     // 38.315 — nothing is spawned for a save that moved nothing in the crate.
     const { stamp, files } = await sourceStamp(
         crate,
-        '**/*.{rs,toml}',
-        (file) => file.startsWith('target/'),
+        (file) => file.endsWith('.rs') || file.endsWith('.toml'),
+        CARGO_WRITES,
     )
     const key = `${crate}\0${target ?? ''}`
     if (BUILT.get(key) === stamp && (await Bun.file(staged).exists()))
@@ -250,13 +254,6 @@ panic = "unwind"
     )
     BUILT.set(key, stamp)
     return staged
-}
-
-/** Writes `text` to `path` where it differs, so cargo sees no change where there is none. */
-async function writeChanged(path: string, text: string): Promise<void> {
-    const file = Bun.file(path)
-    if ((await file.exists()) && (await file.text()) === text) return
-    await Bun.write(path, text)
 }
 
 /** Where the build of the crate for `target`, or for this machine, is staged under `root`'s build. */

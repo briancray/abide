@@ -7,6 +7,7 @@ import {
     type BridgedManifest,
     bridgedManifest,
     claimedName,
+    declaredStruct,
     exportedFunction,
     parameterName,
     type Reached,
@@ -214,20 +215,14 @@ export function swiftBridge(
                     keywords.has('throws') || keywords.has('rethrows'),
                 ),
             )
-            const resultType = result?.ts ?? 'undefined'
             exportedFunction(
                 entry,
                 name,
                 parameters,
-                result?.stream === true ? resultType : `Promise<${resultType}>`,
-                result?.stream === true ? '__swiftStream(' : '__swiftCall(',
+                result,
+                result?.stream === true,
+                '__swift',
                 key,
-                // `Data` itself crosses as its bytes, any other as base64 where its shape says.
-                result === undefined
-                    ? "'json'"
-                    : result.bytes && result.swift === 'Data'
-                      ? "'bytes'"
-                      : (result.shape ?? "'json'"),
             )
         }
     }
@@ -273,9 +268,12 @@ function codableStructs(graphs: SymbolGraph[]) {
     const decodable = new Set<string>()
     const members = new Map<string, string[]>()
     const symbols = new Map<string, SymbolGraph['symbols'][number]>()
+    const modules = new Map<string, string>()
     for (const graph of graphs) {
-        for (const symbol of graph.symbols)
+        for (const symbol of graph.symbols) {
             symbols.set(symbol.identifier.precise, symbol)
+            modules.set(symbol.identifier.precise, graph.module.name)
+        }
         for (const relation of graph.relationships) {
             if (relation.kind === 'conformsTo') {
                 if (relation.target === ENCODABLE)
@@ -291,7 +289,11 @@ function codableStructs(graphs: SymbolGraph[]) {
     }
     const structs = new Map<
         string,
-        { name: string; fields: { name: string; type: Fragment[] }[] }
+        {
+            name: string
+            path: string
+            fields: { name: string; type: Fragment[] }[]
+        }
     >()
     for (const [precise, symbol] of symbols) {
         if (
@@ -321,8 +323,10 @@ function codableStructs(graphs: SymbolGraph[]) {
                 ),
             })
         }
+        const name = symbol.pathComponents.join('.')
         structs.set(precise, {
-            name: symbol.pathComponents.join('.'),
+            name,
+            path: `${modules.get(precise)}.${name}`,
             fields,
         })
     }
@@ -368,7 +372,9 @@ function crossingOf(
     reached: Reached,
     place: 'parameter' | 'result' | 'nested' = 'parameter',
 ): Crossing | string {
-    const types = reached.types
+    // A parameter's `Data`, or its optional, crosses as its bytes (`bridgeCall`); anywhere else an
+    // optional one is base64 in the JSON, where `nil` can be.
+    const given = place
     type Token = { text: string; precise: string | undefined }
     const tokens: Token[] = []
     for (const fragment of fragments) {
@@ -445,11 +451,7 @@ function crossingOf(
                 while (at < tokens.length && tokens[at]?.text !== '>') at++
             }
             if (tokens[at++]?.text !== '>') return undefined
-            return {
-                ...element,
-                ts: `ReadableStream<${element.ts}>`,
-                stream: true,
-            }
+            return { ...element, stream: true }
         } else if (token.precise !== undefined) {
             if (tokens[at]?.text === '<') return undefined
             if (token.precise.startsWith('s:') && NUMBERS.has(token.text))
@@ -475,53 +477,36 @@ function crossingOf(
                     field = refused
                     return undefined
                 }
-                const named = struct.name.replaceAll('.', '_')
-                // Named by the symbol, which two structs of one name do not share, and declared
-                // before its fields are walked, so a struct reaching itself names it.
+                // Named by the symbol, which two structs of one name do not share.
                 const shape = holdsData(token.precise, structs)
                     ? `__shape_${token.precise.replace(/\W/g, '_')}`
                     : undefined
-                if (!types.has(token.precise)) {
-                    // What this walk declares from here on, rolled back where it fails.
-                    const from = types.size
-                    types.set(token.precise, '')
-                    const assigned: string[] = []
-                    if (shape !== undefined)
-                        reached.shapes.set(token.precise, { shape, assigned })
-                    const fields: string[] = []
-                    for (const each of struct.fields) {
+                const named = declaredStruct(
+                    reached,
+                    token.precise,
+                    struct.name.replaceAll('.', '_'),
+                    struct.path.replaceAll('.', '_'),
+                    shape,
+                    struct.fields,
+                    (each) => {
                         const crossed = crossingOf(
                             each.type,
                             structs,
                             reached,
                             'nested',
                         )
-                        if (typeof crossed === 'string') {
-                            field = `${struct.name}.${each.name} is ${crossed}`
-                            reached.refused.set(token.precise, field)
-                            // A struct finished inside this walk may have read this one as
-                            // crossing, being in progress then, so each is walked again.
-                            for (const undone of [...types.keys()].slice(
-                                from,
-                            )) {
-                                types.delete(undone)
-                                reached.shapes.delete(undone)
-                            }
-                            return undefined
-                        }
-                        const optional = crossed.swift.endsWith('?')
-                        fields.push(
-                            `${each.name}${optional ? '?' : ''}: ${crossed.ts}`,
-                        )
-                        if (shape !== undefined && crossed.shape !== undefined)
-                            assigned.push(
-                                `${shape}[${JSON.stringify(each.name)}] = ${crossed.shape}`,
-                            )
-                    }
-                    types.set(
-                        token.precise,
-                        `export type ${named} = { ${fields.join('; ')} }`,
-                    )
+                        return typeof crossed === 'string'
+                            ? `${struct.name}.${each.name} is ${crossed}`
+                            : {
+                                  json: each.name,
+                                  optional: crossed.swift.endsWith('?'),
+                                  crossing: crossed,
+                              }
+                    },
+                )
+                if (typeof named !== 'string') {
+                    field = named.refused
+                    return undefined
                 }
                 crossing = plain(named, struct.name, shape)
             }
@@ -533,6 +518,7 @@ function crossingOf(
                 ...crossing,
                 ts: `${crossing.ts} | undefined`,
                 swift: `${crossing.swift}?`,
+                bytes: crossing.bytes && given === 'parameter',
             }
         }
         return crossing
@@ -586,7 +572,7 @@ function bridgeCase(
                 : `${label}: arguments.v${index}`,
         )
         .join(', ')})`
-    const raw = result?.swift === 'Data'
+    const raw = result?.bytes === true
     const decoded =
         'let arguments = try abideDecoder(bytes).decode(Arguments.self, from: input)'
     let answer: string
