@@ -415,6 +415,20 @@ test('a native directory in the root is refused naming src/macos — 38.265', as
     }
 })
 
+// 38.265 — AN EMPTIED `native` DIRECTORY IS NOT REFUSED: `git mv` leaves the directory behind, and
+// git tracks no empty one, so nothing is left to move. Empty as the walk reads it: a directory
+// below it, and a dot file Finder writes, hold nothing. THE REVERT: drop the emptiness check from
+// `renamedAt`; the tree is refused naming src/macos.
+test('an emptied native directory in the root is not refused — 38.265', async () => {
+    for (const build of ['macos', 'web'] as const) {
+        const emptied = await compiledTree(
+            { 'native/Sources/.DS_Store': '' },
+            build,
+        )
+        expect(emptied).toEqual({ routes: ['/'], refused: '' })
+    }
+})
+
 // 23.41 — A PLATFORM NO BUILD SERVES HOLDS NOTHING A SERVER RUNS: a page under `visionos/` is
 // refused, as is Swift or Rust under its `lib`, while its `Info.plist` there stands; and `windows/` holds
 // nothing yet. Read on every build's walk.

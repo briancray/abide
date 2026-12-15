@@ -4449,7 +4449,7 @@ its `entitlements.plist`, its `Contents/` and its `Package.swift`.
 
 38.265 An `Info.plist`, an `entitlements.plist`, a `Package.swift`, a `Contents` or a `Sources` directly
 in `src/macos/` MUST be a build error naming where under `src/macos/lib/` it goes, and a `native`
-directory directly in the root MUST be one naming `src/macos/`.
+directory directly in the root holding a file MUST be one naming `src/macos/`.
 
 38.266 `abide check` MUST check every build 38.270 makes given neither `--macos` nor `--web`, and
 MUST report once a finding two builds both make.

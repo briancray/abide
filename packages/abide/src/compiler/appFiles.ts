@@ -126,7 +126,9 @@ function walk(
         if (skipped(entry.name, path)) continue
         // 38.265 — a name the app's tree held before it was renamed, refused where it stands.
         const renamed =
-            build === undefined ? undefined : renamedAt(relative, entry)
+            build === undefined
+                ? undefined
+                : renamedAt(directory, relative, entry)
         if (renamed !== undefined) {
             refusals.at(path, new Error(renamed))
             continue
@@ -269,16 +271,21 @@ function refuseUnserved(
 }
 
 /**
- * What the app's tree is told for an entry `RENAMED` names where it stands below `relative`, or
- * `undefined` for one it does not: a root directory renamed, or a Mac bundle file directly in the Mac
- * build's directory rather than its `lib`. 38.265.
+ * What the app's tree is told for an entry `RENAMED` names where it stands below `relative` in
+ * `directory`, or `undefined` for one it does not: a root directory renamed that still holds a file,
+ * or a Mac bundle file directly in the Mac build's directory rather than its `lib`. 38.265.
  */
-function renamedAt(relative: string, entry: Dirent): string | undefined {
+function renamedAt(
+    directory: string,
+    relative: string,
+    entry: Dirent,
+): string | undefined {
     if (relative === '' && entry.isDirectory()) {
         const now = RENAMED.directories[entry.name]
-        return now === undefined
-            ? undefined
-            : `abide: ${entry.name}/ is a directory renamed: move what it holds to ${now}. RULEBOOK 23.34, 38.265.`
+        // An emptied one, as `git mv` leaves it, holds nothing to move.
+        if (now === undefined || filesBelow(directory, entry.name).next().done)
+            return undefined
+        return `abide: ${entry.name}/ is a directory renamed: move what it holds to ${now}. RULEBOOK 23.34, 38.265.`
     }
     if (
         relative === `${MACOS_DIRECTORY}/` &&
