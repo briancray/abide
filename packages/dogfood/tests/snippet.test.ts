@@ -110,7 +110,8 @@ test('every class the docs parts write resolves in the built stylesheet', async 
         process.env.DOCS_OUT ??
         Bun.fileURLToPath(new URL('../.abide', import.meta.url))
     let css = ''
-    for (const file of new Bun.Glob('client/*.css').scanSync({ cwd: out }))
+    // the docs app is served as its web build, whose output is `web` under `--out` (38.270)
+    for (const file of new Bun.Glob('web/client/*.css').scanSync({ cwd: out }))
         css += await Bun.file(`${out}/${file}`).text()
     const emitted = new Set<string>()
     for (const file of new Bun.Glob('*.abide').scanSync({
