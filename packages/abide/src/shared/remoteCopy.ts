@@ -25,7 +25,8 @@ type Declarer = (
 
 /**
  * The handler `method` answers at `address` below the app's root, as the app `base` names answers it,
- * sent through `send`.
+ * sent through `send` — `base` read at each call, since a stand-in (23.39) is built before the
+ * configuration naming its app is — and declared with `options` beside the copy's own.
  */
 export function remoteCopy(
     declare: Declarer,
@@ -33,8 +34,9 @@ export function remoteCopy(
     methods: readonly Method[],
     address: string,
     streams: boolean,
-    base: string,
+    base: () => string,
     send: Send,
+    options?: Record<string, unknown>,
 ): Record<string, unknown> {
     const route = new HandlerRoute(address)
     const sent = (
@@ -42,7 +44,7 @@ export function remoteCopy(
         signal: AbortSignal | undefined,
     ) => {
         const request = rpcRequest(method, route, args, 'no-store')
-        const call = { method, url: `${base}${request.url}` }
+        const call = { method, url: `${base()}${request.url}` }
         const answer = send(
             request.url,
             signal === undefined ? request.init : { ...request.init, signal },
@@ -76,12 +78,12 @@ export function remoteCopy(
     }
     const copy = declare(method, { streams })(
         streams ? streamed : body,
-        method === 'GET' ? { ttl: 0 } : undefined,
+        method === 'GET' ? { ...options, ttl: 0 } : options,
     ) as Record<string, unknown>
     copy.address = address
     copy.methods = methods
     copy.url = (args?: Record<string, unknown>): string =>
-        `${base}${rpcRequest(method, route, args).url}`
+        `${base()}${rpcRequest(method, route, args).url}`
     copy.raw = (
         args?: Record<string, unknown>,
         init?: RequestInit,

@@ -536,6 +536,14 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                 const path = realFileOf(args.path)
                 const face = served.rpcFiles.get(path) as RpcFileFace
                 if (lane.browser) return { contents: face.client, loader: 'js' }
+                // 23.39 — the other build's file: a stand-in reaching that build, and none of its code.
+                if (face.elsewhere !== undefined) {
+                    const { build: carried, verbs, stream } = face.elsewhere
+                    return {
+                        contents: `import { elsewhere as __elsewhere } from '${SERVER_RUNTIME_SPECIFIER}';export default __elsewhere(${JSON.stringify(carried)}, ${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream})\n`,
+                        loader: 'js',
+                    }
+                }
                 const text = await Bun.file(path).text()
                 return {
                     contents: `import { fileRoute as __fileRoute } from '${SERVER_RUNTIME_SPECIFIER}';__fileRoute(${JSON.stringify(face.scope)}${face.inBuild ? ',true' : ''});${text}\n;__fileRoute(undefined)\n`,

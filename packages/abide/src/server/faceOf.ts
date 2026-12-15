@@ -3,7 +3,9 @@
 // adapter that hands bun's hooks to it, because bun decides which hook asks (an `onResolve` for a
 // specifier, an `onLoad` for a path), and this decides what the answer is.
 
+import type { Build } from '#shared/BUILDS.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
+import type { Method } from '#shared/rpc.ts'
 
 import { RPC_FILE_SUFFIX, SERVER_QUERY } from './MODULE_QUERIES.ts'
 
@@ -55,6 +57,12 @@ export type RpcFileFace = {
     address: string
     args: JsonValue | undefined
     takesRecord: boolean
+    /**
+     * 23.39 — the build that answers the file, where it is the other build's: the server's module is
+     * then a stand-in reaching that build (`elsewhere`), never the file.
+     */
+    elsewhere:
+        { build: Build; verbs: readonly Method[]; stream: boolean } | undefined
 }
 
 /**

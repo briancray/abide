@@ -70,10 +70,10 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
-| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 19.1, 23.14, 23.22, 23.33 |
+| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 16.137, 16.138, 16.139, 19.1, 23.14, 23.22, 23.33, 23.39 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 35.25, 37.2, 41.11, 41.19, 41.23 |
-| `src/native/` | The build directory of what the native build alone carries. | 23.34, 23.35, 23.36, 23.38, 35.25 |
-| `src/web/` | The build directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 35.25 |
+| `src/native/` | The build directory of what the native build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
+| `src/web/` | The build directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
 | `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
 | `src/native/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
 | `src/native/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264, 38.265, 38.266 |

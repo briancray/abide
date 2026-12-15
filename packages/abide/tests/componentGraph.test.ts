@@ -442,6 +442,38 @@ test('an import across a build directory is refused naming both, and one within 
     expect(swift.refused).toContain(
         'save.rpc.ts imports native/lib/Sources/App/hello.swift',
     )
+    // 23.39 — save an rpc file of the other build, imported from a build directory; from the shared
+    // tree it is refused all the same. THE REVERT: drop the `isRpcFile` arm of
+    // `refuseCrossBuildImports`; the native page's import is refused. Drop its `own !== undefined`
+    // test; the shared page's import builds.
+    const rpcFile = {
+        'web/notes/saveNote.rpc.ts':
+            "import { rpc } from '@abide/abide/server'\nexport default rpc.POST(() => 'kept')\n",
+    }
+    expect(
+        (
+            await compiledTree(
+                {
+                    ...rpcFile,
+                    'native/Save.abide':
+                        "<script>\nimport saveNote from '#src/web/notes/saveNote.rpc.ts'\n</script>\n\n<button onclick={() => saveNote({})}>save</button>",
+                },
+                'native',
+            )
+        ).refused,
+    ).toBe('')
+    expect(
+        (
+            await compiledTree(
+                {
+                    ...rpcFile,
+                    'index.abide':
+                        "<script>\nimport saveNote from '#src/web/notes/saveNote.rpc.ts'\n</script>\n\n<button onclick={() => saveNote({})}>save</button>",
+                },
+                'native',
+            )
+        ).refused,
+    ).toContain('index.abide imports web/notes/saveNote.rpc.ts')
     expect(
         await compiledTree(
             {

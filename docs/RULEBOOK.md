@@ -1606,6 +1606,17 @@ server's (38.290), and a page reaches another app through a handler of its own a
 16.136 What `handler.at` answers MUST carry no owner write (11.76), and a `GET` through it MUST be
 sent at each call, holding no answer from one call to the next.
 
+16.137 In the native build, the stand-in for an rpc file under `src/web/` (23.39) MUST answer as
+`handler.at` at `APP_URL` does (16.134, 16.136), called on a server, and called by a page through
+its own origin, the answer, refusal, stream or upload passed on as the web build answered it; and
+MUST be listed on no surface (20.1).
+
+16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
+`APP_URL` is set.
+
+16.139 In the web build, the stand-in for an rpc file under `src/native/` (23.39) MUST refuse each
+call with 501, naming this clause: the native app listens on its own machine (36.25).
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -2180,7 +2191,12 @@ names (23.19) included, MUST be a directory like any other.
 the route 23.34 would give it.
 
 23.38 An import, by a module of the app's own, of a file under a build directory the module is not
-under MUST be a build error naming both.
+under MUST be a build error naming both, save the one 23.39 admits.
+
+23.39 A module under one build directory importing an rpc file under the other MUST be handed the
+stand-in 16.137 or 16.139 names, and none of that file's code; the build it is made in MUST answer
+that stand-in at the file's address. From a module under no build directory, the import stays
+23.38's.
 
 # 24. Tracing
 

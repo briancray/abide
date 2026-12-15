@@ -8,10 +8,16 @@
 // same file (38.33). OFF THE SOURCE, NOT THE BUNDLE: the bundle of the build being made never holds the
 // other build's files, so an edge into them is a missing module there rather than this refusal, and a
 // check bundles nothing.
+//
+// 23.39 — SAVE AN RPC FILE OF THE OTHER BUILD, imported from a build directory: what the importer is
+// handed is a stand-in reaching the build that answers it (`elsewhere`), never the file's body, so the
+// edge carries none of that build's code. Collected into `reached` rather than refused. From a file
+// every build carries it stays refused: the shared tree means the same thing in both builds.
 
 import { dirname, relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 
-import { buildOf } from '#server/placement.ts'
+import { buildOf, isRpcFile } from '#server/placement.ts'
+import type { Build } from '#shared/BUILDS.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
 import type { Resolve } from './resolverIn.ts'
@@ -24,7 +30,9 @@ const SCANNER = new Bun.Transpiler({ loader: 'ts' })
  *
  * `importer` is the file's path below `root`; `texts` its script bodies, or its whole text for a
  * module. A type-only import is no edge: it is erased before anything runs. A specifier that does
- * not resolve, or lands outside the root, is not this refusal's.
+ * not resolve, or lands outside the root, is not this refusal's. An rpc file of the other build
+ * imported from a build directory is put in `reached`, by its path below `root`, to the build carrying
+ * it (23.39).
  */
 export function refuseCrossBuildImports(
     root: string,
@@ -32,6 +40,7 @@ export function refuseCrossBuildImports(
     texts: readonly string[],
     resolve: Resolve,
     refusals: Diagnostics,
+    reached: Map<string, Build>,
 ): void {
     const own = buildOf(importer)
     const from = dirname(`${root}/${importer}`)
@@ -51,12 +60,16 @@ export function refuseCrossBuildImports(
             if (below.startsWith('..') || below.startsWith('/')) continue
             const carried = buildOf(below)
             if (carried === undefined || carried === own) continue
+            if (own !== undefined && isRpcFile(below)) {
+                reached.set(below, carried)
+                continue
+            }
             if (refused.has(below)) continue
             refused.add(below)
             refusals.at(
                 importer,
                 new Error(
-                    `abide: ${importer} imports ${below}, which the ${carried} build alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} build's own`}. Move what both need outside src/native/ and src/web/, or move ${importer} into src/${carried}/. RULEBOOK 23.38.`,
+                    `abide: ${importer} imports ${below}, which the ${carried} build alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} build's own`}. Move what both need outside src/native/ and src/web/, or move ${importer} into src/${carried}/. RULEBOOK 23.38, 23.39.`,
                 ),
             )
         }

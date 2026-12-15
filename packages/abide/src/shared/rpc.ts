@@ -990,7 +990,7 @@ export function declare<Declared extends Method>(
                         rpc.methods,
                         unmounted(address) ?? address,
                         streams,
-                        base,
+                        () => base,
                         sendTo(base),
                     )
                     ;(copy as { at: unknown }).at = rpc.at

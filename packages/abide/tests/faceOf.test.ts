@@ -39,6 +39,7 @@ const RPC_FILES = new Map([
             address: '/media/getGrid',
             args: undefined,
             takesRecord: false,
+            elsewhere: undefined,
         },
     ],
     [
@@ -50,6 +51,7 @@ const RPC_FILES = new Map([
             address: '/tools/users/list',
             args: undefined,
             takesRecord: false,
+            elsewhere: undefined,
         },
     ],
 ])

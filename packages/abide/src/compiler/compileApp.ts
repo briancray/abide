@@ -327,7 +327,7 @@ export async function compiledSources(
     // is refused at it.
     try {
         return await emitApp(
-            scripts ? layout : { ...layout, rpcFiles: [] },
+            scripts ? layout : { ...layout, rpcFiles: [], elsewhere: [] },
             session,
             placed,
             diagnostics,
@@ -342,7 +342,13 @@ export async function compiledSources(
 async function emitApp(
     layout: Pick<
         AppLayout,
-        'root' | 'rpcFiles' | 'routes' | 'errors' | 'published' | 'resolve'
+        | 'root'
+        | 'rpcFiles'
+        | 'elsewhere'
+        | 'routes'
+        | 'errors'
+        | 'published'
+        | 'resolve'
     >,
     session: TypeSession,
     sources: readonly ReadSource<PlacedSource>[],
@@ -366,8 +372,26 @@ async function emitApp(
         layout.rpcFiles,
         refusals,
     )
-    refuseSharedRoutes(routes, mounts, refusals)
-    refuseAddressCollision(routes, mounts, layout.published, refusals)
+    // 23.39 — EACH RPC FILE OF THE OTHER BUILD a build directory imports, read for its face as this
+    // build's own are, and answered here by a stand-in reaching that build: mounted, so a page's call
+    // to its own origin is relayed, and listed nowhere, since the build that runs it lists it.
+    const elsewhere = new Map<string, Build>()
+    for (const file of layout.elsewhere)
+        elsewhere.set(file.relative, file.build)
+    const relayed = await handlersUnder(session, [], layout.elsewhere, refusals)
+    for (const mount of relayed) {
+        mount.cli = false
+        mount.mcp = false
+        mount.middleware = []
+    }
+    refuseSharedRoutes(routes, [...mounts, ...relayed], refusals)
+    refuseAddressCollision(
+        routes,
+        [...mounts, ...relayed],
+        layout.published,
+        refusals,
+    )
+    mounts.push(...relayed)
     const standIns = standInsOf(mounts)
     const derived = derivedOf(mounts)
     // 37.1 — every module a server block or an rpc file runs in, for the boot to import before
@@ -444,6 +468,13 @@ async function emitApp(
                 address: mount.address,
                 args: mount.args,
                 takesRecord: mount.takesRecord,
+                elsewhere: elsewhere.has(mount.source)
+                    ? {
+                          build: elsewhere.get(mount.source) as Build,
+                          verbs: mount.methods,
+                          stream: mount.copy?.stream === true,
+                      }
+                    : undefined,
             }
     if (routes.length > 0) {
         tables[ROUTES_TABLE] = clientTable(

@@ -73,6 +73,12 @@ export type PlacedRpcFile = RpcFile & {
     matchers: Record<string, string>
 }
 
+/** 23.39 — an rpc file of the other build, as a stand-in for it is placed: where it answers there. */
+export type ElsewhereRpcFile = Omit<PlacedRpcFile, 'text'> & {
+    /** The build that answers it. */
+    build: Build
+}
+
 /** A page or an error page and the layouts it renders inside. */
 export type AppRoute = {
     /** The address, in the bracket spelling `routePattern` parses. */
@@ -100,6 +106,11 @@ export type AppLayout = {
     own: number
     /** The rpc files, the app's own and each mounted one, at the position each answers by. */
     rpcFiles: PlacedRpcFile[]
+    /**
+     * 23.39 — each rpc file of the other build a file of this one's build directory imports, which
+     * this build answers with a stand-in reaching that build (`elsewhere`) and never compiles.
+     */
+    elsewhere: ElsewhereRpcFile[]
     /** 23.3 — the painting pages, each with the layouts around it. */
     routes: AppRoute[]
     /** 35.2 — the painting error pages, each with the layouts around it. */
@@ -140,7 +151,9 @@ export async function appLayout(
         build,
     )
     const resolve = resolverIn()
-    const workers = await readModules(root, modules, refusals, resolve)
+    // 23.39 — each rpc file of the other build a build directory's file imports, to that build.
+    const reached = new Map<string, Build>()
+    const workers = await readModules(root, modules, refusals, resolve, reached)
     // 23.38 — a param file's imports, as every other file of the app's own is read for them.
     const paramTexts = await textsAt(params.map((path) => `${root}/${path}`))
     for (let at = 0; at < params.length; at += 1)
@@ -150,6 +163,7 @@ export async function appLayout(
             [(paramTexts[at] as { text: string }).text],
             resolve,
             refusals,
+            reached,
         )
     const unparsed = new Diagnostics(root, true)
     const own = parseSources(
@@ -172,6 +186,7 @@ export async function appLayout(
             found.workers.map((path) => relativeTo(root, path)),
             refusals,
             resolve,
+            reached,
         ),
     )
     const sources: PlacedSource[] = []
@@ -188,6 +203,7 @@ export async function appLayout(
                 scriptBodies(source.file),
                 resolve,
                 refusals,
+                reached,
             )
         // By where the file stands, not the route placement gives it: the menu bar extra's page is
         // placed in abide's namespace by abide (38.167).
@@ -211,6 +227,7 @@ export async function appLayout(
                 [text],
                 resolve,
                 refusals,
+                reached,
             )
         placedRpcFiles.push({
             ...file,
@@ -219,6 +236,22 @@ export async function appLayout(
             text,
             hooks: hooksIn([text]),
             matchers: {},
+        })
+    }
+    const elsewhere: ElsewhereRpcFile[] = []
+    for (const [relative, carried] of [...reached].sort(([one], [two]) =>
+        one < two ? -1 : 1,
+    )) {
+        const position = positionOf(relative)
+        elsewhere.push({
+            path: `${root}/${relative}`,
+            relative,
+            position,
+            route: routeOf(position),
+            scope: placement(relative, position).scope,
+            matchers: {},
+            hooks: [],
+            build: carried,
         })
     }
     refuseStrayLauncher(sources, placedRpcFiles, refusals)
@@ -259,6 +292,7 @@ export async function appLayout(
         sources,
         own: own.length,
         rpcFiles: placedRpcFiles,
+        elsewhere,
         routes,
         errors,
         published,
@@ -514,6 +548,7 @@ async function readModules(
     modules: readonly string[],
     refusals: Diagnostics,
     resolve: Resolve,
+    reached: Map<string, Build>,
 ): Promise<Compilation['workers']> {
     const texts = await textsAt(modules.map((module) => `${root}/${module}`))
     const workers: Compilation['workers'] = {}
@@ -521,7 +556,14 @@ async function readModules(
         const module = modules[at] as string
         const { text } = texts[at] as { text: string }
         if (!module.startsWith('..'))
-            refuseCrossBuildImports(root, module, [text], resolve, refusals)
+            refuseCrossBuildImports(
+                root,
+                module,
+                [text],
+                resolve,
+                refusals,
+                reached,
+            )
         const hook = hookCalls(text)[0]?.hook
         if (hook !== undefined) refusals.at(module, strayHook(module, hook))
         // 16.73 — an `rpc` answers at the path of the rpc file exporting it, so one a server file

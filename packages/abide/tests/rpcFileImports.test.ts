@@ -47,6 +47,7 @@ export { relative, withExtension, withoutExtension }
                 address: '/media/getGrid',
                 args: undefined,
                 takesRecord: false,
+                elsewhere: undefined,
             },
         },
         tables: {},

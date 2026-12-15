@@ -475,6 +475,40 @@ the mount); **26.30** and **38.291** amended; **38.297** the `login` menu role. 
 | docs app | `src/native/` gains the REPL and native Ask home | `scripts/front.ts`'s `abide start` | Ask branches on `build` (paired on web, local on native) |
 | finances, media | — | `abide compile` becomes `abide build --web` | `clients` renamed `publish` |
 
+## 14. The native build calls the web build's handlers — LANDED
+
+An rpc file of `src/web/` imported from `src/native/` is a stand-in reaching the web build at
+`APP_URL`, so a native app needs no wrapper handler per web handler.
+
+- **23.38** amended (save 23.39's); **23.39**: a module under one build directory may import an rpc
+  file under the other, handed a stand-in and none of the file's code, which the build answers at
+  the file's address.
+- **16.137**: in the native build the stand-in answers as `handler.at(APP_URL)`, called on a server
+  and, relayed, by a page through its own origin; listed on no surface. **16.138**: refused 503 with
+  no `APP_URL`. **16.139**: in the web build a native rpc file's stand-in refuses each call, 501.
+
+Decisions:
+- **From a build directory only.** A shared module importing either build's rpc file stays 23.38's:
+  the shared tree means the same thing in both builds.
+- **Only what is imported is relayed,** not every rpc file of `src/web/`: the relay's address list is
+  the imports the native build's files make, read off the same scan 23.38 is. A web handler nothing
+  native imports is not answered at the native app's origin.
+- **The relay is the stand-in mounted,** not a byte proxy: a page's call over http and its read over
+  the mux both reach a handler, so one mechanism covers both. The answer is decoded and answered
+  again, so a refusal (a 401 among them, for the page to offer Log In), a framed stream and an upload
+  pass through as the web build answered them.
+- **A followed `GET` is sent at each read (16.136).** The native server hears nothing of the web
+  build changing, so a page following a relayed value sees it change when it reads again — a
+  refresh, an invalidate, a revalidation — not when the web build changes it.
+- **Listed on no surface** (`publish` all off, `cli`/`mcp` off in its row): the web build lists its
+  own handlers, and the native app's MCP and command line do not offer them twice.
+- **The native app's own middleware runs** over a relayed call, at the web file's route, as over any
+  handler the native app answers.
+- **An address both builds answer** where the native one also imports the web one is 19.1's refusal:
+  the native app would answer it twice.
+- **The other direction is one rule:** the web build's stand-in exists and refuses, rather than the
+  import being refused, so 23.39 reads the same from either side.
+
 ## Order
 
 1. ~~`publish` (4)~~ — landed.

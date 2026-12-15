@@ -70,6 +70,26 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
+    <Section title="Call the web build's handlers from the native build">
+        <p>Import an rpc file of <code>src/web/</code> from <code>src/native/</code> and call it
+            as any handler. The native build holds no code of it: each call goes to the web build
+            at <code>APP_URL</code>, signed in with the login kept for it, and answers and refuses
+            as the web build does. A page's call goes to the native app's own server, which sends
+            it on, so the page never holds the login.</p>
+        <Code language="ts" caption="server" code={`
+            // src/native/notes/publishNote.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import saveNote from '#src/web/notes/saveNote.rpc.ts'
+
+            export default rpc.POST(({ name }: { name: string }) =>
+                saveNote({ name }),
+            )
+        `} />
+        <p>With no <code>APP_URL</code> the call is refused. The other way round, the web build
+            cannot reach the native app, so a handler of <code>src/native/</code> imported into
+            <code>src/web/</code> refuses every call. A shared file imports neither.</p>
+    </Section>
+
     <Section title="Work on a copy of the data while developing">
         <p><code>abide dev</code> runs the native build as an app of its own, named with
             <code>Dev</code> after it, so it keeps a data folder apart from the installed app's.
