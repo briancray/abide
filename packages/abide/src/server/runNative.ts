@@ -43,8 +43,8 @@ import {
     RETRY_INTERVAL,
     type Staged,
 } from './NativeUpdater.ts'
-import { NATIVE_COOKIE } from './nativeWindow.ts'
-import { openInBrowser } from './openInBrowser.ts'
+import { windowCookie } from './nativeWindow.ts'
+import { opened } from './opened.ts'
 import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { registerMcp } from './registerMcp.ts'
@@ -310,7 +310,7 @@ async function launch(
     // `SameSite=Strict` keeps a page of any other site from sending it there.
     const secret = randomToken(16, 'hex')
     void serveLocally(secret)
-    const credential = `${NATIVE_COOKIE}=${secret}; Path=/; HttpOnly; SameSite=Strict`
+    const credential = windowCookie(secret)
     // 38.73 — the environment as launched: a start writes its values into `process.env`.
     const launched = { ...process.env }
     // 38.73 — what the start form offers with nothing remembered, by field: a start, the one at
@@ -481,10 +481,7 @@ async function launch(
                     if (updater === undefined || !(await updater.install()))
                         return
                     // 38.145.
-                    if (message.reopen)
-                        Bun.spawn(['open', '-n', updater.app], {
-                            stdio: ['ignore', 'ignore', 'ignore'],
-                        }).unref()
+                    if (message.reopen) opened(updater.app, ['-n'])
                 })
                 .catch(reportUnexpected)
                 .finally(() => process.exit(0))
@@ -518,7 +515,7 @@ async function launch(
 async function loggedIn(app: string | undefined): Promise<string> {
     if (app === undefined) return 'This app names no APP_URL to log in to.'
     try {
-        await logIn(app, openInBrowser)
+        await logIn(app, opened)
         return `Logged in to ${new URL(app).host}.`
     } catch (thrown) {
         return messageOf(thrown)

@@ -8,24 +8,16 @@ import { parseArgs } from 'node:util' // bun exposes no argv parser of its own y
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
-import {
-    backupOf,
-    clearData,
-    keepSnapshot,
-    pulledSnapshot,
-    takeSnapshot,
-} from './appData.ts'
+import { developed, developFolders } from './appData.ts'
 import { banner } from './banner.ts'
 import { buildAnswering, otherBuild } from './buildAnswering.ts'
-import { dataDirectory, launcherDataDirectory } from './config.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import { logIn, loginOffered } from './heldSeals.ts'
-import { openInBrowser } from './openInBrowser.ts'
+import { opened } from './opened.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
     callHandler,
@@ -652,65 +644,47 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
         console.error(`${said}: say clear or pull — ${said} pull --from`)
         return 1
     }
-    const folders = await devDataFolders(app)
-    // 38.299 — a folder `onConfig` set for both is the installed app's too, and never touched here.
-    if (folders.dev === folders.installed) {
+    const from = given.values.from
+    if (action === 'pull' && from === undefined && app.build !== 'macos') {
         console.error(
-            `${said}: ${folders.dev} is the installed app's data folder as well as abide dev's — the app sets APP_DATA_DIR for both. RULEBOOK 38.299.`,
+            `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
         )
         return 1
     }
+    const target = from === undefined ? undefined : await urlNamed(app, from)
+    if (from !== undefined && target === undefined) {
+        console.error(
+            `${said} pull: --from given no value names APP_URL, and none is set.`,
+        )
+        return 1
+    }
+    // 38.299 — what the Develop menu does, read as the app configures its folders (`publicUrl`
+    // enters it), the Mac build's under its ` Dev` name.
+    await app.publicUrl()
+    const folders = developFolders(
+        app.package.name,
+        app.build === 'macos',
+        target,
+    )
     try {
-        if (action === 'clear') await clearData(folders.dev)
-        else {
-            const from = given.values.from
-            if (from === undefined) {
-                if (app.build !== 'macos') {
-                    console.error(
-                        `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
-                    )
-                    return 1
-                }
-                await keepSnapshot(
-                    folders.dev,
-                    await takeSnapshot(folders.installed),
-                )
-            } else {
-                const target = await urlNamed(app, from)
-                if (target === undefined) {
-                    console.error(
-                        `${said} pull: --from given no value names APP_URL, and none is set.`,
-                    )
-                    return 1
-                }
-                await keepSnapshot(
-                    folders.dev,
-                    await pulledSnapshot(target, app.build, app.split),
-                )
-            }
-        }
+        console.log(
+            `${said}: ${await developed(
+                action === 'clear'
+                    ? 'clearData'
+                    : target === undefined
+                      ? 'pullInstalled'
+                      : 'pullProduction',
+                folders,
+                () => {},
+                app.build,
+                app.split,
+            )}`,
+        )
     } catch (thrown) {
         console.error(`${said}: ${messageOf(thrown)}`)
         return 1
     }
-    console.log(
-        `${said}: ${action === 'clear' ? 'emptied' : 'replaced'} ${folders.dev} — what it held is in ${backupOf(folders.dev)}`,
-    )
     return 0
-}
-
-/**
- * 38.279, 38.299 — the data folder `abide dev` runs `app`'s build with, and the one the installed app
- * keeps: read as the app configures them, the Mac build's under its ` Dev` name.
- */
-async function devDataFolders(
-    app: AppHandle,
-): Promise<{ dev: string; installed: string }> {
-    await app.publicUrl()
-    return {
-        dev: launcherDataDirectory(app.build === 'macos'),
-        installed: dataDirectory(app.package.name ?? UNNAMED),
-    }
 }
 
 /**
@@ -758,7 +732,7 @@ async function login(
     try {
         await logIn(url, (address) => {
             console.log(`${host.name} login: opening ${address}`)
-            openInBrowser(address)
+            opened(address)
         })
     } catch (thrown) {
         console.error(`${host.name} login: ${messageOf(thrown)}`)

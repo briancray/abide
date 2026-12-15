@@ -14,6 +14,14 @@ import { type AnsweringApp, request } from './requestScope.ts'
 /** The cookie the native app's window carries its credential in. 44.79. */
 export const NATIVE_COOKIE = 'abide-native-credential'
 
+/**
+ * The `set-cookie` handing the window `secret`: the host's and not the port's, so the app on
+ * loopback reads it too, and `SameSite=Strict`, so a page of any other site cannot send it there.
+ */
+export function windowCookie(secret: string): string {
+    return `${NATIVE_COOKIE}=${secret}; Path=/; HttpOnly; SameSite=Strict`
+}
+
 // The credential, `''` outside the native app; the window's latest request as a tool call carries
 // it, and the app it reached — or, before it has made one, the app booted last; and the caller a
 // conversation before the window's first request is, minted once: a bridge pairs with a browser

@@ -26,12 +26,11 @@ import {
 import { escapeText } from '#shared/escapeText.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { ICON_ADDRESSES, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
-import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
 import type { Mux, MuxConnection } from './answerSocket.ts'
-import type { DevelopFolders } from './appData.ts'
+import { type DevelopFolders, developFolders } from './appData.ts'
 import { publishedUnder } from './appTree.ts'
 import { serveLocally } from './bridgeRelay.ts'
 import { isSplit } from './buildsOf.ts'
@@ -41,14 +40,7 @@ import {
     clientBundle,
     type ServedFile,
 } from './clientBundle.ts'
-import {
-    APP_PACKAGE,
-    dataDirectory,
-    derived,
-    launcherDataDirectory,
-    publicUrl,
-    shownName,
-} from './config.ts'
+import { APP_PACKAGE, derived, publicUrl, shownName } from './config.ts'
 import { configFields } from './configFields.ts'
 import { bootApp, type BootedApp } from './createApp.ts'
 import { keepServing } from './faultPolicy.ts'
@@ -338,12 +330,12 @@ function nativeWindow(
     return {
         name: shownName(),
         // 38.279 — this worker's folder is the ` Dev` app's; the installed app's is its own name's.
-        develop: {
-            dev: launcherDataDirectory(),
-            installed: dataDirectory(APP_PACKAGE.current.name ?? UNNAMED),
-            // 38.303, 38.304 — production only where the builds answer alike, so its data is this build's.
-            production: isSplit(root) ? undefined : publicUrl(),
-        },
+        // 38.303, 38.304 — production only where the builds answer alike, so its data is this build's.
+        develop: developFolders(
+            APP_PACKAGE.current.name,
+            undefined,
+            isSplit(root) ? undefined : publicUrl(),
+        ),
         options:
             typeof answered === 'string'
                 ? (launcherOf(undefined) as Launcher)

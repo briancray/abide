@@ -22,9 +22,10 @@ import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 import { UNLISTED } from '#shared/UNLISTED.ts'
+import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import { BUILD_HEADER } from './BUILD_HEADER.ts'
-import { config } from './config.ts'
+import { config, dataDirectory, launcherDataDirectory } from './config.ts'
 import { sealedFetch } from './heldSeals.ts'
 import { HOOKS } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
@@ -43,6 +44,24 @@ export type DevelopFolders = {
     dev: string
     installed: string
     production: string | undefined
+}
+
+/**
+ * 38.279, 38.299 — the folders the Develop menu and `abide data` work on: the one `abide dev` runs
+ * the build with — the Mac build's under its ` Dev` name (`dev`, read from the process where not
+ * given) — the installed app's, and the
+ * production app a pull reaches, where there is one.
+ */
+export function developFolders(
+    name: string | undefined,
+    dev: boolean | undefined,
+    production: string | undefined,
+): DevelopFolders {
+    return {
+        dev: launcherDataDirectory(dev),
+        installed: dataDirectory(name ?? UNNAMED),
+        production,
+    }
 }
 
 /** The one backup the folder at `directory` is kept as when it is replaced. */
@@ -209,6 +228,8 @@ export async function developed(
     action: string,
     folders: DevelopFolders,
     stop: () => void,
+    wanted: Build = 'macos',
+    split = false,
 ): Promise<string> {
     // 38.299 — a folder `onConfig` set for both is the installed app's too, and never touched here.
     if (folders.dev === folders.installed)
@@ -223,8 +244,9 @@ export async function developed(
     let form: FormData
     if (action === 'pullInstalled') form = await takeSnapshot(folders.installed)
     else if (action === 'pullProduction' && folders.production !== undefined)
-        // `production` is set only where the builds answer alike (`nativeWindow`, 38.304).
-        form = await pulledSnapshot(folders.production, 'macos', false)
+        // The menu's `production` is set only where the builds answer alike (`nativeWindow`, 38.304);
+        // `abide data pull --from` names its build and whether the app is split (38.303).
+        form = await pulledSnapshot(folders.production, wanted, split)
     else throw new Error(`abide dev's Develop menu has no ${action}.`)
     stop()
     await keepSnapshot(folders.dev, form)

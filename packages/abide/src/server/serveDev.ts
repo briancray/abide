@@ -54,7 +54,8 @@ import {
     sendOrClose,
     upgraded,
 } from './muxUpgrade.ts'
-import { NATIVE_COOKIE } from './nativeWindow.ts'
+import { windowCookie } from './nativeWindow.ts'
+import { opened } from './opened.ts'
 import { placeOf } from './placement.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import type { ReceivedFrom } from './requestScope.ts'
@@ -425,9 +426,7 @@ export async function serveDev(
             return plainAnswer('The app has not started yet.', 200)
         if (action === 'showData') {
             await mkdir(folders.dev, { recursive: true })
-            Bun.spawn(['open', folders.dev], {
-                stdio: ['ignore', 'ignore', 'ignore'],
-            }).unref()
+            opened(folders.dev)
             return plainAnswer(folders.dev, 200)
         }
         let told: string
@@ -492,11 +491,7 @@ export async function serveDev(
             location: '/',
             'cache-control': 'no-store',
         })
-        if (handing)
-            headers.set(
-                'set-cookie',
-                `${NATIVE_COOKIE}=${credential}; Path=/; HttpOnly; SameSite=Strict`,
-            )
+        if (handing) headers.set('set-cookie', windowCookie(credential))
         return new Response(null, { status: 303, headers })
     }
 

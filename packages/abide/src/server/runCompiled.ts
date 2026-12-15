@@ -17,6 +17,7 @@ import {
     rememberedConnect,
     servedNow,
 } from './NativeSession.ts'
+import { opened } from './opened.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
@@ -105,10 +106,7 @@ async function reachedNatively(directory: string): Promise<string | undefined> {
     return launchedServer(
         directory,
         // `-g`: opened in the background, its window not brought to the front.
-        () =>
-            void Bun.spawn(['open', '-g', bundle], {
-                stdio: ['ignore', 'ignore', 'ignore'],
-            }).unref(),
+        () => opened(bundle, ['-g']),
         LAUNCH_TIMEOUT_MILLISECONDS,
     )
 }
