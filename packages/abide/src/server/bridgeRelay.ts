@@ -37,6 +37,7 @@ import { answered } from './answerFailure.ts'
 import { bodyWithin } from './answerRpc.ts'
 import { framed } from './answerValue.ts'
 import type { ProviderEvent, ToolAnswer } from './assistant.ts'
+import { bearerOf } from './bearerOf.ts'
 import { callerOf } from './callerOf.ts'
 import { APP_PACKAGE } from './config.ts'
 import { fileIn } from './fileIn.ts'
@@ -897,9 +898,7 @@ function unknownCode(): Response {
 
 /** The bridge the request's bearer token was handed when it paired. */
 function pairedBy(request: Request): Bridge | undefined {
-    return BY_TOKEN.get(
-        (request.headers.get('authorization') ?? '').replace(/^Bearer /, ''),
-    )
+    return BY_TOKEN.get(bearerOf(request) ?? '')
 }
 
 // 44.26 — A DROPPED STREAM IS RESUMED BY ITS TOKEN, with every frame it had not sent: the stream it

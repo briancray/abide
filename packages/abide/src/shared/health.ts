@@ -13,6 +13,7 @@ import type { Build } from './BUILDS.ts'
 import type { Failed } from './Failed.ts'
 import { type Rpc, rpc } from './rpc.ts'
 import { seededDocument } from './seededDocument.ts'
+import { UNLISTED } from './UNLISTED.ts'
 
 /** 25.4 — the account, which an app widens with what its `onHealth` adds, by declaration merging. */
 export interface Health {
@@ -51,6 +52,5 @@ export function browserHealthReport():
 /** The account of the app this call is in. */
 export const health: Rpc<Health, undefined> = /* @__PURE__ */ rpc(
     () => HEALTH.report(),
-    // 20.1 — no generated surface: abide mounts it, not the app's tree.
-    { publish: { mcp: false, cli: false, openapi: false } },
+    UNLISTED,
 ) as Rpc<Health, undefined>

@@ -14,6 +14,7 @@ import {
     REPORTING,
 } from '#shared/report.ts'
 import { rpc } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { appIdentity, config } from './config.ts'
 import { configFields } from './configFields.ts'
@@ -157,10 +158,6 @@ export function installReporting(): void {
     REPORTING.context = serverContext
 }
 
-const NO_SURFACE = {
-    publish: { mcp: false, cli: false, openapi: false },
-}
-
 // 48.4, 48.5 — THE WINDOW'S, BY ITS CREDENTIAL (44.79): its user agent is a hint any client can
 // claim (38.141), and a browser claiming it would read the lines of every request but its own.
 const linesHandler = rpc(
@@ -168,7 +165,7 @@ const linesHandler = rpc(
         fromNativeWindow() && typeof traces === 'string'
             ? serverLines(traces.split(',').filter((trace) => trace !== ''))
             : [],
-    NO_SURFACE,
+    UNLISTED,
 )
 
 /** 48.12 — an id a browser's draft names, kept where it is one a tracker can file under. */
@@ -238,7 +235,7 @@ const sendHandler = rpc.POST(
         })
         return id
     },
-    { ...NO_SURFACE },
+    UNLISTED,
 )
 
 /** The handlers abide mounts itself for a report: its lines, and its send. */

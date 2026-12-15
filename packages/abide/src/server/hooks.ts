@@ -98,9 +98,12 @@ export const HOOKS = {
     launcher: [] as Filed<() => LauncherOptions>[],
     pairing: [] as Filed<() => readonly string[]>[],
     reports: [] as Filed<(report: Report) => unknown>[],
-    snapshot: [] as Filed<(caller: Principal) => boolean | Promise<boolean>>[],
-    release: [] as Filed<(caller: Principal) => boolean | Promise<boolean>>[],
+    snapshot: [] as Filed<Allows>[],
+    release: [] as Filed<Allows>[],
 }
+
+/** Whether a caller may have what a hook guards: `onSnapshot`'s and `onRelease`'s answer. */
+export type Allows = (caller: Principal) => boolean | Promise<boolean>
 
 const ROOT = '/'
 
@@ -282,9 +285,7 @@ export function onHealth(report: () => unknown | Promise<unknown>): () => void {
  *
  * 38.300 — the snapshot is answered where any one filed answers `true` for the caller.
  */
-export function onSnapshot(
-    answer: (caller: Principal) => boolean | Promise<boolean>,
-): () => void {
+export function onSnapshot(answer: Allows): () => void {
     return filed(HOOKS.snapshot, answer)
 }
 
@@ -293,9 +294,7 @@ export function onSnapshot(
  *
  * 38.324 — a release is kept only where any one filed answers `true` for the caller.
  */
-export function onRelease(
-    answer: (caller: Principal) => boolean | Promise<boolean>,
-): () => void {
+export function onRelease(answer: Allows): () => void {
     return filed(HOOKS.release, answer)
 }
 

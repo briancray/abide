@@ -14,12 +14,11 @@ import type { Build } from '#shared/BUILDS.ts'
 import { refuse } from '#shared/refuse.ts'
 import { remoteCopy } from '#shared/remoteCopy.ts'
 import { declare, type Method } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { answered } from './answerFailure.ts'
 import { publicUrl } from './config.ts'
 import { sendTo } from './remote.ts'
-
-const UNLISTED = { publish: { mcp: false, cli: false, openapi: false } }
 
 /**
  * The stand-in for the rpc file `build` answers at `address`, its call sending `verbs`' first: one

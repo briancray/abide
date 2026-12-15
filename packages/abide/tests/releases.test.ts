@@ -190,6 +190,32 @@ test('a release is refused unsigned, or signed by another key than APP_RELEASE_K
     await rm(other.directory, { recursive: true, force: true })
 }, 30_000)
 
+// 38.293 — ONE KEEP AT A TIME. Two releases sent at once each passed the version check against the
+// same kept feed, and whichever finished second removed the zip the other's feed names, leaving a feed
+// naming a zip that is not there. THE REVERT: drop the queue in `keepHandler`; some round's feed names
+// a zip that answers 404.
+test('releases sent at once are kept one at a time, so the feed always names a kept zip — 38.293', async () => {
+    for (let round = 0; round < 6; round++) {
+        const pair = await Promise.all([
+            written(`10.${round}.0`, `the app ${round}.0`),
+            written(`10.${round}.1`, `the app ${round}.1`),
+        ])
+        await Promise.all(
+            pair.map(({ directory, feed }) =>
+                sendRelease(base, directory, feed),
+            ),
+        )
+        const feed = await (
+            await fetch(`${base}/__abide/releases/latest.json`)
+        ).json()
+        expect(
+            (await fetch(`${base}/__abide/releases/${feed.file}`)).status,
+        ).toBe(200)
+        for (const { directory } of pair)
+            await rm(directory, { recursive: true, force: true })
+    }
+}, 60_000)
+
 // 38.295 — `onLauncher`'s `update`, ELSE THE RELEASES `APP_URL` KEEPS. THE REVERT: answer `named`
 // alone; an app with only `APP_URL` checks for no update.
 test("the native app's updates default to the releases APP_URL keeps — 38.295", () => {

@@ -21,13 +21,14 @@ import type { Build } from '#shared/BUILDS.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { BUILD_HEADER } from './BUILD_HEADER.ts'
 import { config } from './config.ts'
 import { sealedFetch } from './heldSeals.ts'
-import { HOOKS, inOrder } from './hooks.ts'
+import { HOOKS } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
-import { resolvePrincipal } from './principal.ts'
+import { allowedBy } from './principal.ts'
 
 const SQLITE_HEADER = 'SQLite format 3\0'
 
@@ -211,23 +212,13 @@ export async function developed(
  * lets have it, its `abide-build` header the build answering (38.303); a 404 to anyone else, so an app
  * that files none does not say it has the address at all.
  */
-const snapshotHandler = rpc(
-    async () => {
-        const caller = await resolvePrincipal()
-        let allowed = false
-        for (const answer of inOrder(HOOKS.snapshot))
-            if (await answer(caller)) {
-                allowed = true
-                break
-            }
-        if (!allowed) return refuse(404, 'Not Found')
-        const directory = (await config).APP_DATA_DIR
-        return new Response(await takeSnapshot(directory), {
-            headers: { [BUILD_HEADER]: build(), 'cache-control': 'no-store' },
-        })
-    },
-    { publish: { mcp: false, cli: false, openapi: false } },
-)
+const snapshotHandler = rpc(async () => {
+    if (!(await allowedBy(HOOKS.snapshot))) return refuse(404, 'Not Found')
+    const directory = (await config).APP_DATA_DIR
+    return new Response(await takeSnapshot(directory), {
+        headers: { [BUILD_HEADER]: build(), 'cache-control': 'no-store' },
+    })
+}, UNLISTED)
 
 /** The handler `/__abide/snapshot` is answered by. */
 export const SNAPSHOT_MOUNT = mountedOwn(

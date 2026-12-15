@@ -35,6 +35,7 @@ import { randomToken } from '#shared/randomToken.ts'
 import { abortSignal } from '#shared/reactive/abortSignal.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import {
     blocksOf,
@@ -633,30 +634,27 @@ export const claudeCode: typeof claudeCodeProvider & {
 //
 // 44.75, 18.36 — NOT A STREAM: a page follows it over the mux it already holds, and is sent a refresh
 // whenever the pairing changes or its code expires, so no http connection is held while it watches.
-const pairingHandler = rpc(
-    (): BridgeStatus | Promise<BridgeStatus> => {
-        const tools = listSetting('ABIDE_BRIDGE_TOOLS')
-        const noted = config.peek()?.ABIDE_BRIDGE_NOTE
-        const { paired, code, missing } = pairingNow(
-            askingCaller(),
-            signedInAs(),
-            tools,
-            typeof noted === 'string' && noted !== '' ? noted : undefined,
-            fromNativeWindow(),
-        )
-        const command = commandFor(code, {
-            ...(tools.length === 0 ? {} : { tools }),
-            full: settingOn('ABIDE_BRIDGE_FULL'),
-        })
-        const status = (found: string[]): BridgeStatus => ({
-            paired,
-            missing: found,
-            ...command,
-        })
-        return Array.isArray(missing) ? status(missing) : missing.then(status)
-    },
-    { publish: { mcp: false, cli: false, openapi: false } },
-)
+const pairingHandler = rpc((): BridgeStatus | Promise<BridgeStatus> => {
+    const tools = listSetting('ABIDE_BRIDGE_TOOLS')
+    const noted = config.peek()?.ABIDE_BRIDGE_NOTE
+    const { paired, code, missing } = pairingNow(
+        askingCaller(),
+        signedInAs(),
+        tools,
+        typeof noted === 'string' && noted !== '' ? noted : undefined,
+        fromNativeWindow(),
+    )
+    const command = commandFor(code, {
+        ...(tools.length === 0 ? {} : { tools }),
+        full: settingOn('ABIDE_BRIDGE_FULL'),
+    })
+    const status = (found: string[]): BridgeStatus => ({
+        paired,
+        missing: found,
+        ...command,
+    })
+    return Array.isArray(missing) ? status(missing) : missing.then(status)
+}, UNLISTED)
 
 /** The handler `/__abide/pairing` is answered by, followed over the mux. */
 export const PAIRING_MOUNT = followedOwn(

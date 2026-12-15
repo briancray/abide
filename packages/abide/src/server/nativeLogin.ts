@@ -14,13 +14,16 @@ import { LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { mounted } from '#shared/mount.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { loginUrl, ownOrigin } from './config.ts'
+import { LOOPBACK } from './LOOPBACK.ts'
 import { mountedOwn } from './mountHandlers.ts'
 import { handedSeal } from './principal.ts'
-import { request } from './requestScope.ts'
+import { request, responseWritten } from './requestScope.ts'
+import { response } from './response.ts'
 
-const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
+const LOOPBACK_HOSTS = new Set([LOOPBACK, 'localhost', '[::1]'])
 
 /** Whether `url` is an http address on this machine alone. */
 export function isLoopbackUrl(url: URL): boolean {
@@ -41,7 +44,7 @@ const loginHandler = rpc(
         const seal = await handedSeal()
         if (seal !== undefined) {
             back.searchParams.set('seal', seal)
-            return redirect(back.href)
+            return redirected(back.href)
         }
         const page = loginUrl()
         if (page === undefined || args.returned !== undefined)
@@ -59,16 +62,15 @@ const loginHandler = rpc(
             page.includes('://') ? page : `${origin}${mounted(page)}`,
         )
         login.searchParams.set('return', self.href)
-        return redirect(login.href)
+        return redirected(login.href)
     },
-    { publish: { mcp: false, cli: false, openapi: false } },
+    UNLISTED,
 )
 
-function redirect(location: string): Response {
-    return new Response(null, {
-        status: 303,
-        headers: { location, 'cache-control': 'no-store' },
-    })
+/** A 303 to `location`, never stored: the seal rides in it. */
+function redirected(location: string): undefined {
+    responseWritten('login').headers.set('cache-control', 'no-store')
+    return response.redirect(location, 303)
 }
 
 /** The handler `/__abide/login/native` is answered by. */

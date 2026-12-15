@@ -15,23 +15,20 @@ import { INSTALL_ADDRESS, RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import { mounted } from '#shared/mount.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
 import { config, ownOrigin, releaseKey } from './config.ts'
-import { HOOKS, inOrder } from './hooks.ts'
+import { HOOKS } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
-import { resolvePrincipal } from './principal.ts'
+import { allowedBy } from './principal.ts'
 import { request } from './requestScope.ts'
 import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
-
-const NO_SURFACE = {
-    publish: { mcp: false, cli: false, openapi: false },
-}
 
 /** A file name the feed may give its zip: one segment, no leading dot. */
 const ZIP_FILE = /^[\w][\w.-]*\.zip$/
 
 /** Where the releases are kept: `releases` under `APP_DATA_DIR`. */
-export function releasesDirectory(): string {
+function releasesDirectory(): string {
     return `${config.get().APP_DATA_DIR}/releases`
 }
 
@@ -44,6 +41,9 @@ async function keptFeed(): Promise<
     return (await kept.json()) as { version: string; file: string }
 }
 
+/** The keep under way, which the next one waits for. */
+let keeping: Promise<void> = Promise.resolve()
+
 /**
  * 38.293 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
  * zipped `.app` it names — from a caller an `onRelease` lets send one (38.324), signed by the key
@@ -51,86 +51,89 @@ async function keptFeed(): Promise<
  */
 const keepHandler = rpc.POST(
     async ({ feed, zip }: { feed: string; zip: Blob }) => {
-        const caller = await resolvePrincipal()
-        let allowed = false
-        for (const answer of inOrder(HOOKS.release))
-            if (await answer(caller)) {
-                allowed = true
-                break
-            }
-        if (!allowed) return refuse(404, 'Not Found')
-        const key = releaseKey()
-        if (key === undefined)
-            return refuse(
-                503,
-                'APP_RELEASE_KEY names no key to check a release against. RULEBOOK 38.325.',
-            )
-        let given: unknown
-        try {
-            given = JSON.parse(feed)
-        } catch {
-            return refuse(400, 'feed is not the feed abide build wrote')
-        }
-        const verified = await Promise.try(() =>
-            verifiedFeed(given, key),
-        ).catch(() => 'APP_RELEASE_KEY is not a key abide build printed')
-        if (typeof verified === 'string')
-            return refuse(403, `${verified}. RULEBOOK 38.325.`)
-        const { version, file, sha256 } = verified
-        if (!ZIP_FILE.test(file))
-            return refuse(400, 'feed is not the feed abide build wrote')
-        const kept = await keptFeed()
-        if (kept !== undefined && Bun.semver.order(version, kept.version) <= 0)
-            return refuse(
-                409,
-                `${kept.version} is kept already. Raise the version past it. RULEBOOK 38.293.`,
-            )
-        const hasher = new Bun.CryptoHasher('sha256')
-        for await (const chunk of zip.stream()) hasher.update(chunk)
-        if (hasher.digest('hex') !== sha256)
-            return refuse(400, 'the zip is not the one the feed names')
-        const directory = releasesDirectory()
-        await Bun.write(`${directory}/${file}`, zip)
-        await Bun.write(`${directory}/${FEED_FILE}.part`, feed)
-        await rename(
-            `${directory}/${FEED_FILE}.part`,
-            `${directory}/${FEED_FILE}`,
+        if (!(await allowedBy(HOOKS.release))) return refuse(404, 'Not Found')
+        // ONE KEEP AT A TIME: two sent at once would each pass the version check against the same
+        // kept feed, and the cleanup of whichever finished second removes the zip the other's feed
+        // names.
+        const turn = keeping.then(() => keep(feed, zip))
+        keeping = turn.then(
+            () => undefined,
+            () => undefined,
         )
-        for (const entry of await readdir(directory))
-            if (entry.endsWith('.zip') && entry !== file)
-                await rm(`${directory}/${entry}`, { force: true })
-        return { version, file }
+        return turn
     },
-    NO_SURFACE,
+    UNLISTED,
 )
+
+/** The keep a turn of `keepHandler` runs, alone. */
+async function keep(feed: string, zip: Blob): Promise<unknown> {
+    const key = releaseKey()
+    if (key === undefined)
+        return refuse(
+            503,
+            'APP_RELEASE_KEY names no key to check a release against. RULEBOOK 38.325.',
+        )
+    let given: unknown
+    try {
+        given = JSON.parse(feed)
+    } catch {
+        return refuse(400, 'feed is not the feed abide build wrote')
+    }
+    const verified = await Promise.try(() => verifiedFeed(given, key)).catch(
+        () => 'APP_RELEASE_KEY is not a key abide build printed',
+    )
+    if (typeof verified === 'string')
+        return refuse(403, `${verified}. RULEBOOK 38.325.`)
+    const { version, file, sha256 } = verified
+    if (!ZIP_FILE.test(file))
+        return refuse(400, 'feed is not the feed abide build wrote')
+    const kept = await keptFeed()
+    if (kept !== undefined && Bun.semver.order(version, kept.version) <= 0)
+        return refuse(
+            409,
+            `${kept.version} is kept already. Raise the version past it. RULEBOOK 38.293.`,
+        )
+    const hasher = new Bun.CryptoHasher('sha256')
+    for await (const chunk of zip.stream()) hasher.update(chunk)
+    if (hasher.digest('hex') !== sha256)
+        return refuse(400, 'the zip is not the one the feed names')
+    const directory = releasesDirectory()
+    await Bun.write(`${directory}/${file}`, zip)
+    await Bun.write(`${directory}/${FEED_FILE}.part`, feed)
+    await rename(`${directory}/${FEED_FILE}.part`, `${directory}/${FEED_FILE}`)
+    for (const entry of await readdir(directory))
+        if (entry.endsWith('.zip') && entry !== file)
+            await rm(`${directory}/${entry}`, { force: true })
+    return { version, file }
+}
 
 /** 38.293, 38.296 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
 const fileHandler = rpc(async () => {
-    const name = new URL(request().url).pathname.slice(
-        new URL(request().url).pathname.lastIndexOf('/') + 1,
-    )
+    const path = new URL(request().url).pathname
+    const name = path.slice(path.lastIndexOf('/') + 1)
     const kept = await keptFeed()
     if (kept === undefined || (name !== FEED_FILE && name !== kept.file))
         return refuse(404)
     const file = Bun.file(`${releasesDirectory()}/${name}`)
     return (await file.exists()) ? file : refuse(404)
-}, NO_SURFACE)
+}, UNLISTED)
 
 /** 38.294, 38.296 — the script installing the kept build, or a 404 where none is kept. */
 const installHandler = rpc(async () => {
-    if ((await keptFeed()) === undefined) return refuse(404)
+    if (!(await Bun.file(`${releasesDirectory()}/${FEED_FILE}`).exists()))
+        return refuse(404)
     const releases = `${ownOrigin(request().url)}${mounted(RELEASES_ADDRESS)}`
     return new Response(installScript(releases), {
         headers: { 'content-type': 'text/x-shellscript; charset=utf-8' },
     })
-}, NO_SURFACE)
+}, UNLISTED)
 
 /**
  * 38.294 — the script `curl … | sh` runs: it reads the feed under `releases`, fetches the zip it
  * names, refuses one whose digest is not the feed's, and puts the `.app` in `/Applications` — or
  * `~/Applications` where that is not writable — then opens it.
  */
-export function installScript(releases: string): string {
+function installScript(releases: string): string {
     const quoted = `'${releases.replaceAll("'", "'\\''")}'`
     return `#!/bin/sh
 set -eu
@@ -174,11 +177,11 @@ export const RELEASE_MOUNTS = [
     mountedOwn(INSTALL_ADDRESS, 'installScript', installHandler),
 ] as const
 
+const BELOW_RELEASES = `${RELEASES_ADDRESS}/`
+
 /** The key `OWN_HANDLERS` holds the handler of `asked` under: a kept file's is the releases' pattern. */
 export function ownAddressOf(asked: string): string {
-    return asked.startsWith(`${RELEASES_ADDRESS}/`)
-        ? `${RELEASES_ADDRESS}/*`
-        : asked
+    return asked.startsWith(BELOW_RELEASES) ? `${RELEASES_ADDRESS}/*` : asked
 }
 
 /**

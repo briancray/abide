@@ -18,11 +18,13 @@ import {
 import { PRINCIPAL_HEADER } from '#shared/PRINCIPAL_HEADER.ts'
 import { refuse } from '#shared/refuse.ts'
 import { reachOf, rpc } from '#shared/rpc.ts'
+import { UNLISTED } from '#shared/UNLISTED.ts'
 
+import { bearerOf } from './bearerOf.ts'
 import { callerOf, callerOrMint, mintCaller } from './callerOf.ts'
 import { listSetting, positiveSetting } from './config.ts'
 import { cookieOf } from './cookieOf.ts'
-import { HOOKS, inOrder } from './hooks.ts'
+import { type Allows, HOOKS, inOrder } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
 import {
     currentRequestScope,
@@ -188,6 +190,18 @@ async function documentOf(
 }
 
 /**
+ * Whether this request's caller is one any hook of `hooks` allows: `onSnapshot`'s (38.300) and
+ * `onRelease`'s (38.324) gate, closed where the app files none.
+ */
+export async function allowedBy(
+    hooks: Parameters<typeof inOrder<Allows>>[0],
+): Promise<boolean> {
+    const caller = await resolvePrincipal()
+    for (const allows of inOrder(hooks)) if (await allows(caller)) return true
+    return false
+}
+
+/**
  * This request's principal, resolved from its cookie at most once.
  *
  * 26.14 — ONCE PER REQUEST, and 26.15 — a seal half spent is sealed again for another full life.
@@ -256,20 +270,11 @@ function openedSeal(scope: RequestScope): Sealed | null {
     if (scope.opened === undefined)
         scope.opened =
             unseal(
+                // 26.28 — the seal carried as a bearer is read as the cookie is, and only where there is
+                // no cookie.
                 cookies().get(PRINCIPAL_COOKIE) ?? bearerOf(scope.request),
             ) ?? null
     return scope.opened
-}
-
-/**
- * 26.28 — the seal `request` carries as its `authorization` bearer, where it carries one: read as the
- * cookie is, and only where there is no cookie.
- */
-function bearerOf(request: Request | undefined): string | undefined {
-    const authorization = request?.headers.get('authorization')
-    return authorization?.startsWith('Bearer ')
-        ? authorization.slice('Bearer '.length).trim()
-        : undefined
 }
 
 /** `claims` as a later request opens them from their seal: through JSON, and `exp` and `iat` aside. */
@@ -397,9 +402,7 @@ function clear(): void {
 // started from the head (41.20), and the browser's own read takes that answer rather than asking
 // again. Built on the core's `declare` with no generated surface (20.1) — abide mounts it, not the
 // app's tree.
-const principalDocument = rpc(resolvePrincipal, {
-    publish: { mcp: false, cli: false, openapi: false },
-})
+const principalDocument = rpc(resolvePrincipal, UNLISTED)
 
 /** The handler `/__abide/principal` is answered by. */
 export const PRINCIPAL_MOUNT = mountedOwn(
