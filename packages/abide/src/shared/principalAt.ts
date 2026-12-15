@@ -27,9 +27,13 @@ import { seededDocument } from './seededDocument.ts'
 
 /** Who this app is to the app at a URL, and the login and logout of it. 26.31. */
 export type PrincipalAt = {
+    /** Whether that app accepted the seal this app keeps for it. */
     authenticated: Reactive<boolean>
+    /** When that seal lapses. */
     expiresAt: Reactive<string | undefined>
+    /** That app's resolver having failed, or the read of it refused. */
     error: Reactive<Failed<string, unknown> | undefined>
+    /** What that app's `onPrincipal` made of the claims in the seal. */
     resolved: Reactive<Principal>
     /** 26.35 — logs this app in to that app as the `login` role does (38.294). */
     login(): Promise<void>

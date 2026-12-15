@@ -43,6 +43,20 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             ],
         },
         {
+            path: 'packages/abide/tests/principalAt.test.ts',
+            from: [
+                "test('principal.at reads the principal the app at the URL resolves",
+                "test('clear forgets the seal and login keeps a new one",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/principalAt.test.ts',
+            from: [
+                'test("a page\'s principal.at is read and cleared through its own server',
+                "test('principal.at is refused in the web build",
+            ],
+        },
+        {
             path: 'packages/dogfood/src/ambients/principal/lib/load.test.ts',
             from: ["test('anyone else is sent the rest, and no secret — 26.26'"],
         },
@@ -120,6 +134,47 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             <code>/__abide/login/native</code>, and send it on every call over https.</p>
         <Code code={`
             curl -H "Authorization: Bearer $SEAL" https://example.com/notes/notes/listNotes
+        `} />
+    </Section>
+
+    <Section level={3} title="Log the Mac app in to its web build from a page">
+        <p><code>principal.at()</code> is who the Mac app is to its web build at
+            <code>APP_URL</code>, as the web build resolves the seal the Mac app keeps for it.
+            <code>login()</code> opens the login the Log In item opens, and <code>clear()</code>
+            forgets the seal. The members are read again after either, and after the Log In
+            item.</p>
+        <Code language="abide" caption="abide" code={`
+            <script>
+            import { principal } from '@abide/abide'
+
+            const web = principal.at()
+            </script>
+
+            {#if web.authenticated}
+                <p>Logged in as {web.resolved.name}</p>
+                <button onclick={() => web.clear()}><code>web.clear()</code></button>
+            {:else}
+                <button onclick={() => web.login()}><code>web.login()</code></button>
+            {/if}
+        `} />
+        <p>A seal is sent over https alone, so a web build over plain http, as
+            <code>abide dev</code> serves one on this machine, reads as signed out and
+            <code>login()</code> is refused. The web build has no seal to read, and refuses
+            <code>principal.at</code> outright.</p>
+    </Section>
+
+    <Section level={3} title="Check the Mac app is logged in before sending to its web build">
+        <p>On the Mac app's server, <code>principal.at()</code> is one for the whole process, so
+            a handler reads what a job reads.</p>
+        <Code language="ts" caption="server" code={`
+            import { principal, refuse } from '@abide/abide'
+            import { rpc } from '@abide/abide/server'
+
+            export default rpc.POST(async ({ text }: { text: string }) => {
+                if (!(await principal.at().authenticated))
+                    return refuse(401, 'Log in to the web build first.')
+                return text
+            })
         `} />
     </Section>
 
