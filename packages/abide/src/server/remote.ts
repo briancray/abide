@@ -12,28 +12,21 @@ import { firstMatch, partsOf } from '#shared/matchRoute.ts'
 import type { PatchOp } from '#shared/reactive/patchLog.ts'
 import { rankRoutes } from '#shared/routePattern.ts'
 import type { Method } from '#shared/rpc.ts'
+import type { Send } from '#shared/RPC_SERVER.ts'
 import { argsInURL, rpcRequest } from '#shared/rpcRequest.ts'
 
 import type { App } from './createApp.ts'
-import { keepRefreshed, sealedHeaders } from './heldSeals.ts'
+import { sealedFetch } from './heldSeals.ts'
 import type { Mount } from './mountHandlers.ts'
 
-/** How a command sends a request to the app it talks to: the address below the app, and the init. */
-export type Send = (address: string, init: RequestInit) => Promise<Response>
+export type { Send }
 
 /**
  * Sends to the running app at `url`, with no trailing slash, carrying the seal kept for it, and keeping
  * a seal it refreshes. 38.290.
  */
 export function sendTo(url: string): Send {
-    return async (address, init) => {
-        const headers = new Headers(init.headers)
-        for (const [name, value] of Object.entries(await sealedHeaders(url)))
-            headers.set(name, value)
-        const answer = await fetch(`${url}${address}`, { ...init, headers })
-        await keepRefreshed(url, answer)
-        return answer
-    }
+    return (address, init) => sealedFetch(url, `${url}${address}`, init)
 }
 
 /** Sends to `app`, booted in this process. 38.280. */

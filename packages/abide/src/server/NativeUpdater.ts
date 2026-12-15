@@ -10,7 +10,7 @@ import { readdir, rename, rm } from 'node:fs/promises' // bun exposes no directo
 import { log } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
-import { keepRefreshed, sealedHeaders } from './heldSeals.ts'
+import { sealedFetch } from './heldSeals.ts'
 import { ran } from './ran.ts'
 import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
 
@@ -144,11 +144,11 @@ export class NativeUpdater {
         return now >= due ? this.check() : undefined
     }
 
-    /** The headers each read carries: the seal kept for `sealedFor`, where there is one. */
-    sealed(): Promise<Record<string, string>> {
+    /** One read of the update: carrying the seal kept for `sealedFor`, where there is one. 38.290. */
+    read(url: string | URL, init: RequestInit): Promise<Response> {
         return this.sealedFor === undefined
-            ? Promise.resolve({})
-            : sealedHeaders(this.sealedFor)
+            ? fetch(url, init)
+            : sealedFetch(this.sealedFor, String(url), init)
     }
 
     async checked(): Promise<Checked> {
@@ -156,9 +156,8 @@ export class NativeUpdater {
         const newest = this.staged?.version ?? this.version
         let answered: unknown
         try {
-            const response = await fetch(this.feed, {
+            const response = await this.read(this.feed, {
                 cache: 'no-store',
-                headers: await this.sealed(),
                 signal: AbortSignal.any([
                     signal,
                     AbortSignal.timeout(FEED_TIMEOUT),
@@ -169,8 +168,6 @@ export class NativeUpdater {
                     outcome: 'unreachable',
                     reason: `${this.feed} answered ${response.status}`,
                 }
-            if (this.sealedFor !== undefined)
-                await keepRefreshed(this.sealedFor, response)
             answered = await response.json()
         } catch (thrown) {
             return {
@@ -187,8 +184,7 @@ export class NativeUpdater {
             return this.staged === undefined
                 ? { outcome: 'current' }
                 : { outcome: 'staged', staged: this.staged }
-        const zip = await fetch(new URL(feed.file, this.feed), {
-            headers: await this.sealed(),
+        const zip = await this.read(new URL(feed.file, this.feed), {
             signal: AbortSignal.any([signal, AbortSignal.timeout(ZIP_TIMEOUT)]),
         })
             .then((response) =>

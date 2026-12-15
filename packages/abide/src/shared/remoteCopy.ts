@@ -13,9 +13,8 @@ import { answerChunks } from './framing.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { startingLoadCall } from './loadCall.ts'
 import type { Method } from './rpc.ts'
+import type { Send } from './RPC_SERVER.ts'
 import { rpcRequest } from './rpcRequest.ts'
-
-type Send = (address: string, init: RequestInit) => Promise<Response>
 
 /** What a remote copy is declared with: `declare`, handed in so this module does not import its own importer. */
 type Declarer = (

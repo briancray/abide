@@ -24,7 +24,7 @@ import { buildAnswering, otherBuild } from './buildAnswering.ts'
 import { dataDirectory, launcherDataDirectory } from './config.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
-import { logIn, loginOffered, sealedHeaders } from './heldSeals.ts'
+import { logIn, loginOffered } from './heldSeals.ts'
 import { openInBrowser } from './openInBrowser.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
@@ -425,8 +425,8 @@ async function reached(
             return 1
         }
     else {
-        url = named === '' ? await app.publicUrl() : named
-        if (url === undefined || url === '') {
+        url = await urlNamed(app, named)
+        if (url === undefined) {
             console.error(
                 `${spoken(host, given)}: --url given no value names APP_URL, and none is set.`,
             )
@@ -436,7 +436,7 @@ async function reached(
     if (url === undefined) return undefined
     url = withoutTrailingSlash(url)
     if (app.split) {
-        const theirs = await buildAnswering(url, await sealedHeaders(url))
+        const theirs = await buildAnswering(url)
         if (theirs !== undefined && theirs !== app.build) {
             console.error(
                 `${spoken(host, given)}: ${otherBuild(url, theirs, app.build)}`,
@@ -676,10 +676,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
                     await takeSnapshot(folders.installed),
                 )
             } else {
-                const target =
-                    from === ''
-                        ? await app.publicUrl()
-                        : withoutTrailingSlash(from)
+                const target = await urlNamed(app, from)
                 if (target === undefined) {
                     console.error(
                         `${said} pull: --from given no value names APP_URL, and none is set.`,
@@ -717,6 +714,20 @@ async function devDataFolders(
 }
 
 /**
+ * The app a `--url` or `--from` names, with no trailing slash: its value, or `APP_URL` as the app
+ * configures it where given none (38.282) — `undefined` where that is unset.
+ */
+async function urlNamed(
+    app: AppHandle,
+    value: string,
+): Promise<string | undefined> {
+    const url = value === '' ? await app.publicUrl() : value
+    return url === undefined || url === ''
+        ? undefined
+        : withoutTrailingSlash(url)
+}
+
+/**
  * 38.291 — logs in to the app `--url` names, or else `APP_URL`, in the browser, and keeps the seal
  * it hands back (38.290); returns the exit code.
  */
@@ -725,16 +736,13 @@ async function login(
     app: AppHandle,
     given: Given,
 ): Promise<number> {
-    const named = given.values.url
-    const target =
-        named === undefined || named === '' ? await app.publicUrl() : named
-    if (target === undefined) {
+    const url = await urlNamed(app, given.values.url ?? '')
+    if (url === undefined) {
         console.error(
             `${host.name} login: name the app with --url, or set APP_URL.`,
         )
         return 1
     }
-    const url = withoutTrailingSlash(target)
     if (!url.startsWith('https://')) {
         console.error(
             `${host.name} login: ${url} is not https, and a login is sent over https alone. RULEBOOK 38.290.`,

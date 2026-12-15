@@ -11,13 +11,13 @@
 // the Mac build's file refuses at each call instead (16.139).
 
 import type { Build } from '#shared/BUILDS.ts'
-import { problemOf } from '#shared/Failed.ts'
 import { refuse } from '#shared/refuse.ts'
 import { remoteCopy } from '#shared/remoteCopy.ts'
 import { declare, type Method } from '#shared/rpc.ts'
-import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 
+import { answered } from './answerFailure.ts'
 import { publicUrl } from './config.ts'
+import { sendTo } from './remote.ts'
 
 const UNLISTED = { publish: { mcp: false, cli: false, openapi: false } }
 
@@ -44,11 +44,6 @@ export function elsewhere(
         (path, init) => {
             const app = appAt()
             if (app === undefined) return refusing(build, address)
-            const sendTo = RPC_SERVER.sendTo
-            if (sendTo === null)
-                throw new Error(
-                    `abide: ${address} is the ${build} build's, reached from a server alone. RULEBOOK 16.137.`,
-                )
             return sendTo(app)(path, init)
         },
         UNLISTED,
@@ -69,10 +64,5 @@ function refusing(build: Build, address: string): Promise<Response> {
                   503,
                   `${address} is the web build's, reached at APP_URL, and none is set. Set APP_URL to the web build's URL. RULEBOOK 16.138.`,
               )
-    return Promise.resolve(
-        Response.json(problemOf(refusal), {
-            status: refusal.status,
-            headers: { 'content-type': 'application/problem+json' },
-        }),
-    )
+    return Promise.resolve(answered(refusal))
 }

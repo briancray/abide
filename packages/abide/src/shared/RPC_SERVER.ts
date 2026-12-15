@@ -1,5 +1,8 @@
 import type { HandlerRoute } from './HandlerRoute.ts'
 
+/** How a call is sent to an app: the address below the app, and the init. */
+export type Send = (address: string, init: RequestInit) => Promise<Response>
+
 /**
  * What an `Rpc` asks of the server it runs on, as slots the server fills.
  *
@@ -70,11 +73,7 @@ export const RPC_SERVER: {
      *
      * 16.134, 38.290 — `null` in a browser, where `handler.at` is refused (16.135).
      */
-    sendTo:
-        | ((
-              app: string,
-          ) => (address: string, init: RequestInit) => Promise<Response>)
-        | null
+    sendTo: ((app: string) => Send) | null
 } = {
     request: () => {
         throw new Error(

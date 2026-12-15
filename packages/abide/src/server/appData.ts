@@ -22,8 +22,9 @@ import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 
+import { BUILD_HEADER } from './BUILD_HEADER.ts'
 import { config } from './config.ts'
-import { keepRefreshed, sealedHeaders } from './heldSeals.ts'
+import { sealedFetch } from './heldSeals.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
 import { resolvePrincipal } from './principal.ts'
@@ -154,21 +155,23 @@ export async function pulledSnapshot(
     split: boolean,
     fetcher: typeof fetch = fetch,
 ): Promise<FormData> {
-    const answer = await fetcher(`${app}${SNAPSHOT_ADDRESS}`, {
-        headers: await sealedHeaders(app),
-    })
+    const answer = await sealedFetch(
+        app,
+        `${app}${SNAPSHOT_ADDRESS}`,
+        {},
+        fetcher,
+    )
     if (!answer.ok)
         throw new Error(
             answer.status === 404
                 ? `${app} answers no snapshot to you — its onSnapshot lets nobody, or not you, have one (login first?). RULEBOOK 38.300.`
                 : `${app} answered ${answer.status} for its snapshot.`,
         )
-    const answering = answer.headers.get('abide-build')
+    const answering = answer.headers.get(BUILD_HEADER)
     if (split && answering !== wanted)
         throw new Error(
             `${app} is the ${answering ?? 'unknown'} build, and this is the ${wanted} one: its data is not this build's. RULEBOOK 38.303.`,
         )
-    await keepRefreshed(app, answer)
     return await answer.formData()
 }
 
@@ -220,7 +223,7 @@ const snapshotHandler = rpc(
         if (!allowed) return refuse(404, 'Not Found')
         const directory = (await config).APP_DATA_DIR
         return new Response(await takeSnapshot(directory), {
-            headers: { 'abide-build': build(), 'cache-control': 'no-store' },
+            headers: { [BUILD_HEADER]: build(), 'cache-control': 'no-store' },
         })
     },
     { publish: { mcp: false, cli: false, openapi: false } },

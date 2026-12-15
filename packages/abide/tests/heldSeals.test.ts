@@ -4,6 +4,7 @@
 import { afterEach, expect, test } from 'bun:test'
 
 import {
+    healthOf,
     keepRefreshed,
     logIn,
     loginLabel,
@@ -128,4 +129,19 @@ test('the login item is labelled for an https app that does not say it has no lo
     expect(
         await loginLabel(undefined, answering(account(true))),
     ).toBeUndefined()
+})
+
+// 38.281, 38.290 — THE HEALTH ACCOUNT IS READ WITH THE SEAL KEPT FOR ITS APP, the one read behind both a
+// command's build check and the Mac launcher's connect check: an app whose middleware keeps its
+// account behind a login answers the build only to a caller logged in. THE REVERT: fetch the account
+// in `healthOf` with `fetcher` alone rather than through `sealedFetch`; no bearer is sent.
+test('the health account is read carrying the seal kept for its app — 38.281, 38.290', async () => {
+    kept.set('https://app.test', 'sealed')
+    let bearer = null as string | null
+    const fetcher = (async (_address: string, init?: RequestInit) => {
+        bearer = new Headers(init?.headers).get('authorization')
+        return account(true)()
+    }) as typeof fetch
+    expect((await healthOf('https://app.test/', fetcher))?.build).toBe('web')
+    expect(bearer).toBe('Bearer sealed')
 })

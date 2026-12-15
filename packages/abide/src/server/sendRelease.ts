@@ -3,7 +3,7 @@
 
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 
-import { keepRefreshed, sealedHeaders } from './heldSeals.ts'
+import { sealedFetch } from './heldSeals.ts'
 import { FEED_FILE, type UpdateFeed } from './updateFeed.ts'
 
 /** Sends the update in `directory` to the app at `appUrl`; answers why it was refused, or `undefined`. */
@@ -19,15 +19,13 @@ export async function sendRelease(
     body.set('zip', Bun.file(`${directory}/${feed.file}`), feed.file)
     let answer: Response
     try {
-        answer = await fetch(`${appUrl}${RELEASES_ADDRESS}`, {
+        answer = await sealedFetch(appUrl, `${appUrl}${RELEASES_ADDRESS}`, {
             method: 'POST',
-            headers: await sealedHeaders(appUrl),
             body,
         })
     } catch (thrown) {
         return `${appUrl} could not be reached: ${(thrown as Error).message}`
     }
-    await keepRefreshed(appUrl, answer)
     return answer.ok
         ? undefined
         : `${appUrl} answered ${answer.status}: ${await answer.text()}`

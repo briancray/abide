@@ -46,27 +46,64 @@ export async function keepRefreshed(
 }
 
 /**
+ * `url` fetched as a call to the app at `app`: carrying the seal kept for it, and keeping a seal the
+ * answer refreshes. 38.290.
+ */
+export async function sealedFetch(
+    app: string,
+    url: string,
+    init: RequestInit = {},
+    fetcher: typeof fetch = fetch,
+): Promise<Response> {
+    const headers = new Headers(init.headers)
+    for (const [name, value] of Object.entries(await sealedHeaders(app)))
+        headers.set(name, value)
+    const answer = await fetcher(url, { ...init, headers })
+    await keepRefreshed(app, answer)
+    return answer
+}
+
+/**
+ * The health account (25.1) the app at `app` answers, read with the seal kept for it, or `undefined`
+ * where it answers none a command can read — a proxy in front of it asking for a login first, an
+ * account its middleware keeps, a server too old, or none reached in time.
+ */
+export async function healthOf(
+    app: string,
+    fetcher: typeof fetch = fetch,
+): Promise<Record<string, unknown> | undefined> {
+    try {
+        const base = withoutTrailingSlash(app)
+        const answer = await sealedFetch(
+            base,
+            `${base}${HEALTH_ADDRESS}`,
+            {
+                redirect: 'manual',
+                signal: AbortSignal.timeout(HEALTH_TIMEOUT_MILLISECONDS),
+            },
+            fetcher,
+        )
+        if (!answer.ok) return undefined
+        const account: unknown = await answer.json()
+        return isRecord(account) ? account : undefined
+    } catch {
+        return undefined
+    }
+}
+
+const HEALTH_TIMEOUT_MILLISECONDS = 5000
+
+/**
  * 25.7, 38.291 — whether the app at `app` can be logged in to, as its health account says: `false`
- * where it says it names no login page, and `undefined` where it says nothing a command can read — a
- * proxy in front of it asking for a login first, or a server from before 25.7 — which is not a no.
+ * where it says it names no login page, and `undefined` where it says nothing a command can read,
+ * which is not a no.
  */
 export async function loginOffered(
     app: string,
     fetcher: typeof fetch = fetch,
 ): Promise<boolean | undefined> {
-    try {
-        const answer = await fetcher(
-            `${withoutTrailingSlash(app)}${HEALTH_ADDRESS}`,
-            { redirect: 'manual', headers: await sealedHeaders(app) },
-        )
-        if (!answer.ok) return undefined
-        const account: unknown = await answer.json()
-        return isRecord(account) && typeof account.login === 'boolean'
-            ? account.login
-            : undefined
-    } catch {
-        return undefined
-    }
+    const account = await healthOf(app, fetcher)
+    return typeof account?.login === 'boolean' ? account.login : undefined
 }
 
 /**
