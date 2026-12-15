@@ -86,7 +86,7 @@ export function compiledEntry(app: {
     const runner = RUNNERS[app.native === undefined ? 'compiled' : 'native']
     let imports = `import { ${runner.name} } from ${JSON.stringify(runner.path)}
 import { installSourceMaps } from ${JSON.stringify(INSTALL_SOURCE_MAPS)}
-import * as table from ${JSON.stringify(tablePath(app.root, SERVER_TABLE))}
+import * as table from ${JSON.stringify(tablePath(app.root, app.build, SERVER_TABLE))}
 `
     const files = (kind: string, paths: Map<string, string>): string => {
         let entries = ''

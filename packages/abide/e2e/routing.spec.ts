@@ -87,9 +87,9 @@ test.beforeAll(async ({}, testInfo) => {
     // entry carrying it is one more of the build's own modules, bundled through the plugin that
     // serves the rest (`abideModules`).
     compilation.tables['alive.ts'] =
-        "import { start } from '../__abide/routes.ts'\nstart(document.body)\nwindow.__ALIVE__ = true\n"
+        "import { start } from '../../__abide/web/routes.ts'\nstart(document.body)\nwindow.__ALIVE__ = true\n"
     const bundled = await Bun.build({
-        entrypoints: [`${APP}/__abide/alive.ts`],
+        entrypoints: [`${APP}/__abide/web/alive.ts`],
         root: APP,
         target: 'browser',
         format: 'esm',

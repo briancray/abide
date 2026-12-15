@@ -9,8 +9,12 @@
 // called outside every server block — a test, a script — files at the root.
 //
 // PROCESS-WIDE, like the modules that call them: each is evaluated once per process, so a second
-// `App` in it boots under the same hooks (42.12's sharing, from the other side).
+// `App` in it boots under the same hooks (42.12's sharing, from the other side) — save those a
+// platform directory's file filed, which the build entered reads only where it is that directory's
+// own (37.32).
 
+import { build } from '#shared/build.ts'
+import type { Platform } from '#shared/BUILDS.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import { isAbort } from '#shared/isAbort.ts'
 import { namedLogger } from '#shared/log.ts'
@@ -78,8 +82,11 @@ type Wrapper = (inner: () => Promise<void>) => void | Promise<void>
 type Filed<T> = {
     route: string
     segments: Segment[]
-    /** 37.7 — filed by a file under a platform directory (`src/macos/`, `src/web/`, …), which stands inside one at its route outside both. */
-    inBuild: boolean
+    /**
+     * 37.7 — the platform directory (`src/macos/`, `src/web/`, …) of the file that filed it, which
+     * stands inside one at its route outside every one; 37.32 — and is read in that build alone.
+     */
+    platform: Platform | undefined
     item: T
 }
 
@@ -108,9 +115,9 @@ export type Allows = (caller: Principal) => boolean | Promise<boolean>
 const ROOT = '/'
 
 // The route a hook called now is filed at — the server block or rpc file being evaluated, or
-// the root — and whether that file is under a build directory.
+// the root — and the platform directory that file is under.
 let filing: string | undefined
-let filingInBuild = false
+let filingPlatform: Platform | undefined
 
 /**
  * Sets the route the hooks called next are filed at, or the root again for `undefined`.
@@ -118,9 +125,17 @@ let filingInBuild = false
  * 37.1 — what a compiled server module calls around its `<script server>`, and the plugin around an
  * rpc file; nothing an app writes.
  */
-export function fileRoute(route: string | undefined, inBuild = false): void {
+export function fileRoute(
+    route: string | undefined,
+    platform?: Platform,
+): void {
     filing = route
-    filingInBuild = inBuild
+    filingPlatform = platform
+}
+
+/** 37.32 — whether `entry` is read in the build entered: filed outside every platform directory, or in its own. */
+function entered(entry: Filed<unknown>, entering: string): boolean {
+    return entry.platform === undefined || entry.platform === entering
 }
 
 const LIFECYCLE_LOG = namedLogger('abide:lifecycle')
@@ -130,7 +145,7 @@ function filed<T>(list: Filed<T>[], item: T): () => void {
     const entry: Filed<T> = {
         route,
         segments: parseRoutePattern(route),
-        inBuild: filingInBuild,
+        platform: filingPlatform,
         item,
     }
     list.push(entry)
@@ -149,14 +164,17 @@ function byRoute(one: Filed<unknown>, two: Filed<unknown>): number {
     if (one.segments.length !== two.segments.length)
         return one.segments.length - two.segments.length
     if (one.route !== two.route) return one.route < two.route ? -1 : 1
-    if (one.inBuild !== two.inBuild) return one.inBuild ? 1 : -1
+    if ((one.platform === undefined) !== (two.platform === undefined))
+        return one.platform === undefined ? -1 : 1
     return 0
 }
 
-/** What `list` filed, in 37.7's order. */
+/** What `list` filed that the build entered reads (37.32), in 37.7's order. */
 export function inOrder<T>(list: readonly Filed<T>[]): T[] {
+    const entering = build()
     const items: T[] = []
-    for (const entry of list) items.push(entry.item)
+    for (const entry of list)
+        if (entered(entry, entering)) items.push(entry.item)
     return items
 }
 
@@ -202,9 +220,10 @@ export function rootRungs(
     answer: RefusalAnswer,
     laneOf: (request: Request) => Lane,
 ): LaneRung[] {
+    const entering = build()
     const rungs: LaneRung[] = []
     for (const entry of HOOKS.rungs)
-        if (entry.route === ROOT)
+        if (entry.route === ROOT && entered(entry, entering))
             rungs.push(answering(entry.item, answer, laneOf))
     return rungs
 }
@@ -217,9 +236,14 @@ export function rootRungs(
  */
 export function rungsOver(route: string, answer: RefusalAnswer): LaneRung[] {
     const segments = parseRoutePattern(route)
+    const entering = build()
     const rungs: LaneRung[] = []
     for (const entry of HOOKS.rungs)
-        if (entry.route !== ROOT && coversRoute(entry.segments, segments))
+        if (
+            entry.route !== ROOT &&
+            entered(entry, entering) &&
+            coversRoute(entry.segments, segments)
+        )
             rungs.push(answering(entry.item, answer, undefined))
     return rungs
 }
@@ -386,11 +410,14 @@ export function handOnError(error: unknown): void {
     // before one matched, the root's alone.
     const route = currentRequestScope()?.route
     const segments = route === undefined ? undefined : parseRoutePattern(route)
+    const entering = build()
     for (let at = HOOKS.errors.length - 1; at >= 0; at -= 1) {
         const entry = HOOKS.errors[at] as Filed<(error: unknown) => unknown>
         const reaches =
-            entry.route === ROOT ||
-            (segments !== undefined && coversRoute(entry.segments, segments))
+            entered(entry, entering) &&
+            (entry.route === ROOT ||
+                (segments !== undefined &&
+                    coversRoute(entry.segments, segments)))
         if (!reaches) continue
         try {
             const answered = entry.item(error)

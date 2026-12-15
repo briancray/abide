@@ -42,7 +42,7 @@ export { relative, withExtension, withoutExtension }
         rpcFiles: {
             'media/getGrid.rpc.ts': {
                 scope: '/media',
-                inBuild: false,
+                platform: undefined,
                 client: '',
                 address: '/media/getGrid',
                 args: undefined,

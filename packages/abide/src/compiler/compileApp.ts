@@ -8,7 +8,7 @@ import {
 } from '#server/abideModules.ts'
 import { defaultBuild } from '#server/buildsOf.ts'
 import { CLIENT_ENTRY } from '#server/CLIENT_BUILD.ts'
-import { COMPONENT_QUERY } from '#server/MODULE_QUERIES.ts'
+import { COMPONENT_QUERY, ELSEWHERE_SUFFIX } from '#server/MODULE_QUERIES.ts'
 import type { Mount } from '#server/mountHandlers.ts'
 import { platformOf } from '#server/placement.ts'
 import { ROUTES_TABLE, SERVER_TABLE } from '#server/TABLES.ts'
@@ -343,6 +343,7 @@ async function emitApp(
     layout: Pick<
         AppLayout,
         | 'root'
+        | 'build'
         | 'rpcFiles'
         | 'elsewhere'
         | 'routes'
@@ -454,6 +455,7 @@ async function emitApp(
         servers,
         configured,
         mounts,
+        elsewhere,
     )
     // 16.74 — what the browser holds of each rpc file, and the route its hooks are filed at:
     // read by the module's load, which runs before the server table is imported.
@@ -463,7 +465,7 @@ async function emitApp(
         if (!mount.private && mount.method === mount.methods[0])
             rpcFiles[mount.source] = {
                 scope: mount.scope,
-                inBuild: platformOf(mount.source) !== undefined,
+                platform: platformOf(mount.source),
                 client: standIns.get(mount.source) ?? '',
                 address: mount.address,
                 args: mount.args,
@@ -483,7 +485,7 @@ async function emitApp(
         )
         // The entry's SOURCE carries the name the bundle is written under — `entry-<hash>.js`
         // from a build and `entry.js` in dev — and its key in the manifest (38.22, 38.5).
-        tables[`${CLIENT_ENTRY}.ts`] = ENTRY_MODULE
+        tables[`${CLIENT_ENTRY}.ts`] = entryModule(layout.build)
     }
     return {
         files,
@@ -533,8 +535,8 @@ function placing(mappings: string | undefined): string | undefined {
 function tableImport(source: string): string {
     return JSON.stringify(
         source.endsWith('.abide')
-            ? `../${source}${COMPONENT_QUERY}`
-            : `../${source}`,
+            ? `../../${source}${COMPONENT_QUERY}`
+            : `../../${source}`,
     )
 }
 
@@ -721,6 +723,7 @@ function serverTable(
     servers: string[],
     configured: string[],
     mounts: Mount[],
+    elsewhere: ReadonlyMap<string, Build>,
 ): string {
     let loaders = ''
     for (const source of servers)
@@ -732,8 +735,11 @@ function serverTable(
     for (const mount of mounts) {
         const fields = JSON.stringify(mount)
         // The module the handler is declared in — the rpc file, or the `.abide`'s server
-        // module, the route table's own.
-        handlers += `    { load: () => import(${tableImport(mount.source)}), ${fields.slice(1, -1)} },\n`
+        // module, the route table's own — or 23.39 the stand-in for the other build's.
+        const load = elsewhere.has(mount.source)
+            ? JSON.stringify(`../../${mount.source}${ELSEWHERE_SUFFIX}`)
+            : tableImport(mount.source)
+        handlers += `    { load: () => import(${load}), ${fields.slice(1, -1)} },\n`
     }
     return `// Written by \`abide build\`. The addresses this app answers, and what paints each.
 export const routes = [
@@ -852,8 +858,10 @@ ${lines.join('')}`
 // THE ENTRY. An app does not write it: which module boots the client is the build's knowledge,
 // exactly as the route table is, and a hand-written entry is one more file to keep in step with a
 // layout that moves.
-const ENTRY_MODULE = `// Written by \`abide build\`. What boots this app in a browser.
-import { start } from '../${VIRTUAL_DIRECTORY}/${ROUTES_TABLE}'
+function entryModule(build: Build): string {
+    return `// Written by \`abide build\`. What boots this app in a browser.
+import { start } from '../../${VIRTUAL_DIRECTORY}/${build}/${ROUTES_TABLE}'
 
 start(document.body)
 `
+}

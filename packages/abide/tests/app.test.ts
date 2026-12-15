@@ -775,7 +775,7 @@ test('the boot onStart wraps answers no port — 42.4', () => {
 // `onConfig` merges over the shared layout's, where the web build has neither. Under `zines/`, so
 // the native layout's path sorts AHEAD of the shared one's and nothing but the rule puts it inside.
 // THE REVERT: sort `layouts` in `routesOf` by depth alone; the native build's page reads `native
-// shared`. Drop the `inBuild` arm from `byRoute`; `label` reads `shared` in the native build. Drop
+// shared`. Drop the `platform` arm from `byRoute`; `label` reads `shared` in the native build. Drop
 // the `errors.sort` from `routesOf`; under `archive/`, which sorts ahead of `macos/`, the native
 // build's missing page is painted by the shared error page.
 test('a build directory layout nests inside the shared one, and its onConfig merges over it — 35.25, 37.7', async () => {
@@ -936,4 +936,61 @@ console.log(JSON.stringify(read))
         })
     expect(await ran('macos')).toEqual(['native', 'started'])
     expect(await ran('web')).toEqual(['shared', 'started'])
+}, 90_000)
+
+// 42.24, 37.32 — BOTH BUILDS BOOT IN ONE PROCESS, each over its own tables and hooks: the web build
+// booted after the native one answers the page, the handler and the middleware under `src/web/`,
+// none of the native build's under `src/macos/`, and the handler the native build relays (23.39)
+// as the file rather than the stand-in. THE REVERT: key the runtime's tables at one directory
+// whichever build (`tablePath`); the web build answers the native one's table — `signIn` 404,
+// `only` 200, `hello` 503 and no `x-build`. Drop `entered` from `rootRungs`; `home` reads `web,
+// macos`. Hand the stand-in at the file's own path, as `RPC_FILE_FACE` did; the web build's `hello`
+// is the native build's relay, 503.
+test('a second build booted in one process answers its own pages, handlers and middleware — 42.24, 37.32', async () => {
+    const split = temporaryModule({
+        'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+        'src/index.abide': '<p>shared</p>',
+        'src/macos/only.abide': `<script>
+import hello from '../web/hello.rpc.ts'
+</script>
+<p>macos {typeof hello}</p>`,
+        'src/macos/layout.abide': `<script server>
+import { middleware } from '@abide/abide/server'
+middleware(async (next) => { const answered = await next(); answered.headers.append('x-build', 'macos'); return answered })
+</script>
+<slot />`,
+        'src/web/layout.abide': `<script server>
+import { middleware } from '@abide/abide/server'
+middleware(async (next) => { const answered = await next(); answered.headers.append('x-build', 'web'); return answered })
+</script>
+<slot />`,
+        'src/web/signIn/index.abide': '<p>sign in</p>',
+        'src/web/hello.rpc.ts': `import { rpc } from '@abide/abide/server'
+export default rpc(() => 'web hello')
+`,
+        'host.ts': `import { createApp } from '@abide/abide/server'
+
+const read = async (build: 'macos' | 'web') => {
+    const app = await createApp({ build })
+    const home = await app.fetch(new Request('http://app.test/'))
+    const signIn = await app.fetch(new Request('http://app.test/signIn'))
+    const only = await app.fetch(new Request('http://app.test/only'))
+    const hello = await app.fetch(new Request('http://app.test/hello'))
+    const answer = { home: home.headers.get('x-build'), signIn: signIn.status, only: only.status, hello: hello.status === 200 ? await hello.json() : hello.status }
+    await app.stop()
+    return answer
+}
+console.log(JSON.stringify([await read('macos'), await read('web')]))
+`,
+    })
+    expect(
+        await lastLinePrinted<unknown>(['bun', `${split}/host.ts`], {
+            cwd: split,
+            env: { ...process.env, NODE_ENV: 'production' },
+        }),
+    ).toEqual([
+        // 23.39 — the native build's is the stand-in relaying it, with no web build to reach.
+        { home: 'macos', signIn: 404, only: 200, hello: 503 },
+        { home: 'web', signIn: 200, only: 404, hello: 'web hello' },
+    ])
 }, 90_000)

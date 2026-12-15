@@ -3,11 +3,15 @@
 // adapter that hands bun's hooks to it, because bun decides which hook asks (an `onResolve` for a
 // specifier, an `onLoad` for a path), and this decides what the answer is.
 
-import type { Build } from '#shared/BUILDS.ts'
+import type { Build, Platform } from '#shared/BUILDS.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
 import type { Method } from '#shared/rpc.ts'
 
-import { RPC_FILE_SUFFIX, SERVER_QUERY } from './MODULE_QUERIES.ts'
+import {
+    ELSEWHERE_SUFFIX,
+    RPC_FILE_SUFFIX,
+    SERVER_QUERY,
+} from './MODULE_QUERIES.ts'
 
 // A VIRTUAL FACE'S PATH: its file's, with a suffix that is not a query. Both registries key a module
 // by its path whatever its namespace, and the runtime's drops a query from it — so a file's text, its
@@ -51,8 +55,8 @@ export type Asked =
  */
 export type RpcFileFace = {
     scope: string
-    /** 37.7 — the file is under a platform directory (`src/macos/`, `src/web/`, …). */
-    inBuild: boolean
+    /** 37.7, 37.32 — the platform directory (`src/macos/`, `src/web/`, …) the file is under. */
+    platform: Platform | undefined
     client: string
     address: string
     args: JsonValue | undefined
@@ -64,6 +68,12 @@ export type RpcFileFace = {
     elsewhere:
         { build: Build; verbs: readonly Method[]; stream: boolean } | undefined
 }
+
+/**
+ * 23.39 — the other build's rpc file, as the build importing it holds it: its face, and the
+ * directory below which an import of it is answered with the stand-in — that build's own.
+ */
+export type ElsewhereFile = { face: RpcFileFace; within: string }
 
 /**
  * The face an import of `file` is answered with, asked `asked` from `importer` in `lane` — or
@@ -84,7 +94,9 @@ export type RpcFileFace = {
  *   face, and in a browser the component module itself;
  * - 16.2, 16.74 — an rpc file, however its import is spelled and whoever imports it — the app or a
  *   package whose directory the app mounts (23.19) — is the one face the server mounts, and in a
- *   browser the wrapper.
+ *   browser the wrapper;
+ * - 23.39 — save the other build's, imported from the directory of the build relaying it: its
+ *   stand-in, a module apart from the file's own (42.24).
  */
 export function faceOf(
     asked: Asked,
@@ -92,6 +104,7 @@ export function faceOf(
     importer: string,
     lane: Lane,
     rpcFiles: ReadonlyMap<string, RpcFileFace>,
+    elsewhere: ReadonlyMap<string, ElsewhereFile> = new Map(),
 ): Face | Error | undefined {
     const inBrowser = lane.browser || importer.endsWith(CLIENT)
     const component = (): Face =>
@@ -120,8 +133,13 @@ export function faceOf(
                 ? component()
                 : { path: `${file}${BOUND}`, namespace: BOUND_NAMESPACE }
         case 'rpc': {
-            const face = rpcFiles.get(file)
-            if (face === undefined) return undefined
+            const away = elsewhere.get(file)
+            if (
+                away !== undefined &&
+                realFileOf(importer).startsWith(away.within)
+            )
+                return { path: `${file}${ELSEWHERE_SUFFIX}`, namespace: 'file' }
+            if (!rpcFiles.has(file)) return undefined
             return { path: `${file}${RPC_FILE_SUFFIX}`, namespace: 'file' }
         }
     }
@@ -139,4 +157,11 @@ export function realFileOf(path: string): string {
     return path
 }
 
-const FACE_SUFFIXES = [BOUND, CLIENT, TEXT, STYLE, RPC_FILE_SUFFIX]
+const FACE_SUFFIXES = [
+    BOUND,
+    CLIENT,
+    TEXT,
+    STYLE,
+    RPC_FILE_SUFFIX,
+    ELSEWHERE_SUFFIX,
+]

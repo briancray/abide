@@ -1,6 +1,7 @@
 import { SyntaxKind } from 'typescript/unstable/ast'
 
 import { MODULE_EXPORT } from '#server/MODULE_EXPORT.ts'
+import type { Platform } from '#shared/BUILDS.ts'
 import {
     SERVER_RUNTIME_SPECIFIER,
     SERVER_SPECIFIER,
@@ -59,8 +60,8 @@ export function emitComponent(
     settles = false,
     /** The route a `<script server>` files its hooks at (37.1). */
     route = '/',
-    /** 37.7 — the file is under a platform directory (`src/macos/`, `src/web/`, …), so its hooks follow those at its route outside both. */
-    inBuild = false,
+    /** 37.7, 37.32 — the platform directory (`src/macos/`, `src/web/`, …) the file is under, whose build alone reads its hooks, after those at its route outside every one. */
+    platform: Platform | undefined = undefined,
     /** 38.97 — where given, every chunk the module is written around (`sourceMapOf`). */
     chunks?: LoweredChunk[],
     /** 19.9, 11.86 — what each private handler's annotation derives, by its binding. */
@@ -100,7 +101,7 @@ export function emitComponent(
     const serverSetup = splitImports(lowering.servers(), 'source')
     const serverBody = !holdsStatement(serverSetup.body)
         ? ''
-        : `${lowering.use('fileRoute')}(${JSON.stringify(route)}${inBuild ? ', true' : ''})
+        : `${lowering.use('fileRoute')}(${JSON.stringify(route)}${platform === undefined ? '' : `, ${JSON.stringify(platform)}`})
 ${serverSetup.body}
 ${lowering.use('fileRoute')}(undefined)
 ${privateExports(file.servers.join('\n'), SERVER_SPECIFIER)}${heldToAnnotations(lowering, derived)}`

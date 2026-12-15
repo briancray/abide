@@ -101,6 +101,8 @@ export type AppRoute = {
 export type AppLayout = {
     /** Real, as bun resolves every import. */
     root: string
+    /** 23.34 — the build laid out: its platform directory read, and every other one's left out. */
+    build: Build
     /** Every `.abide` — the app's own first, in path order, then each one they reach. */
     sources: PlacedSource[]
     /** How many of `sources` are the app's own, which is what the commands report. */
@@ -288,6 +290,7 @@ export async function appLayout(
     for (const address of FETCHED_ADDRESSES) addresses.add(address)
     return {
         root,
+        build,
         sources,
         own: own.length,
         rpcFiles: placedRpcFiles,

@@ -64,7 +64,7 @@ test('an error.abide with neither template nor head answers for no page — 35.1
         table.indexOf('export const errors'),
         table.indexOf('export const servers'),
     )
-    expect(errors).toContain('"../error.abide?component"')
+    expect(errors).toContain('"../../error.abide?component"')
     expect(errors).not.toContain('media/error.abide')
 })
 

@@ -68,7 +68,7 @@ export async function serveApp(
     compilation: Compilation,
 ): Promise<ServedApp> {
     serveCompilation(root, compilation)
-    const table = await servedTable(root)
+    const table = await servedTable(root, compilation.build)
     return {
         // 37.1 — every server block, imported for the hooks it files.
         origin: {

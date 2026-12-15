@@ -17,11 +17,10 @@
 
 import { resolve } from 'node:path' // bun exposes no path helpers of its own
 
+import type { Build } from '#shared/BUILDS.ts'
+
 import { CLIENT_ENTRY } from './CLIENT_BUILD.ts'
 import { VIRTUAL_DIRECTORY } from './VIRTUAL_DIRECTORY.ts'
-
-// The entry's key: the table it is served as, below the root.
-const ENTRY_MODULE = `${VIRTUAL_DIRECTORY}/${CLIENT_ENTRY}.ts`
 
 export type Manifest = {
     /** The entry's file name, or undefined where the bundle has none — a dev build that failed. */
@@ -52,7 +51,10 @@ export const NO_MANIFEST: Manifest = {
 export function manifestOf(
     metafile: Bun.BuildMetafile,
     root: string,
+    build: Build,
 ): Manifest {
+    // The entry's key: the table it is served as, below the root.
+    const entryModule = `${VIRTUAL_DIRECTORY}/${build}/${CLIENT_ENTRY}.ts`
     const manifest: Manifest = { ...NO_MANIFEST, chunks: {} }
     const imports = new Map<string, string[]>()
     const modules = new Map<string, string>()
@@ -70,7 +72,7 @@ export function manifestOf(
         if (!path.startsWith(prefix)) continue
         const module = path.slice(prefix.length)
         modules.set(module, chunkName(output))
-        if (module !== ENTRY_MODULE) continue
+        if (module !== entryModule) continue
         manifest.entry = chunkName(output)
         // NOT IN bun-types, and in the metafile: the stylesheet an entry's CSS was collected into.
         const sheet = (described as { cssBundle?: string | undefined })

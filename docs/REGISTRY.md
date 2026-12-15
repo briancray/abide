@@ -72,8 +72,8 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
 | `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 16.137, 16.138, 16.139, 16.140, 16.141, 19.1, 23.14, 23.22, 23.33, 23.39 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 35.25, 37.2, 41.11, 41.19, 41.23 |
-| `src/macos/` | The platform directory of what the Mac build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
-| `src/web/` | The platform directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
+| `src/macos/` | The platform directory of what the Mac build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25, 37.32 |
+| `src/web/` | The platform directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25, 37.32 |
 | `src/visionos/` | The platform directory of the visionOS app, which serves nothing: its packaging under `lib` alone. | 23.34, 23.35, 23.41 |
 | `src/visionos/lib/Info.plist` | The keys the visionOS app's `Info.plist` carries over abide's own. | 38.317 |
 | `src/visionos/lib/entitlements.plist` | The entitlements the visionOS app is signed with. | 38.319 |
@@ -1781,7 +1781,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `createApp` | `(options?: { build?: 'macos' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `createApp` | `(options?: { build?: 'macos' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.24, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
 | `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
 | `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
 | `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |

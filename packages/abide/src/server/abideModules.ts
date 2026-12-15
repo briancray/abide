@@ -11,7 +11,9 @@
 // component module itself.
 //
 // THE TABLES — the route, error and handler tables, and in a browser the router's table and the
-// entry — are the build's own modules, served from `__abide` below the root, where no app writes.
+// entry — are the build's own modules, served from `__abide/<build>` below the root, where no app
+// writes. 42.24 — ONE DIRECTORY PER BUILD, so a process that booted one build imports the other's
+// table rather than the module it already holds at the same path.
 //
 // THE RUNTIME'S REGISTRATION IS THE PROCESS'S: a `.abide` filter is answered by the first plugin
 // that registered one, so a second app booted in the same process — a test's — adds its compilation
@@ -19,7 +21,7 @@
 
 import { basename, dirname, resolve } from 'node:path' // bun exposes no path helpers of its own
 
-import type { Build } from '#shared/BUILDS.ts'
+import { type Build, BUILDS } from '#shared/BUILDS.ts'
 import {
     SERVER_RUNTIME_SPECIFIER,
     WORKER_SPECIFIER,
@@ -34,6 +36,7 @@ import {
     BOUND_NAMESPACE,
     CLIENT_NAMESPACE,
     componentNamespaceOf,
+    type ElsewhereFile,
     type Face,
     faceOf,
     type Lane,
@@ -47,6 +50,8 @@ import { MODULE_EXPORT } from './MODULE_EXPORT.ts'
 import {
     CLIENT_QUERY,
     COMPONENT_QUERY,
+    ELSEWHERE_FACE,
+    ELSEWHERE_SUFFIX,
     RPC_FILE_FACE,
     RPC_FILE_SUFFIX,
     SERVER_QUERY,
@@ -106,6 +111,7 @@ export function abideModules(
     const held: Held = {
         files: new Map(),
         rpcFiles: new Map(),
+        elsewhere: new Map(),
         tables: new Map(),
         pages: new Map(),
     }
@@ -120,6 +126,8 @@ export function abideModules(
 type Held = {
     files: Map<string, CompiledFile>
     rpcFiles: Map<string, RpcFileFace>
+    /** 23.39 — the other build's rpc files a build directory imports, each answered by its stand-in. */
+    elsewhere: Map<string, ElsewhereFile>
     tables: Map<string, string>
     /** 38.211 — each page's route, by its path: what `mount` resolves the address against. */
     pages: Map<string, string>
@@ -128,6 +136,7 @@ type Held = {
 const RUNTIME: Held = {
     files: new Map(),
     rpcFiles: new Map(),
+    elsewhere: new Map(),
     tables: new Map(),
     pages: new Map(),
 }
@@ -196,27 +205,37 @@ function rpcFilesPlugin(
                     const face = JSON.stringify(
                         `${args.path}${RPC_FILE_SUFFIX}`,
                     )
-                    const {
-                        address,
-                        args: schema,
-                        takesRecord,
-                    } = faces.get(args.path) as RpcFileFace
                     const lines = [
                         `export { default } from ${face}`,
                         `import __default from ${face}`,
-                        `import { addressed as __addressed, derivedArgs as __derivedArgs, recordArgs as __recordArgs } from '${SERVER_RUNTIME_SPECIFIER}'`,
-                        `__addressed(__default, ${JSON.stringify(address)})`,
+                        ...heldToFace(faces.get(args.path) as RpcFileFace),
                     ]
-                    if (schema !== undefined)
-                        lines.push(
-                            `__derivedArgs(__default, ${JSON.stringify(schema)})`,
-                        )
-                    if (takesRecord) lines.push('__recordArgs(__default)')
                     return { contents: `${lines.join('\n')}\n`, loader: 'js' }
                 },
             )
         },
     }
+}
+
+/** The lines holding a module's `__default` to `face`'s address, its derived schema and its record args. */
+function heldToFace(face: RpcFileFace): string[] {
+    const lines = [
+        `import { addressed as __addressed, derivedArgs as __derivedArgs, recordArgs as __recordArgs } from '${SERVER_RUNTIME_SPECIFIER}'`,
+        `__addressed(__default, ${JSON.stringify(face.address)})`,
+    ]
+    if (face.args !== undefined)
+        lines.push(`__derivedArgs(__default, ${JSON.stringify(face.args)})`)
+    if (face.takesRecord) lines.push('__recordArgs(__default)')
+    return lines
+}
+
+/** Whether `specifier` ends in the name of one of `served`'s stand-ins, with `.ts` or without (23.39). */
+function namesElsewhere(served: Held, specifier: string): boolean {
+    if (served.elsewhere.size === 0) return false
+    const named = basename(specifier, '.ts')
+    for (const path of served.elsewhere.keys())
+        if (basename(path, '.ts') === named) return true
+    return false
 }
 
 /** 55.1 — `compilation`'s worker files, by absolute path, to their exports. */
@@ -315,16 +334,16 @@ export function importConfigured(table: BuiltTable): Promise<unknown> {
     return Promise.all(table.configured.map((load) => load()))
 }
 
-/** The server's table of the app at `root`, out of the compilation this process serves. */
-export function servedTable(root: string): Promise<BuiltTable> {
+/** `build`'s server table of the app at `root`, out of the compilations this process serves. */
+export function servedTable(root: string, build: Build): Promise<BuiltTable> {
     return import(
-        Bun.pathToFileURL(tablePath(root, SERVER_TABLE)).href
+        Bun.pathToFileURL(tablePath(root, build, SERVER_TABLE)).href
     ) as Promise<BuiltTable>
 }
 
-/** The path a table is imported at: `name` below `__abide` under `root`. */
-export function tablePath(root: string, name: string): string {
-    return `${realOrAsGiven(root)}/${VIRTUAL_DIRECTORY}/${name}`
+/** The path `build`'s table `name` is imported at, below `__abide/<build>` under `root`. */
+export function tablePath(root: string, build: Build, name: string): string {
+    return `${realOrAsGiven(root)}/${VIRTUAL_DIRECTORY}/${build}/${name}`
 }
 
 /** Each server module's map, by the `.abide` it is served at, below `root`. */
@@ -356,11 +375,18 @@ function addCompilation(
     const rpcFiles: string[] = []
     for (const [relative, face] of Object.entries(compilation.rpcFiles)) {
         const path = resolve(root, relative)
-        held.rpcFiles.set(path, face)
-        rpcFiles.push(path)
+        if (face.elsewhere !== undefined)
+            held.elsewhere.set(path, {
+                face,
+                within: `${root}/${compilation.build}/`,
+            })
+        else {
+            held.rpcFiles.set(path, face)
+            rpcFiles.push(path)
+        }
     }
     for (const [name, text] of Object.entries(compilation.tables))
-        held.tables.set(tablePath(root, name), text)
+        held.tables.set(tablePath(root, compilation.build, name), text)
     return rpcFiles
 }
 
@@ -412,6 +438,7 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     pathOf(importer),
                     lane,
                     served.rpcFiles,
+                    served.elsewhere,
                 )
                 if (face instanceof Error) throw face
                 return face
@@ -446,7 +473,11 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             asking('server', SERVER_QUERY, abideWith(SERVER_QUERY))
             asking('abide', '', /\.abide$/)
             build.onResolve(
-                { filter: new RegExp(`/${VIRTUAL_DIRECTORY}/[^/]+\\.ts$`) },
+                {
+                    filter: new RegExp(
+                        `/${VIRTUAL_DIRECTORY}/(?:${BUILDS.join('|')})/[^/]+\\.ts$`,
+                    ),
+                },
                 (args) => {
                     if (resolving) return undefined
                     const path = resolve(
@@ -472,7 +503,10 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             // Each rpc file's name without `.ts` — what an import of one ends in.
             const stems = new Set<string>()
             if (bundling)
-                for (const path of served.rpcFiles.keys())
+                for (const path of [
+                    ...served.rpcFiles.keys(),
+                    ...served.elsewhere.keys(),
+                ])
                     stems.add(basename(path, '.ts'))
             if (stems.size !== 0)
                 build.onResolve(
@@ -501,17 +535,38 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             // and where a hook matching every relative import in a package costs the bundle that
             // package's `sideEffects`: a two-page app grew by 12 KB, the validator one page never
             // calls moved into the chunk both pages load.
+            // 23.39 — A STAND-IN THE BUILD'S TABLE NAMES, relative to it, which no file is at.
+            build.onResolve({ filter: ELSEWHERE_FACE }, (args) => ({
+                path: resolve(dirname(pathOf(args.importer)), args.path),
+            }))
             if (!bundling) {
                 // A face `rpcFilesPlugin` re-exports, named by its absolute path, which no file
                 // is at.
                 build.onResolve({ filter: RPC_FILE_FACE }, (args) => ({
                     path: args.path,
                 }))
-                build.onResolve({ filter: RELATIVE_OR_SUBPATH }, (args) =>
-                    resolving || pathOf(args.importer) === args.importer
-                        ? undefined
-                        : { path: resolved(args.path, args.importer) },
-                )
+                // 23.39 — AND THE OTHER BUILD'S RPC FILE, from a file of the build relaying it: its
+                // stand-in, whoever the importer is — resolved again only where the specifier ends
+                // in one of their names, since a later compilation brings them and a filter is
+                // fixed when the plugin registers.
+                build.onResolve({ filter: RELATIVE_OR_SUBPATH }, (args) => {
+                    if (resolving) return undefined
+                    const inNamespace = pathOf(args.importer) !== args.importer
+                    if (!inNamespace && !namesElsewhere(served, args.path))
+                        return undefined
+                    let file: string
+                    try {
+                        file = resolved(args.path, args.importer)
+                    } catch (thrown) {
+                        if (inNamespace) throw thrown
+                        return undefined
+                    }
+                    const standIn = served.elsewhere.has(file)
+                        ? answer('rpc', file, args.importer)
+                        : undefined
+                    if (standIn?.path.endsWith(ELSEWHERE_SUFFIX)) return standIn
+                    return inNamespace ? { path: file } : undefined
+                })
             }
 
             build.onLoad(
@@ -536,19 +591,31 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                 const path = realFileOf(args.path)
                 const face = served.rpcFiles.get(path) as RpcFileFace
                 if (lane.browser) return { contents: face.client, loader: 'js' }
-                // 23.39 — the other build's file: a stand-in reaching that build, and none of its code.
-                if (face.elsewhere !== undefined) {
-                    const { build: carried, verbs, stream } = face.elsewhere
-                    return {
-                        contents: `import { elsewhere as __elsewhere } from '${SERVER_RUNTIME_SPECIFIER}';export default __elsewhere(${JSON.stringify(carried)}, ${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream})\n`,
-                        loader: 'js',
-                    }
-                }
                 const text = await Bun.file(path).text()
                 return {
-                    contents: `import { fileRoute as __fileRoute } from '${SERVER_RUNTIME_SPECIFIER}';__fileRoute(${JSON.stringify(face.scope)}${face.inBuild ? ',true' : ''});${text}\n;__fileRoute(undefined)\n`,
+                    contents: `import { fileRoute as __fileRoute } from '${SERVER_RUNTIME_SPECIFIER}';__fileRoute(${JSON.stringify(face.scope)}${face.platform === undefined ? '' : `,${JSON.stringify(face.platform)}`});${text}\n;__fileRoute(undefined)\n`,
                     loader: 'ts',
                 }
+            })
+            // 23.39 — THE OTHER BUILD'S FILE: a stand-in reaching that build, and none of its code —
+            // in the runtime held to its address and schema, as `rpcFilesPlugin` holds the file.
+            build.onLoad({ filter: ELSEWHERE_FACE }, (args) => {
+                const { face } = served.elsewhere.get(
+                    realFileOf(args.path),
+                ) as ElsewhereFile
+                if (lane.browser) return { contents: face.client, loader: 'js' }
+                const {
+                    build: carried,
+                    verbs,
+                    stream,
+                } = face.elsewhere as NonNullable<RpcFileFace['elsewhere']>
+                const lines = [
+                    `import { elsewhere as __elsewhere } from '${SERVER_RUNTIME_SPECIFIER}'`,
+                    `const __default = __elsewhere(${JSON.stringify(carried)}, ${JSON.stringify(verbs)}, ${JSON.stringify(face.address)}, ${stream})`,
+                    'export default __default',
+                ]
+                if (!bundling) lines.push(...heldToFace(face))
+                return { contents: `${lines.join('\n')}\n`, loader: 'js' }
             })
             // 38.245, 38.249, 38.302, 38.307 — A `.swift` OR `.rs` FILE OF THE APP'S PACKAGE is the
             // module the package's last build wrote for it; the browser's bundle never reaches it

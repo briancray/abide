@@ -107,7 +107,7 @@ export function emitSource(
         answer,
         kind !== 'component',
         source.scope,
-        platformOf(source.relative) !== undefined,
+        platformOf(source.relative),
         serverChunks,
         derived,
     )

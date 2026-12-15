@@ -3536,6 +3536,9 @@ no failure.
 37.31 An `onError`'s or an `onRefusal`'s promise that rejects MUST be written to `abide:lifecycle`,
 and MUST reach no `onError`, on a server as in a browser.
 
+37.32 A hook filed by a file under a platform directory MUST be read only by the build of that
+directory, and one filed by a file under none MUST be read by every build.
+
 # 38. Commands
 
 ## The commands
@@ -5190,6 +5193,9 @@ its sources were most recently asked for, the one it boots among them.
 
 42.23 `createApp` given `build` MUST boot that build of the app, and given none MUST boot the Mac
 build where `src/macos/` holds a file and the web build where it holds none.
+
+42.24 A `createApp` booting one build of an app in a process that already booted the other MUST
+answer that build's own pages, handlers and hooks, and none the other build alone carries.
 
 # 43. The measurement harness
 

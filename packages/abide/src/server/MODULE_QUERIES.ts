@@ -35,3 +35,12 @@ export const SERVER_QUERY = '?server'
 export const RPC_FILE_SUFFIX = '.abide-rpc'
 /** A path that is an rpc file's face. */
 export const RPC_FILE_FACE = new RegExp(`${RegExp.escape(RPC_FILE_SUFFIX)}$`)
+
+/**
+ * 23.39 — what the other build's rpc file is imported as from a build directory: the stand-in
+ * reaching that build, at a path of its own, so a process serving both builds holds the file and its
+ * stand-in as two modules (42.24). An extension, for `TEXT_SUFFIX`'s reason.
+ */
+export const ELSEWHERE_SUFFIX = '.abide-elsewhere'
+/** A path that is an rpc file's stand-in. */
+export const ELSEWHERE_FACE = new RegExp(`${RegExp.escape(ELSEWHERE_SUFFIX)}$`)

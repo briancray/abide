@@ -22,7 +22,7 @@ import {
     STYLE_NAMESPACE,
     TEXT_NAMESPACE,
 } from './faceOf.ts'
-import { RPC_FILE_SUFFIX } from './MODULE_QUERIES.ts'
+import { ELSEWHERE_SUFFIX, RPC_FILE_SUFFIX } from './MODULE_QUERIES.ts'
 import { isRpcFile, isServerFile } from './placement.ts'
 
 // Every namespace a browser bundle loads a file of the app's in: its modules, its components, a
@@ -46,8 +46,12 @@ export function fenceServer(root: string): Bun.BunPlugin {
         setup(build) {
             for (const namespace of FENCED)
                 build.onLoad({ filter, namespace }, (args) => {
-                    // 16.74 — an rpc file crosses as its wrapper, its face.
-                    if (args.path.endsWith(RPC_FILE_SUFFIX)) return undefined
+                    // 16.74 — an rpc file crosses as its wrapper, its face — 23.39 the other build's too.
+                    if (
+                        args.path.endsWith(RPC_FILE_SUFFIX) ||
+                        args.path.endsWith(ELSEWHERE_SUFFIX)
+                    )
+                        return undefined
                     const path = realFileOf(args.path)
                     const native = bridgedLanguageOf(path)
                     if (

@@ -109,7 +109,9 @@ export async function clientBundle(
         Bun.build({
             ...config,
             // The entry is a table the plugin serves (`abideModules`), below the root.
-            entrypoints: [tablePath(root, `${CLIENT_ENTRY}.ts`)],
+            entrypoints: [
+                tablePath(root, compilation.build, `${CLIENT_ENTRY}.ts`),
+            ],
             // The app's own root, because `Bun.build` opens the entry's directory otherwise, and the
             // tables' is not on disk to open.
             root,
@@ -188,7 +190,11 @@ export async function clientBundle(
             )
         bundle.files.set(name, { bytes, type: output.type, kind: output.kind })
     }
-    bundle.manifest = manifestOf(built.metafile as Bun.BuildMetafile, root)
+    bundle.manifest = manifestOf(
+        built.metafile as Bun.BuildMetafile,
+        root,
+        compilation.build,
+    )
     return bundle
 }
 
