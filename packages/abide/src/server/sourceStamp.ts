@@ -16,17 +16,17 @@ export async function sourceStamp(
 ): Promise<{ stamp: string; files: string[] }> {
     const directory = `${root}/${below}`
     const files: string[] = []
-    const walk = async (below: string) => {
+    const walk = async (at: string) => {
         let entries: Dirent[]
         try {
-            entries = await readdir(`${directory}/${below}`, {
+            entries = await readdir(`${directory}/${at}`, {
                 withFileTypes: true,
             })
         } catch {
             return
         }
         for (const entry of entries) {
-            const file = below === '' ? entry.name : `${below}/${entry.name}`
+            const file = at === '' ? entry.name : `${at}/${entry.name}`
             if (skipped(entry.name, `${below}/${file}`)) continue
             if (entry.isDirectory()) await walk(file)
             else if (matches(file)) files.push(file)
