@@ -1755,7 +1755,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- |
 | `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210, 27.16 |
 | `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222, 38.267 |
-| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.266 |
+| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.266, 38.328 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.267 |
 | `abide dev [--macos] [--web] [--visionos] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.268, 38.275, 38.276, 38.301, 38.320, 38.325 |

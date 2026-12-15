@@ -222,7 +222,13 @@ test('a hover inside an inline component is answered — 38.39', async () => {
     const { answers } = await session.readsFor([{ path, text: page, file }])
     const { diagnoses } = await session.diagnose(
         [{ path, text: page, file, answer: answers[0] ?? UNCHECKED }],
-        { root: TYPED_ROOT, addresses: [], rpcFiles: [], routes: [] },
+        {
+            root: TYPED_ROOT,
+            build: 'web',
+            addresses: [],
+            rpcFiles: [],
+            routes: [],
+        },
         false,
     )
     expect(diagnoses).toEqual([])

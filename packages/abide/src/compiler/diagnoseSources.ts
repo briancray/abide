@@ -1,4 +1,6 @@
 import { buildDirectory } from '#server/buildDirectory.ts'
+import { platformOf } from '#server/placement.ts'
+import { isBuild } from '#shared/BUILDS.ts'
 
 import type { AppLayout, PlacedSource } from './appLayout.ts'
 import { checkedShadow, moduleConfigShadow } from './checkedShadow.ts'
@@ -38,7 +40,8 @@ export type DiagnosedSource = Omit<ReadSource, 'quiet'> &
  * editor's page imports, which is there for the props the page is held to (33.4).
  *
  * `app` is the app the sources are checked in (`appLayout`): its route table, which `url`'s
- * literal is held to (30.26), and its rpc files, which type `Config` (27.13). A source placed
+ * literal is held to (30.26), its rpc files, which type `Config` (27.13), and its build, whose
+ * platform directory's `.ts` are checked and no other build's (23.34). A source placed
  * as a page or a layout carries its `kind` and `route`, which its `route.params` is typed by (23.9).
  *
  * `lowered` is each
@@ -48,7 +51,10 @@ export type DiagnosedSource = Omit<ReadSource, 'quiet'> &
 export async function diagnoseSources(
     host: ShadowHost,
     sources: readonly DiagnosedSource[],
-    app: Pick<AppLayout, 'root' | 'addresses' | 'rpcFiles' | 'routes'>,
+    app: Pick<
+        AppLayout,
+        'root' | 'build' | 'addresses' | 'rpcFiles' | 'routes'
+    >,
     scripts: boolean,
 ): Promise<{
     diagnoses: Diagnosis[]
@@ -162,7 +168,14 @@ export async function diagnoseSources(
                 )
             }
             const standing = scripts ? host.packageRoots(project, within) : []
-            for (const path of standing)
+            // 38.328 — A `.ts` UNDER ANOTHER BUILD'S DIRECTORY IS THAT BUILD'S, checked when it is: here
+            // it would be held to this build's routes and import none of that build's components.
+            const below = `${host.canonical(within)}/`
+            for (const path of standing) {
+                const platform = path.startsWith(below)
+                    ? platformOf(path.slice(below.length))
+                    : undefined
+                if (isBuild(platform) && platform !== app.build) continue
                 if (!host.holds(path))
                     reports.push(
                         Bun.file(path)
@@ -173,6 +186,7 @@ export async function diagnoseSources(
                                 ),
                             ),
                     )
+            }
             // 38.206 — over its declaration files too, which is where an augmentation is written.
             if (scripts)
                 for (const path of host.packageRoots(project, within, true))

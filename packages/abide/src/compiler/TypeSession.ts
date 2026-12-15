@@ -83,7 +83,10 @@ export class TypeSession {
      */
     diagnose(
         sources: readonly DiagnosedSource[],
-        app: Pick<AppLayout, 'root' | 'addresses' | 'rpcFiles' | 'routes'>,
+        app: Pick<
+            AppLayout,
+            'root' | 'build' | 'addresses' | 'rpcFiles' | 'routes'
+        >,
         scripts = true,
     ): Promise<{
         diagnoses: Diagnosis[]

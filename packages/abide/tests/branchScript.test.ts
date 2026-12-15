@@ -224,6 +224,7 @@ const inner = reactive('s')
             [{ path, text: source, file, answer }],
             {
                 root: `${TYPED_ROOT}src`,
+                build: 'web',
                 addresses: [],
                 rpcFiles: [],
                 routes: [],

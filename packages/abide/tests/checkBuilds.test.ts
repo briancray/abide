@@ -46,3 +46,43 @@ const native: number = 'macos'
         'macos/settings.abide:2',
     ])
 }, 60_000)
+
+// 38.328 — A `.ts` UNDER A PLATFORM DIRECTORY IS CHECKED IN THAT BUILD ALONE: the web build's rpc file
+// is held to the web build's routes, and the native build's test to the props of the component beside
+// it. THE REVERT: drop the `isBuild(platform) && platform !== app.build` skip from `diagnoseSources`;
+// the native pass holds `callback.rpc.ts` to its own routes (2345), and the web pass types
+// `Editor.test.ts` with no `Editor.abide` lowered, its `focus` an implicit any (7006).
+test('a .ts under a platform directory is typed in that build alone — 38.328', async () => {
+    const app = appFixture({
+        'package.json': JSON.stringify({
+            name: 'check-platform-scripts',
+            type: 'module',
+            imports: { '#src/*': './*' },
+        }),
+        'index.abide': '<p>shared</p>',
+        'macos/settings.abide': '<p>settings</p>',
+        'web/people/[login]/index.abide': '<p>person</p>',
+        'web/auth/callback.rpc.ts': `import { url } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+export default rpc(({ login }: { login: string }) => url('/people/[login]', { login }))
+`,
+        'macos/studio/lib/Editor.abide': `<script>
+import { props } from '@abide/abide'
+const { onsave } = props<{ onsave: (focus: string | null) => void }>()
+</script>
+<button onclick={() => onsave('kept')}>save</button>`,
+        'macos/studio/lib/Editor.test.ts': `import { test } from 'bun:test'
+import { mount } from '@abide/abide/test'
+import Editor from './Editor.abide'
+test('saves', async () => {
+    using _editor = await mount(Editor({ onsave: (focus) => void focus?.length }))
+})
+`,
+    })
+    const found: string[] = []
+    for (const finding of await checkApp(app))
+        found.push(
+            `${finding.path.slice(app.length + 1)}:${finding.line} ${finding.code}`,
+        )
+    expect(found).toEqual([])
+}, 60_000)

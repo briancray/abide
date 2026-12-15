@@ -4692,6 +4692,9 @@ and MUST NOT name a command it was not run by.
 38.327 Off a browser, `dev()` MUST answer whether `ABIDE_DEV` is `1` as the environment holds it at
 the call, and `abide dev` MUST start each build's server with `ABIDE_DEV` set to `1`.
 
+38.328 `abide check` MUST check a file under a build's platform directory in that build alone,
+against that build's routes and components.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
