@@ -1899,7 +1899,7 @@ with no translation. It MUST declare every path parameter, with or without a sch
 rest one as present and required as OpenAPI requires.
 
 20.6 `/__abide/openapi.json` and `/__abide/mcp` MUST each be open exactly where the route table
-lists a handler for it. What a closed one answers is 36.7.
+lists a handler for it. What a closed one answers is 36.6.
 
 20.7 Every `/__abide/**` address MUST run inside the app's own middleware.
 
@@ -2282,6 +2282,17 @@ filed, and where one is, MUST hold what the resolvers answered and no claim they
 resolved through `onPrincipal` as a sealed cookie's are, MUST NOT write the principal cookie nor say so
 per 26.24, MUST settle once every member of `principal` reads what the claims resolved to, and MUST
 throw outside a request (22.1).
+
+26.28 A request whose `authorization` is `Bearer` and a `principal` seal MUST be resolved as the
+cookie 26.18 names would be, and a request carrying both MUST be resolved from the cookie.
+
+26.29 A seal 26.15 refreshes for a request that carried it as a bearer MUST be answered in an
+`abide-seal` header, and MUST NOT be set as a cookie.
+
+26.30 `GET /__abide/signin/native` MUST answer a caller `principal` authenticates with a redirect to
+the address its `return` names, that address's `seal` the caller's seal sealed again for a full
+life, MUST refuse a `return` that is not http on this machine, and MUST refuse a caller it does not
+authenticate.
 
 # 27. Configuration
 
@@ -3299,75 +3310,72 @@ against, and the request's own origin where no `APP_URL` is declared.
 
 36.5 `ABIDE_PRINCIPAL_SECRET` MUST accept a comma-separated list.
 
-36.6 `ABIDE_APP_TOKEN` MUST be read by the command line alone, and sent as the bearer of each request
-it makes of a running app 38.280 reaches.
-
-36.7 A closed surface — `/__abide/openapi.json` or `/__abide/mcp` (20.6), or `/__abide/bridge`
+36.6 A closed surface — `/__abide/openapi.json` or `/__abide/mcp` (20.6), or `/__abide/bridge`
 (44.19) — MUST answer 404.
 
-36.8 `ABIDE_LOG_FORMAT` unset MUST follow the TTY.
+36.7 `ABIDE_LOG_FORMAT` unset MUST follow the TTY.
 
-36.9 `NO_COLOR` MUST beat `FORCE_COLOR`.
+36.8 `NO_COLOR` MUST beat `FORCE_COLOR`.
 
-36.10 A module MUST be importable from either graph unless it is a server file, per 16.29,
+36.9 A module MUST be importable from either graph unless it is a server file, per 16.29,
 whatever imports it.
 
-36.11 A file under a `public` directory MUST be answered at that directory's path below the app's
+36.10 A file under a `public` directory MUST be answered at that directory's path below the app's
 `--root` followed by its own path below that directory, rooted at the mount rather than at the
 origin.
 
-36.12 A file under a `public` directory MUST be answered with the bytes as authored.
+36.11 A file under a `public` directory MUST be answered with the bytes as authored.
 
-36.13 A file under a `public` directory answered at a route's address, or at another such file's,
+36.12 A file under a `public` directory answered at a route's address, or at another such file's,
 MUST be refused by `abide build` and by `abide dev`, naming both.
 
-36.14 A file under a `public` directory MUST carry a `content-type` derived from its extension.
+36.13 A file under a `public` directory MUST carry a `content-type` derived from its extension.
 
-36.15 A URL in the client bundle naming the address of a file under a `public` directory MUST resolve
+36.14 A URL in the client bundle naming the address of a file under a `public` directory MUST resolve
 to that address below the path `APP_URL` names, and MUST NOT be resolved as a path on disk by
 `abide build` or by `abide dev`.
 
-36.16 `NODE_ENV` MUST default to `development` under `abide dev`, and to `production` under
+36.15 `NODE_ENV` MUST default to `development` under `abide dev`, and to `production` under
 `abide build` and a served build.
 
-36.17 A file under a `public` directory whose `content-type` is `text/*` MUST name `charset=utf-8` where
+36.16 A file under a `public` directory whose `content-type` is `text/*` MUST name `charset=utf-8` where
 its extension's type names none.
 
-36.18 A seed buffer entry whose stream transcript passes `ABIDE_MAX_STREAM_BUFFER_SIZE`, counted in
+36.17 A seed buffer entry whose stream transcript passes `ABIDE_MAX_STREAM_BUFFER_SIZE`, counted in
 the chunk type's default framing, MUST stop holding it, and the `Rpc` call it was for MUST be
 answered per 41.12.
 
-36.19 Where `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or
+36.18 Where `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or
 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` is set and `OTEL_SDK_DISABLED` is not `true`, the server MUST
 send every `LogRecord` it writes with no `span` as an OTLP log record, and every one with a `span`, a
 request's 24.10 names whether or not `abide:request` is enabled, as an OTLP span, as OTLP/HTTP JSON,
 and MUST send nothing where none is set; a request's span exported while `abide:request` is closed
 MUST NOT be written.
 
-36.20 36.19's sends MUST go to the signal's own endpoint where one is set, and otherwise to
+36.19 36.18's sends MUST go to the signal's own endpoint where one is set, and otherwise to
 `/v1/logs` or `/v1/traces` under `OTEL_EXPORTER_OTLP_ENDPOINT`, carrying the headers
 `OTEL_EXPORTER_OTLP_HEADERS` names.
 
-36.21 An exported `LogRecord` MUST carry its trace as its `traceId`, its level as OTLP's severity, and
+36.20 An exported `LogRecord` MUST carry its trace as its `traceId`, its level as OTLP's severity, and
 an exported span its id, its parent, its kind and its attributes, with an `error` status as OTLP's
 error and any other left unset.
 
-36.22 Every export MUST name the app as `service.name` — `OTEL_SERVICE_NAME`, or else `APP_NAME` —
+36.21 Every export MUST name the app as `service.name` — `OTEL_SERVICE_NAME`, or else `APP_NAME` —
 and `APP_VERSION` as `service.version`.
 
-36.23 An export MUST NOT hold back an answer or a stop past sending what is queued, MUST give up a
+36.22 An export MUST NOT hold back an answer or a stop past sending what is queued, MUST give up a
 send the collector has not answered within OTLP's default 10 seconds, MUST keep no more than 4096
 records waiting, dropping the oldest — counting those a collector has not yet taken while one send is
 out — and MUST report a failed send on stderr once until a send succeeds, and never through `log`.
 
-36.24 `APP_ORIGINS` MUST accept a comma-separated list of origins, an entry with no scheme taking
+36.23 `APP_ORIGINS` MUST accept a comma-separated list of origins, an entry with no scheme taking
 `APP_URL`'s, and `https` where no `APP_URL` is declared.
 
-36.25 The app's own origin for a request MUST be the request's where 36.2 admits it, and `APP_URL`'s
+36.24 The app's own origin for a request MUST be the request's where 36.2 admits it, and `APP_URL`'s
 where not.
 
-36.26 In the native build, `APP_URL` MUST name the public app alone: the build's own origin, for
-36.2 and 36.25, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at.
+36.25 In the native build, `APP_URL` MUST name the public app alone: the build's own origin, for
+36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at.
 
 # 37. Lifecycle hooks
 
@@ -4474,6 +4482,15 @@ the `registerMcp` role, below the groups 38.88 grows it by.
 
 38.289 The launcher's start form MUST NOT ask for a field named `APP_` and then anything, save where
 the `onConfig` schema declares it (38.72).
+
+38.290 A seal 26.30 hands to `signin` MUST be kept in the platform's keychain under the URL of the
+app that handed it, MUST be sent as the bearer of each request the command line makes of that app
+over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
+
+38.291 `signin` MUST open, in the browser, `/__abide/signin/native` on the app `--url` names, else on
+`APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
+(38.290), and MUST be refused naming this clause where none is sent within five minutes, or where
+the app is not https.
 
 # 39. Head and view transitions
 

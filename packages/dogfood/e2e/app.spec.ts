@@ -220,7 +220,7 @@ for (const walk of WALKS)
         expect(problems).toEqual([])
     })
 
-test('a public file and the markdown twins are answered at their own addresses — 36.11', async ({
+test('a public file and the markdown twins are answered at their own addresses — 36.10', async ({
     page,
 }) => {
     const robots = await page.request.get(underMount('/robots.txt'))

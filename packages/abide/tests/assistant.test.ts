@@ -364,10 +364,10 @@ async function events(answer: Response): Promise<unknown[]> {
     return found
 }
 
-// 44.19, 36.7 — THE RELAY OPENS WITH THE FIRST PAIRING COMMAND, so it runs first: every test after it
+// 44.19, 36.6 — THE RELAY OPENS WITH THE FIRST PAIRING COMMAND, so it runs first: every test after it
 // mints one. THE REVERT: drop the `minted` check from `answerBridge`, and the first ask is the 403
 // a stale code gets rather than 404.
-test('the relay answers 404 until the app mints a pairing code — 44.19, 36.7', async () => {
+test('the relay answers 404 until the app mints a pairing code — 44.19, 36.6', async () => {
     const before = await Bun.fetch(`${base}/__abide/bridge?code=none`)
     expect(before.status).toBe(404)
     await before.text()

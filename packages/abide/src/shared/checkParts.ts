@@ -6,7 +6,7 @@
 //
 // DEVELOPMENT ONLY, AND GONE FROM A BUILD: every caller writes `if (process.env.NODE_ENV !==
 // 'production') checkParts(…)`, which the client bundle's `define` folds to `if (false)` under `abide
-// build` (36.16), so the call and, with no other importer, this module are dropped.
+// build` (36.15), so the call and, with no other importer, this module are dropped.
 
 import { namedLogger } from './log.ts'
 

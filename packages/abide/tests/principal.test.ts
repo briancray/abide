@@ -341,3 +341,91 @@ test('a sign-in and a sign-out clear the browser cache where pages are kept offl
         'off signOut: null',
     ])
 })
+
+/** A seal of `claims` under the served app's signing secret, lapsing in `lapsesIn` milliseconds. */
+function sealOf(claims: Record<string, unknown>, lapsesIn: number): string {
+    const part = (value: unknown) =>
+        Buffer.from(JSON.stringify(value)).toString('base64url')
+    const now = Date.now()
+    const signed = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({
+        ...claims,
+        iat: Math.floor(now / 1000),
+        exp: Math.floor((now + lapsesIn) / 1000),
+    })}`
+    const signature = new Bun.CryptoHasher('sha256', 'new-secret')
+        .update(signed)
+        .digest('base64url')
+    return `${signed}.${signature}`
+}
+
+const DAY = 24 * 60 * 60 * 1000
+
+// 26.28 — A SEAL CARRIED AS A BEARER SIGNS ITS CALLER IN as the cookie would, and where a request
+// carries both, the cookie is read. THE REVERT: read the cookie alone in `openedSeal`; the bearer's
+// caller is anonymous.
+test('a seal carried as a bearer signs in, and a cookie beside it wins — 26.28', async () => {
+    const whoami = async (headers: Record<string, string>) =>
+        (await (
+            await Bun.fetch(`${base}${RPC}/whoami`, { headers })
+        ).json()) as {
+            authenticated: boolean
+            resolved: { name?: string } | undefined
+        }
+    const bearer = await whoami({
+        authorization: `Bearer ${sealOf({ name: 'bob' }, 6 * DAY)}`,
+    })
+    expect(bearer.authenticated).toBe(true)
+    expect(bearer.resolved?.name).toBe('bob')
+    const { principal } = await signedIn()
+    const both = await whoami({
+        cookie: principal,
+        authorization: `Bearer ${sealOf({ name: 'bob' }, 6 * DAY)}`,
+    })
+    expect(both.resolved?.name).toBe('ada')
+    const other = await whoami({ authorization: 'Bearer not-a-seal' })
+    expect(other.authenticated).toBe(false)
+})
+
+// 26.29 — A BEARER'S SEAL, HALF SPENT, IS REFRESHED IN A HEADER and never as a cookie. THE REVERT:
+// `writeSeal` whatever carried it; the answer sets the principal cookie and carries no header.
+test('a half-spent bearer seal is refreshed in a header, not a cookie — 26.29', async () => {
+    const answer = await Bun.fetch(`${base}${RPC}/whoami`, {
+        headers: { authorization: `Bearer ${sealOf({ name: 'bob' }, DAY)}` },
+    })
+    expect(answer.status).toBe(200)
+    expect(cookieFrom(answer, 'abide-principal')).toBeUndefined()
+    const refreshed = answer.headers.get('abide-seal') as string
+    const claims = JSON.parse(
+        Buffer.from(refreshed.split('.')[1] as string, 'base64url').toString(),
+    )
+    expect(claims.name).toBe('bob')
+    expect(claims.exp * 1000).toBeGreaterThan(Date.now() + 6 * DAY)
+})
+
+// 26.30 — A BROWSER SIGNED IN HANDS ITS SEAL TO LOOPBACK alone, and an anonymous one hands nothing.
+// THE REVERT: drop `isLoopbackUrl` from the handler; a return on another host is sent the seal.
+test('the sign-in hands the seal to a loopback return alone — 26.30', async () => {
+    const { principal } = await signedIn()
+    const handed = (back: string, cookie?: string) =>
+        Bun.fetch(
+            `${base}/__abide/signin/native?return=${encodeURIComponent(back)}`,
+            {
+                redirect: 'manual',
+                headers: cookie === undefined ? {} : { cookie },
+            },
+        )
+    const answer = await handed('http://127.0.0.1:9/abc?x=1', principal)
+    expect(answer.status).toBe(303)
+    const location = new URL(answer.headers.get('location') as string)
+    expect(location.origin).toBe('http://127.0.0.1:9')
+    expect(location.searchParams.get('x')).toBe('1')
+    const seal = location.searchParams.get('seal') as string
+    const signedInWith = (await (
+        await Bun.fetch(`${base}${RPC}/whoami`, {
+            headers: { authorization: `Bearer ${seal}` },
+        })
+    ).json()) as { resolved: { name?: string } }
+    expect(signedInWith.resolved.name).toBe('ada')
+    expect((await handed('https://evil.test/abc', principal)).status).toBe(400)
+    expect((await handed('http://127.0.0.1:9/abc')).status).toBe(401)
+})

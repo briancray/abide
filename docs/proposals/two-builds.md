@@ -33,7 +33,7 @@ else is in both. An app with neither directory is one app built two ways, as tod
 
 **PARTLY LANDED (slice 2a).** In RULEBOOK now: 23.N1 is **23.34**, 23.N2 is **23.35**, what a build
 directory carries is **23.36**, 23.N5 is **23.37**, 38.N1 is **38.265** with its refusal **38.266**.
-23.N3 needed no clause: 19.1, 36.13 and 35.12 already refuse two files at one address naming both.
+23.N3 needed no clause: 19.1, 36.12 and 35.12 already refuse two files at one address naming both.
 The old 23.33 fence is deleted and 23.34 renumbered 23.33. Slice 2b: 23.N4 is **23.38**, read in
 the layout every build and `abide check` walk (`refuseCrossBuildImports.ts`); it also covers a native or web
 file reaching into the other build's directory. 38.250 is unchanged: its two cases (Swift outside the
@@ -85,7 +85,7 @@ ordering a shared file's hooks before a build directory's at one route, so a nat
   build directory MUST be carried by that build alone.*
 - **35.15 / 35.16** "the root `layout.abide`" becomes "the outermost `layout.abide`", so a build
   directory's `layout.abide` at `/` MUST NOT write `<html>`.
-- **36.11** … at that directory's path below the app's `--root`, *a build directory dropped*, …
+- **36.10** … at that directory's path below the app's `--root`, *a build directory dropped*, …
 - **37.1** … at the route of the directory holding that one, *a build directory dropped*, …
 - **37.7** … by route depth, then by route, *then the hook outside a build directory before the one
   in it*, then in the order called …
@@ -210,7 +210,7 @@ through an import rather than the disk.
 
 Every clause saying "`abide compile`'s executable" says "the executable `abide build` writes"; every
 "`abide native`" says "`abide build --native`"; every "`abide start`" says "the executable's
-`start`". That sweep touches 36.16, 37.3, 37.8, 37.10–37.12, 38.13, 38.20–38.23, 38.28, 38.29,
+`start`". That sweep touches 36.15, 37.3, 37.8, 37.10–37.12, 38.13, 38.20–38.23, 38.28, 38.29,
 38.44–38.52, 38.58, 38.67, 38.70–38.264, 38.93, 38.95, 38.97, 38.100, 38.110, 38.136, 38.181, the
 34.x and 55.x clauses naming `compile`, 44.77 and 48.4.
 
@@ -250,8 +250,7 @@ amended; `ABIDE_APP_URL` is deleted. Decided in landing:
 - **`--url` with no value** is the last word or one before another flag; anything else after it is its
   value (38.282). It reads `APP_URL` from the environment for now; section 8 makes `APP_URL` the
   public URL in both builds.
-- **`ABIDE_APP_TOKEN` stays** until the bearer seal (9) replaces it; 36.6 now says the command line
-  sends it to whatever 38.280 reaches.
+- **`ABIDE_APP_TOKEN` stayed** until the bearer seal (9) replaced it.
 
 ## 6. The `.app` owns its server — LANDED
 
@@ -259,10 +258,7 @@ amended; `ABIDE_APP_URL` is deleted. Decided in landing:
 than added and 38.75 deleted (which would renumber every clause after it). 38.280 is amended to reach
 the server 38.283 keeps. Decided in landing:
 
-- **No command credential yet (38.N14).** Nothing in abide reads a request as "from this machine",
-  so a credential minted for commands would be machinery no reader checks. It lands with the bearer
-  seal (9), where a command's credential has a principal to carry; until then a command reaches the
-  loopback server as any local process can, and `ABIDE_APP_TOKEN` is still the bearer it sends.
+- **No command credential (38.N14)** — deferred here, then dropped in section 9.
 - **38.283 keeps the process too.** `server.json` holds the address and the pid serving it; an
   address whose process has ended — the app crashed without forgetting — is no server.
 - **38.284 waits 30 seconds** for the opened app to serve, then refuses naming the clause: an app
@@ -293,35 +289,39 @@ default application menu. Decided in landing:
 
 ## 8. `APP_URL` — LANDED
 
-36.N1 is **36.26**; 38.N20 is **38.288**, 38.N21 is **38.289**; 38.282 is amended. Decided in landing:
+36.N1 is **36.25**; 38.N20 is **38.288**, 38.N21 is **38.289**; 38.282 is amended. Decided in landing:
 
 - **What a bare `--url` reads (38.282).** `APP_URL` as the app configures it: its `onConfig` defaults
   under the environment. The native executable enters the app it holds to read them; the source tree
   builds the app and enters it; with no app where the command runs, the environment alone.
 - **`APP_ORIGINS` still applies in the native build.** Only `APP_URL` stops naming the build's own
-  origin and mount (36.26); a list of origins the native window is reached from is still the app's to
+  origin and mount (36.25); a list of origins the native window is reached from is still the app's to
   give.
 - **The connect form offers what it connected to last, else `APP_URL` (38.288)**, so a person who
   pointed the app elsewhere keeps their own choice.
 
 ---
 
-## 9. A seal carried as a bearer
+## 9. A seal carried as a bearer — LANDED
 
-### New
+26.N1–26.N3 are **26.28–26.30**; 38.N22 is **38.290**, and `signin` is **38.291**. 36.6
+(`ABIDE_APP_TOKEN`) is deleted and the clauses after it close the gap. Decided in
+landing:
 
-- **26.N1** A request whose `authorization` is `Bearer` and a `principal` seal MUST resolve
-  `principal` as the cookie 26.18 names would, and a request carrying both MUST read the cookie.
-- **26.N2** A refreshed seal (26.15) for a request that carried a bearer MUST be answered in a
-  header, and MUST NOT be set as a cookie.
-- **26.N3** `GET /__abide/signin/native` MUST, once `principal` is authenticated, hand the seal to
-  the loopback address its `return` names, and MUST refuse a `return` that is not loopback.
-- **38.N22** The native app MUST keep a seal it was handed by 26.N3 in the platform's keychain, and
-  MUST send it as a bearer on every call it makes to `APP_URL`.
-
-### REGISTRY
-
-- New header row for 26.N2's header, and `/__abide/signin/native` under addresses abide controls.
+- **Who signs in: a command, `signin`.** Something has to open the browser and listen for the seal;
+  a command does it for the source tree and the native executable alike (`abide signin`,
+  `<app> signin`), and the native app's menu can run it later. It signs in to `--url`, else
+  `APP_URL`.
+- **Kept under the app's URL, not under `APP_URL` alone.** A command reaching any https app sends
+  the seal kept for that app's URL, so `--url https://…` and a bare `--url` read the same entry. The
+  keychain is Bun's (`Bun.secrets`), service `abide`; tests swap it for a map.
+- **Over https alone (38.290).** A seal is never sent over http, so `signin` refuses an http app.
+- **The command credential (38.N14) is dropped.** Every process that could read it from beside
+  `server.json` runs as the same user and can already read `native.json`'s principal secret and the
+  app's data folder, and a page of another site is refused by the origin gates (36.2) — so it would
+  guard nothing the file permissions do not.
+- **`/__abide/signin/native` answers 401 to a caller it does not authenticate.** Sending a person to
+  sign in first is the app's middleware's to do (20.7), since only the app knows where its sign-in is.
 
 ---
 

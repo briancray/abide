@@ -61,7 +61,7 @@ export const TRACE: { current: () => string } = { current: () => '' }
 
 /**
  * Where each line goes beside the console and `log.records`, filled by the server's OTLP exporter
- * while it exports (36.19) — a slot, so the exporter stays out of a browser bundle.
+ * while it exports (36.18) — a slot, so the exporter stays out of a browser bundle.
  */
 export const EXPORT: { record: ((record: LogRecord) => void) | undefined } = {
     record: undefined,
@@ -192,7 +192,7 @@ function isEnabled(namespace: string): boolean {
 /**
  * The format a line is written in: `tsv`, `json` or `readable`.
  *
- * 36.8 and 36.9 — read per line rather than at load: a test or a host setting the environment
+ * 36.7 and 36.8 — read per line rather than at load: a test or a host setting the environment
  * after import is still answered.
  */
 function formatOf(): 'tsv' | 'json' | 'readable' {
@@ -238,7 +238,7 @@ export function consoleLine(args: unknown[], colors = false): string {
     return message
 }
 
-/** 36.8 — a record as one `ABIDE_LOG_FORMAT=tsv` line: its fields tab-separated, its newlines escaped. */
+/** 36.7 — a record as one `ABIDE_LOG_FORMAT=tsv` line: its fields tab-separated, its newlines escaped. */
 export function tsvLine(record: LogRecord): string {
     return `${record.time}\t${record.level}\t${record.namespace}\t${record.trace}\t${record.message.replaceAll('\n', '\\n')}`
 }
@@ -348,7 +348,7 @@ export function writeSpan(
 
 /**
  * Hands `span` to the exporter alone, written nowhere: a request's span, exported while `abide:request`
- * is closed (24.10, 36.19).
+ * is closed (24.10, 36.18).
  */
 export function exportSpan(
     startedAt: string,

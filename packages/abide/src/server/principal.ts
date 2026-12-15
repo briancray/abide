@@ -30,6 +30,7 @@ import {
     type Sealed,
     within,
 } from './requestScope.ts'
+import { SEAL_HEADER } from './SEAL_HEADER.ts'
 import { signInChanged } from './signInChanged.ts'
 
 // 26.18.
@@ -124,13 +125,21 @@ function unseal(sealed: string | null | undefined): Sealed | undefined {
     }
 }
 
-function writeSeal(claims: Record<string, unknown>, expires: number): void {
+/** `claims` sealed until `expires` under the first principal secret, throwing where there is none. */
+function sealedClaims(
+    claims: Record<string, unknown>,
+    expires: number,
+): string {
     const [secret] = principalSecrets()
     if (secret === undefined)
         throw new Error(
             'abide: principal.set needs ABIDE_PRINCIPAL_SECRET to seal the cookie with.',
         )
-    const sealed = seal(claims, expires, secret)
+    return seal(claims, expires, secret)
+}
+
+function writeSeal(claims: Record<string, unknown>, expires: number): void {
+    const sealed = sealedClaims(claims, expires)
     // 26.20.
     const bytes = PRINCIPAL_COOKIE.length + 1 + sealed.length
     if (bytes > COOKIE_BYTES)
@@ -192,7 +201,14 @@ function resolvePrincipal(): Promise<Principal> {
         const life = ttl()
         if (expires - Date.now() < life / 2 && scope.applied === false) {
             expires = Date.now() + life
-            writeSeal(opened.claims, expires)
+            // 26.29 — A SEAL CARRIED AS A BEARER IS REFRESHED IN A HEADER: its caller keeps it where a
+            // cookie jar is not, and a cookie set on it would sign in a browser nobody asked about.
+            if (cookies().get(PRINCIPAL_COOKIE) === null)
+                scope.response.headers.set(
+                    SEAL_HEADER,
+                    sealedClaims(opened.claims, expires),
+                )
+            else writeSeal(opened.claims, expires)
         }
         return documentOf(opened.claims, expires)
     })()
@@ -235,11 +251,25 @@ async function presume(claims: Record<string, unknown>): Promise<void> {
     PRINCIPAL_LOG.debug('presume')
 }
 
-/** What this request's principal cookie opened to, read and verified once a request. */
+/** What this request's principal cookie, or else its bearer, opened to, read and verified once a request. */
 function openedSeal(scope: RequestScope): Sealed | null {
     if (scope.opened === undefined)
-        scope.opened = unseal(cookies().get(PRINCIPAL_COOKIE)) ?? null
+        scope.opened =
+            unseal(
+                cookies().get(PRINCIPAL_COOKIE) ?? bearerOf(scope.request),
+            ) ?? null
     return scope.opened
+}
+
+/**
+ * 26.28 — the seal `request` carries as its `authorization` bearer, where it carries one: read as the
+ * cookie is, and only where there is no cookie.
+ */
+function bearerOf(request: Request | undefined): string | undefined {
+    const authorization = request?.headers.get('authorization')
+    return authorization?.startsWith('Bearer ')
+        ? authorization.slice('Bearer '.length).trim()
+        : undefined
 }
 
 /** `claims` as a later request opens them from their seal: through JSON, and `exp` and `iat` aside. */
@@ -251,6 +281,18 @@ function asSealed(claims: Record<string, unknown>): Record<string, unknown> {
 /** Who `opened` signs in, as one string: its claims as JSON, or `null`'s. 44.33. */
 function identityOf(opened: Sealed | null): string {
     return JSON.stringify(opened === null ? null : opened.claims)
+}
+
+/**
+ * 26.30 — this request's principal sealed again for a full life, to hand to the native app signing in,
+ * or `undefined` where the caller is not authenticated.
+ */
+export async function handedSeal(): Promise<string | undefined> {
+    const scope = within('signin')
+    const resolved = await resolvePrincipal()
+    const opened = openedSeal(scope)
+    if (!resolved.authenticated || opened === null) return undefined
+    return sealedClaims(opened.claims, Date.now() + ttl())
 }
 
 /**
@@ -277,7 +319,10 @@ export function signedInClaims(): Record<string, unknown> | undefined {
 
 /** Who `request` is signed in as, as `signedInAs` says it, read off its own cookie alone. 16.98. */
 export function signedInBy(request: Request): string {
-    return identityOf(unseal(cookieOf(request, PRINCIPAL_COOKIE)) ?? null)
+    return identityOf(
+        unseal(cookieOf(request, PRINCIPAL_COOKIE) ?? bearerOf(request)) ??
+            null,
+    )
 }
 
 /**

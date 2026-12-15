@@ -58,7 +58,7 @@ export type CompiledApp = Compilation & {
     sources: number
     /** What the compiler has to say that does not stop the build, on the `.abide` line. */
     warnings: Diagnosis[]
-    /** Every public file's source path to its address, as `appFiles` read them. 36.11. */
+    /** Every public file's source path to its address, as `appFiles` read them. 36.10. */
     published: Map<string, string>
 }
 
@@ -538,9 +538,9 @@ function refuseSharedRoutes(
  * Refuses, naming both, where a public file claims a route's address or another public file's — at
  * the public file.
  *
- * 36.13 — the walks that find routes and public files cannot see each other's collisions from
+ * 36.12 — the walks that find routes and public files cannot see each other's collisions from
  * inside either one; this is where they meet, and naming BOTH is the clause. Two `public`
- * directories can claim one address too, since each mounts at the path above it (36.11). IN THE
+ * directories can claim one address too, since each mounts at the path above it (36.10). IN THE
  * COMPILE, so the build, dev and check all ask it (38.33), and a served build trusts the build:
  * `answerRequest` answers a public file AHEAD of any route on the ground that a collision cannot
  * exist at run time, and 30.8 says dev resolves an address the way the built app does.
@@ -561,14 +561,14 @@ function refuseAddressCollision(
             refusals.at(
                 source,
                 new Error(
-                    `abide: ${source} and the route ${address} claim the same address. RULEBOOK 36.13.`,
+                    `abide: ${source} and the route ${address} claim the same address. RULEBOOK 36.12.`,
                 ),
             )
         else if (other !== undefined)
             refusals.at(
                 source,
                 new Error(
-                    `abide: ${other} and ${source} are both answered at ${address}. RULEBOOK 36.13.`,
+                    `abide: ${other} and ${source} are both answered at ${address}. RULEBOOK 36.12.`,
                 ),
             )
         else claimed.set(address, source)

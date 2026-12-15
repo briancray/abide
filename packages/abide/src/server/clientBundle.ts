@@ -70,12 +70,12 @@ export async function clientBundle(
         ],
         target: 'browser',
         format: 'esm',
-        // 36.15 — a stylesheet's `url('/fonts/…')` is the public file's address, not a path here,
+        // 36.14 — a stylesheet's `url('/fonts/…')` is the public file's address, not a path here,
         // and `Bun.build` reads a leading `/` as a path on this disk and fails on it not being
         // there. The list is the files that exist rather than every `/…`: a URL naming nothing the
         // app serves is still worth a build error.
         external: [...published.values()],
-        // 36.16 — THE MODE, NOT THE ENVIRONMENT: the bundler writes in the `NODE_ENV` this process
+        // 36.15 — THE MODE, NOT THE ENVIRONMENT: the bundler writes in the `NODE_ENV` this process
         // STARTED under, so the `production` `abide build` assigns once running never reached it.
         define: {
             'process.env.NODE_ENV': JSON.stringify(
@@ -195,7 +195,7 @@ const UP_TO_ROOT = '../'.repeat(CLIENT_ADDRESS.split('/').length - 1)
 /**
  * A built stylesheet with every root-absolute `url()` written relative to the bundle's directory.
  *
- * 16.10, 36.15 — THE SAME MECHANISM AS THE HANDLER WRAPPERS: the address is written relative to
+ * 16.10, 36.14 — THE SAME MECHANISM AS THE HANDLER WRAPPERS: the address is written relative to
  * where the bundle is served and the browser resolves it against the sheet, so one build serves
  * at the root and below a mount. What survives the build as `url(/…)` is a public file's address
  * (the `external` list above), and the browser would resolve it against the origin. `//` is

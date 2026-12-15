@@ -47,7 +47,7 @@ export async function writeBuild(
     // 38.6 — THE COMPILATION, KEPT WHOLE: `abide start` serves every `.abide` out of it at the
     // file's own path, with no compiler, and a module's imports resolve from the source they name.
     const compilation = compilationOf(app)
-    // 36.11 — the directories above `public` and the path below it ARE the address.
+    // 36.10 — the directories above `public` and the path below it ARE the address.
     // `src/public/favicon.ico` answers at `/favicon.ico`, and nothing declares that anywhere.
     await writeClient(
         files,
@@ -79,7 +79,7 @@ async function copyPublic(
 ): Promise<number> {
     const copies: Promise<void>[] = []
     const produced = new Set<string>()
-    // 36.12 — the bytes as authored. `Bun.write` of a `BunFile` is a copy and not a re-encode.
+    // 36.11 — the bytes as authored. `Bun.write` of a `BunFile` is a copy and not a re-encode.
     for (const [source, address] of published) {
         produced.add(address.slice(1))
         copies.push(

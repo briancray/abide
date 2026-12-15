@@ -1,6 +1,6 @@
 // SECTION 20 — WHAT IS GENERATED OFF THE ROUTE TABLE: the OpenAPI document and the MCP endpoint. Each
 // is derived from the handlers the app mounted (20.1) and none is authored beside them; each is open
-// exactly where the route table lists a handler for it, and a closed one is a 404 (20.6, 36.7).
+// exactly where the route table lists a handler for it, and a closed one is a 404 (20.6, 36.6).
 //
 // THE SURFACES ANSWER INSIDE THE APP'S OWN MIDDLEWARE (20.7), because they are answered from the one
 // request path everything under `/__abide` is — and a tool call is a request through it again (20.9).

@@ -87,7 +87,7 @@ function filesFor(name: string): Record<string, string> {
                 // TypeScript takes an `imports` target as the exact file, so `#src/media/lib/db.server`
                 // alone left every name it imports `any` and the checker could not type one of
                 // them (31.3). The first target is what bun resolves, and the one a `.ts` or
-                // `.abide` specifier needs. Which side a module is on is its name's to say (36.10),
+                // `.abide` specifier needs. Which side a module is on is its name's to say (36.9),
                 // not its alias's.
                 imports: SOURCE_ALIAS,
                 dependencies: { '@abide/abide': ABIDE_DEPENDENCY },

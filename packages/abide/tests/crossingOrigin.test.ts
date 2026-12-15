@@ -30,10 +30,10 @@ test('closedTo admits the own origin and what crossOrigin names — 16.13, 18.2'
     expect(closedTo(['http://third.test'], 'http://other.test')).toBe(true)
 })
 
-// 36.2, 36.24, 36.25 — `APP_ORIGINS` OPENS THE GATE TO EACH ORIGIN IT LISTS, a bare host taking
+// 36.2, 36.23, 36.24 — `APP_ORIGINS` OPENS THE GATE TO EACH ORIGIN IT LISTS, a bare host taking
 // `APP_URL`'s scheme, and the own origin is the request's where it is listed. THE REVERT: compare to
 // `APP_URL`'s origin alone; `nas.local` reads crossing and a listed request answers `APP_URL`'s.
-test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 36.2, 36.24, 36.25', () => {
+test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 36.2, 36.23, 36.24', () => {
     process.env.APP_URL = 'https://app.test/media'
     process.env.APP_ORIGINS = 'nas.local, 192.168.1.5:3000 ,http://old.test'
     config.invalidate()
@@ -57,10 +57,10 @@ test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 
     }
 })
 
-// 36.26 — THE NATIVE BUILD IS SERVED AT ITS LOOPBACK, whatever `APP_URL` names: there it is the
+// 36.25 — THE NATIVE BUILD IS SERVED AT ITS LOOPBACK, whatever `APP_URL` names: there it is the
 // public app the native one calls, never its own origin or mount. THE REVERT: read `APP_URL` in
 // `appUrl` whatever the build; the loopback request crosses and the mount is `/health`.
-test("the native build's own origin and mount are its loopback's, whatever APP_URL names — 36.26", () => {
+test("the native build's own origin and mount are its loopback's, whatever APP_URL names — 36.25", () => {
     const before = process.env.ABIDE_BUILD
     process.env.APP_URL = 'https://app.test/health'
     process.env.ABIDE_BUILD = 'native'

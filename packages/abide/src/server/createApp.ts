@@ -322,7 +322,7 @@ export async function bootEntered(
         await config
         sources = await load()
     })(undefined)
-    // 36.19 — once the configuration names the app, which every export is sent under.
+    // 36.18 — once the configuration names the app, which every export is sent under.
     startExporting()
     if (sources === undefined)
         throw new Error(
@@ -530,7 +530,7 @@ export async function bootEntered(
             await compose(inOrder(HOOKS.stops), async () => {})(undefined)
         } finally {
             renewStopSignal()
-            // 36.19 — what the stop itself wrote is sent before the app is gone.
+            // 36.18 — what the stop itself wrote is sent before the app is gone.
             await stopExporting()
         }
     }

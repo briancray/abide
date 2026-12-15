@@ -43,6 +43,7 @@ import {
 } from './hooks.ts'
 import { type Mounted, mountedOwn } from './mountHandlers.ts'
 import { asksForMux, muxAdmitted } from './muxUpgrade.ts'
+import { SIGNIN_MOUNT } from './nativeSignIn.ts'
 import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
 import { beginPageRender } from './PageRender.ts'
 import { plainAnswer } from './plainAnswer.ts'
@@ -290,15 +291,15 @@ function armOf(
     // handlers abide mounts.
     const own = OWN_HANDLERS.get(asked)
     if (own !== undefined) return { kind: 'own', own }
-    // 20.4, 20.8, 36.7 — a surface of abide's own.
+    // 20.4, 20.8, 36.6 — a surface of abide's own.
     const surface = SURFACES.get(asked)
     if (surface !== undefined) return { kind: 'surface', surface }
     if (asksForMux(asked, request, app)) return { kind: 'mux' }
     if (isFrameworkAddress(asked)) return { kind: 'framework' }
-    // 36.11 — A PUBLIC FILE IS ITS PATH BELOW THE DIRECTORY, so `/favicon.ico` is answered
+    // 36.10 — A PUBLIC FILE IS ITS PATH BELOW THE DIRECTORY, so `/favicon.ico` is answered
     // before any route is tried. The order is not load-bearing: the compile `abide build` and
-    // `abide dev` share refuses a collision (36.13) over the same two trees before anything is served,
-    // so at run time there can never be a collision to resolve. 36.11 — keyed by its name on disk
+    // `abide dev` share refuses a collision (36.12) over the same two trees before anything is served,
+    // so at run time there can never be a collision to resolve. 36.10 — keyed by its name on disk
     // and asked for percent-encoded: `my photo.jpg` is `/my%20photo.jpg`.
     const file = app.published.get(decodedOrKept(asked))
     if (file !== undefined) return { kind: 'file', file }
@@ -459,6 +460,7 @@ const OWN_HANDLERS = new Map([
     PAIRING_MOUNT,
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,
+    SIGNIN_MOUNT,
 ])
 
 // THE ADDRESSES ABIDE ANSWERS ITSELF, looked up once rather than asked in turn: each to its value,
@@ -534,7 +536,7 @@ async function methodRefused(
 /**
  * A public file's answer, conditional and range-aware off the etag read at boot.
  *
- * 21.14 and 16.35's range, answered before a byte is read. 36.12 and 36.14 — the bytes as
+ * 21.14 and 16.35's range, answered before a byte is read. 36.11 and 36.13 — the bytes as
  * authored, and the content-type off the extension, which is what `Bun.file` already derives
  * rather than a table kept here.
  */

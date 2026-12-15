@@ -1,7 +1,7 @@
 // THE NATIVE APP'S FILES. Its two pages of its own sit in the root's `native` directory, the native
 // build's (23.34), found by name rather than by route (23.37); its bundle's files sit in that
 // directory's `lib`, a fence (38.265); the icons are public files, so they are wherever the address
-// they answer at says (36.11).
+// they answer at says (36.10).
 
 /** The root's directory for what the native build alone carries. 23.34. */
 export const NATIVE_DIRECTORY = 'native'

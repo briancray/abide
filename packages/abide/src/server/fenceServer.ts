@@ -12,7 +12,7 @@
 // that answers it, and a component or a file's text is loaded there rather than as a `file`.
 //
 // BY NAME, NOT BY PLACE: the file's own name says it, so a dependency's or a mounted package's is
-// fenced as the app's own is, and a module it imports is not (36.10).
+// fenced as the app's own is, and a module it imports is not (36.9).
 
 import { belowRoot } from './belowRoot.ts'
 import {

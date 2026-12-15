@@ -30,7 +30,7 @@ export const PRIVATE_HANDLERS_ADDRESS = `${ABIDE_ADDRESS}/handlers`
 /** Where the page the menu bar extra's panel shows is answered, outside every layout (38.167). */
 export const MENU_BAR_ADDRESS = `${ABIDE_ADDRESS}/menubar`
 
-// 20.4, 20.8, 36.7 — the generated surfaces, which the CLI reaches as well as the server answers.
+// 20.4, 20.8, 36.6 — the generated surfaces, which the CLI reaches as well as the server answers.
 
 /** The generated OpenAPI document. */
 export const OPENAPI_ADDRESS = `${ABIDE_ADDRESS}/openapi.json`
@@ -46,6 +46,8 @@ export const PAIRING_ADDRESS = `${ABIDE_ADDRESS}/pairing`
 export const REPORT_ADDRESS = `${ABIDE_ADDRESS}/report`
 /** Where the native app's window reads the server's lines for a draft's traces (48.4). */
 export const REPORT_LINES_ADDRESS = `${ABIDE_ADDRESS}/report/lines`
+/** Where a browser signed in to the app hands its seal to the native app or a command (26.30). */
+export const SIGNIN_ADDRESS = `${ABIDE_ADDRESS}/signin/native`
 /** Where a browser takes, over http, an answer the socket mux began and could not carry (16.94). */
 export const PARKED_ADDRESS = `${ABIDE_ADDRESS}/parked`
 

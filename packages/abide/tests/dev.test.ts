@@ -68,7 +68,7 @@ beforeAll(async () => {
         'seam/index.abide': SEAM_PAGE,
         'lib/greeting.ts':
             "export function greeting(): string {\n    return 'from the shared seam'\n}\n",
-        // 36.15 — a URL naming a public file, left as its address rather than resolved on disk.
+        // 36.14 — a URL naming a public file, left as its address rather than resolved on disk.
         'lib/home.css':
             ".fixture-sheet-was-imported { color: red }\n.fixture-uses-public { background: url('/robots.txt') }",
         // 38.19 — IN THE SOURCE TREE AND NOWHERE ELSE. Nothing copies this anywhere, because
@@ -341,7 +341,7 @@ test('the client is built into memory and answered under the bundle address — 
     expect(sheet.status).toBe(200)
     const styles = await sheet.text()
     expect(styles).toContain('.fixture-sheet-was-imported')
-    // 36.15. THE REVERT: drop `external` from `bundleInMemory` and the bundle fails, so there is
+    // 36.14. THE REVERT: drop `external` from `bundleInMemory` and the bundle fails, so there is
     // no stylesheet to read at all. Relative to the sheet (16.10), read as the browser reads it.
     const named = /url\(["']?([^"')]+)/.exec(styles)?.[1] as string
     expect(new URL(named, sheet.url).pathname).toBe('/robots.txt')
@@ -681,7 +681,7 @@ afterAll(() => {
     colliding?.kill()
 })
 
-// 36.13 IN THE DEV LANE. The clause was enforced inside `abide build`'s copy loop, so `abide dev`
+// 36.12 IN THE DEV LANE. The clause was enforced inside `abide build`'s copy loop, so `abide dev`
 // — which has no build step — checked nothing, while `answerRequest` answers a public file ahead
 // of any route on the stated ground that a collision cannot exist at run time. 30.8 is what that
 // breaks: the same address resolved to the PAGE under a served build and to the FILE under
@@ -690,12 +690,12 @@ afterAll(() => {
 // THE REVERT: drop the `refuseAddressCollision` call in `compileApp`'s `emitApp` and this boots clean,
 // after which `/about` answers 200 with `the file that shadows the page` — the page unreachable,
 // in one lane only, and nothing said so.
-test('a public file claiming a page address is refused by dev too — 36.13', async () => {
+test('a public file claiming a page address is refused by dev too — 36.12', async () => {
     const failed = await (await Bun.fetch(`${collidingBase}/about`)).text()
     // BOTH, which is the clause — and the same two halves `abide build` names.
     expect(failed).toContain('public/about')
     expect(failed).toContain('/about')
-    expect(failed).toContain('36.13')
+    expect(failed).toContain('36.12')
     // The address is NOT the file, which is the whole of what went wrong.
     expect(failed).not.toContain('the file that shadows the page')
 }, 30_000)

@@ -15,10 +15,10 @@ import { banner } from './banner.ts'
 import { buildAnswering, otherBuild } from './buildAnswering.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
+import { sealedHeaders, signIn } from './heldSeals.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
     callHandler,
-    remoteHeaders,
     type Send,
     sendHere,
     sendTo,
@@ -215,6 +215,12 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         [
+            'signin',
+            'sign in to the app --url names, else APP_URL, in the browser — calls to it carry the sign-in',
+            (given) => signin(host, host.app(given), given),
+            false,
+        ],
+        [
             'watch <address> [args]',
             "a live subscription to one of the app's followed GETs",
             (given) => watch(host, host.app(given), given),
@@ -265,7 +271,7 @@ function usage(host: Host, commands: Row[]): string {
         return `${text}
   --port      the listen port the app is served on
   --hostname  the interface it listens on — every one where none is named
-  --url       the running app the shell, call, watch, openapi and mcp talk to — APP_URL given none
+  --url       the running app the shell, call, watch, openapi, mcp and signin talk to — APP_URL given none
   --method    the method call sends, where the handler answers more than one
   --version   the version of this executable's app
 `
@@ -275,7 +281,7 @@ function usage(host: Host, commands: Row[]): string {
   --out        where build writes its executables — dist/ beside the app by default
   --port       the listen port for dev and the shell's app
   --hostname   the interface they listen on — every one where none is named
-  --url        the running app the shell, call, watch, openapi and mcp talk to — APP_URL given none
+  --url        the running app the shell, call, watch, openapi, mcp and signin talk to — APP_URL given none
   --target     the platform build writes the web executable for — linux-x64, darwin-arm64…
   --platforms  several of them, comma-separated, one executable each
   --required   marks the native app's update as one to install now
@@ -400,7 +406,7 @@ async function reached(
     if (url === undefined) return undefined
     url = withoutTrailingSlash(url)
     if (app.split) {
-        const theirs = await buildAnswering(url, remoteHeaders())
+        const theirs = await buildAnswering(url, await sealedHeaders(url))
         if (theirs !== undefined && theirs !== app.build) {
             console.error(
                 `${spoken(host, given)}: ${otherBuild(url, theirs, app.build)}`,
@@ -605,6 +611,55 @@ async function watch(
 }
 
 /** `call`: one call to one handler on a running app. 38.8. */
+/**
+ * 38.291 — signs in to the app `--url` names, or else `APP_URL`, in the browser, and keeps the seal
+ * it hands back (38.290); returns the exit code.
+ */
+async function signin(
+    host: Host,
+    app: AppHandle,
+    given: Given,
+): Promise<number> {
+    const named = given.values.url
+    const target =
+        named === undefined || named === '' ? await app.publicUrl() : named
+    if (target === undefined) {
+        console.error(
+            `${host.name} signin: name the app with --url, or set APP_URL.`,
+        )
+        return 1
+    }
+    const url = withoutTrailingSlash(target)
+    if (!url.startsWith('https://')) {
+        console.error(
+            `${host.name} signin: ${url} is not https, and a sign-in is sent over https alone. RULEBOOK 38.290.`,
+        )
+        return 1
+    }
+    try {
+        await signIn(url, (address) => {
+            console.log(`${host.name} signin: opening ${address}`)
+            openInBrowser(address)
+        })
+    } catch (thrown) {
+        console.error(`${host.name} signin: ${messageOf(thrown)}`)
+        return 1
+    }
+    console.log(`${host.name} signin: signed in to ${url}`)
+    return 0
+}
+
+/** Opens `address` in the platform's browser. */
+function openInBrowser(address: string): void {
+    const command =
+        process.platform === 'darwin'
+            ? ['open', address]
+            : process.platform === 'win32'
+              ? ['cmd', '/c', 'start', '', address]
+              : ['xdg-open', address]
+    Bun.spawn(command, { stdio: ['ignore', 'ignore', 'ignore'] }).unref()
+}
+
 async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
     const {
         positionals: [, address, ...args],

@@ -1,5 +1,5 @@
 // THE FENCES: the two directory names that are never an address (23.15). `public` is answered as
-// authored (36.11), and `lib` holds what is neither an address nor that. Every other directory under
+// authored (36.10), and `lib` holds what is neither an address nor that. Every other directory under
 // the root is a segment of the routes of the files directly in it (23.14), and holds nothing else
 // (23.22). What only the server loads is a file's NAME rather than a directory's (16.29), and so is a
 // test — `placement.ts` reads both.

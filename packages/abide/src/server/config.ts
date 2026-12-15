@@ -283,7 +283,7 @@ export function listSetting(name: string): string[] {
 
 // 36.2 — `APP_URL`, parsed once per text it holds, and `undefined` where there is none or it will not
 // parse. Read through the configuration, so an environment that moves it moves every address.
-// 36.26 — THE NATIVE BUILD'S OWN ADDRESS IS ITS LOOPBACK: there `APP_URL` names the public app it
+// 36.25 — THE NATIVE BUILD'S OWN ADDRESS IS ITS LOOPBACK: there `APP_URL` names the public app it
 // calls, never the origin or the mount it is served at, so it reads as none.
 let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
@@ -302,7 +302,7 @@ function appUrl(): URL | undefined {
     return appUrlIs
 }
 
-// 36.24 — `APP_ORIGINS`, parsed once per text it and `APP_URL` hold: `APP_URL`'s origin, then each
+// 36.23 — `APP_ORIGINS`, parsed once per text it and `APP_URL` hold: `APP_URL`'s origin, then each
 // entry, a bare host taking `APP_URL`'s scheme, or `https:` where there is none.
 let listedFor: string | undefined
 let listedAre: ReadonlySet<string> = new Set()
@@ -328,7 +328,7 @@ function listedOrigins(): ReadonlySet<string> {
 }
 
 /**
- * 36.26, 38.282 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
+ * 36.25, 38.282 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
  * slash dropped, in either build; `undefined` where none is set. Read before any schema checks the
  * document, which may require what only the launcher's start form supplies.
  */
@@ -346,7 +346,7 @@ export function publicUrl(): string | undefined {
 
 /**
  * The app's own origin for the request at `url`: the request's where `APP_URL` or `APP_ORIGINS`
- * lists it or no `APP_URL` is declared, and `APP_URL`'s where not. 36.2, 36.25.
+ * lists it or no `APP_URL` is declared, and `APP_URL`'s where not. 36.2, 36.24.
  */
 export function ownOrigin(url: URL | string): string {
     const requested = (typeof url === 'string' ? new URL(url) : url).origin
@@ -356,7 +356,7 @@ export function ownOrigin(url: URL | string): string {
         : base.origin
 }
 
-/** Whether `origin` is one of the app's own for the request at `url`. 36.2, 36.25. */
+/** Whether `origin` is one of the app's own for the request at `url`. 36.2, 36.24. */
 export function isOwnOrigin(origin: string, url: URL | string): boolean {
     return origin === ownOrigin(url) || listedOrigins().has(origin)
 }

@@ -1,4 +1,4 @@
-// 16.10, 36.11 — AN APP SERVED UNDER A SUB-PATH, set by `APP_URL` alone: the same build, every address
+// 16.10, 36.10 — AN APP SERVED UNDER A SUB-PATH, set by `APP_URL` alone: the same build, every address
 // resolved against the mount at run time (spawned, for `serve.test.ts`'s reason).
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -95,8 +95,8 @@ test('a page under the mount loads from under it — 16.10', async () => {
     expect((await Bun.fetch(`${base}${entry}`)).status).toBe(200)
 })
 
-// 36.11 — every other address answers under the mount: a route, a handler, a public file.
-test('routes, handlers and public files answer under the mount — 36.11', async () => {
+// 36.10 — every other address answers under the mount: a route, a handler, a public file.
+test('routes, handlers and public files answer under the mount — 36.10', async () => {
     expect(await (await Bun.fetch(`${base}/docs/invoices/4`)).text()).toContain(
         'an invoice',
     )
@@ -111,9 +111,9 @@ test('routes, handlers and public files answer under the mount — 36.11', async
     )
 })
 
-// 18.1, 36.11 — THE MUX ANSWERS UNDER THE MOUNT, and an address named as the browser's wrapper resolved
+// 18.1, 36.10 — THE MUX ANSWERS UNDER THE MOUNT, and an address named as the browser's wrapper resolved
 // it — a path under the mount, or a whole URL — reaches the handler it names.
-test('the mux answers under the mount, for an address under it or a whole URL — 18.1, 36.11', async () => {
+test('the mux answers under the mount, for an address under it or a whole URL — 18.1, 36.10', async () => {
     const dir = temporaryModule({
         'client.ts': `const base = process.argv[2]
 const frames: unknown[] = []
@@ -153,12 +153,12 @@ test('a page reads the address it is served at — 16.10, 23.4, 19.16', async ()
     expect(html).toMatch(/id="at">(<!--[^>]*-->)?\/docs\/invoices\/4</)
 })
 
-// 16.10, 30.26, 36.11 — WHAT THE ROOT LAYOUT AND THE STYLESHEET NAME AT THE ROOT IS THE MOUNT'S. The
+// 16.10, 30.26, 36.10 — WHAT THE ROOT LAYOUT AND THE STYLESHEET NAME AT THE ROOT IS THE MOUNT'S. The
 // layout's head spells a public file with `url`, and the stylesheet's is written relative to the
 // bundle it is served from. THE REVERTS: `url` returning its pattern unmounted, and
 // `stylesheetUnderMount` the sheet — both then name `/fonts/face.woff2`, the origin's root, where
 // nothing of this app's is.
-test('the root layout and the stylesheet name a public file under the mount — 16.10, 36.11', async () => {
+test('the root layout and the stylesheet name a public file under the mount — 16.10, 36.10', async () => {
     const html = await (await Bun.fetch(`${base}/docs`)).text()
     expect(html).toContain(
         '<link rel="preload" href="/docs/fonts/face.woff2" as="font">',
@@ -188,10 +188,10 @@ test('the root below a mount is the bare mount — 19.17', async () => {
     expect(answer.headers.get('location')).toBe('/docs?from=bar')
 })
 
-// 20.9, 36.11 — AN MCP CALL IS THE REQUEST A BROWSER UNDER THE MOUNT WOULD MAKE, so it reaches the
+// 20.9, 36.10 — AN MCP CALL IS THE REQUEST A BROWSER UNDER THE MOUNT WOULD MAKE, so it reaches the
 // handler the tool names. THE REVERT: build `callOf`'s URL from the bare address; `/docs/getDoc`
 // loses the `/docs` it never had for the mount and is asked as `/getDoc`, a 404.
-test('an MCP tool call reaches its handler under the mount — 20.9, 36.11', async () => {
+test('an MCP tool call reaches its handler under the mount — 20.9, 36.10', async () => {
     const answer = await Bun.fetch(`${base}/docs/__abide/mcp`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

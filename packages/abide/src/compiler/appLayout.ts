@@ -104,7 +104,7 @@ export type AppLayout = {
     routes: AppRoute[]
     /** 35.2 — the painting error pages, each with the layouts around it. */
     errors: AppRoute[]
-    /** Every public file's source path to its address. 36.11. */
+    /** Every public file's source path to its address. 36.10. */
     published: Map<string, string>
     /** 30.26 — every address a link may name: a page's, a public file's, and 21.4's four. */
     addresses: string[]

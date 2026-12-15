@@ -536,7 +536,17 @@ onConfig(() => ({ APP_URL: '${base}' }))
 <main>home</main>`,
     })
     const call = await spawned(
-        ['bun', BIN, 'call', '--root', `${root}/src`, 'things/add', 'a=2', 'b=3', '--url'],
+        [
+            'bun',
+            BIN,
+            'call',
+            '--root',
+            `${root}/src`,
+            'things/add',
+            'a=2',
+            'b=3',
+            '--url',
+        ],
         { env },
     )
     expect(call.stderr).not.toContain('APP_URL')

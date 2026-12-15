@@ -381,7 +381,7 @@ async function publicFilesAt(
 /**
  * A public file's content type, off its name's extension.
  *
- * 36.14, 36.17 — a text type without a charset is given UTF-8's rather than whatever a browser
+ * 36.13, 36.16 — a text type without a charset is given UTF-8's rather than whatever a browser
  * guesses.
  */
 function publicType(name: string): string {

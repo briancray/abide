@@ -240,7 +240,7 @@ function isModule(path: string): boolean {
     )
 }
 
-// 36.11 — the directories above `public`, then the file's own path below it.
+// 36.10 — the directories above `public`, then the file's own path below it.
 function publicAddress(path: string, directory: string): string {
     const above = directory.slice(0, -PUBLIC_DIRECTORY.length)
     return `/${above}${path.slice(directory.length + 1)}`

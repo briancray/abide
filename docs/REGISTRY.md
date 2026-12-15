@@ -56,16 +56,16 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 
 | Path | Meaning | Rules |
 | --- | --- | --- |
-| `src/**` | The app's source. | 36.10, 38.25 |
+| `src/**` | The app's source. | 36.9, 38.25 |
 | `**/lib/**` | The app's code that is no address: components and modules. | 23.15, 23.16, 23.18, 23.22, 37.1 |
-| `**/lib/**/<name>.server.<extension>` | A server file: source the browser never loads, answering at no address. | 16.29, 16.73, 23.23, 34.20, 36.10 |
+| `**/lib/**/<name>.server.<extension>` | A server file: source the browser never loads, answering at no address. | 16.29, 16.73, 23.23, 34.20, 36.9 |
 | `**/<name>.test.ts` | A test file: one of the app's tests, wherever it lies. | 23.22, 38.109 |
 | `**/<name>.bench.ts` | A bench file: benches `bun run bench` runs, wherever it lies. | 23.22, 43.29 |
 | `**/<name>.d.ts` | A declaration file: types for the checker, wherever it lies. | 23.22 |
-| `**/public/**` | The files answered as authored, at their path below that directory. | 23.15, 23.16, 23.18, 36.11, 36.12, 36.13, 36.14, 36.15, 36.17, 21.12, 21.13, 21.14, 38.18, 38.19 |
-| `src/public/favicon.ico` | The file answered at `/favicon.ico`. | 36.11 |
-| `src/public/robots.txt` | The file answered at `/robots.txt`. | 36.11 |
-| `src/public/icon.png` · `src/public/icon.icns` | The files answered at `/icon.png` and `/icon.icns`, and the native app's icon. | 36.11, 38.79, 45.15 |
+| `**/public/**` | The files answered as authored, at their path below that directory. | 23.15, 23.16, 23.18, 36.10, 36.11, 36.12, 36.13, 36.14, 36.16, 21.12, 21.13, 21.14, 38.18, 38.19 |
+| `src/public/favicon.ico` | The file answered at `/favicon.ico`. | 36.10 |
+| `src/public/robots.txt` | The file answered at `/robots.txt`. | 36.10 |
+| `src/public/icon.png` · `src/public/icon.icns` | The files answered at `/icon.png` and `/icon.icns`, and the native app's icon. | 36.10, 38.79, 45.15 |
 | `src/**/` | A directory of the app's, a segment of the route of every file directly in it. | 23.14, 23.17, 23.22 |
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
@@ -81,7 +81,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/native/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.265, 38.266 |
 | `src/native/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.265, 38.266 |
 | `src/native/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
-| `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.11, 38.166 |
+| `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.10, 38.166 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18, 35.25 |
 | `**/node_modules/**/*.abide` | A component a dependency ships as source, compiled with the app that imports it. | 34.23, 34.24, 34.25, 34.26, 34.27, 38.99 |
@@ -117,9 +117,9 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.26, 19.17, 38.282, 38.288 |
-| `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.24, 36.25 |
-| `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.16 |
+| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.282, 38.288 |
+| `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24 |
+| `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
 | `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
@@ -130,7 +130,6 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `ABIDE_NOTARY_PROFILE` | `string \| null` | The `notarytool` keychain profile `abide build` notarizes the native app with. | 38.239, 38.240, 38.241, 38.244 |
 | `ABIDE_PRINCIPAL_SECRET` | `string \| null` | What seals the principal cookie. | 26.11, 36.5, 38.120, 38.175 |
 | `ABIDE_PRINCIPAL_TTL` | `number` | The principal cookie's life, in ms. | 26.15, 26.16 |
-| `ABIDE_APP_TOKEN` | `string \| null` | The bearer the command line sends to a running app. | 36.6 |
 | `ABIDE_RPC_TIMEOUT` | `number` | The default ms a call may go without progress. | 16.22, 16.58 |
 | `ABIDE_BRIDGE_TOOLS` | `string` | The tools of the visitor's machine `/__abide/pairing` asks a bridge for, separated by commas. | 44.67 |
 | `ABIDE_BRIDGE_FULL` | `boolean` | Whether `/__abide/pairing` asks a bridge for full access. | 44.67 |
@@ -140,18 +139,18 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `ABIDE_MAX_SOCKET_SUBSCRIPTIONS` | `number` | How many values one connection to the socket mux may follow. | 18.31, 18.32 |
 | `ABIDE_OFFLINE` | `boolean` | Whether the app keeps its pages and its bundle on the device, for when the network is gone. | 45.1, 45.2, 45.3, 45.4, 45.5, 45.6, 45.7, 45.8, 45.9, 45.10, 45.11, 45.12, 45.13, 45.14, 45.15, 45.16, 45.17, 45.18, 45.19, 45.20, 45.21, 45.22, 45.23, 45.24, 45.25, 45.26, 45.27, 45.28, 45.29 |
 | `ABIDE_STOP_TIMEOUT` | `number` | How long `App.stop` drains, in ms. | 42.17, 42.18 |
-| `ABIDE_MAX_STREAM_BUFFER_SIZE` | `number` | The cap on a stream transcript held in memory. | 36.18 |
+| `ABIDE_MAX_STREAM_BUFFER_SIZE` | `number` | The cap on a stream transcript held in memory. | 36.17 |
 | `ABIDE_MAX_LOG_BUFFER_COUNT` | `number` | How many lines `log.records` is trimmed back to. | 28.1 |
-| `ABIDE_LOG_FORMAT` | `'tsv' \| 'json' \| null` | The machine log format. | 36.8 |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | `string \| null` | Where the app's lines and spans are sent as OTLP. | 36.19, 36.20, 36.21, 36.23 |
-| `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | `string \| null` | Where the app's lines are sent, in place of the endpoint's. | 36.19, 36.20 |
-| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | `string \| null` | Where the app's spans are sent, in place of the endpoint's. | 36.19, 36.20 |
-| `OTEL_EXPORTER_OTLP_HEADERS` | `string \| null` | The headers every export carries, as `name=value` pairs separated by commas. | 36.20 |
-| `OTEL_SERVICE_NAME` | `string \| null` | The service every export is sent under. | 36.22 |
-| `OTEL_SDK_DISABLED` | `'true' \| null` | Turns every export off. | 36.19 |
+| `ABIDE_LOG_FORMAT` | `'tsv' \| 'json' \| null` | The machine log format. | 36.7 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `string \| null` | Where the app's lines and spans are sent as OTLP. | 36.18, 36.19, 36.20, 36.22 |
+| `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` | `string \| null` | Where the app's lines are sent, in place of the endpoint's. | 36.18, 36.19 |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | `string \| null` | Where the app's spans are sent, in place of the endpoint's. | 36.18, 36.19 |
+| `OTEL_EXPORTER_OTLP_HEADERS` | `string \| null` | The headers every export carries, as `name=value` pairs separated by commas. | 36.19 |
+| `OTEL_SERVICE_NAME` | `string \| null` | The service every export is sent under. | 36.21 |
+| `OTEL_SDK_DISABLED` | `'true' \| null` | Turns every export off. | 36.18 |
 | `DEBUG` | `string \| null` | Log-namespace gating. | 28.6, 28.9, 28.10, 28.11 |
-| `NO_COLOR` | `string \| null` | Refuses ansi anywhere. | 36.9 |
-| `FORCE_COLOR` | `string \| null` | Asks for the readable form off a pipe. | 36.9 |
+| `NO_COLOR` | `string \| null` | Refuses ansi anywhere. | 36.8 |
+| `FORCE_COLOR` | `string \| null` | Asks for the readable form off a pipe. | 36.8 |
 
 # Reactives
 
@@ -1039,6 +1038,7 @@ type Reached = { readonly [REACHED]: true }
 | `cache-control: private, max-age=0, stale-if-error=31536000` | a page, where `ABIDE_OFFLINE` registers its worker | The default that keeps the browser's own cache from opening a page stale, and the worker's copy standing in for a year. | 21.25 |
 | `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
 | `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
+| `abide-seal` | an answer refreshing a principal seal a request carried as a bearer | The seal sealed again, for the caller to keep in its place. | 26.29 |
 | `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
 | `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
 | `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
@@ -1054,20 +1054,21 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 36.7 |
+| `/__abide/openapi.json` | `'GET'` | The generated OpenAPI document. | 19.21, 19.22, 20.4, 20.5, 20.6, 20.7, 20.10, 20.12, 20.14, 20.22, 36.6 |
 | `OpenApiDocument` | `JsonValue` | OpenAPI 3.1, whose schema dialect is `JsonSchema`. | 20.5 |
 
 ## MCP
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 36.7, 16.78 |
+| `/__abide/mcp` | `'POST'` | The streamable-http MCP endpoint. | 19.21, 19.22, 20.4, 20.6, 20.7, 20.8, 20.9, 20.11, 20.12, 20.13, 20.15, 20.16, 20.18, 20.19, 20.20, 20.21, 20.22, 36.6, 16.78 |
 
 ## `abide call`
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.280, 38.281, 38.282 |
+| `abide signin [--url [<origin>]]` | Signs in to the app in the browser, and keeps the sign-in for the command line's calls to it. | 38.290, 38.291 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.280 |
 | `abide [--native] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.268, 38.280, 38.281, 38.282 |
 
@@ -1122,7 +1123,8 @@ type Reached = { readonly [REACHED]: true }
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
 | `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
-| `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25 |
+| `/__abide/signin/native` | `'GET'` | Hands the seal of a browser signed in to the native app or a command signing in, at the loopback address `return` names. | 26.30 |
+| `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |
 | `error` | `Failed<string, unknown> \| undefined` | The app's resolver having failed. | 26.3 |
@@ -1376,7 +1378,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `LogRecord` | `{ time: string; level: 'debug' \| 'info' \| 'warning' \| 'error'; namespace: string; message: string; trace: string; span: Span \| undefined }` | One line, as a value. | 24.3, 24.9 |
 | `Span` | `{ id: string; parent: string; name: string; kind: 'server' \| 'internal'; duration: number; status: 'ok' \| 'error'; attributes: Record<string, string \| number> }` | A line's place in its trace, and how the work it timed went. | 24.4, 24.9, 24.10 |
 | `log.records` | `Reactive<LogRecord[]>` | The lines kept, appended to as each is written. | 28.1 |
-| `abide:request` | `debug` | One line per request. | 24.10, 28.8, 36.19 |
+| `abide:request` | `debug` | One line per request. | 24.10, 28.8, 36.18 |
 | `abide:socket` | `debug` | One line per frame on the socket mux. | 28.8 |
 | `abide:lifecycle` | `debug` `error` | A lifecycle hook that ran or threw. | 28.8 |
 | `abide:principal` | `debug` `warning` | A principal set or cleared. | 28.8 |
@@ -1551,7 +1553,7 @@ site's `provider.claudeCode`.
 | `ToolConnection` | `{ callTool(tool: string, input: unknown, options?: { signal?: AbortSignal }): Promise<ToolAnswer>; [Symbol.asyncDispose](): Promise<void> }` | One MCP server of the visitor's machine, kept open for the calls made on it. | 44.108, 44.109, 44.110, 44.111, 44.112, 44.113, 44.114, 44.115, 44.116 |
 | `provider.claudeCode.permit` | `(id: string, allow: boolean) => void` | The asking browser's answer to a `permission` event its bridge's turn is waiting on. | 44.83 |
 | `BridgeStatus` | `{ paired: boolean; missing: string[]; command: string; link: string; install: string }` | Whether a bridge is paired, the tools it cannot make available, and the command and the link that pair one, with the command that installs what opens the link. | 44.20, 44.40, 44.56, 44.59, 44.60, 44.78 |
-| `/__abide/bridge` | `'GET'`, `'POST'` | Where a bridge pairs, and is relayed its turns and calls. | 36.7, 44.14, 44.15, 44.19, 44.23, 44.26, 44.61, 44.63, 44.96, 44.97, 44.112, 16.57, 16.78 |
+| `/__abide/bridge` | `'GET'`, `'POST'` | Where a bridge pairs, and is relayed its turns and calls. | 36.6, 44.14, 44.15, 44.19, 44.23, 44.26, 44.61, 44.63, 44.96, 44.97, 44.112, 16.57, 16.78 |
 | `/__abide/pairing` | `'GET'` | This browser's pairing, as it changes, for `pairing` to read. | 44.67, 44.68, 44.74, 44.75, 44.76, 18.36 |
 
 ## `pairing`

@@ -1,4 +1,4 @@
-// SECTION 20 AND 36.7 — THE SURFACES GENERATED OFF THE ROUTE TABLE, opened, over a served app (spawned,
+// SECTION 20 AND 36.6 — THE SURFACES GENERATED OFF THE ROUTE TABLE, opened, over a served app (spawned,
 // for `serve.test.ts`'s reason).
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'

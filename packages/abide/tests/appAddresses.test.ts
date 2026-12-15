@@ -301,9 +301,9 @@ test('a fence under another, a page under one, an __abide route, a stray file an
 })
 
 // 16.29 — A SERVER FILE, AT ANY DEPTH, is refused to the browser's bundle, and a module it imports
-// is not (36.10): `format.ts` is in both graphs. THE REVERT: drop `fenceServer` from
+// is not (36.9): `format.ts` is in both graphs. THE REVERT: drop `fenceServer` from
 // `clientBundle`'s plugins; the build succeeds and the secret is in the bundle.
-test('a page importing a server file under a nested lib fails the build — 16.29, 36.10', async () => {
+test('a page importing a server file under a nested lib fails the build — 16.29, 36.9', async () => {
     const fixture = appFixture({
         'media/lib/format.ts':
             'export const format = (s: string) => `[${s}]`\n',
@@ -816,7 +816,7 @@ test('a call writes its route parameters into the path — 16.9', () => {
 
 // THE SERVED APP, for what only answers over the wire: a parameter reaching a handler (16.65), one
 // sent twice (16.66), the most specific route answering the method (19.20), a 405 naming what is
-// answered (15.17), a public directory mounted by the path above it (36.11), and the hooks a route
+// answered (15.17), a public directory mounted by the path above it (36.10), and the hooks a route
 // files (37.2, 37.5).
 let base = ''
 let stop = (): void => {}
@@ -988,9 +988,9 @@ test('a method nothing answers at a route is 405, naming every method answered t
     expect(answer.headers.get('allow')).toBe('POST')
 })
 
-// 36.11 — A PUBLIC DIRECTORY MOUNTS AT THE PATH ABOVE IT. THE REVERT: key `appFiles`'s public files
+// 36.10 — A PUBLIC DIRECTORY MOUNTS AT THE PATH ABOVE IT. THE REVERT: key `appFiles`'s public files
 // by their path below `public` alone; `/media/poster.txt` is a 404 and `/poster.txt` answers.
-test('a public directory is answered below the path above it — 36.11', async () => {
+test('a public directory is answered below the path above it — 36.10', async () => {
     const answer = await Bun.fetch(`${base}/media/poster.txt`)
     expect(answer.status).toBe(200)
     expect(await answer.text()).toBe('a poster')

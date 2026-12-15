@@ -1,4 +1,4 @@
-// 36.19-36.23 — OPENTELEMETRY, OVER ITS STANDARD VARIABLES AND NOTHING ELSE: with
+// 36.18-36.22 — OPENTELEMETRY, OVER ITS STANDARD VARIABLES AND NOTHING ELSE: with
 // `OTEL_EXPORTER_OTLP_ENDPOINT` set, every line the app writes is sent as an OTLP log record and every
 // span as an OTLP span, as OTLP/HTTP JSON over `fetch` — Honeycomb, Grafana, Datadog, Jaeger and a
 // collector all take it. Unset, nothing is sent and nothing is paid.
@@ -27,7 +27,7 @@ const QUEUED_AT_MOST = 4096
 // OTLP's `OTEL_EXPORTER_OTLP_TIMEOUT` default.
 const SEND_MILLISECONDS = 10_000
 
-// 36.21 — OTLP's severity numbers, the first of each band.
+// 36.20 — OTLP's severity numbers, the first of each band.
 const SEVERITY: Record<LogRecord['level'], [number, string]> = {
     debug: [5, 'DEBUG'],
     info: [9, 'INFO'],
@@ -52,7 +52,7 @@ export function exporting(): boolean {
     return destination !== undefined
 }
 
-/** 36.19, 36.20 — where the standard variables say to send, or `undefined` where they say nowhere. */
+/** 36.18, 36.19 — where the standard variables say to send, or `undefined` where they say nowhere. */
 function destinationOf(
     env: Record<string, string | undefined>,
 ): Destination | undefined {
@@ -171,14 +171,14 @@ async function post(
         if (!answer.ok) throw new Error(`${url} answered ${answer.status}`)
         failing = false
     } catch (thrown) {
-        // 36.23 — once per outage, and never through `log`.
+        // 36.22 — once per outage, and never through `log`.
         if (!failing)
             console.error(`abide: OTLP export failed: ${messageOf(thrown)}`)
         failing = true
     }
 }
 
-/** 36.22 — the app, as every OTLP backend names a service: `OTEL_SERVICE_NAME`, else `APP_NAME`. */
+/** 36.21 — the app, as every OTLP backend names a service: `OTEL_SERVICE_NAME`, else `APP_NAME`. */
 function resourceOf(): { attributes: Attribute[] } {
     const identity = appIdentity()
     return {
@@ -247,7 +247,7 @@ function logRecordOf(record: LogRecord) {
     }
 }
 
-// 36.21 — OTLP's span kinds and status codes; a span that went well is left unset, as OTel asks.
+// 36.20 — OTLP's span kinds and status codes; a span that went well is left unset, as OTel asks.
 const KIND: Record<Span['kind'], number> = { internal: 1, server: 2 }
 
 function spanOf(record: LogRecord) {

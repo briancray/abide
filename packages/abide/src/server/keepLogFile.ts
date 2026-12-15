@@ -67,7 +67,7 @@ function begin(path: string, opening: string): void {
 }
 
 // How a reader who has never seen the file reads it: what wrote it and when, how a `log` line is
-// laid out in the format 36.8 picks off a terminal, and where the older files are.
+// laid out in the format 36.7 picks off a terminal, and where the older files are.
 function header(opening: string): string {
     const lines =
         process.env.ABIDE_LOG_FORMAT === 'json'

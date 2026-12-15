@@ -113,9 +113,9 @@ test('log.enabled answers DEBUG in debug-npm grammar — 28.6, 28.9', () => {
     expect(namedLogger('abide:request').enabled()).toBe(false)
 })
 
-// 36.8 — THE MACHINE FORMAT IS ONE LINE A RECORD. tsv escapes the newline a message carries rather
+// 36.7 — THE MACHINE FORMAT IS ONE LINE A RECORD. tsv escapes the newline a message carries rather
 // than breaking the line a reader splits on.
-test('tsv writes one line per record — 36.8', () => {
+test('tsv writes one line per record — 36.7', () => {
     process.env.ABIDE_LOG_FORMAT = 'tsv'
     log('two\nlines')
     const line = written.at(-1) as string

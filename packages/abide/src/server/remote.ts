@@ -1,6 +1,6 @@
 // THE CLIENT FOR AN APP — what the shell (`shell.ts`), `call`, `watch`, `openapi` and `mcp` talk to it
 // with: over http to the app a command reached (38.280), or to the build booted in this process.
-// `ABIDE_APP_TOKEN` is the bearer sent over http (36.6), and is read nowhere else.
+// The seal `signin` kept for the app is the bearer sent over https (38.290).
 
 import { patchedCopy } from '#shared/applyPatch.ts'
 import { isTransient } from '#shared/Failed.ts'
@@ -15,24 +15,24 @@ import type { Method } from '#shared/rpc.ts'
 import { argsInURL, rpcRequest } from '#shared/rpcRequest.ts'
 
 import type { App } from './createApp.ts'
+import { keepRefreshed, sealedHeaders } from './heldSeals.ts'
 import type { Mount } from './mountHandlers.ts'
 
 /** How a command sends a request to the app it talks to: the address below the app, and the init. */
 export type Send = (address: string, init: RequestInit) => Promise<Response>
 
-/** The headers a call to a running app carries: `ABIDE_APP_TOKEN` as the bearer, where set. */
-export function remoteHeaders(): Record<string, string> {
-    const token = process.env.ABIDE_APP_TOKEN
-    return token === undefined ? {} : { authorization: `Bearer ${token}` }
-}
-
-/** Sends to the running app at `url`, with no trailing slash, carrying `remoteHeaders`. */
+/**
+ * Sends to the running app at `url`, with no trailing slash, carrying the seal kept for it, and keeping
+ * a seal it refreshes. 38.290.
+ */
 export function sendTo(url: string): Send {
-    return (address, init) => {
+    return async (address, init) => {
         const headers = new Headers(init.headers)
-        for (const [name, value] of Object.entries(remoteHeaders()))
+        for (const [name, value] of Object.entries(await sealedHeaders(url)))
             headers.set(name, value)
-        return fetch(`${url}${address}`, { ...init, headers })
+        const answer = await fetch(`${url}${address}`, { ...init, headers })
+        await keepRefreshed(url, answer)
+        return answer
     }
 }
 

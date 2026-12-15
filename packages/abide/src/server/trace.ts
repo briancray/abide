@@ -205,7 +205,7 @@ export function writeRequestSpan(
         'http.response.status_code': status,
     }
     if (route !== undefined) attributes['http.route'] = route
-    // 36.19 — exported alone where `abide:request` is closed, so an export prints nothing of its own.
+    // 36.18 — exported alone where `abide:request` is closed, so an export prints nothing of its own.
     ;(written ? writeSpan : exportSpan)(
         startedAt,
         `${request.method} ${path} ${status} ${duration.toFixed(1)}ms`,

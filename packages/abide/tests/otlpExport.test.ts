@@ -1,4 +1,4 @@
-// 36.19-36.23 — WHAT THE OTLP EXPORTER SENDS, read off a collector that is a stubbed `fetch`: the
+// 36.18-36.22 — WHAT THE OTLP EXPORTER SENDS, read off a collector that is a stubbed `fetch`: the
 // app's lines as OTLP log records, its spans — the request's own among them — as OTLP spans, under the
 // service the standard variables name, and nothing at all where they name no endpoint.
 
@@ -82,7 +82,7 @@ const probe = {
 }
 
 // THE REVERT: drop `startExporting()` from `bootEntered` — nothing is posted, and every list is empty.
-test('lines and spans reach the collector as OTLP, the request as the root span — 36.19-36.22, 24.10', async () => {
+test('lines and spans reach the collector as OTLP, the request as the root span — 36.18-36.21, 24.10', async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test/'
     process.env.OTEL_EXPORTER_OTLP_HEADERS = 'x-honeycomb-team=abc%3D'
     process.env.OTEL_SERVICE_NAME = 'ledger'
@@ -166,7 +166,7 @@ test('lines and spans reach the collector as OTLP, the request as the root span 
 })
 
 // THE REVERT: read the endpoint unconditionally in `destinationOf` — the app boots exporting.
-test('with no endpoint named nothing is exported, and OTEL_SDK_DISABLED turns one named off — 36.19, 36.20', async () => {
+test('with no endpoint named nothing is exported, and OTEL_SDK_DISABLED turns one named off — 36.18, 36.19', async () => {
     delete process.env.OTEL_EXPORTER_OTLP_ENDPOINT
     await using app = await inMemoryApp(probe)
     expect(exporting()).toBe(false)
@@ -190,7 +190,7 @@ test('with no endpoint named nothing is exported, and OTEL_SDK_DISABLED turns on
 // A SIGNAL'S ENDPOINT SET EMPTY IS NOT SET, as a compose file leaves one, and a header that does not
 // decode is sent as written. THE REVERTS: read either endpoint through `??`, and nothing is posted to
 // it; decode the header unguarded, and the app does not start.
-test('an empty signal endpoint falls to the base, and a header that does not decode is sent — 36.20', async () => {
+test('an empty signal endpoint falls to the base, and a header that does not decode is sent — 36.19', async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'
     process.env.OTEL_EXPORTER_OTLP_LOGS_ENDPOINT = ''
     process.env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = ''
@@ -211,7 +211,7 @@ test('an empty signal endpoint falls to the base, and a header that does not dec
 })
 
 // THE REVERT: drop the `failing` check in `post` — the error is said once per batch, three times.
-test('a collector that refuses is said once per outage, on stderr — 36.23', async () => {
+test('a collector that refuses is said once per outage, on stderr — 36.22', async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'
     collectorStatus = 503
     const said: string[] = []
@@ -236,7 +236,7 @@ test('a collector that refuses is said once per outage, on stderr — 36.23', as
 // THE REVERT: chain a send per batch onto the last (`sending = sending.then(() => send(batch, to))`)
 // and every batch waits in the chain rather than the queue — 5,120 lines in the posts after the held
 // one, against the 4,096 the bound keeps.
-test('lines a collector has not taken yet wait in the queue, 4096 at most, the oldest dropped — 36.23', async () => {
+test('lines a collector has not taken yet wait in the queue, 4096 at most, the oldest dropped — 36.22', async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'
     let answer = (): void => {}
     held = new Promise<void>((resolve) => {
@@ -281,9 +281,9 @@ function linesIn(posts: typeof posted): string[] {
     return lines
 }
 
-// 36.23 — A SEND HAS A DEADLINE, so a collector that never answers holds a stop no longer than OTLP's
+// 36.22 — A SEND HAS A DEADLINE, so a collector that never answers holds a stop no longer than OTLP's
 // default. THE REVERT: drop `signal` from `post`'s fetch -> no signal goes with the send.
-test('a send goes out with a deadline it is abandoned at — 36.23', async () => {
+test('a send goes out with a deadline it is abandoned at — 36.22', async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'
     await using _app = await inMemoryApp(probe)
     log('one line')
@@ -292,10 +292,10 @@ test('a send goes out with a deadline it is abandoned at — 36.23', async () =>
     expect(posted.at(-1)?.signal?.aborted).toBe(false)
 })
 
-// 36.23 — A STOP LEAVES NOTHING QUEUED: a line written while its last send is out is not left for the
+// 36.22 — A STOP LEAVES NOTHING QUEUED: a line written while its last send is out is not left for the
 // next app this process boots, to be sent under that app's name. THE REVERT: drop `queued = []` from
 // `stopExporting` -> the next app's collector is sent 'during the last send'.
-test("a line written during a stop's last send is not sent by the next app — 36.23", async () => {
+test("a line written during a stop's last send is not sent by the next app — 36.22", async () => {
     process.env.OTEL_EXPORTER_OTLP_ENDPOINT = 'http://collector.test'
     const release: (() => void)[] = []
     const hold = (): void => {

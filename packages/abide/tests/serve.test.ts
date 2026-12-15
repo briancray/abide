@@ -102,7 +102,7 @@ beforeAll(async () => {
         'lib/components/Badge.abide': BADGE,
         // A SELECTOR RATHER THAN A DECLARATION, as the thing asserted on: the bundler normalizes
         // a color (`rgb(1, 2, 3)` came back `#010203`) and a class name it cannot touch.
-        // 36.15 — AND ONE URL NAMING A PUBLIC FILE, which is the address below rather than a path
+        // 36.14 — AND ONE URL NAMING A PUBLIC FILE, which is the address below rather than a path
         // on this disk: read as a path, it fails the build this whole file is served from.
         'lib/home.css':
             ".fixture-sheet-was-imported { color: red }\n.fixture-uses-public { background: url('/img/dot.svg') }",
@@ -120,11 +120,11 @@ beforeAll(async () => {
         'ledger/oneRow.rpc.ts': ONE_ROW,
         // ON THE SERVER ONLY, so the build still bundles it: the browser never evaluates it here.
         'lib/broken.ts': `if (typeof window === 'undefined') throw new Error('broken on purpose')\nexport {}\n`,
-        // 36.11 — TWO DEPTHS, because "its path below that directory" is the clause and a flat
+        // 36.10 — TWO DEPTHS, because "its path below that directory" is the clause and a flat
         // directory cannot tell a path from a name.
         'public/robots.txt': 'User-agent: *\nAllow: /\n',
         'public/notes.md': '# notes\n',
-        // 36.11 — A NAME THE URL PARSER ESCAPES, asked for as `/my%20ph%C3%B6to.txt`.
+        // 36.10 — A NAME THE URL PARSER ESCAPES, asked for as `/my%20ph%C3%B6to.txt`.
         'public/my phöto.txt': 'escaped\n',
         'public/img/dot.svg':
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>',
@@ -477,12 +477,12 @@ test('the document links the stylesheet the build bundled — 34.6, 38.23', asyn
     expect(await sheet.text()).toContain('.fixture-sheet-was-imported')
 })
 
-// 36.15. THE REVERT: drop `external` from `clientBundle` and the build fails on
+// 36.14. THE REVERT: drop `external` from `clientBundle` and the build fails on
 // `Could not resolve: "/img/dot.svg"` — every test in this file with it.
 //
 // 16.10 — WRITTEN RELATIVE TO THE SHEET, so it is the public file's address below any mount; read
 // the way the browser reads it, against the sheet's own address. `mount.test.ts` is the mount.
-test('a stylesheet URL naming a public file is left as its address — 36.15', async () => {
+test('a stylesheet URL naming a public file is left as its address — 36.14', async () => {
     const html = await (await Bun.fetch(`${base}/`)).text()
     const linked = (
         /<link rel="stylesheet" href="([^"]+)">/.exec(html) as RegExpExecArray
@@ -495,7 +495,7 @@ test('a stylesheet URL naming a public file is left as its address — 36.15', a
     expect((await Bun.fetch(resolved)).status).toBe(200)
 })
 
-test('a public file is answered at its path below the directory — 36.11, 36.12', async () => {
+test('a public file is answered at its path below the directory — 36.10, 36.11', async () => {
     const flat = await Bun.fetch(`${base}/robots.txt`)
     expect(flat.status).toBe(200)
     expect(await flat.text()).toBe('User-agent: *\nAllow: /\n')
@@ -506,17 +506,17 @@ test('a public file is answered at its path below the directory — 36.11, 36.12
     expect(await nested.text()).toContain('<svg')
 })
 
-// 36.11 — A NAME THE ADDRESS ESCAPES IS STILL ITS PATH: the space and the `ö` arrive percent-encoded
+// 36.10 — A NAME THE ADDRESS ESCAPES IS STILL ITS PATH: the space and the `ö` arrive percent-encoded
 // and the file is keyed by its name on disk. THE REVERT: look the file up by `url.pathname` as it
 // came; the address falls through to the routes and is 404.
-test('a public file whose name the address escapes is answered — 36.11', async () => {
+test('a public file whose name the address escapes is answered — 36.10', async () => {
     const escaped = await Bun.fetch(`${base}/my phöto.txt`)
     expect(new URL(escaped.url).pathname).toBe('/my%20ph%C3%B6to.txt')
     expect(escaped.status).toBe(200)
     expect(await escaped.text()).toBe('escaped\n')
 })
 
-test('a public file carries a content-type off its extension — 36.14', async () => {
+test('a public file carries a content-type off its extension — 36.13', async () => {
     expect(
         (await Bun.fetch(`${base}/robots.txt`)).headers.get('content-type'),
     ).toContain('text/plain')
@@ -564,9 +564,9 @@ test('a public file revalidates against a weak, listed or wildcard etag — 21.1
     }
 })
 
-// 36.17 — a text type the extension names without a charset is given UTF-8's. THE REVERT: answer
+// 36.16 — a text type the extension names without a charset is given UTF-8's. THE REVERT: answer
 // `Bun.file(file.path)` in `publicResponse`; the type reads `text/markdown` alone.
-test('a public text file with no charset of its own is answered as UTF-8 — 36.17', async () => {
+test('a public text file with no charset of its own is answered as UTF-8 — 36.16', async () => {
     expect(
         (await Bun.fetch(`${base}/notes.md`)).headers.get('content-type'),
     ).toBe('text/markdown; charset=utf-8')
@@ -637,10 +637,10 @@ afterAll(() => {
     stopBare?.()
 })
 
-// 20.6, 36.7 — MCP AND OPENAPI ARE OPEN WHERE A HANDLER IS LISTED FOR THEM, and this app has none.
+// 20.6, 36.6 — MCP AND OPENAPI ARE OPEN WHERE A HANDLER IS LISTED FOR THEM, and this app has none.
 // THE REVERT: answer `McpSurface.opened` true, or hand back `openApi`'s document whatever its paths,
 // and that one is answered 200 with an empty list.
-test('an app that lists no handler for MCP or OpenAPI answers both 404 — 20.6, 36.7', async () => {
+test('an app that lists no handler for MCP or OpenAPI answers both 404 — 20.6, 36.6', async () => {
     const mcp = await Bun.fetch(`${bareBase}/__abide/mcp`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -669,7 +669,7 @@ test('an app with no public directory still boots and serves — 38.18', async (
     expect((await Bun.fetch(`${bareBase}/robots.txt`)).status).toBe(404)
 })
 
-// 36.13 — NAMING BOTH: a public file and a page route are two walks of two different trees, and
+// 36.12 — NAMING BOTH: a public file and a page route are two walks of two different trees, and
 // from inside either one the collision is invisible. Left to run time it is a silent preference,
 // and which one wins is whatever the server happened to check first.
 //
@@ -679,7 +679,7 @@ test('an app with no public directory still boots and serves — 38.18', async (
 // `abide dev` ASKS THE SAME QUESTION — see the test beside this one. It did not, and that is
 // what moved this out of `copyPublic`: the dev lane has no build step, so the clause bound in
 // one of the two lanes that serve.
-test('a public file claiming a page address is a build error naming both — 36.13', async () => {
+test('a public file claiming a page address is a build error naming both — 36.12', async () => {
     const app = temporaryModule({
         'about/index.abide': '<main>About</main>',
         'public/about': 'the file that shadows the page',
@@ -691,12 +691,12 @@ test('a public file claiming a page address is a build error naming both — 36.
     // BOTH, which is the clause. Naming one leaves the reader to find the other.
     expect(said).toContain('public/about')
     expect(said).toContain('/about')
-    expect(said).toContain('36.13')
+    expect(said).toContain('36.12')
 }, 30_000)
 
 // 38.100 OVER 38.6 — A BUILD THAT FAILED LEAVES NO BUILD BEHIND, so a served build builds again and
 // says why rather than booting the half a refusal left. THE REVERT: write `compilation.json` ahead
-// of 36.13's check; the second build fails with the first one's marker still there, and `start`
+// of 36.12's check; the second build fails with the first one's marker still there, and `start`
 // boots it.
 test('a build that fails leaves no build for start to boot — 38.100', async () => {
     const app = temporaryModule({ 'about/index.abide': '<main>About</main>' })
