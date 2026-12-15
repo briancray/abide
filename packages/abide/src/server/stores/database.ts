@@ -3,7 +3,12 @@ import type { Database } from 'bun:sqlite'
 import type { LogStore } from '#shared/ledger.ts'
 import type { Store } from '#shared/reactive/Reactive.ts'
 import type { Schema } from '#shared/Schema.ts'
-import { expiresAfter, storedValue, storeKey } from '#shared/storedValue.ts'
+import {
+    expiresAfter,
+    formerKeyMover,
+    storedValue,
+    storeKey,
+} from '#shared/storedValue.ts'
 
 import { database as openDatabase } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
@@ -62,10 +67,23 @@ export function database<Stored>(
         }
         return db
     }
+    // 8.44 — the row and the log kept under the former key, each where nothing is kept under this one.
+    const moveFormer = formerKeyMover(key, (former, current) => {
+        const db = connection()
+        db.transaction(() => {
+            movedRows(db, table, 'key', former, current)
+            for (const logged of ['log', 'cursor', 'trimmed'])
+                movedRows(db, `${table}_${logged}`, 'log', former, current)
+        })()
+    })
+    const keyed = (): string => {
+        moveFormer()
+        return storeKey(key)
+    }
     const schema = options?.schema as Schema<unknown> | undefined
     return {
         get: () => {
-            const stored = storeKey(key)
+            const stored = keyed()
             const db = connection()
             const row = db
                 .query(`SELECT value, expires FROM ${table} WHERE key = ?`)
@@ -87,14 +105,31 @@ export function database<Stored>(
                     `INSERT INTO ${table} (key, value, expires) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, expires = excluded.expires`,
                 )
                 .run(
-                    storeKey(key),
+                    keyed(),
                     JSON.stringify(value),
                     expiresAfter(retention.ttl),
                 )
         },
         // 58.9, 58.18 — the append face, under the same key.
-        ...sqlLog(acquire, table, () => storeKey(key)),
+        ...sqlLog(acquire, table, keyed),
     }
+}
+
+/** Re-keys `table`'s rows under `former` to `current`, where the table exists and holds none under `current`. */
+function movedRows(
+    db: Database,
+    table: string,
+    column: string,
+    former: string,
+    current: string,
+): void {
+    const exists = db
+        .query(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?`)
+        .get(table)
+    if (exists === null) return
+    db.query(
+        `UPDATE ${table} SET ${column} = ?2 WHERE ${column} = ?1 AND NOT EXISTS (SELECT 1 FROM ${table} WHERE ${column} = ?2)`,
+    ).run(former, current)
 }
 
 function openerOf(file: string): () => Database {

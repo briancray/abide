@@ -1,6 +1,15 @@
 import { isRecord } from './isRecord.ts'
 import { appName } from './log.ts'
+import { PACKAGE_META } from './PACKAGE_META.ts'
 import { runSchema, type Schema } from './Schema.ts'
+import { UNNAMED } from './UNNAMED.ts'
+
+/** The slot a server reads the app's package name through, filled by `installServer` (8.29). */
+export const STORE_PACKAGE: { name: () => string | undefined } = {
+    name: () => undefined,
+}
+
+let documentPackageRead: string | undefined
 
 /** The deadline a value written now with `ttl` runs out at, `null` where it never does (8.26). */
 export function expiresAfter(ttl: number): number | null {
@@ -8,13 +17,58 @@ export function expiresAfter(ttl: number): number | null {
 }
 
 /**
- * The key a shipped store keeps `key` under: the app's name, then `key` (8.29).
+ * The key a shipped store keeps `key` under: the app's package name, then `key` (8.29).
  *
- * Read per call, as `log.named` reads it (28.12), so a store built before the app's identity
- * resolved still lands under it.
+ * THE PACKAGE'S NAME, NOT `APP_NAME`: that is a display name, which one build may set and another
+ * not, and which an app may rename — every value kept under it would be left behind. The data
+ * folder is named by the package for the same reason (27.3). A server reads it off the app's
+ * `package.json`, a browser off the `<meta>` the server wrote. Read per call, as `log.named` reads
+ * its name (28.12), so a store built before the app's identity resolved still lands under it.
  */
 export function storeKey(key: string): string {
-    return `${appName()}:${key}`
+    return `${packageName()}:${key}`
+}
+
+function packageName(): string {
+    const named = STORE_PACKAGE.name()
+    if (named !== undefined) return named
+    documentPackageRead ??=
+        (typeof document === 'undefined'
+            ? undefined
+            : document
+                  .querySelector(`meta[name="${PACKAGE_META}"]`)
+                  ?.getAttribute('content')) ?? ''
+    return documentPackageRead === '' ? UNNAMED : documentPackageRead
+}
+
+/**
+ * 8.44 — what each operation of the store kept under `key` calls first: `move(former, current)`,
+ * once per former key — `APP_NAME`, then `key`, as 8.29 kept values before it named the package.
+ * Nothing at all where the app sets no `APP_NAME` of its own, since the two keys are then one.
+ *
+ * A move that fails is tried again by the next operation.
+ */
+export function formerKeyMover(
+    key: string,
+    move: (former: string, current: string) => void | Promise<void>,
+): () => void | Promise<void> {
+    let movedFrom: string | undefined
+    return () => {
+        const current = storeKey(key)
+        const former = `${appName()}:${key}`
+        if (former === current || former === movedFrom) return
+        movedFrom = former
+        const forget = (failed: unknown): never => {
+            movedFrom = undefined
+            throw failed
+        }
+        try {
+            const moving = move(former, current)
+            if (moving !== undefined) return moving.catch(forget)
+        } catch (failed) {
+            forget(failed)
+        }
+    }
 }
 
 /**

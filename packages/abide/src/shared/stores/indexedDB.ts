@@ -2,7 +2,7 @@ import type { Logged, LogStore } from '../ledger.ts'
 import type { Store } from '../reactive/index.ts'
 import { requested } from '../requested.ts'
 import type { Schema } from '../Schema.ts'
-import { KeptText, storeKey } from '../storedValue.ts'
+import { formerKeyMover, KeptText, storeKey } from '../storedValue.ts'
 
 const DATABASE_NAME = 'abide'
 
@@ -35,23 +35,30 @@ export function indexedDB<Stored>(
     const table = options?.table ?? 'abide_store'
     const schema = options?.schema as Schema<unknown> | undefined
     const kept = new KeptText()
-    const log = logFace(table, () => storeKey(key))
+    const moveFormer = formerKeyMover(key, (former, current) =>
+        movedFormer(table, former, current),
+    )
+    // Straight on where there is nothing to move, rather than a tick per read waiting on nothing.
+    const afterMove = <Result>(
+        next: () => Promise<Result>,
+    ): Promise<Result> => {
+        const moving = moveFormer()
+        return moving === undefined ? next() : moving.then(next)
+    }
+    const log = logFace(table, () => storeKey(key), moveFormer)
     return {
         // Synchronous where there is nothing to read: a promise, even of a miss, is a load (8.4),
         // and a server would render the value pending rather than its fallback.
         get: () => {
             if (typeof globalThis.indexedDB === 'undefined') return undefined
-            return read(table, storeKey(key), kept, schema) as Promise<
-                Stored | undefined
-            >
+            return afterMove(() =>
+                read(table, storeKey(key), kept, schema),
+            ) as Promise<Stored | undefined>
         },
         set: (value, retention) => {
             if (typeof globalThis.indexedDB === 'undefined') return
-            return written(
-                table,
-                storeKey(key),
-                kept.write(value, retention.ttl),
-            )
+            const text = kept.write(value, retention.ttl)
+            return afterMove(() => written(table, storeKey(key), text))
         },
         watch: (changed) => {
             if (typeof globalThis.indexedDB === 'undefined') return () => {}
@@ -78,7 +85,11 @@ export function indexedDB<Stored>(
 }
 
 /** 58.9 — the append face over `<table>_log`, `<table>_logkey` and `<table>_cursor`, under `log()`. */
-function logFace(table: string, log: () => string): LogStore {
+function logFace(
+    table: string,
+    log: () => string,
+    moveFormer: () => void | Promise<void>,
+): LogStore {
     const entries = `${table}_log`
     const keys = `${table}_logkey`
     const cursors = `${table}_cursor`
@@ -96,6 +107,7 @@ function logFace(table: string, log: () => string): LogStore {
     return {
         append: async (entry, key, at) => {
             if (typeof globalThis.indexedDB === 'undefined') return 0
+            await moveFormer()
             const db = await databaseWith(tables)
             const transaction = db.transaction([entries, keys], 'readwrite')
             const kept = transaction.objectStore(entries)
@@ -117,6 +129,7 @@ function logFace(table: string, log: () => string): LogStore {
         },
         appendAt: async (entry, expected, at) => {
             if (typeof globalThis.indexedDB === 'undefined') return undefined
+            await moveFormer()
             const db = await databaseWith(tables)
             const transaction = db.transaction(entries, 'readwrite')
             const kept = transaction.objectStore(entries)
@@ -137,6 +150,7 @@ function logFace(table: string, log: () => string): LogStore {
         },
         since: async (seq) => {
             if (typeof globalThis.indexedDB === 'undefined') return []
+            await moveFormer()
             const db = await databaseWith(tables)
             const rows = (await requested(
                 db
@@ -155,6 +169,7 @@ function logFace(table: string, log: () => string): LogStore {
         },
         last: async () => {
             if (typeof globalThis.indexedDB === 'undefined') return 0
+            await moveFormer()
             const db = await databaseWith(tables)
             return lastIn(
                 db.transaction(entries, 'readonly').objectStore(entries),
@@ -162,6 +177,7 @@ function logFace(table: string, log: () => string): LogStore {
         },
         position: async (cursor, seq) => {
             if (typeof globalThis.indexedDB === 'undefined') return seq ?? 0
+            await moveFormer()
             const db = await databaseWith(tables)
             const store = db
                 .transaction(
@@ -180,6 +196,7 @@ function logFace(table: string, log: () => string): LogStore {
         },
         trim: async (through) => {
             if (typeof globalThis.indexedDB === 'undefined') return
+            await moveFormer()
             const db = await databaseWith(tables)
             const transaction = db.transaction([entries, keys], 'readwrite')
             const kept = transaction.objectStore(entries)
@@ -217,6 +234,47 @@ async function read(
                 .delete(stored),
         )
     return value
+}
+
+/**
+ * 8.44 — the value and the log kept under `former` kept under `current` instead, in one transaction:
+ * each table where it holds nothing under `current`. A log table not yet made has nothing to move.
+ */
+async function movedFormer(
+    table: string,
+    former: string,
+    current: string,
+): Promise<void> {
+    const db = await databaseWith(table)
+    const present: string[] = []
+    for (const name of [
+        table,
+        `${table}_log`,
+        `${table}_logkey`,
+        `${table}_cursor`,
+    ])
+        if (db.objectStoreNames.contains(name)) present.push(name)
+    const transaction = db.transaction(present, 'readwrite')
+    const values = transaction.objectStore(table)
+    const text = await requested(values.get(former))
+    if (text !== undefined && (await requested(values.count(current))) === 0) {
+        values.put(text, current)
+        values.delete(former)
+    }
+    // Every log record is keyed `[log, …]`, and an array sorts after every number and string.
+    const under = (log: string): IDBKeyRange =>
+        IDBKeyRange.bound([log], [log, []])
+    for (const name of present) {
+        if (name === table) continue
+        const store = transaction.objectStore(name)
+        if ((await requested(store.count(under(current)))) > 0) continue
+        const keys = await requested(store.getAllKeys(under(former)))
+        const records = await requested(store.getAll(under(former)))
+        for (const [index, logged] of keys.entries())
+            store.put(records[index], [current, (logged as IDBValidKey[])[1]!])
+        store.delete(under(former))
+    }
+    await committed(transaction)
 }
 
 async function written(

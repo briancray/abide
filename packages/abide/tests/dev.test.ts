@@ -322,6 +322,13 @@ test('a dev document carries the app name its configuration resolved — 28.4', 
     expect(html).toContain('<meta name="abide-app" content="dev-fixture">')
 })
 
+// 8.29 — THE DOCUMENT NAMES THE APP'S PACKAGE, which a browser's stores key their values under.
+// THE REVERT: drop the `PACKAGE_META` tag from `clientTags`; the document carries none.
+test('a document carries the package name its stores keep values under — 8.29', async () => {
+    const html = await (await Bun.fetch(`${base}/`)).text()
+    expect(html).toContain('<meta name="abide-package" content="dev-fixture">')
+})
+
 // 45.1, 45.9 — DEV REGISTERS NOTHING, `ABIDE_OFFLINE` on or not: no tag for the
 // browser to register by, and the removing worker for one a served build left on this origin.
 // THE REVERT: `offline: true` on dev's client lane in `devWorker`; the tag is written and the worker

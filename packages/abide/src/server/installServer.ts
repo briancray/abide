@@ -14,9 +14,15 @@ import { APP_NAME, TRACE } from '#shared/log.ts'
 import { MOUNT } from '#shared/mount.ts'
 import { PRINCIPAL } from '#shared/principal.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
+import { STORE_PACKAGE } from '#shared/storedValue.ts'
 import { UNEXPECTED } from '#shared/UNEXPECTED.ts'
 
-import { configuredMount, derivedAppName, positiveSetting } from './config.ts'
+import {
+    APP_PACKAGE,
+    configuredMount,
+    derivedAppName,
+    positiveSetting,
+} from './config.ts'
 import { cspRung, nonce } from './csp.ts'
 import { handOnError } from './hooks.ts'
 import { recordInRender } from './PageRender.ts'
@@ -38,6 +44,8 @@ export function installServer(): void {
     // Every log line written inside a scope carries its trace id.
     TRACE.current = trace
     APP_NAME.derived = derivedAppName
+    // 8.29 — the name every shipped store keeps its values under.
+    STORE_PACKAGE.name = () => APP_PACKAGE.current.name
     UNEXPECTED.report = handOnError
     HEALTH.report = reportHealth
     installReporting()

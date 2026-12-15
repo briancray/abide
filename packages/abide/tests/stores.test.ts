@@ -19,17 +19,23 @@ import { database } from '#server/database.ts'
 import * as store from '#server/stores.ts'
 import { flushSync, reactive } from '#shared'
 import { COOKIES, Cookies } from '#shared/cookies.ts'
+import { STORE_PACKAGE } from '#shared/storedValue.ts'
 
-// A SCOPED NAME, so every key below carries the prefix 8.29 adds and the cookie name has to encode
-// the `@` and `/` a token refuses.
+// A SCOPED PACKAGE NAME, so every key below carries the prefix 8.29 adds and the cookie name has to
+// encode the `@` and `/` a token refuses — and an `APP_NAME` that is not it, as an app showing a
+// name of its own has, which 8.44 moves the keys of.
 const APP = '@crm/web'
+const SHOWN = 'Crm'
 const appAsFound = process.env.APP_NAME
+const packageAsFound = STORE_PACKAGE.name
 beforeAll(() => {
-    process.env.APP_NAME = APP
+    process.env.APP_NAME = SHOWN
+    STORE_PACKAGE.name = () => APP
 })
 afterAll(() => {
     if (appAsFound === undefined) delete process.env.APP_NAME
     else process.env.APP_NAME = appAsFound
+    STORE_PACKAGE.name = packageAsFound
 })
 
 const slotAsFound = COOKIES.current
@@ -218,23 +224,104 @@ test('store.database keeps a value in a row of its table, made where missing —
 
 // 8.29: TWO APPS SHARING ONE PLACE KEEP TWO VALUES. One origin's `localStorage` is every app served
 // from it — two dev servers on one port, in turn — and one SQLite file or one Redis is any app given
-// its path.
+// its path. AND ONE APP KEEPS ONE VALUE WHATEVER NAME IT SHOWS: `APP_NAME` is a display name, which
+// one build sets and another does not, and a value kept under it was left behind by a rename.
 //
 // THE REVERT: have `storeKey` answer `key` alone, and `ledger: 7, 7` where `ledger: undefined,
-// undefined` is due.
-test('a shipped store keeps its key under the app’s name — 8.29', () => {
+// undefined` is due; have it prefix `appName()` instead, and `renamed: undefined, undefined` where
+// `renamed: 7, 7` is.
+test('a shipped store keeps its key under the app’s package name, whatever it shows — 8.29', () => {
     const db = new Database(':memory:')
     store.web<number>('count').set(7, KEPT_FOREVER)
     store.database<number>(db, 'count').set(7, KEPT_FOREVER)
-    process.env.APP_NAME = 'ledger'
+    process.env.APP_NAME = 'Renamed'
+    try {
+        const web = store.web<number>('count').get()
+        const sqlite = store.database<number>(db, 'count').get()
+        expect(`renamed: ${web}, ${sqlite}`).toBe('renamed: 7, 7')
+    } finally {
+        process.env.APP_NAME = SHOWN
+    }
+    STORE_PACKAGE.name = () => 'ledger'
     try {
         const web = store.web<number>('count').get()
         const sqlite = store.database<number>(db, 'count').get()
         expect(`ledger: ${web}, ${sqlite}`).toBe('ledger: undefined, undefined')
     } finally {
-        process.env.APP_NAME = APP
+        STORE_PACKAGE.name = () => APP
     }
     expect(`${APP}: ${store.web<number>('count').get()}`).toBe(`${APP}: 7`)
+})
+
+// 8.44: A VALUE KEPT UNDER THE APP'S NAME, BEFORE 8.29 NAMED THE PACKAGE, IS MOVED TO ITS KEY ON THE
+// FIRST READ — the value, a SQLite store's log beside it, a cookie, and a Redis key and its log —
+// and the old key goes. Where the new key already holds a value, that one is kept and nothing moves.
+//
+// THE REVERT: drop the `moveFormer()` call from each store's `get` (and the `keyed` that calls it
+// in `store.database`), and `moved: undefined, undefined, undefined, undefined` where
+// `moved: 7, 7, dark, 9` is due.
+test('a value kept under the app’s name moves to the package’s on the first read — 8.44', async () => {
+    const formerText = '{"value":7,"expires":null}'
+    localStorage.setItem(`${SHOWN}:count`, formerText)
+    localStorage.setItem(`${SHOWN}:kept`, formerText)
+    localStorage.setItem(`${APP}:kept`, '{"value":1,"expires":null}')
+
+    const db = new Database(':memory:')
+    // The store's tables, its log's among them, made by a store under another key.
+    const seed = store.database<number>(db, 'seed')
+    seed.set(0, KEPT_FOREVER)
+    seed.append('made', undefined, 0)
+    db.query(
+        `INSERT INTO abide_store (key, value, expires) VALUES (?, '7', NULL)`,
+    ).run(`${SHOWN}:count`)
+    db.query(
+        `INSERT INTO abide_store_log (log, seq, at, key, entry) VALUES (?, 1, 0, NULL, '"entry"')`,
+    ).run(`${SHOWN}:count`)
+
+    const lines: string[] = []
+    COOKIES.current = jarOf(
+        `${encodeURIComponent(`${SHOWN}:theme`)}=${encodeURIComponent('{"value":"dark","expires":null}')}`,
+        lines,
+    )
+
+    const client = recordingRedis()
+    client.held.set(`${SHOWN}:score`, '{"value":9,"expires":null}')
+    client.held.set(`${SHOWN}:score:seq`, '4')
+    const scores = store.redis<number>(
+        client as unknown as RedisClient,
+        'score',
+    )
+
+    const web = store.web<number>('count').get()
+    const sqlite = store.database<number>(db, 'count')
+    const cookie = store.cookies<string>('theme').get()
+    const redis = await scores.get()
+    expect(`moved: ${web}, ${sqlite.get()}, ${cookie}, ${redis}`).toBe(
+        'moved: 7, 7, dark, 9',
+    )
+
+    expect(localStorage.getItem(`${SHOWN}:count`)).toBeNull()
+    expect(localStorage.getItem(`${APP}:count`)).toBe(formerText)
+    expect(`kept: ${store.web<number>('kept').get()}`).toBe('kept: 1')
+    expect(localStorage.getItem(`${SHOWN}:kept`)).toBe(formerText)
+
+    expect(
+        db
+            .query(
+                `SELECT key FROM abide_store WHERE key IN (?, ?) ORDER BY key`,
+            )
+            .all(`${SHOWN}:count`, `${APP}:count`),
+    ).toEqual([{ key: `${APP}:count` }])
+    expect(await sqlite.since(0)).toEqual([{ seq: 1, at: 0, entry: 'entry' }])
+
+    expect(lines[0]).toStartWith(`${encodeURIComponent(`${APP}:theme`)}=`)
+    expect(lines[1]).toStartWith(`${encodeURIComponent(`${SHOWN}:theme`)}=;`)
+    expect(lines[1]).toContain('Max-Age=0')
+
+    expect(`last: ${await scores.last()}`).toBe('last: 4')
+    expect(client.held.has(`${SHOWN}:score`)).toBe(false)
+    // Once per store: the second read sends no second move.
+    expect(`moves: ${client.moves}`).toBe('moves: 1')
 })
 
 // 8.30: A RE-READ OF THE TEXT A STORE ALREADY HOLDS IS NOT NEWS. A `watch` that echoes the store's own
@@ -374,8 +461,25 @@ function recordingRedis() {
             held.set(key, value)
             return 'OK'
         },
-        send: async (command: string) =>
-            command === 'CLIENT' ? 'id=7 addr=127.0.0.1:6379 db=3 name=' : null,
+        moves: 0,
+        send: async (command: string, args: string[]) => {
+            if (command === 'CLIENT')
+                return 'id=7 addr=127.0.0.1:6379 db=3 name='
+            // 8.44's move: each odd key renamed to the even one after it, where that one is free.
+            if (command === 'EVAL' && args[0]?.includes('RENAMENX')) {
+                recorder.moves += 1
+                const keys = args.slice(2)
+                for (let index = 0; index < keys.length; index += 2) {
+                    const from = keys[index] as string
+                    const to = keys[index + 1] as string
+                    const text = held.get(from)
+                    if (text === undefined || held.has(to)) continue
+                    held.set(to, text)
+                    held.delete(from)
+                }
+            }
+            return null
+        },
         duplicate: async () => {
             recorder.duplicates += 1
             return recorder

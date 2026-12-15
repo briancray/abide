@@ -22,7 +22,9 @@ import { MOUNT, mounted } from '#shared/mount.ts'
 import { MOUNT_META } from '#shared/MOUNT_META.ts'
 import { ICON_ADDRESSES } from '#shared/NATIVE_FILES.ts'
 import { OFFLINE_META } from '#shared/OFFLINE_META.ts'
+import { PACKAGE_META } from '#shared/PACKAGE_META.ts'
 import { parseRoutePattern, rankRoutes } from '#shared/routePattern.ts'
+import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import {
     type BuiltTable,
@@ -45,7 +47,7 @@ import { answerWorker } from './answerWorker.ts'
 import { appManifest } from './appManifest.ts'
 import { CLIENT_ENTRY, ENCODING_SUFFIX } from './CLIENT_BUILD.ts'
 import { bundleServer, type ServedFile } from './clientBundle.ts'
-import { packageUnder, settingOn } from './config.ts'
+import { APP_PACKAGE, packageUnder, settingOn } from './config.ts'
 import type { AppOrigin } from './createApp.ts'
 import { rungsOver } from './hooks.ts'
 import { chunksOf, type Manifest } from './manifestOf.ts'
@@ -331,6 +333,8 @@ export function clientTags(manifest: Manifest, modules: string[]): string {
             : `<meta name="${DEBUG_META}" content="${escapeAttribute(debug)}">`
     // 28.4 — the app's name, so a browser's `log.named` prefixes the one the server's does.
     tags += `<meta name="${APP_META}" content="${escapeAttribute(appName())}">`
+    // 8.29 — the package's name, so a browser's stores keep their values under the one a server's do.
+    tags += `<meta name="${PACKAGE_META}" content="${escapeAttribute(APP_PACKAGE.current.name ?? UNNAMED)}">`
     // 16.10 — the mount the browser resolves every address against, the root's `''` included: a
     // lookup that finds no tag has walked the whole document to say so.
     tags += `<meta name="${MOUNT_META}" content="${escapeAttribute(MOUNT.current())}">`

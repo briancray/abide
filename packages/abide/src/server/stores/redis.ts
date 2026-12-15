@@ -5,7 +5,7 @@ import { namedLogger } from '#shared/log.ts'
 import { LOG_PAGE } from '#shared/LOG_PAGE.ts'
 import type { Store } from '#shared/reactive/Reactive.ts'
 import type { Schema } from '#shared/Schema.ts'
-import { KeptText, storeKey } from '#shared/storedValue.ts'
+import { formerKeyMover, KeptText, storeKey } from '#shared/storedValue.ts'
 
 /** One client per URL a store names, so a `Keyed` building a store per entry opens one connection. */
 const OPENED = new Map<string, RedisClient>()
@@ -47,14 +47,23 @@ export function redis<Stored>(
     const redis = typeof client === 'string' ? opened(client) : client
     const schema = options?.schema as Schema<unknown> | undefined
     const kept = new KeptText()
+    // 8.44 — the value and the log kept under the former key, each where nothing is kept under this one.
+    const moveFormer = formerKeyMover(key, async (former, current) => {
+        const keys: string[] = []
+        for (const suffix of LOG_SUFFIXES)
+            keys.push(`${former}${suffix}`, `${current}${suffix}`)
+        await redis.send('EVAL', [MOVE, String(keys.length), ...keys])
+    })
     return {
         get: async () => {
+            await moveFormer()
             const stored = storeKey(key)
             const text = await redis.get(stored)
             const where = `redis[${JSON.stringify(stored)}]`
             return kept.read(text, schema, where) as Stored | undefined
         },
         set: async (value, retention) => {
+            await moveFormer()
             const text = kept.write(value, retention.ttl)
             if (Number.isFinite(retention.ttl))
                 await redis.set(
@@ -100,9 +109,22 @@ export function redis<Stored>(
                 )
             }
         },
-        ...logFace(redis, () => storeKey(key)),
+        ...logFace(redis, async () => {
+            await moveFormer()
+            return storeKey(key)
+        }),
     }
 }
+
+/** The value's key, and the four its log keeps beside it (58.9). */
+const LOG_SUFFIXES = ['', ':log', ':seq', ':keys', ':cursors']
+
+/** 8.44 — each odd key renamed to the even one after it, where it exists and that one does not. */
+const MOVE = `
+for index = 1, #KEYS, 2 do
+  if redis.call('EXISTS', KEYS[index]) == 1 then redis.call('RENAMENX', KEYS[index], KEYS[index + 1]) end
+end
+`
 
 /**
  * 58.2, 58.4 — one append, run on the server as one step: the key's entry where it was kept, else
@@ -152,10 +174,10 @@ return #going
 `
 
 /** 58.9 — the append face over the Stream at `<log()>:log` and its three keys beside it. */
-function logFace(redis: RedisClient, log: () => string): LogStore {
+function logFace(redis: RedisClient, log: () => Promise<string>): LogStore {
     return {
         append: async (entry, key, at) => {
-            const base = log()
+            const base = await log()
             const seq = await redis.send('EVAL', [
                 APPEND,
                 '3',
@@ -169,7 +191,7 @@ function logFace(redis: RedisClient, log: () => string): LogStore {
             return Number(seq)
         },
         appendAt: async (entry, expected, at) => {
-            const base = log()
+            const base = await log()
             const seq = Number(
                 await redis.send('EVAL', [
                     APPEND_AT,
@@ -185,7 +207,7 @@ function logFace(redis: RedisClient, log: () => string): LogStore {
         },
         since: async (seq) => {
             const reply = (await redis.send('XRANGE', [
-                `${log()}:log`,
+                `${await log()}:log`,
                 `(0-${seq}`,
                 '+',
                 'COUNT',
@@ -208,9 +230,9 @@ function logFace(redis: RedisClient, log: () => string): LogStore {
             }
             return entries
         },
-        last: async () => Number((await redis.get(`${log()}:seq`)) ?? 0),
+        last: async () => Number((await redis.get(`${await log()}:seq`)) ?? 0),
         position: async (cursor, seq) => {
-            const cursors = `${log()}:cursors`
+            const cursors = `${await log()}:cursors`
             if (seq !== undefined) {
                 await redis.send('HSET', [cursors, cursor, String(seq)])
                 return seq
@@ -218,7 +240,7 @@ function logFace(redis: RedisClient, log: () => string): LogStore {
             return Number((await redis.send('HGET', [cursors, cursor])) ?? 0)
         },
         trim: async (through) => {
-            const base = log()
+            const base = await log()
             await redis.send('EVAL', [
                 TRIM,
                 '2',

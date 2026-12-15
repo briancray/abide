@@ -1,8 +1,9 @@
 import { COOKIE_BYTES } from '../COOKIE_BYTES.ts'
 import { cookies as requestCookies } from '../cookies.ts'
+import { isRecord } from '../isRecord.ts'
 import type { Store } from '../reactive/index.ts'
 import type { Schema } from '../Schema.ts'
-import { KeptText, storeKey } from '../storedValue.ts'
+import { formerKeyMover, KeptText, storeKey } from '../storedValue.ts'
 
 /** The longest `Max-Age` a browser honors, 400 days, which a `ttl` of forever is written as (8.38). */
 const LONGEST_MAX_AGE = 400 * 24 * 60 * 60
@@ -35,8 +36,45 @@ export function cookies<Stored>(
     const kept = new KeptText()
     // A cookie name is a token, and an app's name may carry `@` and `/`.
     const cookieName = (): string => encodeURIComponent(storeKey(name))
+    const bake = (named: string, text: string, maxAge: number): void => {
+        requestCookies().set({
+            name: named,
+            value: text,
+            path: options?.path ?? '/',
+            ...(options?.domain === undefined
+                ? {}
+                : { domain: options.domain }),
+            ...(options?.sameSite === undefined
+                ? {}
+                : { sameSite: options.sameSite }),
+            ...(options?.secure === undefined
+                ? {}
+                : { secure: options.secure }),
+            maxAge,
+        })
+    }
+    // A server's move once the response's headers are out throws (22.10): that read is a miss
+    // (8.15), and the browser's restore moves the cookie.
+    const moveFormer = formerKeyMover(name, (former, current) => {
+        const jar = requestCookies()
+        const formerName = encodeURIComponent(former)
+        const text = jar.held.get(formerName)
+        const named = encodeURIComponent(current)
+        if (text === undefined || jar.held.has(named)) return
+        const kept: unknown = JSON.parse(text)
+        const expires = isRecord(kept) ? kept.expires : null
+        bake(
+            named,
+            text,
+            typeof expires === 'number'
+                ? Math.ceil((expires - Date.now()) / 1000)
+                : LONGEST_MAX_AGE,
+        )
+        bake(formerName, '', 0)
+    })
     return {
         get: () => {
+            moveFormer()
             const named = cookieName()
             // `held` rather than `get`: `watch` is how a change reaches the value, and a read here
             // must not subscribe the producer to the jar (22.4).
@@ -52,23 +90,13 @@ export function cookies<Stored>(
                 throw new Error(
                     `cookie ${named} would be ${bytes} bytes, past the ${COOKIE_BYTES} a browser keeps. RULEBOOK 8.39.`,
                 )
-            requestCookies().set({
-                name: named,
-                value: text,
-                path: options?.path ?? '/',
-                ...(options?.domain === undefined
-                    ? {}
-                    : { domain: options.domain }),
-                ...(options?.sameSite === undefined
-                    ? {}
-                    : { sameSite: options.sameSite }),
-                ...(options?.secure === undefined
-                    ? {}
-                    : { secure: options.secure }),
-                maxAge: Number.isFinite(retention.ttl)
+            bake(
+                named,
+                text,
+                Number.isFinite(retention.ttl)
                     ? Math.ceil(retention.ttl / 1000)
                     : LONGEST_MAX_AGE,
-            })
+            )
         },
         // 8.40 — the browser's `cookieStore` reports a change, where it has one (22.6); a server, or
         // a browser without it, follows nothing (22.7).

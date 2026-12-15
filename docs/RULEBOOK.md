@@ -568,7 +568,9 @@ table where it does not exist.
 
 8.28 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep the value as JSON.
 
-8.29 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep the value under the app name followed by its key.
+8.29 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST keep
+the value under the `name` of the app's `package.json`, or `app` where it names none, followed by its
+key, whatever `APP_NAME` names the app.
 
 8.30 `store.web`, `store.redis`, `store.indexedDB` and `store.cookies` MUST answer a `get` that reads
 the text they last read or wrote with the value they answered for that text.
@@ -608,6 +610,11 @@ returns for that string hands back, per 47, and MUST make one such opener per st
 8.43 A release that changes the key or the JSON a `store` keeps a value under MUST, in that release
 and each one before the next minor release after it, read a value kept in the form before the
 change, and MUST write what it read back in the new form.
+
+8.44 `store.web`, `store.database`, `store.redis`, `store.indexedDB` and `store.cookies` MUST,
+before they read under the key 8.29 names, move there what is kept under the app's `APP_NAME`
+followed by their key — the value, and the log 58.9 keeps beside it — where nothing is kept under
+that key, per 8.43.
 
 # 9. Streams and wired values
 

@@ -14,29 +14,32 @@ test.describe.configure({ mode: 'default' })
 let server: Subprocess | undefined
 let base = ''
 let app = ''
+const SHOWN = 'Stores Shown'
 
 // Playwright's "no fixtures" spelling — see `routing.spec.ts`.
 test.beforeAll(async ({}, testInfo) => {
     const directory = `e2e-stores-${testInfo.project.name}`
     // The fixture's `package.json` names it, and 8.29 keeps every key under that name.
     app = `${directory}-fixture`
-    ;({ base, server } = await servedFixture(directory, {
-        'layout.abide': BARE_LAYOUT,
-        'cookie/index.abide': `<script>
+    ;({ base, server } = await servedFixture(
+        directory,
+        {
+            'layout.abide': BARE_LAYOUT,
+            'cookie/index.abide': `<script>
 import { reactive, store } from '@abide/abide'
 
 let theme = reactive('system', { store: store.cookies('theme') })
 </script>
 
 <main id="cookie"><p id="theme">{theme}</p><button id="dark" onclick={() => { theme = 'dark' }}>dark</button><button id="light" onclick={() => { theme = 'light' }}>light</button></main>`,
-        'indexed/index.abide': `<script>
+            'indexed/index.abide': `<script>
 import { reactive, store } from '@abide/abide'
 
 let count = reactive(0, { store: store.indexedDB('count') })
 </script>
 
 <main id="indexed"><p id="count">{count.ready() ? count : 'loading'}</p><button id="bump" onclick={() => { count = count + 1 }}>+</button></main>`,
-        'visits/index.abide': `<script>
+            'visits/index.abide': `<script>
 import { ledger, reactive, store } from '@abide/abide'
 
 const visits = ledger<string>({ store: store.indexedDB('visits') })
@@ -44,7 +47,7 @@ const kept = reactive(() => visits())
 </script>
 
 <main id="visits"><p id="head">{kept.ready() ? kept.length : 0}</p><button id="visit" onclick={() => visits.append('visit')}>visit</button></main>`,
-        'drafts/index.abide': `<script>
+            'drafts/index.abide': `<script>
 import { ledger, reactive, store } from '@abide/abide'
 
 const drafts = ledger<string>({ store: store.indexedDB('drafts'), retain: 1 })
@@ -52,7 +55,19 @@ const kept = reactive(() => drafts())
 </script>
 
 <main id="drafts"><p id="last">{kept.ready() ? kept.at(-1)?.seq : 0}</p><button id="save" onclick={() => drafts.append('save', { key: 'k1' })}>save</button><button id="other" onclick={() => drafts.append('other')}>other</button></main>`,
-    }))
+            'moved/index.abide': `<script>
+import { ledger, reactive, store } from '@abide/abide'
+
+let count = reactive(0, { store: store.indexedDB('moved') })
+const trail = ledger<string>({ store: store.indexedDB('trail') })
+const kept = reactive(() => trail())
+</script>
+
+<main id="moved"><p id="count">{count.ready() ? count : 'loading'}</p><p id="trail">{kept.ready() ? kept.length : 'loading'}</p></main>`,
+        },
+        // 8.29 — a name to show that is not the package's, which every key is kept under all the same.
+        { APP_NAME: SHOWN },
+    ))
 })
 
 test.afterAll(() => {
@@ -178,4 +193,73 @@ test('a trimmed IndexedDB ledger lets a key go with its entry — 58.10, 58.16',
     await expect(page.locator('#last')).toHaveText('2')
     await page.locator('#save').click()
     await expect(page.locator('#last')).toHaveText('3')
+})
+
+// 8.44 IN A BROWSER: A VALUE AND A LEDGER KEPT IN INDEXEDDB UNDER THE APP'S NAME, as 8.29 kept them
+// before it named the package, are read under the package's name, and the old keys are gone. The
+// document carries both names (28.4, 8.29), so this is the path a phone with saved data takes.
+//
+// THE REVERT: drop the `await moveFormer()` from `keyed` and from the log face, and the page shows
+// `0` where `5` is due.
+test('an IndexedDB value and ledger kept under the app’s name move to the package’s — 8.44', async ({
+    page,
+}) => {
+    await page.goto(`${base}/cookie`)
+    await page.evaluate(
+        (former) =>
+            new Promise<void>((resolve, reject) => {
+                const opened = indexedDB.open('abide', 1)
+                opened.onupgradeneeded = () => {
+                    for (const name of [
+                        'abide_store',
+                        'abide_store_log',
+                        'abide_store_logkey',
+                        'abide_store_cursor',
+                    ])
+                        opened.result.createObjectStore(name)
+                }
+                opened.onerror = () => reject(opened.error)
+                opened.onsuccess = () => {
+                    const db = opened.result
+                    const transaction = db.transaction(
+                        ['abide_store', 'abide_store_log'],
+                        'readwrite',
+                    )
+                    transaction
+                        .objectStore('abide_store')
+                        .put('{"value":5,"expires":null}', `${former}:moved`)
+                    const log = transaction.objectStore('abide_store_log')
+                    for (const seq of [1, 2])
+                        log.put(
+                            { seq, at: 0, key: undefined, entry: '"step"' },
+                            [`${former}:trail`, seq],
+                        )
+                    transaction.oncomplete = () => {
+                        db.close()
+                        resolve()
+                    }
+                }
+            }),
+        SHOWN,
+    )
+    await page.goto(`${base}/moved`)
+    await expect(page.locator('#count')).toHaveText('5')
+    await expect(page.locator('#trail')).toHaveText('2')
+    const kept = await page.evaluate(
+        () =>
+            new Promise<string[]>((resolve) => {
+                const opened = indexedDB.open('abide')
+                opened.onsuccess = () => {
+                    const keys = opened.result
+                        .transaction('abide_store')
+                        .objectStore('abide_store')
+                        .getAllKeys()
+                    keys.onsuccess = () => {
+                        opened.result.close()
+                        resolve(keys.result.map(String).sort())
+                    }
+                }
+            }),
+    )
+    expect(kept).toEqual([`${app}:moved`])
 })

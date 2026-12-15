@@ -1,6 +1,6 @@
 import type { Store } from '../reactive/index.ts'
 import type { Schema } from '../Schema.ts'
-import { KeptText, storeKey } from '../storedValue.ts'
+import { formerKeyMover, KeptText, storeKey } from '../storedValue.ts'
 
 /**
  * A `Store` kept in this browser's `localStorage`, or its `sessionStorage`, under `key`.
@@ -24,10 +24,19 @@ export function web<Stored>(
     const kept = new KeptText()
     const area = (): Storage | undefined =>
         (globalThis as unknown as Record<string, Storage | undefined>)[name]
+    const moveFormer = formerKeyMover(key, (former, current) => {
+        const storage = area()
+        if (storage === undefined) return
+        const text = storage.getItem(former)
+        if (text === null || storage.getItem(current) !== null) return
+        storage.setItem(current, text)
+        storage.removeItem(former)
+    })
     return {
         get: () => {
             const storage = area()
             if (storage === undefined) return undefined
+            moveFormer()
             const stored = storeKey(key)
             const text = storage.getItem(stored)
             const where = `${name}[${JSON.stringify(stored)}]`
