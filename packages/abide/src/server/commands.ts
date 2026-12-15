@@ -17,7 +17,7 @@ import { banner } from './banner.ts'
 import { buildAnswering, buildRefusal } from './buildAnswering.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
-import { LOGIN_BROWSER, logIn } from './heldSeals.ts'
+import { logIn, LOGIN_BROWSER } from './heldSeals.ts'
 import { OWN_BRIDGE_APP } from './OWN_BRIDGE_APP.ts'
 import {
     callHandler,
