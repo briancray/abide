@@ -10,7 +10,11 @@ import { paints } from '#compiler/appLayout.ts'
 import { appMap, mapText } from '#compiler/appMap.ts'
 import { BuildRefusal } from '#compiler/BuildRefusal.ts'
 import { checkApp } from '#compiler/checkApp.ts'
-import type { CompiledApp } from '#compiler/compileApp.ts'
+import {
+    type AppChecker,
+    type CompiledApp,
+    openChecker,
+} from '#compiler/compileApp.ts'
 import { compiledEntry } from '#compiler/compiledEntry.ts'
 import { type Diagnosis, printDiagnoses } from '#compiler/Diagnostics.ts'
 import { formatAbide } from '#compiler/formatAbide.ts'
@@ -185,21 +189,29 @@ async function build(
         } else console.warn(`abide build: passed over ${platform} — ${refusal}`)
     }
     const out = resolve(values.out ?? `${packageDirectory(root)}/dist`)
-    for (const platform of made) {
-        const code =
-            platform === 'visionos'
-                ? await visionosApp(root, `${out}/visionos`)
-                : platform === 'macos' && values.headless !== true
-                  ? await nativeApp(root, values, `${out}/macos`)
-                  : await executables(
-                        root,
-                        platform as Build,
-                        values,
-                        `${out}/${platform}`,
-                    )
-        if (code !== 0) return code
+    // ONE CHECKER FOR EVERY BUILD MADE: spawning it is most of what a compile costs, and its layouts
+    // are kept per build (`openChecker`), so the shared tree is typed by one process.
+    const kept = made.some(isBuild) ? await openChecker(root) : undefined
+    try {
+        for (const platform of made) {
+            const code =
+                platform === 'visionos'
+                    ? await visionosApp(root, `${out}/visionos`)
+                    : platform === 'macos' && values.headless !== true
+                      ? await nativeApp(root, values, `${out}/macos`, kept)
+                      : await executables(
+                            root,
+                            platform as Build,
+                            values,
+                            `${out}/${platform}`,
+                            kept,
+                        )
+            if (code !== 0) return code
+        }
+        return 0
+    } finally {
+        await kept?.close()
     }
-    return 0
 }
 
 /**
@@ -284,6 +296,7 @@ async function executables(
     made: Build,
     values: Given['values'],
     directory: string,
+    kept: AppChecker | undefined,
 ): Promise<number> {
     const platforms = values.target?.split(',') ?? [undefined]
     // 38.316, 38.317 — the crate for every platform before anything is written, so a target that is
@@ -297,7 +310,7 @@ async function executables(
         console.error(`abide build: ${messageOf(thrown)}`)
         return 1
     }
-    const written = await writtenEntry(root, made, undefined)
+    const written = await writtenEntry(root, made, undefined, kept)
     if (written === undefined) {
         console.error(`abide build: nothing under ${root} to build.`)
         return 1
@@ -327,6 +340,7 @@ async function nativeApp(
     root: string,
     values: Given['values'],
     directory: string,
+    kept: AppChecker | undefined,
 ): Promise<number> {
     const identity = packageUnder(root)
     const executable = executableName(identity.name)
@@ -379,8 +393,11 @@ async function nativeApp(
     // 38.309, 38.316 — the crate, for this Mac, embedded in the executable as the web build's is.
     let rust: string | undefined
     try {
-        libraries = await swiftLibraries(root, staged)
-        rust = await rustLibrary(root)
+        // Two toolchains, neither waiting on the other.
+        ;[libraries, rust] = await Promise.all([
+            swiftLibraries(root, staged),
+            rustLibrary(root),
+        ])
     } catch (thrown) {
         console.error(`abide build --macos: ${messageOf(thrown)}`)
         return 1
@@ -389,26 +406,34 @@ async function nativeApp(
     const key = await updateKey(executable)
     const publicKey = await publicKeyOf(key.privateKey)
     let name = executable
-    const entry = await writtenEntry(root, 'macos', async (app) => {
-        const launcherPath = `${root}/${LAUNCHER_PAGE}`
-        const hasLauncher = app.files[LAUNCHER_PAGE] !== undefined
-        const art = await launcherIcon(root)
-        name = await nativeName(root)
-        return {
-            name,
-            // 38.82 — the page, where it paints: a `launcher.abide` of its script blocks alone keeps
-            // the built-in page, and what its `onLauncher` answers is filed by the boot (37.1).
-            launch:
-                hasLauncher &&
-                paints(parseAbide(await Bun.file(launcherPath).text()))
-                    ? launcherPath
-                    : undefined,
-            document: launchDocument(app.files[LAUNCHER_PAGE]),
-            icon: art?.icon,
-            accent: art?.accent,
-            publicKey,
-        }
-    })
+    const entry = await writtenEntry(
+        root,
+        'macos',
+        async (app) => {
+            const launcherPath = `${root}/${LAUNCHER_PAGE}`
+            const hasLauncher = app.files[LAUNCHER_PAGE] !== undefined
+            const [art, shown] = await Promise.all([
+                launcherIcon(root),
+                nativeName(root),
+            ])
+            name = shown
+            return {
+                name,
+                // 38.82 — the page, where it paints: a `launcher.abide` of its script blocks alone keeps
+                // the built-in page, and what its `onLauncher` answers is filed by the boot (37.1).
+                launch:
+                    hasLauncher &&
+                    paints(parseAbide(await Bun.file(launcherPath).text()))
+                        ? launcherPath
+                        : undefined,
+                document: launchDocument(app.files[LAUNCHER_PAGE]),
+                icon: art?.icon,
+                accent: art?.accent,
+                publicKey,
+            }
+        },
+        kept,
+    )
     if (entry === undefined) {
         console.error(`abide build --macos: nothing under ${root} to build.`)
         return 1
@@ -553,7 +578,8 @@ async function nativeName(root: string): Promise<string> {
 /**
  * Builds the app and writes the entry an executable starts from; `undefined` where there is no app.
  *
- * `native` is the native app's, read once the build it reads from exists.
+ * `native` is the native app's, read once the build it reads from exists; `kept` is the checker
+ * `build` holds across its builds.
  */
 async function writtenEntry(
     root: string,
@@ -563,9 +589,10 @@ async function writtenEntry(
               app: CompiledApp,
           ) => Promise<Parameters<typeof compiledEntry>[0]['native']>)
         | undefined,
+    kept?: AppChecker,
 ): Promise<{ entry: string; compilation: Compilation } | undefined> {
     const out = buildDirectory(root)
-    const app = await writeBuild({ root, out }, console.log, made)
+    const app = await writeBuild({ root, out }, console.log, made, kept)
     if (app === undefined) return undefined
     const entry = `${buildFiles(out, made).directory}/compiled.ts`
     await Bun.write(
@@ -584,6 +611,39 @@ async function writtenEntry(
 }
 
 /**
+ * The plugins an executable of `written` is built with and its worker files, bundled once however
+ * many `--target`s it is compiled for — the bundles are the same for every one.
+ */
+const BUNDLED = new WeakMap<
+    { entry: string; compilation: Compilation },
+    ReturnType<typeof bundledWorkers>
+>()
+
+async function bundledWorkers(
+    root: string,
+    written: { entry: string; compilation: Compilation },
+    out: string,
+) {
+    // 34.16 — every `.abide` the app imports, as the unbundled build serves it.
+    const plugins = [
+        SERVER_STYLESHEETS,
+        abideModules(root, written.compilation),
+    ]
+    // 55.1 — EVERY WORKER FILE, BUILT FIRST AND EMBEDDED AS AN ENTRY OF ITS OWN, at its path below
+    // the build's root: the directory the executable's entry is written to, which the executable
+    // holds its entry at.
+    const workers = workerFilesOf(root, written.compilation)
+    const threads = await workerBundles(root, [...workers.keys()], {
+        target: 'bun',
+        format: 'esm',
+        plugins,
+        sourcemap: 'inline',
+        outdir: `${out}/workers`,
+    })
+    return { plugins, workers, threads }
+}
+
+/**
  * One executable from `written`'s entry, for `platform` or this one, written to `outfile`, with the
  * Rust library `library` names embedded in it where there is one.
  */
@@ -594,23 +654,13 @@ async function compileExecutable(
     outfile: string,
     library: string | undefined,
 ): Promise<void> {
-    // 34.16 — every `.abide` the app imports, as the unbundled build serves it.
-    const plugins = [
-        SERVER_STYLESHEETS,
-        abideModules(root, written.compilation),
-    ]
-    // 55.1 — EVERY WORKER FILE, BUILT FIRST AND EMBEDDED AS AN ENTRY OF ITS OWN, at its path below
-    // the build's root: the directory the executable's entry is written to, which the executable
-    // holds its entry at.
     const out = dirname(written.entry)
-    const workers = workerFilesOf(root, written.compilation)
-    const threads = await workerBundles(root, [...workers.keys()], {
-        target: 'bun',
-        format: 'esm',
-        plugins,
-        sourcemap: 'inline',
-        outdir: `${out}/workers`,
-    })
+    let bundled = BUNDLED.get(written)
+    if (bundled === undefined) {
+        bundled = bundledWorkers(root, written, out)
+        BUNDLED.set(written, bundled)
+    }
+    const { plugins, workers, threads } = await bundled
     // 38.309 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
     // finds it by name below the executable's root.
     const embedded = `${out}/${RUST_LIBRARY_FILE}`

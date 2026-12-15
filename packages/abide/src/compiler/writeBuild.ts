@@ -19,17 +19,24 @@ import { namesUnder } from '#server/namesUnder.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 import type { Build } from '#shared/BUILDS.ts'
 
-import { compilationOf, compileApp, type CompiledApp } from './compileApp.ts'
+import {
+    type AppChecker,
+    compilationOf,
+    compileApp,
+    type CompiledApp,
+} from './compileApp.ts'
 import { printDiagnoses } from './Diagnostics.ts'
 
 /**
  * `build`'s work; answers the app it built, or `undefined` where there was nothing under `root`.
- * `say` is where its summary goes.
+ * `say` is where its summary goes; `kept` is a checker the caller holds across several builds and
+ * closes itself.
  */
 export async function writeBuild(
     { root, out }: { root: string; out: string },
     say: (line: string) => void = console.log,
     made: Build = 'web',
+    kept?: AppChecker,
 ): Promise<CompiledApp | undefined> {
     process.env.NODE_ENV ??= 'production'
     // 38.66 — what this build may remove is only what was written before it began.
@@ -38,7 +45,7 @@ export async function writeBuild(
     const files = await unmarkedBuild(out, made)
     // 38.316 — the crate first, since each `.rs` import is the module its build writes.
     await rustLibrary(root)
-    const app = await compileApp(root, undefined, made)
+    const app = await compileApp(root, kept, made)
     printDiagnoses(app.warnings, console.warn)
     if (
         Object.keys(app.files).length === 0 &&
