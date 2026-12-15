@@ -13,10 +13,9 @@ import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creatio
 import { escapeText } from '#shared/escapeText.ts'
 
 import type { AppPackage } from './config.ts'
-import { plistOf } from './infoPlist.ts'
+import { bundleEntries, plistOf } from './infoPlist.ts'
 import { mergedPlist } from './mergedPlist.ts'
 import { ran, ranAnyway } from './ran.ts'
-import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** 38.319 — the visionOS release the app is built for, and the lowest it runs on. */
 const VISION_OS = '2.0'
@@ -176,11 +175,6 @@ export async function launchInSimulator(
     await ran(['xcrun', 'simctl', 'launch', device, identifier])
 }
 
-/** The identifier the app at `executable` is installed as, as `visionPlist` writes it. */
-export function visionIdentifier(executable: string): string {
-    return `abide.app.${executable.replace(/[^A-Za-z0-9.-]/g, '-')}`
-}
-
 /** The path of the visionOS SDK `sdk` names, or `undefined` where xcrun finds none. */
 export async function visionSdk(sdk: string): Promise<string | undefined> {
     try {
@@ -201,21 +195,8 @@ export function visionPlist(
     app: Pick<VisionApp, 'executable' | 'name' | 'identity' | 'address'>,
     device: boolean,
 ): string {
-    const version = app.identity.version ?? UNVERSIONED
     return plistOf([
-        [
-            'CFBundleExecutable',
-            `<string>${escapeText(app.executable)}</string>`,
-        ],
-        [
-            'CFBundleIdentifier',
-            `<string>${visionIdentifier(app.executable)}</string>`,
-        ],
-        ['CFBundleName', `<string>${escapeText(app.name)}</string>`],
-        ['CFBundleDisplayName', `<string>${escapeText(app.name)}</string>`],
-        ['CFBundlePackageType', '<string>APPL</string>'],
-        ['CFBundleShortVersionString', `<string>${version}</string>`],
-        ['CFBundleVersion', `<string>${version}</string>`],
+        ...bundleEntries(app.executable, app.name, app.identity),
         ['CFBundleInfoDictionaryVersion', '<string>6.0</string>'],
         [
             'CFBundleSupportedPlatforms',
@@ -226,10 +207,6 @@ export function visionPlist(
         [
             'UIApplicationSceneManifest',
             '<dict><key>UIApplicationSupportsMultipleScenes</key><true/></dict>',
-        ],
-        [
-            'NSAppTransportSecurity',
-            '<dict><key>NSAllowsArbitraryLoads</key><true/></dict>',
         ],
         [ADDRESS_KEY, `<string>${escapeText(app.address)}</string>`],
     ])

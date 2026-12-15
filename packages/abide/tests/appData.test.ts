@@ -16,6 +16,8 @@ import {
     takeSnapshot,
 } from '#server/appData.ts'
 
+import { answering } from './answering.ts'
+
 const ROOT = `${tmpdir()}/abide-app-data-${Bun.randomUUIDv7()}`
 
 afterAll(() => rm(ROOT, { recursive: true, force: true }))
@@ -93,10 +95,6 @@ test('a snapshot naming a path outside the folder is refused — 38.301', async 
 })
 
 /** A stand-in for `fetch` answering every address with `answer`. */
-function answering(answer: () => Response): typeof fetch {
-    return (async () => answer()) as unknown as typeof fetch
-}
-
 // 38.300, 38.303 — A SNAPSHOT PULLED FROM A SERVER is refused where it answers none, or is of the other
 // build. THE REVERT: drop the `abide-build` test from `pulledSnapshot`; the web build's data is
 // pulled into the native one.

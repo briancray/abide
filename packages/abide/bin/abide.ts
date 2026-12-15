@@ -28,7 +28,7 @@ import {
     workerFilesOf,
     workerFilesPlugin,
 } from '#server/abideModules.ts'
-import { buildFiles, builtFiles, servedBuild } from '#server/appBuild.ts'
+import { buildFiles, builtFiles } from '#server/appBuild.ts'
 import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import {
@@ -39,10 +39,16 @@ import {
 } from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
 import { packageUnder, publicUrl, shownName } from '#server/config.ts'
-import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
+import {
+    appOnDisk,
+    appRoot,
+    enteredBuild,
+    noAppHere,
+} from '#server/createApp.ts'
+import { envNamed } from '#server/envNamed.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
-import { infoPlist, plistOf } from '#server/infoPlist.ts'
+import { bundleIdentifier, infoPlist, plistOf } from '#server/infoPlist.ts'
 import { isDirectory } from '#server/isDirectory.ts'
 import { launchDocument } from '#server/launchAnswer.ts'
 import { mergedPlist, plistValue } from '#server/mergedPlist.ts'
@@ -64,7 +70,6 @@ import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
 import {
     launchInSimulator,
     visionApp,
-    visionIdentifier,
     visionSimulator,
 } from '#server/visionApp.ts'
 import { workerBundles } from '#server/workerBundles.ts'
@@ -242,13 +247,7 @@ function platformsFlagged(values: Given['values']): Platform[] | undefined {
  * built for the Simulator.
  */
 async function visionosApp(root: string, directory: string): Promise<number> {
-    const served = await servedBuild(
-        root,
-        buildDirectory(root),
-        undefined,
-        'web',
-    )
-    if (served !== undefined) await enterApp(served.origin)
+    await enteredBuild(root, buildDirectory(root), undefined, 'web')
     const address = publicUrl()
     if (address === undefined) {
         console.error(
@@ -257,8 +256,8 @@ async function visionosApp(root: string, directory: string): Promise<number> {
         return 1
     }
     const identity = packageUnder(root)
-    const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
-    const profile = process.env.ABIDE_PROVISIONING_PROFILE?.trim() || undefined
+    const signer = envNamed('ABIDE_SIGN_IDENTITY')
+    const profile = envNamed('ABIDE_PROVISIONING_PROFILE')
     const device = signer !== undefined && profile !== undefined
     const built = await visionApp({
         root,
@@ -336,8 +335,8 @@ async function nativeApp(
 ): Promise<number> {
     const identity = packageUnder(root)
     const executable = executableName(identity.name)
-    const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
-    const notary = process.env.ABIDE_NOTARY_PROFILE?.trim() || undefined
+    const signer = envNamed('ABIDE_SIGN_IDENTITY')
+    const notary = envNamed('ABIDE_NOTARY_PROFILE')
     // 38.292 — nothing signed is nothing to send.
     if (values.unsigned === true && values.publish === true) {
         console.error(
@@ -550,13 +549,7 @@ async function nativeApp(
  * enters it, since the bundle's name is fixed before the app ever runs.
  */
 async function nativeName(root: string): Promise<string> {
-    const served = await servedBuild(
-        root,
-        buildDirectory(root),
-        undefined,
-        'macos',
-    )
-    if (served !== undefined) await enterApp(served.origin)
+    await enteredBuild(root, buildDirectory(root), undefined, 'macos')
     return shownName()
 }
 
@@ -895,7 +888,7 @@ async function embeddedProfile(
     out: string,
     plistPath: string,
 ): Promise<string | undefined> {
-    const named = process.env.ABIDE_PROVISIONING_PROFILE?.trim() || undefined
+    const named = envNamed('ABIDE_PROVISIONING_PROFILE')
     if (named === undefined) return undefined
     const path = resolve(named)
     if (!(await Bun.file(path).exists()))
@@ -1183,7 +1176,7 @@ async function dev(
             await launchInSimulator(
                 simulator,
                 built,
-                visionIdentifier(executable),
+                bundleIdentifier(executable),
             )
         }
         console.log(

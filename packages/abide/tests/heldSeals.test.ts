@@ -13,6 +13,8 @@ import {
     SEALS,
 } from '#server/heldSeals.ts'
 
+import { answering } from './answering.ts'
+
 const kept = new Map<string, string>()
 SEALS.get = async (app) => kept.get(app) ?? null
 SEALS.set = async (app, seal) => {
@@ -66,13 +68,6 @@ test('logging in keeps the seal handed back to the loopback return — 38.291', 
 })
 
 /** A stand-in for `fetch` answering every address with `answer`, keeping what it was asked. */
-function answering(answer: () => Response, asked: string[] = []): typeof fetch {
-    return (async (address: string | URL | Request) => {
-        asked.push(String(address))
-        return answer()
-    }) as typeof fetch
-}
-
 const account = (login: unknown) => () =>
     Response.json({
         version: '1',

@@ -3,6 +3,40 @@ import { escapeText } from '#shared/escapeText.ts'
 import type { AppPackage } from './config.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
+/** The identifier a bundle of `executable` is installed and kept by, on every platform. 38.87. */
+export function bundleIdentifier(executable: string): string {
+    return `abide.app.${executable.replace(/[^A-Za-z0-9.-]/g, '-')}`
+}
+
+/**
+ * What every bundle abide writes names itself by, whatever the platform: its executable, its
+ * identifier, the name the person sees and its version (38.87), and the loopback or remote server it
+ * reaches over http (38.71).
+ */
+export function bundleEntries(
+    executable: string,
+    name: string,
+    identity: AppPackage,
+): [string, string][] {
+    const version = identity.version ?? UNVERSIONED
+    return [
+        ['CFBundleExecutable', `<string>${escapeText(executable)}</string>`],
+        [
+            'CFBundleIdentifier',
+            `<string>${bundleIdentifier(executable)}</string>`,
+        ],
+        ['CFBundleName', `<string>${escapeText(name)}</string>`],
+        ['CFBundleDisplayName', `<string>${escapeText(name)}</string>`],
+        ['CFBundlePackageType', '<string>APPL</string>'],
+        ['CFBundleShortVersionString', `<string>${version}</string>`],
+        ['CFBundleVersion', `<string>${version}</string>`],
+        [
+            'NSAppTransportSecurity',
+            '<dict><key>NSAllowsArbitraryLoads</key><true/></dict>',
+        ],
+    ]
+}
+
 /**
  * The `Info.plist` a bundle names its executable, its identity and its icon in.
  *
@@ -22,30 +56,10 @@ export function infoPlist(
                   string,
               ][])
             : []),
-        ['CFBundleExecutable', `<string>${escapeText(executable)}</string>`],
-        [
-            'CFBundleIdentifier',
-            `<string>abide.app.${executable.replace(/[^A-Za-z0-9.-]/g, '-')}</string>`,
-        ],
-        ['CFBundleName', `<string>${escapeText(name)}</string>`],
-        ['CFBundleDisplayName', `<string>${escapeText(name)}</string>`],
-        ['CFBundlePackageType', '<string>APPL</string>'],
-        [
-            'CFBundleShortVersionString',
-            `<string>${identity.version ?? UNVERSIONED}</string>`,
-        ],
-        [
-            'CFBundleVersion',
-            `<string>${identity.version ?? UNVERSIONED}</string>`,
-        ],
+        ...bundleEntries(executable, name, identity),
         ['LSMinimumSystemVersion', '<string>13.0</string>'],
         ['NSHighResolutionCapable', '<true/>'],
         ['NSPrincipalClass', '<string>NSApplication</string>'],
-        // 38.71 — the app served on loopback over http, and one connected to wherever it runs.
-        [
-            'NSAppTransportSecurity',
-            '<dict><key>NSAllowsArbitraryLoads</key><true/></dict>',
-        ],
         // 38.194 — the reasons the platform shows as it asks; WebKit offers a page none of the
         // three where the bundle names no reason.
         [

@@ -216,12 +216,26 @@ export function appOnDisk(
             return isSplit(root)
         },
         publicUrl: async () => {
-            const served = await servedBuild(root, out, build, wanted)
-            if (served === undefined) await buildEnvironment(wanted)
-            else await enterApp(served.origin)
+            await enteredBuild(root, out, build, wanted)
             return publicUrl()
         },
     }
+}
+
+/**
+ * Enters `wanted`'s build of the app at `root` — built with `build` where nobody has — so what its
+ * configuration answers (`config`, `publicUrl`, `shownName`) is the build's own; where there is no
+ * build to enter, its `.env.<build>` alone (27.17). 38.87, 38.282, 38.321.
+ */
+export async function enteredBuild(
+    root: string,
+    out: string,
+    build: Builder | undefined,
+    wanted: Build,
+): Promise<void> {
+    const served = await servedBuild(root, out, build, wanted)
+    if (served === undefined) await buildEnvironment(wanted)
+    else await enterApp(served.origin)
 }
 
 /**
