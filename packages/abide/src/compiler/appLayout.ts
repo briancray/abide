@@ -2,7 +2,7 @@ import { relative as relativeTo } from 'node:path' // bun exposes no path helper
 
 import type { Compilation } from '#server/abideModules.ts'
 import {
-    buildOf,
+    platformOf,
     isServerFile,
     isWorkerFile,
     type Placement,
@@ -638,7 +638,7 @@ function routesOf(
     for (const source of sources) {
         if (source.kind !== 'layout' && source.kind !== 'error') continue
         const route = source.route as string
-        const inBuild = buildOf(source.relative) !== undefined
+        const inBuild = platformOf(source.relative) !== undefined
         const held = source.kind === 'layout' ? layoutAt : errorAt
         const key = `${inBuild ? 'build' : 'shared'} ${shapeOf(route)}`
         const other = held.get(key)
@@ -700,8 +700,8 @@ function routesOf(
     // sorts nearest first, stably, so at one route this order is the order they are tried in.
     errors.sort(
         (one, two) =>
-            Number(buildOf(two.source) !== undefined) -
-            Number(buildOf(one.source) !== undefined),
+            Number(platformOf(two.source) !== undefined) -
+            Number(platformOf(one.source) !== undefined),
     )
     return { routes, errors }
 }

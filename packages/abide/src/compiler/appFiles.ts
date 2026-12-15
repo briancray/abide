@@ -31,7 +31,12 @@ import {
     PUBLIC_DIRECTORY,
     RESERVED_DIRECTORIES,
 } from '#server/RESERVED_DIRECTORIES.ts'
-import { type Build, PLATFORMS } from '#shared/BUILDS.ts'
+import {
+    type Build,
+    isPlatform,
+    PLATFORM_FACTS,
+    type Platform,
+} from '#shared/BUILDS.ts'
 import {
     MACOS_BUNDLE_DIRECTORY,
     MACOS_DIRECTORY,
@@ -138,7 +143,7 @@ function walk(
             // holds only what 23.41 lets it, read on every build's walk.
             if (
                 entry.name !== build &&
-                (PLATFORMS as readonly string[]).includes(entry.name)
+                isPlatform(entry.name)
             ) {
                 refuseUnserved(directory, entry.name, refusals)
                 continue
@@ -243,16 +248,17 @@ function walk(
  */
 function refuseUnserved(
     root: string,
-    platform: string,
+    platform: Platform,
     refusals: Diagnostics,
 ): void {
-    if (platform === 'macos' || platform === 'web') return
+    const { holds } = PLATFORM_FACTS[platform]
+    if (holds === 'everything') return
     for (const file of new Bun.Glob('**/*').scanSync({
         cwd: `${root}/${platform}`,
     })) {
         if (file.split('/').some(skipped)) continue
         const path = `${platform}/${file}`
-        if (platform === 'visionos' && file.startsWith('lib/')) {
+        if (holds === 'lib' && file.startsWith('lib/')) {
             if (file.endsWith('.swift'))
                 refusals.at(
                     path,
@@ -265,7 +271,7 @@ function refuseUnserved(
         refusals.at(
             path,
             new Error(
-                platform === 'visionos'
+                holds === 'lib'
                     ? `abide: ${path} is under src/visionos/ outside its lib: the visionOS app runs no server and connects to one, so nothing there is served. Move a page or rpc file it shows into src/web/ or the shared tree; src/visionos/lib/ holds its Info.plist and entitlements. RULEBOOK 23.41.`
                     : `abide: ${path} is under src/${platform}/, and abide makes no ${platform} app yet: the directory is reserved for one. RULEBOOK 23.41.`,
             ),

@@ -2,7 +2,8 @@ import { realpathSync } from 'node:fs' // bun exposes no sync realpath of its ow
 import { relative } from 'node:path' // bun exposes no path helpers of its own
 
 import { buildsOf } from '#server/buildsOf.ts'
-import { buildOf, placement } from '#server/placement.ts'
+import { placement, platformOf } from '#server/placement.ts'
+import { isBuild } from '#shared/BUILDS.ts'
 
 import { type PlacedSource, placedSource } from './appLayout.ts'
 import { type AppChecker, compiled, compiledSources } from './compileApp.ts'
@@ -64,9 +65,9 @@ export async function checkSource(
     const { session, root } = checker
     // 23.34 — the build a file in a build's directory is in; a shared file is in every build, and
     // one under a directory no build serves is read as the default build reads it (23.41).
-    const platform = buildOf(relative(root, path))
+    const platform = platformOf(relative(root, path))
     const layout = await checker.layout(
-        platform === 'macos' || platform === 'web' ? platform : undefined,
+        isBuild(platform) ? platform : undefined,
     )
     const diagnostics = new Diagnostics(root, true)
     // 38.33 — WHAT THE TREE REFUSES OF IT, off the layout the checker keeps until a move is heard.

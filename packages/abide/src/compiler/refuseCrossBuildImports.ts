@@ -16,8 +16,8 @@
 
 import { dirname, relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 
-import { buildOf, isRpcFile } from '#server/placement.ts'
-import type { Build } from '#shared/BUILDS.ts'
+import { platformOf, isRpcFile } from '#server/placement.ts'
+import { type Build, isBuild } from '#shared/BUILDS.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
 import type { Resolve } from './resolverIn.ts'
@@ -42,7 +42,7 @@ export function refuseCrossBuildImports(
     refusals: Diagnostics,
     reached: Map<string, Build>,
 ): void {
-    const own = buildOf(importer)
+    const own = platformOf(importer)
     const from = dirname(`${root}/${importer}`)
     const refused = new Set<string>()
     for (const text of texts) {
@@ -58,12 +58,12 @@ export function refuseCrossBuildImports(
             if (target === undefined) continue
             const below = relativeTo(root, target)
             if (below.startsWith('..') || below.startsWith('/')) continue
-            const carried = buildOf(below)
+            const carried = platformOf(below)
             if (carried === undefined || carried === own) continue
             if (
                 own !== undefined &&
                 isRpcFile(below) &&
-                (carried === 'web' || carried === 'macos')
+                isBuild(carried)
             ) {
                 reached.set(below, carried)
                 continue

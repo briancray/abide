@@ -2,7 +2,7 @@
 // native launcher's connect, reads before it talks to an app whose two builds answer differently.
 
 import { HEALTH_ADDRESS } from '#shared/ADDRESSES.ts'
-import { type Build, BUILDS } from '#shared/BUILDS.ts'
+import { type Build, isBuild } from '#shared/BUILDS.ts'
 
 const HEALTH_TIMEOUT_MILLISECONDS = 5000
 
@@ -21,9 +21,7 @@ export async function buildAnswering(
         })
         if (!answer.ok) return undefined
         const { build } = (await answer.json()) as { build?: unknown }
-        return (BUILDS as readonly unknown[]).includes(build)
-            ? (build as Build)
-            : undefined
+        return isBuild(build) ? build : undefined
     } catch {
         return undefined
     }

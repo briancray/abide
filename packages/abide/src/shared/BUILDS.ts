@@ -7,15 +7,15 @@
 // platforms, and carry nothing yet.
 
 /** Every build: a platform whose work serves the app. */
-export const BUILDS = ['macos', 'web'] as const
+export const BUILDS = ['web', 'macos'] as const
 
 /** One build of an app. */
 export type Build = (typeof BUILDS)[number]
 
 /** Every platform directory below the root, the builds first. 23.34. */
 export const PLATFORMS = [
-    'macos',
     'web',
+    'macos',
     'visionos',
     'windows',
     'linux',
@@ -23,3 +23,36 @@ export const PLATFORMS = [
 
 /** One platform an app is made for. */
 export type Platform = (typeof PLATFORMS)[number]
+
+/**
+ * What each platform is, read wherever a platform is decided on rather than spelled per site:
+ * what its directory may hold (everything, as a build's does; its packaging under `lib` alone; or
+ * nothing yet — 23.41), whether its app is a window, which is made on macOS alone (38.77, 38.274,
+ * 38.263), and whether `--headless` makes it without one (38.271).
+ */
+export const PLATFORM_FACTS: Readonly<
+    Record<
+        Platform,
+        {
+            holds: 'everything' | 'lib' | 'nothing'
+            window: boolean
+            headless: boolean
+        }
+    >
+> = {
+    web: { holds: 'everything', window: false, headless: false },
+    macos: { holds: 'everything', window: true, headless: true },
+    visionos: { holds: 'lib', window: true, headless: false },
+    windows: { holds: 'nothing', window: false, headless: false },
+    linux: { holds: 'nothing', window: false, headless: false },
+}
+
+/** Whether `value` names a build. */
+export function isBuild(value: unknown): value is Build {
+    return (BUILDS as readonly unknown[]).includes(value)
+}
+
+/** Whether `value` names a platform directory. */
+export function isPlatform(value: unknown): value is Platform {
+    return (PLATFORMS as readonly unknown[]).includes(value)
+}

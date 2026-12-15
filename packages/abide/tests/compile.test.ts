@@ -272,7 +272,7 @@ test('off macOS the native app is refused, naming --web — 38.77', async () => 
         temporaryModule({}),
     ])
     expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain('`abide build --web`')
+    expect(refused.stderr).toContain('`--web` makes the web build')
     expect(refused.stderr).toContain('this is linux')
 })
 

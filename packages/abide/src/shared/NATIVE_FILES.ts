@@ -3,8 +3,10 @@
 // directory's `lib`, a fence (38.265); the icons are public files, so they are wherever the address
 // they answer at says (36.10).
 
+import type { Platform } from './BUILDS.ts'
+
 /** The root's directory for what the Mac build alone carries. 23.34. */
-export const MACOS_DIRECTORY = 'macos'
+export const MACOS_DIRECTORY = 'macos' satisfies Platform
 
 /** Where the Mac app's bundle files sit: the Mac build's `lib`. 38.265. */
 export const MACOS_BUNDLE_DIRECTORY = `${MACOS_DIRECTORY}/lib`

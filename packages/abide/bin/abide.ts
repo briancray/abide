@@ -66,7 +66,13 @@ import {
 } from '#server/visionApp.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
-import type { Build, Platform } from '#shared/BUILDS.ts'
+import {
+    type Build,
+    isBuild,
+    PLATFORM_FACTS,
+    PLATFORMS,
+    type Platform,
+} from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ENTITLEMENTS_PLIST,
@@ -166,15 +172,14 @@ async function build(
         )
         return 1
     }
-    const named =
-        values.macos === true || values.web === true || values.visionos === true
+    const named = platformsFlagged(values)
     const made: Platform[] = []
-    for (const platform of platformsNamed(root, values)) {
+    for (const platform of named ?? platformsOf(root)) {
         const refusal = unmakeable(platform, values)
         if (refusal === undefined) made.push(platform)
         // 38.77, 38.274 — a platform named and not to be made here is refused; one the app has
         // where none is named is passed over, saying so (38.272).
-        else if (named) {
+        else if (named !== undefined) {
             console.error(`abide build: ${refusal}`)
             return 1
         } else console.warn(`abide build: passed over ${platform} — ${refusal}`)
@@ -198,39 +203,33 @@ async function build(
 }
 
 /**
- * Why `platform` is not to be made on this machine with these flags, or `undefined` where it is.
- * 38.77, 38.274.
+ * Why `platform` is not to be made or served on this machine with these flags, or `undefined` where
+ * it is: a window is AppKit's or visionOS's, made on macOS alone, and for its own platform rather
+ * than a `--target`. `abide build` and `abide dev` both ask it. 38.77, 38.263, 38.274.
  */
 function unmakeable(
     platform: Platform,
     values: Given['values'],
 ): string | undefined {
-    if (platform === 'web') return undefined
-    if (platform === 'macos' && values.headless === true) return undefined
+    const { window, headless } = PLATFORM_FACTS[platform]
+    if (!window || (headless && values.headless === true)) return undefined
     const app = platform === 'macos' ? 'the Mac app' : 'the visionOS app'
     if (process.platform !== 'darwin')
-        return `${app} is built on macOS, and this is ${process.platform}. \`abide build --web\` builds the web executable, for any platform.`
+        return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, and \`--macos --headless\` the Mac build with no window.`
     if (values.target !== undefined)
         return `${app} is built for its own platform, so --target is the executables'; give --web, or --macos --headless.`
     return undefined
 }
 
 /**
- * The platforms `abide build` makes: the ones `--macos`, `--web` and `--visionos` name, else every
- * one the app has. 38.272.
+ * The platforms `--web`, `--macos` and `--visionos` name, the web one first, or `undefined` where
+ * none is named and a command takes every one the app has. 38.272, 38.278.
  */
-function platformsNamed(root: string, values: Given['values']): Platform[] {
-    if (
-        values.macos !== true &&
-        values.web !== true &&
-        values.visionos !== true
+function platformsFlagged(values: Given['values']): Platform[] | undefined {
+    const named = PLATFORMS.filter(
+        (platform) => (values as Record<string, unknown>)[platform] === true,
     )
-        return platformsOf(root)
-    const named: Platform[] = []
-    if (values.web === true) named.push('web')
-    if (values.macos === true) named.push('macos')
-    if (values.visionos === true) named.push('visionos')
-    return named
+    return named.length === 0 ? undefined : named
 }
 
 /**
@@ -274,20 +273,6 @@ async function visionosApp(root: string, directory: string): Promise<number> {
         `abide build --visionos: ${built}, for ${device ? 'the device' : 'the Simulator'}, opening ${address}`,
     )
     return 0
-}
-
-/**
- * The builds `abide dev` serves, and `abide build` of them: the ones `--macos` and `--web` name,
- * else every one the app has. 38.272, 38.278.
- */
-function buildsNamed(root: string, values: Given['values']): Build[] {
-    if (values.macos === true || values.web === true) {
-        const named: Build[] = []
-        if (values.web === true) named.push('web')
-        if (values.macos === true) named.push('macos')
-        return named
-    }
-    return buildsOf(root)
 }
 
 /**
@@ -1117,22 +1102,17 @@ async function dev(
         console.error(`abide dev --visionos: ${simulator.message}`)
         return 1
     }
-    // 38.278 — the builds named, else every one the app has, as `abide build` makes them.
-    const builds =
-        simulator !== undefined && values.macos !== true
-            ? (['web'] as Build[])
-            : buildsNamed(root, values)
+    // 38.278 — the builds named, else every one the app has, as `abide build` makes them; the
+    // visionOS app's is the web one's, served too.
+    const named = platformsFlagged(values)
+    const builds = (named ?? buildsOf(root)).filter(isBuild)
     if (simulator !== undefined && !builds.includes('web'))
         builds.unshift('web')
-    // 38.263 — the window is AppKit's, as the native app's is (38.77).
-    if (
-        builds.includes('macos') &&
-        !headless &&
-        process.platform !== 'darwin'
-    ) {
-        console.error(
-            'abide dev: the native window is macOS only. Run `abide dev --web` and open the app in a browser, or `abide dev --macos --headless`.',
-        )
+    // 38.263 — the window is AppKit's, as the Mac app's is (38.77).
+    for (const made of builds) {
+        const refusal = unmakeable(made, values)
+        if (refusal === undefined) continue
+        console.error(`abide dev: ${refusal}`)
         return 1
     }
     process.env.NODE_ENV ??= 'development'

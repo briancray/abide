@@ -10,7 +10,7 @@ import { defaultBuild } from '#server/buildsOf.ts'
 import { CLIENT_ENTRY } from '#server/CLIENT_BUILD.ts'
 import { COMPONENT_QUERY } from '#server/MODULE_QUERIES.ts'
 import type { Mount } from '#server/mountHandlers.ts'
-import { buildOf } from '#server/placement.ts'
+import { platformOf } from '#server/placement.ts'
 import { ROUTES_TABLE, SERVER_TABLE } from '#server/TABLES.ts'
 import { VIRTUAL_DIRECTORY } from '#server/VIRTUAL_DIRECTORY.ts'
 import { CLIENT_ADDRESS } from '#shared/ADDRESSES.ts'
@@ -463,7 +463,7 @@ async function emitApp(
         if (!mount.private && mount.method === mount.methods[0])
             rpcFiles[mount.source] = {
                 scope: mount.scope,
-                inBuild: buildOf(mount.source) !== undefined,
+                inBuild: platformOf(mount.source) !== undefined,
                 client: standIns.get(mount.source) ?? '',
                 address: mount.address,
                 args: mount.args,
