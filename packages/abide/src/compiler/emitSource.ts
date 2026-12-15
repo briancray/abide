@@ -1,5 +1,5 @@
 import { STYLE_QUERY } from '#server/MODULE_QUERIES.ts'
-import { platformOf, type Placement } from '#server/placement.ts'
+import { type Placement, platformOf } from '#server/placement.ts'
 
 import type { CheckerAnswer } from './CheckerAnswer.ts'
 import type { DerivedHandlers } from './DerivedHandlers.ts'

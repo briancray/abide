@@ -31,7 +31,6 @@ import {
 import { buildFiles, builtFiles } from '#server/appBuild.ts'
 import { appBundlePath } from '#server/appBundlePath.ts'
 import { banner } from '#server/banner.ts'
-import { BRIDGED_LANGUAGES } from '#server/bridgedFileOf.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import {
     buildsOf,
@@ -47,6 +46,7 @@ import {
     enteredBuild,
     noAppHere,
 } from '#server/createApp.ts'
+import { hasBundledLibraries } from '#server/DevLibraries.ts'
 import { envNamed } from '#server/envNamed.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
@@ -55,10 +55,9 @@ import { isDirectory } from '#server/isDirectory.ts'
 import { launchDocument } from '#server/launchAnswer.ts'
 import { LOOPBACK } from '#server/LOOPBACK.ts'
 import { mergedPlist, plistValue } from '#server/mergedPlist.ts'
-import { namesUnder } from '#server/namesUnder.ts'
 import { notarizedApp } from '#server/notarizedApp.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
-import { skipped } from '#server/placement.ts'
+import { filesBelow } from '#server/placement.ts'
 import { ran } from '#server/ran.ts'
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { RESERVED_PLIST_KEYS } from '#server/RESERVED_PLIST_KEYS.ts'
@@ -287,17 +286,10 @@ async function executables(
     directory: string,
     kept: AppChecker | undefined,
 ): Promise<number> {
-    // 38.323 — Swift's libraries load from a `.app`'s Frameworks alone, so the build that carries
-    // them refuses to be an executable where the app has any.
-    const swift = BRIDGED_LANGUAGES.swift
-    const holder = `${root}/${swift.directory}`
-    if (
-        swift.platform === made &&
-        ((await Bun.file(`${holder}/Package.swift`).exists()) ||
-            (await isDirectory(`${holder}/Contents/Frameworks`)))
-    ) {
+    // 38.323 — the Mac build's libraries load from a `.app`'s Frameworks alone.
+    if (made === 'macos' && (await hasBundledLibraries(root))) {
         console.error(
-            `abide build --${made} --headless: the app has Swift under src/${swift.directory}, whose libraries load only from the .app's Contents/Frameworks, which an executable has none of. Build the .app with abide build --${made}. RULEBOOK 38.323.`,
+            `abide build --macos --headless: the app has libraries under src/${MACOS_BUNDLE_DIRECTORY}, which load only from the .app's Contents/Frameworks, and an executable has none. Build the .app with abide build --macos. RULEBOOK 38.323.`,
         )
         return 1
     }
@@ -1065,7 +1057,7 @@ function namedPaths(positionals: string[]): string[] {
 async function format(within: string[], { values }: Given): Promise<number> {
     const paths: string[] = []
     for (const named of within) {
-        // a path that names nothing is a directory holding no `.abide`, as `namesUnder` reads it
+        // a path that names nothing is a directory holding no `.abide`, as `filesBelow` reads it
         const stat = await Bun.file(named)
             .stat()
             .catch(() => undefined)
@@ -1073,9 +1065,8 @@ async function format(within: string[], { values }: Given): Promise<number> {
             paths.push(named)
             continue
         }
-        for (const name of namesUnder(named, '**/*.abide'))
-            if (!name.split('/').some((part) => skipped(part)))
-                paths.push(`${named}/${name}`)
+        for (const name of filesBelow(named))
+            if (name.endsWith('.abide')) paths.push(`${named}/${name}`)
     }
     let changed = 0
     let errors = 0

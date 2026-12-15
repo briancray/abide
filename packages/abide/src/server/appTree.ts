@@ -1,7 +1,7 @@
 // 38.26, 38.19 — what the server asks of an app's tree without walking it for the build: whether an
-// app lies under a root, and where `abide dev` answers its public files from. The walk itself is the
-// compiler's (`#compiler/appFiles.ts`), and both skip what `placement.ts`'s `skipped` skips.
-
+// app lies under a root, and where `abide dev` answers its public files from. The build's walk is the
+// compiler's (`#compiler/appFiles.ts`); this one is `placement.ts`'s `filesBelow`, the walk every
+// other reader of the tree takes.
 
 import { filesBelow, isRpcFile, placeOf } from './placement.ts'
 

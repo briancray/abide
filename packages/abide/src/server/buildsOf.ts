@@ -18,7 +18,10 @@ import { filesBelow, isNativePage, isRpcFile, placement } from './placement.ts'
 export function buildsOf(root: string): Build[] {
     const macos = holds(root, MACOS_DIRECTORY, anyFile)
     const builds: Build[] =
-        !macos || holds(root, '', (path) => !path.startsWith(`${MACOS_DIRECTORY}/`)) ? ['web'] : []
+        !macos ||
+        holds(root, '', (path) => !path.startsWith(`${MACOS_DIRECTORY}/`))
+            ? ['web']
+            : []
     if (macos) builds.push('macos')
     return builds
 }

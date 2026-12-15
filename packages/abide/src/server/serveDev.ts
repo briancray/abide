@@ -55,7 +55,6 @@ import {
 } from './muxUpgrade.ts'
 import { windowCookie } from './nativeWindow.ts'
 import { opened } from './opened.ts'
-import { BRIDGED_LANGUAGES } from './bridgedFileOf.ts'
 import { placeOf, TOOLCHAIN_OUTPUTS } from './placement.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import type { ReceivedFrom } from './requestScope.ts'
@@ -196,11 +195,9 @@ export async function serveDev(
     if (!ABIDE_DIRECTORY.includes('/node_modules/'))
         checker.watch(`${ABIDE_DIRECTORY}src/`, true)
 
-    // 23.40 — the build whose platform carries Swift's library.
+    // 38.237 — the Mac build's libraries, which no other build carries.
     const libraries =
-        BRIDGED_LANGUAGES.swift.platform === made
-            ? new DevLibraries(options.root)
-            : undefined
+        made === 'macos' ? new DevLibraries(options.root) : undefined
     // 38.263 — the bundle the app and the window run as, where there is native code or a window to
     // ask the platform for a permission: brought up to date by each compile, as the libraries are.
     let host: string | undefined
