@@ -4607,9 +4607,9 @@ build and each platform it writes an executable for, and MUST read nothing outsi
 it.
 
 38.310 The build MUST refuse an import of a `.rs` file that declares a public function that is
-generic, `async` or `unsafe`, that takes or answers a type 38.306 does not carry, or that shares its
-name with another, naming the function, and where the type is a struct, the field or the serde
-attribute 38.306 does not carry.
+generic, `async` or `unsafe`, that takes or answers a type 38.306 does not carry, that shares its
+name with another, or whose name is a word JavaScript reserves, naming the function, and where the
+type is a struct, the field or the serde attribute 38.306 does not carry.
 
 38.311 Where the Rust function answers an `impl Iterator` or a `Box<dyn Iterator>` whose item is a
 type 38.306 carries, alone or as a `Result`'s `Ok`, the function 38.305 exports MUST answer a

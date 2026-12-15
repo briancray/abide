@@ -158,47 +158,57 @@ export function openedBridge(path: string, language: string): Bridge {
         (...args: never[]) => unknown
     >
     const free = symbols[`abide_${language}_free`] as (pointer: Pointer) => void
+    const cancel = symbols[`abide_${language}_cancel`] as Bridge['cancel']
     // 38.247 — THREADSAFE: the library answers from a thread of its own, and bun queues the call onto
     // this one, so what it hands back is copied here and freed after.
     const done = new JSCallback(
         (id: number, pointer: Pointer, length: number, kind: number) => {
             const call = waiting.get(Number(id))
             let value: unknown
+            let failed = kind === BRIDGE_REPLY.failure
             if (call !== undefined && kind !== BRIDGE_REPLY.end) {
-                const view =
-                    length === 0
-                        ? new Uint8Array()
-                        : new Uint8Array(
-                              toArrayBuffer(pointer, 0, Number(length)),
-                          )
-                if (kind === BRIDGE_REPLY.failure)
-                    value = new Error(DECODER.decode(view))
-                // A copy, since the bytes outlive the buffer freed below.
-                else if (call.decoding === 'bytes') value = view.slice()
-                else {
-                    const text = DECODER.decode(view)
-                    // A reviver costs a call per value, so it runs only where a `null` may be.
-                    value = text.includes('null')
-                        ? JSON.parse(text, withoutNull)
-                        : JSON.parse(text)
-                    if (call.decoding !== 'json')
-                        value = revived(value, call.decoding)
+                // An answer that does not read as its type fails its call, rather than leaving it waiting.
+                try {
+                    const view =
+                        length === 0
+                            ? new Uint8Array()
+                            : new Uint8Array(
+                                  toArrayBuffer(pointer, 0, Number(length)),
+                              )
+                    if (failed) value = new Error(DECODER.decode(view))
+                    // A copy, since the bytes outlive the buffer freed below.
+                    else if (call.decoding === 'bytes') value = view.slice()
+                    else {
+                        const text = DECODER.decode(view)
+                        // A reviver costs a call per value, so it runs only where a `null` may be.
+                        value = text.includes('null')
+                            ? JSON.parse(text, withoutNull)
+                            : JSON.parse(text)
+                        if (call.decoding !== 'json')
+                            value = revived(value, call.decoding)
+                    }
+                } catch (thrown) {
+                    value = thrown
+                    failed = true
                 }
             }
             free(pointer)
             if (call === undefined) return
             if (!call.stream) {
                 waiting.delete(Number(id))
-                if (kind === BRIDGE_REPLY.failure) call.reject(value as Error)
+                if (failed) call.reject(value as Error)
                 else call.resolve(value)
                 return
             }
-            if (kind === BRIDGE_REPLY.answer) call.controller.enqueue(value)
-            else {
+            if (kind === BRIDGE_REPLY.end) {
                 waiting.delete(Number(id))
-                if (kind === BRIDGE_REPLY.end) call.controller.close()
-                else call.controller.error(value)
-            }
+                call.controller.close()
+            } else if (failed) {
+                waiting.delete(Number(id))
+                // An element that failed to read leaves its sequence running on the library's side.
+                if (kind === BRIDGE_REPLY.answer) cancel(Number(id))
+                call.controller.error(value)
+            } else call.controller.enqueue(value)
             const arrived = call.arrived
             call.arrived = undefined
             arrived?.()
@@ -217,7 +227,7 @@ export function openedBridge(path: string, language: string): Bridge {
     return {
         call: symbols[`abide_${language}_call`] as Bridge['call'],
         pull: symbols[`abide_${language}_pull`] as Bridge['pull'],
-        cancel: symbols[`abide_${language}_cancel`] as Bridge['cancel'],
+        cancel,
         done,
     }
 }

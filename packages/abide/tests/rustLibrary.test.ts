@@ -9,6 +9,8 @@ import { rename, rm } from 'node:fs/promises' // bun exposes no rename or remova
 
 import { spawned } from '@abide/harness/gate'
 
+import { bridgeWaiting } from '#server/bridgeCall.ts'
+import { rustCall } from '#server/rustCall.ts'
 import { rustFileOf } from '#server/rustFileOf.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 
@@ -135,6 +137,11 @@ pub fn release() {
     *HELD.lock().unwrap() = true;
     RELEASED.notify_all();
 }
+
+/// Named for a Rust keyword, and answering what no base64 reads as.
+pub fn r#type() -> String {
+    "not base64!".to_string()
+}
 `,
     // 38.311-38.313 — iterators, pulled.
     'src/lib/src/streams.rs': `use std::sync::atomic::{AtomicUsize, Ordering};
@@ -212,6 +219,8 @@ pub fn flat(value: Flat) -> u8 { value.inner.a }
 pub fn borrowed_back(text: &str) -> &str { text }
 
 pub fn counter() -> std::cell::Cell<u8> { std::cell::Cell::new(0) }
+
+pub fn delete(id: u32) -> u32 { id }
 `,
     'src/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
 
@@ -406,6 +415,11 @@ test.skipIf(!RUST)(
         )
         expect(refusal).toContain('refused::borrowed_back answers &str')
         expect(refusal).toContain('Cell<u8>, which no import crosses')
+        // THE REVERT: drop the reserved-name check; the module exports `const delete`, a syntax error
+        // naming no Rust.
+        expect(refusal).toContain(
+            'refused::delete is named for a word JavaScript reserves',
+        )
     },
     240_000,
 )
@@ -482,6 +496,48 @@ test.skipIf(!RUST)(
         await Bun.write(source, `${await Bun.file(source).text()}\n`)
         await rustLibrary(`${APP}/src`)
         expect((await Bun.file(staged).stat()).ino).not.toBe(first)
+    },
+    240_000,
+)
+
+// 38.316 — TWO BUILDS AT ONCE, as `abide dev` serving both builds starts on every save, build the
+// crate once: the second waits for the first and finds its stamp. THE REVERT: call `builtLibrary`
+// directly; both run cargo and stage the library, and the second's is a new inode under the first's.
+test.skipIf(!RUST)(
+    'two builds of one crate at once build it once — 38.316',
+    async () => {
+        const source = `${APP}/src/lib/src/streams.rs`
+        await Bun.write(source, `${await Bun.file(source).text()}\n`)
+        const builds = [rustLibrary(`${APP}/src`), rustLibrary(`${APP}/src`)]
+        const staged = (await Promise.race(builds)) as string
+        const first = (await Bun.file(staged).stat()).ino
+        await Promise.all(builds)
+        expect((await Bun.file(staged).stat()).ino).toBe(first)
+    },
+    240_000,
+)
+
+// 38.305, 38.307 — AN ANSWER THAT DOES NOT READ as its type rejects its call, and the buffer is
+// freed. THE REVERT: drop the try around the decode; the throw escapes the callback and the call
+// never settles.
+// `r#type` is named by a keyword, which the bridge writes back raw — without it the crate fails to
+// build.
+test.skipIf(!RUST)(
+    'an answer that fails to decode rejects its call; a keyword-named function is called — 38.305, 38.307',
+    async () => {
+        const staged = (await rustLibrary(`${APP}/src`)) as string
+        expect(await rustCall(staged, 'receipts::type', [], 'json')).toBe(
+            'not base64!',
+        )
+        const settled = await Promise.race([
+            rustCall(staged, 'receipts::type', [], 1).then(
+                () => 'resolved',
+                (error: Error) => error.name,
+            ),
+            Bun.sleep(10_000).then(() => 'still waiting'),
+        ])
+        expect(settled).toBe('SyntaxError')
+        expect(bridgeWaiting()).toBe(false)
     },
     240_000,
 )

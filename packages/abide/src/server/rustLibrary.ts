@@ -33,9 +33,31 @@ const BUILT = new Map<string, string>()
  * THE BRIDGE IS A CRATE OF ITS OWN depending on the app's by path, so nothing is written into the
  * app's source. Rustdoc describes the app's crate first, and the bridge is written from what it says.
  */
-export async function rustLibrary(
+export function rustLibrary(
     root: string,
     platform?: string,
+): Promise<string | undefined> {
+    // ONE BUILD AT A TIME per crate and platform: both builds served by one `abide dev` compile on
+    // every save, and two cargo runs staging one file each remove it under the other. The one after
+    // finds the stamp it left and returns.
+    const key = `${root}\0${platform ?? ''}`
+    const after = (RUNNING.get(key) ?? Promise.resolve()).then(
+        () => builtLibrary(root, platform),
+        () => builtLibrary(root, platform),
+    )
+    RUNNING.set(key, after)
+    const settled = () => {
+        if (RUNNING.get(key) === after) RUNNING.delete(key)
+    }
+    after.then(settled, settled)
+    return after
+}
+
+const RUNNING = new Map<string, Promise<string | undefined>>()
+
+async function builtLibrary(
+    root: string,
+    platform: string | undefined,
 ): Promise<string | undefined> {
     const crateDirectory = `${root}/${RUST_CRATE_DIRECTORY}`
     const manifest = `${crateDirectory}/Cargo.toml`

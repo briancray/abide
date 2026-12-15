@@ -117,6 +117,13 @@ const SERDE = new Set(['serde', 'serde_core'])
 /** The crate the bridge depends on the app's crate as, whatever the app's crate is named. */
 const APP_CRATE = 'abide_app'
 
+// Rustdoc names `r#type` as `type`, and a path to it written back needs the `r#`.
+const RUST_KEYWORDS = new Set(
+    'abstract as async await become box break const continue do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return static struct trait true try type typeof unsafe unsized use virtual where while yield'.split(
+        ' ',
+    ),
+)
+
 /** serde's `rename_all` rules, as it applies each to a field's snake_case name. */
 const RENAME_ALL: Record<string, (field: string) => string> = {
     lowercase: (field) => field,
@@ -216,19 +223,25 @@ export function rustBridge(
                 entry.refusals.push(
                     `${file}: the public function ${key} ${why}.`,
                 )
-            const fn = item.inner.function
-            if (fn.header.is_async === true) {
+            if (RESERVED.has(name)) {
+                refused(
+                    'is named for a word JavaScript reserves, which no import can export: give it another name',
+                )
+                continue
+            }
+            const declared = item.inner.function
+            if (declared.header.is_async === true) {
                 refused(
                     "is async, which no import runs: call a runtime's block_on inside a function that is not",
                 )
                 continue
             }
-            if (fn.header.is_unsafe === true) {
+            if (declared.header.is_unsafe === true) {
                 refused('is unsafe, which no import calls')
                 continue
             }
             if (
-                (fn.generics.params as { kind: RustType }[]).some(
+                (declared.generics.params as { kind: RustType }[]).some(
                     (param) => param.kind.lifetime === undefined,
                 )
             ) {
@@ -239,7 +252,7 @@ export function rustBridge(
             let failed: string | undefined
             const taken = new Set<string>()
             for (const [position, [given, type]] of (
-                fn.sig.inputs as [string, RustType][]
+                declared.sig.inputs as [string, RustType][]
             ).entries()) {
                 const crossing = crossingOf(
                     type,
@@ -265,7 +278,7 @@ export function rustBridge(
             const answered =
                 failed === undefined
                     ? resultOf(
-                          fn.sig.output,
+                          declared.sig.output,
                           structs,
                           entry.reached,
                           pathOf,
@@ -1059,7 +1072,11 @@ function bridgeCase(
                   : `            let v${index}: Option<Vec<u8>> = abide_optional_bytes(&bytes, &values, ${index})?;`,
         )
         .join('\n')
-    const call = `${APP_CRATE}::${key}(${parameters
+    const path = key
+        .split('::')
+        .map((segment) => (RUST_KEYWORDS.has(segment) ? `r#${segment}` : segment))
+        .join('::')
+    const call = `${APP_CRATE}::${path}(${parameters
         .map(({ crossing }, index) =>
             crossing.borrowed ? `&v${index}` : `v${index}`,
         )
