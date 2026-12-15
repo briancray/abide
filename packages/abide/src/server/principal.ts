@@ -192,7 +192,7 @@ async function documentOf(
  *
  * 26.14 — ONCE PER REQUEST, and 26.15 — a seal half spent is sealed again for another full life.
  */
-function resolvePrincipal(): Promise<Principal> {
+export function resolvePrincipal(): Promise<Principal> {
     const scope = within('principal')
     scope.principal ??= (async () => {
         const opened = openedSeal(scope)

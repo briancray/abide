@@ -26,10 +26,12 @@ import {
 import { escapeText } from '#shared/escapeText.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { ICON_ADDRESSES, LAUNCHER_PAGE } from '#shared/NATIVE_FILES.ts'
+import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import type { Compilation } from './abideModules.ts'
 import type { AppSources } from './answerRequest.ts'
 import type { Mux, MuxConnection } from './answerSocket.ts'
+import type { DevelopFolders } from './appData.ts'
 import { publishedUnder } from './appTree.ts'
 import { serveLocally } from './bridgeRelay.ts'
 import {
@@ -38,7 +40,14 @@ import {
     clientBundle,
     type ServedFile,
 } from './clientBundle.ts'
-import { derived, shownName } from './config.ts'
+import {
+    APP_PACKAGE,
+    dataDirectory,
+    derived,
+    launcherDataDirectory,
+    publicUrl,
+    shownName,
+} from './config.ts'
 import { configFields } from './configFields.ts'
 import { bootApp, type BootedApp } from './createApp.ts'
 import { keepServing } from './faultPolicy.ts'
@@ -106,7 +115,14 @@ export type FromWorker =
           kind: 'ready'
           muxOptions: ReturnType<typeof muxSocketOptions>
           /** 38.258 — what `abide dev --native`'s window opens with; `undefined` without one, or before the app boots. */
-          native: { name: string; options: Launcher } | undefined
+          native:
+              | {
+                    name: string
+                    options: Launcher
+                    /** 38.304 — the folders the Develop menu works on, and the production it pulls from. */
+                    develop: DevelopFolders
+                }
+              | undefined
           /** 38.264 — the name the app shows, which its bundle is named by; `undefined` before it boots. */
           name: string | undefined
       }
@@ -312,12 +328,20 @@ async function open(
  * 38.258 — what the window opens with: the name the app shows and what its `onLauncher` answers,
  * the defaults where it answers something 38.80 refuses, which is said.
  */
-function nativeWindow(): { name: string; options: Launcher } {
+function nativeWindow(): NonNullable<
+    Extract<FromWorker, { kind: 'ready' }>['native']
+> {
     const answered = launcherOptions()
     if (typeof answered === 'string')
         console.error(`abide dev: ${answered}. RULEBOOK 38.80.`)
     return {
         name: shownName(),
+        // 38.279 — this worker's folder is the ` Dev` app's; the installed app's is its own name's.
+        develop: {
+            dev: launcherDataDirectory(),
+            installed: dataDirectory(APP_PACKAGE.current.name ?? UNNAMED),
+            production: publicUrl(),
+        },
         options:
             typeof answered === 'string'
                 ? (launcherOf(undefined) as Launcher)

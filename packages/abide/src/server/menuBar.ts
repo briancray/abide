@@ -16,7 +16,8 @@ import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
  * off.
  * 38.149 — the `update` role under the app's name where `onLauncher` answers an `update`, labelled
  * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead. 38.297 — the
- * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to.
+ * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to. 38.304 — the Develop
+ * menu, in `abide dev`'s window alone.
  */
 export function menuBar(
     appName: string,
@@ -50,8 +51,29 @@ export function menuBar(
             grown += menu.items.length + 1
         } else named.items = [...(named.items ?? []), ...(menu.items ?? [])]
     }
+    // 38.304 — the Develop menu last before Window, as a browser puts its own.
+    if (standing.develop !== undefined)
+        bar.push(developMenu(standing.develop.production))
     bar.push(window)
     return bar
+}
+
+/** 38.304 — `abide dev`'s Develop menu: the data folder emptied, pulled into, and shown. */
+function developMenu(production: boolean): NativeMenuItem {
+    return {
+        label: 'Develop',
+        items: [
+            { label: 'Clear Data', role: 'clearData' },
+            { label: 'Pull from Installed App', role: 'pullInstalled' },
+            ...(production
+                ? ([
+                      { label: 'Pull from Production', role: 'pullProduction' },
+                  ] as NativeMenuItem[])
+                : []),
+            'separator',
+            { label: 'Show Data Folder', role: 'showData' },
+        ],
+    }
 }
 
 /**
@@ -131,6 +153,11 @@ export type MenuStanding = {
     login: string | undefined
     /** 38.184 — whether the Dock follows the window. */
     dockFollowsWindow: boolean
+    /**
+     * 38.304 — `abide dev`'s Develop menu, and whether it pulls from production; `undefined` in a
+     * built app.
+     */
+    develop: { production: boolean } | undefined
 }
 
 function defaultMenu(

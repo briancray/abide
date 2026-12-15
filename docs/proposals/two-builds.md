@@ -344,30 +344,46 @@ landing:
 
 ---
 
-## 11. Develop
+## 11. Develop — LANDED
 
-### New
+38.N28 landed earlier as **38.279**. 38.N29–38.N34 are **38.298–38.304**: `abide data` and the folder
+it works on (38.298), clear and the one backup (38.299), `/__abide/snapshot` and `onSnapshot`
+(38.300), keeping a snapshot (38.301), `abide data pull` (38.302), the build refused (38.303), and the
+Develop menu (38.304); 38.290 is amended to name the Develop menu. Decided in landing:
 
-- **38.N28** `abide dev` MUST run the native build as an app of its own: its name and display name
-  `APP_NAME` followed by ` Dev`, its identifier and `APP_DATA_DIR` named apart from the installed
-  app's.
-- **38.N29** The window `abide dev` opens MUST carry a Develop menu offering `abide data clear`,
-  `abide data pull` from the installed app, and, where the app has one build, from `APP_URL`, and
-  the data folder shown in the Finder; a shipped `.app` MUST NOT carry it.
-- **38.N30** `abide data clear` MUST stop the server, empty `APP_DATA_DIR`, and start it again.
-- **38.N31** `abide data pull [--from <url>]` MUST replace `APP_DATA_DIR` with the snapshot the server
-  it reaches answers, after keeping the folder it replaces as the one most recent backup.
-- **38.N32** `GET /__abide/snapshot` MUST answer every file under `APP_DATA_DIR`, each database
-  copied whole while the server serves, and MUST refuse 404 save where an `onSnapshot` the app filed
-  answers for the caller.
-- **38.N33** The installed native app MUST answer 38.N32 for a request carrying 38.N14's credential.
-- **38.N34** `abide data pull` MUST refuse a snapshot of another build (38.N11).
+- **Pull from Installed App reads the installed app's folder from disk** rather than asking its
+  server: 38.N33 needed the command credential (38.N14), which section 9 dropped, and a process run
+  as the same user reads the folder anyway. A database is copied with `VACUUM INTO` whether the
+  installed app is running or not, so its copy is consistent either way.
+- **Files outside a database are copied as they are read** (the "still open" question): consistent
+  for a database alone. A file the app rewrites while a snapshot is taken is the app's to keep in a
+  database if it has to be.
+- **A snapshot is a form** (`multipart/form-data`), a field per file named by its path: a standard
+  body `formData()` parses, with no archive format of abide's own. A path outside the folder is
+  refused (38.301).
+- **The folder replaced is kept as one backup, `<folder>.backup`**, for clear as well as pull, each
+  replacing the backup before it.
+- **Never the installed app's folder.** Where `APP_DATA_DIR` is set so the ` Dev` app and the
+  installed one share a folder, clear and pull refuse (38.299).
+- **The Develop menu's actions are the listener's** — the process that holds the app — asked by the
+  window's process over loopback with the window's credential in an `abide-dev-window` header. The
+  pull's snapshot is taken first, then the app is stopped, the folder replaced, and the app started
+  again; a pull that fails leaves the app running on the folder as it was.
+- **Its roles are no `MenuRole`** (`DevelopRole`, like `closeWindow`): no page can put one in a built
+  app's menu.
+- **`abide data` works on the folder `abide dev` runs the build with**: the native build's is the
+  ` Dev` app's (38.279), the web build's its own derived folder; the executable refuses it (38.51), so
+  a deployed server is never cleared from its own command line.
+- **Pull from Production stands only where the app's builds answer alike**, since a split app's web
+  build keeps other data than its native one; `abide data pull --from` refuses another build's
+  snapshot by its `abide-build` header (38.303).
+- **Not covered by a test:** the Develop menu in a real window, and its listener endpoint; the
+  pull, clear and refusal they run (`developed`) are tested over folders of the test's own.
 
 ### REGISTRY
 
-- `onSnapshot` — `(answer: (caller: Principal) => boolean | Promise<boolean>) => () => void` —
-  "Who may take a snapshot of the app's data." — 38.N32.
-- `abide data clear` / `abide data pull [--from <url>]` command rows.
+- `onSnapshot`, `abide data clear`, `abide data pull`, `/__abide/snapshot` and the `abide-build`
+  header.
 
 ---
 
@@ -466,11 +482,12 @@ the mount); **26.30** and **38.291** amended; **38.297** the `login` menu role. 
 3. ~~Executable (3)~~ — landed.
 4. ~~Target (5), ownership (6), menu roles (7)~~ — landed.
 5. `APP_URL`, the bearer seal and releases (8, 9, 10).
-6. Develop (11).
+6. ~~Develop (11)~~ — landed.
 
 ## Still open
 
 - ~~The name of `build` (38.N5)~~ — `build()`, a function (38.276).
-- Whether `/__abide/snapshot` copies files outside a database consistently, or only databases.
+- ~~Whether `/__abide/snapshot` copies files outside a database consistently~~ — databases alone
+  (section 11).
 - ~~Whether `abide build` with `--target` and no `--web` refuses on an app with a native build~~ —
   it does (38.274).

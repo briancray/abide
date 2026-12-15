@@ -8,6 +8,7 @@
 // is served on loopback for the window alone. The two threads talk in `ToWindow` and `ToLauncher`,
 // and each message to the window is followed by a wake, since the main thread hears nothing until one.
 
+import type { DevelopRole } from '#shared/menuItem.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { ICON_ADDRESSES, MENU_BAR_ICON_ADDRESS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -93,6 +94,8 @@ export type ToWindow =
           base: string
           background: [number, number, number] | null
           updates: boolean
+          /** 38.304 — `abide dev`'s Develop menu, and whether it pulls from production. */
+          develop: { production: boolean } | undefined
       }
     | { kind: 'navigate'; address: string }
     | { kind: 'shown'; address: string | undefined }
@@ -115,6 +118,7 @@ export type ToLauncher =
               | 'installCommandLine'
               | 'registerMcp'
               | 'login'
+              | DevelopRole
           address: string
       }
     | { kind: 'background'; color: [number, number, number] }
@@ -151,6 +155,7 @@ export async function openWindow(
     let shown: string | undefined
     let updates: LauncherThread['updates']
     let login: string | undefined
+    let develop: { production: boolean } | undefined
     const launcher: LauncherThread = {
         get shown() {
             return shown
@@ -160,6 +165,9 @@ export async function openWindow(
         },
         get login() {
             return login
+        },
+        get develop() {
+            return develop
         },
         onLogin: () => {},
         forget: () => call('forget'),
@@ -181,6 +189,7 @@ export async function openWindow(
             reject(event.error ?? new Error(event.message))
         thread.onmessage = ({ data }: MessageEvent<ToWindow>) => {
             if (data.kind === 'open') {
+                develop = data.develop
                 if (data.updates)
                     updates = {
                         staged: undefined,
@@ -486,6 +495,8 @@ async function launch(
         base,
         background: session.remembered.background,
         updates: updater !== undefined,
+        // 38.304 — a built app carries no Develop menu.
+        develop: undefined,
     })
     await session.resume(options, offered())
     tellShown()

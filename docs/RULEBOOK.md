@@ -4503,8 +4503,8 @@ the `onConfig` schema declares it (38.72).
 
 38.290 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
-update check (38.142), `abide build --publish` (38.292) and `handler.at` (16.134) make of that app
-over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
+update check (38.142), `abide build --publish` (38.292), `handler.at` (16.134) and `abide dev`'s
+Develop menu (38.304) make of that app over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
 
 38.291 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
@@ -4533,6 +4533,32 @@ one whose digest is not the feed's, and installs the `.app` it holds into `/Appl
 38.297 The default application menu MUST carry an item of the `login` role, labelled for the host of
 `APP_URL`, where `APP_URL` is https and its `Health` does not answer `login` false (25.7), and picking
 it MUST log in to `APP_URL` as 38.291 does.
+
+38.298 `abide data` MUST act on the data folder `abide dev` runs the build it names with (38.279),
+and the executable `abide build` writes MUST refuse it (38.51).
+
+38.299 `abide data clear` MUST empty that folder. It and every pull (38.302, 38.304) MUST keep what
+the folder held as its one backup beside it, replacing the backup before it, and MUST refuse a folder
+the installed app keeps too.
+
+38.300 `GET /__abide/snapshot` MUST answer every file under `APP_DATA_DIR` as a form, each named by
+its path below it, each SQLite database copied whole while the server serves and its `-wal`, `-shm`
+and `-journal` files left out, carrying as `abide-build` the build answering, and MUST answer 404
+save where an `onSnapshot` the app filed answers true for the caller.
+
+38.301 A snapshot `abide data pull` or the Develop menu keeps MUST replace the folder whole, and
+MUST be refused where it names a path that is not below the folder.
+
+38.302 `abide data pull` MUST replace the folder with the installed app's data, for the native build
+alone, or, with `--from`, with the snapshot the server `--from` names answers, `APP_URL` where
+`--from` has no value.
+
+38.303 A pull MUST refuse a snapshot whose `abide-build` is not the build pulled into.
+
+38.304 The window `abide dev` opens MUST carry a Develop menu last before Window: Clear Data, Pull
+from Installed App, Pull from Production where `APP_URL` is set and the app's builds answer alike
+(38.281), and Show Data Folder. Each MUST stop the app before the folder is replaced and start it
+again after, and a built app's window MUST carry none.
 
 # 39. Head and view transitions
 

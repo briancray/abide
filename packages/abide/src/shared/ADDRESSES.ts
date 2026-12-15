@@ -52,6 +52,8 @@ export const LOGIN_ADDRESS = `${ABIDE_ADDRESS}/login/native`
 export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
 /** Where the script installing the native app from what 38.293 keeps is answered (38.294). */
 export const INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install`
+/** Where a copy of the app's data folder is answered, to whom an `onSnapshot` lets have it (38.300). */
+export const SNAPSHOT_ADDRESS = `${ABIDE_ADDRESS}/snapshot`
 /** Where a browser takes, over http, an answer the socket mux began and could not carry (16.94). */
 export const PARKED_ADDRESS = `${ABIDE_ADDRESS}/parked`
 

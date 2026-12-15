@@ -70,6 +70,28 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
+    <Section title="Work on a copy of the data while developing">
+        <p><code>abide dev</code> runs the native build as an app of its own, named with
+            <code>Dev</code> after it, so it keeps a data folder apart from the installed app's.
+            Its window's Develop menu empties that folder, or replaces it with the installed
+            app's data or with production's, and starts the app again on it. What the folder held
+            is kept beside it as <code>.backup</code>, so the last one can be undone by hand.</p>
+        <p>Production answers its data at <code>/__abide/snapshot</code> only to whom the app's
+            <code>onSnapshot</code> lets have it, so a developer logs in first. The same work from
+            a terminal:</p>
+        <Code code={`
+            abide data clear
+            abide data pull
+            abide data pull --from https://example.com/ledger
+        `} />
+        <Code language="ts" caption="server" code={`
+            // src/layout.abide, in its <script server>
+            import { onSnapshot } from '@abide/abide/server'
+
+            onSnapshot((caller) => caller.role === 'admin')
+        `} />
+    </Section>
+
     <Section title="Call Swift from the server">
         <p>Everything under <code>src/native/lib</code> goes into the <code>.app</code> that
             <code>abide build</code> builds. A Swift package there is built with it, and a

@@ -30,6 +30,7 @@ import type { Method } from '#shared/rpc.ts'
 import { answerFailure, laneFailure } from './answerFailure.ts'
 import { answerRpc } from './answerRpc.ts'
 import { answerBlobTagged, answerValue } from './answerValue.ts'
+import { SNAPSHOT_MOUNT } from './appData.ts'
 import { answerBridge } from './bridgeRelay.ts'
 import { PAIRING_MOUNT } from './claudeCode.ts'
 import { compressAnswer } from './compressAnswer.ts'
@@ -463,6 +464,7 @@ const OWN_HANDLERS = new Map([
     ...REPORT_MOUNTS,
     LOGIN_MOUNT,
     ...RELEASE_MOUNTS,
+    SNAPSHOT_MOUNT,
 ])
 
 // THE ADDRESSES ABIDE ANSWERS ITSELF, looked up once rather than asked in turn: each to its value,

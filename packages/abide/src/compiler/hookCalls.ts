@@ -16,6 +16,7 @@ export const HOOK_NAMES: ReadonlySet<string> = new Set([
     'onError',
     'onConfig',
     'onHealth',
+    'onSnapshot',
     'onPrincipal',
     'onPairing',
     'onReport',

@@ -1,0 +1,42 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/native-app', '/app/on-principal', '/middleware/trusted-identity']}
+    tests={[
+        {
+            path: 'packages/abide/tests/snapshot.test.ts',
+            from: [
+                "test('the snapshot is answered to whom onSnapshot lets have it",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/nativeLogin.test.ts',
+            from: ["test('an app filing no onSnapshot answers no snapshot"],
+        },
+        {
+            path: 'packages/abide/tests/appData.test.ts',
+            from: [
+                "test('a snapshot holds every file, and each database whole while it is open",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Let a maintainer pull production's data">
+        <p>The app answers a copy of its data folder at <code>/__abide/snapshot</code> to a
+            caller the hook says yes to, and a 404 to everyone else, or to everyone while no hook
+            is filed. Each database in the copy is whole, taken while the app keeps serving.
+            <code>abide data pull --from</code> and the Develop menu of <code>abide dev</code>'s
+            window pull it into the copy of the app a developer runs.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { onSnapshot } from '@abide/abide/server'
+
+            onSnapshot((caller) => caller.role === 'maintainer')
+            </script>
+        `} />
+    </Section>
+</Doc>

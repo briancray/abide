@@ -502,6 +502,14 @@ const WRITTEN: readonly {
                 tagline: "The app's own fields in its health check.",
             },
             {
+                route: '/app/on-snapshot',
+                title: '`onSnapshot`',
+                description:
+                    "Say who may take a copy of the app's data folder, which a developer pulls into the copy of the app they run.",
+                where: 'serverHook',
+                tagline: "Who may copy the app's data.",
+            },
+            {
                 route: '/app/on-error',
                 title: '`onError`',
                 description:

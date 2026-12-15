@@ -8,11 +8,20 @@ import { parseArgs } from 'node:util' // bun exposes no argv parser of its own y
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
+import {
+    backupOf,
+    clearData,
+    keepSnapshot,
+    pulledSnapshot,
+    takeSnapshot,
+} from './appData.ts'
 import { banner } from './banner.ts'
 import { buildAnswering, otherBuild } from './buildAnswering.ts'
+import { dataDirectory, launcherDataDirectory } from './config.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import { logIn, loginOffered, sealedHeaders } from './heldSeals.ts'
@@ -243,6 +252,15 @@ function commandsOf(host: Host): Row[] {
             'routes',
         ),
         fromSource('lsp', 'the .abide language server, over stdio', 'lsp'),
+        [
+            'data clear | data pull [--from [<origin>]]',
+            "empty the data folder abide dev runs the build with, or replace it with the installed app's, or a server's snapshot",
+            (given) =>
+                host.source === undefined
+                    ? needsSource(host, 'data')
+                    : data(host, host.app(given), given),
+            true,
+        ],
     ]
 }
 
@@ -292,6 +310,7 @@ function usage(host: Host, commands: Row[]): string {
   --native     the native build: build's .app, the shell's, and dev's in the native window
   --web        the web build: build's executable
   --headless   the native build with no window on it — build's executable, dev's server
+  --from       the server data pull takes a snapshot of — APP_URL given none
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
 `
@@ -308,8 +327,9 @@ function withBareUrl(argv: string[]): string[] {
         const word = argv[index] as string
         const next = argv[index + 1]
         written.push(
-            word === '--url' && (next === undefined || next.startsWith('-'))
-                ? '--url='
+            (word === '--url' || word === '--from') &&
+                (next === undefined || next.startsWith('-'))
+                ? `${word}=`
                 : word,
         )
     }
@@ -348,6 +368,8 @@ function parseFlags(argv: string[]) {
             // NO DEFAULT EITHER: `Bun.serve` given none binds every interface (38.136).
             hostname: { type: 'string' },
             url: { type: 'string' },
+            // 38.302 — `abide data pull --from`: the server whose snapshot replaces the data folder.
+            from: { type: 'string' },
             method: { type: 'string' },
             target: { type: 'string' },
             // 38.146 — what the update `abide build --native` writes says of itself.
@@ -615,6 +637,83 @@ async function watch(
 }
 
 /** `call`: one call to one handler on a running app. 38.8. */
+/**
+ * 38.299, 38.302 — `data clear` empties the data folder `abide dev` runs the build with, and `data
+ * pull` replaces it with the installed app's, or with the snapshot the server `--from` names answers
+ * (38.300) — the folder replaced kept as its backup either way. Returns the exit code.
+ */
+async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
+    const said = `${host.name} data`
+    const action = given.positionals[1]
+    if (action !== 'clear' && action !== 'pull') {
+        console.error(`${said}: say clear or pull — ${said} pull --from`)
+        return 1
+    }
+    const folders = await devDataFolders(app)
+    // 38.299 — a folder `onConfig` set for both is the installed app's too, and never touched here.
+    if (folders.dev === folders.installed) {
+        console.error(
+            `${said}: ${folders.dev} is the installed app's data folder as well as abide dev's — the app sets APP_DATA_DIR for both. RULEBOOK 38.299.`,
+        )
+        return 1
+    }
+    try {
+        if (action === 'clear') await clearData(folders.dev)
+        else {
+            const from = given.values.from
+            if (from === undefined) {
+                if (app.build !== 'native') {
+                    console.error(
+                        `${said} pull: only the native build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
+                    )
+                    return 1
+                }
+                await keepSnapshot(
+                    folders.dev,
+                    await takeSnapshot(folders.installed),
+                )
+            } else {
+                const target =
+                    from === ''
+                        ? await app.publicUrl()
+                        : withoutTrailingSlash(from)
+                if (target === undefined) {
+                    console.error(
+                        `${said} pull: --from given no value names APP_URL, and none is set.`,
+                    )
+                    return 1
+                }
+                await keepSnapshot(
+                    folders.dev,
+                    await pulledSnapshot(target, app.build),
+                )
+            }
+        }
+    } catch (thrown) {
+        console.error(`${said}: ${messageOf(thrown)}`)
+        return 1
+    }
+    console.log(
+        `${said}: ${action === 'clear' ? 'emptied' : 'replaced'} ${folders.dev} — what it held is in ${backupOf(folders.dev)}`,
+    )
+    return 0
+}
+
+/**
+ * 38.279, 38.299 — the data folder `abide dev` runs `app`'s build with, and the one the installed app
+ * keeps: read as the app configures them, the native build's under its ` Dev` name.
+ */
+async function devDataFolders(
+    app: AppHandle,
+): Promise<{ dev: string; installed: string }> {
+    if (app.build === 'native') process.env.ABIDE_DEV_NATIVE = '1'
+    await app.publicUrl()
+    return {
+        dev: launcherDataDirectory(),
+        installed: dataDirectory(app.package.name ?? UNNAMED),
+    }
+}
+
 /**
  * 38.291 — logs in to the app `--url` names, or else `APP_URL`, in the browser, and keeps the seal
  * it hands back (38.290); returns the exit code.

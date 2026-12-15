@@ -1041,6 +1041,7 @@ type Reached = { readonly [REACHED]: true }
 | `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
 | `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
 | `abide-seal` | an answer refreshing a principal seal a request carried as a bearer | The seal sealed again, for the caller to keep in its place. | 26.29 |
+| `abide-build` | `/__abide/snapshot`'s answer | The build whose data the snapshot is. | 38.300, 38.303 |
 | `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
 | `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
 | `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
@@ -1071,6 +1072,8 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.280, 38.281, 38.282 |
 | `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.290, 38.291 |
+| `abide data clear [--native] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.298, 38.299 |
+| `abide data pull [--from [<origin>]] [--native] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.290, 38.298, 38.299, 38.301, 38.302, 38.303 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.280 |
 | `abide [--native] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.268, 38.280, 38.281, 38.282 |
 
@@ -1429,6 +1432,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |
 
+## `onSnapshot`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onSnapshot` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may take a snapshot of the app's data folder. | 37.13, 38.300 |
+
 ## `onHealth`
 
 | Name | Signature | Meaning | Rules |
@@ -1465,6 +1474,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
 | `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.293, 38.296 |
 | `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.294, 38.296 |
+| `/__abide/snapshot` | `'GET'` | A copy of the app's data folder, to whom an `onSnapshot` lets have it. | 38.300, 38.301 |
 | `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
 | `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |
 | `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; signature: string }` | The signed feed `abide build` writes beside the zipped `.app`, which a native app reads its update from. | 38.143, 38.146, 38.147 |
@@ -1729,7 +1739,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.267 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.277 |
-| `abide dev [--native] [--web] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the native one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279 |
+| `abide dev [--native] [--web] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the native one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279, 38.304 |
 | `abide build [--native] [--web] [--headless] [--publish] [--out] [--target] [--platforms] [--required] [--notes <file>] [--unsigned]` | Every build the app has, or the ones `--native` and `--web` name, each as one standalone executable — the native one inside a `.app`, with the update that installs it. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.270, 38.272, 38.273, 38.274, 38.275, 38.283, 38.284, 38.292, 44.77, 44.80 |
 | `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.277, 38.280 |
 | `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.280, 44.126 |

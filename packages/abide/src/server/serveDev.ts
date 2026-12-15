@@ -18,6 +18,7 @@
 // is also the whole of the reload protocol: the reload client reconnects and reloads, so nothing
 // here has a message to send.
 
+import { mkdir } from 'node:fs/promises' // bun exposes no directory creation of its own
 import { dirname, resolve } from 'node:path' // bun exposes no path helpers of its own
 
 import { paints } from '#compiler/appLayout.ts'
@@ -37,9 +38,12 @@ import { randomToken } from '#shared/randomToken.ts'
 
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
+import { developed, type DevelopFolders } from './appData.ts'
 import { publishedUnder } from './appTree.ts'
+import { isSplit } from './buildsOf.ts'
 import { packageUnder } from './config.ts'
 import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
+import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { devHost } from './devHost.ts'
 import { DevLibraries } from './DevLibraries.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
@@ -98,6 +102,8 @@ export type DevWindow = {
     credential: string
     /** 38.166 — the public files the menu bar extra may be drawn from, by address. */
     icons: [string, string][]
+    /** 38.304 — the Develop menu, and whether it pulls from production. */
+    develop: { production: boolean }
 }
 
 type Compiled = {
@@ -209,6 +215,8 @@ export async function serveDev(
     const credential = windowed ? randomToken(16, 'hex') : ''
     let window: Bun.Subprocess | undefined
     let waiting: Parameters<typeof openWindow>[0] | undefined
+    // 38.304 — what the last worker to boot said the Develop menu works on.
+    let developing: DevelopFolders | undefined
     let published = new Map<string, string>()
 
     async function reopen(): Promise<void> {
@@ -318,7 +326,10 @@ export async function serveDev(
                     muxOptions = message.muxOptions
                     if (message.name !== undefined) shown = message.name
                     served?.reload(serving(undefined))
-                    if (message.native !== undefined) openWindow(message.native)
+                    if (message.native !== undefined) {
+                        developing = message.native.develop
+                        openWindow(message.native)
+                    }
                 } else if (message.kind === 'socket-send')
                     sendOrClose(muxed.get(message.connection), message.text)
                 else relay.take(message)
@@ -378,6 +389,13 @@ export async function serveDev(
     // tree that is every request; re-asked, they wait and get the app the source now says.
     function replace(): void {
         if (closing) return
+        halt()
+        if (compiling !== undefined) stale = true
+        else compiling = reopen()
+    }
+
+    // The worker terminated, and every socket and response it could still be answering ended.
+    function halt(): void {
         died = undefined
         ready = false
         worker?.terminate()
@@ -387,8 +405,40 @@ export async function serveDev(
         sockets.clear()
         muxed.clear()
         relay.endAll('abide dev replaced the app mid-response', true)
-        if (compiling !== undefined) stale = true
-        else compiling = reopen()
+    }
+
+    // 38.304 — THE DEVELOP MENU'S ACTIONS, asked by the window's process with its credential: the app
+    // stopped, its data folder emptied or replaced (38.299, 38.302), and the app started again on it.
+    // Show Data Folder leaves the app as it is. Each answers the sentence the window shows.
+    async function develop(
+        request: Request,
+        action: string,
+    ): Promise<Response> {
+        if (
+            !windowed ||
+            request.method !== 'POST' ||
+            request.headers.get(DEV_WINDOW_HEADER) !== credential
+        )
+            return plainAnswer('not found', 404)
+        const folders = developing
+        if (folders === undefined)
+            return plainAnswer('The app has not started yet.', 200)
+        if (action === 'showData') {
+            await mkdir(folders.dev, { recursive: true })
+            Bun.spawn(['open', folders.dev], {
+                stdio: ['ignore', 'ignore', 'ignore'],
+            }).unref()
+            return plainAnswer(folders.dev, 200)
+        }
+        let told: string
+        try {
+            told = await developed(action, folders, halt)
+        } catch (thrown) {
+            told = messageOf(thrown)
+        }
+        // Started again whatever happened, so a pull that failed leaves the app running as it was.
+        if (worker === undefined) replace()
+        return plainAnswer(told, 200)
     }
 
     // 38.258, 38.259 — THE WINDOW OPENS ONCE, on the first app that boots, and stays: a save
@@ -415,6 +465,12 @@ export async function serveDev(
             origin: served.url.origin,
             credential,
             icons,
+            // 38.304 — production only where the app's builds answer alike (38.281).
+            develop: {
+                production:
+                    native.develop.production !== undefined &&
+                    !isSplit(options.root),
+            },
         }
         window = Bun.spawn(hosted('./devWindow.ts'), {
             env: {
@@ -488,6 +544,11 @@ export async function serveDev(
                 request.headers.get('upgrade') === 'websocket'
             // 22.12 — the peer, which only this process can see, crosses with the request.
             const from = listening.requestIP(request)
+            if (asked.startsWith(`${DEV_WINDOW_ADDRESS}/develop/`))
+                return develop(
+                    request,
+                    asked.slice(DEV_WINDOW_ADDRESS.length + '/develop/'.length),
+                )
             if (asked.startsWith(`${DEV_WINDOW_ADDRESS}/`))
                 return windowAnswer(asked)
             if (died !== undefined && asked !== DEV_ADDRESS)

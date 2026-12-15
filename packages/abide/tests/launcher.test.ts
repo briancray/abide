@@ -154,6 +154,7 @@ test('a Dock that follows the window stays in the menu bar on Quit — 38.183, 3
             connect: true,
             update: undefined,
             login: undefined,
+            develop: undefined,
             dockFollowsWindow,
         })
         if (application === undefined || application === 'separator')
@@ -190,6 +191,7 @@ test('a menu named for the app grows the application menu below About, in order 
             connect: true,
             update: 'Check for Updates…',
             login: undefined,
+            develop: undefined,
             dockFollowsWindow: false,
         },
     )
@@ -1093,6 +1095,7 @@ test('building the bar twice leaves the menus it was told of alone — 38.88', (
             connect: true,
             update: undefined,
             login: undefined,
+            develop: undefined,
             dockFollowsWindow: false,
         })
             .filter((menu) => menu !== 'separator' && menu.label === 'Mail')
@@ -1148,4 +1151,41 @@ test('the connect form offers APP_URL, and the start form asks for no APP_ defau
         unfile()
         await rm(directory, { recursive: true, force: true })
     }
+})
+
+// 38.304 — THE DEVELOP MENU STANDS IN `abide dev`'S WINDOW ALONE, last before Window, its Pull from
+// Production only where it has one. THE REVERT: drop the `develop` push from `menuBar`; no Develop
+// menu is listed.
+test("abide dev's window carries a Develop menu, last before Window, and a built app none — 38.304", () => {
+    const labels = (develop: { production: boolean } | undefined) =>
+        menuBar('Faster', [{ label: 'Mail', items: [{ label: 'Reply' }] }], {
+            connect: true,
+            update: undefined,
+            login: undefined,
+            dockFollowsWindow: false,
+            develop,
+        }).map((menu) => (menu === 'separator' ? '—' : menu.label))
+    expect(labels(undefined)).not.toContain('Develop')
+    expect(labels({ production: false }).slice(-3)).toEqual([
+        'Mail',
+        'Develop',
+        'Window',
+    ])
+    const roles = (production: boolean) => {
+        const menu = menuBar('Faster', [], {
+            connect: true,
+            update: undefined,
+            login: undefined,
+            dockFollowsWindow: false,
+            develop: { production },
+        }).find((item) => item !== 'separator' && item.label === 'Develop')
+        if (menu === undefined || menu === 'separator') return ''
+        return (menu.items ?? [])
+            .map((item) => (item === 'separator' ? '—' : (item.role ?? '')))
+            .join(' ')
+    }
+    expect(roles(false)).toBe('clearData pullInstalled — showData')
+    expect(roles(true)).toBe(
+        'clearData pullInstalled pullProduction — showData',
+    )
 })

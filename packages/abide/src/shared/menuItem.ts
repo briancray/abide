@@ -53,6 +53,22 @@ export type MenuItem =
           items?: MenuItem[] | undefined
       }
 
+/** 38.304 — what `abide dev`'s Develop menu does: no `MenuRole`, since no page can name one. */
+export type DevelopRole =
+    'clearData' | 'pullInstalled' | 'pullProduction' | 'showData'
+
+const DEVELOP_ROLES: ReadonlySet<string> = new Set([
+    'clearData',
+    'pullInstalled',
+    'pullProduction',
+    'showData',
+])
+
+/** Whether `role` is one of the Develop menu's. 38.304. */
+export function isDevelopRole(role: string | undefined): role is DevelopRole {
+    return role !== undefined && DEVELOP_ROLES.has(role)
+}
+
 /**
  * A menu item as the window builds it — what a page tells it (`reportMenu`) and the defaults it
  * stands beside. An item the page answers carries the `id` it is told by. `closeWindow` is no
@@ -64,7 +80,7 @@ export type NativeMenuItem =
     | {
           label: string
           key?: string | undefined
-          role?: MenuRole | 'closeWindow' | undefined
+          role?: MenuRole | 'closeWindow' | DevelopRole | undefined
           id?: number | undefined
           items?: NativeMenuItem[] | undefined
       }

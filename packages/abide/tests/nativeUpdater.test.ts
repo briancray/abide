@@ -396,6 +396,7 @@ test("the update role stands under the app's name only where onLauncher names a 
             connect: true,
             update,
             login: undefined,
+            develop: undefined,
             dockFollowsWindow: false,
         })
         if (application === undefined || application === 'separator') return ''
@@ -415,6 +416,7 @@ test("the update role stands under the app's name only where onLauncher names a 
         connect: true,
         update: undefined,
         login: 'Log In to crm.example.com…',
+        develop: undefined,
         dockFollowsWindow: false,
     })
     if (application === undefined || application === 'separator')

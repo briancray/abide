@@ -5,7 +5,11 @@
 
 import { FFIType } from 'bun:ffi'
 
-import type { NativeMenuItem } from '#shared/menuItem.ts'
+import {
+    type DevelopRole,
+    isDevelopRole,
+    type NativeMenuItem,
+} from '#shared/menuItem.ts'
 
 import {
     blockOnce,
@@ -81,9 +85,11 @@ export type LauncherThread = {
     /** 38.297 — the login item's label, `undefined` where there is none; `onLogin` is the window's to set. */
     readonly login: string | undefined
     onLogin: () => void
-    /** 38.285, 38.286, 38.297 — performs the role, answering what to tell the person. */
+    /** 38.304 — `abide dev`'s Develop menu, `undefined` in a built app. */
+    readonly develop: { production: boolean } | undefined
+    /** 38.285, 38.286, 38.297, 38.304 — performs the role, answering what to tell the person. */
     perform(
-        role: 'installCommandLine' | 'registerMcp' | 'login',
+        role: 'installCommandLine' | 'registerMcp' | 'login' | DevelopRole,
     ): Promise<string>
     /** 38.156. */
     rememberBackground(color: [number, number, number]): void
@@ -625,6 +631,7 @@ export function openNativeWindow(
                 update: updateLabel(),
                 login: launcher.login,
                 dockFollowsWindow: options.dock === 'window',
+                develop: launcher.develop,
             }),
             choose,
             // 38.170.
@@ -643,7 +650,8 @@ export function openNativeWindow(
         if (
             item.role === 'installCommandLine' ||
             item.role === 'registerMcp' ||
-            item.role === 'login'
+            item.role === 'login' ||
+            isDevelopRole(item.role)
         )
             return void launcher
                 .perform(item.role)

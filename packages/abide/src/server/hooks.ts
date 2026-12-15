@@ -15,6 +15,7 @@ import { type Failed, isFailed } from '#shared/Failed.ts'
 import { isAbort } from '#shared/isAbort.ts'
 import { namedLogger } from '#shared/log.ts'
 import type { Rung } from '#shared/Middleware.ts'
+import type { Principal } from '#shared/principal.ts'
 import { isThenable } from '#shared/reactive/isThenable.ts'
 import { refuse } from '#shared/refuse.ts'
 import type { Report } from '#shared/report.ts'
@@ -97,6 +98,7 @@ export const HOOKS = {
     launcher: [] as Filed<() => LauncherOptions>[],
     pairing: [] as Filed<() => readonly string[]>[],
     reports: [] as Filed<(report: Report) => unknown>[],
+    snapshot: [] as Filed<(caller: Principal) => boolean | Promise<boolean>>[],
 }
 
 const ROOT = '/'
@@ -271,6 +273,18 @@ export function onError(fn: (error: unknown) => unknown): () => void {
  */
 export function onHealth(report: () => unknown | Promise<unknown>): () => void {
     return filed(HOOKS.health, report)
+}
+
+/**
+ * Files who may take a snapshot of the app's data folder (`/__abide/snapshot`); returns what
+ * unfiles it.
+ *
+ * 38.300 — the snapshot is answered where any one filed answers `true` for the caller.
+ */
+export function onSnapshot(
+    answer: (caller: Principal) => boolean | Promise<boolean>,
+): () => void {
+    return filed(HOOKS.snapshot, answer)
 }
 
 /**
