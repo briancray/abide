@@ -406,8 +406,8 @@ test('the document loads a reload client the worker serves — 38.17', async () 
 
 // 38.261 — THE LAUNCHER PAGE, AS `abide dev` ANSWERS IT, for `--macos`'s Disconnect to show: the
 // fixture has no `launcher.abide`, so abide's own, each form leading back to the app rather than
-// starting one. Without a window there is no credential to hand, so its address answers nothing.
-// THE REVERT: drop the `DEV_LAUNCHER_ADDRESS` arm of the worker's `framework`; the page is a 404.
+// starting one, under the name of the dev app of its own 38.276 makes it. Without a window there is
+// no credential to hand, so its address answers nothing. THE REVERT: drop the `DEV_LAUNCHER_ADDRESS` arm of the worker's `framework`; the page is a 404.
 test('the launcher page is answered, and its forms lead back to the app — 38.261', async () => {
     const page = await Bun.fetch(`${base}/__abide/dev/launcher`)
     const html = await page.text()
@@ -420,7 +420,7 @@ test('the launcher page is answered, and its forms lead back to the app — 38.2
     })
     expect({
         status: page.status,
-        name: html.includes('<title>dev-fixture</title>'),
+        name: html.includes('<title>dev-fixture Web Dev</title>'),
         start: html.includes('action="/__abide/dev/window/open"'),
         back: [back.status, back.headers.get('location')],
         handed: [handed.status, handed.headers.get('set-cookie')],
