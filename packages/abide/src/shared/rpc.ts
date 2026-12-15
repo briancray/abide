@@ -83,6 +83,7 @@ import { adopting, isStreamBody } from './reactive/Reactive.ts'
 import { builtHere, isForwarder } from './reactive/scoped.ts'
 import { SERVES_NO_REACTIVE } from './reactive/SERVED_BODIES.ts'
 import { checkArgs } from './refuse.ts'
+import { remoteCopy } from './remoteCopy.ts'
 import { RPC_SERVER } from './RPC_SERVER.ts'
 import { RPC_SOURCE } from './RPC_SOURCE.ts'
 import { rpcRequest } from './rpcRequest.ts'
@@ -185,6 +186,11 @@ export type ReadRpc<
     url(...args: ArgsTuple<Args>): string
     /** The same call, handed back as the `Response` (16.42). */
     raw(args?: Args, init?: RequestInit): Promise<Response>
+    /**
+     * The handler as the app at `url` answers it, called over the wire (16.134) — on a server alone
+     * (16.135), and with no owner write (16.136).
+     */
+    at(url: string): ReadRpc<Value, Args, Failures, Produced, Sent, Answered>
     /** Where the handler answers: its route under the mount, once its file has loaded (16.88). */
     address: string | undefined
     /** What MCP and OpenAPI name the handler, once it has an address (20.12, 20.23). */
@@ -948,6 +954,8 @@ export function declare<Declared extends Method>(
         >
         const faceHere = (): typeof built =>
             builtHere(value) ? built : UNREACHED
+        // 16.134 — one copy per app reached, so a call made through two `at`s of one URL is one copy's.
+        const copies = new Map<string, unknown>()
         const rpc = Object.assign(call, contract, {
             [REACH_CALL]: reachCall,
             method,
@@ -962,6 +970,34 @@ export function declare<Declared extends Method>(
             [DERIVED_ARGS]: undefined as HeldToAnnotation[typeof DERIVED_ARGS],
             [DATED_ARGS]: undefined as HeldToAnnotation[typeof DATED_ARGS],
             isError: isFailedNamed,
+            at(url: string): unknown {
+                const sendTo = RPC_SERVER.sendTo
+                if (sendTo === null)
+                    throw new Error(
+                        'abide: `handler.at` was called in a browser. It sends from a server, which holds the seal the other app signs it in by; call a handler of this app that calls `.at`. RULEBOOK 16.135.',
+                    )
+                if (!/^https?:\/\//.test(url) || !URL.canParse(url))
+                    throw new Error(
+                        `abide: \`handler.at\` was handed ${JSON.stringify(url)}, which is no http or https URL. RULEBOOK 16.134.`,
+                    )
+                const base = url.replace(/\/+$/, '')
+                let copy = copies.get(base)
+                if (copy === undefined) {
+                    const address = addressOf(rpc)
+                    copy = remoteCopy(
+                        declare as never,
+                        method,
+                        rpc.methods,
+                        unmounted(address) ?? address,
+                        streams,
+                        base,
+                        sendTo(base),
+                    )
+                    ;(copy as { at: unknown }).at = rpc.at
+                    copies.set(base, copy)
+                }
+                return copy
+            },
             url(args?: Record<string, unknown>): string {
                 return rpcRequest(method, routeAt(addressOf(rpc)), args).url
             },

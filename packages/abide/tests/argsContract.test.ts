@@ -28,7 +28,7 @@ const SCHEMA = {
 function heldTo(schema: typeof SCHEMA): Mounted['handler'] {
     const handler = rpc(
         (_args: { id: number; tags?: string[] }) => 1,
-    ) as Mounted['handler']
+    ) as unknown as Mounted['handler']
     derivedArgs(handler, schema)
     return handler
 }
@@ -65,7 +65,7 @@ test('a declared record or list of records is read from its JSON text — 19.27'
             picks: { id: number }[]
             note: string
         }) => 1,
-    ) as Mounted['handler']
+    ) as unknown as Mounted['handler']
     derivedArgs(search, {
         type: 'object',
         properties: {
@@ -95,7 +95,7 @@ test('a declared record or list of records is read from its JSON text — 19.27'
 test('a value declared beside a list is one value when given once — 19.31', () => {
     const pick = rpc(
         (_args: { stage: number | number[]; tags: string[] }) => 1,
-    ) as Mounted['handler']
+    ) as unknown as Mounted['handler']
     derivedArgs(pick, {
         type: 'object',
         properties: {

@@ -161,6 +161,15 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
                 "test('the shell lists and completes no handler whose publish.cli is false — 20.3, 38.62'",
             ],
         },
+        {
+            path: 'packages/abide/tests/handlerAt.test.ts',
+            from: [
+                "test('handler.at answers and refuses as the app at the URL does — 16.134'",
+                "test('a GET through handler.at is sent at each call — 16.136'",
+                "test('handler.at is refused where no server filled its transport — 16.135'",
+                "test('a call through handler.at carries the seal kept for its app — 38.290'",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Call a server function from a page">
@@ -230,6 +239,24 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
         `} />
         <p>A model calling it as a tool, and this site's answer:</p>
         <Exchange method="POST" path="/__abide/mcp" body={toolCall('get_handlers_list')} />
+    </Section>
+
+    <Section level={3} title="Call the same handler on another app with `at`">
+        <p>Hand <code>at</code> the other app's URL. Each call goes there over the network, and
+            answers and refuses as a page's call does. The seal kept for that app (RULEBOOK 38.290)
+            signs the call in. This page shows it as code alone: the docs app is one app, so it
+            has no second one to call.</p>
+        <Code language="ts" caption="server" code={`
+            // src/handlers/rpc/lib/publicCount.server.ts
+            import { config } from '@abide/abide/server'
+            import getCount from '../getCount.rpc.ts'
+
+            // The count the public app holds, read from this app's server.
+            export const publicCount = () =>
+                getCount.at(config.get().APP_URL as string)()
+        `} />
+        <p>A page calls a handler of its own app that calls <code>at</code>. In a browser
+            <code>at</code> is refused, because the seal is the server's.</p>
     </Section>
 
 </Doc>

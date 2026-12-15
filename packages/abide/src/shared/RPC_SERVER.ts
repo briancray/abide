@@ -4,7 +4,8 @@ import type { HandlerRoute } from './HandlerRoute.ts'
  * What an `Rpc` asks of the server it runs on, as slots the server fills.
  *
  * Filled by `#server/installServer.ts`, `raw` by `bootApp` and `following` by each app's followers:
- * the request a rung is handed (16.11), the app a `raw` call is answered by in process (16.42), where
+ * the request a rung is handed (16.11), the app a `raw` call is answered by in process (16.42), how
+`handler.at` reaches another app (16.134), where
  * a call reports the value it reached, so a page's render can leave it for the browser's own call
  * (41.13), and who a trigger reaches (18.3). A leaf, for
  * `CURRENT_ROUTER`'s reason: the isomorphic `Rpc` reads these and a browser bundle must not reach
@@ -63,6 +64,17 @@ export const RPC_SERVER: {
      * 21.20 — so the answer can tell the two apart.
      */
     handled: ((rpc: object, duration: number) => void) | null
+    /**
+     * How a call reaches the app at a URL, with no trailing slash: over the wire, carrying the seal kept
+     * for it and keeping one it refreshes.
+     *
+     * 16.134, 38.290 — `null` in a browser, where `handler.at` is refused (16.135).
+     */
+    sendTo:
+        | ((
+              app: string,
+          ) => (address: string, init: RequestInit) => Promise<Response>)
+        | null
 } = {
     request: () => {
         throw new Error(
@@ -74,4 +86,5 @@ export const RPC_SERVER: {
     timeout: () => undefined,
     following: new Set(),
     handled: null,
+    sendTo: null,
 }

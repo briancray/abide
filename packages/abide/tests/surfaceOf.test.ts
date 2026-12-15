@@ -118,7 +118,9 @@ test("a Response handler's row keeps it off MCP unless its publish puts it back 
     const mountedAs = (publish: { mcp?: boolean }): Mounted => ({
         ...row('media/playlist', { mcp: false }),
         method: 'GET',
-        handler: rpc(() => new Response(''), { publish }) as Mounted['handler'],
+        handler: rpc(() => new Response(''), {
+            publish,
+        }) as unknown as Mounted['handler'],
         rungs: [],
     })
     expect(surfaceOf(mountedAs({}), 'mcp')).toBeUndefined()

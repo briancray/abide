@@ -21,6 +21,7 @@ import { cspRung, nonce } from './csp.ts'
 import { handOnError } from './hooks.ts'
 import { recordInRender } from './PageRender.ts'
 import { SERVER_PRINCIPAL } from './principal.ts'
+import { sendTo } from './remote.ts'
 import { reportHealth } from './reportHealth.ts'
 import { installReporting } from './reporting.ts'
 import {
@@ -51,4 +52,6 @@ export function installServer(): void {
     RPC_SERVER.timeout = () => positiveSetting('ABIDE_RPC_TIMEOUT', undefined)
     RPC_SERVER.reached = recordInRender
     RPC_SERVER.handled = handlerTook
+    // 16.134 — `handler.at`'s calls, sent carrying the seal 38.290 keeps.
+    RPC_SERVER.sendTo = sendTo
 }

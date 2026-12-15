@@ -1595,6 +1595,17 @@ process.
 16.133 A file input of a form posted per 16.38 left with no file chosen MUST be an absent member of
 the `Args` the handler is handed.
 
+16.134 `handler.at(url)` MUST answer the handler as the app at `url` answers it: each call, `raw` and
+`url` sent to `url` with the handler's address below it, over the wire on a server too (16.42
+aside), and answered and refused as a browser's call is (16.3, 16.8). Each `url` MUST be an http or
+https URL, and one URL MUST answer one copy.
+
+16.135 `handler.at` MUST be refused in a browser, naming this clause: the seal it carries is the
+server's (38.290), and a page reaches another app through a handler of its own app that calls it.
+
+16.136 What `handler.at` answers MUST carry no owner write (11.76), and a `GET` through it MUST be
+sent at each call, holding no answer from one call to the next.
+
 # 17. Response helpers
 
 17.1 Every body helper MUST take `Values<T>`.
@@ -4485,8 +4496,8 @@ the `onConfig` schema declares it (38.72).
 
 38.290 A seal 26.30 hands to `signin` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
-update check (38.142) and `abide build --publish` (38.292) make of that app over https, and of none
-over http, and MUST be replaced by one an answer refreshes (26.29).
+update check (38.142), `abide build --publish` (38.292) and `handler.at` (16.134) make of that app
+over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
 
 38.291 `signin` MUST open, in the browser, `/__abide/signin/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there

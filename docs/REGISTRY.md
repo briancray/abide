@@ -1009,6 +1009,7 @@ type Reached = { readonly [REACHED]: true }
 | `handler.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
 | `handler.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
 | `handler.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
+| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 38.290 |
 | `handler.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.214 |
 | `handler.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
 | `handler.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |

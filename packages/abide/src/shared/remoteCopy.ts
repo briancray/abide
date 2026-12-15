@@ -1,0 +1,96 @@
+// 16.134 — A HANDLER, AS ANOTHER APP ANSWERS IT: what `handler.at(url)` is. The same declaration
+// over a body that sends to the app at `url` rather than reaching the value here — the browser's
+// copy (`wire`), less what only a page has: no early call to take, no mux to follow over, no outbox.
+// So a call answers and refuses as a browser's does (16.3, 16.8), read by the one classifier
+// (`answerFrom`, `answered`).
+//
+// SENT AT EACH CALL (16.136): nothing here hears the other app change, so a `GET`'s answer is not
+// held from one call to the next, as a mutation's never is (16.7).
+
+import { answered, answerFrom, noAnswer } from './answerOf.ts'
+import { isFailed } from './Failed.ts'
+import { answerChunks } from './framing.ts'
+import { HandlerRoute } from './HandlerRoute.ts'
+import { startingLoadCall } from './loadCall.ts'
+import type { Method } from './rpc.ts'
+import { rpcRequest } from './rpcRequest.ts'
+
+type Send = (address: string, init: RequestInit) => Promise<Response>
+
+/** What a remote copy is declared with: `declare`, handed in so this module does not import its own importer. */
+type Declarer = (
+    method: Method,
+    copy: { streams: boolean },
+) => (body: unknown, options?: unknown) => unknown
+
+/**
+ * The handler `method` answers at `address` below the app's root, as the app `base` names answers it,
+ * sent through `send`.
+ */
+export function remoteCopy(
+    declare: Declarer,
+    method: Method,
+    methods: readonly Method[],
+    address: string,
+    streams: boolean,
+    base: string,
+    send: Send,
+): Record<string, unknown> {
+    const route = new HandlerRoute(address)
+    const sent = (
+        args: Record<string, unknown> | undefined,
+        signal: AbortSignal | undefined,
+    ) => {
+        const request = rpcRequest(method, route, args, 'no-store')
+        const call = { method, url: `${base}${request.url}` }
+        const answer = send(
+            request.url,
+            signal === undefined ? request.init : { ...request.init, signal },
+        ).then(
+            (response) => answerFrom(response, undefined, streams),
+            (error: unknown) => {
+                // An abort is the load's own ending (16.49); anything else reached no server (16.79).
+                if (signal?.aborted === true) throw error
+                return noAnswer()
+            },
+        )
+        return { call, answer }
+    }
+    const body = async (args: Record<string, unknown> | undefined) => {
+        const { call, answer } = sent(args, startingLoadCall().signal)
+        return answered(await answer, call)
+    }
+    // 16.32 — a streaming handler's chunks land as the answer's lines arrive; a refusal is thrown.
+    const streamed = async function* (
+        args: Record<string, unknown> | undefined,
+    ): AsyncGenerator<unknown> {
+        const { call, answer } = sent(args, startingLoadCall().signal)
+        const settled = await answer
+        if (settled.ok && settled.body !== undefined && settled.body !== null) {
+            yield* answerChunks(settled.body, settled.framing)
+            return
+        }
+        const value = answered(settled, call)
+        if (isFailed(value)) throw value
+        if (Array.isArray(value)) yield* value
+    }
+    const copy = declare(method, { streams })(
+        streams ? streamed : body,
+        method === 'GET' ? { ttl: 0 } : undefined,
+    ) as Record<string, unknown>
+    copy.address = address
+    copy.methods = methods
+    copy.url = (args?: Record<string, unknown>): string =>
+        `${base}${rpcRequest(method, route, args).url}`
+    copy.raw = (
+        args?: Record<string, unknown>,
+        init?: RequestInit,
+    ): Promise<Response> => {
+        const asked = rpcRequest(method, route, args)
+        const headers = new Headers(asked.init.headers)
+        for (const [name, value] of new Headers(init?.headers))
+            headers.set(name, value)
+        return send(asked.url, { ...asked.init, ...init, headers })
+    }
+    return copy
+}

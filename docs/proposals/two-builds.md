@@ -25,6 +25,7 @@ else is in both. An app with neither directory is one app built two ways, as tod
 | 9 | A `principal` seal carried as a bearer reads as the cookie does; a sign-in handoff gives the native app one. |
 | 10 | The web build keeps and serves the native app's releases, its feed and an install script. |
 | 11 | A Develop menu in dev windows; `abide data clear` / `abide data pull`; a snapshot address that refuses until an app opens it. |
+| 12 | `handler.at(url)`: the same handler, called on the app at `url` over the wire, carrying the seal kept for it. |
 | — | Dev runs under an identity of its own. Build-specific `onConfig`. `createApp({ build })`. |
 
 ---
@@ -367,6 +368,37 @@ landing:
 - `onSnapshot` — `(answer: (caller: Principal) => boolean | Promise<boolean>) => () => void` —
   "Who may take a snapshot of the app's data." — 38.N32.
 - `abide data clear` / `abide data pull [--from <url>]` command rows.
+
+---
+
+## 12. `handler.at` — LANDED
+
+In RULEBOOK: 16.N1 is **16.134**, 16.N2 **16.135**, 16.N3 **16.136**; 38.290 amended. Decided on
+the way: the transport is the server's `RPC_SERVER.sendTo` slot, filled with the command line's
+`sendTo` (38.290's seal over https, a refreshed one kept), so a browser, where the slot is empty, is
+refused — a page's call to another origin would also meet its origin gate (36.2) with no seal; the
+copy is the handler's own `declare` over a body that sends, one copy per URL; a `GET` through it
+is `ttl: 0`, since no mux follows another app; the type is the read face (`ReadRpc`), so `set` and
+`patch` are not offered. The docs show it as code on the `rpc` page: the docs app has no second app
+to call.
+
+### New
+
+- **16.N1** `handler.at(url)` MUST answer the handler as the app at `url` answers it: each call, `raw`
+  and `url` sent to `url` and the handler's address below it, over the wire on a server too (16.42
+  aside), answered and refused as a browser's call is (16.3, 16.8).
+- **16.N2** `handler.at` MUST be refused in a browser, naming this clause: the seal it carries is the
+  server's (38.290), and a page reaches another app through a handler of its own.
+- **16.N3** What `handler.at` answers MUST carry no owner write (11.76), and a `GET` through it MUST
+  be sent at each call, holding no answer from one call to the next.
+
+### Amended
+
+- **38.290** — names `handler.at` among the callers that send the seal.
+
+### REGISTRY
+
+- `handler.at` — `(url: string) => ReadRpc<…>`, "The handler, as the app at that URL answers it."
 
 ---
 
