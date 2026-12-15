@@ -34,8 +34,8 @@ import {
 import {
     type Build,
     isPlatform,
-    PLATFORM_FACTS,
     type Platform,
+    PLATFORM_FACTS,
 } from '#shared/BUILDS.ts'
 import {
     MACOS_BUNDLE_DIRECTORY,
@@ -95,6 +95,14 @@ export function appFiles(
 // `reserved` is the nearest reserved directory above `relative` — its path and its name — or
 // `undefined` where none is: what 23.16 refuses is the nesting of two, which is a directory's shape
 // rather than a file's place.
+/**
+ * Where `path` stands for placing: below its platform's directory where the tree has builds, and as
+ * it is where it has none — a mounted package's own `macos/` is a directory like any other.
+ */
+function placedAt(path: string, build: Build | undefined): string {
+    return build === undefined ? path : positionOf(path)
+}
+
 function walk(
     directory: string,
     relative: string,
@@ -141,10 +149,7 @@ function walk(
             }
             // 23.34 — another platform's directory is not this build's at all; one no build serves
             // holds only what 23.41 lets it, read on every build's walk.
-            if (
-                entry.name !== build &&
-                isPlatform(entry.name)
-            ) {
+            if (entry.name !== build && isPlatform(entry.name)) {
                 refuseUnserved(directory, entry.name, refusals)
                 continue
             }
@@ -171,7 +176,7 @@ function walk(
             )
             continue
         }
-        const place = placeOf(build === undefined ? path : positionOf(path))
+        const place = placeOf(placedAt(path, build))
         // 23.23 — a server file is code the server alone runs, and stands in a lib directory.
         if (isServerFile(path) && place !== 'lib') {
             refusals.at(
@@ -232,8 +237,8 @@ function walk(
             files.published.set(
                 path,
                 publicAddress(
-                    build === undefined ? path : positionOf(path),
-                    build === undefined ? fence.path : positionOf(fence.path),
+                    placedAt(path, build),
+                    placedAt(fence.path, build),
                 ),
             )
         else if (place === 'lib' && isModule(path)) files.modules.push(path)

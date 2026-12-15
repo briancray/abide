@@ -2,11 +2,11 @@ import { relative as relativeTo } from 'node:path' // bun exposes no path helper
 
 import type { Compilation } from '#server/abideModules.ts'
 import {
-    platformOf,
     isServerFile,
     isWorkerFile,
     type Placement,
     placement,
+    platformOf,
     positionOf,
     routeOf,
 } from '#server/placement.ts'
@@ -74,7 +74,7 @@ export type PlacedRpcFile = RpcFile & {
 }
 
 /** 23.39 — an rpc file of the other build, as a stand-in for it is placed: where it answers there. */
-export type ElsewhereRpcFile = Omit<PlacedRpcFile, 'text'> & {
+type ElsewhereRpcFile = Omit<PlacedRpcFile, 'text'> & {
     /** The build that answers it. */
     build: Build
 }
@@ -151,20 +151,19 @@ export async function appLayout(
         build,
     )
     const resolve = resolverIn()
-    // 23.39 — each rpc file of the other build a build directory's file imports, to that build.
-    const reached = new Map<string, Build>()
-    const workers = await readModules(root, modules, refusals, resolve, reached)
-    // 23.38 — a param file's imports, as every other file of the app's own is read for them.
+    // 23.38 — EVERY FILE OF THE APP'S OWN, WITH THE TEXTS ITS IMPORTS ARE READ OFF, collected as the
+    // walk reads it and refused in one pass below: a mounted package's file (outside the root) is
+    // its own package's business.
+    const crossings: { importer: string; texts: readonly string[] }[] = []
+    const crossing = (importer: string, texts: readonly string[]): void => {
+        if (!importer.startsWith('..')) crossings.push({ importer, texts })
+    }
+    const workers = await readModules(root, modules, refusals, crossing)
     const paramTexts = await textsAt(params.map((path) => `${root}/${path}`))
     for (let at = 0; at < params.length; at += 1)
-        refuseCrossBuildImports(
-            root,
-            params[at] as string,
-            [(paramTexts[at] as { text: string }).text],
-            resolve,
-            refusals,
-            reached,
-        )
+        crossing(params[at] as string, [
+            (paramTexts[at] as { text: string }).text,
+        ])
     const unparsed = new Diagnostics(root, true)
     const own = parseSources(
         await textsAt(abide.map((path) => `${root}/${path}`)),
@@ -185,8 +184,7 @@ export async function appLayout(
             root,
             found.workers.map((path) => relativeTo(root, path)),
             refusals,
-            resolve,
-            reached,
+            crossing,
         ),
     )
     const sources: PlacedSource[] = []
@@ -196,15 +194,7 @@ export async function appLayout(
             found.positions.get(source.path) ?? positionOf(relative)
         const placed = placement(relative, position)
         refusePlace(source, placed, resolve, refusals)
-        if (!placed.dependency)
-            refuseCrossBuildImports(
-                root,
-                relative,
-                scriptBodies(source.file),
-                resolve,
-                refusals,
-                reached,
-            )
+        if (!placed.dependency) crossing(relative, scriptBodies(source.file))
         // By where the file stands, not the route placement gives it: the menu bar extra's page is
         // placed in abide's namespace by abide (38.167).
         if (placed.route !== undefined)
@@ -220,15 +210,7 @@ export async function appLayout(
         const { text } = texts[at] as { text: string }
         const route = routeOf(file.position)
         refuseFrameworkRoute(route, file.relative, refusals)
-        if (!file.relative.startsWith('..'))
-            refuseCrossBuildImports(
-                root,
-                file.relative,
-                [text],
-                resolve,
-                refusals,
-                reached,
-            )
+        crossing(file.relative, [text])
         placedRpcFiles.push({
             ...file,
             route,
@@ -238,6 +220,17 @@ export async function appLayout(
             matchers: {},
         })
     }
+    // 23.39 — each rpc file of the other build a build directory's file imports, to that build.
+    const reached = new Map<string, Build>()
+    for (const { importer, texts } of crossings)
+        refuseCrossBuildImports(
+            root,
+            importer,
+            texts,
+            resolve,
+            refusals,
+            reached,
+        )
     const elsewhere: ElsewhereRpcFile[] = []
     for (const [relative, carried] of [...reached].sort(([one], [two]) =>
         one < two ? -1 : 1,
@@ -547,23 +540,14 @@ async function readModules(
     root: string,
     modules: readonly string[],
     refusals: Diagnostics,
-    resolve: Resolve,
-    reached: Map<string, Build>,
+    crossing: (importer: string, texts: readonly string[]) => void,
 ): Promise<Compilation['workers']> {
     const texts = await textsAt(modules.map((module) => `${root}/${module}`))
     const workers: Compilation['workers'] = {}
     for (let at = 0; at < modules.length; at += 1) {
         const module = modules[at] as string
         const { text } = texts[at] as { text: string }
-        if (!module.startsWith('..'))
-            refuseCrossBuildImports(
-                root,
-                module,
-                [text],
-                resolve,
-                refusals,
-                reached,
-            )
+        crossing(module, [text])
         const hook = hookCalls(text)[0]?.hook
         if (hook !== undefined) refusals.at(module, strayHook(module, hook))
         // 16.73 — an `rpc` answers at the path of the rpc file exporting it, so one a server file
