@@ -199,10 +199,10 @@ export class NativeSession {
         if (this.split) {
             const reached = withoutSlash(url)
             const theirs = await buildAnswering(reached)
-            if (theirs !== undefined && theirs !== 'native')
+            if (theirs !== undefined && theirs !== 'macos')
                 return this.refuse({
                     form: 'connect',
-                    message: otherBuild(reached, theirs, 'native'),
+                    message: otherBuild(reached, theirs, 'macos'),
                     issues: {},
                 })
         }

@@ -62,7 +62,7 @@ import {
     ICON_ADDRESSES,
     INFO_PLIST,
     LAUNCHER_PAGE,
-    NATIVE_BUNDLE_DIRECTORY,
+    MACOS_BUNDLE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
 import abidePackage from '../package.json' with { type: 'json' }
@@ -92,8 +92,8 @@ const DISK: Host = {
         const handle = appOnDisk(
             directories,
             (root, out, made) => writeBuild({ root, out }, console.error, made),
-            values.native
-                ? 'native'
+            values.macos
+                ? 'macos'
                 : values.web || directories === undefined
                   ? 'web'
                   : defaultBuild(directories.root),
@@ -138,18 +138,18 @@ const SERVER_STYLESHEETS: Bun.BunPlugin = {
 }
 
 /**
- * `abide build`: every build the app has, or the ones `--native` and `--web` name, each as one
+ * `abide build`: every build the app has, or the ones `--macos` and `--web` name, each as one
  * executable below `--out` — `dist` in the app's package where none is named. 38.10.
  *
- * 38.273 — the web build at `web/<name>`, the native one as `native/<Name>.app` with its update
- * beside it in `native/updates`, or under `--headless` as `native/<name>` with no window.
+ * 38.273 — the web build at `web/<name>`, the Mac one as `macos/<Name>.app` with its update
+ * beside it in `macos/updates`, or under `--headless` as `macos/<name>` with no window.
  */
 async function build(
     { root }: AppDirectories,
     { values }: Given,
 ): Promise<number> {
     const builds = buildsNamed(root, values)
-    const windowed = builds.includes('native') && values.headless !== true
+    const windowed = builds.includes('macos') && values.headless !== true
     // 38.77.
     if (windowed && process.platform !== 'darwin') {
         console.error(
@@ -170,15 +170,15 @@ async function build(
         (values.target !== undefined || values.platforms !== undefined)
     ) {
         console.error(
-            "abide build: the native app is built for this Mac, so --target and --platforms are the web build's; give --web, or --native --headless.",
+            "abide build: the native app is built for this Mac, so --target and --platforms are the web build's; give --web, or --macos --headless.",
         )
         return 1
     }
     const out = resolve(values.out ?? `${packageDirectory(root)}/dist`)
     for (const made of builds) {
         const code =
-            made === 'native' && windowed
-                ? await nativeApp(root, values, `${out}/native`)
+            made === 'macos' && windowed
+                ? await nativeApp(root, values, `${out}/macos`)
                 : await executables(root, made, values, `${out}/${made}`)
         if (code !== 0) return code
     }
@@ -186,14 +186,14 @@ async function build(
 }
 
 /**
- * The builds `abide build` writes: the ones `--native` and `--web` name, else every one the app has.
+ * The builds `abide build` writes: the ones `--macos` and `--web` name, else every one the app has.
  * 38.272.
  */
 function buildsNamed(root: string, values: Given['values']): Build[] {
-    if (values.native === true || values.web === true) {
+    if (values.macos === true || values.web === true) {
         const named: Build[] = []
         if (values.web === true) named.push('web')
-        if (values.native === true) named.push('native')
+        if (values.macos === true) named.push('macos')
         return named
     }
     return buildsOf(root)
@@ -262,7 +262,7 @@ async function nativeApp(
     // 38.292 — nothing signed is nothing to send.
     if (values.unsigned === true && values.publish === true) {
         console.error(
-            'abide build --native: --publish sends the signed update, and --unsigned writes none. Drop one of the two.',
+            'abide build --macos: --publish sends the signed update, and --unsigned writes none. Drop one of the two.',
         )
         return 1
     }
@@ -276,13 +276,13 @@ async function nativeApp(
                   : undefined
         if (named !== undefined) {
             console.error(
-                `abide build --native: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
+                `abide build --macos: --unsigned writes the .app for a signer of your own, and ${named} names what abide would sign or notarize it with. Unset one of the two.`,
             )
             return 1
         }
     } else if (notary !== undefined && signer === undefined) {
         console.error(
-            `abide build --native: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
+            `abide build --macos: ABIDE_NOTARY_PROFILE names ${notary}, and the notary service takes no app signed ad hoc. Set ABIDE_SIGN_IDENTITY to a Developer ID Application identity.`,
         )
         return 1
     }
@@ -292,7 +292,7 @@ async function nativeApp(
         const file = Bun.file(resolve(values.notes))
         if (!(await file.exists())) {
             console.error(
-                `abide build --native: --notes names ${resolve(values.notes)}, and there is no such file.`,
+                `abide build --macos: --notes names ${resolve(values.notes)}, and there is no such file.`,
             )
             return 1
         }
@@ -309,14 +309,14 @@ async function nativeApp(
         libraries = await swiftLibraries(root, staged)
         rust = await rustLibrary(root)
     } catch (thrown) {
-        console.error(`abide build --native: ${messageOf(thrown)}`)
+        console.error(`abide build --macos: ${messageOf(thrown)}`)
         return 1
     }
     // 38.147 — the key is the build's: its public half is built into the executable.
     const key = await updateKey(executable)
     const publicKey = await publicKeyOf(key.privateKey)
     let name = executable
-    const entry = await writtenEntry(root, 'native', async (app) => {
+    const entry = await writtenEntry(root, 'macos', async (app) => {
         const launcherPath = `${root}/${LAUNCHER_PAGE}`
         const hasLauncher = app.files[LAUNCHER_PAGE] !== undefined
         const art = await launcherIcon(root)
@@ -337,7 +337,7 @@ async function nativeApp(
         }
     })
     if (entry === undefined) {
-        console.error(`abide build --native: nothing under ${root} to build.`)
+        console.error(`abide build --macos: nothing under ${root} to build.`)
         return 1
     }
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
@@ -363,7 +363,7 @@ async function nativeApp(
         (await bundledContents(root, out, executable, staged, libraries))
     if (refusal !== undefined) {
         await rm(entitlements, { force: true })
-        console.error(`abide build --native: ${refusal}`)
+        console.error(`abide build --macos: ${refusal}`)
         return 1
     }
     await compileExecutable(
@@ -376,9 +376,9 @@ async function nativeApp(
     // 38.243 — the .app as it would be signed, and the entitlements it would be signed with beside
     // it, for a signer of the author's own; no update, since 38.146 zips the build that is signed.
     if (values.unsigned === true) {
-        console.log(`abide build --native: ${out}, unsigned`)
+        console.log(`abide build --macos: ${out}, unsigned`)
         console.log(
-            `abide build --native: ${entitlements} — the entitlements to sign it with, nested code first (38.233)`,
+            `abide build --macos: ${entitlements} — the entitlements to sign it with, nested code first (38.233)`,
         )
         return 0
     }
@@ -409,7 +409,7 @@ async function nativeApp(
     if (notary !== undefined) {
         const refused = await notarizedApp(out, notary)
         if (refused !== undefined) {
-            console.error(`abide build --native: ${refused}`)
+            console.error(`abide build --macos: ${refused}`)
             return 1
         }
     }
@@ -425,34 +425,34 @@ async function nativeApp(
         },
         key.privateKey,
     )
-    console.log(`abide build --native: ${out}`)
+    console.log(`abide build --macos: ${out}`)
     console.log(
-        `abide build --native: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
+        `abide build --macos: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
     )
     if (values.publish === true) {
         // 38.292 — `APP_URL` as the app configures it, read once `nativeName` entered the build.
         const appUrl = publicUrl()
         const refused = await sendRelease(appUrl, updates, feed)
         if (refused !== undefined) {
-            console.error(`abide build --native: ${refused}`)
+            console.error(`abide build --macos: ${refused}`)
             return 1
         }
         console.log(
-            `abide build --native: sent ${feed.version} to ${appUrl}${RELEASES_ADDRESS}`,
+            `abide build --macos: sent ${feed.version} to ${appUrl}${RELEASES_ADDRESS}`,
         )
     }
     if (identity.version === undefined)
         console.warn(
-            `abide build --native: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
+            `abide build --macos: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,
         )
     // 38.219.
     if (signer === undefined)
         console.warn(
-            `abide build --native: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
+            `abide build --macos: signed ad hoc, so macOS asks again after each update for what the person granted the app before (Desktop, Documents, Downloads). Set ABIDE_SIGN_IDENTITY to a code signing identity in this Mac's keychain — \`security find-identity -v -p codesigning\` lists them — and use the same one on every Mac that builds the app.`,
         )
     if (key.made !== undefined)
         console.log(
-            `abide build --native: made the key this app's updates are signed with, at ${key.made}. Keep a copy: every copy of the app installed trusts it and no other. To build the native app anywhere else, set ABIDE_UPDATE_KEY to what it holds.`,
+            `abide build --macos: made the key this app's updates are signed with, at ${key.made}. Keep a copy: every copy of the app installed trusts it and no other. To build the native app anywhere else, set ABIDE_UPDATE_KEY to what it holds.`,
         )
     return 0
 }
@@ -467,7 +467,7 @@ async function nativeName(root: string): Promise<string> {
         root,
         buildDirectory(root),
         undefined,
-        'native',
+        'macos',
     )
     if (served !== undefined) await enterApp(served.origin)
     return shownName()
@@ -663,7 +663,7 @@ async function writeIcon(root: string, resources: string): Promise<boolean> {
 
 /** 38.79 — the public file the app's icon is drawn from: `/icon.icns`, else `/icon.png`. */
 async function publishedIcon(root: string): Promise<string | undefined> {
-    const { published } = buildFiles(buildDirectory(root), 'native')
+    const { published } = buildFiles(buildDirectory(root), 'macos')
     for (const address of [ICON_ADDRESSES.icns, ICON_ADDRESSES.png])
         if (await Bun.file(`${published}${address}`).exists())
             return `${published}${address}`
@@ -675,14 +675,14 @@ async function spawnedTool(tool: string, args: string[]): Promise<boolean> {
     return ran([tool, ...args]).then(
         () => true,
         (thrown: Error) => {
-            console.warn(`abide build --native: ${thrown.message}`)
+            console.warn(`abide build --macos: ${thrown.message}`)
             return false
         },
     )
 }
 
 /**
- * 38.232, 38.234 — copies `src/native/lib/Contents/` into the bundle as authored, symlinks included, and
+ * 38.232, 38.234 — copies `src/macos/lib/Contents/` into the bundle as authored, symlinks included, and
  * the Swift package's `libraries`, built into `staged`, into its `Frameworks`, answering the refusal
  * where either lands on a path abide writes.
  */
@@ -693,7 +693,7 @@ async function bundledContents(
     staged: string,
     libraries: string[],
 ): Promise<string | undefined> {
-    const authored = `${root}/${NATIVE_BUNDLE_DIRECTORY}/Contents`
+    const authored = `${root}/${MACOS_BUNDLE_DIRECTORY}/Contents`
     const owned = new Set([
         'Info.plist',
         'embedded.provisionprofile',
@@ -1004,7 +1004,7 @@ async function lsp({ values }: Given): Promise<number> {
 }
 
 /**
- * `abide dev`: serves the app and rebuilds it as it changes, and with `--native` opens the native
+ * `abide dev`: serves the app and rebuilds it as it changes, and with `--macos` opens the native
  * app's window on it (38.258).
  *
  * 38.4 — the project, watched, with the app kept up. Hands back no exit code for `start`'s
@@ -1022,12 +1022,12 @@ async function dev(
     const builds = buildsNamed(root, values)
     // 38.263 — the window is AppKit's, as the native app's is (38.77).
     if (
-        builds.includes('native') &&
+        builds.includes('macos') &&
         !headless &&
         process.platform !== 'darwin'
     ) {
         console.error(
-            'abide dev: the native window is macOS only. Run `abide dev --web` and open the app in a browser, or `abide dev --native --headless`.',
+            'abide dev: the native window is macOS only. Run `abide dev --web` and open the app in a browser, or `abide dev --macos --headless`.',
         )
         return 1
     }
@@ -1040,7 +1040,7 @@ async function dev(
             root,
             port: port === undefined ? undefined : Number(port),
             hostname,
-            native: made === 'native',
+            native: made === 'macos',
             headless,
             above,
         })

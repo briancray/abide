@@ -4,7 +4,7 @@
 // build's and the server's alone, so it stays out of the client's closure.
 
 import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
-import { type Build, BUILDS } from '#shared/BUILDS.ts'
+import { type Platform, PLATFORMS } from '#shared/BUILDS.ts'
 import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
 
 import { RESERVED_DIRECTORIES } from './RESERVED_DIRECTORIES.ts'
@@ -129,20 +129,20 @@ export function placeOf(path: string): Place {
 }
 
 /**
- * The build whose directory the app's own file at `relative` sits in, or `undefined` where it sits
- * in neither and is in every build. 23.34.
+ * The platform whose directory the app's own file at `relative` sits in, or `undefined` where it
+ * sits in none and is in every build. 23.34.
  */
-export function buildOf(relative: string): Build | undefined {
+export function buildOf(relative: string): Platform | undefined {
     const slash = relative.indexOf('/')
     if (slash === -1) return undefined
     const first = relative.slice(0, slash)
-    return (BUILDS as readonly string[]).includes(first)
-        ? (first as Build)
+    return (PLATFORMS as readonly string[]).includes(first)
+        ? (first as Platform)
         : undefined
 }
 
 /**
- * Where the app's own file at `relative` is placed: its path with its build directory dropped
+ * Where the app's own file at `relative` is placed: its path with its platform directory dropped
  * (23.34), save the native app's own two pages, which keep theirs (23.37).
  */
 export function positionOf(relative: string): string {

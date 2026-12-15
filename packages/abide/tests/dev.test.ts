@@ -395,7 +395,7 @@ test('the document loads a reload client the worker serves — 38.17', async () 
     expect(await client.text()).toContain('WebSocket')
 })
 
-// 38.261 — THE LAUNCHER PAGE, AS `abide dev` ANSWERS IT, for `--native`'s Disconnect to show: the
+// 38.261 — THE LAUNCHER PAGE, AS `abide dev` ANSWERS IT, for `--macos`'s Disconnect to show: the
 // fixture has no `launcher.abide`, so abide's own, each form leading back to the app rather than
 // starting one. Without a window there is no credential to hand, so its address answers nothing.
 // THE REVERT: drop the `DEV_LAUNCHER_ADDRESS` arm of the worker's `framework`; the page is a 404.
@@ -808,10 +808,10 @@ test('request.ip answers the peer the listener received under dev — 22.12', as
 // show. Read off the process tree, since a window is a child of the command (38.262). THE REVERT:
 // `windowed = options.native === true` in `serveDev`; the command spawns `devWindow.ts` once the
 // app boots, and the list below holds one.
-test('abide dev --native --headless serves the native build and opens no window — 38.271', async () => {
+test('abide dev --macos --headless serves the native build and opens no window — 38.271', async () => {
     const native = temporaryModule({
         'src/index.abide': '<p>shared</p>\n',
-        'src/native/only.abide': '<p>native only</p>\n',
+        'src/macos/only.abide': '<p>native only</p>\n',
     })
     const dev = Bun.spawn(
         [
@@ -820,7 +820,7 @@ test('abide dev --native --headless serves the native build and opens no window 
             'dev',
             '--root',
             `${native}/src`,
-            '--native',
+            '--macos',
             '--headless',
             '--port',
             '0',
@@ -859,8 +859,8 @@ test('abide dev serves each build on its own port, the native one as an app of i
     const both = temporaryModule({
         'package.json': JSON.stringify({ name: 'devboth', type: 'module' }),
         'src/index.abide': '<p>shared</p>\n',
-        'src/native/only.abide': '<p>native only</p>\n',
-        'src/native/dataDir.rpc.ts':
+        'src/macos/only.abide': '<p>native only</p>\n',
+        'src/macos/dataDir.rpc.ts':
             "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
     })
     const dev = Bun.spawn(
@@ -903,7 +903,7 @@ test('abide dev serves each build on its own port, the native one as an app of i
             ownData: dataDir !== dataDirectory('devboth'),
             named: dataDir === dataDirectory('devboth Dev'),
         }).toEqual({
-            builds: ['--web', '--native'],
+            builds: ['--web', '--macos'],
             web: 404,
             native: 200,
             ownData: true,

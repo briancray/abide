@@ -51,7 +51,7 @@ export type Asked =
  */
 export type RpcFileFace = {
     scope: string
-    /** 37.7 — the file is under `src/native/` or `src/web/`. */
+    /** 37.7 — the file is under a platform directory (`src/macos/`, `src/web/`, …). */
     inBuild: boolean
     client: string
     address: string

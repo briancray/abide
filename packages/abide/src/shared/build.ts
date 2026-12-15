@@ -1,5 +1,5 @@
 // 38.276 — WHICH BUILD THE WORK RUNNING WAS MADE FOR, fixed when the build was made and never read
-// off a request: the native one's server and window, or the web one's server and browsers. A
+// off a request: the Mac app's server and window, or the web one's server and browsers. A
 // browser's bundle has it written in (`clientBundle`'s define); a server has it from the
 // compilation it entered (`enterApp`), in the environment, where a thread it starts reads it too.
 //
@@ -8,7 +8,7 @@
 
 import type { Build } from './BUILDS.ts'
 
-/** The build this work was made for: `'native'` or `'web'`. */
+/** The build this work was made for: `'macos'` or `'web'`. */
 export function build(): Build {
-    return process.env.ABIDE_BUILD === 'native' ? 'native' : 'web'
+    return process.env.ABIDE_BUILD === 'macos' ? 'macos' : 'web'
 }

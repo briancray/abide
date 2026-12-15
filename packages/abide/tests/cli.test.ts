@@ -134,7 +134,7 @@ test('a near miss names the command it was near — 38.114', async () => {
 test('compile, native and start are refused, naming the abide build that replaced each — 38.275', async () => {
     for (const [command, replacement] of [
         ['compile', '`abide build --web`'],
-        ['native', '`abide build --native`'],
+        ['native', '`abide build --macos`'],
         ['start', "`abide build --web`, then the executable's `start`"],
     ] as const) {
         const refused = await spawned(['bun', BIN, command])

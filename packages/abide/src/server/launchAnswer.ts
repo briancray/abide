@@ -1,6 +1,6 @@
-// 38.82, 38.84, 38.85 — THE LAUNCH PAGE, ANSWERED: `src/native/launcher.abide` where it paints, into
+// 38.82, 38.84, 38.85 — THE LAUNCH PAGE, ANSWERED: `src/macos/launcher.abide` where it paints, into
 // a document carrying its own stylesheet, and the built-in page where it has none or fails. The
-// native app's launcher answers it, and so does `abide dev --native` (38.261).
+// native app's launcher answers it, and so does `abide dev --macos` (38.261).
 
 import type { CompiledFile } from './abideModules.ts'
 import { reportUnexpected } from './hooks.ts'
@@ -12,7 +12,7 @@ import {
     renderDocument,
 } from './render.ts'
 
-/** `src/native/launcher.abide`'s module, where the app has one that paints. */
+/** `src/macos/launcher.abide`'s module, where the app has one that paints. */
 export type LaunchModule = { default: (props: Launch) => Component }
 
 /** The launch page for `props`: the app's own where `launchPage` is one, else abide's. */
@@ -36,7 +36,7 @@ export async function launchAnswer(
 }
 
 /**
- * The document `src/native/launcher.abide` renders into: abide's own, which the page writes its
+ * The document `src/macos/launcher.abide` renders into: abide's own, which the page writes its
  * `<html>` onto (35.15).
  *
  * 38.84 — THE PAGE'S OWN `<style>` IS IN ITS HEAD. A component's stylesheet reaches a browser with

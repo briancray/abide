@@ -60,7 +60,7 @@ export function elsewhere(
 /** The refusal a call is answered with where there is no app to send it to, as the wire carries one. */
 function refusing(build: Build, address: string): Promise<Response> {
     const refusal =
-        build === 'native'
+        build === 'macos'
             ? refuse(
                   501,
                   `${address} is the native build's, and the web build cannot reach the native app, which listens on its own machine. Call it from the native build. RULEBOOK 16.139.`,

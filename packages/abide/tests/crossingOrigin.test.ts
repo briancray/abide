@@ -63,7 +63,7 @@ test('APP_ORIGINS lists more own origins, a bare host taking APP_URL scheme — 
 test("the native build's own origin and mount are its loopback's, whatever APP_URL names — 36.25", () => {
     const before = process.env.ABIDE_BUILD
     process.env.APP_URL = 'https://app.test/health'
-    process.env.ABIDE_BUILD = 'native'
+    process.env.ABIDE_BUILD = 'macos'
     config.invalidate()
     try {
         const loopback = 'http://127.0.0.1:52100/record'

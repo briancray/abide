@@ -279,13 +279,13 @@ test('a hook called in a module that is no .abide nor rpc file is a build error 
     expect(unrelated.refused).toBe('')
 })
 
-// 38.107 — `onLauncher` IS READ FROM `native/launcher.abide` ALONE, so a call anywhere else is
+// 38.107 — `onLauncher` IS READ FROM `macos/launcher.abide` ALONE, so a call anywhere else is
 // options no window ever opens with. Refused naming the file that made it.
 //
 // THE REVERT: drop the `refuseStrayLauncher` call in `compileApp`; the page's call builds, and
 // its options are filed where the launcher never reads them. Or skip a name after a `.` in
 // `hookCalls`; the rpc file's `server.onLauncher(…)` builds.
-test('onLauncher called in a page is a build error, and in native/launcher.abide is not — 38.107', async () => {
+test('onLauncher called in a page is a build error, and in macos/launcher.abide is not — 38.107', async () => {
     const LAUNCHES = `<script server>
 import { onLauncher } from '@abide/abide/server'
 
@@ -306,28 +306,28 @@ export default server.rpc(() => 'ok')
     })
     expect(member.refused).toContain('media/getLaunch.rpc.ts')
     expect(member.refused).toContain('RULEBOOK 38.107')
-    expect(await compiledTree({ 'native/launcher.abide': LAUNCHES })).toEqual({
+    expect(await compiledTree({ 'macos/launcher.abide': LAUNCHES })).toEqual({
         routes: ['/'],
         refused: '',
     })
     // The root launcher.abide of before is a page now, and its call is refused naming where it goes.
     const moved = await compiledTree({ 'launcher.abide': LAUNCHES })
-    expect(moved.refused).toContain('src/native/launcher.abide')
+    expect(moved.refused).toContain('src/macos/launcher.abide')
 })
 
 // 23.34, 23.36 — A BUILD DIRECTORY'S FILE ANSWERS AT ITS PATH BELOW IT, IN ITS OWN BUILD ALONE: the
-// native build answers `native/Card.abide` at `/Card` and has no `/About`, and the web build the
+// native build answers `macos/Card.abide` at `/Card` and has no `/About`, and the web build the
 // reverse.
 //
-// THE REVERT: drop the strip in `positionOf`; `native/Card.abide` answers at `/native/Card`. THE
+// THE REVERT: drop the strip in `positionOf`; `macos/Card.abide` answers at `/native/Card`. THE
 // REVERT: drop the other build's skip in `appFiles`' walk; each build answers both pages — 3 routes
 // where 2 are due.
 test("a build directory's page answers at its path below it, in that build alone — 23.34, 23.36", async () => {
     const files = {
-        'native/Card.abide': '<p>card</p>',
+        'macos/Card.abide': '<p>card</p>',
         'web/About.abide': '<p>about</p>',
     }
-    expect(await compiledTree(files, 'native')).toEqual({
+    expect(await compiledTree(files, 'macos')).toEqual({
         routes: ['/', '/Card'],
         refused: '',
     })
@@ -344,15 +344,15 @@ test("a build directory's page answers at its path below it, in that build alone
 // refuses nothing.
 test('a build directory and the shared tree at one address are refused naming both — 23.34, 19.1', async () => {
     const twice = await compiledTree(
-        { 'native/index.abide': '<p>native home</p>' },
-        'native',
+        { 'macos/index.abide': '<p>native home</p>' },
+        'macos',
     )
-    expect(twice.refused).toContain('native/index.abide')
-    expect(twice.refused).toContain('index.abide and native/index.abide')
+    expect(twice.refused).toContain('macos/index.abide')
+    expect(twice.refused).toContain('index.abide and macos/index.abide')
     expect(
         await compiledTree(
             {
-                'native/media/index.abide': '<p>native</p>',
+                'macos/media/index.abide': '<p>macos</p>',
                 'web/media/index.abide': '<p>web</p>',
             },
             'web',
@@ -366,8 +366,8 @@ test('a build directory and the shared tree at one address are refused naming bo
 // THE REVERT: drop the `LAUNCHER_PAGE` arm of `placement`; the launcher is a page at
 // `/native/launcher` — 3 routes where 2 are due.
 test("the launcher is no route and the menu bar extra's page answers in abide's namespace — 23.35, 23.37, 38.167", async () => {
-    expect(placement('native/launcher.abide').route).toBeUndefined()
-    expect(placement('native/menubar.abide')).toMatchObject({
+    expect(placement('macos/launcher.abide').route).toBeUndefined()
+    expect(placement('macos/menubar.abide')).toMatchObject({
         kind: 'page',
         route: '/__abide/menubar',
     })
@@ -377,10 +377,10 @@ test("the launcher is no route and the menu bar extra's page answers in abide's 
     })
     const tree = await compiledTree(
         {
-            'native/menubar.abide': '<p>panel</p>',
-            'native/launcher.abide': '<p>launch</p>',
+            'macos/menubar.abide': '<p>panel</p>',
+            'macos/launcher.abide': '<p>launch</p>',
         },
-        'native',
+        'macos',
     )
     expect(tree).toEqual({ routes: ['/', '/__abide/menubar'], refused: '' })
 })
@@ -390,17 +390,54 @@ test("the launcher is no route and the menu bar extra's page answers in abide's 
 //
 // THE REVERT: drop the `MOVED` check in `appFiles`; the plist is refused as a stray file in an
 // address directory (23.22), naming nowhere it belongs.
-test('a bundle file directly in src/native is refused naming src/native/lib — 38.266', async () => {
+test('a bundle file directly in src/macos is refused naming src/macos/lib — 38.266', async () => {
     const stale = await compiledTree(
-        { 'native/Info.plist': '<plist/>' },
-        'native',
+        { 'macos/Info.plist': '<plist/>' },
+        'macos',
     )
-    expect(stale.refused).toContain('native/lib')
+    expect(stale.refused).toContain('macos/lib')
     expect(stale.refused).toContain('Info.plist')
 })
 
+// 38.266 — THE MAC BUILD'S DIRECTORY OF BEFORE PLATFORMS IS REFUSED NAMING `src/macos/`, rather than read
+// as an address directory answering its pages at `/native/…` in every build.
+//
+// THE REVERT: drop the `RETIRED_NATIVE_DIRECTORY` arm of `appFiles`' walk; `native/Card.abide`
+// answers at `/native/Card` and nothing is refused.
+test('a native directory in the root is refused naming src/macos — 38.266', async () => {
+    for (const build of ['macos', 'web'] as const) {
+        const old = await compiledTree({ 'native/Card.abide': '<p>card</p>' }, build)
+        expect(old.refused).toContain('src/macos')
+        expect(old.refused).toContain('RULEBOOK 23.34, 38.266')
+    }
+})
+
+// 23.41 — A PLATFORM NO BUILD SERVES HOLDS NOTHING A SERVER RUNS: a page under `visionos/` is
+// refused, as is Swift under its `lib`, while its `Info.plist` there stands; and `windows/` holds
+// nothing yet. Read on every build's walk.
+//
+// THE REVERT: drop `refuseUnserved`'s call from `appFiles`' walk; each tree builds, '' refused.
+test('a platform no build serves refuses a route, Swift, or any file of a reserved one — 23.41', async () => {
+    for (const build of ['macos', 'web'] as const) {
+        const tree = await compiledTree(
+            {
+                'visionos/lib/Info.plist': '<plist/>',
+                'visionos/Card.abide': '<p>card</p>',
+                'visionos/lib/Sources/App/hello.swift': 'public func hello() {}',
+                'windows/index.abide': '<p>win</p>',
+            },
+            build,
+        )
+        expect(tree.refused).toContain('visionos/Card.abide')
+        expect(tree.refused).toContain('visionos/lib/Sources/App/hello.swift')
+        expect(tree.refused).toContain('windows/index.abide')
+        expect(tree.refused).not.toContain('visionos/lib/Info.plist')
+        expect(tree.refused).toContain('RULEBOOK 23.41')
+    }
+})
+
 // 23.38 — WHAT ONE BUILD ALONE CARRIES IS IMPORTED FROM THAT BUILD ALONE: a shared page reaching into
-// `native/` is refused in both builds, a native file reaching into `web/` in the native build, and a
+// `macos/` is refused in both builds, a native file reaching into `web/` in the native build, and a
 // Swift file — the native build's — from a shared rpc file; each naming the importer and the file.
 // An import within one build's tree, or within the shared one, is no refusal.
 //
@@ -410,37 +447,37 @@ test('a bundle file directly in src/native is refused naming src/native/lib — 
 test('an import across a build directory is refused naming both, and one within a tree is not — 23.38', async () => {
     const shared = {
         'index.abide':
-            "<script>\nimport Panel from '#src/native/lib/Panel.abide'\n</script>\n\n<Panel />",
-        'native/lib/Panel.abide': '<p>panel</p>',
+            "<script>\nimport Panel from '#src/macos/lib/Panel.abide'\n</script>\n\n<Panel />",
+        'macos/lib/Panel.abide': '<p>panel</p>',
     }
-    for (const build of ['native', 'web'] as const) {
+    for (const build of ['macos', 'web'] as const) {
         const refused = (await compiledTree(shared, build)).refused
-        expect(refused).toContain('index.abide imports native/lib/Panel.abide')
+        expect(refused).toContain('index.abide imports macos/lib/Panel.abide')
         expect(refused).toContain('RULEBOOK 23.38')
     }
     const across = await compiledTree(
         {
-            'native/Card.abide':
+            'macos/Card.abide':
                 "<script>\nimport { NAME } from '#src/web/lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
             'web/lib/NAME.ts': "export const NAME = 'web'\n",
         },
-        'native',
+        'macos',
     )
     expect(across.refused).toContain(
-        'native/Card.abide imports web/lib/NAME.ts',
+        'macos/Card.abide imports web/lib/NAME.ts',
     )
     const swift = await compiledTree(
         {
             'save.rpc.ts':
-                "import { rpc } from '@abide/abide/server'\nimport { hello } from './native/lib/Sources/App/hello.swift'\n\nexport default rpc(() => hello())\n",
-            'native/lib/Package.swift': '// swift-tools-version:5.9\n',
-            'native/lib/Sources/App/hello.swift':
+                "import { rpc } from '@abide/abide/server'\nimport { hello } from './macos/lib/Sources/App/hello.swift'\n\nexport default rpc(() => hello())\n",
+            'macos/lib/Package.swift': '// swift-tools-version:5.9\n',
+            'macos/lib/Sources/App/hello.swift':
                 'public func hello() -> String { "hi" }\n',
         },
         'web',
     )
     expect(swift.refused).toContain(
-        'save.rpc.ts imports native/lib/Sources/App/hello.swift',
+        'save.rpc.ts imports macos/lib/Sources/App/hello.swift',
     )
     // 23.39 — save an rpc file of the other build, imported from a build directory; from the shared
     // tree it is refused all the same. THE REVERT: drop the `isRpcFile` arm of
@@ -455,10 +492,10 @@ test('an import across a build directory is refused naming both, and one within 
             await compiledTree(
                 {
                     ...rpcFile,
-                    'native/Save.abide':
+                    'macos/Save.abide':
                         "<script>\nimport saveNote from '#src/web/notes/saveNote.rpc.ts'\n</script>\n\n<button onclick={() => saveNote({})}>save</button>",
                 },
-                'native',
+                'macos',
             )
         ).refused,
     ).toBe('')
@@ -470,20 +507,20 @@ test('an import across a build directory is refused naming both, and one within 
                     'index.abide':
                         "<script>\nimport saveNote from '#src/web/notes/saveNote.rpc.ts'\n</script>\n\n<button onclick={() => saveNote({})}>save</button>",
                 },
-                'native',
+                'macos',
             )
         ).refused,
     ).toContain('index.abide imports web/notes/saveNote.rpc.ts')
     expect(
         await compiledTree(
             {
-                'native/Card.abide':
+                'macos/Card.abide':
                     "<script>\nimport { NAME } from './lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
-                'native/lib/NAME.ts': "export const NAME = 'native'\n",
+                'macos/lib/NAME.ts': "export const NAME = 'macos'\n",
                 'lib/shared.ts': "export { WORD } from './WORD.ts'\n",
                 'lib/WORD.ts': "export const WORD = 'both'\n",
             },
-            'native',
+            'macos',
         ),
     ).toEqual({ routes: ['/', '/Card'], refused: '' })
 })
@@ -497,40 +534,40 @@ test('a build directory layout or error page stands inside the shared one at its
     const nested = await compiledTree(
         {
             'layout.abide': '<div><slot/></div>',
-            'native/layout.abide': '<section><slot/></section>',
+            'macos/layout.abide': '<section><slot/></section>',
             'zines/index.abide': '<p>zines</p>',
             'zines/error.abide': '<p>shared failed</p>',
-            'native/zines/error.abide': '<p>native failed</p>',
+            'macos/zines/error.abide': '<p>native failed</p>',
         },
-        'native',
+        'macos',
     )
     expect(nested).toEqual({ routes: ['/', '/zines'], refused: '' })
     const twice = await compiledTree(
         {
             '[id]/layout.abide': '<div><slot/></div>',
-            'native/[slug]/layout.abide': '<section><slot/></section>',
-            'native/[name]/layout.abide': '<aside><slot/></aside>',
+            'macos/[slug]/layout.abide': '<section><slot/></section>',
+            'macos/[name]/layout.abide': '<aside><slot/></aside>',
         },
-        'native',
+        'macos',
     )
     expect(twice.refused).toContain('RULEBOOK 35.12')
     const documents = await compiledTree(
         {
             'layout.abide': '<html><head></head><body><slot/></body></html>',
-            'native/layout.abide':
+            'macos/layout.abide':
                 '<html><head></head><body><section><slot/></section></body></html>',
         },
-        'native',
+        'macos',
     )
     expect(documents.refused).toContain(
-        'native/layout.abide writes <html>, and it stands inside layout.abide',
+        'macos/layout.abide writes <html>, and it stands inside layout.abide',
     )
     const alone = await compiledTree(
         {
-            'native/layout.abide':
+            'macos/layout.abide':
                 '<html><head></head><body><section><slot/></section></body></html>',
         },
-        'native',
+        'macos',
     )
     expect(alone.refused).toBe('')
 })

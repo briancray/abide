@@ -1,4 +1,4 @@
-// 38.292-38.296 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --native --publish` sends a
+// 38.292-38.296 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --macos --publish` sends a
 // build here, and the server keeps it under `APP_DATA_DIR` and answers the feed and the zip the native
 // app updates from (38.142), and the script that installs it. Who may send, read or install is the
 // app's own middleware, which every `/__abide` address runs inside (20.7).

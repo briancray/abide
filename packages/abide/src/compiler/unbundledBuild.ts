@@ -1,4 +1,4 @@
-// THE UNBUNDLED BUILD AS A PROCESS: `bun unbundledBuild.ts --root <app> --out <dir> [--native]` writes
+// THE UNBUNDLED BUILD AS A PROCESS: `bun unbundledBuild.ts --root <app> --out <dir> [--macos]` writes
 // one build of the app into its directory below `out` (38.270), and nothing else. It is what a
 // process that may not import the compiler spawns — the server seam's test build (42.16) and the
 // tests that serve an app — where `abide build` would compile an executable nobody runs.
@@ -16,7 +16,7 @@ const { values } = parseArgs({
     options: {
         root: { type: 'string' },
         out: { type: 'string' },
-        native: { type: 'boolean' },
+        macos: { type: 'boolean' },
     },
 })
 if (values.root === undefined || values.out === undefined) {
@@ -29,7 +29,7 @@ try {
         // read off the root, and a relative one lands the client entry nowhere the document names.
         { root: appRoot(values.root) as string, out: resolve(values.out) },
         console.log,
-        values.native ? 'native' : 'web',
+        values.macos ? 'macos' : 'web',
     )
 } catch (thrown) {
     // 38.139 — a build that stops on a refusal says what it refused, and fails.

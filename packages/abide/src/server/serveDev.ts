@@ -32,7 +32,7 @@ import {
     ICON_ADDRESSES,
     LAUNCHER_PAGE,
     MENU_BAR_ICON_ADDRESS,
-    NATIVE_DIRECTORY,
+    MACOS_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
@@ -90,7 +90,7 @@ type DevWorker = {
     terminate(): void
 }
 
-/** What the listener hands `abide dev --native`'s window (`devWindow`), as JSON in `ABIDE_DEV_WINDOW`. */
+/** What the listener hands `abide dev --macos`'s window (`devWindow`), as JSON in `ABIDE_DEV_WINDOW`. */
 export type DevWindow = {
     /** 38.87 — the name the app shows, as its app answered it. */
     name: string
@@ -112,7 +112,7 @@ type Compiled = {
     /** The public files the compile's walk found (`appFiles`), which the worker answers. */
     published: Map<string, string>
     failure: string
-    /** 38.82 — `src/native/launcher.abide`'s path where it paints, read under `--native` alone. */
+    /** 38.82 — `src/macos/launcher.abide`'s path where it paints, read under `--macos` alone. */
     launcher: string | undefined
 }
 
@@ -178,7 +178,7 @@ export async function serveDev(
     // 38.278 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
     // reloads the build that has it, alone.
     const checker = new KeptChecker(options.root, moved, undefined, [
-        `${options.root}/${options.native ? 'web' : NATIVE_DIRECTORY}`,
+        `${options.root}/${options.native ? 'web' : MACOS_DIRECTORY}`,
     ])
     // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
     // install, as the docs app runs it from this repository: each worker loads the runtime afresh,
@@ -210,7 +210,7 @@ export async function serveDev(
         ]
     }
 
-    // 38.258, 38.260 — `--native`'s window, its credential, and the public files of the compile
+    // 38.258, 38.260 — `--macos`'s window, its credential, and the public files of the compile
     // that last opened a worker, which the window's menu bar extra is drawn from.
     const windowed = options.native === true && options.headless !== true
     const credential = windowed ? randomToken(16, 'hex') : ''
@@ -238,11 +238,11 @@ export async function serveDev(
             // save that moved nothing under it runs no cargo.
             await rustLibrary(options.root)
             const compiled = await checker.run((live) =>
-                // 38.269 — the native build under `--native`, and the web one otherwise.
+                // 38.269 — the native build under `--macos`, and the web one otherwise.
                 compileApp(
                     options.root,
                     live,
-                    options.native ? 'native' : 'web',
+                    options.native ? 'macos' : 'web',
                 ),
             )
             // 14 and 32.14 — what the compiler has to say, on every compile.
@@ -275,7 +275,7 @@ export async function serveDev(
                     tables: {},
                     workers: {},
                     classes: [],
-                    build: options.native ? 'native' : 'web',
+                    build: options.native ? 'macos' : 'web',
                 },
                 published: new Map(),
                 failure,

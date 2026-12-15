@@ -40,7 +40,7 @@ export default rpc((args: { n: number }) => {
     return library.symbols.greeter_answer(args.n)
 })
 `,
-    'src/native/lib/Package.swift': `// swift-tools-version:5.9
+    'src/macos/lib/Package.swift': `// swift-tools-version:5.9
 import PackageDescription
 
 let package = Package(
@@ -50,11 +50,11 @@ let package = Package(
     targets: [.target(name: "Greeter")]
 )
 `,
-    'src/native/lib/Sources/Greeter/Greeter.swift': `@_cdecl("greeter_answer")
+    'src/macos/lib/Sources/Greeter/Greeter.swift': `@_cdecl("greeter_answer")
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 `,
-    'src/native/lib/Contents/Resources/notes.txt': 'carried as written',
-    'src/native/lib/Info.plist': `<?xml version="1.0" encoding="UTF-8"?>
+    'src/macos/lib/Contents/Resources/notes.txt': 'carried as written',
+    'src/macos/lib/Info.plist': `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
     <key>NSPhotoLibraryUsageDescription</key>
@@ -63,7 +63,7 @@ public func greeterAnswer(_ value: Int32) -> Int32 { value * 2 }
 </plist>
 `,
     // 38.245-38.248 — Swift as written, imported by name.
-    'src/native/lib/Sources/Greeter/Receipts.swift': `import Foundation
+    'src/macos/lib/Sources/Greeter/Receipts.swift': `import Foundation
 
 public struct Receipt: Codable {
     public let total: Double
@@ -154,7 +154,7 @@ public func onMain() async -> Bool {
 }
 `,
     // 38.252 — streams, pulled an element at a time and cancelled from the reader.
-    'src/native/lib/Sources/Greeter/Frames.swift': `import Foundation
+    'src/macos/lib/Sources/Greeter/Frames.swift': `import Foundation
 
 final class Count: @unchecked Sendable {
     private let lock = NSLock()
@@ -222,7 +222,7 @@ public func words() -> any AsyncSequence<String, any Error> {
 }
 `,
     // 38.249 — what no import crosses, refused only where it is imported.
-    'src/native/lib/Sources/Greeter/Refused.swift': `import Foundation
+    'src/macos/lib/Sources/Greeter/Refused.swift': `import Foundation
 public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
@@ -247,7 +247,7 @@ public func link(_ value: Link) {}
         },
         include: ['**/*'],
     }),
-    'src/native/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
+    'src/macos/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './lib/Sources/Greeter/Receipts.swift'
 import { endings, endless, evens, frames, framesMade, ticks, words } from './lib/Sources/Greeter/Frames.swift'
 
@@ -334,9 +334,9 @@ export default rpc(async (args: { step: string }) => {
 // the linker signs what it writes ad hoc, and `codesign` takes a bundle around ad hoc signed code,
 // so only an unsigned one shows the bundle's nested code being signed by abide.
 if (SWIFT) {
-    const plain = `${APP}/src/native/lib/Contents/Frameworks/libPlain.dylib`
+    const plain = `${APP}/src/macos/lib/Contents/Frameworks/libPlain.dylib`
     await Bun.write(`${APP}/plain.c`, 'int plain_answer(void) { return 7; }\n')
-    await mkdir(`${APP}/src/native/lib/Contents/Frameworks`, {
+    await mkdir(`${APP}/src/macos/lib/Contents/Frameworks`, {
         recursive: true,
     })
     await spawned(['clang', '-dynamiclib', `${APP}/plain.c`, '-o', plain])
@@ -366,7 +366,7 @@ if (SWIFT) {
 test.skipIf(!SWIFT)(
     'abide build builds the Swift package into Frameworks, signs it, and the app calls it by APP_LIBRARY_DIR and by import — 38.232, 38.233, 38.234, 38.236, 38.245, 38.246, 38.247, 38.248, 38.252, 38.253, 38.254, 38.256, 38.257',
     async () => {
-        const out = `${await workspace()}/native/swift-app.app`
+        const out = `${await workspace()}/macos/swift-app.app`
         const built = await nativeBuild(APP, out)
         expect(built.stderr).not.toContain('error')
         expect(built.exitCode).toBe(0)
@@ -484,10 +484,10 @@ test.skipIf(process.platform !== 'darwin')(
                 type: 'module',
             }),
             'src/index.abide': '<main>board</main>',
-            'src/native/lib/Contents/Info.plist':
+            'src/macos/lib/Contents/Info.plist':
                 '<plist version="1.0"><dict/></plist>',
         })
-        const out = `${await workspace()}/native/clash-app.app`
+        const out = `${await workspace()}/macos/clash-app.app`
         const built = await nativeBuild(app, out)
         expect(built.stderr).toContain(
             'Contents/Info.plist stands where abide writes the bundle',
@@ -500,14 +500,14 @@ test.skipIf(process.platform !== 'darwin')(
     120_000,
 )
 
-// 38.237, 38.238 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/native/lib` moved:
+// 38.237, 38.238 — UNDER `abide dev` THE SAME LIBRARIES, and a rebuild only when `src/macos/lib` moved:
 // a second rebuild with nothing changed leaves the library it copied untouched, and a changed Swift
 // source rebuilds it; the prebuilt library is beside the built one. THE REVERT: drop the stamp
 // comparison; the second rebuild writes the library afresh, under a new inode. THE REVERT: drop
-// `dump-package`'s `--scratch-path`; it writes `.build` into `src/native/lib`, and the second rebuild
+// `dump-package`'s `--scratch-path`; it writes `.build` into `src/macos/lib`, and the second rebuild
 // reads that as a change.
 test.skipIf(!SWIFT)(
-    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/native/lib moves — 38.237, 38.238',
+    'abide dev keeps APP_LIBRARY_DIR built, rebuilding only when src/macos/lib moves — 38.237, 38.238',
     async () => {
         const libraries = new DevLibraries(`${APP}/src`)
         await libraries.rebuild()
@@ -520,7 +520,7 @@ test.skipIf(!SWIFT)(
         await libraries.rebuild()
         expect((await Bun.file(library).stat()).ino).toBe(first)
         await Bun.write(
-            `${APP}/src/native/lib/Sources/Greeter/Greeter.swift`,
+            `${APP}/src/macos/lib/Sources/Greeter/Greeter.swift`,
             `@_cdecl("greeter_answer")
 public func greeterAnswer(_ value: Int32) -> Int32 { value * 3 }
 `,
@@ -547,7 +547,7 @@ test.skipIf(!SWIFT)(
                 'dev',
                 '--root',
                 `${APP}/src`,
-                '--native',
+                '--macos',
                 '--headless',
                 '--port',
                 '0',
@@ -593,7 +593,7 @@ test.skipIf(!SWIFT)(
     'abide check types a .swift import, and the build refuses a file no import crosses — 38.249, 38.250, 38.251',
     async () => {
         await new DevLibraries(`${APP}/src`).rebuild()
-        const wrong = `${APP}/src/native/wrong.rpc.ts`
+        const wrong = `${APP}/src/macos/wrong.rpc.ts`
         await Bun.write(
             wrong,
             `import { rpc } from '@abide/abide/server'
@@ -634,11 +634,11 @@ export default rpc(() => doubled(2, 'twenty-one'))
             [
                 '../lib/Loose.swift',
                 'loose',
-                ["is Swift outside src/native/lib/Package.swift's package"],
+                ["is Swift outside src/macos/lib/Package.swift's package"],
             ],
         ]
         for (const [file, name, says] of cases) {
-            const importing = `${APP}/src/native/refused.rpc.ts`
+            const importing = `${APP}/src/macos/refused.rpc.ts`
             await Bun.write(
                 importing,
                 `import { rpc } from '@abide/abide/server'
@@ -655,7 +655,7 @@ export default rpc(() => String(${name}))
                         'bun',
                         BIN,
                         'build',
-                        '--native',
+                        '--macos',
                         '--headless',
                         '--root',
                         `${APP}/src`,
@@ -672,7 +672,7 @@ export default rpc(() => String(${name}))
             }
         }
         // A page's script runs in the browser too, where no Swift is.
-        const page = `${APP}/src/native/swifty/index.abide`
+        const page = `${APP}/src/macos/swifty/index.abide`
         await Bun.write(
             page,
             `<script>
@@ -687,7 +687,7 @@ import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
                 [
                     'bun',
                     UNBUNDLED_BUILD,
-                    '--native',
+                    '--macos',
                     '--root',
                     `${APP}/src`,
                     '--out',
@@ -700,7 +700,7 @@ import { doubled } from '../lib/Sources/Greeter/Receipts.swift'
             )
             expect(built.exitCode).toBe(1)
         } finally {
-            await rm(`${APP}/src/native/swifty`, { recursive: true })
+            await rm(`${APP}/src/macos/swifty`, { recursive: true })
         }
     },
     300_000,

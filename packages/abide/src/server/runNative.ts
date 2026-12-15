@@ -58,7 +58,7 @@ import { wakeWindow } from './wakeWindow.ts'
 export type NativeBuild = {
     /** 38.87 — the name the app shows in its menu bar, its window and its `Launch`. */
     name: string
-    /** 38.82 — `src/native/launcher.abide`'s page, where the app has one that paints. */
+    /** 38.82 — `src/macos/launcher.abide`'s page, where the app has one that paints. */
     launch: (() => Promise<LaunchModule>) | undefined
     /** The document the launch page renders into, its stylesheet already in its head (38.84). */
     document: string
@@ -128,7 +128,7 @@ export type ToLauncher =
 
 /**
  * The main thread: starts the launcher's thread on this same entry, opens the window on what it
- * answers, and from then on is AppKit's. `abide dev --native`'s window (`devWindow`) is this too,
+ * answers, and from then on is AppKit's. `abide dev --macos`'s window (`devWindow`) is this too,
  * over a launcher's thread of its own.
  */
 export async function openWindow(
@@ -556,7 +556,7 @@ async function commandLine(
 
 /**
  * The launcher's thread's end of the window: `tell` posts and wakes it, and `listen` takes what it
- * asks — what it asked before anything listened, first. `abide dev --native`'s window
+ * asks — what it asked before anything listened, first. `abide dev --macos`'s window
  * (`devWindow`) speaks the same.
  */
 export function windowChannel(): {

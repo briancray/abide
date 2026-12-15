@@ -587,7 +587,7 @@ async function readModules(
 const EXPORTED_RPC = /^export\s+(?:const\s+\w+\s*=\s*|default\s+)rpc\b/m
 
 /**
- * Refuses, naming the file, where anything but `native/launcher.abide` calls `onLauncher`.
+ * Refuses, naming the file, where anything but `macos/launcher.abide` calls `onLauncher`.
  *
  * 38.107 — the launch loads that file alone, so a call anywhere else is never read.
  */

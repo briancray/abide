@@ -104,7 +104,7 @@ test('a pulled snapshot is refused where none is answered, or it is the other bu
         ).keys(),
     ]).toEqual(['a.txt'])
     await expect(
-        pulledSnapshot('http://app.test', 'native', answering(snapshot('web'))),
+        pulledSnapshot('http://app.test', 'macos', answering(snapshot('web'))),
     ).rejects.toThrow('38.303')
     await expect(
         pulledSnapshot(

@@ -127,7 +127,7 @@ export async function runCommands(
 // What `abide` answers for a command it no longer has: the one that does its work now.
 const REPLACED_COMMANDS: Record<string, string> = {
     compile: 'build --web',
-    native: 'build --native',
+    native: 'build --macos',
     start: "build --web`, then the executable's `start",
 }
 
@@ -185,12 +185,12 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         fromSource(
-            'dev [--native [--headless]]',
-            'serve with the compiler in the loop, and with --native in the native window',
+            'dev [--macos [--headless]]',
+            'serve with the compiler in the loop, and with --macos in the native window',
             'dev',
         ),
         fromSource(
-            'build [--native] [--web] [--headless] [--publish]',
+            'build [--macos] [--web] [--headless] [--publish]',
             'every build the app has, or the ones named, as an executable each — the native one as a .app',
             'build',
         ),
@@ -307,7 +307,7 @@ function usage(host: Host, commands: Row[]): string {
   --notes      a file whose text the native app's update carries, for the page to show
   --unsigned   writes the native .app unsigned, for a signer of your own, and no update
   --publish    sends the native .app's update to the releases APP_URL keeps
-  --native     the native build: build's .app, the shell's, and dev's in the native window
+  --macos     the native build: build's .app, the shell's, and dev's in the native window
   --web        the web build: build's executable
   --headless   the native build with no window on it — build's executable, dev's server
   --from       the server data pull takes a snapshot of — APP_URL given none
@@ -372,16 +372,16 @@ function parseFlags(argv: string[]) {
             from: { type: 'string' },
             method: { type: 'string' },
             target: { type: 'string' },
-            // 38.146 — what the update `abide build --native` writes says of itself.
+            // 38.146 — what the update `abide build --macos` writes says of itself.
             required: { type: 'boolean' },
             notes: { type: 'string' },
-            // 38.243 — `abide build --native --unsigned`: the .app for a signer of the author's own.
+            // 38.243 — `abide build --macos --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
-            // 38.292 — `abide build --native --publish`: the update sent to `APP_URL`.
+            // 38.292 — `abide build --macos --publish`: the update sent to `APP_URL`.
             publish: { type: 'boolean' },
-            // 38.258, 38.268, 38.272 — `abide dev --native`, the native window on the native build;
-            // `abide build --native`, its .app.
-            native: { type: 'boolean' },
+            // 38.258, 38.268, 38.272 — `abide dev --macos`, the native window on the native build;
+            // `abide build --macos`, its .app.
+            macos: { type: 'boolean' },
             // 38.272 — `abide build --web`, the web executable.
             web: { type: 'boolean' },
             // 38.271, 38.273 — the native build with no window on it, served or written.
@@ -662,7 +662,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
         else {
             const from = given.values.from
             if (from === undefined) {
-                if (app.build !== 'native') {
+                if (app.build !== 'macos') {
                     console.error(
                         `${said} pull: only the native build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
                     )
@@ -706,7 +706,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
 async function devDataFolders(
     app: AppHandle,
 ): Promise<{ dev: string; installed: string }> {
-    if (app.build === 'native') process.env.ABIDE_DEV_NATIVE = '1'
+    if (app.build === 'macos') process.env.ABIDE_DEV_NATIVE = '1'
     await app.publicUrl()
     return {
         dev: launcherDataDirectory(),

@@ -18,9 +18,9 @@ test('check reports each build’s findings, and a shared one once — 38.267', 
             name: 'check-builds',
             type: 'module',
         }),
-        'native/layout.abide': `<script server>
+        'macos/layout.abide': `<script server>
 import { onConfig } from '@abide/abide/server'
-onConfig(() => ({ NATIVE_LABEL: 'native' }))
+onConfig(() => ({ NATIVE_LABEL: 'macos' }))
 </script>
 <slot/>`,
         'index.abide': `<script>
@@ -32,8 +32,8 @@ import { config } from '@abide/abide/server'
 const label: string = config.get().NATIVE_LABEL
 </script>
 <p>{label}</p>`,
-        'native/settings.abide': `<script>
-const native: number = 'native'
+        'macos/settings.abide': `<script>
+const native: number = 'macos'
 </script>
 <p>{native}</p>`,
     })
@@ -43,6 +43,6 @@ const native: number = 'native'
     expect(found.sort()).toEqual([
         'index.abide:2',
         'label.abide:3',
-        'native/settings.abide:2',
+        'macos/settings.abide:2',
     ])
 }, 60_000)

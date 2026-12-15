@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from 'node:fs' // bun exposes no sync existence check or realpath of its own, and a checker's stand-in is answered synchronously
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
-import { NATIVE_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
+import { MACOS_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { buildDirectory } from './buildDirectory.ts'
 import { keptManifest } from './keptManifest.ts'
@@ -24,15 +24,15 @@ export function swiftFileOf(path: string): SwiftFile | Error {
     } catch {
         return new Error(`${path}: there is no such file.`)
     }
-    // 38.265 — the package is the one `src/native/lib/Package.swift` declares, at that path alone.
-    const at = real.lastIndexOf(`/${NATIVE_BUNDLE_DIRECTORY}/`)
+    // 38.265 — the package is the one `src/macos/lib/Package.swift` declares, at that path alone.
+    const at = real.lastIndexOf(`/${MACOS_BUNDLE_DIRECTORY}/`)
     const native =
         at === -1
             ? undefined
-            : real.slice(0, at + NATIVE_BUNDLE_DIRECTORY.length + 1)
+            : real.slice(0, at + MACOS_BUNDLE_DIRECTORY.length + 1)
     if (native === undefined || !existsSync(`${native}/Package.swift`))
         return new Error(
-            `${path} is Swift outside src/${NATIVE_BUNDLE_DIRECTORY}/Package.swift's package, and only a file of that package is imported.`,
+            `${path} is Swift outside src/${MACOS_BUNDLE_DIRECTORY}/Package.swift's package, and only a file of that package is imported.`,
         )
     let manifest: SwiftManifest
     try {
@@ -41,7 +41,7 @@ export function swiftFileOf(path: string): SwiftFile | Error {
         )
     } catch {
         return new Error(
-            `${path} is Swift, and the app's Swift package has not been built: \`abide dev\` and \`abide build --native\` build it.`,
+            `${path} is Swift, and the app's Swift package has not been built: \`abide dev\` and \`abide build --macos\` build it.`,
         )
     }
     return (

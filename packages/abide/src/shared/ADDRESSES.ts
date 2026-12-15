@@ -66,12 +66,12 @@ export const PARKED_ADDRESS = `${ABIDE_ADDRESS}/parked`
 export const DEV_ADDRESS = `${ABIDE_ADDRESS}/dev`
 
 /**
- * 38.260, 38.261 — where `abide dev --native`'s window is handed its credential, by the listener, at
+ * 38.260, 38.261 — where `abide dev --macos`'s window is handed its credential, by the listener, at
  * `/<credential>` below it; and, at `/open`, where the launch page's forms lead back to the app.
  */
 export const DEV_WINDOW_ADDRESS = `${DEV_ADDRESS}/window`
 
-/** 38.261 — the launcher page, as `abide dev --native`'s app answers it. */
+/** 38.261 — the launcher page, as `abide dev --macos`'s app answers it. */
 export const DEV_LAUNCHER_ADDRESS = `${DEV_ADDRESS}/launcher`
 
 /**

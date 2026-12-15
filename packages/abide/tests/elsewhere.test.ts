@@ -32,17 +32,17 @@ export default rpc(async function* ({ to }: { to: number }) {
 })
 `,
     'src/web/ask.rpc.ts': `import { rpc } from '@abide/abide/server'
-import localNote from '#src/native/notes/localNote.rpc.ts'
+import localNote from '#src/macos/notes/localNote.rpc.ts'
 export default rpc.POST(() => localNote({}))
 `,
-    'src/native/count.abide': `<script>
+    'src/macos/count.abide': `<script>
 import countUp from '#src/web/notes/countUp.rpc.ts'
 </script>
 <p>{countUp({ to: 2 })}</p>`,
-    'src/native/notes/localNote.rpc.ts': `import { rpc } from '@abide/abide/server'
+    'src/macos/notes/localNote.rpc.ts': `import { rpc } from '@abide/abide/server'
 export default rpc.POST(() => 'native only')
 `,
-    'src/native/notes/publish.rpc.ts': `import { build } from '@abide/abide'
+    'src/macos/notes/publish.rpc.ts': `import { build } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 import saveNote from '#src/web/notes/saveNote.rpc.ts'
 export default rpc.POST(async ({ name }: { name: string }) => ({
@@ -53,7 +53,7 @@ export default rpc.POST(async ({ name }: { name: string }) => ({
     'host.ts': `import { createApp } from '@abide/abide/server'
 import { multipartArgs } from ${JSON.stringify(MULTIPART)}
 
-const app = await createApp({ build: 'native' })
+const app = await createApp({ build: 'macos' })
 const post = (path: string, body: BodyInit, headers: Record<string, string> = { 'content-type': 'application/json' }) =>
     app.fetch(new Request('http://127.0.0.1' + path, { method: 'POST', body, headers }))
 const published = await post('/notes/publish', JSON.stringify({ name: 'a' }))
@@ -111,7 +111,7 @@ test('the native build reaches an rpc file of src/web at APP_URL, from its serve
     const seen = await native({ APP_URL: web.base })
     expect(seen.published).toEqual([
         200,
-        { here: 'native', there: { name: 'a', ran: 'web', size: 4 } },
+        { here: 'macos', there: { name: 'a', ran: 'web', size: 4 } },
     ])
     expect(seen.relayed).toEqual([200, { name: 'b', ran: 'web', size: 7 }])
     expect(seen.refused).toEqual([401, 'log in first'])

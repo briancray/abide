@@ -59,7 +59,7 @@ export function emitComponent(
     settles = false,
     /** The route a `<script server>` files its hooks at (37.1). */
     route = '/',
-    /** 37.7 — the file is under `src/native/` or `src/web/`, so its hooks follow those at its route outside both. */
+    /** 37.7 — the file is under a platform directory (`src/macos/`, `src/web/`, …), so its hooks follow those at its route outside both. */
     inBuild = false,
     /** 38.97 — where given, every chunk the module is written around (`sourceMapOf`). */
     chunks?: LoweredChunk[],

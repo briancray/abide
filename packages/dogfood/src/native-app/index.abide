@@ -16,24 +16,24 @@ import Section from '#src/lib/Section.abide'
         '/cli/commands',
     ]}
 >
-    <Section title="Work on the app in its window with `abide dev --native`">
-        <p><code>abide dev --native</code> serves the native build and opens it in the native
+    <Section title="Work on the app in its window with `abide dev --macos`">
+        <p><code>abide dev --macos</code> serves the Mac build and opens it in the native
             app's window, at the size and chrome <code>onLauncher</code> asks for. Plain
             <code>abide dev</code> serves every build the app has: the web build on its port, and
-            the native build in the window on the next free port. Every save reloads the page in the window. Menus, the titlebar, the menu bar
+            the Mac build in the window on the next free port. Every save reloads the page in the window. Menus, the titlebar, the menu bar
             extra, notifications and <code>isNative()</code> all behave as they do in the built
             <code>.app</code>, and the Swift package is rebuilt when a file under
-            <code>src/native/lib</code> changes. File › Disconnect shows the launcher page, and either
+            <code>src/macos/lib</code> changes. File › Disconnect shows the launcher page, and either
             of its forms leads back to the app. Quitting the window stops the command. The
             window needs macOS.</p>
-        <p>In dev the native build is an app of its own, named with <code>Dev</code> after its
+        <p>In dev the Mac build is an app of its own, named with <code>Dev</code> after its
             name. It keeps its data in a folder of its own, so it never reads or writes the
             installed app's.</p>
-        <p>The window and the server run as an app built from <code>src/native/lib/Info.plist</code>,
+        <p>The window and the server run as an app built from <code>src/macos/lib/Info.plist</code>,
             so a permission prompt from Swift or the page shows the reason you wrote there, the same
             as in the <code>.app</code>.</p>
         <Code code={`
-            abide dev --native
+            abide dev --macos
         `} />
     </Section>
 
@@ -54,7 +54,7 @@ import Section from '#src/lib/Section.abide'
 
     <Section title="Log in to the web build">
         <p>The native app and its command line call the web build at <code>APP_URL</code> as
-            someone: for its updates, for <code>abide build --native --publish</code>, and for a
+            someone: for its updates, for <code>abide build --macos --publish</code>, and for a
             handler's <code>at</code>. <code>login</code> logs in through the browser, and keeps
             the login in the keychain for every call to that app over https. Where
             <code>APP_URL</code> is https, the application menu's Log In to … does the same.</p>
@@ -70,14 +70,14 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section title="Call the web build's handlers from the native build">
-        <p>Import an rpc file of <code>src/web/</code> from <code>src/native/</code> and call it
-            as any handler. The native build holds no code of it: each call goes to the web build
+    <Section title="Call the web build's handlers from the Mac build">
+        <p>Import an rpc file of <code>src/web/</code> from <code>src/macos/</code> and call it
+            as any handler. The Mac build holds no code of it: each call goes to the web build
             at <code>APP_URL</code>, signed in with the login kept for it, and answers and refuses
             as the web build does. A page's call goes to the native app's own server, which sends
             it on, so the page never holds the login.</p>
         <Code language="ts" caption="server" code={`
-            // src/native/notes/publishNote.rpc.ts
+            // src/macos/notes/publishNote.rpc.ts
             import { rpc } from '@abide/abide/server'
             import saveNote from '#src/web/notes/saveNote.rpc.ts'
 
@@ -86,12 +86,12 @@ import Section from '#src/lib/Section.abide'
             )
         `} />
         <p>With no <code>APP_URL</code> the call is refused. The other way round, the web build
-            cannot reach the native app, so a handler of <code>src/native/</code> imported into
+            cannot reach the native app, so a handler of <code>src/macos/</code> imported into
             <code>src/web/</code> refuses every call. A shared file imports neither.</p>
     </Section>
 
     <Section title="Work on a copy of the data while developing">
-        <p><code>abide dev</code> runs the native build as an app of its own, named with
+        <p><code>abide dev</code> runs the Mac build as an app of its own, named with
             <code>Dev</code> after it, so it keeps a data folder apart from the installed app's.
             Its window's Develop menu empties that folder, or replaces it with the installed
             app's data or with production's, and starts the app again on it. What the folder held
@@ -113,12 +113,12 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Call Swift from the server">
-        <p>Everything under <code>src/native/lib</code> goes into the <code>.app</code> that
+        <p>Everything under <code>src/macos/lib</code> goes into the <code>.app</code> that
             <code>abide build</code> builds. A Swift package there is built with it, and a
             server file imports one of its <code>.swift</code> files by path, the same as any
             module. It needs a Swift toolchain: <code>xcode-select --install</code>.</p>
 
-        <Section level={3} title="Declare a Swift package in `src/native/lib/Package.swift`">
+        <Section level={3} title="Declare a Swift package in `src/macos/lib/Package.swift`">
             <p>Each dynamic library it builds goes into the <code>.app</code>'s
                 <code>Contents/Frameworks</code>.</p>
             <Code language="swift" caption="server" code={`
@@ -146,7 +146,7 @@ import Section from '#src/lib/Section.abide'
 
                 export default rpc(() => computerName())
             `} />
-            <p>The Swift it calls, in <code>src/native/lib/Sources/Device/Device.swift</code>:</p>
+            <p>The Swift it calls, in <code>src/macos/lib/Sources/Device/Device.swift</code>:</p>
             <Code language="swift" caption="server" code={`
                 import Foundation
 
@@ -219,7 +219,7 @@ import Section from '#src/lib/Section.abide'
     </Section>
 
     <Section title="Set the app's own `Info.plist` keys">
-        <p>Each key in <code>src/native/lib/Info.plist</code> replaces the one abide writes. This one
+        <p>Each key in <code>src/macos/lib/Info.plist</code> replaces the one abide writes. This one
             sets the bundle identifier and the words the microphone prompt shows. The version
             keys and <code>CFBundleExecutable</code> are abide's, and the build refuses a file
             that sets them.</p>
@@ -239,7 +239,7 @@ import Section from '#src/lib/Section.abide'
     <Section title="Add an entitlement with `entitlements.plist`">
         <p>The <code>.app</code> is signed with the hardened runtime. abide's own entitlements
             already allow the JIT, other teams' libraries, the camera, the microphone and
-            location. <code>src/native/lib/entitlements.plist</code> adds one, here sending Apple
+            location. <code>src/macos/lib/entitlements.plist</code> adds one, here sending Apple
             events to other apps, which also needs <code>NSAppleEventsUsageDescription</code>
             in <code>Info.plist</code>.</p>
         <Code code={`
@@ -253,11 +253,11 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
-    <Section title="Put files in the bundle with `src/native/lib/Contents`">
+    <Section title="Put files in the bundle with `src/macos/lib/Contents`">
         <p>Each file under it is copied into the <code>.app</code>'s <code>Contents</code> at
             the same path. Any code among them is signed before the app is.</p>
         <Code code={`
-            src/native/lib/Contents/Resources/done.aiff
+            src/macos/lib/Contents/Resources/done.aiff
               -> Notes.app/Contents/Resources/done.aiff
         `} />
     </Section>
@@ -273,7 +273,7 @@ import Section from '#src/lib/Section.abide'
             xcrun notarytool store-credentials notes-notary
             ABIDE_SIGN_IDENTITY="Developer ID Application: Example (TEAM123456)" \\
             ABIDE_NOTARY_PROFILE=notes-notary \\
-                abide build --native
+                abide build --macos
         `} />
     </Section>
 
@@ -281,7 +281,7 @@ import Section from '#src/lib/Section.abide'
         <p>The <code>.app</code> is written without a signature, beside the entitlements to
             sign it with, for a pipeline that signs on another machine. No update is written.</p>
         <Code code={`
-            abide build --native --unsigned
+            abide build --macos --unsigned
 
             dist/native/
               Notes.app

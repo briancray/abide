@@ -1,4 +1,4 @@
-// 38.292 — `abide build --native --publish`: the update `abide build` wrote beside the `.app` (38.146),
+// 38.292 — `abide build --macos --publish`: the update `abide build` wrote beside the `.app` (38.146),
 // sent to the releases `APP_URL` keeps (38.293), carrying the seal `signin` kept for it (38.290).
 
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'

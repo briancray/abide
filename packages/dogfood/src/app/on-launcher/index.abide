@@ -27,7 +27,7 @@ import Section from '#src/lib/Section.abide'
     ]}
 >
     <Section level={3} title="Size the app's window and point it at its updates">
-        <p>Call the hook in <code>src/native/launcher.abide</code>, the one file it is allowed
+        <p>Call the hook in <code>src/macos/launcher.abide</code>, the one file it is allowed
             in. <code>update</code> is the address every copy checks for a newer version.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
@@ -58,7 +58,7 @@ import Section from '#src/lib/Section.abide'
 
     <Section level={3} title="Keep the app in the menu bar">
         <p><code>menuBarExtra: true</code> adds an icon to the menu bar. A click opens
-            <code>src/native/menubar.abide</code> in a panel of the size given.</p>
+            <code>src/macos/menubar.abide</code> in a panel of the size given.</p>
         <Code language="abide" caption="abide" code={`
             <script server>
             import { onLauncher } from '@abide/abide/server'

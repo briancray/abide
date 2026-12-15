@@ -259,7 +259,7 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
         `} />
         <p>A page calls a handler of its own app that calls <code>at</code>. In a browser
             <code>at</code> is refused, because the seal is the server's. To reach the web build
-            of the same app from its native build, import the handler instead (see
+            of the same app from its Mac build, import the handler instead (see
             <a href={url('/native-app')}>Shipping the native app</a>).</p>
     </Section>
 

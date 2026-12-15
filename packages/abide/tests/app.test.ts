@@ -753,7 +753,7 @@ test('the boot onStart wraps answers no port — 42.4', () => {
 // the native layout's path sorts AHEAD of the shared one's and nothing but the rule puts it inside.
 // THE REVERT: sort `layouts` in `routesOf` by depth alone; the native build's page reads `native
 // shared`. Drop the `inBuild` arm from `byRoute`; `label` reads `shared` in the native build. Drop
-// the `errors.sort` from `routesOf`; under `archive/`, which sorts ahead of `native/`, the native
+// the `errors.sort` from `routesOf`; under `archive/`, which sorts ahead of `macos/`, the native
 // build's missing page is painted by the shared error page.
 test('a build directory layout nests inside the shared one, and its onConfig merges over it — 35.25, 37.7', async () => {
     const split = temporaryModule({
@@ -762,9 +762,9 @@ test('a build directory layout nests inside the shared one, and its onConfig mer
             type: 'module',
             imports: { '#src/*': './src/*' },
         }),
-        'src/native/zines/layout.abide': `<script server>
+        'src/macos/zines/layout.abide': `<script server>
 import { onConfig } from '@abide/abide/server'
-onConfig(() => ({ LABEL: 'native' }))
+onConfig(() => ({ LABEL: 'macos' }))
 </script>
 <section data-layout="native"><slot/></section>`,
         'src/zines/layout.abide': `<script server>
@@ -774,13 +774,13 @@ onConfig(() => ({ LABEL: 'shared' }))
 <div data-layout="shared"><slot/></div>`,
         'src/zines/index.abide': '<p>zines</p>',
         'src/archive/error.abide': '<p>shared error</p>',
-        'src/native/archive/error.abide': '<p>native error</p>',
+        'src/macos/archive/error.abide': '<p>native error</p>',
         'src/zines/label.rpc.ts': `import { config, rpc } from '@abide/abide/server'
 export default rpc(() => config.get().LABEL as string)
 `,
         'host.ts': `import { createApp } from '@abide/abide/server'
 
-const app = await createApp({ build: process.argv[2] as 'native' | 'web' })
+const app = await createApp({ build: process.argv[2] as 'macos' | 'web' })
 const page = await (await app.fetch(new Request('http://app.test/zines'))).text()
 const label = await (await app.fetch(new Request('http://app.test/zines/label'))).json()
 const missing = await (await app.fetch(new Request('http://app.test/archive/missing', { headers: { accept: 'text/html' } }))).text()
@@ -790,14 +790,14 @@ const error = /(\\w+) error/.exec(missing)?.[1]
 console.log(JSON.stringify({ order, label, error }))
 `,
     })
-    const ran = async (build: 'native' | 'web') =>
+    const ran = async (build: 'macos' | 'web') =>
         lastLinePrinted<{ order: string; label: string; error: string }>(
             ['bun', `${split}/host.ts`, build],
             { cwd: split, env: { ...process.env, NODE_ENV: 'production' } },
         )
-    expect(await ran('native')).toEqual({
+    expect(await ran('macos')).toEqual({
         order: 'shared native',
-        label: 'native',
+        label: 'macos',
         error: 'native',
     })
     expect(await ran('web')).toEqual({
@@ -823,21 +823,21 @@ test('build() reads the build on the server and is written into the browser bund
 import { build } from '@abide/abide'
 </script>
 <p>made for {build()}</p>`,
-        'src/native/settings.abide': '<p>settings</p>',
+        'src/macos/settings.abide': '<p>settings</p>',
         'src/made.rpc.ts': `import { build } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 export default rpc(() => build())
 `,
         'host.ts': `import { createApp } from '@abide/abide/server'
 
-const app = await createApp({ build: process.argv[2] as 'native' | 'web' })
+const app = await createApp({ build: process.argv[2] as 'macos' | 'web' })
 const page = await (await app.fetch(new Request('http://app.test/'))).text()
 const made = await (await app.fetch(new Request('http://app.test/made'))).json()
 await app.stop()
 console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
 `,
     })
-    const ran = async (build: 'native' | 'web') => {
+    const ran = async (build: 'macos' | 'web') => {
         const read = await lastLinePrinted<{ page: string; made: string }>(
             ['bun', `${split}/host.ts`, build],
             { cwd: split, env: { ...process.env, NODE_ENV: 'production' } },
@@ -854,9 +854,9 @@ console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
                 reads += 1
         return { ...read, reads }
     }
-    expect(await ran('native')).toEqual({
-        page: 'native',
-        made: 'native',
+    expect(await ran('macos')).toEqual({
+        page: 'macos',
+        made: 'macos',
         reads: 0,
     })
     expect(await ran('web')).toEqual({ page: 'web', made: 'web', reads: 0 })
@@ -865,29 +865,29 @@ console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
 // 27.17 — `.env.<build>` IS READ OVER `.env` IN THAT BUILD ALONE, and never over what the process was
 // started with. THE REVERT: drop the `buildEnvironment` call from `enterApp`; the native build reads
 // `.env`'s `shared`.
-test('.env.native is read over .env in the native build alone — 27.17', async () => {
+test('.env.macos is read over .env in the native build alone — 27.17', async () => {
     const split = temporaryModule({
         'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
         '.env': 'LABEL=shared\nKEPT=file\n',
-        '.env.native': 'LABEL="native"\nKEPT=native\n',
+        '.env.macos': 'LABEL="native"\nKEPT=native\n',
         'src/index.abide': '<p>shared</p>',
-        'src/native/only.abide': '<p>native</p>',
+        'src/macos/only.abide': '<p>macos</p>',
         'src/label.rpc.ts': `import { rpc } from '@abide/abide/server'
 export default rpc(() => [process.env.LABEL ?? null, process.env.KEPT ?? null])
 `,
         'host.ts': `import { createApp } from '@abide/abide/server'
 
-const app = await createApp({ build: process.argv[2] as 'native' | 'web' })
+const app = await createApp({ build: process.argv[2] as 'macos' | 'web' })
 const read = await (await app.fetch(new Request('http://app.test/label'))).json()
 await app.stop()
 console.log(JSON.stringify(read))
 `,
     })
-    const ran = (build: 'native' | 'web') =>
+    const ran = (build: 'macos' | 'web') =>
         lastLinePrinted<string[]>(['bun', `${split}/host.ts`, build], {
             cwd: split,
             env: { ...process.env, NODE_ENV: 'production', KEPT: 'started' },
         })
-    expect(await ran('native')).toEqual(['native', 'started'])
+    expect(await ran('macos')).toEqual(['native', 'started'])
     expect(await ran('web')).toEqual(['shared', 'started'])
 }, 90_000)

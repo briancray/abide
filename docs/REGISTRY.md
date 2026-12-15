@@ -72,15 +72,17 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
 | `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 16.137, 16.138, 16.139, 19.1, 23.14, 23.22, 23.33, 23.39 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 35.25, 37.2, 41.11, 41.19, 41.23 |
-| `src/native/` | The build directory of what the native build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
-| `src/web/` | The build directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
-| `src/native/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
-| `src/native/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
-| `src/native/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264, 38.265, 38.266 |
-| `src/native/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.265, 38.266 |
-| `src/native/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.265, 38.266 |
-| `src/native/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.265, 38.266 |
-| `src/native/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
+| `src/macos/` | The platform directory of what the Mac build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
+| `src/web/` | The platform directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
+| `src/visionos/` | The platform directory of the visionOS app, which serves nothing: its packaging under `lib` alone. | 23.34, 23.35, 23.41 |
+| `src/windows/` · `src/linux/` | Platform directories reserved for apps of those platforms, holding nothing yet. | 23.34, 23.35, 23.41 |
+| `src/macos/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
+| `src/macos/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
+| `src/macos/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264, 38.265, 38.266 |
+| `src/macos/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.265, 38.266 |
+| `src/macos/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.265, 38.266 |
+| `src/macos/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.265, 38.266 |
+| `src/macos/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 23.40, 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
 | `src/lib/Cargo.toml` | A Rust crate whose library both builds carry. | 38.309, 38.316, 38.317, 38.318 |
 | `src/lib/**/*.rs` | A Rust source of that crate, whose public functions a server module imports by name. | 38.305, 38.306, 38.307, 38.308, 38.310, 38.311, 38.312, 38.313, 38.314, 38.315 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.10, 38.166 |
@@ -1074,10 +1076,10 @@ type Reached = { readonly [REACHED]: true }
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.280, 38.281, 38.282 |
 | `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.290, 38.291 |
-| `abide data clear [--native] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.298, 38.299 |
-| `abide data pull [--from [<origin>]] [--native] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.290, 38.298, 38.299, 38.301, 38.302, 38.303 |
+| `abide data clear [--macos] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.298, 38.299 |
+| `abide data pull [--from [<origin>]] [--macos] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.290, 38.298, 38.299, 38.301, 38.302, 38.303 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.280 |
-| `abide [--native] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.268, 38.280, 38.281, 38.282 |
+| `abide [--macos] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.268, 38.280, 38.281, 38.282 |
 
 # Request
 
@@ -1235,8 +1237,8 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `build` | `() => 'native' \| 'web'` | The build the work running was made for. | 38.276 |
-| `Build` | `'native' \| 'web'` | A build's name. | 38.276 |
+| `build` | `() => 'macos' \| 'web'` | The build the work running was made for. | 38.276 |
+| `Build` | `'macos' \| 'web'` | A build's name. | 38.276 |
 
 # Storage
 
@@ -1429,7 +1431,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3, 25.5 |
-| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'native' \| 'web'; login: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7 |
+| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'macos' \| 'web'; login: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7 |
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |
@@ -1741,8 +1743,8 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.267 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.277 |
-| `abide dev [--native] [--web] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the native one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279, 38.304 |
-| `abide build [--native] [--web] [--headless] [--publish] [--out] [--target] [--platforms] [--required] [--notes <file>] [--unsigned]` | Every build the app has, or the ones `--native` and `--web` name, each as one standalone executable — the native one inside a `.app`, with the update that installs it. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.270, 38.272, 38.273, 38.274, 38.275, 38.283, 38.284, 38.292, 44.77, 44.80 |
+| `abide dev [--macos] [--web] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279, 38.304 |
+| `abide build [--macos] [--web] [--headless] [--publish] [--out] [--target] [--platforms] [--required] [--notes <file>] [--unsigned]` | Every build the app has, or the ones `--macos` and `--web` name, each as one standalone executable — the native one inside a `.app`, with the update that installs it. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.270, 38.272, 38.273, 38.274, 38.275, 38.283, 38.284, 38.292, 44.77, 44.80 |
 | `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.277, 38.280 |
 | `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.280, 44.126 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130 |
@@ -1762,7 +1764,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `createApp` | `(options?: { build?: 'native' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `createApp` | `(options?: { build?: 'macos' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
 | `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
 | `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
 | `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |

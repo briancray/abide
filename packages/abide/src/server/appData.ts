@@ -193,7 +193,7 @@ export async function developed(
     let form: FormData
     if (action === 'pullInstalled') form = await takeSnapshot(folders.installed)
     else if (action === 'pullProduction' && folders.production !== undefined)
-        form = await pulledSnapshot(folders.production, 'native')
+        form = await pulledSnapshot(folders.production, 'macos')
     else throw new Error(`abide dev's Develop menu has no ${action}.`)
     stop()
     await keepSnapshot(folders.dev, form)

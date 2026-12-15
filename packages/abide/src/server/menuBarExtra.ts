@@ -1,5 +1,5 @@
 // 38.166-38.171 — THE MENU BAR EXTRA: an item in the platform's menu bar whose primary click opens
-// the app's `native/menubar.abide` in a panel under it, or shows and hides the window where there is
+// the app's `macos/menubar.abide` in a panel under it, or shows and hides the window where there is
 // no such page or no app, and whose secondary click opens the page's menus and Quit.
 
 import { FFIType } from 'bun:ffi'

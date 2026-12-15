@@ -4,7 +4,7 @@ import { type Build, BUILDS } from '#shared/BUILDS.ts'
 import {
     LAUNCHER_PAGE,
     MENU_BAR_PAGE,
-    NATIVE_DIRECTORY,
+    MACOS_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
 import { isRpcFile, placement, skipped } from './placement.ts'
@@ -13,7 +13,7 @@ import { isRpcFile, placement, skipped } from './placement.ts'
  * Whether the app under `root` has the native build: its `native` directory holds a file. 38.267.
  */
 export function hasNative(root: string): boolean {
-    return holdsFile(`${root}/${NATIVE_DIRECTORY}`)
+    return holdsFile(`${root}/${MACOS_DIRECTORY}`)
 }
 
 /**
@@ -24,7 +24,7 @@ export function hasNative(root: string): boolean {
 export function buildsOf(root: string): Build[] {
     const native = hasNative(root)
     const builds: Build[] = !native || holdsOutsideNative(root) ? ['web'] : []
-    if (native) builds.push('native')
+    if (native) builds.push('macos')
     return builds
 }
 
@@ -37,7 +37,7 @@ function holdsOutsideNative(root: string): boolean {
         return false
     }
     for (const entry of entries) {
-        if (skipped(entry.name) || entry.name === NATIVE_DIRECTORY) continue
+        if (skipped(entry.name) || entry.name === MACOS_DIRECTORY) continue
         if (!entry.isDirectory()) return true
         if (holdsFile(`${root}/${entry.name}`)) return true
     }
@@ -84,7 +84,7 @@ function holdsRoute(root: string, relative: string): boolean {
  * 42.23.
  */
 export function defaultBuild(root: string): Build {
-    return hasNative(root) ? 'native' : 'web'
+    return hasNative(root) ? 'macos' : 'web'
 }
 
 // Whether `directory` holds a file anywhere below it, a dot entry's and `node_modules`' aside.

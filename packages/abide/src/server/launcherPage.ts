@@ -15,7 +15,7 @@ import { inkOn } from './iconAccent.ts'
 const SYSTEM_ACCENT = '#0a84ff'
 
 /**
- * What a launch page is rendered with: `src/native/launcher.abide`'s props, and the built-in page's.
+ * What a launch page is rendered with: `src/macos/launcher.abide`'s props, and the built-in page's.
  *
  * 38.83 — a form the launcher does not offer has no address to post to.
  */

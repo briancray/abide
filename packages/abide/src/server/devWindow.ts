@@ -1,4 +1,4 @@
-// 38.258 — `abide dev --native`'s WINDOW: the one the native app's executable opens (`openWindow`),
+// 38.258 — `abide dev --macos`'s WINDOW: the one the native app's executable opens (`openWindow`),
 // in a process of its own, on the app `abide dev` serves. Its own process because the window takes
 // the main thread for AppKit's wait (`appKitLoop`) and the listener needs bun's loop on its own; the
 // listener spawns this once, and it outlives every app it replaces, so a save reloads the page and
@@ -57,7 +57,7 @@ else {
                             message.name === 'login'
                           ? // 38.285, 38.286, 38.297 — the command line and its login are the built app's.
                             Promise.resolve(
-                                'This is abide dev’s window: the command line is the built app’s — run abide build --native, and pick this in the app it writes.',
+                                'This is abide dev’s window: the command line is the built app’s — run abide build --macos, and pick this in the app it writes.',
                             )
                           : // `forget` has nothing remembered to forget, and `check` no update to check.
                             Promise.resolve(undefined)

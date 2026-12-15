@@ -101,17 +101,17 @@ test('a public file the app removed leaves the output with it — 38.66', async 
 // one over the other or rebuild it.
 //
 // THE REVERT: name `buildFiles`' directory `out` alone; the native build's compilation replaces the
-// web one's, which then carries `native/Card.abide`.
+// web one's, which then carries `macos/Card.abide`.
 test('building one build leaves the other in place — 38.270', async () => {
     const app = appFixture({
         'index.abide': PAGE,
-        'native/Card.abide': '<p>card</p>',
+        'macos/Card.abide': '<p>card</p>',
         'web/About.abide': '<p>about</p>',
     })
     const out = `${app}/.abide`
     expect((await buildApp(app)).exitCode).toBe(0)
-    expect((await buildApp(app, out, ['--native'])).exitCode).toBe(0)
-    const filesOf = async (build: 'native' | 'web') =>
+    expect((await buildApp(app, out, ['--macos'])).exitCode).toBe(0)
+    const filesOf = async (build: 'macos' | 'web') =>
         Object.keys(
             (
                 (await Bun.file(buildFiles(out, build).compilation).json()) as {
@@ -120,5 +120,5 @@ test('building one build leaves the other in place — 38.270', async () => {
             ).files,
         ).filter((path) => path.includes('/'))
     expect(await filesOf('web')).toEqual(['web/About.abide'])
-    expect(await filesOf('native')).toEqual(['native/Card.abide'])
+    expect(await filesOf('macos')).toEqual(['macos/Card.abide'])
 }, 60_000)

@@ -509,6 +509,30 @@ Decisions:
 - **The other direction is one rule:** the web build's stand-in exists and refuses, rather than the
   import being refused, so 23.39 reads the same from either side.
 
+## 15. Platforms
+
+Supersedes the `native/<platform>` nesting and the web build's "window apps" discussed before it.
+
+- **Platform directories at the root:** `src/web/`, `src/macos/`, `src/visionos/`, with `windows`
+  and `linux` reserved. A file under one is in that platform's build alone; everything else in
+  `src/` is in every platform's. `src/native/` is `src/macos/`; a `native` directory in the root is
+  refused naming it (38.266).
+- **A build is a platform that serves:** `web` and `macos`. `Build` stays `'macos' | 'web'`, and
+  `build()` answers one of the two — a visionOS app shows a server's pages, whose bundle is that
+  server's build.
+- **`native` reads as `macos` wherever it named the Mac build:** `--macos`, `build()`, `.env.macos`,
+  `createApp({ build: 'macos' })`, health's `build`, `.abide/macos`, `dist/macos/`. "Native app"
+  stays the prose for the app in its own window.
+- **Packaging:** `src/macos/lib/` holds `Info.plist`, `entitlements.plist`, `Contents/`,
+  `Package.swift` and `Sources/`; `launcher.abide` and `menubar.abide` stand in `src/macos/`.
+- **Swift (23.40):** imported only by a module every platform carrying it has Swift on — today a
+  module under `src/macos/`. One Swift package, `src/macos/lib/Package.swift`: a shared Apple package
+  in `src/lib/` waits for its second consumer, the page-to-Swift bridge visionOS would need.
+- **Platforms no build serves (23.41):** `src/visionos/` holds its packaging under `lib` alone — a
+  page, an rpc file or Swift there is refused; `src/windows/` and `src/linux/` hold nothing yet.
+- **Imports (23.38, 23.39):** unchanged in shape, between platform directories: only an rpc file of
+  a build's directory is reachable from the other build's, as its stand-in.
+
 ## Order
 
 1. ~~`publish` (4)~~ — landed.

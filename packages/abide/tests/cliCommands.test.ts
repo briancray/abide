@@ -554,7 +554,7 @@ onConfig(() => ({ APP_URL: '${base}' }))
 }, 30_000)
 
 // 38.281 — A SPLIT APP'S COMMAND LINE REFUSES THE OTHER BUILD'S SERVER, by the build its health
-// account names (25.6), and talks to its own. An app with a page in `native/` is split. THE REVERT:
+// account names (25.6), and talks to its own. An app with a page in `macos/` is split. THE REVERT:
 // drop the `app.split` check from `reached`; the native build's call reaches the web server and
 // exits 0.
 test("a split app's command refuses a server of the other build — 38.281", async () => {
@@ -568,7 +568,7 @@ test("a split app's command refuses a server of the other build — 38.281", asy
     const split = temporaryModule({
         'package.json': JSON.stringify({ name: 'split', type: 'module' }),
         'src/index.abide': '<main>home</main>',
-        'src/native/studio.abide': '<main>studio</main>',
+        'src/macos/studio.abide': '<main>studio</main>',
     })
     const call = (...flags: string[]) =>
         spawned([

@@ -78,7 +78,7 @@ type Wrapper = (inner: () => Promise<void>) => void | Promise<void>
 type Filed<T> = {
     route: string
     segments: Segment[]
-    /** 37.7 — filed by a file under `src/native/` or `src/web/`, which stands inside one at its route outside both. */
+    /** 37.7 — filed by a file under a platform directory (`src/macos/`, `src/web/`, …), which stands inside one at its route outside both. */
     inBuild: boolean
     item: T
 }
@@ -320,7 +320,7 @@ export function onPrincipal(
 /**
  * Files what the native app's window and launcher are; returns what unfiles it.
  *
- * 38.80 — called in `src/native/launcher.abide` alone (38.107), and read as the app launches.
+ * 38.80 — called in `src/macos/launcher.abide` alone (38.107), and read as the app launches.
  */
 export function onLauncher(options: () => LauncherOptions): () => void {
     return filed(HOOKS.launcher, options)

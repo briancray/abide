@@ -61,7 +61,7 @@ export type SwiftFile = {
     refusal: string | undefined
 }
 
-/** What `swiftLibraries` writes beside the build, by file path below `src/native/lib`. */
+/** What `swiftLibraries` writes beside the build, by file path below `src/macos/lib`. */
 export type SwiftManifest = { files: Record<string, SwiftFile> }
 
 /**

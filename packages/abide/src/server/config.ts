@@ -289,7 +289,7 @@ let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
 let mountIs = ''
 function appUrl(): URL | undefined {
-    const declared = build() === 'native' ? undefined : config.peek()?.APP_URL
+    const declared = build() === 'macos' ? undefined : config.peek()?.APP_URL
     const text = typeof declared === 'string' ? declared : ''
     if (text !== appUrlFor) {
         appUrlFor = text

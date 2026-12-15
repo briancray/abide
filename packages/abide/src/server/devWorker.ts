@@ -89,9 +89,9 @@ export type ToWorker =
           /** Every public file, to its address, as the compile's walk found them. */
           published: Map<string, string>
           failure: string
-          /** 44.79 — `abide dev --native`'s window credential, `''` under `abide dev` alone. */
+          /** 44.79 — `abide dev --macos`'s window credential, `''` under `abide dev` alone. */
           window: string
-          /** 38.82 — `src/native/launcher.abide`'s path, where it paints. */
+          /** 38.82 — `src/macos/launcher.abide`'s path, where it paints. */
           launcher: string | undefined
       }
     | ToRelay
@@ -114,7 +114,7 @@ export type FromWorker =
     | {
           kind: 'ready'
           muxOptions: ReturnType<typeof muxSocketOptions>
-          /** 38.258 — what `abide dev --native`'s window opens with; `undefined` without one, or before the app boots. */
+          /** 38.258 — what `abide dev --macos`'s window opens with; `undefined` without one, or before the app boots. */
           native:
               | {
                     name: string

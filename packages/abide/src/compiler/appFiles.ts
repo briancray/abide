@@ -31,10 +31,11 @@ import {
     PUBLIC_DIRECTORY,
     RESERVED_DIRECTORIES,
 } from '#server/RESERVED_DIRECTORIES.ts'
-import { type Build, BUILDS } from '#shared/BUILDS.ts'
+import { type Build, PLATFORMS } from '#shared/BUILDS.ts'
 import {
-    NATIVE_BUNDLE_DIRECTORY,
-    NATIVE_DIRECTORY,
+    MACOS_BUNDLE_DIRECTORY,
+    MACOS_DIRECTORY,
+    RETIRED_NATIVE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
@@ -108,29 +109,42 @@ function walk(
     for (const entry of entries) {
         if (skipped(entry.name)) continue
         const path = `${relative}${entry.name}`
-        // 38.266 — the bundle's files stand in the native build's `lib`.
+        // 38.266 — the bundle's files stand in the Mac build's `lib`.
         if (
             build !== undefined &&
-            relative === `${NATIVE_DIRECTORY}/` &&
+            relative === `${MACOS_DIRECTORY}/` &&
             MOVED.has(entry.name)
         ) {
             refusals.at(
                 path,
                 new Error(
-                    `abide: ${path} is a file of the native app's bundle, which stands in ${NATIVE_BUNDLE_DIRECTORY}. Move it to ${NATIVE_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.265, 38.266.`,
+                    `abide: ${path} is a file of the Mac app's bundle, which stands in ${MACOS_BUNDLE_DIRECTORY}. Move it to ${MACOS_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.265, 38.266.`,
                 ),
             )
             continue
         }
-        if (entry.isDirectory()) {
-            // 23.34 — the other build's directory is not this build's at all.
-            if (
-                relative === '' &&
-                build !== undefined &&
-                entry.name !== build &&
-                (BUILDS as readonly string[]).includes(entry.name)
-            )
+        if (entry.isDirectory() && relative === '' && build !== undefined) {
+            // 38.266 — the Mac build's directory was `native` before it was named for its platform.
+            if (entry.name === RETIRED_NATIVE_DIRECTORY) {
+                refusals.at(
+                    path,
+                    new Error(
+                        `abide: ${path}/ is the Mac build's directory as it was named before platforms: move what it holds to src/${MACOS_DIRECTORY}/, and its bundle's files to src/${MACOS_BUNDLE_DIRECTORY}/. RULEBOOK 23.34, 38.266.`,
+                    ),
+                )
                 continue
+            }
+            // 23.34 — another platform's directory is not this build's at all; one no build serves
+            // holds only what 23.41 lets it, read on every build's walk.
+            if (
+                entry.name !== build &&
+                (PLATFORMS as readonly string[]).includes(entry.name)
+            ) {
+                refuseUnserved(directory, entry.name, refusals)
+                continue
+            }
+        }
+        if (entry.isDirectory()) {
             let within = reserved
             if (RESERVED_DIRECTORIES.has(entry.name)) {
                 if (reserved !== undefined)
@@ -221,7 +235,45 @@ function walk(
     }
 }
 
-/** 38.265 — what stood directly in `src/native/` before the bundle's files moved to its `lib`. */
+/**
+ * 23.41 — a platform directory no build serves holds no route and nothing a server runs: visionOS's
+ * holds its app's packaging under `lib`, and Swift there waits for a bridge a page calls it through;
+ * `windows` and `linux` hold nothing yet. Refused at each file, by its path below
+ * the root.
+ */
+function refuseUnserved(
+    root: string,
+    platform: string,
+    refusals: Diagnostics,
+): void {
+    if (platform === 'macos' || platform === 'web') return
+    for (const file of new Bun.Glob('**/*').scanSync({
+        cwd: `${root}/${platform}`,
+    })) {
+        if (file.split('/').some(skipped)) continue
+        const path = `${platform}/${file}`
+        if (platform === 'visionos' && file.startsWith('lib/')) {
+            if (file.endsWith('.swift'))
+                refusals.at(
+                    path,
+                    new Error(
+                        `abide: ${path} is Swift for the visionOS app, which runs no server to import it, and abide has no bridge a page calls Swift through yet. RULEBOOK 23.41.`,
+                    ),
+                )
+            continue
+        }
+        refusals.at(
+            path,
+            new Error(
+                platform === 'visionos'
+                    ? `abide: ${path} is under src/visionos/ outside its lib: the visionOS app runs no server and connects to one, so nothing there is served. Move a page or rpc file it shows into src/web/ or the shared tree; src/visionos/lib/ holds its Info.plist and entitlements. RULEBOOK 23.41.`
+                    : `abide: ${path} is under src/${platform}/, and abide makes no ${platform} app yet: the directory is reserved for one. RULEBOOK 23.41.`,
+            ),
+        )
+    }
+}
+
+/** 38.266 — the bundle's files, which stand in `src/macos/lib/` rather than directly in `src/macos/`. */
 const MOVED: ReadonlySet<string> = new Set([
     'Info.plist',
     'entitlements.plist',

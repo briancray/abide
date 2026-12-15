@@ -452,8 +452,8 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
 // reason reads undefined. 38.218, 38.219 — with no identity named, signed ad hoc and said so. THE
 // REVERT: drop the warning; `signed ad hoc` is not in what it says.
 //
-// 38.272, 38.273 — GIVEN NEITHER `--native` NOR `--web`, AN APP WITH A NATIVE BUILD GETS BOTH, each
-// in its own directory of `dist` (38.46). THE REVERT: answer `['native']` alone from `buildsNamed`;
+// 38.272, 38.273 — GIVEN NEITHER `--macos` NOR `--web`, AN APP WITH A NATIVE BUILD GETS BOTH, each
+// in its own directory of `dist` (38.46). THE REVERT: answer `['macos']` alone from `buildsNamed`;
 // `dist/web/faster-app` is not there.
 test.skipIf(process.platform !== 'darwin')(
     'abide build names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named, and writes the web build beside it — 38.78, 38.87, 38.194, 38.218, 38.219, 38.272, 38.273',
@@ -484,9 +484,9 @@ onConfig(() => ({ APP_NAME: 'Faster' }), {
 
 <slot />
 `,
-            'src/native/settings.abide': '<main>settings</main>',
+            'src/macos/settings.abide': '<main>settings</main>',
         })
-        const into = `${app}/dist/native`
+        const into = `${app}/dist/macos`
         const built = await spawned(
             ['bun', BIN, 'build', '--root', `${app}/src`],
             {
@@ -553,7 +553,7 @@ test.skipIf(process.platform !== 'darwin')(
             'src/index.abide': '<main>board</main>',
         })
         const built = await spawned(
-            ['bun', BIN, 'build', '--native', '--root', `${app}/src`],
+            ['bun', BIN, 'build', '--macos', '--root', `${app}/src`],
             {
                 cwd: await workspace(),
                 env: {
@@ -571,7 +571,7 @@ test.skipIf(process.platform !== 'darwin')(
 
 const PROFILE = `${import.meta.dir}/fixtures/native/acme.provisionprofile`
 
-/** `abide build --native` on a fresh app holding `files`. */
+/** `abide build --macos` on a fresh app holding `files`. */
 async function nativeBuildOf(
     files: Record<string, string>,
     environment: Record<string, string | undefined>,
@@ -605,17 +605,17 @@ function plistOf(body: string): string {
 // does not take, and the build exits 1. THE REVERT: drop `--options runtime`; the flags read
 // `0x2(adhoc)`, with no `runtime`.
 test.skipIf(process.platform !== 'darwin')(
-    'abide build merges src/native/lib/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
+    'abide build merges src/macos/lib/Info.plist and entitlements.plist over its own, hardens the runtime and embeds the profile — 38.225, 38.228, 38.229',
     async () => {
-        const out = `${await workspace()}/native/plist-app.app`
+        const out = `${await workspace()}/macos/plist-app.app`
         const built = await nativeBuildOf(
             {
-                'src/native/lib/Info.plist': plistOf(
+                'src/macos/lib/Info.plist': plistOf(
                     `<key>CFBundleIdentifier</key><string>com.acme.faster</string>
 <key>NSCameraUsageDescription</key><string>Scans receipts.</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.finance</string>`,
                 ),
-                'src/native/lib/entitlements.plist': plistOf(
+                'src/macos/lib/entitlements.plist': plistOf(
                     `<key>com.apple.security.cs.disable-library-validation</key><false/>
 <key>com.apple.security.network.client</key><true/>`,
                 ),
@@ -687,7 +687,7 @@ test.skipIf(process.platform !== 'darwin')(
         ][] = [
             [
                 {
-                    'src/native/lib/Info.plist': plistOf(
+                    'src/macos/lib/Info.plist': plistOf(
                         '<key>CFBundleVersion</key><string>9</string>',
                     ),
                 },
@@ -696,7 +696,7 @@ test.skipIf(process.platform !== 'darwin')(
             ],
             [
                 {
-                    'src/native/lib/entitlements.plist':
+                    'src/macos/lib/entitlements.plist':
                         '<plist version="1.0"><array/></plist>',
                 },
                 {},
@@ -714,7 +714,7 @@ test.skipIf(process.platform !== 'darwin')(
             ],
         ]
         for (const [files, environment, says] of cases) {
-            const out = `${await workspace()}/native/plist-app.app`
+            const out = `${await workspace()}/macos/plist-app.app`
             const built = await nativeBuildOf(files, environment, out)
             expect(built.stderr).toContain(says)
             expect(built.exitCode).toBe(1)
@@ -778,7 +778,7 @@ test.skipIf(process.platform !== 'darwin')(
     'abide build notarizes the signed .app with ABIDE_NOTARY_PROFILE and staples it before the update is zipped — 38.239, 38.242',
     async () => {
         const tools = await standIns('Accepted')
-        const out = `${await workspace()}/native/plist-app.app`
+        const out = `${await workspace()}/macos/plist-app.app`
         const built = await nativeBuildOf(
             {},
             {
@@ -822,7 +822,7 @@ test.skipIf(process.platform !== 'darwin')(
     'abide build refuses an .app the notary service does not accept, naming the submission — 38.241',
     async () => {
         const tools = await standIns('Invalid')
-        const out = `${await workspace()}/native/plist-app.app`
+        const out = `${await workspace()}/macos/plist-app.app`
         const built = await nativeBuildOf(
             {},
             {
@@ -849,7 +849,7 @@ test.skipIf(process.platform !== 'darwin')(
 test.skipIf(process.platform !== 'darwin')(
     'abide build --unsigned writes the .app unsigned, its entitlements beside it and no update — 38.243',
     async () => {
-        const out = `${await workspace()}/native/plist-app.app`
+        const out = `${await workspace()}/macos/plist-app.app`
         const built = await nativeBuildOf({}, {}, out, ['--unsigned'])
         expect(built.stderr).toBe('')
         expect(built.exitCode).toBe(0)
@@ -886,7 +886,7 @@ test.skipIf(process.platform !== 'darwin')(
             ],
         ]
         for (const [environment, flags, says] of cases) {
-            const out = `${await workspace()}/native/plist-app.app`
+            const out = `${await workspace()}/macos/plist-app.app`
             const built = await nativeBuildOf({}, environment, out, flags)
             expect(built.stderr).toContain(says)
             expect(built.exitCode).toBe(1)

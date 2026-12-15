@@ -60,7 +60,11 @@ export function refuseCrossBuildImports(
             if (below.startsWith('..') || below.startsWith('/')) continue
             const carried = buildOf(below)
             if (carried === undefined || carried === own) continue
-            if (own !== undefined && isRpcFile(below)) {
+            if (
+                own !== undefined &&
+                isRpcFile(below) &&
+                (carried === 'web' || carried === 'macos')
+            ) {
                 reached.set(below, carried)
                 continue
             }
@@ -69,7 +73,7 @@ export function refuseCrossBuildImports(
             refusals.at(
                 importer,
                 new Error(
-                    `abide: ${importer} imports ${below}, which the ${carried} build alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} build's own`}. Move what both need outside src/native/ and src/web/, or move ${importer} into src/${carried}/. RULEBOOK 23.38, 23.39.`,
+                    `abide: ${importer} imports ${below}, which the ${carried} platform alone carries, ${own === undefined ? 'from a file every build carries' : `from the ${own} platform's own`}. Move what both need outside every platform directory, or move ${importer} into src/${carried}/. RULEBOOK 23.38, 23.39.`,
                 ),
             )
         }

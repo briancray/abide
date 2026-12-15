@@ -1867,8 +1867,8 @@ test('a declare module of abide in a file importing nothing is named at its line
 test('abide check reports an import across a build directory at the importer — 23.38, 38.33', async () => {
     const app = appFixture({
         'index.abide':
-            "<script>\nimport { NAME } from '#src/native/lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
-        'native/lib/NAME.ts': "export const NAME = 'native'\n",
+            "<script>\nimport { NAME } from '#src/macos/lib/NAME.ts'\n</script>\n\n<p>{NAME}</p>",
+        'macos/lib/NAME.ts': "export const NAME = 'macos'\n",
     })
     const found = (await checkApp(app)).filter((finding) =>
         finding.message.includes('RULEBOOK 23.38'),

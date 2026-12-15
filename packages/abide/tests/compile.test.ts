@@ -104,7 +104,7 @@ beforeAll(async () => {
         'src/lib/thread.worker.ts': THREAD,
         'src/identity/thread.rpc.ts': ON_THREAD,
         // A native build too, which `--web` leaves unmade.
-        'src/native/settings.abide': '<main>settings</main>',
+        'src/macos/settings.abide': '<main>settings</main>',
     })
     const out = temporaryModule({})
     const compiled = await spawned(
@@ -240,7 +240,7 @@ test('--target is refused where the native app is built — 38.274', async () =>
         'bun',
         BIN,
         'build',
-        '--native',
+        '--macos',
         '--root',
         appFixture({ 'index.abide': '<main>board</main>' }),
         '--target',
@@ -266,7 +266,7 @@ test('off macOS the native app is refused, naming --web — 38.77', async () => 
         `${linux}/linux.ts`,
         BIN,
         'build',
-        '--native',
+        '--macos',
         '--root',
         appFixture({ 'index.abide': '<main>board</main>' }),
         '--out',

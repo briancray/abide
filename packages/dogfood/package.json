@@ -17,7 +17,7 @@
         "check": "abide check",
         "test": "bun test --isolate --parallel",
         "typecheck": "bun check",
-        "bundle": "bun scripts/memberDocs.ts && abide build --native"
+        "bundle": "bun scripts/memberDocs.ts && abide build --macos"
     },
     "dependencies": {
         "@abide/abide": "workspace:*",

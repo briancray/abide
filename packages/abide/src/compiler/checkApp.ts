@@ -62,8 +62,12 @@ export async function checkSource(
     held: (path: string) => string | undefined = () => undefined,
 ): Promise<Diagnosis[]> {
     const { session, root } = checker
-    // 23.34 — the build a file in a build directory is in; a shared file is in every build.
-    const layout = await checker.layout(buildOf(relative(root, path)))
+    // 23.34 — the build a file in a build's directory is in; a shared file is in every build, and
+    // one under a directory no build serves is read as the default build reads it (23.41).
+    const platform = buildOf(relative(root, path))
+    const layout = await checker.layout(
+        platform === 'macos' || platform === 'web' ? platform : undefined,
+    )
     const diagnostics = new Diagnostics(root, true)
     // 38.33 — WHAT THE TREE REFUSES OF IT, off the layout the checker keeps until a move is heard.
     // What the parser refuses is the held text's, below, never the disk's (`layout.unparsed`).

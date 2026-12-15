@@ -128,11 +128,11 @@ export async function serveApp(
     flags: string[] = [],
 ): Promise<{ app: string; base: string; stop: () => void }> {
     const app = appFixture(files)
-    // 38.268 — the build the shell serves under `--native` is the one built under it.
+    // 38.268 — the build the shell serves under `--macos` is the one built under it.
     const built = await buildApp(
         app,
         undefined,
-        flags.filter((flag) => flag === '--native'),
+        flags.filter((flag) => flag === '--macos'),
     )
     if (built.exitCode !== 0)
         throw new Error(`abide build failed: ${built.stderr}`)

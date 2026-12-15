@@ -385,21 +385,21 @@ test('Notification asks, shows once allowed, and hears its click — 38.190', as
     expect(window.posted.at(-1)).toBe('close later')
 })
 
-// 38.80 — THE `onLauncher` `native/launcher.abide`'s SERVER BLOCK CALLS IS WHAT THE LAUNCH READS: the file is
+// 38.80 — THE `onLauncher` `macos/launcher.abide`'s SERVER BLOCK CALLS IS WHAT THE LAUNCH READS: the file is
 // imported out of the build as `runNative` imports it, and the last one filed is the answer read.
 // THE REVERT: have `onLauncher` file nothing (`return () => {}` in `hooks.ts`); importing the file
 // files 0 where 1 is due, and the launch would read the default width, 1100, where 1200 is due.
 test('the launch reads what launcher.abide files with onLauncher — 38.80', async () => {
     const app = appFixture({
         'index.abide': '<main>home</main>',
-        'native/launcher.abide': `<script server>
+        'macos/launcher.abide': `<script server>
 import { onLauncher } from '@abide/abide/server'
 
 onLauncher(() => ({ width: 1200 }))
 </script>
 `,
     })
-    const built = await buildApp(app, undefined, ['--native'])
+    const built = await buildApp(app, undefined, ['--macos'])
     expect(built.exitCode, built.stderr).toBe(0)
     const before = HOOKS.launcher.length
     await servedBuild(app, buildDirectory(app), undefined)
@@ -433,15 +433,15 @@ onLauncher(() => ({ width: 1200 }))
 // abide's own namespace. THE REVERTS: drop the `MENU_BAR_ADDRESS` arm of `isFrameworkAddress`; the
 // framework lane answers it, a 404. Or drop the `MENU_BAR_PAGE` guard in `routesOf`; the root
 // layout's `chrome` wraps the panel.
-test('native/menubar.abide is a page answered outside every layout — 38.167', async () => {
+test('macos/menubar.abide is a page answered outside every layout — 38.167', async () => {
     const { base, stop } = await serveApp(
         {
             'index.abide': '<main>home</main>',
             'layout.abide': '<nav>chrome</nav><slot/>',
-            'native/menubar.abide': '<main>panel</main>',
+            'macos/menubar.abide': '<main>panel</main>',
         },
         process.env,
-        ['--native'],
+        ['--macos'],
     )
     try {
         const answered = await fetch(`${base}/__abide/menubar`)
@@ -881,21 +881,21 @@ test('an app is split by a route in a build directory, never by the native app�
     expect(
         isSplit(
             app({
-                'src/native/launcher.abide': '<main>launch</main>',
-                'src/native/menubar.abide': '<main>menu</main>',
-                'src/native/lib/Info.plist': '<plist/>',
-                'src/native/lib/Panel.abide': '<p>panel</p>',
-                'src/native/layout.abide': '<slot />',
+                'src/macos/launcher.abide': '<main>launch</main>',
+                'src/macos/menubar.abide': '<main>menu</main>',
+                'src/macos/lib/Info.plist': '<plist/>',
+                'src/macos/lib/Panel.abide': '<p>panel</p>',
+                'src/macos/layout.abide': '<slot />',
             }),
         ),
     ).toBe(false)
-    expect(isSplit(app({ 'src/native/studio.abide': '<main>s</main>' }))).toBe(
+    expect(isSplit(app({ 'src/macos/studio.abide': '<main>s</main>' }))).toBe(
         true,
     )
     expect(
         isSplit(
             app({
-                'src/native/launcher.abide': '<main>launch</main>',
+                'src/macos/launcher.abide': '<main>launch</main>',
                 'src/web/getFeed.rpc.ts': 'export default 1',
             }),
         ),
