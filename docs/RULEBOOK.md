@@ -4695,6 +4695,9 @@ the call, and `abide dev` MUST start each build's server with `ABIDE_DEV` set to
 38.328 `abide check` MUST check a file under a build's platform directory in that build alone,
 against that build's routes and components.
 
+38.329 `abide routes` MUST mark the stand-in 23.39 hands a build as relayed to the build that answers
+its file, and MUST NOT list it as one of that build's own handlers.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

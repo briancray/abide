@@ -240,7 +240,7 @@ function commandsOf(host: Host): Row[] {
             'format',
         ),
         fromSource(
-            'routes [--json]',
+            'routes [--json] [--macos] [--web]',
             'every address the app answers, its file, and where each hook is filed',
             'routes',
         ),

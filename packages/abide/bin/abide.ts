@@ -1000,12 +1000,12 @@ async function scaffoldCommand({
     return 0
 }
 
-/** `abide routes`: the app's map, as text or with `--json` as one document. 38.108. */
+/** `abide routes`: the map of the build 38.267 names, as text or with `--json` as one document. 38.108. */
 async function routes(
     { root }: AppDirectories,
     { values }: Given,
 ): Promise<number> {
-    const map = await appMap(root)
+    const map = await appMap(root, buildFlagged(values, defaultBuild(root)))
     console.log(values.json ? JSON.stringify(map, null, 4) : mapText(map))
     return 0
 }

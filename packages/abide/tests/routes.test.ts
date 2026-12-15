@@ -192,3 +192,56 @@ test('abide routes prints the same map as text — 38.108', async () => {
         ),
     ])
 }, 30_000)
+
+// 38.267, 38.329 — EACH BUILD'S OWN MAP, its platform directory's routes in it and the other's out, and
+// the native build's stand-in for a web rpc file marked as relayed rather than listed as its own.
+// THE REVERT: map `defaultBuild(root)` in `routes`, whatever the flag; `--web` lists the native map,
+// `/settings` and the relay where `/signIn` and the web build's own handler are due. Answer
+// `relayedTo: undefined` on every row in `appMap`; the native map lists `save.rpc.ts` unmarked.
+test('abide routes --macos and --web list each build, a relayed stand-in marked — 38.267, 38.329', async () => {
+    const split = appFixture({
+        'index.abide': '<main>home</main>',
+        'macos/settings.abide': `<script>
+import save from '../web/notes/save.rpc.ts'
+</script>
+<button onclick={() => save()}>save</button>`,
+        'web/signIn.abide': '<main>sign in</main>',
+        'web/notes/save.rpc.ts': `import { rpc } from '@abide/abide/server'
+export default rpc.POST(() => 'saved')
+`,
+    })
+    const mapped = async (build: string) => {
+        const ran = await spawned([
+            'bun',
+            BIN,
+            'routes',
+            '--root',
+            split,
+            `--${build}`,
+        ])
+        expect(ran.exitCode, ran.stderr).toBe(0)
+        return ran.stdout
+            .trimEnd()
+            .split('\n')
+            .map((line) => line.trim().split(/\s+/))
+    }
+    expect(await mapped('macos')).toEqual([
+        ['GET', '/', 'index.abide'],
+        [
+            'POST',
+            '/notes/save',
+            'web/notes/save.rpc.ts',
+            '(relayed',
+            'to',
+            'the',
+            'web',
+            'build)',
+        ],
+        ['GET', '/settings', 'macos/settings.abide'],
+    ])
+    expect(await mapped('web')).toEqual([
+        ['GET', '/', 'index.abide'],
+        ['POST', '/notes/save', 'web/notes/save.rpc.ts'],
+        ['GET', '/signIn', 'web/signIn.abide'],
+    ])
+}, 60_000)

@@ -94,7 +94,7 @@ test("an editor's mounted page reads route.params by its mount's route — 23.9,
 // server files it (37.2). THE REVERT: list the hooks of the app's own rpc files alone in
 // `appMap`, as its walk once did; the middleware leaves the map, 0 hooks where 1 is due.
 test("abide routes lists a mounted rpc file's hooks at its mount — 38.108, 23.19", async () => {
-    const { hooks } = await appMap(appFixture({ ...MOUNTING, ...KIT }))
+    const { hooks } = await appMap(appFixture({ ...MOUNTING, ...KIT }), 'web')
     expect(hooks).toEqual([
         {
             hook: 'middleware',
@@ -118,6 +118,7 @@ emitter.onError(() => {})
 export default rpc(() => [1, 2])
 `,
         }),
+        'web',
     )
     expect(hooks).toEqual([])
 }, 60_000)
