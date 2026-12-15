@@ -197,6 +197,9 @@ export async function spawnedBuild(
     })
 }
 
+/** The hash of each root's sources this process took, by root. */
+const TEST_HASHES = new Map<string, Promise<string>>()
+
 /**
  * Where this process reads the build of the app under `root` from: its `buildDirectory`, or — `fresh`,
  * which `bun test` is (42.16) — the build of its sources as they stand, made if no process has.
@@ -211,7 +214,13 @@ export async function processBuild(
     if (built === undefined) {
         // UNDER `node_modules`, so a bare import in the built modules resolves as it does from the
         // app, and so it is ignored wherever `node_modules` is.
-        built = sourceHash(root).then((key) =>
+        // One hash of the sources per root, whichever build asks first: both builds are made of them.
+        let hashed = TEST_HASHES.get(root)
+        if (hashed === undefined) {
+            hashed = sourceHash(root)
+            TEST_HASHES.set(root, hashed)
+        }
+        built = hashed.then((key) =>
             sharedBuild(
                 `${packageDirectory(root)}/node_modules/.cache/abide`,
                 `build-${build}-${key}`,

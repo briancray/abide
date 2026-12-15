@@ -52,28 +52,50 @@ export function backupOf(directory: string): string {
 
 /** 38.300 — every file under `directory`, each database copied whole, as a form by path. */
 export async function takeSnapshot(directory: string): Promise<FormData> {
-    const form = new FormData()
-    const files = new Bun.Glob('**/*').scan({
-        cwd: directory,
-        dot: true,
-        onlyFiles: true,
-        throwErrorOnBrokenSymlink: false,
-    })
+    const relatives: string[] = []
     try {
-        for await (const relative of files) {
-            if (DATABASE_SIDE_FILE.test(relative)) continue
-            const path = `${directory}/${relative}`
-            const bytes = (await isDatabase(path))
-                ? await databaseCopy(path)
-                : await Bun.file(path).bytes()
-            form.append(relative, new File([bytes], relative))
-        }
+        for await (const relative of new Bun.Glob('**/*').scan({
+            cwd: directory,
+            dot: true,
+            onlyFiles: true,
+            throwErrorOnBrokenSymlink: false,
+        }))
+            if (!DATABASE_SIDE_FILE.test(relative)) relatives.push(relative)
     } catch (thrown) {
         // An app that never wrote its folder has nothing to send.
-        if ((thrown as { code?: string | undefined }).code !== 'ENOENT')
-            throw thrown
+        if (!isMissing(thrown)) throw thrown
     }
+    const entries = await Promise.all(
+        relatives.map((relative) => snapshotEntry(directory, relative)),
+    )
+    const form = new FormData()
+    for (const entry of entries)
+        if (entry !== undefined) form.append(entry.name, entry)
     return form
+}
+
+/**
+ * The file at `relative` under `directory` as a snapshot carries it — a database copied whole — or
+ * `undefined` where it went between the listing and the read, so the rest are still sent.
+ */
+export async function snapshotEntry(
+    directory: string,
+    relative: string,
+): Promise<File | undefined> {
+    const path = `${directory}/${relative}`
+    try {
+        const bytes = (await isDatabase(path))
+            ? await databaseCopy(path)
+            : await Bun.file(path).bytes()
+        return new File([bytes], relative)
+    } catch (thrown) {
+        if (isMissing(thrown)) return undefined
+        throw thrown
+    }
+}
+
+function isMissing(thrown: unknown): boolean {
+    return (thrown as { code?: string | undefined }).code === 'ENOENT'
 }
 
 /** 38.301 — replaces the folder at `directory` with what `form` holds, keeping it as its backup. */
@@ -84,13 +106,15 @@ export async function keepSnapshot(
     const staged = `${directory}.pulling`
     await rm(staged, { recursive: true, force: true })
     await mkdir(staged, { recursive: true })
+    const writes: Promise<number>[] = []
     for (const [relative, value] of form) {
         if (typeof value === 'string' || !isBelow(relative))
             throw new Error(
                 `the snapshot names ${JSON.stringify(relative)}, which is no file below the data folder. RULEBOOK 38.301.`,
             )
-        await Bun.write(`${staged}/${relative}`, value)
+        writes.push(Bun.write(`${staged}/${relative}`, value))
     }
+    await Promise.all(writes)
     await replaced(directory, staged)
 }
 

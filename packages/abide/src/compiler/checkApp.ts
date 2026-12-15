@@ -1,4 +1,3 @@
-import { realpathSync } from 'node:fs' // bun exposes no sync realpath of its own
 import { relative } from 'node:path' // bun exposes no path helpers of its own
 
 import { buildsOf } from '#server/buildsOf.ts'
@@ -6,7 +5,12 @@ import { placement, platformOf } from '#server/placement.ts'
 import { isBuild } from '#shared/BUILDS.ts'
 
 import { type PlacedSource, placedSource } from './appLayout.ts'
-import { type AppChecker, compiled, compiledSources } from './compileApp.ts'
+import {
+    type AppChecker,
+    compiled,
+    compiledSources,
+    openChecker,
+} from './compileApp.ts'
 import { abideImportsOf } from './componentGraph.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import { hooksIn } from './hookCalls.ts'
@@ -32,16 +36,24 @@ export async function checkApp(
 ): Promise<Diagnosis[]> {
     // 38.267 — every build the app has, as `abide build` makes it: a file both builds hold is typed
     // twice — the defaults each build's `onConfig` files differ — and what both say of it is said once.
+    // ONE CHECKER FOR EVERY BUILD: opening one spawns the checker and loads the project, and its
+    // layouts are kept per build, so the second build pays only for its own typing.
+    const checker = kept ?? (await openChecker(appRoot))
     const findings: Diagnosis[] = []
     const seen = new Set<string>()
-    for (const build of buildsOf(realpathSync(appRoot)))
-        for (const finding of (await compiled(appRoot, kept, true, build))
-            .findings) {
-            const key = `${finding.path}:${finding.line}:${finding.column}:${finding.code}:${finding.message}`
-            if (seen.has(key)) continue
-            seen.add(key)
-            findings.push(finding)
-        }
+    try {
+        for (const build of buildsOf(checker.root))
+            for (const finding of (
+                await compiled(appRoot, checker, true, build)
+            ).findings) {
+                const key = `${finding.path}:${finding.line}:${finding.column}:${finding.code}:${finding.message}`
+                if (seen.has(key)) continue
+                seen.add(key)
+                findings.push(finding)
+            }
+    } finally {
+        if (kept === undefined) await checker.close()
+    }
     return findings
 }
 

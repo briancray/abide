@@ -12,6 +12,7 @@ import {
     developed,
     keepSnapshot,
     pulledSnapshot,
+    snapshotEntry,
     takeSnapshot,
 } from '#server/appData.ts'
 
@@ -48,6 +49,17 @@ test('a snapshot holds every file, and each database whole while it is open — 
     ])
     copy.close()
     db.close()
+})
+
+// 38.300 — A FILE GONE BETWEEN THE LISTING AND THE READ IS LEFT OUT, NOT THE REST: one ENOENT used to
+// end the scan, so every file after it was missing from the snapshot. THE REVERT: rethrow ENOENT in
+// `snapshotEntry`; the missing file throws rather than answering undefined.
+test('a file gone before it is read is left out of the snapshot, and the rest are kept — 38.300', async () => {
+    const dir = `${ROOT}/gone`
+    await Bun.write(`${dir}/kept.txt`, 'kept')
+    expect(await snapshotEntry(dir, 'gone.txt')).toBeUndefined()
+    const entry = await snapshotEntry(dir, 'kept.txt')
+    expect(await entry?.text()).toBe('kept')
 })
 
 // 38.301, 38.299 — REPLACED, NEVER MERGED, and what was there kept as the one backup. THE REVERT: drop
