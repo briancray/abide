@@ -6,7 +6,7 @@ import { RUST_CRATE_DIRECTORY, RUST_LIBRARY_NAME } from './RUST_CRATE.ts'
 import { rustBridge, type RustDoc } from './rustBridge.ts'
 import { rustManifestPath } from './rustFileOf.ts'
 
-/** The Rust target each platform `--target` and `--platforms` name builds for. 38.317. */
+/** The Rust target each platform `--target` names builds for. 38.317. */
 const TARGETS: Record<string, string> = {
     'linux-x64': 'x86_64-unknown-linux-gnu',
     'linux-arm64': 'aarch64-unknown-linux-gnu',

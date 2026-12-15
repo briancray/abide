@@ -28,7 +28,12 @@ import {
 import { buildFiles, builtFiles, servedBuild } from '#server/appBuild.ts'
 import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
-import { buildsOf, defaultBuild, isSplit } from '#server/buildsOf.ts'
+import {
+    buildsOf,
+    defaultBuild,
+    isSplit,
+    platformsOf,
+} from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
 import { packageUnder, publicUrl, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
@@ -46,16 +51,22 @@ import { ran } from '#server/ran.ts'
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { RESERVED_PLIST_KEYS } from '#server/RESERVED_PLIST_KEYS.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
-import { sendRelease } from '#server/sendRelease.ts'
-import { serveDev } from '#server/serveDev.ts'
 import { RUST_LIBRARY_NAME } from '#server/RUST_CRATE.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
+import { sendRelease } from '#server/sendRelease.ts'
+import { serveDev } from '#server/serveDev.ts'
 import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
+import {
+    launchInSimulator,
+    visionApp,
+    visionIdentifier,
+    visionSimulator,
+} from '#server/visionApp.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
-import type { Build } from '#shared/BUILDS.ts'
+import type { Build, Platform } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ENTITLEMENTS_PLIST,
@@ -148,46 +159,126 @@ async function build(
     { root }: AppDirectories,
     { values }: Given,
 ): Promise<number> {
-    const builds = buildsNamed(root, values)
-    const windowed = builds.includes('macos') && values.headless !== true
-    // 38.77.
-    if (windowed && process.platform !== 'darwin') {
+    // 38.48 — `--target` names every platform the executables are for, one or several.
+    if (values.platforms !== undefined) {
         console.error(
-            `abide build: the native app is built for macOS, and this is ${process.platform}. \`abide build --web\` builds the web executable, for any platform.`,
+            'abide build: --platforms is --target now, which takes several platforms comma-separated.',
         )
         return 1
     }
-    // 38.48.
-    if (values.target !== undefined && values.platforms !== undefined) {
-        console.error(
-            'abide build: --target is one platform and --platforms is several; give one of them.',
-        )
-        return 1
-    }
-    // 38.274.
-    if (
-        windowed &&
-        (values.target !== undefined || values.platforms !== undefined)
-    ) {
-        console.error(
-            "abide build: the native app is built for this Mac, so --target and --platforms are the web build's; give --web, or --macos --headless.",
-        )
-        return 1
+    const named =
+        values.macos === true || values.web === true || values.visionos === true
+    const made: Platform[] = []
+    for (const platform of platformsNamed(root, values)) {
+        const refusal = unmakeable(platform, values)
+        if (refusal === undefined) made.push(platform)
+        // 38.77, 38.274 — a platform named and not to be made here is refused; one the app has
+        // where none is named is passed over, saying so (38.272).
+        else if (named) {
+            console.error(`abide build: ${refusal}`)
+            return 1
+        } else console.warn(`abide build: passed over ${platform} — ${refusal}`)
     }
     const out = resolve(values.out ?? `${packageDirectory(root)}/dist`)
-    for (const made of builds) {
+    for (const platform of made) {
         const code =
-            made === 'macos' && windowed
-                ? await nativeApp(root, values, `${out}/macos`)
-                : await executables(root, made, values, `${out}/${made}`)
+            platform === 'visionos'
+                ? await visionosApp(root, `${out}/visionos`)
+                : platform === 'macos' && values.headless !== true
+                  ? await nativeApp(root, values, `${out}/macos`)
+                  : await executables(
+                        root,
+                        platform as Build,
+                        values,
+                        `${out}/${platform}`,
+                    )
         if (code !== 0) return code
     }
     return 0
 }
 
 /**
- * The builds `abide build` writes: the ones `--macos` and `--web` name, else every one the app has.
- * 38.272.
+ * Why `platform` is not to be made on this machine with these flags, or `undefined` where it is.
+ * 38.77, 38.274.
+ */
+function unmakeable(
+    platform: Platform,
+    values: Given['values'],
+): string | undefined {
+    if (platform === 'web') return undefined
+    if (platform === 'macos' && values.headless === true) return undefined
+    const app = platform === 'macos' ? 'the Mac app' : 'the visionOS app'
+    if (process.platform !== 'darwin')
+        return `${app} is built on macOS, and this is ${process.platform}. \`abide build --web\` builds the web executable, for any platform.`
+    if (values.target !== undefined)
+        return `${app} is built for its own platform, so --target is the executables'; give --web, or --macos --headless.`
+    return undefined
+}
+
+/**
+ * The platforms `abide build` makes: the ones `--macos`, `--web` and `--visionos` name, else every
+ * one the app has. 38.272.
+ */
+function platformsNamed(root: string, values: Given['values']): Platform[] {
+    if (
+        values.macos !== true &&
+        values.web !== true &&
+        values.visionos !== true
+    )
+        return platformsOf(root)
+    const named: Platform[] = []
+    if (values.web === true) named.push('web')
+    if (values.macos === true) named.push('macos')
+    if (values.visionos === true) named.push('visionos')
+    return named
+}
+
+/**
+ * 38.319, 38.321, 38.322 — the visionOS app, in `directory`: a window on `APP_URL` as the web build
+ * configures it, signed for the device where an identity and a provisioning profile are named, else
+ * built for the Simulator.
+ */
+async function visionosApp(root: string, directory: string): Promise<number> {
+    const served = await servedBuild(
+        root,
+        buildDirectory(root),
+        undefined,
+        'web',
+    )
+    if (served !== undefined) await enterApp(served.origin)
+    const address = publicUrl()
+    if (address === undefined) {
+        console.error(
+            'abide build --visionos: the visionOS app opens APP_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.321.',
+        )
+        return 1
+    }
+    const identity = packageUnder(root)
+    const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
+    const profile = process.env.ABIDE_PROVISIONING_PROFILE?.trim() || undefined
+    const device = signer !== undefined && profile !== undefined
+    const built = await visionApp({
+        root,
+        directory,
+        executable: executableName(identity.name),
+        name: shownName(),
+        identity,
+        address,
+        signer: device ? { identity: signer, profile } : undefined,
+    })
+    if (built instanceof Error) {
+        console.error(`abide build --visionos: ${built.message}`)
+        return 1
+    }
+    console.log(
+        `abide build --visionos: ${built}, for ${device ? 'the device' : 'the Simulator'}, opening ${address}`,
+    )
+    return 0
+}
+
+/**
+ * The builds `abide dev` serves, and `abide build` of them: the ones `--macos` and `--web` name,
+ * else every one the app has. 38.272, 38.278.
  */
 function buildsNamed(root: string, values: Given['values']): Build[] {
     if (values.macos === true || values.web === true) {
@@ -209,9 +300,7 @@ async function executables(
     values: Given['values'],
     directory: string,
 ): Promise<number> {
-    const platforms =
-        values.platforms?.split(',') ??
-        (values.target === undefined ? [undefined] : [values.target])
+    const platforms = values.target?.split(',') ?? [undefined]
     // 38.316, 38.317 — the crate for every platform before anything is written, so a target that is
     // not installed costs nothing. The build below makes this machine's, which a `.rs` import is
     // typed and loaded by.
@@ -230,8 +319,7 @@ async function executables(
     }
     const named = `${directory}/${executableName(packageUnder(root).name)}`
     for (const [index, platform] of platforms.entries()) {
-        const outfile =
-            values.platforms === undefined ? named : `${named}-${platform}`
+        const outfile = platforms.length === 1 ? named : `${named}-${platform}`
         await compileExecutable(
             root,
             written,
@@ -1018,8 +1106,20 @@ async function dev(
     { values }: Given,
 ): Promise<number | undefined> {
     const { port, hostname, headless } = values
+    // 38.323 — `--visionos` runs the visionOS app in the Simulator on the web build, served too.
+    const simulator =
+        values.visionos === true ? await visionSimulator() : undefined
+    if (simulator instanceof Error) {
+        console.error(`abide dev --visionos: ${simulator.message}`)
+        return 1
+    }
     // 38.278 — the builds named, else every one the app has, as `abide build` makes them.
-    const builds = buildsNamed(root, values)
+    const builds =
+        simulator !== undefined && values.macos !== true
+            ? (['web'] as Build[])
+            : buildsNamed(root, values)
+    if (simulator !== undefined && !builds.includes('web'))
+        builds.unshift('web')
     // 38.263 — the window is AppKit's, as the native app's is (38.77).
     if (
         builds.includes('macos') &&
@@ -1045,6 +1145,28 @@ async function dev(
             above,
         })
         above = server.port
+        if (made === 'web' && simulator !== undefined) {
+            const identity = packageUnder(root)
+            const executable = executableName(identity.name)
+            const built = await visionApp({
+                root,
+                directory: `${buildDirectory(root)}/visionos`,
+                executable,
+                name: `${identity.name} Dev`,
+                identity,
+                address: `http://127.0.0.1:${server.port}`,
+                signer: undefined,
+            })
+            if (built instanceof Error) {
+                console.error(`abide dev --visionos: ${built.message}`)
+                return 1
+            }
+            await launchInSimulator(
+                simulator,
+                built,
+                visionIdentifier(executable),
+            )
+        }
         console.log(
             banner(
                 'abide',

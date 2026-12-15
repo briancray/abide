@@ -216,7 +216,10 @@ test("a module's reactive is built afresh in each request that renders it — 11
     expect(counts).toEqual(['1', '1', '1'])
 })
 
-test('--target and --platforms together are refused — 38.48', async () => {
+// 38.48 — `--platforms` IS `--target` NOW, which takes several platforms comma-separated: the old
+// spelling is refused naming the new one rather than read as an unknown option. THE REVERT: drop the
+// refusal from `build`; the flag is passed over and the build exits 0.
+test('--platforms is refused, naming --target — 38.48', async () => {
     const refused = await spawned([
         'bun',
         BIN,
@@ -224,18 +227,16 @@ test('--target and --platforms together are refused — 38.48', async () => {
         '--web',
         '--root',
         appFixture({}),
-        '--target',
-        'linux-x64',
         '--platforms',
         'linux-x64,darwin-arm64',
     ])
     expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain('give one of them')
+    expect(refused.stderr).toContain('--platforms is --target now')
 })
 
 // 38.274 — THE `.app` IS BUILT FOR THIS MAC: a platform named for it is refused before anything is
 // built. THE REVERT: drop the refusal from `build`; the `.app` is written and the exit is 0.
-test('--target is refused where the native app is built — 38.274', async () => {
+test('--target is refused where the Mac app is built — 38.274', async () => {
     const refused = await spawned([
         'bun',
         BIN,
@@ -247,9 +248,7 @@ test('--target is refused where the native app is built — 38.274', async () =>
         'linux-x64',
     ])
     expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain(
-        '--target and --platforms are the web build',
-    )
+    expect(refused.stderr).toContain("--target is the executables'")
 })
 
 // 38.77 — OFF macOS THE NATIVE APP IS REFUSED, NAMING `--web`: the platform is the one bun reports,
@@ -293,7 +292,7 @@ test('the executable prints usage of what it runs, and refuses a command it does
     // 38.52 — nothing listed that the executable only refuses.
     for (const command of ['dev', 'build', 'check', 'lsp', 'scaffold'])
         expect(usage).not.toContain(`  ${command}`)
-    for (const flag of ['--root', '--target', '--platforms'])
+    for (const flag of ['--root', '--target', '--visionos'])
         expect(usage).not.toContain(flag)
 
     const unknown = await spawned([`${where}/ledger`, 'frobnicate'], {

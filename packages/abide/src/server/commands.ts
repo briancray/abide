@@ -185,13 +185,13 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         fromSource(
-            'dev [--macos [--headless]]',
+            'dev [--macos [--headless]] [--visionos]',
             'serve with the compiler in the loop, and with --macos in the native window',
             'dev',
         ),
         fromSource(
-            'build [--macos] [--web] [--headless] [--publish]',
-            'every build the app has, or the ones named, as an executable each — the native one as a .app',
+            'build [--macos] [--web] [--visionos] [--headless] [--publish]',
+            'every platform the app has, or the ones named, as an executable each — the Mac one as a .app',
             'build',
         ),
         // 38.275 — `start` is the executable's: an app on disk is served by `abide dev`, or by
@@ -301,14 +301,15 @@ function usage(host: Host, commands: Row[]): string {
   --port       the listen port for dev and the shell's app
   --hostname   the interface they listen on — every one where none is named
   --url        the running app the shell, call, watch, openapi, mcp and login talk to — APP_URL given none
-  --target     the platform build writes the web executable for — linux-x64, darwin-arm64…
-  --platforms  several of them, comma-separated, one executable each
+  --target     the platforms build writes the executables for — linux-x64, darwin-arm64…,
+               comma-separated for one executable each
   --required   marks the native app's update as one to install now
   --notes      a file whose text the native app's update carries, for the page to show
   --unsigned   writes the native .app unsigned, for a signer of your own, and no update
   --publish    sends the native .app's update to the releases APP_URL keeps
-  --macos     the native build: build's .app, the shell's, and dev's in the native window
+  --macos      the Mac build: build's .app, the shell's, and dev's in the native window
   --web        the web build: build's executable
+  --visionos   the visionOS app: build's window on APP_URL, and dev's in the Simulator
   --headless   the native build with no window on it — build's executable, dev's server
   --from       the server data pull takes a snapshot of — APP_URL given none
   --method     the method call sends, where the handler answers more than one
@@ -382,6 +383,9 @@ function parseFlags(argv: string[]) {
             // 38.258, 38.268, 38.272 — `abide dev --macos`, the native window on the native build;
             // `abide build --macos`, its .app.
             macos: { type: 'boolean' },
+            // 38.319 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
+            // Simulator.
+            visionos: { type: 'boolean' },
             // 38.272 — `abide build --web`, the web executable.
             web: { type: 'boolean' },
             // 38.271, 38.273 — the native build with no window on it, served or written.

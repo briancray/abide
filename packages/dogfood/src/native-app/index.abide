@@ -283,9 +283,22 @@ import Section from '#src/lib/Section.abide'
         <Code code={`
             abide build --macos --unsigned
 
-            dist/native/
+            dist/macos/
               Notes.app
               Notes.app.entitlements
+        `} />
+    </Section>
+    <Section title="Show the web build on Vision Pro with `--visionos`">
+        <p>The visionOS app is a window on the web build: it opens <code>APP_URL</code> and runs no
+            server. <code>src/visionos/lib/</code> holds its <code>Info.plist</code> and entitlements.
+            It is built for the Simulator, or for the device where <code>ABIDE_SIGN_IDENTITY</code>
+            and <code>ABIDE_PROVISIONING_PROFILE</code> are set. <code>abide dev --visionos</code>
+            opens it on the dev server in the Simulator.</p>
+        <Code code={`
+            APP_URL=https://notes.example.com abide build --visionos
+
+            dist/visionos/
+              Notes.app
         `} />
     </Section>
 </Doc>

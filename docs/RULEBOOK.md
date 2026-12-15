@@ -3653,10 +3653,10 @@ when it runs.
 38.46 `abide build` given no `--out` MUST write into `dist` in the app's package, and MUST name each
 executable after the app's `package.json` name without its scope.
 
-38.47 `abide build --platforms` MUST write one executable per platform, each named with its
-platform as a suffix.
+38.47 `abide build --target` naming several platforms, comma-separated, MUST write one executable per
+platform, each named with its platform as a suffix.
 
-38.48 `abide build` MUST refuse `--target` and `--platforms` given together.
+38.48 `abide build` MUST refuse `--platforms`, naming `--target`.
 
 38.49 The executable `abide build` writes MUST take `--port` on `start` as 38.53 takes it.
 
@@ -3741,8 +3741,9 @@ launch served it on, and where another process holds that port MUST refuse to st
 
 38.76 Quitting the launcher MUST stop the app it serves through `App.stop` before the process exits.
 
-38.77 `abide build` MUST refuse to make the Mac build's `.app` on a platform other than macOS,
-naming `--web`.
+38.77 `abide build` MUST refuse to make the Mac build's `.app` or the visionOS app on a platform other
+than macOS, naming `--web`, where `--macos` or `--visionos` names it, and MUST pass it over, saying
+so, where no flag names a platform.
 
 38.78 `abide build` MUST write the `.app` into its output's `macos` directory (38.273), named as
 38.87 names the app.
@@ -4457,15 +4458,15 @@ a directory named for that build in the platform directory beside the app (38.27
 38.271 `abide dev --headless` MUST open no window, and MUST serve the Mac build where 38.269
 serves it.
 
-38.272 `abide build` given neither `--macos` nor `--web` MUST make the Mac build where
-`src/macos/` holds a file, and the web build where a file of the app's stands outside it.
+38.272 `abide build` given none of `--macos`, `--web` and `--visionos` MUST make the Mac build where
+`src/macos/` holds a file, the web build where a file of the app's stands outside it, and the
+visionOS app where `src/visionos/` holds a file.
 
 38.273 `abide build` MUST write each build into a directory of its output named for that build: the
 web build's executable as `web/<name>`, the Mac build's `.app` and its `updates` into `macos`,
 and under `--headless` the Mac build's executable, which opens no window, as `macos/<name>`.
 
-38.274 `abide build` MUST refuse `--target` and `--platforms` where it makes the Mac build's
-`.app`.
+38.274 `abide build` MUST refuse `--target` where it makes the Mac build's `.app` or the visionOS app.
 
 38.275 `abide` MUST refuse `compile`, `native` and `start` as unknown commands, naming as 38.114's
 near miss the `abide build` spelling that does each one's work.
@@ -4494,7 +4495,7 @@ process.
 
 38.281 A command, or the launcher's connect, reaching a running app whose health account (25.6)
 names a build other than the command's own MUST refuse, naming both builds, where the app has both
-builds and a page or an rpc file stands in either build's directory.
+builds and a page or an rpc file stands in either build's platform directory.
 
 38.282 `--url` given no value — the last word, or one before another flag — MUST name `APP_URL` as
 the app configures it, its `onConfig` defaults under the environment, and MUST be refused naming it
@@ -4628,12 +4629,30 @@ that runs in the browser, naming the file.
 `createApp` makes MUST build the crate for release outside the app's source, before the app; and
 where no Rust toolchain is installed MUST refuse, naming `https://rustup.rs`.
 
-38.317 `abide build --target` and `--platforms` MUST build the crate for each platform they name,
+38.317 `abide build --target` MUST build the crate for each platform it names,
 and MUST refuse, before anything is written, a platform abide knows no Rust target for or whose
 target is not installed, naming `rustup target add` with the target.
 
 38.318 `abide dev` MUST NOT run cargo for a compile where no `.rs` or `.toml` file under `src/lib`
 has changed since the last.
+
+38.319 `abide build --visionos` MUST write the visionOS app into its output's `visionos` directory,
+its executable built by `swiftc` against Xcode's visionOS SDK, and MUST refuse, naming the SDK, where
+Xcode carries none.
+
+38.320 The visionOS app's window MUST open the address its `Info.plist` names under `AbideAddress`, and
+that `Info.plist` MUST be abide's with each key `src/visionos/lib/Info.plist` sets in place of
+abide's, save the executable, the identifier, the package type, the platforms and that address.
+
+38.321 `abide build --visionos` MUST write `APP_URL`, as the app's web build configures it, as the
+address 38.320 names, and MUST refuse, naming this clause, where the app configures none.
+
+38.322 The visionOS app MUST be built for the device and signed with `ABIDE_SIGN_IDENTITY`, carrying
+`ABIDE_PROVISIONING_PROFILE`, where both are set, and for the Simulator signed ad hoc where they are
+not, with the entitlements `src/visionos/lib/entitlements.plist` holds.
+
+38.323 `abide dev --visionos` MUST serve the web build and run the visionOS app opening it in the
+first available visionOS Simulator, and MUST refuse, naming this clause, where none is installed.
 
 # 39. Head and view transitions
 

@@ -42,7 +42,7 @@ import Terminal from '#src/lib/Terminal.abide'
     <Section level={3} title="Ship the app as one executable">
         <p><code>abide build</code> writes one file per build holding the built client, the
             server and the runtime: <code>dist/web/my-app</code>, and the native app beside it in
-            <code>dist/native</code> where the app has one. The file is the <code>abide</code>
+            <code>dist/macos</code> where the app has one. The file is the <code>abide</code>
             command for that app.</p>
         <Code code={`
             abide build --web

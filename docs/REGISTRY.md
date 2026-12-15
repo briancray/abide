@@ -75,6 +75,8 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/macos/` | The platform directory of what the Mac build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
 | `src/web/` | The platform directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
 | `src/visionos/` | The platform directory of the visionOS app, which serves nothing: its packaging under `lib` alone. | 23.34, 23.35, 23.41 |
+| `src/visionos/lib/Info.plist` | The keys the visionOS app's `Info.plist` carries over abide's own. | 38.320 |
+| `src/visionos/lib/entitlements.plist` | The entitlements the visionOS app is signed with. | 38.322 |
 | `src/windows/` · `src/linux/` | Platform directories reserved for apps of those platforms, holding nothing yet. | 23.34, 23.35, 23.41 |
 | `src/macos/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
 | `src/macos/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
@@ -121,7 +123,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.282, 38.288 |
+| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.282, 38.288, 38.321 |
 | `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24 |
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
@@ -130,8 +132,8 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
 | `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.264 |
 | `ABIDE_UPDATE_KEY` | `string \| null` | The key `abide build` signs the native app's updates with. | 38.147 |
-| `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244 |
-| `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide build` puts in the native app. | 38.229, 38.230, 38.231 |
+| `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244, 38.322 |
+| `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide build` puts in the native app. | 38.229, 38.230, 38.231, 38.322 |
 | `ABIDE_NOTARY_PROFILE` | `string \| null` | The `notarytool` keychain profile `abide build` notarizes the native app with. | 38.239, 38.240, 38.241, 38.244 |
 | `ABIDE_PRINCIPAL_SECRET` | `string \| null` | What seals the principal cookie. | 26.11, 36.5, 38.120, 38.175 |
 | `ABIDE_PRINCIPAL_TTL` | `number` | The principal cookie's life, in ms. | 26.15, 26.16 |
@@ -1743,8 +1745,8 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.267 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
 | `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.277 |
-| `abide dev [--macos] [--web] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279, 38.304 |
-| `abide build [--macos] [--web] [--headless] [--publish] [--out] [--target] [--platforms] [--required] [--notes <file>] [--unsigned]` | Every build the app has, or the ones `--macos` and `--web` name, each as one standalone executable — the native one inside a `.app`, with the update that installs it. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.270, 38.272, 38.273, 38.274, 38.275, 38.283, 38.284, 38.292, 44.77, 44.80 |
+| `abide dev [--macos] [--web] [--visionos] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279, 38.304, 38.323 |
+| `abide build [--macos] [--web] [--visionos] [--headless] [--publish] [--out] [--target] [--required] [--notes <file>] [--unsigned]` | Every platform the app has, or the ones `--macos`, `--web` and `--visionos` name: each build as one standalone executable — the Mac one inside a `.app`, with the update that installs it — and the visionOS app. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.270, 38.272, 38.273, 38.274, 38.275, 38.283, 38.284, 38.292, 44.77, 44.80, 38.319, 38.320, 38.321, 38.322 |
 | `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.277, 38.280 |
 | `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.280, 44.126 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130 |

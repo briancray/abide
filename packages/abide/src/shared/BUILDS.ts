@@ -13,8 +13,13 @@ export const BUILDS = ['macos', 'web'] as const
 export type Build = (typeof BUILDS)[number]
 
 /** Every platform directory below the root, the builds first. 23.34. */
-export const PLATFORMS = ['macos', 'web', 'visionos', 'windows', 'linux'] as const
+export const PLATFORMS = [
+    'macos',
+    'web',
+    'visionos',
+    'windows',
+    'linux',
+] as const
 
 /** One platform an app is made for. */
 export type Platform = (typeof PLATFORMS)[number]
-

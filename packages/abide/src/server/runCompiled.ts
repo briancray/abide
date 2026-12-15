@@ -1,6 +1,6 @@
 // 38.50 — A COMPILED APP'S COMMAND LINE: `abide`'s list (`commands.ts`), over the app the executable
-// holds rather than one on disk, and spoken under the name it was started by — a `--platforms` build
-// is `ledger-linux-x64`, and that is what a reader types.
+// holds rather than one on disk, and spoken under the name it was started by — one of several
+// `--target` names is `ledger-linux-x64`, and that is what a reader types.
 
 import { appOf } from './appOf.ts'
 import { type Host, runCommands } from './commands.ts'

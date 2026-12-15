@@ -533,6 +533,17 @@ Supersedes the `native/<platform>` nesting and the web build's "window apps" dis
 - **Imports (23.38, 23.39):** unchanged in shape, between platform directories: only an rpc file of
   a build's directory is reachable from the other build's, as its stand-in.
 
+- **Flags (38.47, 38.48, 38.77, 38.272):** one per platform directory on build and dev — `--web`,
+  `--macos`, `--visionos`. No flag is every platform the app has that this machine can make, the
+  rest passed over with a warning; a flag naming one it cannot make is refused, naming why.
+  `--target <os-arch>` keeps Bun's names and takes several comma-separated; `--platforms` is refused
+  naming it.
+- **visionOS (38.319-38.323):** connect-only — a SwiftUI window holding a WKWebView on the web
+  build's `APP_URL`, built by `swiftc` with no Xcode project. Unsigned for the Simulator, or for the
+  device where `ABIDE_SIGN_IDENTITY` and `ABIDE_PROVISIONING_PROFILE` are both set. `abide dev
+  --visionos` points it at the dev server in the first visionOS Simulator, and refuses where none is
+  installed.
+
 ## Order
 
 1. ~~`publish` (4)~~ — landed.

@@ -406,7 +406,10 @@ test('a bundle file directly in src/macos is refused naming src/macos/lib — 38
 // answers at `/native/Card` and nothing is refused.
 test('a native directory in the root is refused naming src/macos — 38.266', async () => {
     for (const build of ['macos', 'web'] as const) {
-        const old = await compiledTree({ 'native/Card.abide': '<p>card</p>' }, build)
+        const old = await compiledTree(
+            { 'native/Card.abide': '<p>card</p>' },
+            build,
+        )
         expect(old.refused).toContain('src/macos')
         expect(old.refused).toContain('RULEBOOK 23.34, 38.266')
     }
@@ -423,7 +426,8 @@ test('a platform no build serves refuses a route, Swift, or any file of a reserv
             {
                 'visionos/lib/Info.plist': '<plist/>',
                 'visionos/Card.abide': '<p>card</p>',
-                'visionos/lib/Sources/App/hello.swift': 'public func hello() {}',
+                'visionos/lib/Sources/App/hello.swift':
+                    'public func hello() {}',
                 'windows/index.abide': '<p>win</p>',
             },
             build,
@@ -463,9 +467,7 @@ test('an import across a build directory is refused naming both, and one within 
         },
         'macos',
     )
-    expect(across.refused).toContain(
-        'macos/Card.abide imports web/lib/NAME.ts',
-    )
+    expect(across.refused).toContain('macos/Card.abide imports web/lib/NAME.ts')
     const swift = await compiledTree(
         {
             'save.rpc.ts':

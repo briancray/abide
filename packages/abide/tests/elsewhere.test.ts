@@ -130,7 +130,7 @@ test('a stand-in of src/web refuses where no APP_URL is set — 16.138', async (
 // 16.139 — THE WEB BUILD CANNOT REACH THE NATIVE ONE, so its stand-in of a native rpc file refuses at
 // each call, naming the clause, and the native body never runs. THE REVERT: drop the `native` arm of
 // `refusing`; the call is sent to the app's own `APP_URL`, none, and answered 503 naming 16.138.
-test('a stand-in of src/native in the web build refuses at its call — 16.139', async () => {
+test('a stand-in of src/macos in the web build refuses at its call — 16.139', async () => {
     const asked = await fetch(`${web.base}/ask`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

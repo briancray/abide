@@ -1,16 +1,16 @@
 import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 
-import { type Build, BUILDS } from '#shared/BUILDS.ts'
+import { type Build, BUILDS, type Platform } from '#shared/BUILDS.ts'
 import {
     LAUNCHER_PAGE,
-    MENU_BAR_PAGE,
     MACOS_DIRECTORY,
+    MENU_BAR_PAGE,
 } from '#shared/NATIVE_FILES.ts'
 
 import { isRpcFile, placement, skipped } from './placement.ts'
 
 /**
- * Whether the app under `root` has the native build: its `native` directory holds a file. 38.267.
+ * Whether the app under `root` has the Mac build: its `macos` directory holds a file. 38.267.
  */
 export function hasNative(root: string): boolean {
     return holdsFile(`${root}/${MACOS_DIRECTORY}`)
@@ -18,7 +18,7 @@ export function hasNative(root: string): boolean {
 
 /**
  * Every build the app under `root` has, the web one first: the web one where a file stands outside
- * `native` or the native one is not there, and the native one where `native` holds a file. 38.272,
+ * `macos` or the Mac one is not there, and the Mac one where `macos` holds a file. 38.272,
  * 38.267, 38.278.
  */
 export function buildsOf(root: string): Build[] {
@@ -28,7 +28,17 @@ export function buildsOf(root: string): Build[] {
     return builds
 }
 
-// Whether the app under `root` holds a file outside its `native` directory.
+/**
+ * Every platform `abide build` makes for the app under `root`: its builds, and the visionOS app
+ * where `visionos` holds a file. 38.272.
+ */
+export function platformsOf(root: string): Platform[] {
+    const platforms: Platform[] = buildsOf(root)
+    if (holdsFile(`${root}/visionos`)) platforms.push('visionos')
+    return platforms
+}
+
+// Whether the app under `root` holds a file outside its `macos` directory.
 function holdsOutsideNative(root: string): boolean {
     let entries: Dirent[]
     try {

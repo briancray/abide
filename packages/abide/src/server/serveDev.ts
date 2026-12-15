@@ -31,8 +31,8 @@ import { messageOf } from '#shared/messageOf.ts'
 import {
     ICON_ADDRESSES,
     LAUNCHER_PAGE,
-    MENU_BAR_ICON_ADDRESS,
     MACOS_DIRECTORY,
+    MENU_BAR_ICON_ADDRESS,
 } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
@@ -46,7 +46,6 @@ import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { devHost } from './devHost.ts'
 import { DevLibraries } from './DevLibraries.ts'
-import { rustLibrary } from './rustLibrary.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
 import type { Launcher } from './launcherOptions.ts'
 import {
@@ -60,6 +59,7 @@ import { placeOf } from './placement.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import type { ReceivedFrom } from './requestScope.ts'
 import { askOver } from './responseRelay.ts'
+import { rustLibrary } from './rustLibrary.ts'
 import { SETTLE_MILLISECONDS } from './SETTLE_MILLISECONDS.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
