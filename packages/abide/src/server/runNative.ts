@@ -10,7 +10,7 @@
 
 import type { DevelopRole } from '#shared/menuItem.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import { ICON_ADDRESSES, MENU_BAR_ICON_ADDRESS } from '#shared/NATIVE_FILES.ts'
+import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { openWakePort } from './appKitLoop.ts'
@@ -253,10 +253,7 @@ export async function openWindow(
 export async function menuBarIcon(
     published: Map<string, string>,
 ): Promise<MenuBarIcon | undefined> {
-    for (const [address, template] of [
-        [MENU_BAR_ICON_ADDRESS, true],
-        [ICON_ADDRESSES.png, false],
-    ] as const) {
+    for (const [address, template] of MENU_BAR_ICONS) {
         const path = published.get(address.slice(1))
         if (path !== undefined)
             return { bytes: await Bun.file(path).bytes(), template }

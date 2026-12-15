@@ -28,10 +28,7 @@ import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
 import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
-import {
-    ICON_ADDRESSES,
-    MENU_BAR_ICON_ADDRESS,
-} from '#shared/NATIVE_FILES.ts'
+import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
@@ -451,7 +448,7 @@ export async function serveDev(
         }
         const icons: [string, string][] = []
         const paths = publishedUnder(options.root, published)
-        for (const address of [MENU_BAR_ICON_ADDRESS, ICON_ADDRESSES.png]) {
+        for (const [address] of MENU_BAR_ICONS) {
             const path = paths.get(address.slice(1))
             if (path !== undefined) icons.push([address.slice(1), path])
         }

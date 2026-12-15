@@ -16,6 +16,7 @@ import {
     VISIONOS_INFO_PLIST,
 } from '#shared/NATIVE_FILES.ts'
 
+import { appBundlePath } from './appBundlePath.ts'
 import type { AppPackage } from './config.ts'
 import { bundleEntries, plistOf } from './infoPlist.ts'
 import { mergedPlist } from './mergedPlist.ts'
@@ -65,7 +66,7 @@ export async function visionApp(app: VisionApp): Promise<string | Error> {
         return new Error(
             `the visionOS app is built with Xcode's ${sdk} SDK, and xcrun finds none: install Xcode with visionOS from its Settings → Components. RULEBOOK 38.316.`,
         )
-    const out = `${app.directory}/${app.name.replaceAll('/', '-')}.app`
+    const out = appBundlePath(app.directory, app.name)
     await rm(out, { recursive: true, force: true })
     await mkdir(out, { recursive: true })
     const source = `${out}.swift`

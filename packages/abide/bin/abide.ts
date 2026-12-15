@@ -29,6 +29,7 @@ import {
     workerFilesPlugin,
 } from '#server/abideModules.ts'
 import { buildFiles, builtFiles } from '#server/appBuild.ts'
+import { appBundlePath } from '#server/appBundlePath.ts'
 import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import {
@@ -51,6 +52,7 @@ import { iconAccent } from '#server/iconAccent.ts'
 import { bundleIdentifier, infoPlist, plistOf } from '#server/infoPlist.ts'
 import { isDirectory } from '#server/isDirectory.ts'
 import { launchDocument } from '#server/launchAnswer.ts'
+import { LOOPBACK } from '#server/LOOPBACK.ts'
 import { mergedPlist, plistValue } from '#server/mergedPlist.ts'
 import { namesUnder } from '#server/namesUnder.ts'
 import { notarizedApp } from '#server/notarizedApp.ts'
@@ -83,7 +85,6 @@ import {
     PLATFORMS,
     windowed,
 } from '#shared/BUILDS.ts'
-import { LOOPBACK } from '#server/LOOPBACK.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ENTITLEMENTS_PLIST,
@@ -428,7 +429,7 @@ async function nativeApp(
         return 1
     }
     // 38.78 — named as the app shows itself, with the one character a file name cannot hold.
-    const out = `${directory}/${name.replaceAll('/', '-')}.app`
+    const out = appBundlePath(directory, name)
     // 38.225-38.231 — what the author supplies is checked before the executable is compiled.
     const icon = await writeIcon(root, `${out}/Contents/Resources`)
     const plistPath = `${out}/Contents/Info.plist`

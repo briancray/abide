@@ -9,7 +9,7 @@
 // THE ZIP FIRST, THEN THE FEED NAMING IT, so the feed never names a zip that is not there, and only
 // forward: an installed copy takes only a newer version (38.142), so an older one would reach nobody.
 
-import { readdir, rename, rm } from 'node:fs/promises' // bun exposes no listing, rename or removal of its own
+import { readdir, rm } from 'node:fs/promises' // bun exposes no listing or removal of its own
 
 import { INSTALL_ADDRESS, RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import { mounted } from '#shared/mount.ts'
@@ -23,6 +23,7 @@ import { mountedOwn } from './mountHandlers.ts'
 import { allowedBy } from './principal.ts'
 import { request } from './requestScope.ts'
 import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
+import { writeWhole } from './writeWhole.ts'
 
 /** A file name the feed may give its zip: one segment, no leading dot. */
 const ZIP_FILE = /^[\w][\w.-]*\.zip$/
@@ -114,9 +115,10 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     if (hasher.digest('hex') !== sha256)
         return refuse(400, 'the zip is not the one the feed names')
     const directory = releasesDirectory()
-    await Bun.write(`${directory}/${file}`, zip)
-    await Bun.write(`${directory}/${FEED_FILE}.part`, feed)
-    await rename(`${directory}/${FEED_FILE}.part`, `${directory}/${FEED_FILE}`)
+    // 38.66 — the zip, then the feed naming it, each whole: an update check never reads a feed
+    // whose zip is half there
+    await writeWhole(`${directory}/${file}`, zip)
+    await writeWhole(`${directory}/${FEED_FILE}`, feed)
     KEPT.set(directory, Promise.resolve({ version, file }))
     for (const entry of await readdir(directory))
         if (entry.endsWith('.zip') && entry !== file)
@@ -137,8 +139,7 @@ const fileHandler = rpc(async () => {
 
 /** 38.291, 38.293 — the script installing the kept build, or a 404 where none is kept. */
 const installHandler = rpc(async () => {
-    if (!(await Bun.file(`${releasesDirectory()}/${FEED_FILE}`).exists()))
-        return refuse(404)
+    if ((await keptFeed()) === undefined) return refuse(404)
     const releases = `${ownOrigin(request().url)}${mounted(RELEASES_ADDRESS)}`
     return new Response(installScript(releases), {
         headers: { 'content-type': 'text/x-shellscript; charset=utf-8' },

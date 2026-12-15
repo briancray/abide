@@ -29,6 +29,7 @@ import { namesUnder } from './namesUnder.ts'
 import { packageDirectory } from './packageDirectory.ts'
 import { ran } from './ran.ts'
 import { builtSources, serveApp, type ServedApp } from './servedApp.ts'
+import { writeWhole } from './writeWhole.ts'
 
 /** What builds the app under `root` into `out`, as `build` carries it: spawned, or the CLI's own. */
 export type Builder = (
@@ -92,20 +93,6 @@ export function markBuild(
     compilation: Compilation,
 ): Promise<void> {
     return writeWhole(files.compilation, JSON.stringify(compilation))
-}
-
-/**
- * Writes `path` whole: to a name of its own beside it, then renamed over it.
- *
- * 38.66 — a reader, or a second build, finds the last complete file there and never a partial one.
- */
-export async function writeWhole(
-    path: string,
-    content: string | Blob,
-): Promise<void> {
-    const partial = `${path}.${crypto.randomUUID()}.partial`
-    await Bun.write(partial, content)
-    await rename(partial, path)
 }
 
 /** What `build` in `out` holds beside its compilation: the manifest, and every file it serves. */

@@ -6,17 +6,13 @@
 import { mkdir, rename, rm } from 'node:fs/promises' // bun exposes no directory creation, rename or recursive directory removal of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
-import {
-    type BuildFiles,
-    markBuild,
-    unmarkedBuild,
-    writeWhole,
-} from '#server/appBuild.ts'
+import { type BuildFiles, markBuild, unmarkedBuild } from '#server/appBuild.ts'
 import { ENCODING_SUFFIX } from '#server/CLIENT_BUILD.ts'
 import { type ClientBundle, clientBundle } from '#server/clientBundle.ts'
 import { BROTLI_MAX_QUALITY, brotliOffLoop } from '#server/compressAnswer.ts'
 import { namesUnder } from '#server/namesUnder.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
+import { writeWhole } from '#server/writeWhole.ts'
 import type { Build } from '#shared/BUILDS.ts'
 
 import {

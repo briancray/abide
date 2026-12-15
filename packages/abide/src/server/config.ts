@@ -342,15 +342,8 @@ function listedOrigins(): ReadonlySet<string> {
  * document, which may require what only the launcher's start form supplies.
  */
 export function publicUrl(): string | undefined {
-    let declared: unknown
-    try {
-        declared = unchecked().APP_URL
-    } catch {
-        return undefined
-    }
-    return typeof declared === 'string' && declared !== ''
-        ? withoutTrailingSlash(declared)
-        : undefined
+    const declared = declaredString('APP_URL')
+    return declared === undefined ? undefined : withoutTrailingSlash(declared)
 }
 
 /**
@@ -358,15 +351,7 @@ export function publicUrl(): string | undefined {
  * is set. A path is read below the app's mount by the one sending a browser there.
  */
 export function loginUrl(): string | undefined {
-    let declared: unknown
-    try {
-        declared = unchecked().APP_LOGIN_URL
-    } catch {
-        return undefined
-    }
-    return typeof declared === 'string' && declared !== ''
-        ? declared
-        : undefined
+    return declaredString('APP_LOGIN_URL')
 }
 
 /**
@@ -374,14 +359,17 @@ export function loginUrl(): string | undefined {
  * `undefined` where none is set.
  */
 export function releaseKey(): string | undefined {
-    let declared: unknown
-    try {
-        declared = unchecked().APP_RELEASE_KEY
-    } catch {
-        return undefined
-    }
-    return typeof declared === 'string' && declared.trim() !== ''
-        ? declared.trim()
+    return declaredString('APP_RELEASE_KEY')?.trim() || undefined
+}
+
+/**
+ * The string `field` is configured as, before any schema, or `undefined` where it is not a string
+ * with something in it — or where `onConfig`'s defaults threw, which the boot reports (27.1).
+ */
+function declaredString(field: string): string | undefined {
+    const declared = beforeSchema(field)
+    return typeof declared === 'string' && declared !== ''
+        ? declared
         : undefined
 }
 

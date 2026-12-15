@@ -10,16 +10,12 @@ import {
     loginLabel,
     loginOffered,
     sealedHeaders,
-    SEALS,
 } from '#server/heldSeals.ts'
 
 import { answering } from './answering.ts'
+import { keptSeals } from './keptSeals.ts'
 
-const kept = new Map<string, string>()
-SEALS.get = async (app) => kept.get(app) ?? null
-SEALS.set = async (app, seal) => {
-    kept.set(app, seal)
-}
+const { kept } = keptSeals()
 
 afterEach(() => kept.clear())
 

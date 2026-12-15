@@ -4,13 +4,13 @@
 
 import { afterEach, expect, test } from 'bun:test'
 
-import { SEALS } from '#server/heldSeals.ts'
 import { installServer } from '#server/installServer.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 
 import { inMemoryApp } from './inMemoryApp.ts'
+import { keptSeals } from './keptSeals.ts'
 
 installServer()
 const filled = RPC_SERVER.sendTo
@@ -96,10 +96,8 @@ test('handler.at is refused where no server filled its transport — 16.135', ()
 // replaces it. The keychain is a map and `fetch` answers here. THE REVERT: fill `RPC_SERVER.sendTo` with
 // a bare `fetch` in `installServer`; no `authorization` is sent.
 test('a call through handler.at carries the seal kept for its app — 38.287', async () => {
-    const kept = new Map([['https://sealed.test', 'sealed']])
-    const keychain = { ...SEALS }
-    SEALS.get = async (app) => kept.get(app) ?? null
-    SEALS.set = async (app, seal) => void kept.set(app, seal)
+    const { kept, restore } = keptSeals()
+    kept.set('https://sealed.test', 'sealed')
     const realFetch = globalThis.fetch
     let bearer = null as string | null
     globalThis.fetch = (async (_url: string, init: RequestInit) => {
@@ -117,7 +115,7 @@ test('a call through handler.at carries the seal kept for its app — 38.287', a
         )
     } finally {
         globalThis.fetch = realFetch
-        Object.assign(SEALS, keychain)
+        restore()
     }
     expect(bearer).toBe('Bearer sealed')
     expect(kept.get('https://sealed.test')).toBe('refreshed')

@@ -150,11 +150,9 @@ async function replaced(
 ): Promise<void> {
     const backup = backupOf(directory)
     await rm(backup, { recursive: true, force: true })
-    await rename(directory, backup).catch(
-        (thrown: { code?: string | undefined }) => {
-            if (thrown.code !== 'ENOENT') throw thrown
-        },
-    )
+    await rename(directory, backup).catch((thrown: unknown) => {
+        if (!isMissing(thrown)) throw thrown
+    })
     if (staged === undefined) await mkdir(directory, { recursive: true })
     else await rename(staged, directory)
 }

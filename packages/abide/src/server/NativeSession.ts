@@ -9,9 +9,9 @@ import { buildAnswering, buildRefusal } from './buildAnswering.ts'
 import { configuredMount, publicUrl } from './config.ts'
 import type { App } from './createApp.ts'
 import { reportUnexpected } from './hooks.ts'
+import { isRunning } from './isRunning.ts'
 import type { Launcher } from './launcherOptions.ts'
 import type { Launch } from './launcherPage.ts'
-import { isRunning } from './isRunning.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { ranAnyway } from './ran.ts'
 import { LISTENING } from './requestScope.ts'
@@ -207,7 +207,11 @@ export class NativeSession {
                 true,
             )
             if (refusal !== undefined)
-                return this.refuse({ form: 'connect', message: refusal, issues: {} })
+                return this.refuse({
+                    form: 'connect',
+                    message: refusal,
+                    issues: {},
+                })
         }
         await this.disconnect()
         this.remembered.last = { connect: url.href }
