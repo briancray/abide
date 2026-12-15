@@ -6,7 +6,6 @@ import { lstat, mkdir, rm } from 'node:fs/promises' // bun exposes no symlink st
 import { dirname, relative, resolve } from 'node:path' // bun exposes no path helpers of its own
 
 import { agentNoteFindings } from '#compiler/agentNotes.ts'
-import { paints } from '#compiler/appLayout.ts'
 import { appMap, mapText } from '#compiler/appMap.ts'
 import { BuildRefusal } from '#compiler/BuildRefusal.ts'
 import { checkApp } from '#compiler/checkApp.ts'
@@ -18,7 +17,7 @@ import {
 import { compiledEntry } from '#compiler/compiledEntry.ts'
 import { type Diagnosis, printDiagnoses } from '#compiler/Diagnostics.ts'
 import { formatAbide } from '#compiler/formatAbide.ts'
-import { parseAbide } from '#compiler/parseAbide.ts'
+import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { scaffold } from '#compiler/scaffold.ts'
 import { serveLanguage } from '#compiler/serveLanguage.ts'
 import { writeBuild } from '#compiler/writeBuild.ts'
@@ -410,8 +409,6 @@ async function nativeApp(
         root,
         'macos',
         async (app) => {
-            const launcherPath = `${root}/${LAUNCHER_PAGE}`
-            const hasLauncher = app.files[LAUNCHER_PAGE] !== undefined
             const [art, shown] = await Promise.all([
                 launcherIcon(root),
                 nativeName(root),
@@ -419,13 +416,8 @@ async function nativeApp(
             name = shown
             return {
                 name,
-                // 38.82 — the page, where it paints: a `launcher.abide` of its script blocks alone keeps
-                // the built-in page, and what its `onLauncher` answers is filed by the boot (37.1).
-                launch:
-                    hasLauncher &&
-                    paints(parseAbide(await Bun.file(launcherPath).text()))
-                        ? launcherPath
-                        : undefined,
+                // 38.82 — the page, where it paints.
+                launch: await paintingLauncher(root, app.files),
                 document: launchDocument(app.files[LAUNCHER_PAGE]),
                 icon: art?.icon,
                 accent: art?.accent,

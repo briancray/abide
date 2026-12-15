@@ -56,27 +56,18 @@ export function placement(
     const place = placeOf(position)
     let kind: FileKind = 'component'
     let scope = '/'
-    if (position === LAUNCHER_PAGE)
+    if (NATIVE_PAGES.has(position)) {
+        const route = NATIVE_PAGES.get(position)
         return {
             relative,
             position,
             place,
-            kind,
-            route: undefined,
+            kind: route === undefined ? 'component' : 'page',
+            route,
             scope,
-            dependency: false,
-        }
-    // 38.167 — the menu bar extra's page, answered in abide's namespace.
-    if (position === MENU_BAR_PAGE)
-        return {
-            relative,
-            position,
-            place,
-            kind: 'page',
-            route: MENU_BAR_ADDRESS,
-            scope: '/',
             dependency: placeOf(relative) === 'dependency',
         }
+    }
     if (place === 'address') {
         const name = position.slice(position.lastIndexOf('/') + 1)
         kind =
@@ -140,12 +131,26 @@ export function platformOf(relative: string): Platform | undefined {
 }
 
 /**
+ * THE MAC APP'S OWN TWO PAGES, AND WHERE EACH ANSWERS (23.37): the launcher at no address — the
+ * launcher answers it — and the menu bar extra's in abide's namespace (38.167). Each keeps its
+ * platform directory in its position, and neither is a route of the app.
+ */
+const NATIVE_PAGES: ReadonlyMap<string, string | undefined> = new Map([
+    [LAUNCHER_PAGE, undefined],
+    [MENU_BAR_PAGE, MENU_BAR_ADDRESS],
+])
+
+/** Whether `relative` is one of the Mac app's own two pages. 23.37. */
+export function isNativePage(relative: string): boolean {
+    return NATIVE_PAGES.has(relative)
+}
+
+/**
  * Where the app's own file at `relative` is placed: its path with its platform directory dropped
- * (23.34), save the native app's own two pages, which keep theirs (23.37).
+ * (23.34), save the Mac app's own two pages, which keep theirs (23.37).
  */
 export function positionOf(relative: string): string {
-    if (relative === LAUNCHER_PAGE || relative === MENU_BAR_PAGE)
-        return relative
+    if (NATIVE_PAGES.has(relative)) return relative
     const platform = platformOf(relative)
     return platform === undefined
         ? relative

@@ -1,13 +1,9 @@
 import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 
 import { type Build, BUILDS, type Platform } from '#shared/BUILDS.ts'
-import {
-    LAUNCHER_PAGE,
-    MACOS_DIRECTORY,
-    MENU_BAR_PAGE,
-} from '#shared/NATIVE_FILES.ts'
+import { MACOS_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
-import { isRpcFile, placement, skipped } from './placement.ts'
+import { isNativePage, isRpcFile, placement, skipped } from './placement.ts'
 
 /**
  * Every build the app under `root` has, the web one first: the web one where a file stands outside
@@ -55,7 +51,7 @@ const anyFile = (): boolean => true
 
 // A page or an rpc file the app answers at, the Mac app's own two pages aside (23.37).
 function isRoute(path: string): boolean {
-    if (path === LAUNCHER_PAGE || path === MENU_BAR_PAGE) return false
+    if (isNativePage(path)) return false
     const placed = placement(path)
     if (placed.place !== 'address') return false
     return (

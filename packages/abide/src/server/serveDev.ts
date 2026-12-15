@@ -21,17 +21,15 @@
 import { mkdir } from 'node:fs/promises' // bun exposes no directory creation of its own
 import { dirname, resolve } from 'node:path' // bun exposes no path helpers of its own
 
-import { paints } from '#compiler/appLayout.ts'
 import { compilationOf, compileApp } from '#compiler/compileApp.ts'
 import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
-import { parseAbide } from '#compiler/parseAbide.ts'
+import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { Build } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ICON_ADDRESSES,
-    LAUNCHER_PAGE,
     MACOS_DIRECTORY,
     MENU_BAR_ICON_ADDRESS,
 } from '#shared/NATIVE_FILES.ts'
@@ -250,17 +248,13 @@ export async function serveDev(
                 windowed || libraries?.directory !== undefined
                     ? await devHost(options.root, shown)
                     : undefined
-            const launcherPath = `${options.root}/${LAUNCHER_PAGE}`
             return {
                 compilation: compilationOf(compiled),
                 published: compiled.published,
                 failure: '',
-                launcher:
-                    windowed &&
-                    compiled.files[LAUNCHER_PAGE] !== undefined &&
-                    paints(parseAbide(await Bun.file(launcherPath).text()))
-                        ? launcherPath
-                        : undefined,
+                launcher: windowed
+                    ? await paintingLauncher(options.root, compiled.files)
+                    : undefined,
             }
         } catch (thrown) {
             const failure = messageOf(thrown)
