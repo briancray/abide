@@ -80,7 +80,7 @@ async function builtLibrary(
     const staged = stagedLibrary(root, target)
     const crate = await realpath(crateDirectory)
     // 38.315 — nothing is spawned for a save that moved nothing in the crate.
-    const { stamp, files } = await sourceStamp(
+    const { stamp, files } = sourceStamp(
         root,
         RUST_CRATE_DIRECTORY,
         (file) => file.endsWith('.rs') || file.endsWith('.toml'),

@@ -44,7 +44,7 @@ export class DevLibraries {
         }
         // The package's sources and the libraries carried as built — not the Mac build's own
         // modules beside them.
-        const { stamp } = await sourceStamp(
+        const { stamp } = sourceStamp(
             this.root,
             MACOS_BUNDLE_DIRECTORY,
             (file) =>

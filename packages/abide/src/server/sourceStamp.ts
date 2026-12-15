@@ -1,7 +1,4 @@
-import type { Dirent } from 'node:fs' // the entry bun's `readdir` answers
-import { readdir } from 'node:fs/promises' // bun exposes no directory listing of its own
-
-import { skipped } from './placement.ts'
+import { filesBelow } from './placement.ts'
 
 /**
  * When each file under `root`'s `below` that `matches` was last modified, as one string a rebuild
@@ -9,33 +6,19 @@ import { skipped } from './placement.ts'
  * passes over (`skipped`) — what a toolchain writes there among it — is never entered. A native
  * toolchain takes seconds to find nothing to do, and every save of the app asks.
  */
-export async function sourceStamp(
+export function sourceStamp(
     root: string,
     below: string,
     matches: (file: string) => boolean,
-): Promise<{ stamp: string; files: string[] }> {
-    const directory = `${root}/${below}`
+): { stamp: string; files: string[] } {
     const files: string[] = []
-    const walk = async (at: string) => {
-        let entries: Dirent[]
-        try {
-            entries = await readdir(`${directory}/${at}`, {
-                withFileTypes: true,
-            })
-        } catch {
-            return
-        }
-        for (const entry of entries) {
-            const file = at === '' ? entry.name : `${at}/${entry.name}`
-            if (skipped(entry.name, `${below}/${file}`)) continue
-            if (entry.isDirectory()) await walk(file)
-            else if (matches(file)) files.push(file)
-        }
+    for (const path of filesBelow(root, below)) {
+        const file = path.slice(below.length + 1)
+        if (matches(file)) files.push(file)
     }
-    await walk('')
     files.sort()
     let stamp = ''
     for (const file of files)
-        stamp += `${file}:${Bun.file(`${directory}/${file}`).lastModified}\n`
+        stamp += `${file}:${Bun.file(`${root}/${below}/${file}`).lastModified}\n`
     return { stamp, files }
 }

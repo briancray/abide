@@ -14,8 +14,8 @@ afterAll(() => {
 const RUST = (file: string) => file.endsWith('.rs') || file.endsWith('.toml')
 
 // CARGO'S OUTPUT BESIDE THE CRATE is never read, and a module named as it is, deeper, is a source.
-// THE REVERT: pass the walk's own path where the path below the root goes; `lib/target` is never
-// matched, and what cargo wrote there is stamped.
+// THE REVERT: walk from `lib` as a root of its own (`filesBelow(\`${root}/${below}\`)`); `lib/target`
+// is never matched, and what cargo wrote there is stamped.
 test('a crate is stamped past cargo’s output beside it, and a module named target is not — 38.315', async () => {
     const app = temporaryModule({
         'src/lib/Cargo.toml': '[package]\n',
@@ -24,7 +24,7 @@ test('a crate is stamped past cargo’s output beside it, and a module named tar
         'src/lib/target/release/build/out/generated.rs':
             '// cargo wrote this\n',
     })
-    const first = await sourceStamp(`${app}/src`, 'lib', RUST)
+    const first = sourceStamp(`${app}/src`, 'lib', RUST)
     expect(first.files).toEqual([
         'Cargo.toml',
         'src/lib.rs',
@@ -35,7 +35,5 @@ test('a crate is stamped past cargo’s output beside it, and a module named tar
         `${app}/src/lib/target/release/build/out/generated.rs`,
         '// cargo wrote this again\n',
     )
-    expect((await sourceStamp(`${app}/src`, 'lib', RUST)).stamp).toBe(
-        first.stamp,
-    )
+    expect(sourceStamp(`${app}/src`, 'lib', RUST).stamp).toBe(first.stamp)
 })

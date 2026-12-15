@@ -666,15 +666,15 @@ export default rpc(() => String(${name}))
 `,
             )
             try {
-                // The executable, which bundles the app's server code, where the unbundled build
-                // leaves it to load; `--headless`, so no Swift package is built ahead of it.
+                // The `.app`, whose executable bundles the app's server code, where the unbundled
+                // build leaves it to load; `--unsigned`, so nothing waits on an identity.
                 const built = await spawned(
                     [
                         'bun',
                         BIN,
                         'build',
                         '--macos',
-                        '--headless',
+                        '--unsigned',
                         '--root',
                         `${APP}/src`,
                         '--out',
