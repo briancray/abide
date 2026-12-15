@@ -43,7 +43,7 @@ import {
 } from './hooks.ts'
 import { type Mounted, mountedOwn } from './mountHandlers.ts'
 import { asksForMux, muxAdmitted } from './muxUpgrade.ts'
-import { SIGNIN_MOUNT } from './nativeSignIn.ts'
+import { LOGIN_MOUNT } from './nativeLogin.ts'
 import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
 import { beginPageRender } from './PageRender.ts'
 import { plainAnswer } from './plainAnswer.ts'
@@ -461,7 +461,7 @@ const OWN_HANDLERS = new Map([
     PAIRING_MOUNT,
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,
-    SIGNIN_MOUNT,
+    LOGIN_MOUNT,
     ...RELEASE_MOUNTS,
 ])
 

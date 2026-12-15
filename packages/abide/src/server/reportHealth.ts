@@ -13,7 +13,7 @@ import { isRecord } from '#shared/isRecord.ts'
 import { namedLogger } from '#shared/log.ts'
 
 import abidePackage from '../../package.json' with { type: 'json' }
-import { appIdentity, config } from './config.ts'
+import { appIdentity, config, loginUrl } from './config.ts'
 import { HOOKS, inOrder } from './hooks.ts'
 
 const HEALTH_LOG = namedLogger('abide:health')
@@ -30,6 +30,7 @@ export async function reportHealth(): Promise<
         abide: abidePackage.version,
         startedAt: STARTED_AT,
         build: build(),
+        login: loginUrl() !== undefined,
     }
     for (const report of inOrder(HOOKS.health)) {
         let answered: unknown

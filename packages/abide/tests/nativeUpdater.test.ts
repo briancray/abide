@@ -390,9 +390,14 @@ test('the first bundle makes the key, and every one after it reuses it — 38.14
 // THE REVERT is `defaultMenu` adding the item whatever `update` is: the app with no feed shows
 // Check for Updates… too. 38.287 — the command line and Claude Code items stand in every app's; THE
 // REVERT: drop them from `defaultMenu`, and neither role is listed.
-test("the update role stands under the app's name only where onLauncher names a feed — 38.149, 38.287", () => {
+test("the update role stands under the app's name only where onLauncher names a feed — 38.149, 38.287, 38.297", () => {
     const roles = (update: string | undefined): string => {
-        const [application] = menuBar('CRM', true, [], update, false)
+        const [application] = menuBar('CRM', [], {
+            connect: true,
+            update,
+            login: undefined,
+            dockFollowsWindow: false,
+        })
         if (application === undefined || application === 'separator') return ''
         return (application.items ?? [])
             .map((item) => (item === 'separator' ? '—' : (item.role ?? '')))
@@ -404,6 +409,20 @@ test("the update role stands under the app's name only where onLauncher names a 
     expect(roles('Check for Updates…')).toBe(
         'about update — installCommandLine registerMcp — hide hideOthers showAll — quit',
     )
+    // 38.297 — the login item beside them, where there is a label for it. THE REVERT: drop it from
+    // `defaultMenu`; no `login` role is listed.
+    const [application] = menuBar('CRM', [], {
+        connect: true,
+        update: undefined,
+        login: 'Log In to crm.example.com…',
+        dockFollowsWindow: false,
+    })
+    if (application === undefined || application === 'separator')
+        throw new Error('no application menu')
+    expect(application.items).toContainEqual({
+        label: 'Log In to crm.example.com…',
+        role: 'login',
+    })
 })
 
 test('onLauncher takes an update address, and refuses one that is not a URL — 38.80', () => {

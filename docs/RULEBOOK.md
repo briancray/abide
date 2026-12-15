@@ -2225,6 +2225,8 @@ status, in place of the account.
 
 25.6 `Health` MUST carry as `build` the build the server answering was made for (38.276).
 
+25.7 `Health` MUST carry as `login` whether `APP_LOGIN_URL` is set.
+
 # 26. Principal
 
 26.1 Each member of `principal` MUST be its own `Reactive`, per 23.1.
@@ -2300,10 +2302,12 @@ cookie 26.18 names would be, and a request carrying both MUST be resolved from t
 26.29 A seal 26.15 refreshes for a request that carried it as a bearer MUST be answered in an
 `abide-seal` header, and MUST NOT be set as a cookie.
 
-26.30 `GET /__abide/signin/native` MUST answer a caller `principal` authenticates with a redirect to
+26.30 `GET /__abide/login/native` MUST answer a caller `principal` authenticates with a redirect to
 the address its `return` names, that address's `seal` the caller's seal sealed again for a full
-life, MUST refuse a `return` that is not http on this machine, and MUST refuse a caller it does not
-authenticate.
+life, and MUST refuse a `return` that is not http on this machine. A caller it does not authenticate
+MUST be answered with a redirect to `APP_LOGIN_URL`, its `return` this same address on the app's own
+origin, where `APP_LOGIN_URL` is set and the request did not come back from it, and MUST be refused
+otherwise.
 
 # 27. Configuration
 
@@ -3387,6 +3391,9 @@ where not.
 
 36.25 In the native build, `APP_URL` MUST name the public app alone: the build's own origin, for
 36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at.
+
+36.26 `APP_LOGIN_URL` MUST be read as written where it is a URL, and as an address below the app's
+mount on its own origin where it is a path.
 
 # 37. Lifecycle hooks
 
@@ -4494,15 +4501,15 @@ the `registerMcp` role, below the groups 38.88 grows it by.
 38.289 The launcher's start form MUST NOT ask for a field named `APP_` and then anything, save where
 the `onConfig` schema declares it (38.72).
 
-38.290 A seal 26.30 hands to `signin` MUST be kept in the platform's keychain under the URL of the
+38.290 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
 update check (38.142), `abide build --publish` (38.292) and `handler.at` (16.134) make of that app
 over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
 
-38.291 `signin` MUST open, in the browser, `/__abide/signin/native` on the app `--url` names, else on
+38.291 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
-(38.290), and MUST be refused naming this clause where none is sent within five minutes, or where
-the app is not https.
+(38.290), and MUST be refused naming this clause where none is sent within five minutes, where the
+app is not https, or, at once, where the app's `Health` answers `login` false (25.7).
 
 38.292 `abide build --native --publish` MUST send the update 38.146 writes to `/__abide/releases` on
 `APP_URL`, and MUST be refused naming this clause where `APP_URL` is unset, or naming the answer
@@ -4522,6 +4529,10 @@ one whose digest is not the feed's, and installs the `.app` it holds into `/Appl
 `APP_URL`, else none.
 
 38.296 `/__abide/releases/**` and `/__abide/install` MUST answer 404 where 38.293 keeps nothing.
+
+38.297 The default application menu MUST carry an item of the `login` role, labelled for the host of
+`APP_URL`, where `APP_URL` is https and its `Health` does not answer `login` false (25.7), and picking
+it MUST log in to `APP_URL` as 38.291 does.
 
 # 39. Head and view transitions
 

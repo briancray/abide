@@ -119,6 +119,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
 | `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.282, 38.288 |
 | `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24 |
+| `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
@@ -1069,7 +1070,7 @@ type Reached = { readonly [REACHED]: true }
 | Command | Meaning | Rules |
 | --- | --- | --- |
 | `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.280, 38.281, 38.282 |
-| `abide signin [--url [<origin>]]` | Signs in to the app in the browser, and keeps the sign-in for the command line's calls to it. | 38.290, 38.291 |
+| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.290, 38.291 |
 | `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.280 |
 | `abide [--native] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.268, 38.280, 38.281, 38.282 |
 
@@ -1124,7 +1125,7 @@ type Reached = { readonly [REACHED]: true }
 | `principal.set` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller. | 18.25, 26.8, 26.12, 26.16, 26.17, 26.18, 26.20, 26.21, 26.24 |
 | `principal.presume` | `(claims: Record<string, unknown>) => Promise<void>` | Authenticates this caller for the request being served alone. | 26.27 |
 | `principal.clear` | `() => void` | Signs this caller out. | 18.25, 26.7, 26.9, 26.24 |
-| `/__abide/signin/native` | `'GET'` | Hands the seal of a browser signed in to the native app or a command signing in, at the loopback address `return` names. | 26.30 |
+| `/__abide/login/native` | `'GET'` | Hands the seal of a browser logged in to the native app or a command logging in, at the loopback address `return` names, sending an anonymous one to `APP_LOGIN_URL` first. | 26.30 |
 | `Principal` | `interface Principal { [claim: string]: unknown; authenticated: boolean; expiresAt?: string; error?: Failed<string, unknown> }` | The wire document. | 26.4, 26.10, 26.13, 26.14, 26.15, 26.25, 26.28 |
 | `authenticated` | `boolean` | Whether this caller presented a seal the server accepted. | 26.10 |
 | `expiresAt` | `string \| undefined` | When the seal lapses. | 26.11 |
@@ -1423,7 +1424,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `health` | `Rpc<Health, undefined>` | The account of the app this call is in. | 16.4, 25.1, 25.2, 25.3, 25.5 |
-| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'native' \| 'web' }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6 |
+| `Health` | `interface Health { version: string; abide: string; startedAt: string; build: 'native' \| 'web'; login: boolean }` | The app's health account, which an app widens with what its `onHealth` adds. | 25.4, 25.6, 25.7 |
 | `version` | `string` | The app's version. | — |
 | `abide` | `string` | The framework's version. | — |
 | `startedAt` | `string` | When the process started, ISO-8601. | — |
@@ -1479,7 +1480,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `MenuItem` | `'separator' \| MenuEntry \| { label: string; key?: string; role?: MenuRole; href?: string; items?: MenuItem[] }` | One entry in the menu bar or in a menu under it. | 38.89, 38.90, 53.9 |
-| `MenuRole` | `'about' \| 'hide' \| 'hideOthers' \| 'showAll' \| 'quit' \| 'connect' \| 'disconnect' \| 'close' \| 'undo' \| 'redo' \| 'cut' \| 'copy' \| 'paste' \| 'selectAll' \| 'reload' \| 'fullscreen' \| 'minimize' \| 'zoom' \| 'front' \| 'window' \| 'update' \| 'installCommandLine' \| 'registerMcp'` | What the platform performs for a menu item. | 38.74, 38.89, 38.145, 38.149, 38.170, 38.177, 38.178, 38.285, 38.286, 38.287 |
+| `MenuRole` | `'about' \| 'hide' \| 'hideOthers' \| 'showAll' \| 'quit' \| 'connect' \| 'disconnect' \| 'close' \| 'undo' \| 'redo' \| 'cut' \| 'copy' \| 'paste' \| 'selectAll' \| 'reload' \| 'fullscreen' \| 'minimize' \| 'zoom' \| 'front' \| 'window' \| 'update' \| 'installCommandLine' \| 'registerMcp' \| 'login'` | What the platform performs for a menu item. | 38.74, 38.89, 38.145, 38.149, 38.170, 38.177, 38.178, 38.285, 38.286, 38.287, 38.297 |
 | `menuItem` | `(item: { label: string; key?: string; href?: string }) => MenuEntry` | A menu item whose picks the page that filed it answers. | 38.91, 38.207 |
 | `MenuEntry` | `class MenuEntry { label: string; key: string \| undefined; href: string \| undefined }` | What `menuItem` makes. | 38.91 |
 | `MenuEntry.on` | `(answer: () => unknown) => () => void` | Files a function run each time the item is picked. | 38.91, 38.207, 38.208 |

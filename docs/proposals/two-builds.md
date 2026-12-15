@@ -305,24 +305,24 @@ default application menu. Decided in landing:
 
 ## 9. A seal carried as a bearer — LANDED
 
-26.N1–26.N3 are **26.28–26.30**; 38.N22 is **38.290**, and `signin` is **38.291**. 36.6
+26.N1–26.N3 are **26.28–26.30**; 38.N22 is **38.290**, and `login` (first landed as `signin`, renamed) is **38.291**. 36.6
 (`ABIDE_APP_TOKEN`) is deleted and the clauses after it close the gap. Decided in
 landing:
 
-- **Who signs in: a command, `signin`.** Something has to open the browser and listen for the seal;
-  a command does it for the source tree and the native executable alike (`abide signin`,
-  `<app> signin`), and the native app's menu can run it later. It signs in to `--url`, else
+- **Who logs in: a command, `login`.** Something has to open the browser and listen for the seal;
+  a command does it for the source tree and the native executable alike (`abide login`,
+  `<app> login`), and the native app's menu runs the same flow (38.297). It logs in to `--url`, else
   `APP_URL`.
 - **Kept under the app's URL, not under `APP_URL` alone.** A command reaching any https app sends
   the seal kept for that app's URL, so `--url https://…` and a bare `--url` read the same entry. The
   keychain is Bun's (`Bun.secrets`), service `abide`; tests swap it for a map.
-- **Over https alone (38.290).** A seal is never sent over http, so `signin` refuses an http app.
+- **Over https alone (38.290).** A seal is never sent over http, so `login` refuses an http app.
 - **The command credential (38.N14) is dropped.** Every process that could read it from beside
   `server.json` runs as the same user and can already read `native.json`'s principal secret and the
   app's data folder, and a page of another site is refused by the origin gates (36.2) — so it would
   guard nothing the file permissions do not.
-- **`/__abide/signin/native` answers 401 to a caller it does not authenticate.** Sending a person to
-  sign in first is the app's middleware's to do (20.7), since only the app knows where its sign-in is.
+- **~~`/__abide/signin/native` answers 401 to a caller it does not authenticate~~** — superseded
+  by section 13: an app naming its login page (`APP_LOGIN_URL`) has the browser sent there first.
 
 ---
 
@@ -401,6 +401,36 @@ to call.
 - `handler.at` — `(url: string) => ReadRpc<…>`, "The handler, as the app at that URL answers it."
 
 ---
+
+## 13. Login — LANDED
+
+`signin` is renamed `login`, and `/__abide/signin/native` is `/__abide/login/native`, before any
+release. New: **25.7** (`Health.login`), **36.26** (`APP_LOGIN_URL` read as a URL, or a path below
+the mount); **26.30** and **38.291** amended; **38.297** the `login` menu role. Decided in landing:
+
+- **`APP_LOGIN_URL` says whether an app can be logged in to.** abide cannot tell from the code: an
+  app logs people in from a page only it knows, or a proxy logs them in before the app sees the
+  request (health and restoration, `trustedIdentity`). Such an app sets it to any page behind the
+  proxy, `/` for one: the proxy asks for the login on the way to `/__abide/login/native`, so the app
+  sees a caller already logged in and hands the seal at once.
+- **The login page is sent `return`**, the address of `/__abide/login/native` on the app's own
+  origin with the loopback `return` and `returned=1` in it — built from the app's origin, never from
+  the request, so the page can only send the browser back to this app. Sending the browser on to
+  `return` once it has logged them in is the login page's job.
+- **Back anonymous still is a 401, not another trip** (`returned`), so a login page that does not
+  log the browser in cannot loop it.
+- **What reads as no login is only an answer saying so.** `login` and the menu item read `login` off
+  the target's `/__abide/health`; a redirect, an error or a health from before 25.7 says nothing, and
+  both go ahead — a proxy that asks for a login before `/__abide/health` is exactly the app that has
+  one. `login` refuses at once only on `login: false`.
+- **The menu item stands for an https `APP_URL` alone**, since 38.290 sends a seal over https only,
+  and is labelled for its host (`Log In to briancray.com…`). It is asked for once the app is up, so a
+  slow health answer never holds the window. `abide dev`'s window has no item: its launcher's
+  thread does not ask.
+- **`menuBar` takes what stands beside the app's name as one record** (`MenuStanding`) rather than a
+  fifth positional argument.
+- **Not covered by a test: the `login` command's own refusal** — `loginOffered`, which it reads, is;
+  the command needs an https app, and a test has none.
 
 ## Code sites (from the review)
 

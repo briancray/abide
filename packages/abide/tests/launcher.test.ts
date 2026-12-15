@@ -150,13 +150,12 @@ test('a Dock that follows the window stays in the menu bar on Quit — 38.183, 3
     )
 
     const quitOf = (dockFollowsWindow: boolean) => {
-        const [application] = menuBar(
-            'Faster',
-            true,
-            [],
-            undefined,
+        const [application] = menuBar('Faster', [], {
+            connect: true,
+            update: undefined,
+            login: undefined,
             dockFollowsWindow,
-        )
+        })
         if (application === undefined || application === 'separator')
             return undefined
         return application.items?.at(-1)
@@ -182,14 +181,17 @@ test('a Dock that follows the window stays in the menu bar on Quit — 38.183, 3
 test('a menu named for the app grows the application menu below About, in order — 38.88', () => {
     const [application] = menuBar(
         'Faster',
-        true,
         [
             { label: 'Faster', items: [{ label: 'Settings…', key: 'cmd+,' }] },
             { label: 'Faster', items: [] },
             { label: 'Faster', items: [{ label: 'Account…' }] },
         ],
-        'Check for Updates…',
-        false,
+        {
+            connect: true,
+            update: 'Check for Updates…',
+            login: undefined,
+            dockFollowsWindow: false,
+        },
     )
     if (application === undefined || application === 'separator')
         throw new Error('no application menu')
@@ -1087,7 +1089,12 @@ test('building the bar twice leaves the menus it was told of alone — 38.88', (
     ]
     const told = structuredClone(added)
     const labels = (): unknown =>
-        menuBar('Faster', true, added, undefined, false)
+        menuBar('Faster', added, {
+            connect: true,
+            update: undefined,
+            login: undefined,
+            dockFollowsWindow: false,
+        })
             .filter((menu) => menu !== 'separator' && menu.label === 'Mail')
             .flatMap((menu) => (menu === 'separator' ? [] : (menu.items ?? [])))
     expect(labels()).toEqual([{ label: 'Reply' }, { label: 'Forward' }])

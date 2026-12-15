@@ -21,6 +21,8 @@ export interface Health {
     startedAt: string
     /** 25.6 — the build the server answering was made for. */
     build: Build
+    /** 25.7 — whether the app names a login page (`APP_LOGIN_URL`) to log in to it through. */
+    login: boolean
 }
 
 /**

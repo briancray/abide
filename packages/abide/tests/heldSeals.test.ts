@@ -5,9 +5,11 @@ import { afterEach, expect, test } from 'bun:test'
 
 import {
     keepRefreshed,
+    logIn,
+    loginLabel,
+    loginOffered,
     sealedHeaders,
     SEALS,
-    signIn,
 } from '#server/heldSeals.ts'
 
 const kept = new Map<string, string>()
@@ -35,12 +37,12 @@ test('a kept seal is the bearer of a call to its app over https alone — 38.290
     expect(kept.get('https://app.test/health')).toBe('refreshed')
 })
 
-// 38.291 — `signin` OPENS THE APP'S SIGN-IN WITH A LOOPBACK RETURN and keeps what comes back to it, or
-// gives up naming the clause. THE REVERT: drop `SEALS.set` from `signIn`; nothing is kept.
-test('signing in keeps the seal handed back to the loopback return — 38.291', async () => {
+// 38.291 — `login` OPENS THE APP'S LOGIN WITH A LOOPBACK RETURN and keeps what comes back to it, or
+// gives up naming the clause. THE REVERT: drop `SEALS.set` from `logIn`; nothing is kept.
+test('logging in keeps the seal handed back to the loopback return — 38.291', async () => {
     let opened = ''
     let answered: Promise<Response> | undefined
-    await signIn('https://app.test/health/', (address) => {
+    await logIn('https://app.test/health/', (address) => {
         opened = address
         const back = new URL(
             new URL(address).searchParams.get('return') as string,
@@ -50,14 +52,80 @@ test('signing in keeps the seal handed back to the loopback return — 38.291', 
     })
     expect(
         opened.startsWith(
-            'https://app.test/health/__abide/signin/native?return=http%3A%2F%2F127.0.0.1%3A',
+            'https://app.test/health/__abide/login/native?return=http%3A%2F%2F127.0.0.1%3A',
         ),
     ).toBe(true)
     expect(kept.get('https://app.test/health')).toBe('handed')
     expect(await (await (answered as Promise<Response>)).text()).toContain(
-        'Signed in to https://app.test/health',
+        'Logged in to https://app.test/health',
     )
-    await expect(signIn('https://app.test', () => {}, 50)).rejects.toThrow(
+    await expect(logIn('https://app.test', () => {}, 50)).rejects.toThrow(
         'RULEBOOK 38.291',
     )
+})
+
+/** A stand-in for `fetch` answering every address with `answer`, keeping what it was asked. */
+function answering(answer: () => Response, asked: string[] = []): typeof fetch {
+    return (async (address: string | URL | Request) => {
+        asked.push(String(address))
+        return answer()
+    }) as typeof fetch
+}
+
+const account = (login: unknown) => () =>
+    Response.json({
+        version: '1',
+        abide: '1',
+        startedAt: '',
+        build: 'web',
+        login,
+    })
+
+// 25.7, 38.291 — WHAT A HEALTH ACCOUNT SAYS OF LOGGING IN, and a proxy asking for a login first, or a
+// server from before 25.7, is no answer rather than a no. THE REVERT: read a missing `login` as
+// `false` in `loginOffered`; the server from before 25.7 reads as a no, and `login` refuses it.
+test('the health account says whether the app can be logged in to, and a redirect says nothing — 25.7, 38.291', async () => {
+    const asked: string[] = []
+    expect(
+        await loginOffered(
+            'https://app.test/health/',
+            answering(account(true), asked),
+        ),
+    ).toBe(true)
+    expect(asked).toEqual(['https://app.test/health/__abide/health'])
+    expect(
+        await loginOffered('https://app.test', answering(account(false))),
+    ).toBe(false)
+    expect(
+        await loginOffered(
+            'https://app.test',
+            answering(
+                () =>
+                    new Response(null, {
+                        status: 302,
+                        headers: { location: 'https://github.com/login' },
+                    }),
+            ),
+        ),
+    ).toBeUndefined()
+    expect(
+        await loginOffered('https://app.test', answering(account(undefined))),
+    ).toBeUndefined()
+})
+
+// 38.297 — THE LOGIN ITEM STANDS for an https APP_URL whose health does not say no. THE REVERT: drop
+// the `false` test from `loginLabel`; the app naming no login page shows the item.
+test('the login item is labelled for an https app that does not say it has no login — 38.297', async () => {
+    expect(
+        await loginLabel('https://app.test/health', answering(account(true))),
+    ).toBe('Log In to app.test…')
+    expect(
+        await loginLabel('https://app.test', answering(account(false))),
+    ).toBeUndefined()
+    expect(
+        await loginLabel('http://app.test', answering(account(true))),
+    ).toBeUndefined()
+    expect(
+        await loginLabel(undefined, answering(account(true))),
+    ).toBeUndefined()
 })

@@ -714,8 +714,10 @@ test('/__abide/health answers the account, the app winning collisions — 25.1, 
 test('/__abide/health names the build answering — 25.6', async () => {
     const account = (await (
         await Bun.fetch(`${base}/__abide/health`)
-    ).json()) as Record<string, string>
+    ).json()) as Record<string, unknown>
     expect(account.build).toBe('web')
+    // 25.7 — no `APP_LOGIN_URL`, so no login.
+    expect(account.login).toBe(false)
 })
 
 // 25.5 — A REPORT THAT REFUSES IS THE ANSWER, at its own status, so a load balancer's check can read an

@@ -78,8 +78,13 @@ export type LauncherThread = {
     hasPage(address: string): Promise<boolean>
     /** 38.190 — asks the person to allow notifications, answering whether they are. */
     requestNotifications(): Promise<boolean>
-    /** 38.285, 38.286 — performs the role, answering what to tell the person. */
-    commandLine(role: 'installCommandLine' | 'registerMcp'): Promise<string>
+    /** 38.297 — the login item's label, `undefined` where there is none; `onLogin` is the window's to set. */
+    readonly login: string | undefined
+    onLogin: () => void
+    /** 38.285, 38.286, 38.297 — performs the role, answering what to tell the person. */
+    perform(
+        role: 'installCommandLine' | 'registerMcp' | 'login',
+    ): Promise<string>
     /** 38.156. */
     rememberBackground(color: [number, number, number]): void
     /**
@@ -615,13 +620,12 @@ export function openNativeWindow(
     const showMenu = (told: NativeMenuItem[]): void => {
         shownMenu = told
         const built = installMenu(
-            menuBar(
-                appName,
-                options.connect,
-                told,
-                updateLabel(),
-                options.dock === 'window',
-            ),
+            menuBar(appName, told, {
+                connect: options.connect,
+                update: updateLabel(),
+                login: launcher.login,
+                dockFollowsWindow: options.dock === 'window',
+            }),
             choose,
             // 38.170.
             extra === undefined ? undefined : menuBarExtraMenu(appName, told),
@@ -635,10 +639,14 @@ export function openNativeWindow(
         if (item.role === 'disconnect')
             return void launcher.forget().then(() => navigate(base))
         if (item.role === 'reload') return void send(view, 'reload')
-        // 38.285, 38.286 — what it did, or why not, said on the window.
-        if (item.role === 'installCommandLine' || item.role === 'registerMcp')
+        // 38.285, 38.286, 38.297 — what it did, or why not, said on the window.
+        if (
+            item.role === 'installCommandLine' ||
+            item.role === 'registerMcp' ||
+            item.role === 'login'
+        )
             return void launcher
-                .commandLine(item.role)
+                .perform(item.role)
                 .then((told) => ask(window, nsString(told), false))
         if (item.role === 'window') return front()
         // 38.184.
@@ -677,6 +685,7 @@ export function openNativeWindow(
         updates === undefined
             ? undefined
             : updateChecker(window, appName, version, updates, front, restart)
+    launcher.onLogin = () => showMenu(shownMenu)
     if (updates !== undefined)
         updates.onStaged = () => {
             showMenu(shownMenu)

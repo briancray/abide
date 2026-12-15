@@ -15,16 +15,15 @@ import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
  * platform puts an app's own. 38.83 — no Connect… where what `onLauncher` answers turns connecting
  * off.
  * 38.149 — the `update` role under the app's name where `onLauncher` answers an `update`, labelled
- * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead.
+ * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead. 38.297 — the
+ * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to.
  */
 export function menuBar(
     appName: string,
-    connect: boolean,
     added: NativeMenuItem[],
-    update: string | undefined,
-    dockFollowsWindow: boolean,
+    standing: MenuStanding,
 ): NativeMenuItem[] {
-    const bar = defaultMenu(appName, connect, update, dockFollowsWindow)
+    const bar = defaultMenu(appName, standing)
     const window = bar.pop() as NativeMenuItem
     const application = (bar[0] as { items: NativeMenuItem[] }).items
     // Where the next group the application menu grows goes: after About's, and after each before it.
@@ -122,11 +121,21 @@ export function panelPages(
     }
 }
 
+/** What the default menus hold beside the app's name, read as the window stands. */
+export type MenuStanding = {
+    /** 38.83 — whether Connect… stands. */
+    connect: boolean
+    /** 38.149 — the update item's label, where there is a feed. */
+    update: string | undefined
+    /** 38.297 — the login item's label, where `APP_URL` can be logged in to. */
+    login: string | undefined
+    /** 38.184 — whether the Dock follows the window. */
+    dockFollowsWindow: boolean
+}
+
 function defaultMenu(
     appName: string,
-    connect: boolean,
-    update: string | undefined,
-    dockFollowsWindow: boolean,
+    { connect, update, login, dockFollowsWindow }: MenuStanding,
 ): NativeMenuItem[] {
     return [
         {
@@ -145,6 +154,9 @@ function defaultMenu(
                     role: 'installCommandLine',
                 },
                 { label: 'Add to Claude Code…', role: 'registerMcp' },
+                ...(login === undefined
+                    ? []
+                    : ([{ label: login, role: 'login' }] as NativeMenuItem[])),
                 'separator',
                 { label: `Hide ${appName}`, role: 'hide', key: 'cmd+h' },
                 { label: 'Hide Others', role: 'hideOthers', key: 'cmd+alt+h' },

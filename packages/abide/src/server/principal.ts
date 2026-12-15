@@ -288,7 +288,7 @@ function identityOf(opened: Sealed | null): string {
  * or `undefined` where the caller is not authenticated.
  */
 export async function handedSeal(): Promise<string | undefined> {
-    const scope = within('signin')
+    const scope = within('login')
     const resolved = await resolvePrincipal()
     const opened = openedSeal(scope)
     if (!resolved.authenticated || opened === null) return undefined

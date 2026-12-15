@@ -47,7 +47,7 @@ export const REPORT_ADDRESS = `${ABIDE_ADDRESS}/report`
 /** Where the native app's window reads the server's lines for a draft's traces (48.4). */
 export const REPORT_LINES_ADDRESS = `${ABIDE_ADDRESS}/report/lines`
 /** Where a browser signed in to the app hands its seal to the native app or a command (26.30). */
-export const SIGNIN_ADDRESS = `${ABIDE_ADDRESS}/signin/native`
+export const LOGIN_ADDRESS = `${ABIDE_ADDRESS}/login/native`
 /** Where a build of the native app is sent, and the feed and zip it updates from are kept (38.293). */
 export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
 /** Where the script installing the native app from what 38.293 keeps is answered (38.294). */

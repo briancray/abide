@@ -402,13 +402,14 @@ test('a half-spent bearer seal is refreshed in a header, not a cookie — 26.29'
     expect(claims.exp * 1000).toBeGreaterThan(Date.now() + 6 * DAY)
 })
 
-// 26.30 — A BROWSER SIGNED IN HANDS ITS SEAL TO LOOPBACK alone, and an anonymous one hands nothing.
+// 26.30 — A BROWSER LOGGED IN HANDS ITS SEAL TO LOOPBACK alone, and an anonymous one hands nothing
+// where the app names no login page.
 // THE REVERT: drop `isLoopbackUrl` from the handler; a return on another host is sent the seal.
-test('the sign-in hands the seal to a loopback return alone — 26.30', async () => {
+test('the login hands the seal to a loopback return alone — 26.30', async () => {
     const { principal } = await signedIn()
     const handed = (back: string, cookie?: string) =>
         Bun.fetch(
-            `${base}/__abide/signin/native?return=${encodeURIComponent(back)}`,
+            `${base}/__abide/login/native?return=${encodeURIComponent(back)}`,
             {
                 redirect: 'manual',
                 headers: cookie === undefined ? {} : { cookie },

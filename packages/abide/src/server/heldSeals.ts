@@ -5,12 +5,13 @@
 // OVER HTTPS ALONE: the seal signs its holder in until it lapses, and plain http would show it to
 // every hop between. A seal refreshed in an answer (26.29) replaces the one kept.
 
-import { SIGNIN_ADDRESS } from '#shared/ADDRESSES.ts'
+import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
+import { isRecord } from '#shared/isRecord.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
+import { LOGIN_TIMEOUT_MILLISECONDS } from './LOGIN_TIMEOUT_MILLISECONDS.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
-import { SIGN_IN_TIMEOUT_MILLISECONDS } from './SIGN_IN_TIMEOUT_MILLISECONDS.ts'
 import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** Where seals are kept: the platform's keychain, through Bun's — a test swaps it for a map. */
@@ -45,13 +46,50 @@ export async function keepRefreshed(
 }
 
 /**
- * 38.291 — signs in to the app at `app`: opens its sign-in (26.30) with `open`, listening on loopback
+ * 25.7, 38.291 — whether the app at `app` can be logged in to, as its health account says: `false`
+ * where it says it names no login page, and `undefined` where it says nothing a command can read — a
+ * proxy in front of it asking for a login first, or a server from before 25.7 — which is not a no.
+ */
+export async function loginOffered(
+    app: string,
+    fetcher: typeof fetch = fetch,
+): Promise<boolean | undefined> {
+    try {
+        const answer = await fetcher(
+            `${withoutTrailingSlash(app)}${HEALTH_ADDRESS}`,
+            { redirect: 'manual', headers: await sealedHeaders(app) },
+        )
+        if (!answer.ok) return undefined
+        const account: unknown = await answer.json()
+        return isRecord(account) && typeof account.login === 'boolean'
+            ? account.login
+            : undefined
+    } catch {
+        return undefined
+    }
+}
+
+/**
+ * 38.297 — the label of the native app's login item: where `APP_URL` names an https app whose health
+ * account does not say it names no login page, `undefined` where not.
+ */
+export async function loginLabel(
+    app: string | undefined,
+    fetcher: typeof fetch = fetch,
+): Promise<string | undefined> {
+    if (app === undefined || !app.startsWith('https://')) return undefined
+    if ((await loginOffered(app, fetcher)) === false) return undefined
+    return `Log In to ${new URL(app).host}…`
+}
+
+/**
+ * 38.291 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
  * for the seal it hands back, and keeps it. Rejects where none arrives within `within` milliseconds.
  */
-export async function signIn(
+export async function logIn(
     app: string,
     open: (url: string) => void,
-    within = SIGN_IN_TIMEOUT_MILLISECONDS,
+    within = LOGIN_TIMEOUT_MILLISECONDS,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
     const nonce = randomToken(16, 'hex')
@@ -66,7 +104,7 @@ export async function signIn(
                 return new Response('not found', { status: 404 })
             resolve(seal)
             return new Response(
-                `Signed in to ${base}. You can close this tab.`,
+                `Logged in to ${base}. You can close this tab.`,
                 {
                     headers: { 'content-type': 'text/plain; charset=utf-8' },
                 },
@@ -76,18 +114,18 @@ export async function signIn(
     const back = `http://${LOOPBACK}:${listener.port}/${nonce}`
     let seal: string | undefined
     try {
-        open(`${base}${SIGNIN_ADDRESS}?return=${encodeURIComponent(back)}`)
+        open(`${base}${LOGIN_ADDRESS}?return=${encodeURIComponent(back)}`)
         seal = await Promise.race([
             promise,
             Bun.sleep(within).then(() => undefined),
         ])
     } finally {
-        // NOT FORCED, so the page telling the browser it is signed in reaches it.
+        // NOT FORCED, so the page telling the browser it is logged in reaches it.
         void listener.stop()
     }
     if (seal === undefined)
         throw new Error(
-            `no sign-in reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.291.`,
+            `no login reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.291.`,
         )
     await SEALS.set(base, seal)
 }

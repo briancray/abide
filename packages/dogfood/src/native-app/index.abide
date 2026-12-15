@@ -52,6 +52,24 @@ import Section from '#src/lib/Section.abide'
         `} />
     </Section>
 
+    <Section title="Log in to the web build">
+        <p>The native app and its command line call the web build at <code>APP_URL</code> as
+            someone: for its updates, for <code>abide build --native --publish</code>, and for a
+            handler's <code>at</code>. <code>login</code> logs in through the browser, and keeps
+            the login in the keychain for every call to that app over https. Where
+            <code>APP_URL</code> is https, the application menu's Log In to … does the same.</p>
+        <p>The web build says where its login page is in <code>APP_LOGIN_URL</code>: a browser
+            that is not logged in yet is sent there, with a <code>return</code> to send it back to
+            once it has logged them in. An app behind a proxy that logs people in first sets it to
+            any page behind the proxy.</p>
+        <Code code={`
+            APP_URL=https://example.com/ledger
+            APP_LOGIN_URL=/login
+
+            ledger login
+        `} />
+    </Section>
+
     <Section title="Call Swift from the server">
         <p>Everything under <code>src/native/lib</code> goes into the <code>.app</code> that
             <code>abide build</code> builds. A Swift package there is built with it, and a

@@ -24,6 +24,7 @@ import {
 import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
+import { logIn, loginLabel } from './heldSeals.ts'
 import { HOOKS, inOrder, reportUnexpected } from './hooks.ts'
 import { installCommandLine } from './installCommandLine.ts'
 import { keepLogFile } from './keepLogFile.ts'
@@ -42,6 +43,7 @@ import {
     type Staged,
 } from './NativeUpdater.ts'
 import { NATIVE_COOKIE } from './nativeWindow.ts'
+import { openInBrowser } from './openInBrowser.ts'
 import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { registerMcp } from './registerMcp.ts'
@@ -95,6 +97,7 @@ export type ToWindow =
     | { kind: 'navigate'; address: string }
     | { kind: 'shown'; address: string | undefined }
     | { kind: 'staged'; staged: Staged | undefined }
+    | { kind: 'login'; label: string | undefined }
     | { kind: 'answer'; call: number; value: unknown }
     | { kind: 'ended'; code: number }
 
@@ -111,6 +114,7 @@ export type ToLauncher =
               | 'notifications'
               | 'installCommandLine'
               | 'registerMcp'
+              | 'login'
           address: string
       }
     | { kind: 'background'; color: [number, number, number] }
@@ -146,6 +150,7 @@ export async function openWindow(
     let navigate: ((address: string) => void) | undefined
     let shown: string | undefined
     let updates: LauncherThread['updates']
+    let login: string | undefined
     const launcher: LauncherThread = {
         get shown() {
             return shown
@@ -153,10 +158,14 @@ export async function openWindow(
         get updates() {
             return updates
         },
+        get login() {
+            return login
+        },
+        onLogin: () => {},
         forget: () => call('forget'),
         hasPage: (address) => call('hasPage', address),
         requestNotifications: () => call('notifications'),
-        commandLine: (role) => call(role),
+        perform: (role) => call(role),
         rememberBackground: (color) => tell({ kind: 'background', color }),
         quit: (reopen) => tell({ kind: 'quit', reopen }),
         report: (error) =>
@@ -191,7 +200,10 @@ export async function openWindow(
                 resolve()
             } else if (data.kind === 'navigate') navigate?.(data.address)
             else if (data.kind === 'shown') shown = data.address
-            else if (data.kind === 'staged' && updates !== undefined) {
+            else if (data.kind === 'login') {
+                login = data.label
+                launcher.onLogin()
+            } else if (data.kind === 'staged' && updates !== undefined) {
                 updates.staged = data.staged
                 updates.onStaged()
             } else if (data.kind === 'answer') {
@@ -422,6 +434,8 @@ async function launch(
         // 38.190.
         if (message.name === 'notifications')
             return requestNotificationPermission()
+        // 38.297 — logged in to `APP_URL` in the browser, as `login` does.
+        if (message.name === 'login') return loggedIn(appUrl)
         if (
             message.name === 'installCommandLine' ||
             message.name === 'registerMcp'
@@ -476,6 +490,8 @@ async function launch(
     await session.resume(options, offered())
     tellShown()
     tell({ kind: 'navigate', address: `${base}open` })
+    // 38.297 — asked once the app is up: a feed that takes its time does not hold the window.
+    void loginLabel(appUrl).then((label) => tell({ kind: 'login', label }))
     if (updater === undefined) return
     // 38.142 — as it launches, and whenever the wall clock says one is due: hourly, or sooner
     // after a feed that could not be read, which is why the clock is read as often as a retry can
@@ -485,6 +501,17 @@ async function launch(
         () => void reported(updater.checkWhenDue(false)),
         RETRY_INTERVAL,
     )
+}
+
+/** 38.297 — what logging in to `app` did, as a sentence for the window — or why not. */
+async function loggedIn(app: string | undefined): Promise<string> {
+    if (app === undefined) return 'This app names no APP_URL to log in to.'
+    try {
+        await logIn(app, openInBrowser)
+        return `Logged in to ${new URL(app).host}.`
+    } catch (thrown) {
+        return messageOf(thrown)
+    }
 }
 
 /**

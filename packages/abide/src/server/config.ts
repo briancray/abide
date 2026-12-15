@@ -345,6 +345,22 @@ export function publicUrl(): string | undefined {
 }
 
 /**
+ * 36.26 — `APP_LOGIN_URL`, the address of the app's login page, as configured: `undefined` where none
+ * is set. A path is read below the app's mount by the one sending a browser there.
+ */
+export function loginUrl(): string | undefined {
+    let declared: unknown
+    try {
+        declared = unchecked().APP_LOGIN_URL
+    } catch {
+        return undefined
+    }
+    return typeof declared === 'string' && declared !== ''
+        ? declared
+        : undefined
+}
+
+/**
  * The app's own origin for the request at `url`: the request's where `APP_URL` or `APP_ORIGINS`
  * lists it or no `APP_URL` is declared, and `APP_URL`'s where not. 36.2, 36.24.
  */
