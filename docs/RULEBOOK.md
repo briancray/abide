@@ -3490,11 +3490,11 @@ that component stands, and MUST file nothing where that `<script>` runs for a se
 any other `onError` from being handed the error.
 
 37.19 A `middleware` rung MUST be handed as `ctx.lane` the `Lane` that answers the request it is
-handed, a request a rung handed `next` included: `handler` where a handler answers its method at its
-address, a private handler and one abide mounts included; `file` a file under a `public` directory;
-`openapi`, `mcp` and `bridge` that address of abide's own; `socket` the upgrade to the socket mux;
-`abide` every other address under `/__abide`; and `page` every other address, one nothing answers
-included.
+handed, a request a rung handed `next` included: `handler` where an app's handler answers its method
+at its address, a private handler included; `file` a file under a `public` directory; `openapi`,
+`mcp` and `bridge` that address of abide's own; `socket` the upgrade to the socket mux; `abide` every
+other address under `/__abide`, a handler abide mounts there included; and `page` every other
+address, one nothing answers included.
 
 37.20 A `middleware` rung MUST be handed the request addressed below the path `APP_URL` names, as
 the route table reads it.

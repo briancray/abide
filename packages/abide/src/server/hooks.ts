@@ -33,9 +33,9 @@ import { currentRequestScope } from './requestScope.ts'
 /**
  * What answers a request, by the lane the app sends it down. 37.19.
  *
- * One per arm of `answerRequest`'s dispatch: a page (and every address no route answers), a
+ * One per arm of `answerRequest`'s dispatch: a page (and every address no route answers), an app's
  * handler, a public file, the three surfaces of abide's own a gate decides about one by one, the
- * socket mux's upgrade, and the rest of `/__abide`.
+ * socket mux's upgrade, and the rest of `/__abide`, the handlers abide mounts among it.
  */
 export type Lane =
     | 'page'

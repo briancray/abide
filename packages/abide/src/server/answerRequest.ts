@@ -255,14 +255,14 @@ function routedLane(found: { handler: Mounted | undefined } | undefined): Lane {
 export function laneOf(app: AppSources, request: Request): Lane {
     const arm = armOf(app, request, new URL(request.url).pathname)
     switch (arm.kind) {
+        // A handler abide mounts decides itself who it answers (`onSnapshot`, `onRelease`).
         case 'own':
-            return 'handler'
+        case 'framework':
+            return 'abide'
         case 'surface':
             return arm.surface.lane
         case 'mux':
             return 'socket'
-        case 'framework':
-            return 'abide'
         case 'file':
             return 'file'
         case 'unparsed':

@@ -51,6 +51,9 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Send signed-out visitors to the sign-in page, and no one else">
         <p>A rung in the root <code>src/layout.abide</code> runs before routing, over every
             request, abide's own addresses included. Test <code>lane</code> to gate pages alone.
+            Every address under <code>/__abide</code> that is not an app's handler is in the
+            <code>abide</code> lane, the health check and the Mac app's login among them, and each
+            decides itself who it answers.
             The request's path is read below the mount, and <code>url</code> puts the mount back
             on the redirect.</p>
         <Code language="abide" caption="abide" code={`

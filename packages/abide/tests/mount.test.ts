@@ -48,6 +48,8 @@ middleware((next, { request, lane }) => {
         return new Response(null, { status: 302, headers: { location: url('/login') } })
     if (gate === 'sockets' && lane === 'socket')
         return new Response('no sockets', { status: 403 })
+    if (gate === 'signed-out' && lane !== 'abide')
+        return new Response('sign in first', { status: 403 })
     return next()
 })
 </script>
@@ -212,8 +214,8 @@ test('an MCP tool call reaches its handler under the mount — 20.9, 36.10', asy
 })
 
 // 37.19 — A ROOT RUNG IS TOLD WHAT ANSWERS THE REQUEST, by the arm of the dispatch it takes: a page and
-// an address nothing answers, a handler (abide's own `health` among them), a public file, each surface
-// of abide's own, and the rest of `/__abide`. 37.20 — AND IS HANDED IT BELOW THE MOUNT, so the app's
+// an address nothing answers, an app's handler, a public file, each surface of abide's own, and the
+// rest of `/__abide`, abide's own `health` among it. 37.20 — AND IS HANDED IT BELOW THE MOUNT, so the app's
 // own address is spelled as its route is. THE REVERTS: answer `'page'` from `laneOf` for everything,
 // and the gate sends the handler, the file and every surface of abide's own to the login page; hand
 // the root rungs the request as it arrived in `App.fetch`, and every path reads `/docs/…` and the
@@ -249,7 +251,7 @@ test('a root rung is told the lane, below the mount, and a page-only gate closes
         login: '200 page /login',
         nowhere: '302 page /nowhere -> /docs/login',
         handler: '200 handler /invoices/getInvoice',
-        health: '200 handler /__abide/health',
+        health: '200 abide /__abide/health',
         file: '200 file /robots.txt',
         openapi: '200 openapi /__abide/openapi.json',
         bridge: '404 bridge /__abide/bridge',
@@ -262,6 +264,35 @@ test('a root rung is told the lane, below the mount, and a page-only gate closes
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
     })
     expect(mcp.headers.get('x-lane')).toBe('mcp /__abide/mcp')
+})
+
+// 37.19 — A HANDLER ABIDE MOUNTS IS IN THE `abide` LANE, so a gate that refuses every signed-out
+// caller but lets abide's own addresses through leaves the health check, the native login's redirect
+// and the install script answering, and still refuses the app's own handler. Each of abide's decides
+// who it answers itself (the snapshot by `onSnapshot`, a release by `onRelease`). THE REVERT: answer
+// `'handler'` for the `own` arm in `laneOf`; health, the login and the install script read 403.
+test("a gate letting the abide lane through leaves abide's own handlers answering — 37.19", async () => {
+    const status = async (path: string): Promise<string> => {
+        const answer = await Bun.fetch(`${base}/docs${path}`, {
+            headers: { 'x-gate': 'signed-out' },
+            redirect: 'manual',
+        })
+        return `${answer.status} ${answer.headers.get('x-lane')}`
+    }
+    expect({
+        health: await status('/__abide/health'),
+        login: await status(
+            '/__abide/login/native?return=http://127.0.0.1:9/x',
+        ),
+        install: await status('/__abide/install'),
+        handler: await status('/invoices/getInvoice?id=4'),
+    }).toEqual({
+        health: '200 abide /__abide/health',
+        // Abide's own answers: no login page is configured, and no release is kept.
+        login: '401 abide /__abide/login/native',
+        install: '404 abide /__abide/install',
+        handler: '403 handler /invoices/getInvoice',
+    })
 })
 
 // 37.19 — THE SOCKET MUX'S UPGRADE IS ITS OWN LANE, so a gate can close it apart from every page and
