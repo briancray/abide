@@ -136,3 +136,38 @@ startup to both windows, on the docs app.
   build's port depends on it; binding the web port first and compiling both at once hides one
   compile from startup · ≤ one compile with its checker spawn, once per `abide dev` · share
   unmeasured · ~+10 LOC · 500542010 · as above
+
+## `abide dev --macos`, a save
+
+Whole op: not yet measured — time a save of a page to the window's reload, on the docs app run with
+`--macos`.
+
+- each worker the save opens walks the tree again in `isSplit` (`devWorker`'s Develop menu), though
+  which builds the app has moves only when a platform directory comes or goes; the listener could
+  hand the worker the answer its own walk already reached · ≤ one `buildsOf` walk and one `holds`
+  walk per build per save · share unmeasured · ~+5 LOC and a field on the worker's start message ·
+  c1711503a · the compile itself
+- `paintingLauncher` reads and parses `macos/launcher.abide` after the compile has already parsed
+  it; the layout could keep whether it paints · ≤ one `parseAbide` of the launcher per save · share
+  unmeasured · ~+5 LOC, a field on the compilation · c1711503a · as above
+
+## A served app's requests
+
+Whole op: an rpc call answered, at any n — measured nowhere yet.
+
+- `build()` reads `process.env.ABIDE_BUILD` on every call, and ten modules call it, some per
+  request (`abideModules`, `format/cached`); the build never changes under a running process, so
+  it could be read once · ≤ one env lookup per call (bun's `process.env` is a getter onto the
+  environment) · share unmeasured, and an env read is sub-microsecond against a request's
+  hundreds · ~+2 LOC, but a test that sets `ABIDE_BUILD` after import then reads the first value ·
+  c1711503a · the handler's own work
+
+## A snapshot taken (38.300's pull, the Develop menu)
+
+Whole op: one `GET` of the data folder, on an app whose database is ~100 MB — measured nowhere yet.
+
+- `VACUUM INTO` runs on the event loop, so every request the app answers waits on the copy; a
+  worker could run it · ≤ the copy's whole duration, off every other request's latency · share
+  unmeasured · ~+30 LOC, and a framework worker is not carried by a compiled executable unless it is
+  its own entry (`runNative` starts its thread on `Bun.main` for that reason), so the worker would
+  need the same trick · c1711503a · the copy itself, which grows with the database

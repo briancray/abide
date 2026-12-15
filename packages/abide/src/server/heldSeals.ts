@@ -9,10 +9,12 @@ import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
-import { LOGIN_TIMEOUT_MILLISECONDS } from './LOGIN_TIMEOUT_MILLISECONDS.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
 import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
+
+/** 38.288 — how long `login` waits for the browser to hand the seal back: a person logging in. */
+const LOGIN_TIMEOUT_MILLISECONDS = 5 * 60 * 1000
 
 /** Where seals are kept: the platform's keychain, through Bun's — a test swaps it for a map. */
 export const SEALS: {
