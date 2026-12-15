@@ -59,12 +59,8 @@ else {
         check: nothing,
     }
     const { tell, listen } = windowChannel()
-    listen((message) => {
-        if (message.kind === 'call') {
-            void calls[message.name](message).then((value) =>
-                tell({ kind: 'answer', call: message.call, value }),
-            )
-        } else if (message.kind === 'report') reportUnexpected(message.error)
+    listen(calls, (message) => {
+        if (message.kind === 'report') reportUnexpected(message.error)
         // The listener hears the process end and ends `abide dev` with it.
         else if (message.kind === 'quit') process.exit(0)
     })

@@ -476,16 +476,8 @@ async function launch(
         pullProduction: undeveloped,
         showData: undeveloped,
     }
-    const answer = (message: WindowCall): Promise<unknown> =>
-        calls[message.name](message)
-    listen((message) => {
-        if (message.kind === 'call')
-            answer(message)
-                .catch((thrown: unknown) => reportUnexpected(thrown))
-                .then((value) =>
-                    tell({ kind: 'answer', call: message.call, value }),
-                )
-        else if (message.kind === 'background')
+    listen(calls, (message) => {
+        if (message.kind === 'background')
             session.rememberBackground(message.color).catch(reportUnexpected)
         else if (message.kind === 'report') reportUnexpected(message.error)
         // 38.142 — the Mac woke, or the app came to the front.
@@ -570,14 +562,29 @@ async function commandLine(
 }
 
 /**
- * The launcher's thread's end of the window: `tell` posts and wakes it, and `listen` takes what it
- * asks — what it asked before anything listened, first. `abide dev --macos`'s window
- * (`devWindow`) speaks the same.
+ * Answers the window's `message` from `calls` — and where the call threw, reports it and answers
+ * `undefined`, so the window never waits on a call that failed.
+ */
+export function answerCall(
+    calls: WindowCalls,
+    message: WindowCall,
+    tell: (message: ToWindow) => void,
+): Promise<void> {
+    return calls[message.name](message)
+        .catch((thrown: unknown) => reportUnexpected(thrown))
+        .then((value) => tell({ kind: 'answer', call: message.call, value }))
+}
+
+/**
+ * The launcher's thread's end of the window: `tell` posts and wakes it, and `listen` answers each
+ * call from `calls` (`answerCall`) and hands `hear` the rest — what the window asked before anything
+ * listened, first. `abide dev --macos`'s window (`devWindow`) speaks the same.
  */
 export function windowChannel(): {
     tell: (message: ToWindow) => void
     listen: (
-        hear: (message: Exclude<ToLauncher, { kind: 'wake' }>) => void,
+        calls: WindowCalls,
+        hear: (message: Exclude<ToLauncher, { kind: 'wake' | 'call' }>) => void,
     ) => void
 } {
     // A native app outlives a fault in it: it is reported, and the window stays.
@@ -605,8 +612,12 @@ export function windowChannel(): {
     process.on('exit', (code) => tell({ kind: 'ended', code }))
     return {
         tell,
-        listen(given) {
-            hear = given
+        listen(calls, given) {
+            hear = (message) => {
+                if (message.kind === 'call')
+                    void answerCall(calls, message, tell)
+                else given(message)
+            }
             for (const message of heard.splice(0)) hear(message)
         },
     }
