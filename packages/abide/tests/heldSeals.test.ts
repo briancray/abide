@@ -1,5 +1,5 @@
 // 38.287, 38.288 — THE SEAL A COMMAND KEEPS: handed over in the browser, kept under the app's URL, and
-// sent to that app over https alone. The keychain is swapped for a map: nothing here touches it.
+// sent to that app over https, or over http to this machine alone. The keychain is swapped for a map: nothing here touches it.
 
 import { afterEach, expect, test } from 'bun:test'
 
@@ -21,21 +21,37 @@ const { kept } = keptSeals()
 
 afterEach(() => kept.clear())
 
-// 38.287 — SENT TO THE APP IT WAS KEPT FOR, OVER HTTPS, and a refreshed one replaces it. THE REVERT:
-// drop the https check in `sealedHeaders`; the http app is sent the seal.
-test('a kept seal is the bearer of a call to its app over https alone — 38.287', async () => {
+// 38.287 — SENT TO THE APP IT WAS KEPT FOR, OVER HTTPS OR TO THIS MACHINE, and a refreshed one
+// replaces it. THE REVERT: drop the https check in `sealTravels`; the http app off this machine is
+// sent the seal. THE REVERT: drop the loopback arm; the web build `abide dev` serves is sent none,
+// and its refreshed seal is not kept.
+test('a kept seal is the bearer of a call to its app over https or on this machine alone — 38.287', async () => {
     kept.set('https://app.test/health', 'sealed')
     kept.set('http://app.test/health', 'sealed')
+    kept.set('http://127.0.0.1:3000', 'local')
     expect(await sealedHeaders('https://app.test/health/')).toEqual({
         authorization: 'Bearer sealed',
     })
     expect(await sealedHeaders('http://app.test/health')).toEqual({})
     expect(await sealedHeaders('https://other.test')).toEqual({})
+    expect(await sealedHeaders('http://127.0.0.1:3000/')).toEqual({
+        authorization: 'Bearer local',
+    })
     await keepRefreshed(
         'https://app.test/health',
         new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
     )
     expect(kept.get('https://app.test/health')).toBe('refreshed')
+    await keepRefreshed(
+        'http://localhost:3000',
+        new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
+    )
+    expect(kept.get('http://localhost:3000')).toBe('refreshed')
+    await keepRefreshed(
+        'http://app.test/health',
+        new Response(null, { headers: { 'abide-seal': 'refreshed' } }),
+    )
+    expect(kept.get('http://app.test/health')).toBe('sealed')
 })
 
 // 38.288 — `login` OPENS THE APP'S LOGIN WITH A LOOPBACK RETURN and keeps what comes back to it, or
@@ -65,24 +81,39 @@ test('logging in keeps the seal handed back to the loopback return — 38.288', 
     expect(await (await (answered as Promise<Response>)).text()).toContain(
         'Logged in to https://app.test/health',
     )
+    // 38.288 — THE WEB BUILD `abide dev` SERVES on this machine logs in too. THE REVERT: drop the
+    // loopback arm of `sealTravels`; it is refused as not https.
+    await logIn(
+        'http://127.0.0.1:3000',
+        (address) => {
+            const back = new URL(
+                new URL(address).searchParams.get('return') as string,
+            )
+            back.searchParams.set('seal', 'local')
+            void fetch(back)
+        },
+        undefined,
+        answering(account(true)),
+    )
+    expect(kept.get('http://127.0.0.1:3000')).toBe('local')
     await expect(
         logIn('https://app.test', () => {}, 50, answering(account(true))),
     ).rejects.toThrow('RULEBOOK 38.288')
 })
 
-// 38.288 — ONE LOGIN REFUSES WHAT EVERY CALLER OF IT WOULD: an app over http, whose seal would be kept
-// and never sent (38.287), and one whose health account offers no login, each before any browser is
+// 38.288 — ONE LOGIN REFUSES WHAT EVERY CALLER OF IT WOULD: an app over http off this machine, whose
+// seal would be kept and never sent (38.287), and one whose health account offers no login, each before any browser is
 // opened — the `login` command's, the Log In item's and `principal.at`'s alike. THE REVERT: drop the
-// https check from `logIn`; the http app's login is opened and times out. THE REVERT: drop the
+// https check from `sealTravels`; the http app's login is opened and times out. THE REVERT: drop the
 // `offeredBy` check; the app offering none has its login opened and times out.
-test('logging in refuses an app over http and one offering no login, opening nothing — 38.288', async () => {
+test('logging in refuses an app over http off this machine and one offering no login, opening nothing — 38.288', async () => {
     const opened: string[] = []
     const open = (address: string) => {
         opened.push(address)
     }
     await expect(
         logIn('http://app.test', open, 50, answering(account(true))),
-    ).rejects.toThrow('is not https')
+    ).rejects.toThrow('is neither https nor on this machine')
     await expect(
         logIn('https://app.test', open, 50, answering(account(false))),
     ).rejects.toThrow('names no login page')
@@ -146,9 +177,9 @@ test('the health account says what the app offers, and an account unread keeps t
     ).toEqual({ login: false, releases: false })
 })
 
-// 38.294 — THE LOGIN ITEM STANDS for an https APP_URL that offers a login. THE REVERT: drop the
-// `offered.login` test from `loginLabel`; the app offering no login shows the item.
-test('the login item is labelled for an https app that offers a login — 38.294', () => {
+// 38.294 — THE LOGIN ITEM STANDS for an APP_URL a seal travels to that offers a login. THE REVERT:
+// drop the `offered.login` test from `loginLabel`; the app offering no login shows the item.
+test('the login item is labelled for an https or loopback app that offers a login — 38.294', () => {
     expect(loginLabel('https://app.test/health', OFFERED_UNREAD)).toBe(
         'Log In to app.test…',
     )
@@ -156,6 +187,9 @@ test('the login item is labelled for an https app that offers a login — 38.294
         loginLabel('https://app.test', { login: false, releases: true }),
     ).toBeUndefined()
     expect(loginLabel('http://app.test', OFFERED_UNREAD)).toBeUndefined()
+    expect(loginLabel('http://localhost:3000', OFFERED_UNREAD)).toBe(
+        'Log In to localhost:3000…',
+    )
     expect(loginLabel(undefined, OFFERED_UNREAD)).toBeUndefined()
 })
 

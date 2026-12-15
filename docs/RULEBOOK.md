@@ -4569,14 +4569,16 @@ the `onConfig` schema declares it (38.72).
 38.287 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
 update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134), `principal.at`
-(26.31) and `abide dev`'s Develop menu (38.301) make of that app over https, and of none over http,
-save a request whose caller names an `authorization` of its own, and MUST be replaced by one an
-answer refreshes (26.29).
+(26.31) and `abide dev`'s Develop menu (38.301) make of that app over https or over http to a
+loopback address (`127.0.0.1`, `localhost`, `[::1]`), and of none over other http, save a request
+whose caller names an `authorization` of its own, and MUST be replaced by one an answer refreshes
+(26.29).
 
 38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
 (38.287), and MUST be refused naming this clause where none is sent within five minutes, where the
-app is not https, or, at once, where the app's `Health` answers `login` false (25.7).
+app is neither https nor http on loopback (38.287), or, at once, where the app's `Health` answers
+`login` false (25.7).
 
 38.289 `abide build --macos --publish` MUST send the update 38.146 writes to `/__abide/releases` on
 `APP_URL`, and MUST be refused naming this clause where `APP_URL` is unset, or naming the answer
@@ -4598,7 +4600,7 @@ one whose digest is not the feed's, and installs the `.app` it holds into `/Appl
 38.293 `/__abide/releases/**` and `/__abide/install` MUST answer 404 where 38.290 keeps nothing.
 
 38.294 The default application menu MUST carry an item of the `login` role, labelled for the host of
-`APP_URL`, where `APP_URL` is https and its `Health`, as 38.330 reads it, answers `login` true (25.7),
+`APP_URL`, where a seal is sent to `APP_URL` (38.287) and its `Health`, as 38.330 reads it, answers `login` true (25.7),
 and picking it MUST log in to `APP_URL` as 38.288 does.
 
 38.295 `abide data` MUST act on the data folder `abide dev` runs the build it names with (38.276),

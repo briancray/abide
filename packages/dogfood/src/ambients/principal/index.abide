@@ -131,7 +131,8 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
             cookie would sign it in, and where both are sent the cookie wins. A seal refreshed for
             it comes back in the <code>abide-seal</code> header, never as a cookie.
             <code>abide login</code> and the native app's Log In item get a seal this way, from
-            <code>/__abide/login/native</code>, and send it on every call over https.</p>
+            <code>/__abide/login/native</code>, and send it on every call over https, or over http
+            to this machine.</p>
         <Code code={`
             curl -H "Authorization: Bearer $SEAL" https://example.com/notes/notes/listNotes
         `} />
@@ -157,10 +158,11 @@ import signInSource from './lib/SignIn.abide' with { type: 'text' }
                 <button onclick={() => web.login()}><code>web.login()</code></button>
             {/if}
         `} />
-        <p>A seal is sent over https alone, so a web build over plain http, as
-            <code>abide dev</code> serves one on this machine, reads as signed out and
-            <code>login()</code> is refused. The web build has no seal to read, and refuses
-            <code>principal.at</code> outright.</p>
+        <p>A seal is sent over https, or over http to this machine, so the web build
+            <code>abide dev</code> serves beside the Mac one logs in as a deployed one does. Any
+            other web build over plain http reads as signed out, and <code>login()</code> is
+            refused. The web build has no seal to read, and refuses <code>principal.at</code>
+            outright.</p>
     </Section>
 
     <Section level={3} title="Check the Mac app is logged in before sending to its web build">

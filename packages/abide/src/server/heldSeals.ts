@@ -1,15 +1,18 @@
 // 38.287 — THE SEAL AN APP HANDED OVER (26.30), kept in the platform's keychain under the URL of the
-// app that handed it, and sent as the bearer (26.28) of every call made to that app over https —
-// the command line's, the native app's update check's, `abide build --publish`'s and `principal.at`'s.
+// app that handed it, and sent as the bearer (26.28) of every call made to that app over https or to
+// this machine — the command line's, the native app's update check's, `abide build --publish`'s and
+// `principal.at`'s.
 //
-// OVER HTTPS ALONE: the seal signs its holder in until it lapses, and plain http would show it to
-// every hop between. A seal refreshed in an answer (26.29) replaces the one kept.
+// OVER HTTPS OR LOOPBACK ALONE: the seal signs its holder in until it lapses, and plain http would
+// show it to every hop between — save http to this machine, which has no hop between, and is where
+// `abide dev` serves the web build. A seal refreshed in an answer (26.29) replaces the one kept.
 
 import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 
+import { isLoopbackUrl } from './nativeLogin.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
@@ -39,11 +42,17 @@ export const LOGIN_BROWSER: { open: (url: string) => void } = {
 
 const SERVICE = 'abide'
 
-/** The headers a call to the app at `app` carries: the seal kept for it as the bearer, over https. */
+/** Whether a seal may travel to the app at `app`: over https, or over http to this machine. */
+function sealTravels(app: string): boolean {
+    const url = URL.parse(app)
+    return url !== null && (url.protocol === 'https:' || isLoopbackUrl(url))
+}
+
+/** The headers a call to the app at `app` carries: the seal kept for it as the bearer, where it travels. */
 export async function sealedHeaders(
     app: string,
 ): Promise<Record<string, string>> {
-    if (!app.startsWith('https://')) return {}
+    if (!sealTravels(app)) return {}
     const seal = await SEALS.get(withoutTrailingSlash(app)).catch(() => null)
     return seal === null ? {} : { authorization: `Bearer ${seal}` }
 }
@@ -54,7 +63,7 @@ export async function keepRefreshed(
     answer: Response,
 ): Promise<void> {
     const refreshed = answer.headers.get(SEAL_HEADER)
-    if (refreshed !== null && app.startsWith('https://'))
+    if (refreshed !== null && sealTravels(app))
         await SEALS.set(withoutTrailingSlash(app), refreshed).catch(() => {})
 }
 
@@ -133,19 +142,19 @@ export async function offeredBy(
     }
 }
 
-/** 38.294 — the label of the native app's login item, where `APP_URL` is https and offers a login. */
+/** 38.294 — the label of the native app's login item, where a seal travels to `APP_URL` and it offers a login. */
 export function loginLabel(
     app: string | undefined,
     offered: Offered,
 ): string | undefined {
-    if (app === undefined || !app.startsWith('https://') || !offered.login)
+    if (app === undefined || !sealTravels(app) || !offered.login)
         return undefined
     return `Log In to ${new URL(app).host}…`
 }
 
 /**
  * 38.288 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
- * for the seal it hands back, and keeps it. Refuses an app that is not https or that its health
+ * for the seal it hands back, and keeps it. Refuses an app a seal does not travel to (neither https nor on this machine), or that its health
  * account, read through `fetcher`, says offers no login, and one that sends no seal within `within`
  * milliseconds.
  *
@@ -158,10 +167,10 @@ export async function logIn(
     fetcher: typeof fetch = fetch,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
-    if (!base.startsWith('https://'))
+    if (!sealTravels(base))
         throw refuse(
             400,
-            `${base} is not https, and a seal is kept and sent over https alone. RULEBOOK 38.287, 38.288.`,
+            `${base} is neither https nor on this machine, and a seal is kept and sent over nothing else. RULEBOOK 38.287, 38.288.`,
         )
     if (!(await offeredBy(base, OFFERED_UNREAD, fetcher)).login)
         throw refuse(

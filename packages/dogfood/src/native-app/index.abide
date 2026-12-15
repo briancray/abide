@@ -56,8 +56,8 @@ import Section from '#src/lib/Section.abide'
         <p>The native app and its command line call the web build at <code>APP_URL</code> as
             someone: for its updates, for <code>abide build --macos --publish</code>, and for a
             handler's <code>at</code>. <code>login</code> logs in through the browser, and keeps
-            the login in the keychain for every call to that app over https. Where
-            <code>APP_URL</code> is https and its health check says it has a login page, the
+            the login in the keychain for every call to that app over https, or over http to this
+            machine. Where <code>APP_URL</code> is one of those and its health check says it has a login page, the
             application menu's Log In to … does the same. An app that logs people in its own way
             names none, and shows no Log In item.</p>
         <p>The web build says where its login page is in <code>APP_LOGIN_URL</code>: a browser
