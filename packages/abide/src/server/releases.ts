@@ -32,13 +32,29 @@ function releasesDirectory(): string {
     return `${config.get().APP_DATA_DIR}/releases`
 }
 
+type KeptFeed = { version: string; file: string }
+
+/**
+ * THE KEPT FEED, READ ONCE PER DIRECTORY AND HELD: the keep below is its one writer and runs in this
+ * process, a turn at a time, so it replaces what is held as it writes — and an update poll from every
+ * installed copy answers without reading the disk.
+ */
+const KEPT = new Map<string, Promise<KeptFeed | undefined>>()
+
 /** The kept feed, or `undefined` where nothing is kept. */
-async function keptFeed(): Promise<
-    { version: string; file: string } | undefined
-> {
-    const kept = Bun.file(`${releasesDirectory()}/${FEED_FILE}`)
-    if (!(await kept.exists())) return undefined
-    return (await kept.json()) as { version: string; file: string }
+function keptFeed(): Promise<KeptFeed | undefined> {
+    const directory = releasesDirectory()
+    let held = KEPT.get(directory)
+    if (held === undefined) {
+        const kept = Bun.file(`${directory}/${FEED_FILE}`)
+        held = kept
+            .exists()
+            .then((exists) =>
+                exists ? (kept.json() as Promise<KeptFeed>) : undefined,
+            )
+        KEPT.set(directory, held)
+    }
+    return held
 }
 
 /** The keep under way, which the next one waits for. */
@@ -101,6 +117,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     await Bun.write(`${directory}/${file}`, zip)
     await Bun.write(`${directory}/${FEED_FILE}.part`, feed)
     await rename(`${directory}/${FEED_FILE}.part`, `${directory}/${FEED_FILE}`)
+    KEPT.set(directory, Promise.resolve({ version, file }))
     for (const entry of await readdir(directory))
         if (entry.endsWith('.zip') && entry !== file)
             await rm(`${directory}/${entry}`, { force: true })
