@@ -11,6 +11,10 @@
 import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creation or recursive removal of its own
 
 import { escapeText } from '#shared/escapeText.ts'
+import {
+    VISIONOS_ENTITLEMENTS_PLIST,
+    VISIONOS_INFO_PLIST,
+} from '#shared/NATIVE_FILES.ts'
 
 import type { AppPackage } from './config.ts'
 import { bundleEntries, plistOf } from './infoPlist.ts'
@@ -92,13 +96,13 @@ export async function visionApp(app: VisionApp): Promise<string | Error> {
         (await mergedPlist(
             `${out}/Info.plist`,
             visionPlist(app, device),
-            `${app.root}/visionos/lib/Info.plist`,
+            `${app.root}/${VISIONOS_INFO_PLIST}`,
             RESERVED_VISION_KEYS,
         )) ??
         (await mergedPlist(
             entitlements,
             plistOf([]),
-            `${app.root}/visionos/lib/entitlements.plist`,
+            `${app.root}/${VISIONOS_ENTITLEMENTS_PLIST}`,
             [],
         ))
     if (refusal !== undefined) {

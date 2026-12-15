@@ -25,26 +25,76 @@ export const PLATFORMS = [
 export type Platform = (typeof PLATFORMS)[number]
 
 /**
- * What each platform is, read wherever a platform is decided on rather than spelled per site:
- * what its directory may hold (everything, as a build's does; its packaging under `lib` alone; or
- * nothing yet — 23.41), whether its app is a window, which is made on macOS alone (38.77, 38.272,
- * 38.258), and whether `--headless` makes it without one (38.258).
+ * What each platform is, read wherever a platform is decided on rather than spelled per site: its
+ * name as a person reads it; what its directory may hold (everything, as a build's does; its
+ * packaging under `lib` alone; or nothing yet — 23.41); whether its app is a window, which is made
+ * on macOS alone (38.77, 38.270, 38.258), and whether `--headless` makes it without one (38.258);
+ * and the build that serves it — its own, or for a window on another's server, that one's (38.316).
  */
 export const PLATFORM_FACTS: Readonly<
     Record<
         Platform,
         {
+            name: string
             holds: 'everything' | 'lib' | 'nothing'
             window: boolean
             headless: boolean
+            servedBy: Build | undefined
         }
     >
 > = {
-    web: { holds: 'everything', window: false, headless: false },
-    macos: { holds: 'everything', window: true, headless: true },
-    visionos: { holds: 'lib', window: true, headless: false },
-    windows: { holds: 'nothing', window: false, headless: false },
-    linux: { holds: 'nothing', window: false, headless: false },
+    web: {
+        name: 'the web build',
+        holds: 'everything',
+        window: false,
+        headless: false,
+        servedBy: 'web',
+    },
+    macos: {
+        name: 'the Mac app',
+        holds: 'everything',
+        window: true,
+        headless: true,
+        servedBy: 'macos',
+    },
+    visionos: {
+        name: 'the visionOS app',
+        holds: 'lib',
+        window: true,
+        headless: false,
+        servedBy: 'web',
+    },
+    windows: {
+        name: 'the Windows app',
+        holds: 'nothing',
+        window: false,
+        headless: false,
+        servedBy: undefined,
+    },
+    linux: {
+        name: 'the Linux app',
+        holds: 'nothing',
+        window: false,
+        headless: false,
+        servedBy: undefined,
+    },
+}
+
+/** Whether `platform` is made as a window, given whether `--headless` was. 38.258. */
+export function windowed(platform: Platform, headless: boolean): boolean {
+    const facts = PLATFORM_FACTS[platform]
+    return facts.window && !(facts.headless && headless)
+}
+
+/**
+ * The build `--web` or `--macos` names, the first of `BUILDS` given where both are, else
+ * `fallback`. 38.267.
+ */
+export function buildFlagged(
+    values: Readonly<Record<string, unknown>>,
+    fallback: Build,
+): Build {
+    return BUILDS.find((build) => values[build] === true) ?? fallback
 }
 
 /** Whether `value` names a build. */

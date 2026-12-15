@@ -159,7 +159,7 @@ export function shownName(): string {
  * data, and shows no name, that the installed app does. `dev` is that build's, which the listener
  * marks its worker as (`ABIDE_DEV_MACOS`), and a thread inherits.
  */
-function ownName(
+export function ownName(
     name: string,
     dev = process.env.ABIDE_DEV_MACOS === '1',
 ): string {

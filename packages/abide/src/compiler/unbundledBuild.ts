@@ -7,7 +7,7 @@ import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
 import { appRoot } from '#server/createApp.ts'
-import { BUILDS } from '#shared/BUILDS.ts'
+import { buildFlagged } from '#shared/BUILDS.ts'
 
 import { BuildRefusal } from './BuildRefusal.ts'
 import { writeBuild } from './writeBuild.ts'
@@ -31,7 +31,7 @@ try {
         // read off the root, and a relative one lands the client entry nowhere the document names.
         { root: appRoot(values.root) as string, out: resolve(values.out) },
         console.log,
-        BUILDS.find((build) => values[build] === true) ?? 'web',
+        buildFlagged(values, 'web'),
     )
 } catch (thrown) {
     // 38.139 — a build that stops on a refusal says what it refused, and fails.

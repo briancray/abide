@@ -14,7 +14,19 @@ export async function buildAnswering(url: string): Promise<Build | undefined> {
     return isBuild(build) ? build : undefined
 }
 
-/** The refusal of a server of build `theirs` to a reader of build `ours`. 38.278. */
-export function otherBuild(url: string, theirs: Build, ours: Build): string {
-    return `${url} serves the ${theirs} build, and this is the ${ours} build's. Their routes differ: reach the ${ours} build, or use the ${theirs} build's command line. RULEBOOK 38.278.`
+/**
+ * The refusal of the app at `url`, which says it is build `theirs`, to a reader of build `ours`, or
+ * `undefined` where it may be read: the app is not split, so both builds answer alike, or it said
+ * no build, which is not refused for what it did not say. `clause` names the rule the reader holds
+ * it to — 38.278 for a command or a connect, 38.300 for a snapshot. One rule, decided here once.
+ */
+export function buildRefusal(
+    url: string,
+    theirs: Build | undefined,
+    ours: Build,
+    split: boolean,
+    clause = '38.278',
+): string | undefined {
+    if (!split || theirs === undefined || theirs === ours) return undefined
+    return `${url} serves the ${theirs} build, and this is the ${ours} build's. Their routes and data differ: reach the ${ours} build, or use the ${theirs} build's command line. RULEBOOK ${clause}.`
 }

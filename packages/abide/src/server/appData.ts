@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { SNAPSHOT_ADDRESS } from '#shared/ADDRESSES.ts'
 import { build } from '#shared/build.ts'
-import type { Build } from '#shared/BUILDS.ts'
+import { type Build, isBuild } from '#shared/BUILDS.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
@@ -25,6 +25,7 @@ import { UNLISTED } from '#shared/UNLISTED.ts'
 import { UNNAMED } from '#shared/UNNAMED.ts'
 
 import { BUILD_HEADER } from './BUILD_HEADER.ts'
+import { buildRefusal } from './buildAnswering.ts'
 import { config, dataDirectory, launcherDataDirectory } from './config.ts'
 import { sealedFetch } from './heldSeals.ts'
 import { HOOKS } from './hooks.ts'
@@ -212,10 +213,14 @@ export async function pulledSnapshot(
                 : `${app} answered ${answer.status} for its snapshot.`,
         )
     const answering = answer.headers.get(BUILD_HEADER)
-    if (split && answering !== wanted)
-        throw new Error(
-            `${app} is the ${answering ?? 'unknown'} build, and this is the ${wanted} one: its data is not this build's. RULEBOOK 38.300.`,
-        )
+    const refusal = buildRefusal(
+        app,
+        isBuild(answering) ? answering : undefined,
+        wanted,
+        split,
+        '38.300',
+    )
+    if (refusal !== undefined) throw new Error(refusal)
     return await answer.formData()
 }
 

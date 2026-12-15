@@ -5,14 +5,17 @@ import { isFailed } from '#shared/Failed.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
-import { buildAnswering, otherBuild } from './buildAnswering.ts'
+import { buildAnswering, buildRefusal } from './buildAnswering.ts'
 import { configuredMount, publicUrl } from './config.ts'
 import type { App } from './createApp.ts'
 import { reportUnexpected } from './hooks.ts'
 import type { Launcher } from './launcherOptions.ts'
 import type { Launch } from './launcherPage.ts'
+import { isRunning } from './isRunning.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
+import { ranAnyway } from './ran.ts'
 import { LISTENING } from './requestScope.ts'
+import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** What the launcher did last, and what its forms held, kept across launches. 38.73. */
 type Remembered = {
@@ -56,7 +59,7 @@ export class NativeSession {
         split: boolean,
         remembered: Remembered,
     ) {
-        this.stateFile = `${directory}/native.json`
+        this.stateFile = stateFileOf(directory)
         this.serverFile = serverFileOf(directory)
         this.boot = boot
         this.split = split
@@ -81,9 +84,7 @@ export class NativeSession {
             port: 0,
             background: null,
             principalSecret: randomToken(32, 'hex'),
-            ...(await Bun.file(`${directory}/native.json`)
-                .json()
-                .catch(() => ({}))),
+            ...(await rememberedIn(directory)),
         }
         return new NativeSession(directory, boot, split, remembered)
     }
@@ -197,14 +198,16 @@ export class NativeSession {
         }
         // 38.278 — the window shows the Mac build's pages, which a split app's web build lacks.
         if (this.split) {
-            const reached = withoutSlash(url)
-            const theirs = await buildAnswering(reached)
-            if (theirs !== undefined && theirs !== 'macos')
-                return this.refuse({
-                    form: 'connect',
-                    message: otherBuild(reached, theirs, 'macos'),
-                    issues: {},
-                })
+            const reached = withoutTrailingSlash(`${url.origin}${url.pathname}`)
+            const refusal = buildRefusal(
+                reached,
+                await buildAnswering(reached),
+                // the launcher is the Mac app's alone, whatever process it runs in under a test
+                'macos',
+                true,
+            )
+            if (refusal !== undefined)
+                return this.refuse({ form: 'connect', message: refusal, issues: {} })
         }
         await this.disconnect()
         this.remembered.last = { connect: url.href }
@@ -292,10 +295,7 @@ export class NativeSession {
 export async function rememberedConnect(
     directory: string,
 ): Promise<string | undefined> {
-    const remembered = (await Bun.file(`${directory}/native.json`)
-        .json()
-        .catch(() => ({}))) as Partial<Remembered>
-    const last = remembered.last
+    const last = (await rememberedIn(directory)).last
     return last !== null && last !== undefined && 'connect' in last
         ? last.connect
         : undefined
@@ -303,6 +303,18 @@ export async function rememberedConnect(
 
 /** What 38.280 keeps of the server the native app serves: its address, and the process serving it. */
 type Served = { url: string; pid: number }
+
+// 38.73 — what the launcher remembers under `directory`.
+function stateFileOf(directory: string): string {
+    return `${directory}/native.json`
+}
+
+/** What `directory`'s `native.json` remembers, or nothing where it holds none. 38.73. */
+async function rememberedIn(directory: string): Promise<Partial<Remembered>> {
+    return (await Bun.file(stateFileOf(directory))
+        .json()
+        .catch(() => ({}))) as Partial<Remembered>
+}
 
 // 38.280 — beside `native.json`.
 function serverFileOf(directory: string): string {
@@ -319,14 +331,9 @@ export async function servedNow(
     const served = (await Bun.file(serverFileOf(directory))
         .json()
         .catch(() => undefined)) as Served | undefined
-    if (served === undefined) return undefined
-    try {
-        // Signal 0 sends nothing: it throws where no such process is.
-        process.kill(served.pid, 0)
-    } catch {
-        return undefined
-    }
-    return served.url
+    return served === undefined || !isRunning(served.pid)
+        ? undefined
+        : served.url
 }
 
 /**
@@ -357,11 +364,13 @@ const LAUNCH_POLL_MILLISECONDS = 100
 /** What holds `port` on loopback, as `lsof` names it: its command and pid, or a process where it cannot say. */
 async function holderOf(port: number): Promise<string> {
     try {
-        const listed = Bun.spawn(
-            ['lsof', '-nP', `-iTCP:${port}`, '-sTCP:LISTEN', '-Fpc'],
-            { stdin: 'ignore', stdout: 'pipe', stderr: 'ignore' },
-        )
-        const text = await new Response(listed.stdout).text()
+        const { written: text } = await ranAnyway([
+            'lsof',
+            '-nP',
+            `-iTCP:${port}`,
+            '-sTCP:LISTEN',
+            '-Fpc',
+        ])
         let pid = ''
         let command = ''
         for (const line of text.split('\n')) {
@@ -372,11 +381,6 @@ async function holderOf(port: number): Promise<string> {
         if (pid !== '') return `${command || 'a process'} (pid ${pid})`
     } catch {}
     return 'another process'
-}
-
-// `url` with no query, no fragment and no trailing slash: what an address below the app is put after.
-function withoutSlash(url: URL): string {
-    return `${url.origin}${url.pathname.replace(/\/$/, '')}`
 }
 
 /** A start's refusal: 27.7's issues by field, or the error's message. */

@@ -26,11 +26,10 @@ import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
 import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
-import type { Build } from '#shared/BUILDS.ts'
+import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ICON_ADDRESSES,
-    MACOS_DIRECTORY,
     MENU_BAR_ICON_ADDRESS,
 } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -177,9 +176,14 @@ export async function serveDev(
     //
     // 38.275 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
     // reloads the build that has it, alone.
-    const checker = new KeptChecker(options.root, moved, undefined, [
-        `${options.root}/${made === 'macos' ? 'web' : MACOS_DIRECTORY}`,
-    ])
+    const checker = new KeptChecker(
+        options.root,
+        moved,
+        undefined,
+        BUILDS.filter((build) => build !== made).map(
+            (build) => `${options.root}/${build}`,
+        ),
+    )
     // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
     // install, as the docs app runs it from this repository: each worker loads the runtime afresh,
     // so a change to it is a change to what the app serves. An install never changes under a
@@ -211,7 +215,7 @@ export async function serveDev(
 
     // 38.258, 38.260 — `--macos`'s window, its credential, and the public files of the compile
     // that last opened a worker, which the window's menu bar extra is drawn from.
-    const windowed = made === 'macos' && options.headless !== true
+    const windowed = isWindowed(made, options.headless === true)
     const credential = windowed ? randomToken(16, 'hex') : ''
     let window: Bun.Subprocess | undefined
     let waiting: Parameters<typeof openWindow>[0] | undefined

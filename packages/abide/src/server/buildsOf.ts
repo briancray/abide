@@ -1,6 +1,13 @@
 import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 
-import { type Build, BUILDS, type Platform } from '#shared/BUILDS.ts'
+import {
+    type Build,
+    BUILDS,
+    isBuild,
+    type Platform,
+    PLATFORM_FACTS,
+    PLATFORMS,
+} from '#shared/BUILDS.ts'
 import { MACOS_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { isNativePage, isRpcFile, placement, skipped } from './placement.ts'
@@ -24,7 +31,13 @@ export function buildsOf(root: string): Build[] {
  */
 export function platformsOf(root: string): Platform[] {
     const platforms: Platform[] = buildsOf(root)
-    if (holds(root, 'visionos', anyFile)) platforms.push('visionos')
+    for (const platform of PLATFORMS)
+        if (
+            !isBuild(platform) &&
+            PLATFORM_FACTS[platform].holds !== 'nothing' &&
+            holds(root, platform, anyFile)
+        )
+            platforms.push(platform)
     return platforms
 }
 

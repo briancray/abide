@@ -7,13 +7,14 @@ import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
+import { PLATFORM_FACTS } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { developed, developFolders } from './appData.ts'
 import { banner } from './banner.ts'
-import { buildAnswering, otherBuild } from './buildAnswering.ts'
+import { buildAnswering, buildRefusal } from './buildAnswering.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import { logIn, loginOffered } from './heldSeals.ts'
@@ -427,14 +428,12 @@ async function reached(
     }
     if (url === undefined) return undefined
     url = withoutTrailingSlash(url)
-    if (app.split) {
-        const theirs = await buildAnswering(url)
-        if (theirs !== undefined && theirs !== app.build) {
-            console.error(
-                `${spoken(host, given)}: ${otherBuild(url, theirs, app.build)}`,
-            )
-            return 1
-        }
+    const refusal = app.split
+        ? buildRefusal(url, await buildAnswering(url), app.build, true)
+        : undefined
+    if (refusal !== undefined) {
+        console.error(`${spoken(host, given)}: ${refusal}`)
+        return 1
     }
     return url
 }
@@ -645,7 +644,9 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
         return 1
     }
     const from = given.values.from
-    if (action === 'pull' && from === undefined && app.build !== 'macos') {
+    // the platform with a window has an installed app to pull from (38.299)
+    const installed = PLATFORM_FACTS[app.build].window
+    if (action === 'pull' && from === undefined && !installed) {
         console.error(
             `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.299.`,
         )
@@ -661,11 +662,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
     // 38.296 — what the Develop menu does, read as the app configures its folders (`publicUrl`
     // enters it), the Mac build's under its ` Dev` name.
     await app.publicUrl()
-    const folders = developFolders(
-        app.package.name,
-        app.build === 'macos',
-        target,
-    )
+    const folders = developFolders(app.package.name, installed, target)
     try {
         console.log(
             `${said}: ${await developed(

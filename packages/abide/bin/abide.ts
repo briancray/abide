@@ -38,7 +38,7 @@ import {
     platformsOf,
 } from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
-import { packageUnder, publicUrl, shownName } from '#server/config.ts'
+import { ownName, packageUnder, publicUrl, shownName } from '#server/config.ts'
 import {
     appOnDisk,
     appRoot,
@@ -76,11 +76,14 @@ import { workerBundles } from '#server/workerBundles.ts'
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import {
     type Build,
+    buildFlagged,
     isBuild,
     type Platform,
     PLATFORM_FACTS,
     PLATFORMS,
+    windowed,
 } from '#shared/BUILDS.ts'
+import { LOOPBACK } from '#server/LOOPBACK.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ENTITLEMENTS_PLIST,
@@ -117,11 +120,12 @@ const DISK: Host = {
         const handle = appOnDisk(
             directories,
             (root, out, made) => writeBuild({ root, out }, console.error, made),
-            values.macos
-                ? 'macos'
-                : values.web || directories === undefined
-                  ? 'web'
-                  : defaultBuild(directories.root),
+            buildFlagged(
+                values,
+                directories === undefined
+                    ? 'web'
+                    : defaultBuild(directories.root),
+            ),
         )
         return RUNTIME_REFUSAL === undefined
             ? handle
@@ -194,7 +198,7 @@ async function build(
             const code =
                 platform === 'visionos'
                     ? await visionosApp(root, `${out}/visionos`)
-                    : platform === 'macos' && values.headless !== true
+                    : windowed(platform, values.headless === true)
                       ? await nativeApp(root, values, `${out}/macos`, kept)
                       : await executables(
                             root,
@@ -220,9 +224,8 @@ function unmakeable(
     platform: Platform,
     values: Given['values'],
 ): string | undefined {
-    const { window, headless } = PLATFORM_FACTS[platform]
-    if (!window || (headless && values.headless === true)) return undefined
-    const app = platform === 'macos' ? 'the Mac app' : 'the visionOS app'
+    if (!windowed(platform, values.headless === true)) return undefined
+    const app = PLATFORM_FACTS[platform].name
     if (process.platform !== 'darwin')
         return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, and \`--macos --headless\` the Mac build with no window.`
     if (values.target !== undefined)
@@ -247,7 +250,9 @@ function platformsFlagged(values: Given['values']): Platform[] | undefined {
  * built for the Simulator.
  */
 async function visionosApp(root: string, directory: string): Promise<number> {
-    await enteredBuild(root, buildDirectory(root), undefined, 'web')
+    // the build serving the window, whose `APP_URL` it opens
+    const served = PLATFORM_FACTS.visionos.servedBy as Build
+    await enteredBuild(root, buildDirectory(root), undefined, served)
     const address = publicUrl()
     if (address === undefined) {
         console.error(
@@ -1134,8 +1139,9 @@ async function dev(
     // visionOS app's is the web one's, served too.
     const named = platformsFlagged(values)
     const builds = (named ?? buildsOf(root)).filter(isBuild)
-    if (simulator !== undefined && !builds.includes('web'))
-        builds.unshift('web')
+    const serving = PLATFORM_FACTS.visionos.servedBy as Build
+    if (simulator !== undefined && !builds.includes(serving))
+        builds.unshift(serving)
     // 38.258 — the window is AppKit's, as the Mac app's is (38.77).
     for (const made of builds) {
         const refusal = unmakeable(made, values)
@@ -1157,16 +1163,17 @@ async function dev(
             above,
         })
         above = server.port
-        if (made === 'web' && simulator !== undefined) {
+        if (made === serving && simulator !== undefined) {
             const identity = packageUnder(root)
             const executable = executableName(identity.name)
             const built = await visionApp({
                 root,
                 directory: `${buildDirectory(root)}/visionos`,
                 executable,
-                name: `${identity.name} Dev`,
+                // 38.276 — the dev app's own name, as the Mac build's is
+                name: ownName(executable, true),
                 identity,
-                address: `http://127.0.0.1:${server.port}`,
+                address: `http://${LOOPBACK}:${server.port}`,
                 signer: undefined,
             })
             if (built instanceof Error) {
