@@ -5,6 +5,7 @@ import { MACOS_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 import { buildDirectory } from './buildDirectory.ts'
 import { isDirectory } from './isDirectory.ts'
 import { ran } from './ran.ts'
+import { sourceStamp } from './sourceStamp.ts'
 import { swiftLibraries } from './swiftLibraries.ts'
 
 /**
@@ -39,21 +40,15 @@ export class DevLibraries {
             this.#stamp = undefined
             return
         }
-        const entries: string[] = []
-        for await (const file of new Bun.Glob('**/*').scan({
-            cwd: native,
-            dot: true,
-        }))
-            // A page, and what Xcode or `swift build` run in place write there.
-            if (
-                !file.endsWith('.abide') &&
-                !file.startsWith('.build/') &&
-                !file.startsWith('.swiftpm/')
-            )
-                entries.push(
-                    `${file}:${Bun.file(`${native}/${file}`).lastModified}`,
-                )
-        const stamp = entries.sort().join('\n')
+        // A page, and what Xcode or `swift build` run in place write there.
+        const { stamp } = await sourceStamp(
+            native,
+            '**/*',
+            (file) =>
+                file.endsWith('.abide') ||
+                file.startsWith('.build/') ||
+                file.startsWith('.swiftpm/'),
+        )
         if (stamp === this.#stamp) return
         const into = `${buildDirectory(this.root)}/macos/Frameworks`
         await rm(into, { recursive: true, force: true })

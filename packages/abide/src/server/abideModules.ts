@@ -28,6 +28,7 @@ import type { WorkerExport } from '#shared/worker/WorkerMessage.ts'
 
 import type { ServerTable } from './answerRequest.ts'
 import { belowRoot } from './belowRoot.ts'
+import { BRIDGED_FILE, bridgedFileOf } from './bridgedFileOf.ts'
 import {
     type Asked,
     BOUND_NAMESPACE,
@@ -57,8 +58,6 @@ import type { MountRow } from './mountHandlers.ts'
 import { placement } from './placement.ts'
 import { PRIVATE_EXPORT } from './PRIVATE_EXPORT.ts'
 import { realOrAsGiven } from './realOrAsGiven.ts'
-import { rustFileOf } from './rustFileOf.ts'
-import { swiftFileOf } from './swiftFileOf.ts'
 import { SERVER_TABLE } from './TABLES.ts'
 import { VIRTUAL_DIRECTORY } from './VIRTUAL_DIRECTORY.ts'
 
@@ -551,18 +550,11 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     loader: 'ts',
                 }
             })
-            // 38.245, 38.249 — A `.swift` FILE OF THE APP'S PACKAGE is the module the package's last
-            // build wrote for it; the browser's bundle never reaches it (`fenceServer`, 38.250).
-            build.onLoad({ filter: /\.swift$/ }, (args) => {
-                const file = swiftFileOf(args.path)
-                if (file instanceof Error) throw file
-                if (file.refusal !== undefined) throw new Error(file.refusal)
-                return { contents: file.module, loader: 'js' }
-            })
-            // 38.305, 38.310 — A `.rs` FILE OF THE APP'S CRATE is the module the crate's last build
-            // wrote for it; the browser's bundle never reaches it (`fenceServer`, 38.314).
-            build.onLoad({ filter: /\.rs$/ }, (args) => {
-                const file = rustFileOf(args.path)
+            // 38.245, 38.249, 38.305, 38.310 — A `.swift` OR `.rs` FILE OF THE APP'S PACKAGE is the
+            // module the package's last build wrote for it; the browser's bundle never reaches it
+            // (`fenceServer`, 38.250, 38.314).
+            build.onLoad({ filter: BRIDGED_FILE }, (args) => {
+                const file = bridgedFileOf(args.path)
                 if (file instanceof Error) throw file
                 if (file.refusal !== undefined) throw new Error(file.refusal)
                 return { contents: file.module, loader: 'js' }

@@ -11,10 +11,9 @@ import type { SourceFile } from 'typescript/unstable/ast'
 import { API, type Project, type Snapshot } from 'typescript/unstable/async'
 
 import { belowRoot } from '#server/belowRoot.ts'
+import { BRIDGED_FILE, bridgedFileOf } from '#server/bridgedFileOf.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import { placeOf } from '#server/placement.ts'
-import { rustFileOf } from '#server/rustFileOf.ts'
-import { swiftFileOf } from '#server/swiftFileOf.ts'
 
 import { COMPONENT_MODULE, DIRECT_CALL } from './checkedShadow.ts'
 import { CONFIG_DECLARATION } from './configDeclaration.ts'
@@ -162,14 +161,10 @@ export class ShadowHost {
     }
 
     private standIn(name: string): string | undefined {
-        // 38.251 — a `.swift` import is typed by the declaration its package's last build wrote.
-        if (name.endsWith(SWIFT_DECLARATION_SUFFIX)) {
-            const file = swiftFileOf(name.slice(0, -'.d.ts'.length))
-            return file instanceof Error ? undefined : file.declaration
-        }
-        // 38.315 — a `.rs` import is typed by the declaration its crate's last build wrote.
-        if (name.endsWith(RUST_DECLARATION_SUFFIX)) {
-            const file = rustFileOf(name.slice(0, -'.d.ts'.length))
+        // 38.251, 38.315 — a `.swift` or `.rs` import is typed by the declaration its package's last
+        // build wrote.
+        if (name.endsWith('.d.ts') && BRIDGED_FILE.test(name.slice(0, -5))) {
+            const file = bridgedFileOf(name.slice(0, -5))
             return file instanceof Error ? undefined : file.declaration
         }
         // 34.21 — a file imported as text is its text, which the projection names apart.
@@ -797,8 +792,6 @@ const DECLARATION_SUFFIX = '.abide.d.ts'
 // Beside the app's tsconfig, so `extends` and every path in it resolve as they would from there.
 const SESSION_CONFIG = 'tsconfig.abide-session.json'
 const EXPORTED_DECLARATION_SUFFIX = '.d.abide.ts'
-const SWIFT_DECLARATION_SUFFIX = '.swift.d.ts'
-const RUST_DECLARATION_SUFFIX = '.rs.d.ts'
 
 function isFile(path: string): boolean {
     try {

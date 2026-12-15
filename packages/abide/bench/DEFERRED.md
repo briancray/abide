@@ -102,3 +102,19 @@ over a `DevLibraries` build, 5 rounds, median.
   change · the per-element thread-safe callback
 
 Running total: ≈ 91% of a large `Codable` answer, nearly all of it one line (`JSONEncoder`).
+
+## A call to the app's Rust (`rustCall`, one awaited call from a handler)
+
+Whole op: a request whose handler awaits one Rust function that answers its `u32` argument —
+49.0 / 49.3 µs over 5,000 requests to a bare `Bun.serve`, against 28.4 µs for the same request with
+no call. The call alone, awaited one after another: 10.3 / 10.5 µs; 20,000 in flight at once:
+6.2 / 6.3 µs each.
+
+- run each call on a pool of threads rather than one `std::thread::spawn` per call, and dispatch by
+  an integer the module passes rather than a `match` over the name's `&str`, with the name's
+  `Buffer` made once per function rather than per call · ≤ ~8 µs a call (10.3 against the ~2 µs hop
+  the Swift bridge measured as its floor; a bare spawn and join alone measured 13.6 / 20.4 µs, so the
+  spawn is most of it) · ≈ 40% of a bare `Bun.serve` request, less of an rpc's, and a handler
+  crosses a 16 ms frame only past ~1,600 calls awaited one after another · a pool sized and kept
+  alive across calls, and a name → index table in both halves (~+40 LOC) · da9a22f88 + the bridge
+  table change · the thread spawn itself; writing one integer's JSON measured 0.05 µs

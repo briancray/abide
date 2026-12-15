@@ -10,7 +10,7 @@ import {
 } from './bridgeCall.ts'
 import { RUST_LIBRARY_NAME } from './RUST_CRATE.ts'
 
-let bridge: Bridge | Error | undefined
+let bridge: Bridge | undefined
 
 /**
  * 38.309 — the bridge library a `.rs` import calls into: the one embedded in the executable `abide
@@ -29,13 +29,9 @@ function bridgeFor(built: string): Bridge | Error {
         path = `${dirname(Bun.main)}/${name}`
         break
     }
-    try {
-        bridge = openedBridge(path, 'rust')
-    } catch (thrown) {
-        bridge = new Error(
-            `the app's Rust library did not open: ${(thrown as Error).message}`,
-        )
-    }
+    const opened = openedBridge(path, 'rust')
+    if (opened instanceof Error) return opened
+    bridge = opened
     return bridge
 }
 

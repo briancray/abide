@@ -1,6 +1,17 @@
 import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import { BRIDGE_REPLY } from './BRIDGE_REPLY.ts'
+import {
+    type BridgedEntry,
+    bridgedEntry,
+    type BridgedManifest,
+    bridgedManifest,
+    claimedName,
+    exportedFunction,
+    IDENTIFIER,
+    parameterName,
+    type Reached,
+} from './bridgeFiles.ts'
 
 // 38.305-38.315 — WHAT A `.rs` IMPORT IS, read off the compiler's own account of the crate: the JSON
 // rustdoc writes lists every item with its exact types, the file and lines it is declared at, every
@@ -45,16 +56,6 @@ export type RustDoc = {
     paths: Record<string, { crate_id: number; path: string[]; kind: string }>
 }
 
-/** What an import of one `.rs` file is: its module, its declaration, and its refusal if any. */
-export type RustFile = {
-    module: string
-    declaration: string
-    refusal: string | undefined
-}
-
-/** What `rustLibrary` writes beside the build, by file path below the crate's directory. */
-export type RustManifest = { files: Record<string, RustFile> }
-
 /**
  * A type a value crosses as: its TypeScript, the owned Rust it is decoded into or encoded from,
  * whether the function takes it by reference, whether it crosses as its bytes, and, as a JS
@@ -74,17 +75,6 @@ type SerdeStruct = {
     name: string
     fields: { json: string; type: RustType; optional: boolean }[]
     refusal: string | undefined
-}
-
-/**
- * What one file's types reach: their declarations, the shapes of those holding bytes, why each
- * struct that does not cross does not, and the TypeScript name each is declared under.
- */
-type Reached = {
-    types: Map<string, string>
-    shapes: Map<string, { shape: string; assigned: string[] }>
-    refused: Map<string, string>
-    names: Map<string, string>
 }
 
 const NUMBERS = new Set([
@@ -164,23 +154,14 @@ export function rustBridge(
     workspace: string,
     read: (file: string) => string | undefined,
     library: string,
-): { rust: string; manifest: RustManifest } {
+): { rust: string; manifest: BridgedManifest } {
     const index = doc.index
     const pathOf = (id: unknown) =>
         doc.paths[String(id)]?.path.join('::') ?? undefined
     const located = { crate, workspace }
     const structs = serdeStructs(doc, located, read)
     const cases: string[] = []
-    const byFile = new Map<
-        string,
-        {
-            functions: string[]
-            declarations: string[]
-            reached: Reached
-            refusals: string[]
-            names: Set<string>
-        }
-    >()
+    const byFile = new Map<string, BridgedEntry>()
     const visit = (moduleId: string, modulePath: string[]) => {
         const module = index[moduleId]
         for (const child of module?.inner.module?.items ?? []) {
@@ -194,41 +175,14 @@ export function rustBridge(
                 continue
             const file = fileBelow(item.span.filename, located)
             if (file === undefined) continue
-            let entry = byFile.get(file)
-            if (entry === undefined) {
-                entry = {
-                    functions: [],
-                    declarations: [],
-                    reached: {
-                        types: new Map(),
-                        shapes: new Map(),
-                        refused: new Map(),
-                        names: new Map(),
-                    },
-                    refusals: [],
-                    names: new Set(),
-                }
-                byFile.set(file, entry)
-            }
+            const entry = bridgedEntry(byFile, file)
             const name = item.name as string
-            if (entry.names.has(name)) {
-                entry.refusals.push(
-                    `${file} declares more than one public function named ${name}, and an import names each once.`,
-                )
-                continue
-            }
-            entry.names.add(name)
             const key = [...modulePath, name].join('::')
+            if (!claimedName(entry, file, name, key)) continue
             const refused = (why: string) =>
                 entry.refusals.push(
                     `${file}: the public function ${key} ${why}.`,
                 )
-            if (RESERVED.has(name)) {
-                refused(
-                    'is named for a word JavaScript reserves, which no import can export: give it another name',
-                )
-                continue
-            }
             const declared = item.inner.function
             if (declared.header.is_async === true) {
                 refused(
@@ -265,15 +219,14 @@ export function rustBridge(
                     failed = `takes ${crossing}`
                     break
                 }
-                const plain = given.replace(/^r#/, '')
-                const named =
-                    IDENTIFIER.test(plain) &&
-                    !RESERVED.has(plain) &&
-                    !taken.has(plain)
-                        ? plain
-                        : `argument${position + 1}`
-                taken.add(named)
-                parameters.push({ name: named, crossing })
+                parameters.push({
+                    name: parameterName(
+                        given.replace(/^r#/, ''),
+                        position,
+                        taken,
+                    ),
+                    crossing,
+                })
             }
             const answered =
                 failed === undefined
@@ -294,109 +247,33 @@ export function rustBridge(
             }
             const { result, stream, failing } = answered
             cases.push(bridgeCase(key, parameters, result, stream, failing))
-            const list = parameters
-                .map(({ name, crossing }) => `${name}: ${crossing.ts}`)
-                .join(', ')
             const resultType = result?.ts ?? 'undefined'
-            entry.declarations.push(
-                `export declare function ${name}(${list}): ${stream ? `ReadableStream<${resultType}>` : `Promise<${resultType}>`}`,
-            )
-            const values = parameters
-                .map((parameter) => parameter.name)
-                .join(', ')
-            const decoding =
+            exportedFunction(
+                entry,
+                name,
+                parameters,
+                stream
+                    ? `ReadableStream<${resultType}>`
+                    : `Promise<${resultType}>`,
+                stream ? '__rustStream(__library, ' : '__rustCall(__library, ',
+                key,
                 result === undefined
                     ? "'json'"
                     : result.bytes
                       ? "'bytes'"
-                      : (result.shape ?? "'json'")
-            // A parameter that is bytes itself, or their optional, crosses as its bytes (`bridgeCall`).
-            const sent = parameters.map(({ crossing }) =>
-                crossing.bytes ? undefined : crossing.shape,
-            )
-            const shapes = sent.some((shape) => shape !== undefined)
-                ? `, [${sent.map((shape) => shape ?? 'undefined').join(', ')}]`
-                : ''
-            entry.functions.push(
-                `export const ${name} = (${values}) => ${stream ? '__rustStream' : '__rustCall'}(__library, ${JSON.stringify(key)}, [${values}], ${decoding}${shapes})`,
+                      : (result.shape ?? "'json'"),
             )
         }
     }
     visit(String(doc.root), [])
-    const files: Record<string, RustFile> = {}
-    for (const [file, entry] of byFile) {
-        const types = [...entry.reached.types.values()].filter(
-            (type) => type !== '',
-        )
-        // Every shape declared before any is filled, since a struct's may name another's.
-        const shapes: string[] = []
-        for (const { shape } of entry.reached.shapes.values())
-            shapes.push(`const ${shape} = {}`)
-        for (const { assigned } of entry.reached.shapes.values())
-            shapes.push(...assigned)
-        files[file] = {
-            module: `import { rustCall as __rustCall, rustStream as __rustStream } from '${SERVER_RUNTIME_SPECIFIER}'\nconst __library = ${JSON.stringify(library)}\n${[...shapes, ...entry.functions].join('\n')}\n`,
-            declaration: `${[...types, ...entry.declarations].join('\n')}\nexport {}\n`,
-            refusal:
-                entry.refusals.length === 0
-                    ? undefined
-                    : entry.refusals.join('\n'),
-        }
+    return {
+        rust: bridgeRust(cases),
+        manifest: bridgedManifest(
+            byFile,
+            `import { rustCall as __rustCall, rustStream as __rustStream } from '${SERVER_RUNTIME_SPECIFIER}'\nconst __library = ${JSON.stringify(library)}`,
+        ),
     }
-    return { rust: bridgeRust(cases), manifest: { files } }
 }
-
-const IDENTIFIER = /^[A-Za-z_$][\w$]*$/
-const RESERVED = new Set([
-    'arguments',
-    'await',
-    'break',
-    'case',
-    'catch',
-    'class',
-    'const',
-    'continue',
-    'debugger',
-    'default',
-    'delete',
-    'do',
-    'else',
-    'enum',
-    'eval',
-    'export',
-    'extends',
-    'false',
-    'finally',
-    'for',
-    'function',
-    'if',
-    'implements',
-    'import',
-    'in',
-    'instanceof',
-    'interface',
-    'let',
-    'new',
-    'null',
-    'package',
-    'private',
-    'protected',
-    'public',
-    'return',
-    'static',
-    'super',
-    'switch',
-    'this',
-    'throw',
-    'true',
-    'try',
-    'typeof',
-    'var',
-    'void',
-    'while',
-    'with',
-    'yield',
-])
 
 /** `filename`, as rustdoc names it, below the crate; `undefined` where it is not below it. */
 function fileBelow(
@@ -1074,7 +951,9 @@ function bridgeCase(
         .join('\n')
     const path = key
         .split('::')
-        .map((segment) => (RUST_KEYWORDS.has(segment) ? `r#${segment}` : segment))
+        .map((segment) =>
+            RUST_KEYWORDS.has(segment) ? `r#${segment}` : segment,
+        )
         .join('::')
     const call = `${APP_CRATE}::${path}(${parameters
         .map(({ crossing }, index) =>

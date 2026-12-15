@@ -2,10 +2,11 @@ import { mkdir, realpath, rm } from 'node:fs/promises' // bun exposes no directo
 
 import { MACOS_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
+import { bridgedManifestPath } from './bridgedFileOf.ts'
 import { buildDirectory } from './buildDirectory.ts'
 import { ran } from './ran.ts'
+import { SWIFT_BRIDGE_NAME } from './SWIFT_BRIDGE_NAME.ts'
 import { EMPTY_BRIDGE, swiftBridge, type SymbolGraph } from './swiftBridge.ts'
-import { swiftManifestPath } from './swiftFileOf.ts'
 
 /** What `swift package dump-package` says of the app's package, as read here. */
 type Described = {
@@ -30,7 +31,7 @@ const PACKAGE_IDENTITY = MACOS_BUNDLE_DIRECTORY.slice(
  * 38.234, 38.235, 38.245 — builds the Swift package `src/macos/lib/Package.swift` declares for release,
  * outside the source tree, behind the bridge every `.swift` import calls through, and copies each
  * dynamic library the build writes into `into`, answering the file names written; nothing where the
- * app declares no package. Writes what each file's import is beside the build (`swiftManifestPath`).
+ * app declares no package. Writes what each file's import is beside the build (`bridgedManifestPath`).
  * Throws the refusal where no Swift toolchain is installed, or where the package does not build.
  *
  * THE BRIDGE IS A PACKAGE OF ITS OWN depending on the app's by path, so nothing is written into the
@@ -93,20 +94,20 @@ export async function swiftLibraries(
 import PackageDescription
 
 let package = Package(
-    name: "AbideSwift",
+    name: "${SWIFT_BRIDGE_NAME}",
     platforms: [.macOS(${JSON.stringify(Number.parseFloat(macOS) < 13 ? '13.0' : macOS)})],
-    products: [.library(name: "AbideSwift", type: .dynamic, targets: ["AbideSwift"])],
+    products: [.library(name: "${SWIFT_BRIDGE_NAME}", type: .dynamic, targets: ["${SWIFT_BRIDGE_NAME}"])],
     dependencies: [.package(path: ${JSON.stringify(native)})],
     targets: [
         .target(
-            name: "AbideSwift",
+            name: "${SWIFT_BRIDGE_NAME}",
             dependencies: [${libraries.map((product) => `.product(name: ${JSON.stringify(product.name)}, package: ${JSON.stringify(PACKAGE_IDENTITY)})`).join(', ')}]
         ),
     ]
 )
 `,
     )
-    const source = `${bridge}/Sources/AbideSwift/Bridge.swift`
+    const source = `${bridge}/Sources/${SWIFT_BRIDGE_NAME}/Bridge.swift`
     const build = [
         'swift',
         'build',
@@ -150,7 +151,10 @@ let package = Package(
         await Bun.write(source, bridged.swift)
         await ran(build)
     }
-    await Bun.write(swiftManifestPath(root), JSON.stringify(bridged.manifest))
+    await Bun.write(
+        bridgedManifestPath(root, 'swift'),
+        JSON.stringify(bridged.manifest),
+    )
     // Every dynamic library the build left, a dependency's a product links to included.
     const written: string[] = []
     for await (const file of new Bun.Glob('*.dylib').scan(

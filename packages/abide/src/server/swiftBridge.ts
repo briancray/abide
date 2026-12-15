@@ -1,6 +1,16 @@
 import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import { BRIDGE_REPLY } from './BRIDGE_REPLY.ts'
+import {
+    type BridgedEntry,
+    bridgedEntry,
+    type BridgedManifest,
+    bridgedManifest,
+    claimedName,
+    exportedFunction,
+    parameterName,
+    type Reached,
+} from './bridgeFiles.ts'
 
 // 38.245-38.250 — WHAT A `.swift` IMPORT IS, read off the compiler's own account of the package: the
 // symbol graph `swift build` writes beside each module lists every public function with its exact
@@ -54,16 +64,6 @@ export type SymbolGraph = {
     relationships: { kind: string; source: string; target: string }[]
 }
 
-/** What an import of one `.swift` file is: its module, its declaration, and its refusal if any. */
-export type SwiftFile = {
-    module: string
-    declaration: string
-    refusal: string | undefined
-}
-
-/** What `swiftLibraries` writes beside the build, by file path below `src/macos/lib`. */
-export type SwiftManifest = { files: Record<string, SwiftFile> }
-
 /**
  * A type a value of crosses as: its TypeScript, its Swift, whether it is bytes, whether it is a
  * stream — whose Swift is then its element's — and, as a JS expression, the `Shape` its base64
@@ -75,16 +75,6 @@ type Crossing = {
     bytes: boolean
     stream: boolean
     shape: string | undefined
-}
-
-/**
- * What one file's types reach: their declarations, the shapes of those holding `Data`, and why each
- * struct that does not cross does not.
- */
-type Reached = {
-    types: Map<string, string>
-    shapes: Map<string, { shape: string; assigned: string[] }>
-    refused: Map<string, string>
 }
 
 const NUMBERS = new Set([
@@ -121,21 +111,12 @@ export function swiftBridge(
     graphs: SymbolGraph[],
     modules: Set<string>,
     native: string,
-): { swift: string; manifest: SwiftManifest } {
+): { swift: string; manifest: BridgedManifest } {
     const structs = codableStructs(graphs)
     const actors = globalActors(graphs)
     const cases: string[] = []
     const imported = new Set<string>()
-    const byFile = new Map<
-        string,
-        {
-            functions: string[]
-            declarations: string[]
-            reached: Reached
-            refusals: string[]
-            names: Set<string>
-        }
-    >()
+    const byFile = new Map<string, BridgedEntry>()
     for (const graph of graphs) {
         const module = graph.module.name
         if (!modules.has(module)) continue
@@ -149,30 +130,10 @@ export function swiftBridge(
             const path = Bun.fileURLToPath(symbol.location.uri)
             if (!path.startsWith(`${native}/`)) continue
             const file = path.slice(native.length + 1)
-            let entry = byFile.get(file)
-            if (entry === undefined) {
-                entry = {
-                    functions: [],
-                    declarations: [],
-                    reached: {
-                        types: new Map(),
-                        shapes: new Map(),
-                        refused: new Map(),
-                    },
-                    refusals: [],
-                    names: new Set(),
-                }
-                byFile.set(file, entry)
-            }
+            const entry = bridgedEntry(byFile, file)
             const title = symbol.pathComponents[0] as string
             const name = title.slice(0, title.indexOf('('))
-            if (entry.names.has(name)) {
-                entry.refusals.push(
-                    `${file} declares more than one public function named ${name}, and an import names each once.`,
-                )
-                continue
-            }
-            entry.names.add(name)
+            if (!claimedName(entry, file, name, title)) continue
             const keywords = new Set<string>()
             // 38.257 — an attribute naming a global actor, which the function is isolated to.
             let isolated = false
@@ -195,8 +156,10 @@ export function swiftBridge(
             }
             const parameters: { name: string; crossing: Crossing }[] = []
             let failed: string | undefined
-            for (const parameter of symbol.functionSignature?.parameters ??
-                []) {
+            const taken = new Set<string>()
+            for (const [position, parameter] of (
+                symbol.functionSignature?.parameters ?? []
+            ).entries()) {
                 const crossing = crossingOf(
                     afterColon(parameter.declarationFragments),
                     structs,
@@ -207,7 +170,11 @@ export function swiftBridge(
                     break
                 }
                 parameters.push({
-                    name: parameter.internalName ?? parameter.name,
+                    name: parameterName(
+                        parameter.internalName ?? parameter.name,
+                        position,
+                        taken,
+                    ),
                     crossing,
                 })
             }
@@ -247,58 +214,29 @@ export function swiftBridge(
                     keywords.has('throws') || keywords.has('rethrows'),
                 ),
             )
-            const list = parameters
-                .map(({ name, crossing }) => `${name}: ${crossing.ts}`)
-                .join(', ')
             const resultType = result?.ts ?? 'undefined'
-            entry.declarations.push(
-                `export declare function ${name}(${list}): ${result?.stream === true ? resultType : `Promise<${resultType}>`}`,
-            )
-            const values = parameters
-                .map((parameter) => parameter.name)
-                .join(', ')
-            // `Data` itself crosses as its bytes, any other as base64 where its shape says.
-            const decoding =
+            exportedFunction(
+                entry,
+                name,
+                parameters,
+                result?.stream === true ? resultType : `Promise<${resultType}>`,
+                result?.stream === true ? '__swiftStream(' : '__swiftCall(',
+                key,
+                // `Data` itself crosses as its bytes, any other as base64 where its shape says.
                 result === undefined
                     ? "'json'"
                     : result.bytes && result.swift === 'Data'
                       ? "'bytes'"
-                      : (result.shape ?? "'json'")
-            // A parameter that is `Data` itself, or its optional, crosses as its bytes (`swiftCall`).
-            const sent = parameters.map(({ crossing }) =>
-                crossing.bytes ? undefined : crossing.shape,
+                      : (result.shape ?? "'json'"),
             )
-            const shapes = sent.some((shape) => shape !== undefined)
-                ? `, [${sent.map((shape) => shape ?? 'undefined').join(', ')}]`
-                : ''
-            entry.functions.push(
-                `export const ${name} = (${values}) => ${result?.stream === true ? '__swiftStream' : '__swiftCall'}(${JSON.stringify(key)}, [${values}], ${decoding}${shapes})`,
-            )
-        }
-    }
-    const files: Record<string, SwiftFile> = {}
-    for (const [file, entry] of byFile) {
-        const types = [...entry.reached.types.values()].filter(
-            (type) => type !== '',
-        )
-        // Every shape declared before any is filled, since a struct's may name another's.
-        const shapes: string[] = []
-        for (const { shape } of entry.reached.shapes.values())
-            shapes.push(`const ${shape} = {}`)
-        for (const { assigned } of entry.reached.shapes.values())
-            shapes.push(...assigned)
-        files[file] = {
-            module: `import { swiftCall as __swiftCall, swiftStream as __swiftStream } from '${SERVER_RUNTIME_SPECIFIER}'\n${[...shapes, ...entry.functions].join('\n')}\n`,
-            declaration: `${[...types, ...entry.declarations].join('\n')}\nexport {}\n`,
-            refusal:
-                entry.refusals.length === 0
-                    ? undefined
-                    : entry.refusals.join('\n'),
         }
     }
     return {
         swift: bridgeSwift([...imported].sort(), cases),
-        manifest: { files },
+        manifest: bridgedManifest(
+            byFile,
+            `import { swiftCall as __swiftCall, swiftStream as __swiftStream } from '${SERVER_RUNTIME_SPECIFIER}'`,
+        ),
     }
 }
 

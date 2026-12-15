@@ -1,5 +1,6 @@
 import {
     dlopen,
+    type FFIFunction,
     FFIType,
     JSCallback,
     type Pointer,
@@ -27,6 +28,8 @@ export type Bridge = {
     pull: (id: number) => void
     cancel: (id: number) => void
     done: JSCallback
+    /** Every entry point the library was opened with, the language's own among them. */
+    symbols: Record<string, (...args: never[]) => unknown>
 }
 
 /**
@@ -126,33 +129,48 @@ function encoded(value: unknown, shape: Shape): unknown {
     return copy
 }
 
-/** The bridge library at `path`, whose entry points carry `language`'s prefix. */
-export function openedBridge(path: string, language: string): Bridge {
-    const library = dlopen(path, {
-        [`abide_${language}_call`]: {
-            args: [
-                FFIType.i64,
-                FFIType.ptr,
-                FFIType.ptr,
-                FFIType.i64,
-                FFIType.i64,
-                FFIType.function,
-            ],
-            returns: FFIType.void,
-        },
-        [`abide_${language}_free`]: {
-            args: [FFIType.ptr],
-            returns: FFIType.void,
-        },
-        [`abide_${language}_pull`]: {
-            args: [FFIType.i64],
-            returns: FFIType.void,
-        },
-        [`abide_${language}_cancel`]: {
-            args: [FFIType.i64],
-            returns: FFIType.void,
-        },
-    })
+/**
+ * The bridge library at `path`, whose entry points carry `language`'s prefix, opened with `extra`
+ * entry points of its own; why it did not open, where it did not, for the caller to try again.
+ */
+export function openedBridge(
+    path: string,
+    language: 'swift' | 'rust',
+    extra: Record<string, FFIFunction> = {},
+): Bridge | Error {
+    let library: ReturnType<typeof dlopen>
+    try {
+        library = dlopen(path, {
+            [`abide_${language}_call`]: {
+                args: [
+                    FFIType.i64,
+                    FFIType.ptr,
+                    FFIType.ptr,
+                    FFIType.i64,
+                    FFIType.i64,
+                    FFIType.function,
+                ],
+                returns: FFIType.void,
+            },
+            [`abide_${language}_free`]: {
+                args: [FFIType.ptr],
+                returns: FFIType.void,
+            },
+            [`abide_${language}_pull`]: {
+                args: [FFIType.i64],
+                returns: FFIType.void,
+            },
+            [`abide_${language}_cancel`]: {
+                args: [FFIType.i64],
+                returns: FFIType.void,
+            },
+            ...extra,
+        })
+    } catch (thrown) {
+        return new Error(
+            `the app's ${language === 'swift' ? 'Swift' : 'Rust'} library did not open: ${(thrown as Error).message}`,
+        )
+    }
     const symbols = library.symbols as Record<
         string,
         (...args: never[]) => unknown
@@ -229,6 +247,7 @@ export function openedBridge(path: string, language: string): Bridge {
         pull: symbols[`abide_${language}_pull`] as Bridge['pull'],
         cancel,
         done,
+        symbols,
     }
 }
 

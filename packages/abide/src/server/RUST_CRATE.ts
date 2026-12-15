@@ -6,3 +6,6 @@ export const RUST_CRATE_DIRECTORY = 'lib'
 
 /** The name the bridge library is staged and embedded under, and found again by. 38.309. */
 export const RUST_LIBRARY_NAME = 'abide-rust'
+
+/** The file the bridge library is staged and embedded as. 38.309. */
+export const RUST_LIBRARY_FILE = `${RUST_LIBRARY_NAME}.library`

@@ -10,8 +10,8 @@ import { rename, rm } from 'node:fs/promises' // bun exposes no rename or remova
 import { spawned } from '@abide/harness/gate'
 
 import { bridgeWaiting } from '#server/bridgeCall.ts'
+import { bridgedFileOf } from '#server/bridgedFileOf.ts'
 import { rustCall } from '#server/rustCall.ts'
-import { rustFileOf } from '#server/rustFileOf.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 
 import { BIN } from './builtApp.ts'
@@ -403,7 +403,7 @@ test.skipIf(!RUST)(
     'an import of a file declaring what no import crosses is refused, naming each function — 38.310',
     async () => {
         expect(await rustLibrary(`${APP}/src`)).toBeDefined()
-        const file = rustFileOf(`${APP}/src/lib/src/refused.rs`)
+        const file = bridgedFileOf(`${APP}/src/lib/src/refused.rs`)
         expect(file).not.toBeInstanceOf(Error)
         const refusal = (file as { refusal: string }).refusal
         expect(refusal).toContain(
@@ -483,14 +483,22 @@ const shown = reversed
 )
 
 // 38.316, 38.318 — A SAVE THAT MOVED NOTHING IN THE CRATE runs no cargo: the staged library is the
-// same file, and an edit to a `.rs` file builds a new one. THE REVERT: drop the stamp comparison;
-// the second build stages the library afresh, under a new inode.
+// same file, found with no Rust toolchain on the path, and an edit to a `.rs` file builds a new one.
+// THE REVERT: drop the stamp comparison; the second build stages the library afresh, under a new
+// inode. THE REVERT: ask cargo for its version ahead of the stamp; the build with no toolchain on
+// the path is refused.
 test.skipIf(!RUST)(
     'the crate is rebuilt only when a file of it moved — 38.316, 38.318',
     async () => {
         const staged = (await rustLibrary(`${APP}/src`)) as string
         const first = (await Bun.file(staged).stat()).ino
-        await rustLibrary(`${APP}/src`)
+        const path = process.env.PATH
+        process.env.PATH = ''
+        try {
+            expect(await rustLibrary(`${APP}/src`)).toBe(staged)
+        } finally {
+            process.env.PATH = path
+        }
         expect((await Bun.file(staged).stat()).ino).toBe(first)
         const source = `${APP}/src/lib/src/streams.rs`
         await Bun.write(source, `${await Bun.file(source).text()}\n`)
@@ -521,11 +529,20 @@ test.skipIf(!RUST)(
 // freed. THE REVERT: drop the try around the decode; the throw escapes the callback and the call
 // never settles.
 // `r#type` is named by a keyword, which the bridge writes back raw — without it the crate fails to
-// build.
+// build. A library that did not open is opened again on the next call. THE REVERT: keep the
+// failure as the bridge; the call to the library that is there is refused as the first was.
 test.skipIf(!RUST)(
     'an answer that fails to decode rejects its call; a keyword-named function is called — 38.305, 38.307',
     async () => {
         const staged = (await rustLibrary(`${APP}/src`)) as string
+        expect(
+            await rustCall(
+                `${APP}/nowhere.library`,
+                'receipts::type',
+                [],
+                'json',
+            ).catch((error: Error) => error.message),
+        ).toContain("the app's Rust library did not open")
         expect(await rustCall(staged, 'receipts::type', [], 'json')).toBe(
             'not base64!',
         )

@@ -1,10 +1,15 @@
 import { mkdir, realpath, rm } from 'node:fs/promises' // bun exposes no directory creation, realpath or recursive removal of its own
 
+import { bridgedManifestPath } from './bridgedFileOf.ts'
 import { buildDirectory } from './buildDirectory.ts'
 import { ran, ranAnyway } from './ran.ts'
-import { RUST_CRATE_DIRECTORY, RUST_LIBRARY_NAME } from './RUST_CRATE.ts'
+import {
+    RUST_CRATE_DIRECTORY,
+    RUST_LIBRARY_FILE,
+    RUST_LIBRARY_NAME,
+} from './RUST_CRATE.ts'
 import { rustBridge, type RustDoc } from './rustBridge.ts'
-import { rustManifestPath } from './rustFileOf.ts'
+import { sourceStamp } from './sourceStamp.ts'
 
 /** The Rust target each platform `--target` names builds for. 38.317. */
 const TARGETS: Record<string, string> = {
@@ -26,7 +31,7 @@ const BUILT = new Map<string, string>()
  * 38.305, 38.309, 38.316, 38.317 — builds the crate `src/lib/Cargo.toml` declares for release, outside
  * the source tree, behind the bridge every `.rs` import calls through, for `platform` (one
  * `--target` names) or this machine; answers where the library is staged, `undefined` where the app
- * declares no crate. Writes what each file's import is beside the build (`rustManifestPath`). Throws
+ * declares no crate. Writes what each file's import is beside the build (`bridgedManifestPath`). Throws
  * the refusal where no Rust toolchain or no target for the platform is installed, or where the crate
  * does not build.
  *
@@ -62,6 +67,26 @@ async function builtLibrary(
     const crateDirectory = `${root}/${RUST_CRATE_DIRECTORY}`
     const manifest = `${crateDirectory}/Cargo.toml`
     if (!(await Bun.file(manifest).exists())) return undefined
+    let target: string | undefined
+    if (platform !== undefined) {
+        // `-baseline` and `-modern` name an x64 CPU bun builds for, which Rust's target does not.
+        target = TARGETS[platform.replace(/-(?:baseline|modern)/, '')]
+        if (target === undefined)
+            throw new Error(
+                `${manifest} is a Rust crate, and abide knows no Rust target for the platform ${platform}. It builds the crate for ${Object.keys(TARGETS).join(', ')}.`,
+            )
+    }
+    const staged = stagedLibrary(root, target)
+    const crate = await realpath(crateDirectory)
+    // 38.318 — nothing is spawned for a save that moved nothing in the crate.
+    const { stamp, files } = await sourceStamp(
+        crate,
+        '**/*.{rs,toml}',
+        (file) => file.startsWith('target/'),
+    )
+    const key = `${crate}\0${target ?? ''}`
+    if (BUILT.get(key) === stamp && (await Bun.file(staged).exists()))
+        return staged
     try {
         await ran(['cargo', '--version'])
     } catch {
@@ -69,15 +94,7 @@ async function builtLibrary(
             `${manifest} is a Rust crate, and no Rust toolchain is installed. https://rustup.rs installs one.`,
         )
     }
-    let target: string | undefined
-    if (platform !== undefined) {
-        // `-baseline` and `-modern` name an x64 CPU bun builds for, which Rust's target does not.
-        const named = platform.replace(/-(?:baseline|modern)/, '')
-        target = TARGETS[named]
-        if (target === undefined)
-            throw new Error(
-                `${manifest} is a Rust crate, and abide knows no Rust target for the platform ${platform}. It builds the crate for ${Object.keys(TARGETS).join(', ')}.`,
-            )
+    if (target !== undefined) {
         const installed = await ranAnyway([
             'rustup',
             'target',
@@ -93,28 +110,14 @@ async function builtLibrary(
                 `${manifest} is a Rust crate, and its target for ${platform} is not installed. \`rustup target add ${target}\` installs it.`,
             )
     }
-    const rust = `${buildDirectory(root)}/rust`
-    const staged =
-        target === undefined
-            ? `${rust}/library/${RUST_LIBRARY_NAME}.library`
-            : `${rust}/library/${target}/${RUST_LIBRARY_NAME}.library`
-    const crate = await realpath(crateDirectory)
     const sources = new Map<string, string>()
-    const stamp: string[] = [target ?? 'host']
-    for await (const file of new Bun.Glob('**/*.{rs,toml}').scan({
-        cwd: crate,
-        dot: false,
-    })) {
-        if (file.startsWith('target/')) continue
-        const source = Bun.file(`${crate}/${file}`)
-        stamp.push(`${file}:${source.lastModified}`)
+    for (const file of files)
         if (file.endsWith('.rs'))
-            sources.set(`${crate}/${file}`, await source.text())
-    }
-    const key = `${crate}\0${target ?? ''}`
-    const built = stamp.sort().join('\n')
-    if (BUILT.get(key) === built && (await Bun.file(staged).exists()))
-        return staged
+            sources.set(
+                `${crate}/${file}`,
+                await Bun.file(`${crate}/${file}`).text(),
+            )
+    const rust = `${buildDirectory(root)}/rust`
     const targetDirectory = `${rust}/target`
     const described = JSON.parse(
         await ran([
@@ -174,14 +177,14 @@ async function builtLibrary(
         crate,
         await realpath(described.workspace_root),
         (file) => sources.get(file),
-        `${rust}/library/${RUST_LIBRARY_NAME}.library`,
+        stagedLibrary(root, undefined),
     )
     const bridge = `${rust}/bridge`
     await writeChanged(
         `${bridge}/Cargo.toml`,
         `# Written by abide: the bridge every \`.rs\` import calls through. Not to be edited.
 [package]
-name = "abide-rust"
+name = "${RUST_LIBRARY_NAME}"
 version = "0.0.0"
 edition = "2021"
 publish = false
@@ -223,12 +226,14 @@ panic = "unwind"
     }
     await ran(command, env)
     const system = target ?? process.platform
+    // Cargo names a library for its package, with `_` for `-`.
+    const built = RUST_LIBRARY_NAME.replaceAll('-', '_')
     const file =
         system.includes('windows') || system === 'win32'
-            ? 'abide_rust.dll'
+            ? `${built}.dll`
             : system.includes('darwin')
-              ? 'libabide_rust.dylib'
-              : 'libabide_rust.so'
+              ? `lib${built}.dylib`
+              : `lib${built}.so`
     // A NEW FILE rather than the old one rewritten: a process `abide dev` replaced may still have the
     // last one mapped, and a signed page changing under it is a crash.
     await rm(staged, { force: true })
@@ -239,8 +244,11 @@ panic = "unwind"
             `${targetDirectory}/${target === undefined ? '' : `${target}/`}release/${file}`,
         ),
     )
-    await Bun.write(rustManifestPath(root), JSON.stringify(bridged.manifest))
-    BUILT.set(key, built)
+    await Bun.write(
+        bridgedManifestPath(root, 'rust'),
+        JSON.stringify(bridged.manifest),
+    )
+    BUILT.set(key, stamp)
     return staged
 }
 
@@ -249,4 +257,12 @@ async function writeChanged(path: string, text: string): Promise<void> {
     const file = Bun.file(path)
     if ((await file.exists()) && (await file.text()) === text) return
     await Bun.write(path, text)
+}
+
+/** Where the build of the crate for `target`, or for this machine, is staged under `root`'s build. */
+function stagedLibrary(root: string, target: string | undefined): string {
+    const library = `${buildDirectory(root)}/rust/library`
+    return target === undefined
+        ? `${library}/${RUST_LIBRARY_FILE}`
+        : `${library}/${target}/${RUST_LIBRARY_FILE}`
 }

@@ -82,6 +82,8 @@ public func receipt(_ text: String) throws -> Receipt {
 }
 
 public func reversed(_ bytes: Data) -> Data { Data(bytes.reversed()) }
+// A parameter JavaScript reserves the name of, which the module names by its place.
+public func kept(_ new: Int) -> Int { new }
 
 // \`Data\` inside a struct, an optional, a dictionary and an array, as base64 in the JSON, through a
 // struct that reaches itself.
@@ -226,6 +228,7 @@ public func words() -> any AsyncSequence<String, any Error> {
 public func pointer(_ at: UnsafeRawPointer) {}
 public func twice(_ value: Int) -> Int { value * 2 }
 public func twice(_ value: String) -> String { value + value }
+public func delete(_ id: Int) -> Int { id }
 public func drain(_ values: AsyncStream<Int>) {}
 public func numbers() -> some Sequence<Int> { [1] }
 public struct Pinned: Codable { public let at: Date }
@@ -248,7 +251,7 @@ public func link(_ value: Link) {}
         include: ['**/*'],
     }),
     'src/macos/receipts.rpc.ts': `import { rpc } from '@abide/abide/server'
-import { doubled, flipped, held, hostedAs, joined, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './lib/Sources/Greeter/Receipts.swift'
+import { doubled, flipped, held, hostedAs, joined, kept, mainActorLater, mainActorThread, onMain, receipt, record, release, reversed } from './lib/Sources/Greeter/Receipts.swift'
 import { endings, endless, evens, frames, framesMade, ticks, words } from './lib/Sources/Greeter/Frames.swift'
 
 export default rpc(async (args: { step: string }) => {
@@ -297,6 +300,7 @@ export default rpc(async (args: { step: string }) => {
     if (args.step === 'receipt') return receipt('milk\\nbread')
     if (args.step === 'empty') return receipt('').catch((error: Error) => error.message)
     if (args.step === 'bytes') return [...(await reversed(new Uint8Array([1, 2, 3])))]
+    if (args.step === 'kept') return kept(4)
     if (args.step === 'joined')
         return [
             new TextDecoder().decode(await joined(new TextEncoder().encode('ab'), '-', new TextEncoder().encode('cde'))),
@@ -425,6 +429,8 @@ test.skipIf(!SWIFT)(
             })
             expect(await step('empty')).toBe('the receipt is empty')
             expect(await step('bytes')).toEqual([3, 2, 1])
+            // THE REVERT: name a parameter as Swift does; `(new) =>` fails the module's syntax.
+            expect(await step('kept')).toBe(4)
             // `Data` parameters as their bytes, after the JSON: each where it lies, an absent one `nil`.
             expect(await step('joined')).toEqual(['ab-cde', 'ab+none'])
             // `Data` inside what crosses as JSON, as base64 there, and the caller's value left as it was.
@@ -585,6 +591,8 @@ test.skipIf(!SWIFT)(
 // function, and a file outside the package names the package. THE REVERT: answer `undefined` from
 // the `.swift.d.ts` stand-in; the check reports the import has no declaration rather than the
 // argument's type. THE REVERT: drop the `refusal` throw; `compile` builds the refused import. THE
+// REVERT: drop the reserved-name check in `claimedName`; `delete` is exported, and the build fails
+// on the module's syntax rather than naming the function. THE
 // REVERT: roll back nothing when a struct is refused; `Link`, finished while `Ring` was being walked,
 // keeps crossing and `link` is built. THE
 // REVERT: drop `.swift` from `fenceServer`'s filter; the page fails on `bun:ffi` in a browser bundle, naming
@@ -623,6 +631,7 @@ export default rpc(() => doubled(2, 'twenty-one'))
                 [
                     'the public function pointer(_:) takes UnsafeRawPointer, which no import crosses',
                     'declares more than one public function named twice',
+                    'the public function delete(_:) is named for a word JavaScript reserves',
                     'the public function drain(_:) takes AsyncStream<Int>',
                     'the public function numbers() answers some Sequence<Int>',
                     'the public function pinned(_:) takes Pinned, whose field Pinned.at is Date, which no import crosses',

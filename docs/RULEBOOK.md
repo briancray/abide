@@ -4386,8 +4386,9 @@ JavaScript runs on.
 reject with the error's description.
 
 38.249 The build MUST refuse an import of a `.swift` file that declares a public function taking or
-answering a type 38.246 does not carry, or two public functions of one name, naming the function,
-and where the type is a struct, the field that 38.246 does not carry.
+answering a type 38.246 does not carry, two public functions of one name, or one whose name is a
+word JavaScript reserves, naming the function, and where the type is a struct, the field that
+38.246 does not carry.
 
 38.250 The build MUST refuse an import of a `.swift` file outside the package 38.245 names, or from
 code that runs in the browser, naming the file.

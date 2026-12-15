@@ -1,4 +1,4 @@
-import { dlopen, FFIType } from 'bun:ffi'
+import { FFIType } from 'bun:ffi'
 
 import {
     type Bridge,
@@ -10,26 +10,30 @@ import {
     type Shape,
 } from './bridgeCall.ts'
 import { config } from './config.ts'
-
-/** The library every `.swift` import calls into, beside the app's own in `APP_LIBRARY_DIR`. */
-export const BRIDGE_LIBRARY = 'libAbideSwift.dylib'
+import { SWIFT_BRIDGE_NAME } from './SWIFT_BRIDGE_NAME.ts'
 
 let bridge: Bridge | undefined
 let serveMain: (() => boolean) | undefined
 
-/** The bridge, or why there is none: only the native app and `abide dev` build one. */
+/**
+ * The bridge, or why there is none: only the native app and `abide dev` build one, beside the app's
+ * own libraries in `APP_LIBRARY_DIR`.
+ */
 function bridgeFor(name: string): Bridge | Error {
-    const directory = config.get().APP_LIBRARY_DIR
-    if (typeof directory !== 'string' || directory === '')
-        return new Error(
-            `${name} is Swift, which runs in the native app and under abide dev — where APP_LIBRARY_DIR names the library it is built into.`,
-        )
-    const path = `${directory}/${BRIDGE_LIBRARY}`
     if (bridge === undefined) {
-        bridge = openedBridge(path, 'swift')
-        serveMain = dlopen(path, {
-            abide_swift_serve_main: { args: [], returns: FFIType.bool },
-        }).symbols.abide_swift_serve_main as () => boolean
+        const directory = config.get().APP_LIBRARY_DIR
+        if (typeof directory !== 'string' || directory === '')
+            return new Error(
+                `${name} is Swift, which runs in the native app and under abide dev — where APP_LIBRARY_DIR names the library it is built into.`,
+            )
+        const opened = openedBridge(
+            `${directory}/lib${SWIFT_BRIDGE_NAME}.dylib`,
+            'swift',
+            { abide_swift_serve_main: { args: [], returns: FFIType.bool } },
+        )
+        if (opened instanceof Error) return opened
+        bridge = opened
+        serveMain = opened.symbols.abide_swift_serve_main as () => boolean
     }
     serveMainWhileWaiting()
     return bridge
