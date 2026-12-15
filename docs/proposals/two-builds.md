@@ -31,6 +31,7 @@ the web build that serves nothing. An app with no platform directory is one webs
 | 15 | The Develop menu in dev windows; `abide data clear` / `pull`; `/__abide/snapshot` behind `onSnapshot`. | 38.295–38.301 |
 | 16 | `handler.at(url)`: the same handler, called on another app over the wire, carrying the seal kept for it. | 16.134–16.136 |
 | 17 | `abide build --visionos`: a SwiftUI window on `APP_URL`, run in the Simulator by `abide dev --visionos`. | 38.316–38.320, 38.278 |
+| 18 | `principal.at(url?)`: who the Mac app is to its web build, read with the seal kept for it, and the Log In item's login and a logout, from a page or the server. | 26.31–26.36 |
 
 ## Decisions taken on the way
 
@@ -63,7 +64,8 @@ the web build that serves nothing. An app with no platform directory is one webs
 Every piece below is tested through plain functions against temporary folders, stubs or a second app
 in the same process, never end to end:
 
-- the Log In, Install Command Line Tool, Add to Claude Code and Develop menu items in a real window;
+- the Log In, Install Command Line Tool, Add to Claude Code and Develop menu items in a real window,
+  and the Log In item telling the window's pages to read `principal.at` again (26.36);
 - `login` in a real browser, and a seal written to the real keychain;
 - a command opening the `.app` in the background (38.281);
 - `abide build --macos --publish` to a deployed web build, and the install script;

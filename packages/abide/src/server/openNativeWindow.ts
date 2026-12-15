@@ -661,9 +661,11 @@ export function openNativeWindow(
             item.role === 'login' ||
             isDevelopRole(item.role)
         )
-            return void launcher
-                .perform(item.role)
-                .then((told) => ask(window, nsString(told), false))
+            return void launcher.perform(item.role).then((told) => {
+                // 26.36 — each page reads its `principal.at` again.
+                if (item.role === 'login') tellPages('principal', null)
+                ask(window, nsString(told), false)
+            })
         if (item.role === 'window') return front()
         // 38.184.
         if (item.role === 'closeWindow') return void send(window, 'close')

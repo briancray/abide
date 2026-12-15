@@ -49,6 +49,7 @@ import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
 import { beginPageRender } from './PageRender.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { PRINCIPAL_MOUNT } from './principal.ts'
+import { PRINCIPAL_AT_MOUNTS } from './principalAt.ts'
 import { ownAddressOf, RELEASE_MOUNTS } from './releases.ts'
 import { boundPage, type Component, renderDocument } from './render.ts'
 import { REPORT_MOUNTS } from './reporting.ts'
@@ -456,9 +457,10 @@ async function answerMatched(
 // 25.3 — `health` IS A `GET` LIKE ANY OTHER, as the principal's document is: a render's call is left
 // in the seed buffer and started from the head, and the browser's own call takes that answer.
 
-// 25.1, 26.17, 44.67 — THE HANDLERS ABIDE MOUNTS ITSELF, answered as the app's are.
+// 25.1, 26.17, 26.36, 44.67 — THE HANDLERS ABIDE MOUNTS ITSELF, answered as the app's are.
 const OWN_HANDLERS = new Map([
     PRINCIPAL_MOUNT,
+    ...PRINCIPAL_AT_MOUNTS,
     PAIRING_MOUNT,
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,

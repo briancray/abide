@@ -11,6 +11,7 @@
 import type { DevelopRole } from '#shared/menuItem.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
+import { principal } from '#shared/principal.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
 import { openWakePort } from './appKitLoop.ts'
@@ -26,7 +27,6 @@ import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
 import { executableName } from './executableName.ts'
 import {
-    logIn,
     loginLabel,
     type Offered,
     OFFERED_UNREAD,
@@ -563,11 +563,14 @@ async function launch(
     )
 }
 
-/** 38.294 — what logging in to `app` did, as a sentence for the window — or why not. */
+/**
+ * 38.294 — what logging in to `app` did, as a sentence for the window — or why not. 26.36 —
+ * `principal.at`'s login, so what it holds is read again.
+ */
 async function loggedIn(app: string | undefined): Promise<string> {
     if (app === undefined) return 'This app names no APP_URL to log in to.'
     try {
-        await logIn(app, opened)
+        await principal.at().login()
         return `Logged in to ${new URL(app).host}.`
     } catch (thrown) {
         return messageOf(thrown)

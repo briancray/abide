@@ -405,8 +405,8 @@ function clear(): void {
 // (41.5): a render's read of it is reported as the call it is, left in the seed buffer (41.13) and
 // started from the head (41.20), and the browser's own read takes that answer rather than asking
 // again. Built on the core's `declare` with no generated surface (20.1) — abide mounts it, not the
-// app's tree.
-const principalDocument = rpc(resolvePrincipal, UNLISTED)
+// app's tree. 26.31 — and the document `principal.at` reads of another app, through its `at`.
+export const principalDocument = rpc(resolvePrincipal, UNLISTED)
 
 /** The handler `/__abide/principal` is answered by. */
 export const PRINCIPAL_MOUNT = mountedOwn(

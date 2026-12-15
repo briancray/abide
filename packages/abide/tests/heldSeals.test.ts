@@ -43,14 +43,19 @@ test('a kept seal is the bearer of a call to its app over https alone — 38.287
 test('logging in keeps the seal handed back to the loopback return — 38.288', async () => {
     let opened = ''
     let answered: Promise<Response> | undefined
-    await logIn('https://app.test/health/', (address) => {
-        opened = address
-        const back = new URL(
-            new URL(address).searchParams.get('return') as string,
-        )
-        back.searchParams.set('seal', 'handed')
-        answered = fetch(back)
-    })
+    await logIn(
+        'https://app.test/health/',
+        (address) => {
+            opened = address
+            const back = new URL(
+                new URL(address).searchParams.get('return') as string,
+            )
+            back.searchParams.set('seal', 'handed')
+            answered = fetch(back)
+        },
+        undefined,
+        answering(account(true)),
+    )
     expect(
         opened.startsWith(
             'https://app.test/health/__abide/login/native?return=http%3A%2F%2F127.0.0.1%3A',
@@ -60,9 +65,28 @@ test('logging in keeps the seal handed back to the loopback return — 38.288', 
     expect(await (await (answered as Promise<Response>)).text()).toContain(
         'Logged in to https://app.test/health',
     )
-    await expect(logIn('https://app.test', () => {}, 50)).rejects.toThrow(
-        'RULEBOOK 38.288',
-    )
+    await expect(
+        logIn('https://app.test', () => {}, 50, answering(account(true))),
+    ).rejects.toThrow('RULEBOOK 38.288')
+})
+
+// 38.288 — ONE LOGIN REFUSES WHAT EVERY CALLER OF IT WOULD: an app over http, whose seal would be kept
+// and never sent (38.287), and one whose health account offers no login, each before any browser is
+// opened — the `login` command's, the Log In item's and `principal.at`'s alike. THE REVERT: drop the
+// https check from `logIn`; the http app's login is opened and times out. THE REVERT: drop the
+// `offeredBy` check; the app offering none has its login opened and times out.
+test('logging in refuses an app over http and one offering no login, opening nothing — 38.288', async () => {
+    const opened: string[] = []
+    const open = (address: string) => {
+        opened.push(address)
+    }
+    await expect(
+        logIn('http://app.test', open, 50, answering(account(true))),
+    ).rejects.toThrow('is not https')
+    await expect(
+        logIn('https://app.test', open, 50, answering(account(false))),
+    ).rejects.toThrow('names no login page')
+    expect(opened).toEqual([])
 })
 
 /** A health account answering `login` and `releases` as given; `undefined` leaves a field out. */

@@ -1,6 +1,6 @@
 // 38.287 — THE SEAL AN APP HANDED OVER (26.30), kept in the platform's keychain under the URL of the
 // app that handed it, and sent as the bearer (26.28) of every call made to that app over https —
-// the command line's, the native app's update check's and `abide build --publish`'s.
+// the command line's, the native app's update check's, `abide build --publish`'s and `principal.at`'s.
 //
 // OVER HTTPS ALONE: the seal signs its holder in until it lapses, and plain http would show it to
 // every hop between. A seal refreshed in an answer (26.29) replaces the one kept.
@@ -8,8 +8,10 @@
 import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { randomToken } from '#shared/randomToken.ts'
+import { refuse } from '#shared/refuse.ts'
 
 import { LOOPBACK } from './LOOPBACK.ts'
+import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
 import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
@@ -20,10 +22,19 @@ const LOGIN_TIMEOUT_MILLISECONDS = 5 * 60 * 1000
 export const SEALS: {
     get: (app: string) => Promise<string | null>
     set: (app: string, seal: string) => Promise<void>
+    delete: (app: string) => Promise<void>
 } = {
     get: (app) => Bun.secrets.get({ service: SERVICE, name: app }),
     set: (app, seal) =>
         Bun.secrets.set({ service: SERVICE, name: app, value: seal }),
+    delete: async (app) => {
+        await Bun.secrets.delete({ service: SERVICE, name: app })
+    },
+}
+
+/** Where a login is opened: the platform's browser — a test swaps it for one that logs in at once. */
+export const LOGIN_BROWSER: { open: (url: string) => void } = {
+    open: (url) => opened(url),
 }
 
 const SERVICE = 'abide'
@@ -134,14 +145,29 @@ export function loginLabel(
 
 /**
  * 38.288 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
- * for the seal it hands back, and keeps it. Rejects where none arrives within `within` milliseconds.
+ * for the seal it hands back, and keeps it. Refuses an app that is not https or that its health
+ * account, read through `fetcher`, says offers no login, and one that sends no seal within `within`
+ * milliseconds.
+ *
+ * THE ONE LOGIN: the `login` command's, the `login` role's (38.294) and `principal.at`'s (26.35).
  */
 export async function logIn(
     app: string,
-    open: (url: string) => void,
+    open: (url: string) => void = LOGIN_BROWSER.open,
     within = LOGIN_TIMEOUT_MILLISECONDS,
+    fetcher: typeof fetch = fetch,
 ): Promise<void> {
     const base = withoutTrailingSlash(app)
+    if (!base.startsWith('https://'))
+        throw refuse(
+            400,
+            `${base} is not https, and a seal is kept and sent over https alone. RULEBOOK 38.287, 38.288.`,
+        )
+    if (!(await offeredBy(base, OFFERED_UNREAD, fetcher)).login)
+        throw refuse(
+            404,
+            `${base} names no login page (APP_LOGIN_URL). RULEBOOK 38.288.`,
+        )
     const nonce = randomToken(16, 'hex')
     const { promise, resolve } = Promise.withResolvers<string>()
     const listener = Bun.serve({
@@ -174,7 +200,8 @@ export async function logIn(
         void listener.stop()
     }
     if (seal === undefined)
-        throw new Error(
+        throw refuse(
+            408,
             `no login reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.288.`,
         )
     await SEALS.set(base, seal)

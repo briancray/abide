@@ -13,6 +13,7 @@ import { REQUEST_AGENT } from '#shared/isNative.ts'
 import { APP_NAME, TRACE } from '#shared/log.ts'
 import { MOUNT } from '#shared/mount.ts'
 import { PRINCIPAL } from '#shared/principal.ts'
+import { PRINCIPAL_AT } from '#shared/principalAt.ts'
 import { RPC_SERVER } from '#shared/RPC_SERVER.ts'
 import { STORE_PACKAGE } from '#shared/storedValue.ts'
 import { UNEXPECTED } from '#shared/UNEXPECTED.ts'
@@ -27,6 +28,7 @@ import { cspRung, nonce } from './csp.ts'
 import { handOnError } from './hooks.ts'
 import { recordInRender } from './PageRender.ts'
 import { SERVER_PRINCIPAL } from './principal.ts'
+import { SERVER_PRINCIPAL_AT } from './principalAt.ts'
 import { sendTo } from './remote.ts'
 import { reportHealth } from './reportHealth.ts'
 import { installReporting } from './reporting.ts'
@@ -52,6 +54,8 @@ export function installServer(): void {
     CSP.rung = cspRung
     CSP.nonce = nonce
     Object.assign(PRINCIPAL, SERVER_PRINCIPAL)
+    // 26.31 — the other app's document read here, with the seal kept for it.
+    Object.assign(PRINCIPAL_AT, SERVER_PRINCIPAL_AT)
     // 38.141 — the user agent `isNative` reads its window off.
     REQUEST_AGENT.current = requestAgent
     // 16.11 — the request a handler's rung is handed.

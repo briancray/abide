@@ -14,5 +14,8 @@ export function keptSeals(): {
     SEALS.set = async (app, seal) => {
         kept.set(app, seal)
     }
+    SEALS.delete = async (app) => {
+        kept.delete(app)
+    }
     return { kept, restore: () => Object.assign(SEALS, real) }
 }

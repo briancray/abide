@@ -7,7 +7,8 @@
 // import would load the document on every page whether anything read it or not.
 
 import { PRINCIPAL_ADDRESS } from './ADDRESSES.ts'
-import { type Failed, isFailed } from './Failed.ts'
+import type { Failed } from './Failed.ts'
+import { type PrincipalAt, principalAt, principalOf } from './principalAt.ts'
 import { onPrincipalRotated } from './principalRotated.ts'
 import { ambient } from './reactive/index.ts'
 import type { Reactive } from './reactive/Reactive.ts'
@@ -41,8 +42,8 @@ export const BROWSER_PRINCIPAL: {
     document: () => {
         const seeded = seededDocument<Principal>(PRINCIPAL_ADDRESS)
         return seeded instanceof Promise
-            ? seeded.then(documentOf)
-            : documentOf(seeded)
+            ? seeded.then(principalOf)
+            : principalOf(seeded)
     },
     // 26.22.
     caller: () => {
@@ -74,12 +75,6 @@ export const BROWSER_PRINCIPAL: {
  * (`#server/principal.ts`).
  */
 export const PRINCIPAL: typeof BROWSER_PRINCIPAL = { ...BROWSER_PRINCIPAL }
-
-function documentOf(seeded: Principal | Failed<string, unknown>): Principal {
-    return isFailed(seeded)
-        ? { authenticated: false, expiresAt: undefined, error: seeded }
-        : seeded
-}
 
 type Members = {
     document: Reactive<Principal>
@@ -144,7 +139,7 @@ export function forgetPrincipalMembers(): void {
 
 /**
  * Who is calling (26.1): each member a `Reactive`, `set` / `clear` for the sealed cookie, and
- * `presume` for this request alone.
+ * `presume` for this request alone — and `at`, who this app is to another (26.31).
  */
 export const principal = {
     get authenticated(): Reactive<boolean> {
@@ -170,5 +165,8 @@ export const principal = {
     },
     clear(): void {
         PRINCIPAL.clear()
+    },
+    at(url?: string): PrincipalAt {
+        return principalAt(url)
     },
 }

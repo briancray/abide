@@ -2351,6 +2351,28 @@ MUST be answered with a redirect to `APP_LOGIN_URL`, its `return` this same addr
 origin, where `APP_LOGIN_URL` is set and the request did not come back from it, and MUST be refused
 otherwise.
 
+26.31 Each of `authenticated`, `expiresAt`, `error` and `resolved` that `principal.at(url)` answers
+MUST be its own `Reactive` (26.1) holding that member of the `principal` document the app at `url`
+answers a request carrying as its bearer (26.28) the seal 38.287 keeps for that app, and `principal.at`
+MUST throw, naming this clause, where `url` is not an http or https URL.
+
+26.32 `principal.at` MUST answer one object for one URL, its trailing slashes aside, and that object's
+members MUST be one for the whole process, every request reading what a job reads.
+
+26.33 `principal.at` given no URL MUST reach the web build the stand-in 16.137 names reaches, and MUST
+be refused where that stand-in is refused by 16.138 or 16.140.
+
+26.34 In the web build, `principal.at` MUST read as an unauthenticated caller whose `error` is a
+refusal with 501 naming this clause, and its `login` and `clear` MUST be refused with it.
+
+26.35 `principal.at(url).login()` MUST log in to the app at `url` as 38.288 does, and
+`principal.at(url).clear()` MUST forget the seal 38.287 keeps for it; each MUST settle once every
+member of `principal.at(url)` holds the document that app answers after it.
+
+26.36 In a browser, `principal.at` MUST be read, logged in and cleared through the server that served
+the page, as that server's `principal.at` is; and where the native app's `login` role logs in
+(38.294), each page the window shows MUST load every document its `principal.at` holds again.
+
 # 27. Configuration
 
 27.1 `config` MUST throw what `onConfig` threw.
@@ -4546,9 +4568,10 @@ the `onConfig` schema declares it (38.72).
 
 38.287 A seal 26.30 hands to `login` MUST be kept in the platform's keychain under the URL of the
 app that handed it, MUST be sent as the bearer of each request the command line, the native app's
-update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134) and `abide dev`'s
-Develop menu (38.301) make of that app over https, and of none over http, save a request whose caller
-names an `authorization` of its own, and MUST be replaced by one an answer refreshes (26.29).
+update check (38.142), `abide build --publish` (38.289), `handler.at` (16.134), `principal.at`
+(26.31) and `abide dev`'s Develop menu (38.301) make of that app over https, and of none over http,
+save a request whose caller names an `authorization` of its own, and MUST be replaced by one an
+answer refreshes (26.29).
 
 38.288 `login` MUST open, in the browser, `/__abide/login/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there

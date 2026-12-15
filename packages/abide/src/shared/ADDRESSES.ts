@@ -88,6 +88,15 @@ export const SOCKET_ADDRESS = `${ABIDE_ADDRESS}/socket`
  */
 export const PRINCIPAL_ADDRESS = `${ABIDE_ADDRESS}/principal`
 
+/** Where a page of the Mac build reads `principal.at`'s document through its own server (26.36). */
+export const PRINCIPAL_AT_ADDRESS = `${PRINCIPAL_ADDRESS}/at`
+
+/** Where a page of the Mac build has its own server log in for `principal.at` (26.35, 26.36). */
+export const PRINCIPAL_AT_LOGIN_ADDRESS = `${PRINCIPAL_AT_ADDRESS}/login`
+
+/** Where a page of the Mac build has its own server forget `principal.at`'s seal (26.35, 26.36). */
+export const PRINCIPAL_AT_CLEAR_ADDRESS = `${PRINCIPAL_AT_ADDRESS}/clear`
+
 /**
  * Where an app with `ABIDE_OFFLINE` on serves its service worker, and where every other app serves
  * the one that removes it.
