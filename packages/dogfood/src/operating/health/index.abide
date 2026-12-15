@@ -26,7 +26,8 @@ import Section from '#src/lib/Section.abide'
     <Section level={3} title="Point a load balancer at the health check">
         <p>Every app answers <code>GET /__abide/health</code> with no handler written. A change in
             <code>startedAt</code> between two scrapes is a restart, and <code>build</code> says which
-            build answered, <code>web</code> or <code>macos</code>. The endpoint passes through the
+            build answered, <code>web</code> or <code>macos</code>. <code>login</code> says whether
+            <code>APP_LOGIN_URL</code> names a login page. The endpoint passes through the
             app's middleware, so a rung that refuses anonymous callers has to let it through.</p>
         <Code code={`
             $ curl -s localhost:3000/__abide/health | jq
@@ -34,7 +35,8 @@ import Section from '#src/lib/Section.abide'
               "version": "1.4.0",
               "abide": "0.9.2",
               "startedAt": "2026-11-19T08:00:00.000Z",
-              "build": "web"
+              "build": "web",
+              "login": false
             }
         `} />
         <p>This site's, asked when this page loaded. Its <code>database</code> field is the one

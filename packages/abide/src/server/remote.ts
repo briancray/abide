@@ -1,6 +1,6 @@
 // THE CLIENT FOR AN APP — what the shell (`shell.ts`), `call`, `watch`, `openapi` and `mcp` talk to it
 // with: over http to the app a command reached (38.280), or to the build booted in this process.
-// The seal `signin` kept for the app is the bearer sent over https (38.290).
+// The seal `login` kept for the app is the bearer sent over https (38.290).
 
 import { patchedCopy } from '#shared/applyPatch.ts'
 import { isTransient } from '#shared/Failed.ts'

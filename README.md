@@ -55,11 +55,13 @@ goes.
 ## Documentation
 
 THE DOCS ARE AN ABIDE APP, written the way an app author writes one: `packages/dogfood` (the
-`abide-docs` package) is served by `abide dev` and built by `abide build`.
+`abide-docs` package) is served by `abide dev`. It reads its own source files while it runs (the
+examples' Files tabs, the Tests view, the Ask tools), so it is served from a checkout rather than as
+the single executable `abide build --web` writes.
 
     bun run dev           abide dev, on PORT or :3000
-    bun run build         abide build
-    bun run --filter abide-docs bundle    the docs as a native app (macOS)
+    bun run build         the unbundled web build the test suites serve
+    bun run --filter abide-docs bundle    the docs as a Mac app (abide build --macos)
 
 - The docs are a REFERENCE: one page per export an app imports, or per construct it writes, at
   `/<group>/<name>`, grouped as REGISTRY groups them — every REGISTRY `##` section is one page
@@ -92,14 +94,13 @@ reading `SITE.ts`, each `index.abide`, and the pages and markdown the built app 
 ## Checks
 
     bun run typecheck     TypeScript 7 over all four packages, unused locals and parameters included
-    bun run test          abide build, then bun test --parallel
+    bun run test          the docs' build, then bun test --parallel
     bun run test:serial   the same, unparallelized — rerun a TIMING failure here before believing it
     bun run test:changed  only what a change reaches
     bun run format        abide format over every .abide, then bun fmt over the rest
     bun run format:check  the same, writing nothing — fails where a file would change
     bun run e2e           playwright: abide's and the harness's browser specs in chromium and
-                          webkit, the CRM's own specs against the docs' mount of
-                          it, and the docs app at the root and under a sub-path
+                          webkit, and the docs app at the root and under a sub-path
     bun run knip          exports and files nothing resolves through
     bun run verify        typecheck, format:check, test
 

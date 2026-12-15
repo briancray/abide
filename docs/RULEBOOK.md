@@ -2367,7 +2367,7 @@ called as a statement at the top of a `<script server>` or an rpc file return, a
 every member of it has.
 
 27.14 `abide check` MUST write each field 27.13 types `Config` with into `types/config.d.ts` in the
-app's platform directory (38.27), as a declaration of `Config` a checker other than abide's reads, and
+app's output directory (38.27), as a declaration of `Config` a checker other than abide's reads, and
 a field whose type it cannot write without a module that declares it as `unknown`.
 
 27.15 `abide check` and `abide lsp` MUST type `Config` as though 27.14's file were absent.
@@ -3258,7 +3258,7 @@ error.
 34.35 An `export … from` in a `<script module>`, `export *` among them, MUST be a compile error.
 
 34.36 Every class a `class:name` directive in the app writes MUST be listed, one per line, at
-`classes.txt` in the platform directory (38.27) before the client bundle is built, and the starter's
+`classes.txt` in the output directory (38.27) before the client bundle is built, and the starter's
 stylesheet MUST name that file as a source.
 
 # 35. Pages, rendering and sinks
@@ -4404,7 +4404,7 @@ answer a `ReadableStream` of its elements, and a failure of the Swift sequence M
 
 38.254 Cancelling a `ReadableStream` 38.252 answers MUST cancel the task reading the Swift sequence.
 
-38.255 `abide dev` MUST NOT read a file abide writes into the app's platform directory as a change to
+38.255 `abide dev` MUST NOT read a file abide writes into the app's output directory (38.27) as a change to
 the project.
 
 38.256 A Swift function a `.swift` import calls MUST be answered where what it awaits is delivered
@@ -4453,7 +4453,7 @@ build 42.23 names.
 build 38.272 makes.
 
 38.270 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
-a directory named for that build in the platform directory beside the app (38.27), and MUST NOT write into another build's.
+a directory named for that build in the output directory beside the app (38.27), and MUST NOT write into another build's.
 
 38.271 `abide dev --headless` MUST open no window, and MUST serve the Mac build where 38.269
 serves it.

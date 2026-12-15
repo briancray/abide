@@ -15,6 +15,13 @@ import Terminal from '#src/lib/Terminal.abide'
     ]}
     tests={[
         {
+            path: 'packages/abide/tests/heldSeals.test.ts',
+            from: [
+                "test('a kept seal is the bearer of a call to its app over https alone",
+                "test('logging in keeps the seal handed back to the loopback return",
+            ],
+        },
+        {
             path: 'packages/abide/tests/cliCommands.test.ts',
             from: [
                 "test('call answers with the value, and exits 7 on a refusal and 8 on a fault",
@@ -53,6 +60,18 @@ import Terminal from '#src/lib/Terminal.abide'
             it serves nothing.</p>
         <Code code={`
             "/Applications/My App.app/Contents/MacOS/my-app" call handlers/search name=2
+        `} />
+    </Section>
+
+    <Section level={3} title="Call an app that needs a login with `abide login`">
+        <p><code>abide login</code> opens the app's login in the browser and keeps the login
+            in the keychain. Every call the command line then makes to that app over https carries
+            it, so a handler behind a login answers as it would to you in a page. With no
+            <code>--url</code> it logs in to <code>APP_URL</code>, and an app whose
+            <code>APP_LOGIN_URL</code> is unset has no login to give.</p>
+        <Code code={`
+            abide login --url https://example.com/notes
+            abide call notes/listNotes --url https://example.com/notes
         `} />
     </Section>
 

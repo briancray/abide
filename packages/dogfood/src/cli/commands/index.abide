@@ -12,6 +12,12 @@ import Terminal from '#src/lib/Terminal.abide'
             path: 'packages/abide/tests/routes.test.ts',
             from: ["test('abide routes prints the same map as text"],
         },
+        {
+            path: 'packages/abide/tests/appData.test.ts',
+            from: [
+                "test('a pull and a clear replace the folder, keeping what it held as its backup",
+            ],
+        },
     ]}
 >
     <Section level={3} title="Start a new app and serve it while you work">
@@ -47,6 +53,27 @@ import Terminal from '#src/lib/Terminal.abide'
         <Code code={`
             abide build --web
             ./dist/web/my-app start --port 8080
+        `} />
+        <p>With no <code>--web</code>, <code>--macos</code> or <code>--visionos</code> it builds
+            every platform the app has that this machine can make. <code>--target</code> builds
+            the executable for another machine; several, comma-separated, write one each, named
+            with the platform.</p>
+        <Code code={`
+            abide build --web --target linux-x64
+            abide build --web --target linux-x64,linux-arm64
+        `} />
+    </Section>
+
+    <Section level={3} title="Start over on the data `abide dev` works on with `abide data`">
+        <p><code>abide dev</code> runs the Mac app on a data folder of its own.
+            <code>abide data clear</code> empties it, and <code>abide data pull</code> replaces it
+            with the installed app's data, or with <code>--from</code> with the data a server
+            answers at <code>/__abide/snapshot</code>. What the folder held is kept beside it as
+            its backup.</p>
+        <Code code={`
+            abide data clear
+            abide data pull
+            abide data pull --from https://example.com/notes
         `} />
     </Section>
 </Doc>

@@ -115,8 +115,10 @@ import Section from '#src/lib/Section.abide'
     <Section title="Call Swift from the server">
         <p>Everything under <code>src/macos/lib</code> goes into the <code>.app</code> that
             <code>abide build</code> builds. A Swift package there is built with it, and a
-            server file imports one of its <code>.swift</code> files by path, the same as any
-            module. It needs a Swift toolchain: <code>xcode-select --install</code>.</p>
+            server file under <code>src/macos/</code> imports one of its <code>.swift</code>
+            files by path, the same as any module. Only the Mac build carries the package, so a
+            file outside <code>src/macos/</code> that imports one fails the build. It needs a
+            Swift toolchain: <code>xcode-select --install</code>.</p>
 
         <Section level={3} title="Declare a Swift package in `src/macos/lib/Package.swift`">
             <p>Each dynamic library it builds goes into the <code>.app</code>'s
@@ -140,9 +142,9 @@ import Section from '#src/lib/Section.abide'
             <p>Each public function in the file becomes a function of the same name that
                 answers a promise. This handler answers with the Mac's name.</p>
             <Code language="ts" caption="server" code={`
-                // src/device/name.rpc.ts
+                // src/macos/device/name.rpc.ts
                 import { rpc } from '@abide/abide/server'
-                import { computerName } from '../native/lib/Sources/Device/Device.swift'
+                import { computerName } from '../lib/Sources/Device/Device.swift'
 
                 export default rpc(() => computerName())
             `} />
@@ -167,9 +169,9 @@ import Section from '#src/lib/Section.abide'
                 <code>ReadableStream</code>. This handler sends each piece of text copied on the
                 Mac as it is copied.</p>
             <Code language="ts" caption="server" code={`
-                // src/device/copied.rpc.ts
+                // src/macos/device/copied.rpc.ts
                 import { rpc } from '@abide/abide/server'
-                import { copied } from '../native/lib/Sources/Device/Clipboard.swift'
+                import { copied } from '../lib/Sources/Device/Clipboard.swift'
 
                 export default rpc(() => copied())
             `} />
@@ -288,6 +290,25 @@ import Section from '#src/lib/Section.abide'
               Notes.app.entitlements
         `} />
     </Section>
+
+    <Section title="Publish an update to the web build with `--publish`">
+        <p><code>abide build --macos --publish</code> sends the signed update to
+            <code>/__abide/releases</code> on <code>APP_URL</code>, carrying the login
+            <code>login</code> kept for that app. The web build keeps it in its data folder, takes only a
+            newer version, and refuses a zip whose digest is not the one its feed names. Every
+            installed copy whose <code>onLauncher</code> names no <code>update</code> checks
+            there.</p>
+        <p><code>/__abide/install</code> answers a script that downloads the kept build, checks
+            its digest and installs it in <code>/Applications</code>. Both answer 404 until a
+            build is published, and who may send, read or install is the app's own
+            middleware.</p>
+        <Code code={`
+            APP_URL=https://example.com/notes abide build --macos --publish
+
+            curl -fsSL https://example.com/notes/__abide/install | sh
+        `} />
+    </Section>
+
     <Section title="Show the web build on Vision Pro with `--visionos`">
         <p>The visionOS app is a window on the web build: it opens <code>APP_URL</code> and runs no
             server. <code>src/visionos/lib/</code> holds its <code>Info.plist</code> and entitlements.

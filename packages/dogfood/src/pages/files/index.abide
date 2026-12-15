@@ -26,6 +26,12 @@ import Section from '#src/lib/Section.abide'
             from: ["test('a layout wraps the pages below its route"],
         },
         {
+            path: 'packages/abide/tests/componentGraph.test.ts',
+            from: [
+                'test("a build directory\'s page answers at its path below it, in that build alone',
+            ],
+        },
+        {
             path: 'packages/abide/tests/appAddresses.test.ts',
             from: [
                 "test('a page importing a server file under a nested lib fails the build",
@@ -111,6 +117,28 @@ import Section from '#src/lib/Section.abide'
             {:else}
                 <p>{failure.message}</p>
             {/if}
+        `} />
+    </Section>
+
+    <Section level={3} title="Keep what one platform carries under `src/macos/` or `src/web/`">
+        <p>A file under <code>src/macos/</code> is in the Mac app alone, and one under
+            <code>src/web/</code> in the website alone, each answering at its path below that
+            directory. Everything else is in both, so a page outside them and one inside cannot share an
+            address, while each platform can have its own. <code>src/visionos/</code> holds the visionOS
+            app's <code>Info.plist</code> and entitlements under its <code>lib</code>, since that
+            app serves nothing. A file outside a platform directory cannot import one inside it,
+            and the two cannot import each other, save the website's rpc files, which the Mac app
+            calls at <code>APP_URL</code>.</p>
+        <Code code={`
+            src/
+              about.abide                /about, in both
+              macos/
+                index.abide              /, the Mac app's home
+                scan.rpc.ts              /scan, in the Mac app
+                lib/Info.plist           the .app's keys
+              web/
+                index.abide              /, the website's home
+                inbox/putResult.rpc.ts   /inbox/putResult, on the website
         `} />
     </Section>
 

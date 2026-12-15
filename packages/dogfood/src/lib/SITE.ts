@@ -253,7 +253,7 @@ const WRITTEN: readonly {
                 title: 'Environment variables',
                 nav: 'Environment',
                 description:
-                    'Set the port, public URL, secrets, logging, offline mode and telemetry export with environment variables.',
+                    'Set the port, public URL, per-platform values, secrets, logging, offline mode and telemetry export with environment variables.',
                 where: 'topic',
                 tagline: 'Port, URL, secrets and logging, set outside.',
             },
@@ -440,7 +440,7 @@ const WRITTEN: readonly {
                 route: '/ambients/build',
                 title: '`build`',
                 description:
-                    'Tell which build the running code was made for, native or web, to branch code both builds share.',
+                    'Tell which build the running code was made for, the Mac app or the website, to branch code both builds share.',
                 where: 'anywhere',
                 tagline: 'Made for the native app, or the web?',
             },
@@ -580,7 +580,7 @@ const WRITTEN: readonly {
                 title: 'Shipping the native app',
                 nav: 'Native builds',
                 description:
-                    'Give the native app its own Info.plist keys, entitlements, bundled files and Swift code, and sign and notarize it for distribution.',
+                    'Build the Mac app beside the website from one source: its own pages, Swift, keys and entitlements, its login to and calls into the web build, its published updates, and the website on Vision Pro.',
                 where: 'server',
                 tagline: 'Swift, entitlements and a signed app.',
                 guide: true,
@@ -1919,7 +1919,7 @@ const WRITTEN: readonly {
         group: 'Commands',
         section: 'Tooling',
         description:
-            'The `abide` command that scaffolds, checks, builds, serves and compiles an app.',
+            'The `abide` command that scaffolds, checks, builds and serves an app.',
         form: 'transcript',
         pages: [
             {
@@ -1935,7 +1935,7 @@ const WRITTEN: readonly {
                 title: 'The `abide` command',
                 nav: 'Commands',
                 description:
-                    'Scaffold, develop, check, build, serve, compile and upgrade an abide app from the terminal.',
+                    'Scaffold, develop, check, build and serve an abide app from the terminal, for every platform it has.',
                 registry: 'Commands',
                 where: 'terminal',
                 tagline: 'Create, run, check and build an app.',
