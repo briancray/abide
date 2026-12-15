@@ -640,7 +640,6 @@ async function watch(
     })
 }
 
-/** `call`: one call to one handler on a running app. 38.8. */
 /**
  * 38.299, 38.302 — `data clear` empties the data folder `abide dev` runs the build with, and `data
  * pull` replaces it with the installed app's, or with the snapshot the server `--from` names answers
@@ -689,7 +688,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
                 }
                 await keepSnapshot(
                     folders.dev,
-                    await pulledSnapshot(target, app.build),
+                    await pulledSnapshot(target, app.build, app.split),
                 )
             }
         }
@@ -762,6 +761,7 @@ async function login(
     return 0
 }
 
+/** `call`: one call to one handler on a running app. 38.8. */
 async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
     const {
         positionals: [, address, ...args],

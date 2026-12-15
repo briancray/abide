@@ -201,6 +201,7 @@ test('the compiler is not reachable from the server seam', async () => {
             'onLauncher',
             'onPairing',
             'onPrincipal',
+            'onRelease',
             'onReport',
             'onSnapshot',
             'onStart',

@@ -1393,6 +1393,17 @@ const DRAWN: Readonly<Record<string, string>> = {
         tint(100, 20, 40, 44) +
         text(104, 30, 30) +
         text(104, 42, 24),
+    '/app/on-release':
+        stroke('M14 84H146', 'stroke-ink/20') +
+        dot(96, 84, 4, 'fill-signal') +
+        box(14, 22, 44, 40) +
+        tint(20, 28, 32, 10) +
+        text(20, 50, 26) +
+        arrow(62, 42, 86) +
+        box(90, 14, 56, 56) +
+        text(98, 26, 36) +
+        text(98, 38, 28) +
+        stroke('M104 54l6 6 12-12'),
     '/app/on-principal':
         stroke('M14 84H146', 'stroke-ink/20') +
         dot(60, 84, 4, 'fill-signal') +

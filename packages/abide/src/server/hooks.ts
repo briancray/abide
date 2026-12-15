@@ -99,6 +99,7 @@ export const HOOKS = {
     pairing: [] as Filed<() => readonly string[]>[],
     reports: [] as Filed<(report: Report) => unknown>[],
     snapshot: [] as Filed<(caller: Principal) => boolean | Promise<boolean>>[],
+    release: [] as Filed<(caller: Principal) => boolean | Promise<boolean>>[],
 }
 
 const ROOT = '/'
@@ -285,6 +286,17 @@ export function onSnapshot(
     answer: (caller: Principal) => boolean | Promise<boolean>,
 ): () => void {
     return filed(HOOKS.snapshot, answer)
+}
+
+/**
+ * Files who may send the native app's releases to `/__abide/releases`; returns what unfiles it.
+ *
+ * 38.324 — a release is kept only where any one filed answers `true` for the caller.
+ */
+export function onRelease(
+    answer: (caller: Principal) => boolean | Promise<boolean>,
+): () => void {
+    return filed(HOOKS.release, answer)
 }
 
 /**

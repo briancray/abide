@@ -34,6 +34,7 @@ import type { Mux, MuxConnection } from './answerSocket.ts'
 import type { DevelopFolders } from './appData.ts'
 import { publishedUnder } from './appTree.ts'
 import { serveLocally } from './bridgeRelay.ts'
+import { isSplit } from './buildsOf.ts'
 import {
     bundleServer,
     type ClientBundle,
@@ -205,7 +206,7 @@ async function receive(message: ToWorker): Promise<void> {
             native:
                 message.window === '' || app === undefined
                     ? undefined
-                    : nativeWindow(),
+                    : nativeWindow(message.root),
             name: app === undefined ? undefined : shownName(),
         })
         return
@@ -328,9 +329,9 @@ async function open(
  * 38.258 — what the window opens with: the name the app shows and what its `onLauncher` answers,
  * the defaults where it answers something 38.80 refuses, which is said.
  */
-function nativeWindow(): NonNullable<
-    Extract<FromWorker, { kind: 'ready' }>['native']
-> {
+function nativeWindow(
+    root: string,
+): NonNullable<Extract<FromWorker, { kind: 'ready' }>['native']> {
     const answered = launcherOptions()
     if (typeof answered === 'string')
         console.error(`abide dev: ${answered}. RULEBOOK 38.80.`)
@@ -340,7 +341,8 @@ function nativeWindow(): NonNullable<
         develop: {
             dev: launcherDataDirectory(),
             installed: dataDirectory(APP_PACKAGE.current.name ?? UNNAMED),
-            production: publicUrl(),
+            // 38.303, 38.304 — production only where the builds answer alike, so its data is this build's.
+            production: isSplit(root) ? undefined : publicUrl(),
         },
         options:
             typeof answered === 'string'

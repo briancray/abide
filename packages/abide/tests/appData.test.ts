@@ -88,7 +88,7 @@ function answering(answer: () => Response): typeof fetch {
 // 38.300, 38.303 — A SNAPSHOT PULLED FROM A SERVER is refused where it answers none, or is of the other
 // build. THE REVERT: drop the `abide-build` test from `pulledSnapshot`; the web build's data is
 // pulled into the native one.
-test('a pulled snapshot is refused where none is answered, or it is the other build’s — 38.300, 38.303', async () => {
+test('a pulled snapshot is refused where none is answered, or it is the other build’s of a split app — 38.300, 38.303', async () => {
     const snapshot = (build: string) => () => {
         const form = new FormData()
         form.append('a.txt', new File(['a'], 'a.txt'))
@@ -99,20 +99,57 @@ test('a pulled snapshot is refused where none is answered, or it is the other bu
             await pulledSnapshot(
                 'http://app.test',
                 'web',
+                true,
                 answering(snapshot('web')),
             )
         ).keys(),
     ]).toEqual(['a.txt'])
     await expect(
-        pulledSnapshot('http://app.test', 'macos', answering(snapshot('web'))),
+        pulledSnapshot(
+            'http://app.test',
+            'macos',
+            true,
+            answering(snapshot('web')),
+        ),
     ).rejects.toThrow('38.303')
     await expect(
         pulledSnapshot(
             'http://app.test',
             'web',
+            true,
             answering(() => new Response('Not Found', { status: 404 })),
         ),
     ).rejects.toThrow('38.300')
+})
+
+// 38.303 — WHERE THE BUILDS ANSWER ALIKE, EITHER BUILD'S DATA IS THIS ONE'S: the web build `APP_URL`
+// serves is what Pull from Production and `abide data pull --from` read into the Mac build. THE
+// REVERT: refuse another build's snapshot whatever `split` says; both pulls below throw 38.303.
+test('an app whose builds answer alike pulls the other build’s snapshot, from the command and the Develop menu — 38.303, 38.304', async () => {
+    const form = new FormData()
+    form.append('pulled.txt', new File(['from production'], 'pulled.txt'))
+    const server = Bun.serve({
+        port: 0,
+        hostname: '127.0.0.1',
+        fetch: () => new Response(form, { headers: { 'abide-build': 'web' } }),
+    })
+    try {
+        const production = `http://127.0.0.1:${server.port}`
+        expect([
+            ...(await pulledSnapshot(production, 'macos', false)).keys(),
+        ]).toEqual(['pulled.txt'])
+        const dev = `${ROOT}/production-dev`
+        await developed(
+            'pullProduction',
+            { dev, installed: `${ROOT}/production-installed`, production },
+            () => {},
+        )
+        expect(await Bun.file(`${dev}/pulled.txt`).text()).toBe(
+            'from production',
+        )
+    } finally {
+        await server.stop(true)
+    }
 })
 
 // 38.299, 38.304 — THE DEVELOP MENU NEVER TOUCHES THE INSTALLED APP'S FOLDER, and stops the app only

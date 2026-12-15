@@ -294,15 +294,20 @@ import Section from '#src/lib/Section.abide'
     <Section title="Publish an update to the web build with `--publish`">
         <p><code>abide build --macos --publish</code> sends the signed update to
             <code>/__abide/releases</code> on <code>APP_URL</code>, carrying the login
-            <code>login</code> kept for that app. The web build keeps it in its data folder, takes only a
-            newer version, and refuses a zip whose digest is not the one its feed names. Every
-            installed copy whose <code>onLauncher</code> names no <code>update</code> checks
-            there.</p>
+            <code>login</code> kept for that app. The web build keeps it only from a caller its
+            <a href="/app/on-release"><code>onRelease</code></a> says yes to, and only where the
+            update's feed is signed by the key <code>APP_RELEASE_KEY</code> names: the key
+            <code>abide build</code> signs with, whose public half it prints when the web build
+            refuses. It keeps the update in its data folder, takes only a newer version, and
+            refuses a zip whose digest is not the one its feed names. Every installed copy whose
+            <code>onLauncher</code> names no <code>update</code> checks there.</p>
         <p><code>/__abide/install</code> answers a script that downloads the kept build, checks
             its digest and installs it in <code>/Applications</code>. Both answer 404 until a
-            build is published, and who may send, read or install is the app's own
-            middleware.</p>
+            build is published, and who may read or install is the app's own middleware.</p>
         <Code code={`
+            # the web build's environment, once: the key abide build printed
+            APP_RELEASE_KEY=<the public key abide build printed>
+
             APP_URL=https://example.com/notes abide build --macos --publish
 
             curl -fsSL https://example.com/notes/__abide/install | sh

@@ -145,11 +145,13 @@ async function databaseCopy(path: string): Promise<Uint8Array<ArrayBuffer>> {
 
 /**
  * 38.300, 38.303 — the snapshot the app at `app` answers, carrying the seal kept for it, refused where
- * it answers none or one of another build than `wanted`.
+ * it answers none, or — where the app's builds do not answer alike (`split`) — one of another build
+ * than `wanted`.
  */
 export async function pulledSnapshot(
     app: string,
     wanted: Build,
+    split: boolean,
     fetcher: typeof fetch = fetch,
 ): Promise<FormData> {
     const answer = await fetcher(`${app}${SNAPSHOT_ADDRESS}`, {
@@ -162,7 +164,7 @@ export async function pulledSnapshot(
                 : `${app} answered ${answer.status} for its snapshot.`,
         )
     const answering = answer.headers.get('abide-build')
-    if (answering !== wanted)
+    if (split && answering !== wanted)
         throw new Error(
             `${app} is the ${answering ?? 'unknown'} build, and this is the ${wanted} one: its data is not this build's. RULEBOOK 38.303.`,
         )
@@ -193,7 +195,8 @@ export async function developed(
     let form: FormData
     if (action === 'pullInstalled') form = await takeSnapshot(folders.installed)
     else if (action === 'pullProduction' && folders.production !== undefined)
-        form = await pulledSnapshot(folders.production, 'macos')
+        // `production` is set only where the builds answer alike (`nativeWindow`, 38.304).
+        form = await pulledSnapshot(folders.production, 'macos', false)
     else throw new Error(`abide dev's Develop menu has no ${action}.`)
     stop()
     await keepSnapshot(folders.dev, form)

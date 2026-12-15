@@ -100,6 +100,20 @@ export async function updateKey(
     return { privateKey, made: path }
 }
 
+/** 38.147 — `unsigned`, signed with `privateKey` over every field the native app acts on. */
+export async function signedFeed(
+    unsigned: Omit<UpdateFeed, 'signature'>,
+    privateKey: string,
+): Promise<UpdateFeed> {
+    const key = await signingKey(privateKey, false)
+    return {
+        ...unsigned,
+        signature: base64(
+            await crypto.subtle.sign('Ed25519', key, signedText(unsigned)),
+        ),
+    }
+}
+
 /**
  * 38.146 — zips the `.app` at `app` into `directory` and writes the feed naming it, signed with
  * `privateKey`; answers the feed. A zip of an earlier bundle of the same app is removed.
@@ -129,14 +143,7 @@ export async function publishUpdate(
     const sha256 = new Bun.CryptoHasher('sha256')
         .update(await Bun.file(`${directory}/${file}`).bytes())
         .digest('hex')
-    const unsigned = { ...release, file, sha256 }
-    const key = await signingKey(privateKey, false)
-    const feed: UpdateFeed = {
-        ...unsigned,
-        signature: base64(
-            await crypto.subtle.sign('Ed25519', key, signedText(unsigned)),
-        ),
-    }
+    const feed = await signedFeed({ ...release, file, sha256 }, privateKey)
     await Bun.write(
         `${directory}/${FEED_FILE}`,
         `${JSON.stringify(feed, null, 4)}\n`,

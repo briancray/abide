@@ -510,6 +510,14 @@ const WRITTEN: readonly {
                 tagline: "Who may copy the app's data.",
             },
             {
+                route: '/app/on-release',
+                title: '`onRelease`',
+                description:
+                    "Say who may send the native app's updates to the web build, which keeps them for every installed copy.",
+                where: 'serverHook',
+                tagline: "Who may publish the native app's updates.",
+            },
+            {
                 route: '/app/on-error',
                 title: '`onError`',
                 description:

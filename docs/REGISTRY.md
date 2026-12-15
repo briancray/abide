@@ -127,6 +127,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.282, 38.288, 38.321 |
 | `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24 |
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
+| `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.325 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
@@ -1443,6 +1444,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | --- | --- | --- | --- |
 | `onSnapshot` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may take a snapshot of the app's data folder. | 37.13, 38.300 |
 
+## `onRelease`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onRelease` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may send the native app's releases to `/__abide/releases`. | 37.13, 38.324 |
+
 ## `onHealth`
 
 | Name | Signature | Meaning | Rules |
@@ -1477,7 +1484,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
-| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.293, 38.296 |
+| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.293, 38.296, 38.324, 38.325 |
 | `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.294, 38.296 |
 | `/__abide/snapshot` | `'GET'` | A copy of the app's data folder, to whom an `onSnapshot` lets have it. | 38.300, 38.301 |
 | `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |

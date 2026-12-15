@@ -4577,7 +4577,8 @@ MUST be refused where it names a path that is not below the folder.
 alone, or, with `--from`, with the snapshot the server `--from` names answers, `APP_URL` where
 `--from` has no value.
 
-38.303 A pull MUST refuse a snapshot whose `abide-build` is not the build pulled into.
+38.303 A pull MUST refuse a snapshot whose `abide-build` is not the build pulled into, where the app's
+builds do not answer alike (38.281).
 
 38.304 The window `abide dev` opens MUST carry a Develop menu last before Window: Clear Data, Pull
 from Installed App, Pull from Production where `APP_URL` is set and the app's builds answer alike
@@ -4653,6 +4654,12 @@ not, with the entitlements `src/visionos/lib/entitlements.plist` holds.
 
 38.323 `abide dev --visionos` MUST serve the web build and run the visionOS app opening it in the
 first available visionOS Simulator, and MUST refuse, naming this clause, where none is installed.
+
+38.324 `POST /__abide/releases` MUST keep nothing, and MUST answer 404, save to a caller an `onRelease`
+the app filed answers true for.
+
+38.325 `POST /__abide/releases` MUST refuse, naming this clause, a feed the key `APP_RELEASE_KEY` names
+did not sign as 38.143 checks it, and a release of any feed where `APP_RELEASE_KEY` names no key.
 
 # 39. Head and view transitions
 

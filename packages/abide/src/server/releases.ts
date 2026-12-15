@@ -1,7 +1,10 @@
 // 38.292-38.296 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --macos --publish` sends a
 // build here, and the server keeps it under `APP_DATA_DIR` and answers the feed and the zip the native
-// app updates from (38.142), and the script that installs it. Who may send, read or install is the
-// app's own middleware, which every `/__abide` address runs inside (20.7).
+// app updates from (38.142), and the script that installs it. WHO MAY SEND is an `onRelease` the app
+// files, closed where it files none (38.324), and WHAT IS KEPT is a feed the key `APP_RELEASE_KEY` names
+// signed (38.325) — the key the native app checks the same feed against (38.143), so a host that can
+// write here still cannot hand an installed copy a build `abide build` did not sign. Who may read or
+// install is the app's own middleware, which every `/__abide` address runs inside (20.7).
 //
 // THE ZIP FIRST, THEN THE FEED NAMING IT, so the feed never names a zip that is not there, and only
 // forward: an installed copy takes only a newer version (38.142), so an older one would reach nobody.
@@ -13,10 +16,12 @@ import { mounted } from '#shared/mount.ts'
 import { refuse } from '#shared/refuse.ts'
 import { rpc } from '#shared/rpc.ts'
 
-import { config, ownOrigin } from './config.ts'
+import { config, ownOrigin, releaseKey } from './config.ts'
+import { HOOKS, inOrder } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
+import { resolvePrincipal } from './principal.ts'
 import { request } from './requestScope.ts'
-import { FEED_FILE } from './updateFeed.ts'
+import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
 
 const NO_SURFACE = {
     publish: { mcp: false, cli: false, openapi: false },
@@ -41,23 +46,38 @@ async function keptFeed(): Promise<
 
 /**
  * 38.293 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
- * zipped `.app` it names.
+ * zipped `.app` it names — from a caller an `onRelease` lets send one (38.324), signed by the key
+ * `APP_RELEASE_KEY` names (38.325).
  */
 const keepHandler = rpc.POST(
     async ({ feed, zip }: { feed: string; zip: Blob }) => {
-        let given: { version?: unknown; file?: unknown; sha256?: unknown }
+        const caller = await resolvePrincipal()
+        let allowed = false
+        for (const answer of inOrder(HOOKS.release))
+            if (await answer(caller)) {
+                allowed = true
+                break
+            }
+        if (!allowed) return refuse(404, 'Not Found')
+        const key = releaseKey()
+        if (key === undefined)
+            return refuse(
+                503,
+                'APP_RELEASE_KEY names no key to check a release against. RULEBOOK 38.325.',
+            )
+        let given: unknown
         try {
             given = JSON.parse(feed)
         } catch {
             return refuse(400, 'feed is not the feed abide build wrote')
         }
-        const { version, file, sha256 } = given
-        if (
-            typeof version !== 'string' ||
-            typeof file !== 'string' ||
-            !ZIP_FILE.test(file) ||
-            typeof sha256 !== 'string'
-        )
+        const verified = await Promise.try(() =>
+            verifiedFeed(given, key),
+        ).catch(() => 'APP_RELEASE_KEY is not a key abide build printed')
+        if (typeof verified === 'string')
+            return refuse(403, `${verified}. RULEBOOK 38.325.`)
+        const { version, file, sha256 } = verified
+        if (!ZIP_FILE.test(file))
             return refuse(400, 'feed is not the feed abide build wrote')
         const kept = await keptFeed()
         if (kept !== undefined && Bun.semver.order(version, kept.version) <= 0)

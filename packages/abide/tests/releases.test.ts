@@ -1,5 +1,6 @@
-// 38.292-38.296 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by `abide build --publish`
-// (`sendRelease`), kept under `APP_DATA_DIR`, answered as the feed, the zip and the install script —
+// 38.292-38.296, 38.324, 38.325 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by `abide build
+// --publish` (`sendRelease`), kept under `APP_DATA_DIR` from a caller `onRelease` lets send one and
+// signed by the key `APP_RELEASE_KEY` names, answered as the feed, the zip and the install script —
 // and the address the native app reads them under by default.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -8,45 +9,96 @@ import { tmpdir } from 'node:os' // bun exposes no temporary directory of its ow
 
 import { updateAddress } from '#server/releases.ts'
 import { sendRelease } from '#server/sendRelease.ts'
-import type { UpdateFeed } from '#server/updateFeed.ts'
+import {
+    newUpdateKey,
+    publicKeyOf,
+    signedFeed,
+    type UpdateFeed,
+} from '#server/updateFeed.ts'
 
 import { serveApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const data = `${tmpdir()}/abide-releases-${crypto.randomUUID()}`
+const closedData = `${tmpdir()}/abide-releases-closed-${crypto.randomUUID()}`
+const PRIVATE_KEY = await newUpdateKey()
+const OTHER_KEY = await newUpdateKey()
 let base = ''
+let closedBase = ''
 let stop = (): void => {}
+let stopClosed = (): void => {}
+
+// Theo, named by the proxy in front, is the one caller `onRelease` refuses.
+const LAYOUT = `<script server>
+import { middleware, onRelease, trustedIdentity } from '@abide/abide/server'
+
+middleware(
+    trustedIdentity({
+        header: 'x-forwarded-user',
+        proxies: ['127.0.0.0/8', '::1'],
+        claims: (name) => ({ name }),
+    }),
+)
+onRelease((caller) => caller.name !== 'theo')
+</script>
+
+<slot />
+`
 
 beforeAll(async () => {
     ;({ base, stop } = await serveApp(
-        { 'index.abide': '<main>home</main>' },
-        { ...process.env, APP_DATA_DIR: data },
+        { 'layout.abide': LAYOUT, 'index.abide': '<main>home</main>' },
+        {
+            ...process.env,
+            APP_DATA_DIR: data,
+            APP_RELEASE_KEY: await publicKeyOf(PRIVATE_KEY),
+            ABIDE_PRINCIPAL_SECRET: 'releases-secret',
+        },
+        ['--hostname', '127.0.0.1'],
     ))
-}, 30_000)
+    ;({ base: closedBase, stop: stopClosed } = await serveApp(
+        { 'index.abide': '<main>home</main>' },
+        {
+            ...process.env,
+            APP_DATA_DIR: closedData,
+            APP_RELEASE_KEY: await publicKeyOf(PRIVATE_KEY),
+        },
+    ))
+}, 60_000)
 
 afterAll(async () => {
     stop()
+    stopClosed()
     removeTemporaryModules()
     await rm(data, { recursive: true, force: true })
+    await rm(closedData, { recursive: true, force: true })
 })
 
-/** An update directory as `abide build` writes one: a zip of `bytes`, and a feed naming it. */
+/**
+ * An update directory as `abide build` writes one: a zip of `bytes`, and a feed naming it, signed
+ * with `privateKey` — or carrying `signature` where one is given.
+ */
 async function written(
     version: string,
     bytes: string,
+    privateKey: string = PRIVATE_KEY,
+    signature?: string,
 ): Promise<{ directory: string; feed: UpdateFeed }> {
     const directory = `${tmpdir()}/abide-update-${crypto.randomUUID()}`
     await mkdir(directory, { recursive: true })
     const file = `ledger-${version}.zip`
     await Bun.write(`${directory}/${file}`, bytes)
-    const feed: UpdateFeed = {
-        version,
-        file,
-        sha256: new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
-        required: false,
-        notes: null,
-        signature: 'signed',
-    }
+    const signed = await signedFeed(
+        {
+            version,
+            file,
+            sha256: new Bun.CryptoHasher('sha256').update(bytes).digest('hex'),
+            required: false,
+            notes: null,
+        },
+        privateKey,
+    )
+    const feed = signature === undefined ? signed : { ...signed, signature }
     await Bun.write(`${directory}/latest.json`, JSON.stringify(feed))
     return { directory, feed }
 }
@@ -97,6 +149,45 @@ test('a build sent is kept, answered, and refused older or torn — 38.292, 38.2
     await rm(first.directory, { recursive: true, force: true })
     await rm(older.directory, { recursive: true, force: true })
     await rm(torn.directory, { recursive: true, force: true })
+}, 30_000)
+
+// 38.324 — WHO MAY SEND IS THE APP'S, CLOSED WHERE IT FILES NO `onRelease`. THE REVERT: keep a release
+// whatever `onRelease` answers; the app filing none keeps an anonymous build, and Theo's is kept.
+test('a release is kept only from a caller onRelease lets send one, and nowhere it files none — 38.324', async () => {
+    const sent = await written('2.0.0', 'the app, zipped')
+    expect(await sendRelease(closedBase, sent.directory, sent.feed)).toContain(
+        '404',
+    )
+    expect(
+        (await fetch(`${closedBase}/__abide/releases/latest.json`)).status,
+    ).toBe(404)
+    const body = new FormData()
+    body.set('feed', JSON.stringify(sent.feed))
+    body.set('zip', Bun.file(`${sent.directory}/${sent.feed.file}`))
+    const theo = await fetch(`${base}/__abide/releases`, {
+        method: 'POST',
+        headers: { 'x-forwarded-user': 'theo' },
+        body,
+    })
+    expect(theo.status).toBe(404)
+    await rm(sent.directory, { recursive: true, force: true })
+}, 30_000)
+
+// 38.325 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the
+// unsigned feed and the one another key signed are both kept, and the feed names 9.0.0.
+test('a release is refused unsigned, or signed by another key than APP_RELEASE_KEY — 38.325', async () => {
+    const unsigned = await written('9.0.0', 'a stranger app', PRIVATE_KEY, '')
+    expect(
+        await sendRelease(base, unsigned.directory, unsigned.feed),
+    ).toContain('403')
+    const other = await written('9.0.0', 'a stranger app', OTHER_KEY)
+    expect(await sendRelease(base, other.directory, other.feed)).toContain(
+        '403',
+    )
+    const kept = await fetch(`${base}/__abide/releases/latest.json`)
+    expect((await kept.json()).version).toBe('1.1.0')
+    await rm(unsigned.directory, { recursive: true, force: true })
+    await rm(other.directory, { recursive: true, force: true })
 }, 30_000)
 
 // 38.295 — `onLauncher`'s `update`, ELSE THE RELEASES `APP_URL` KEEPS. THE REVERT: answer `named`

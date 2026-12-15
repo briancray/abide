@@ -361,6 +361,22 @@ export function loginUrl(): string | undefined {
 }
 
 /**
+ * 38.325 — `APP_RELEASE_KEY`, the public key a release sent to `/__abide/releases` must be signed by:
+ * `undefined` where none is set.
+ */
+export function releaseKey(): string | undefined {
+    let declared: unknown
+    try {
+        declared = unchecked().APP_RELEASE_KEY
+    } catch {
+        return undefined
+    }
+    return typeof declared === 'string' && declared.trim() !== ''
+        ? declared.trim()
+        : undefined
+}
+
+/**
  * The app's own origin for the request at `url`: the request's where `APP_URL` or `APP_ORIGINS`
  * lists it or no `APP_URL` is declared, and `APP_URL`'s where not. 36.2, 36.24.
  */

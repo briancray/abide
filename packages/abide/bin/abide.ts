@@ -523,6 +523,10 @@ async function nativeApp(
         const refused = await sendRelease(appUrl, updates, feed)
         if (refused !== undefined) {
             console.error(`abide build --macos: ${refused}`)
+            // 38.325 — what the web build's APP_RELEASE_KEY has to name for it to keep this build.
+            console.error(
+                `abide build --macos: the web build keeps a release signed by the key its APP_RELEASE_KEY names; this build's is ${publicKey}`,
+            )
             return 1
         }
         console.log(

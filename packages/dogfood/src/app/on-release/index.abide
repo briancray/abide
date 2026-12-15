@@ -1,0 +1,34 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/native-app', '/app/on-snapshot', '/middleware/trusted-identity']}
+    tests={[
+        {
+            path: 'packages/abide/tests/releases.test.ts',
+            from: [
+                "test('a release is kept only from a caller onRelease lets send one",
+                "test('a release is refused unsigned, or signed by another key",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Let a maintainer publish the native app's updates">
+        <p>The web build keeps an update <code>abide build --macos --publish</code> sends to
+            <code>/__abide/releases</code> only from a caller the hook says yes to, and answers 404
+            to everyone else, or to everyone while no hook is filed. What it keeps must also be
+            signed by the key <code>APP_RELEASE_KEY</code> names, the one every installed copy
+            checks the same update against, so a caller the hook lets through still cannot hand
+            an installed copy a build <code>abide build</code> did not sign.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { onRelease } from '@abide/abide/server'
+
+            onRelease((caller) => caller.role === 'maintainer')
+            </script>
+        `} />
+    </Section>
+</Doc>

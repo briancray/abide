@@ -80,6 +80,7 @@ export {
     onError,
     onHealth,
     onSnapshot,
+    onRelease,
     onLauncher,
     onPairing,
     onPrincipal,
