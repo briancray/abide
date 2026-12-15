@@ -7,6 +7,7 @@
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import { build } from '#shared/build.ts'
+import { atAppUrl } from '#shared/BUILDS.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
 import { processWide } from '#shared/reactive/index.ts'
@@ -146,10 +147,8 @@ function unchecked(): Record<string, unknown> {
  * require what only the launcher's start form supplies.
  */
 export function shownName(): string {
-    const named = beforeSchema('APP_NAME')
-    return typeof named === 'string' &&
-        named !== '' &&
-        named !== derived().APP_NAME
+    const named = declaredString('APP_NAME')
+    return named !== undefined && named !== derived().APP_NAME
         ? ownName(named)
         : ownName(executableName(APP_PACKAGE.current.name))
 }
@@ -176,22 +175,11 @@ export function launcherDataDirectory(
     dev = process.env.ABIDE_DEV_MACOS === '1',
 ): string {
     const named = APP_PACKAGE.current.name ?? UNNAMED
-    const directory = beforeSchema('APP_DATA_DIR')
-    return typeof directory === 'string' &&
-        directory !== '' &&
+    const directory = declaredString('APP_DATA_DIR')
+    return directory !== undefined &&
         directory !== dataDirectory(ownName(named))
         ? directory
         : dataDirectory(ownName(named, dev))
-}
-
-/** One value of the document before any schema, or `undefined` where `onConfig`'s defaults threw. */
-function beforeSchema(name: string): unknown {
-    try {
-        return unchecked()[name]
-    } catch {
-        // 27.1 — what `onConfig` threw is the boot's to report.
-        return undefined
-    }
 }
 
 function coerce(text: string, standing: unknown): unknown {
@@ -298,7 +286,7 @@ let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
 let mountIs = ''
 function appUrl(): URL | undefined {
-    const declared = build() === 'macos' ? undefined : config.peek()?.APP_URL
+    const declared = atAppUrl(build()) ? config.peek()?.APP_URL : undefined
     const text = typeof declared === 'string' ? declared : ''
     if (text !== appUrlFor) {
         appUrlFor = text
@@ -367,7 +355,13 @@ export function releaseKey(): string | undefined {
  * with something in it — or where `onConfig`'s defaults threw, which the boot reports (27.1).
  */
 function declaredString(field: string): string | undefined {
-    const declared = beforeSchema(field)
+    let declared: unknown
+    try {
+        declared = unchecked()[field]
+    } catch {
+        // 27.1 — what `onConfig` threw is the boot's to report.
+        return undefined
+    }
     return typeof declared === 'string' && declared !== ''
         ? declared
         : undefined

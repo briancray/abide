@@ -2,6 +2,7 @@
 // sent to the releases `APP_URL` keeps (38.290), carrying the seal `login` kept for it (38.287).
 
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
+import { messageOf } from '#shared/messageOf.ts'
 
 import { sealedFetch } from './heldSeals.ts'
 import { FEED_FILE, type UpdateFeed } from './updateFeed.ts'
@@ -24,7 +25,7 @@ export async function sendRelease(
             body,
         })
     } catch (thrown) {
-        return `${appUrl} could not be reached: ${(thrown as Error).message}`
+        return `${appUrl} could not be reached: ${messageOf(thrown)}`
     }
     return answer.ok
         ? undefined

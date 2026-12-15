@@ -416,11 +416,11 @@ test('a native directory in the root is refused naming src/macos — 38.265', as
 })
 
 // 23.41 — A PLATFORM NO BUILD SERVES HOLDS NOTHING A SERVER RUNS: a page under `visionos/` is
-// refused, as is Swift under its `lib`, while its `Info.plist` there stands; and `windows/` holds
+// refused, as is Swift or Rust under its `lib`, while its `Info.plist` there stands; and `windows/` holds
 // nothing yet. Read on every build's walk.
 //
 // THE REVERT: drop `refuseUnserved`'s call from `appFiles`' walk; each tree builds, '' refused.
-test('a platform no build serves refuses a route, Swift, or any file of a reserved one — 23.41', async () => {
+test('a platform no build serves refuses a route, Swift, Rust, or any file of a reserved one — 23.41', async () => {
     for (const build of ['macos', 'web'] as const) {
         const tree = await compiledTree(
             {
@@ -428,12 +428,14 @@ test('a platform no build serves refuses a route, Swift, or any file of a reserv
                 'visionos/Card.abide': '<p>card</p>',
                 'visionos/lib/Sources/App/hello.swift':
                     'public func hello() {}',
+                'visionos/lib/src/hello.rs': 'pub fn hello() {}',
                 'windows/index.abide': '<p>win</p>',
             },
             build,
         )
         expect(tree.refused).toContain('visionos/Card.abide')
         expect(tree.refused).toContain('visionos/lib/Sources/App/hello.swift')
+        expect(tree.refused).toContain('visionos/lib/src/hello.rs is Rust')
         expect(tree.refused).toContain('windows/index.abide')
         expect(tree.refused).not.toContain('visionos/lib/Info.plist')
         expect(tree.refused).toContain('RULEBOOK 23.41')

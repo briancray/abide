@@ -11,6 +11,7 @@
 import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creation or recursive removal of its own
 
 import { escapeText } from '#shared/escapeText.ts'
+import { messageOf } from '#shared/messageOf.ts'
 import {
     VISIONOS_ENTITLEMENTS_PLIST,
     VISIONOS_INFO_PLIST,
@@ -28,7 +29,7 @@ const VISION_OS = '2.0'
 /** 38.317 — the `Info.plist` key the app reads the address it opens from. */
 const ADDRESS_KEY = 'AbideAddress'
 
-/** The keys abide writes that the author's `Info.plist` may not set. 38.226. */
+/** The keys abide writes that the author's `Info.plist` may not set. 38.317. */
 const RESERVED_VISION_KEYS = [
     'CFBundleExecutable',
     'CFBundleIdentifier',
@@ -87,7 +88,7 @@ export async function visionApp(app: VisionApp): Promise<string | Error> {
         ])
     } catch (thrown) {
         return new Error(
-            `the visionOS app's Swift did not compile: ${(thrown as Error).message}`,
+            `the visionOS app's Swift did not compile: ${messageOf(thrown)}`,
         )
     } finally {
         await rm(source, { force: true })
@@ -127,7 +128,7 @@ export async function visionApp(app: VisionApp): Promise<string | Error> {
         ])
     } catch (thrown) {
         return new Error(
-            `the visionOS app could not be signed: ${(thrown as Error).message}`,
+            `the visionOS app could not be signed: ${messageOf(thrown)}`,
         )
     } finally {
         await rm(entitlements, { force: true })

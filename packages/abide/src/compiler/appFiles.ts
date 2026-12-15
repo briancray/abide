@@ -14,6 +14,7 @@
 
 import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 
+import { bridgedLanguageOf } from '#server/bridgedFileOf.ts'
 import { packageDirectory } from '#server/packageDirectory.ts'
 import {
     DIRECTORY_FILES,
@@ -247,11 +248,13 @@ function refuseUnserved(
         if (file.split('/').some((part) => skipped(part))) continue
         const path = `${platform}/${file}`
         if (holds === 'lib' && file.startsWith('lib/')) {
-            if (file.endsWith('.swift'))
+            // Any bridged language, not Swift alone: what a server module imports has no server here.
+            const language = bridgedLanguageOf(file)
+            if (language !== undefined)
                 refusals.at(
                     path,
                     new Error(
-                        `abide: ${path} is Swift for the visionOS app, which runs no server to import it, and abide has no bridge a page calls Swift through yet. RULEBOOK 23.41.`,
+                        `abide: ${path} is ${language.name} for ${PLATFORM_FACTS[platform].name}, which runs no server to import it, and abide has no bridge a page calls ${language.name} through yet. RULEBOOK 23.41.`,
                     ),
                 )
             continue

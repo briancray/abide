@@ -191,18 +191,14 @@ async function build(
     const kept = made.some(isBuild) ? await openChecker(root) : undefined
     try {
         for (const platform of made) {
-            const code =
-                platform === 'visionos'
-                    ? await visionosApp(root, `${out}/visionos`)
-                    : windowed(platform, values.headless === true)
-                      ? await nativeApp(root, values, `${out}/macos`, kept)
-                      : await executables(
-                            root,
-                            platform as Build,
-                            values,
-                            `${out}/${platform}`,
-                            kept,
-                        )
+            const into = `${out}/${platform}`
+            // A platform that is no build runs no server of its own: its app is a window onto the
+            // build that serves it (38.316). A build is a window where it draws one, else executables.
+            const code = !isBuild(platform)
+                ? await visionosApp(root, into)
+                : windowed(platform, values.headless === true)
+                  ? await nativeApp(root, values, into, kept)
+                  : await executables(root, platform, values, into, kept)
             if (code !== 0) return code
         }
         return 0

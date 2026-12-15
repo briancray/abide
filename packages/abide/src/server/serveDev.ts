@@ -26,7 +26,12 @@ import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
 import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
-import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
+import {
+    type Build,
+    BUILDS,
+    PLATFORM_FACTS,
+    windowed as isWindowed,
+} from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 import { randomToken } from '#shared/randomToken.ts'
@@ -314,7 +319,7 @@ export async function serveDev(
                 APP_LIBRARY_DIR: libraries?.directory,
                 ABIDE_DEV_HOST: host,
                 // 38.276 — the Mac build, as an app of its own.
-                ABIDE_DEV_MACOS: made === 'macos' ? '1' : undefined,
+                ABIDE_DEV_MACOS: PLATFORM_FACTS[made].window ? '1' : undefined,
             },
             stdio: ['inherit', 'inherit', 'inherit'],
             serialization: 'advanced',

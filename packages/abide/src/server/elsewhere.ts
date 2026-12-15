@@ -10,7 +10,7 @@
 // THE WEB BUILD CANNOT REACH THE NATIVE ONE, which listens on its own machine (36.25), so a stand-in of
 // the Mac build's file refuses at each call instead (16.139).
 
-import type { Build } from '#shared/BUILDS.ts'
+import { atAppUrl, type Build } from '#shared/BUILDS.ts'
 import { refuse } from '#shared/refuse.ts'
 import { remoteCopy } from '#shared/remoteCopy.ts'
 import { declare, type Method } from '#shared/rpc.ts'
@@ -32,7 +32,7 @@ export function elsewhere(
 ): unknown {
     const method = verbs[0] as Method
     const appAt = (): string | undefined =>
-        build === 'web' ? publicUrl() : undefined
+        atAppUrl(build) ? publicUrl() : undefined
     const copy = remoteCopy(
         declare as never,
         method,
@@ -53,15 +53,14 @@ export function elsewhere(
 
 /** The refusal a call is answered with where there is no app to send it to, as the wire carries one. */
 function refusing(build: Build, address: string): Promise<Response> {
-    const refusal =
-        build === 'macos'
-            ? refuse(
-                  501,
-                  `${address} is the Mac build's, and the web build cannot reach the Mac app, which listens on its own machine. Call it from the Mac build. RULEBOOK 16.139.`,
-              )
-            : refuse(
-                  503,
-                  `${address} is the web build's, reached at APP_URL, and none is set. Set APP_URL to the web build's URL. RULEBOOK 16.138.`,
-              )
+    const refusal = !atAppUrl(build)
+        ? refuse(
+              501,
+              `${address} is the Mac build's, and the web build cannot reach the Mac app, which listens on its own machine. Call it from the Mac build. RULEBOOK 16.139.`,
+          )
+        : refuse(
+              503,
+              `${address} is the web build's, reached at APP_URL, and none is set. Set APP_URL to the web build's URL. RULEBOOK 16.138.`,
+          )
     return Promise.resolve(answered(refusal))
 }

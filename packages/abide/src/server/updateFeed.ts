@@ -11,6 +11,7 @@ import { basename, dirname } from 'node:path' // bun has no path utilities of it
 import { isRecord } from '#shared/isRecord.ts'
 
 import { dataDirectory } from './config.ts'
+import { envNamed } from './envNamed.ts'
 import { ran } from './ran.ts'
 
 /** What a feed says, signed. */
@@ -86,7 +87,7 @@ export async function updateKey(
     appName: string,
     keys: string = `${dataDirectory('abide')}/update-keys`,
 ): Promise<{ privateKey: string; made: string | undefined }> {
-    const given = process.env.ABIDE_UPDATE_KEY?.trim()
+    const given = envNamed('ABIDE_UPDATE_KEY')
     if (given) return { privateKey: given, made: undefined }
     const path = `${keys}/${appName}.key`
     const file = Bun.file(path)
