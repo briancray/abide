@@ -7,7 +7,7 @@ import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
-import { PLATFORM_FACTS } from '#shared/BUILDS.ts'
+import { BUILDS, PLATFORM_FACTS } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
 import { importConfigured } from './abideModules.ts'
@@ -485,10 +485,22 @@ async function served(
     })
     stopOnSignalOrFault(booted)
     const server = LISTENING.server as Bun.Server<unknown>
+    // 38.326 — announced as it was run: `start` or no command, and the build a flag named.
+    const words =
+        given.positionals[0] === undefined ? [] : [given.positionals[0]]
+    for (const build of BUILDS)
+        if ((given.values as Record<string, unknown>)[build] === true)
+            words.push(`--${build}`)
     return {
         app: booted,
         url: withoutTrailingSlash(server.url.href),
-        heading: banner(host.name, 'start', app.package, server, hostname),
+        heading: banner(
+            host.name,
+            words.join(' '),
+            app.package,
+            server,
+            hostname,
+        ),
     }
 }
 

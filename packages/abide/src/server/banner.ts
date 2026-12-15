@@ -6,7 +6,8 @@ import { paint as painted } from '#shared/paint.ts'
 import type { AppPackage } from './config.ts'
 
 /**
- * What `start` and `dev` print once the app is listening: the app, and every address it answers at.
+ * What `start`, `dev` and the shell print once the app is listening: the app, as `command` ran it
+ * (38.326), and every address it answers at.
  *
  * THE LOCAL ADDRESS IS THE FIRST URL PRINTED, because a harness reading the output takes the first
  * `http://` it finds (`addressOf` in the tests). 38.58, 38.136 — the network rows follow it where the
@@ -24,7 +25,10 @@ export function banner(
     const paint = (code: string, text: string): string =>
         painted(color, code, text)
     const local = server.url.href
-    const title = `${paint('1;36', host)} ${paint('1', command)}`
+    const title =
+        command === ''
+            ? paint('1;36', host)
+            : `${paint('1;36', host)} ${paint('1', command)}`
     const named =
         identity.name === undefined
             ? ''

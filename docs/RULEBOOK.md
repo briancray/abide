@@ -4678,6 +4678,10 @@ a browser, as its bundle was made, written into the bundle when it is made.
 append its items to the Develop menu 38.301 names, as a group of their own after that menu's, and
 MUST NOT stand as a second Develop menu.
 
+38.326 What 38.58 prints MUST name, above the addresses, the command the app was run by — `start`,
+none, or `dev` — with the build served as its flag where a flag named it or `abide dev` serves two,
+and MUST NOT name a command it was not run by.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

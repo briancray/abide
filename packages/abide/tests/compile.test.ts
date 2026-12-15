@@ -322,8 +322,10 @@ test('a command that needs the source is refused, naming abide — 38.51', async
 
 // 38.53, 38.54 — THE EXECUTABLE ALONE OPENS THE SHELL ON THE APP IT SERVES, and `exit` in it stops
 // the app and ends the process with 0. THE REVERT: serve without the shell, as `start` does; nothing
-// reads the input and the process is `still serving` when the bound runs out.
-test('the executable alone opens a shell on the app it serves, and exit stops it — 38.53, 38.54', async () => {
+// reads the input and the process is `still serving` when the bound runs out. 38.326 — ITS BANNER
+// NAMES IT AS IT WAS RUN, with no command. THE REVERT: announce `served` as `'start'` again; the
+// banner reads `ledger start`.
+test('the executable alone opens a shell on the app it serves, and exit stops it — 38.53, 38.54, 38.326', async () => {
     const started = Bun.spawn([`${where}/ledger`, '--port', '0'], {
         cwd: where,
         stdin: 'pipe',
@@ -340,9 +342,9 @@ test('the executable alone opens a shell on the app it serves, and exit stops it
     ])
     started.kill('SIGKILL')
     expect(exited).toBe(0)
-    expect(await Bun.readableStreamToText(started.stdout)).toContain(
-        '"@acme/ledger"',
-    )
+    const printed = await Bun.readableStreamToText(started.stdout)
+    expect(printed).toContain('"@acme/ledger"')
+    expect(printed.split('\n')[1]).toBe('  ledger  @acme/ledger')
 }, 30_000)
 
 // 38.56, 38.57 — A SCRIPT RUN BY THE EXECUTABLE imports abide and the app's handlers out of it, and

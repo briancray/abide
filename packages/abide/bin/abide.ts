@@ -1221,7 +1221,9 @@ async function dev(
         console.log(
             banner(
                 'abide',
-                builds.length === 1 ? 'dev' : `dev --${made}`,
+                builds.length === 1 && named === undefined
+                    ? 'dev'
+                    : `dev --${made}`,
                 packageUnder(root),
                 server,
                 hostname,
