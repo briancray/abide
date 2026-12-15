@@ -12,6 +12,7 @@
 // test process — every `--parallel` worker, every spawned child — reuses the one that does. Eight
 // workers each building their own copy of a 1.3 s build waited 7–10 s apiece.
 
+import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 import { mkdir, rename, rm, utimes, writeFile } from 'node:fs/promises' // bun exposes no directory creation, rename, removal, mtime write or exclusive create of its own
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
@@ -27,9 +28,9 @@ import { isRunning } from './isRunning.ts'
 import type { Manifest } from './manifestOf.ts'
 import { namesUnder } from './namesUnder.ts'
 import { packageDirectory } from './packageDirectory.ts'
+import { skipped } from './placement.ts'
 import { ran } from './ran.ts'
 import { builtSources, serveApp, type ServedApp } from './servedApp.ts'
-import { TOOLCHAIN_OUTPUTS } from './TOOLCHAIN_OUTPUTS.ts'
 import { writeWhole } from './writeWhole.ts'
 
 /** What builds the app under `root` into `out`, as `build` carries it: spawned, or the CLI's own. */
@@ -319,17 +320,28 @@ export async function sourceHash(root: string): Promise<string> {
     return hasher.digest('hex').slice(0, 16)
 }
 
-// Sorted, so the hash does not depend on the order a directory lists in. Dot entries,
-// `node_modules` and what a toolchain wrote (`TOOLCHAIN_OUTPUTS`) are skipped: none is the app's
-// source, and the builds live in one.
+// Sorted, so the hash does not depend on the order a directory lists in. A walk that prunes as
+// `placement`'s walks do (`skipped`): dot entries, `node_modules` and what a toolchain wrote are
+// never entered — none is the app's source, and a cargo `target/` alone is thousands of files.
 function filesUnder(directory: string): string[] {
     const found: string[] = []
-    for (const name of namesUnder(directory))
-        if (
-            !`/${name}`.includes('/node_modules/') &&
-            !TOOLCHAIN_OUTPUTS.some((output) => name.startsWith(`${output}/`))
-        )
-            found.push(`${directory}/${name}`)
+    const walk = (at: string, below: string): void => {
+        let entries: Dirent[]
+        try {
+            entries = readdirSync(at, { withFileTypes: true })
+        } catch (thrown) {
+            // A directory that is not there holds nothing; anything else is a failure to report.
+            if ((thrown as NodeJS.ErrnoException).code === 'ENOENT') return
+            throw thrown
+        }
+        for (const entry of entries) {
+            const path = below === '' ? entry.name : `${below}/${entry.name}`
+            if (skipped(entry.name, path)) continue
+            if (entry.isDirectory()) walk(`${at}/${entry.name}`, path)
+            else found.push(`${directory}/${path}`)
+        }
+    }
+    walk(directory, '')
     return found.sort()
 }
 
