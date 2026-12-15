@@ -70,7 +70,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `**/index.abide` | The page at its directory's route. | 19.1, 23.3, 23.4, 23.14, 23.18, 35.19 |
 | `**/<name>.abide` | The page at its directory's route and then `<name>`. | 19.1, 23.3, 23.4, 23.14, 23.21, 35.19 |
 | `**/<NAME>.param.ts` | A param file: the matcher a segment naming `NAME` matches by. | 23.22, 23.24, 23.25, 23.26 |
-| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 16.137, 16.138, 16.139, 16.140, 19.1, 23.14, 23.22, 23.33, 23.39 |
+| `**/<name>.rpc.ts` | An rpc file: its default `rpc` answers at its path, and nothing else it exports. | 16.2, 16.28, 16.74, 16.113, 16.124, 16.137, 16.138, 16.139, 16.140, 16.141, 19.1, 23.14, 23.22, 23.33, 23.39 |
 | `**/layout.abide` | A layout, rendering every page below its route through a slot, and the hooks over that route. | 35.1, 35.12, 35.13, 35.25, 37.2, 41.11, 41.19, 41.23 |
 | `src/macos/` | The platform directory of what the Mac build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
 | `src/web/` | The platform directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |

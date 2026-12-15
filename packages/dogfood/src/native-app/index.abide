@@ -85,6 +85,10 @@ import Section from '#src/lib/Section.abide'
                 saveNote({ name }),
             )
         `} />
+        <p>Under <code>abide dev</code> serving both builds, each call goes to the web build that
+            same command serves, whatever <code>APP_URL</code> says, so a dev session never
+            writes to production. Serving the Mac build alone, or under <code>bun test</code>, a
+            call to an <code>APP_URL</code> off this machine is refused.</p>
         <p>With no <code>APP_URL</code> the call is refused. The other way round, the web build
             cannot reach the native app, so a handler of <code>src/macos/</code> imported into
             <code>src/web/</code> refuses every call. A shared file imports neither.</p>

@@ -7,10 +7,14 @@
 // own origin (16.10) is answered by it, and so sent on to the web build (16.137). Listed on no surface:
 // the build that runs the handler lists it.
 //
+// 16.141 — UNDER `abide dev` SERVING BOTH BUILDS, the web build it serves, whose origin it starts this
+// worker with, and never `APP_URL`, which the rest of the app still reads as the public one.
+//
 // THE WEB BUILD CANNOT REACH THE NATIVE ONE, which listens on its own machine (36.25), so a stand-in of
 // the Mac build's file refuses at each call instead (16.139).
 
 import { atAppUrl, type Build } from '#shared/BUILDS.ts'
+import { dev } from '#shared/dev.ts'
 import { refuse } from '#shared/refuse.ts'
 import { remoteCopy } from '#shared/remoteCopy.ts'
 import { declare, type Method } from '#shared/rpc.ts'
@@ -23,7 +27,8 @@ import { sendTo } from './remote.ts'
 
 /**
  * The stand-in for the rpc file `build` answers at `address`, its call sending `verbs`' first: one
- * reaching `APP_URL` for the web build, and one refusing for the Mac build (16.137, 16.139).
+ * reaching `APP_URL`, or the web build `abide dev` serves beside it, for the web build, and one
+ * refusing for the Mac build (16.137, 16.139, 16.141).
  */
 export function elsewhere(
     build: Build,
@@ -33,7 +38,9 @@ export function elsewhere(
 ): unknown {
     const method = verbs[0] as Method
     const appAt = (): string | undefined =>
-        atAppUrl(build) ? publicUrl() : undefined
+        atAppUrl(build)
+            ? (process.env.ABIDE_DEV_WEB_URL ?? publicUrl())
+            : undefined
     const copy = remoteCopy(
         declare as never,
         method,
@@ -44,13 +51,24 @@ export function elsewhere(
         (path, init) => {
             const app = appAt()
             if (app === undefined) return refusing(build, address)
-            // 16.140 — a test reaches a web build on this machine, never the one deployed.
-            if (process.env.NODE_ENV === 'test' && !isLoopbackUrl(new URL(app)))
+            // 16.140 — a test, or `abide dev` serving no web build, reaches a web build on this
+            // machine, never the one deployed.
+            const session =
+                process.env.NODE_ENV === 'test'
+                    ? 'bun test'
+                    : dev()
+                      ? 'abide dev'
+                      : undefined
+            if (
+                session !== undefined &&
+                app !== process.env.ABIDE_DEV_WEB_URL &&
+                !isLoopbackUrl(new URL(app))
+            )
                 return Promise.resolve(
                     answered(
                         refuse(
                             503,
-                            `${address} is the web build's, and under bun test it is reached on this machine alone, where APP_URL is ${app}. Set APP_URL to a web build the test serves on this machine. RULEBOOK 16.140.`,
+                            `${address} is the web build's, and under ${session} it is reached on this machine alone, where APP_URL is ${app}. ${session === 'bun test' ? 'Set APP_URL to a web build the test serves on this machine' : 'Serve the web build beside the Mac one (abide dev with no build flag), or set APP_URL to a web build on this machine'}. RULEBOOK 16.140.`,
                         ),
                     ),
                 )

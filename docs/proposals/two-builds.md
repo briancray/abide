@@ -15,7 +15,7 @@ the web build that serves nothing. An app with no platform directory is one webs
 | # | Decision | RULEBOOK |
 | --- | --- | --- |
 | 1 | Platform directories at the root: `web`, `macos`, `visionos`; `windows` and `linux` reserved. A file under one is in that platform's build alone. | 23.34–23.37, 23.41, 38.264, 38.265 |
-| 2 | An import across a platform directory is a build error, save an rpc file of `src/web/` imported from `src/macos/`, which is a stand-in calling the web build. Swift only from `src/macos/`. | 23.38–23.40, 16.137–16.139 |
+| 2 | An import across a platform directory is a build error, save an rpc file of `src/web/` imported from `src/macos/`, which is a stand-in calling the web build. Swift only from `src/macos/`. | 23.38–23.40, 16.137–16.141 |
 | 3 | A platform directory's layout and error page stand inside the shared ones at their route; its hooks run after theirs. | 35.25, 35.12, 37.7 |
 | 4 | One flag per platform directory on `build` and `dev` (`--web`, `--macos`, `--visionos`); none means every platform the app has that this machine can make. `--target` names the executable's OS and architecture, several comma-separated. | 38.47, 38.48, 38.77, 38.268, 38.270, 38.272 |
 | 5 | `abide build` writes each build as one executable, the Mac one inside its `.app`; `compile`, `native` and `start` are refused. | 38.10, 38.46, 38.271, 38.273 |

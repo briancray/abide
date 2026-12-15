@@ -1607,18 +1607,23 @@ server's (38.287), and a page reaches another app through a handler of its own a
 sent at each call, holding no answer from one call to the next.
 
 16.137 In the Mac build, the stand-in for an rpc file under `src/web/` (23.39) MUST answer as
-`handler.at` at `APP_URL` does (16.134, 16.136), called on a server, and called by a page through
-its own origin, the answer, refusal, stream or upload passed on as the web build answered it; and
-MUST be listed on no surface (20.1).
+`handler.at` at `APP_URL` does (16.134, 16.136), or at the web build 16.141 names, called on a
+server, and called by a page through its own origin, the answer, refusal, stream or upload passed on
+as the web build answered it; and MUST be listed on no surface (20.1).
 
 16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
-`APP_URL` is set.
+`APP_URL` is set and 16.141 names no web build.
 
 16.139 In the web build, the stand-in for an rpc file under `src/macos/` (23.39) MUST refuse each
 call with 501, naming this clause: the native app listens on its own machine (36.25).
 
-16.140 Under `bun test`, the stand-in 16.137 names MUST refuse each call with 503, naming this
-clause, where `APP_URL` is not an http address on this machine.
+16.140 Under `bun test`, and under `abide dev` where 16.141 names no web build, the stand-in 16.137
+names MUST refuse each call with 503, naming this clause, where `APP_URL` is not an http address on
+this machine.
+
+16.141 Under `abide dev` serving the web build beside the Mac one (38.275), the stand-in 16.137
+names MUST reach the web build that `abide dev` serves, whatever `APP_URL` is, and `APP_URL` MUST
+read as configured everywhere else in the Mac build.
 
 # 17. Response helpers
 

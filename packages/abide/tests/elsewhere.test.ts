@@ -139,6 +139,20 @@ test('under bun test a stand-in of src/web refuses an APP_URL off this machine �
     expect(seen.refused[1]).toContain('RULEBOOK 16.140')
 }, 90_000)
 
+// 16.140 — AND UNDER `abide dev` SERVING NO WEB BUILD (`--macos` alone): no web build of its own to
+// reach, a dev session refuses the deployed one rather than writing to it. THE REVERT: drop the
+// `dev()` arm from `elsewhere`'s session; the call goes out to the unreachable address and is
+// answered "Service Unavailable", naming nothing.
+test('under abide dev with no web build a stand-in of src/web refuses an APP_URL off this machine — 16.140', async () => {
+    const seen = await native({
+        APP_URL: 'https://web.invalid',
+        ABIDE_DEV: '1',
+    })
+    expect(seen.refused[0]).toBe(503)
+    expect(seen.refused[1]).toContain('under abide dev')
+    expect(seen.refused[1]).toContain('RULEBOOK 16.140')
+}, 90_000)
+
 // 16.139 — THE WEB BUILD CANNOT REACH THE NATIVE ONE, so its stand-in of a native rpc file refuses at
 // each call, naming the clause, and the native body never runs. THE REVERT: drop the `native` arm of
 // `refusing`; the call is sent to the app's own `APP_URL`, none, and answered 503 naming 16.138.

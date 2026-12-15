@@ -77,6 +77,8 @@ export type DevOptions = {
      * looks for a free one above.
      */
     above?: number | undefined
+    /** 16.141 — the origin of the web build this `abide dev` serves, which the Mac build's stand-ins reach. */
+    web?: string | undefined
 }
 
 // The app's process, spoken to in its own protocol.
@@ -316,6 +318,7 @@ export async function serveDev(
                 // build under `abide dev` is an app of its own (38.276).
                 ABIDE_DEV: '1',
                 ABIDE_BUILD: made,
+                ABIDE_DEV_WEB_URL: options.web,
             },
             stdio: ['inherit', 'inherit', 'inherit'],
             serialization: 'advanced',

@@ -874,33 +874,8 @@ test('abide dev serves each build on its own port, each as an app of its own —
         'src/web/webDataDir.rpc.ts':
             "import { config, rpc } from '@abide/abide/server'\n\nexport default rpc(() => config.get().APP_DATA_DIR as string)\n",
     })
-    const dev = Bun.spawn(
-        [
-            'bun',
-            BIN,
-            'dev',
-            '--root',
-            `${both}/src`,
-            '--headless',
-            '--port',
-            '0',
-        ],
-        { stdout: 'pipe', stderr: 'pipe' },
-    )
+    const { dev, origins } = await bothBuilds(`${both}/src`)
     try {
-        let seen = ''
-        const origins: string[] = []
-        for await (const chunk of dev.stdout as ReadableStream<Uint8Array>) {
-            seen += new TextDecoder().decode(chunk)
-            origins.length = 0
-            for (const found of seen.matchAll(
-                /(dev --\w+)[\s\S]*?(http:\/\/[^\s\x1b/]+)(?=[\s\x1b/])/g,
-            ))
-                origins.push(
-                    `${found[1]} ${new URL(found[2] as string).origin}`,
-                )
-            if (origins.length === 2) break
-        }
         const [web, native] = origins.map(
             (line) => line.split(' ')[2] as string,
         )
@@ -947,3 +922,71 @@ test("dev() is true on abide dev's server and written into its bundle — 38.324
     }
     expect({ markup, reads }).toEqual({ markup: 1, reads: 0 })
 })
+
+// 16.141 — UNDER `abide dev` SERVING BOTH BUILDS, the Mac build's stand-in of a web rpc file reaches
+// the web build that same command serves, from its server code and from a page's call relayed, even
+// where `APP_URL` names the deployed app — which the Mac build still reads as configured.
+// THE REVERT: drop `ABIDE_DEV_WEB_URL` from the worker's environment in `serveDev`; both calls are
+// refused 503 naming 16.140, `APP_URL` being off this machine.
+test('abide dev relays the Mac build to the web build it serves, not APP_URL — 16.141', async () => {
+    const both = temporaryModule({
+        'package.json': JSON.stringify({ name: 'devrelay', type: 'module' }),
+        'src/index.abide': '<p>shared</p>\n',
+        'src/web/whereRan.rpc.ts':
+            "import { build } from '@abide/abide'\nimport { rpc } from '@abide/abide/server'\n\nexport default rpc.POST(() => build())\n",
+        'src/macos/relayed.rpc.ts':
+            "import { config, rpc } from '@abide/abide/server'\nimport whereRan from '../web/whereRan.rpc.ts'\n\nexport default rpc.POST(async () => ({ ran: await whereRan({}), appUrl: config.get().APP_URL }))\n",
+    })
+    const { dev, origins } = await bothBuilds(`${both}/src`, {
+        APP_URL: 'https://web.invalid',
+    })
+    try {
+        const native = origins[1]?.split(' ')[2]
+        const post = async (path: string) => {
+            const answer = await Bun.fetch(`${native}${path}`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: '{}',
+            })
+            return [answer.status, await answer.json()]
+        }
+        expect({
+            server: await post('/relayed'),
+            page: await post('/whereRan'),
+        }).toEqual({
+            server: [200, { ran: 'web', appUrl: 'https://web.invalid' }],
+            page: [200, 'web'],
+        })
+    } finally {
+        dev.kill()
+    }
+}, 60_000)
+
+/**
+ * `abide dev` over both builds of the app under `root`, headless, and what it printed of each: its
+ * flag and its origin, the web build's first.
+ */
+async function bothBuilds(
+    root: string,
+    env: Record<string, string> = {},
+): Promise<{
+    dev: Bun.Subprocess<'ignore', 'pipe', 'pipe'>
+    origins: string[]
+}> {
+    const dev = Bun.spawn(
+        ['bun', BIN, 'dev', '--root', root, '--headless', '--port', '0'],
+        { stdout: 'pipe', stderr: 'pipe', env: { ...process.env, ...env } },
+    )
+    let seen = ''
+    const origins: string[] = []
+    for await (const chunk of dev.stdout) {
+        seen += new TextDecoder().decode(chunk)
+        origins.length = 0
+        for (const found of seen.matchAll(
+            /(dev --\w+)[\s\S]*?(http:\/\/[^\s\x1b/]+)(?=[\s\x1b/])/g,
+        ))
+            origins.push(`${found[1]} ${new URL(found[2] as string).origin}`)
+        if (origins.length === 2) break
+    }
+    return { dev, origins }
+}
