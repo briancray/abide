@@ -38,6 +38,12 @@ type Crossed = { ts: string; bytes: boolean; shape: string | undefined }
 
 export const IDENTIFIER = /^[A-Za-z_$][\w$]*$/
 
+/**
+ * What bytes cross as, either way: every answer's are a buffer of their own (`bridgeCall` copies
+ * them), so a reader may hand them to a `Blob` or a `Response`, which a view of a shared buffer is not.
+ */
+export const BYTES = 'Uint8Array<ArrayBuffer>'
+
 /** The words a module cannot bind, so neither an export nor a parameter is named by one. */
 const RESERVED = new Set([
     'arguments',

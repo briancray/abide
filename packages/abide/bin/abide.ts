@@ -46,7 +46,7 @@ import {
     enteredBuild,
     noAppHere,
 } from '#server/createApp.ts'
-import { hasBundledLibraries } from '#server/DevLibraries.ts'
+import { DevLibraries, hasBundledLibraries } from '#server/DevLibraries.ts'
 import { envNamed } from '#server/envNamed.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
@@ -62,7 +62,7 @@ import { ran } from '#server/ran.ts'
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { RESERVED_PLIST_KEYS } from '#server/RESERVED_PLIST_KEYS.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
-import { RUST_LIBRARY_FILE } from '#server/RUST_CRATE.ts'
+import { RUST_CRATE_DIRECTORY, RUST_LIBRARY_FILE } from '#server/RUST_CRATE.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 import { sendRelease } from '#server/sendRelease.ts'
 import { serveDev } from '#server/serveDev.ts'
@@ -1022,7 +1022,30 @@ async function check(
 ): Promise<number> {
     const within = namedPaths(positionals)
     const found: Diagnosis[] = []
+    // 38.251, 38.312 — each `.swift` and `.rs` import is typed by what its package's build wrote, so
+    // the packages are built first, and only where they moved since the last build of them.
+    const built: Diagnosis[] = []
+    for (const [manifest, build] of [
+        [`${root}/${RUST_CRATE_DIRECTORY}/Cargo.toml`, () => rustLibrary(root)],
+        [
+            `${root}/${MACOS_BUNDLE_DIRECTORY}/Package.swift`,
+            () => new DevLibraries(root).rebuild(),
+        ],
+    ] as const)
+        try {
+            await build()
+        } catch (thrown) {
+            built.push({
+                path: manifest,
+                line: 1,
+                column: 1,
+                code: 0,
+                category: 'error',
+                message: messageOf(thrown),
+            })
+        }
     for (const diagnosis of [
+        ...built,
         ...(await checkApp(root)),
         // 38.196 — the app's notes for an agent, beside its package.
         ...(await agentNoteFindings(packageDirectory(root))),

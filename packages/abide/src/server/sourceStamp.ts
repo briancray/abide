@@ -22,3 +22,26 @@ export function sourceStamp(
         stamp += `${file}:${Bun.file(`${root}/${below}/${file}`).lastModified}\n`
     return { stamp, files }
 }
+
+const MODULES_READ = new Map<string, Promise<string>>()
+
+/**
+ * What abide's own `modules` that write a native bridge read as, so a stamp kept on disk moves when
+ * abide does. A module not on disk to read moves it on every run, which only costs a build.
+ */
+export function modulesStamp(...modules: URL[]): Promise<string> {
+    const key = modules.map((module) => module.href).join('\n')
+    let read = MODULES_READ.get(key)
+    if (read === undefined) {
+        read = (async () => {
+            let text = ''
+            for (const module of modules)
+                text += await Bun.file(module)
+                    .text()
+                    .catch(() => `${Math.random()}`)
+            return `${Bun.hash(text)}\n`
+        })()
+        MODULES_READ.set(key, read)
+    }
+    return read
+}

@@ -7,6 +7,7 @@ import {
     bridgedEntry,
     type BridgedManifest,
     bridgedManifest,
+    BYTES,
     claimedName,
     declaredStruct,
     exportedFunction,
@@ -711,7 +712,7 @@ function crossingOf(
             if (referent.slice !== undefined) {
                 if (isByte(referent.slice))
                     return {
-                        ts: 'Uint8Array',
+                        ts: BYTES,
                         rust: 'Vec<u8>',
                         borrowed: true,
                         bytes: true,
@@ -750,9 +751,9 @@ function crossingOf(
         if (path === VEC && args.length === 1) {
             if (isByte(args[0]))
                 return place === 'nested'
-                    ? plain('Uint8Array', 'Vec<u8>', '2')
+                    ? plain(BYTES, 'Vec<u8>', '2')
                     : {
-                          ts: 'Uint8Array',
+                          ts: BYTES,
                           rust: 'Vec<u8>',
                           borrowed: false,
                           bytes: true,
@@ -770,7 +771,7 @@ function crossingOf(
             // A parameter's optional bytes cross as their bytes or `null`; any other is JSON.
             if (place === 'parameter' && isVecOfBytes(args[0], pathOf))
                 return {
-                    ts: 'Uint8Array | undefined',
+                    ts: `${BYTES} | undefined`,
                     rust: 'Option<Vec<u8>>',
                     borrowed: false,
                     bytes: true,

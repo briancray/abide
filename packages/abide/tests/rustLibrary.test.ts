@@ -434,13 +434,17 @@ test.skipIf(!RUST)(
 test.skipIf(!RUST)(
     'abide check types a .rs import, and the browser bundle refuses one — 38.311, 38.312',
     async () => {
-        await rustLibrary(`${APP}/src`)
+        // Nothing built: the check builds the crate itself. THE REVERT: drop the build from
+        // `check`; the import is a module not found, and neither type error is reported.
+        await rm(`${APP}/.abide/rust`, { recursive: true, force: true })
         const typed = `${APP}/src/typed.rpc.ts`
         await Bun.write(
             typed,
             `import { rpc } from '@abide/abide/server'
 
-import { receipt } from './lib/src/receipts.rs'
+import { receipt, reversed } from './lib/src/receipts.rs'
+
+export const kept = rpc(async () => new Blob([await reversed(new Uint8Array([1]))]))
 
 export default rpc(async () => {
     const read = await receipt(42)
@@ -458,6 +462,9 @@ export default rpc(async () => {
             expect(said).toContain(
                 "Type 'number' is not assignable to type 'string'",
             )
+            // THE REVERT: declare bytes as a bare `Uint8Array`, a view of any buffer, which no
+            // `Blob` takes.
+            expect(said).not.toContain('BlobPart')
         } finally {
             await rm(typed, { force: true })
         }

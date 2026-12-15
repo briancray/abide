@@ -609,7 +609,10 @@ test.skipIf(!SWIFT)(
 test.skipIf(!SWIFT)(
     'abide check types a .swift import, and the build refuses a file no import crosses — 38.249, 38.250, 38.251',
     async () => {
-        await new DevLibraries(`${APP}/src`).rebuild()
+        // Nothing built: the check builds the package itself. THE REVERT: drop the build from
+        // `check`; the import is a module not found rather than the argument's type.
+        await rm(`${APP}/.abide/swift`, { recursive: true, force: true })
+        await rm(`${APP}/.abide/macos/Frameworks.stamp`, { force: true })
         const wrong = `${APP}/src/macos/wrong.rpc.ts`
         await Bun.write(
             wrong,

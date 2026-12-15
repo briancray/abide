@@ -6,6 +6,7 @@ import {
     bridgedEntry,
     type BridgedManifest,
     bridgedManifest,
+    BYTES,
     claimedName,
     declaredStruct,
     exportedFunction,
@@ -463,7 +464,7 @@ function crossingOf(
             else if (token.precise === DATA)
                 // Its optional is base64 in the JSON, where `nil` can be.
                 crossing = {
-                    ts: 'Uint8Array',
+                    ts: BYTES,
                     swift: 'Data',
                     bytes: top,
                     stream: false,

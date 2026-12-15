@@ -9,8 +9,16 @@ import {
     RUST_LIBRARY_NAME,
 } from './RUST_CRATE.ts'
 import { rustBridge, type RustDoc } from './rustBridge.ts'
-import { sourceStamp } from './sourceStamp.ts'
+import { modulesStamp, sourceStamp } from './sourceStamp.ts'
 import { writeChanged } from './writeChanged.ts'
+
+// The modules what this writes is decided by, beside the crate's own sources.
+const BRIDGE_MODULES = [
+    new URL('./rustLibrary.ts', import.meta.url),
+    new URL('./rustBridge.ts', import.meta.url),
+    new URL('./bridgeFiles.ts', import.meta.url),
+    new URL('./BRIDGE_REPLY.ts', import.meta.url),
+]
 
 /** The Rust target each platform `--target` names builds for. 38.314. */
 const TARGETS: Record<string, string> = {
@@ -23,10 +31,6 @@ const TARGETS: Record<string, string> = {
     'windows-x64': 'x86_64-pc-windows-msvc',
     'windows-arm64': 'aarch64-pc-windows-msvc',
 }
-
-// What each crate was last built from, by its directory and target: under `abide dev` every save
-// compiles the app, and cargo takes a fraction of a second to find nothing to do.
-const BUILT = new Map<string, string>()
 
 /**
  * 38.302, 38.306, 38.313, 38.314 — builds the crate `src/lib/Cargo.toml` declares for release, outside
@@ -85,8 +89,16 @@ async function builtLibrary(
         RUST_CRATE_DIRECTORY,
         (file) => file.endsWith('.rs') || file.endsWith('.toml'),
     )
-    const key = `${crate}\0${target ?? ''}`
-    if (BUILT.get(key) === stamp && (await Bun.file(staged).exists()))
+    // 38.315 — WHAT THE LIBRARY WAS BUILT FROM, kept beside it, so `abide check`, `abide build` and
+    // `abide dev` each find a build another left: cargo takes a fraction of a second to find
+    // nothing to do, and rustdoc longer. abide's own bridge-writing modules are part of it.
+    const built = `${await modulesStamp(...BRIDGE_MODULES)}${crate}\n${stamp}`
+    const stamped = Bun.file(`${staged}.stamp`)
+    if (
+        (await Bun.file(staged).exists()) &&
+        (await stamped.exists()) &&
+        (await stamped.text()) === built
+    )
         return staged
     try {
         await ran(['cargo', '--version'])
@@ -228,13 +240,13 @@ panic = "unwind"
     await ran(command, env)
     const system = target ?? process.platform
     // Cargo names a library for its package, with `_` for `-`.
-    const built = RUST_LIBRARY_NAME.replaceAll('-', '_')
+    const output = RUST_LIBRARY_NAME.replaceAll('-', '_')
     const file =
         system.includes('windows') || system === 'win32'
-            ? `${built}.dll`
+            ? `${output}.dll`
             : system.includes('darwin')
-              ? `lib${built}.dylib`
-              : `lib${built}.so`
+              ? `lib${output}.dylib`
+              : `lib${output}.so`
     // A NEW FILE rather than the old one rewritten: a process `abide dev` replaced may still have the
     // last one mapped, and a signed page changing under it is a crash.
     await rm(staged, { force: true })
@@ -249,7 +261,7 @@ panic = "unwind"
         bridgedManifestPath(root, 'rust'),
         JSON.stringify(bridged.manifest),
     )
-    BUILT.set(key, stamp)
+    await Bun.write(stamped, built)
     return staged
 }
 
