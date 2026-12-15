@@ -15,16 +15,18 @@ import type { Mount, MountRow } from '#server/mountHandlers.ts'
 import { routeOf } from '#server/placement.ts'
 import { rpcFileMount } from '#server/rpcFileMount.ts'
 import { appSources } from '#server/servedApp.ts'
+import type { Build } from '#shared/BUILDS.ts'
 import type { Rpc } from '#shared/rpc.ts'
 
 /**
  * An `App` over `modules`, by the path below the app's root of each rpc file —
  * `invoices/getInvoice.rpc.ts` — to what it exports, its handler as its default (16.73), with `rows`
- * laid over the table derived from them by address.
+ * laid over the table derived from them by address, booted as `build`.
  */
 export function inMemoryApp(
     modules: Record<string, { default: unknown }>,
     rows: Partial<Mount>[] = [],
+    build: Build = 'web',
 ): Promise<App> {
     const handlers: MountRow[] = []
     for (const [source, exported] of Object.entries(modules)) {
@@ -54,7 +56,7 @@ export function inMemoryApp(
                 ...rows.find((row) => row.address === address),
             })
     }
-    return bootApp({ hooks: undefined, package: {}, build: 'web' }, () =>
+    return bootApp({ hooks: undefined, package: {}, build }, () =>
         appSources({
             table: { routes: [], errors: [] },
             handlers,

@@ -2395,7 +2395,8 @@ MUST be merged over the document in the order 37.7 states.
 27.8 A value out of `Env` MUST be coerced to the type of the default it overrides, and a value that
 will not coerce MUST keep that default.
 
-27.9 `config` MUST be an unkeyed `global` `memo` over the precedence 27.2 states.
+27.9 `config` MUST be an unkeyed `global` `memo` per build over the precedence 27.2 states, read as
+the build `build()` answers.
 
 27.10 Filing or unfiling `onConfig` MUST invalidate `config`, so a read taken before the app's
 module ran is not the one served after it.
@@ -4515,9 +4516,9 @@ and under `--headless` the Mac build's executable, which opens no window, as `ma
 near miss the `abide build` spelling that does each one's work.
 
 38.274 `build()` MUST answer the build the work running was made for, `'macos'` or `'web'`: on a
-server, the build it entered and never one a request names; in a thread a server starts, that
-server's; and in a browser, the build its bundle was made of, written into the bundle when it is
-made.
+server, the build of the `App` answering the scope current (42.24), else the build it entered last,
+and never one a request names; in a thread a server starts, that server's; and in a browser, the
+build its bundle was made of, written into the bundle when it is made.
 
 38.275 `abide dev` serving two builds MUST serve each from a worker of its own: the web build on the
 port 38.63 and 38.64 give it, and the Mac build on the first free port above that one. A change
@@ -5209,8 +5210,8 @@ and 22.8 throw in.
 42.11 `App.stop` MUST end every stream it is still answering, close every open socket, and drop every
 seed entry its renders left, with its timer.
 
-42.12 A second `App` in one process MUST share the first's `config` and `global` entries, per 27.9 and
-11.34.
+42.12 A second `App` in one process MUST share the first's `global` entries, per 11.34, and one of the
+first's build its `config`, per 27.9.
 
 42.13 A test MUST reach a handler through the same `App` a host holds, and abide MUST NOT generate a
 client of its own for one.
@@ -5248,7 +5249,9 @@ its sources were most recently asked for, the one it boots among them.
 build where `src/macos/` holds a file and the web build where it holds none.
 
 42.24 A `createApp` booting one build of an app in a process that already booted the other MUST
-answer that build's own pages, handlers and hooks, and none the other build alone carries.
+answer that build's own pages, handlers and hooks, and none the other build alone carries, and the
+app booted first MUST go on answering as its own build: its `build()`, its `config`, its hooks and
+its mount.
 
 # 43. The measurement harness
 

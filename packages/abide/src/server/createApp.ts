@@ -6,6 +6,7 @@
 import { existsSync } from 'node:fs' // bun exposes no sync existence check of its own
 import { resolve } from 'node:path' // bun exposes no path helpers of its own
 
+import { build } from '#shared/build.ts'
 import type { Build } from '#shared/BUILDS.ts'
 import { FAILURE_STATUS_TEXT } from '#shared/FAILURE_STATUS_TEXT.ts'
 import { framingOf } from '#shared/framing.ts'
@@ -13,7 +14,7 @@ import { IN_PROCESS_ORIGIN } from '#shared/IN_PROCESS_ORIGIN.ts'
 import { namedLogger } from '#shared/log.ts'
 import { LONGEST_DELAY } from '#shared/LONGEST_DELAY.ts'
 import { compose } from '#shared/Middleware.ts'
-import { MOUNT, unmounted } from '#shared/mount.ts'
+import { unmountedFrom } from '#shared/mount.ts'
 import { PRINCIPAL_HEADER } from '#shared/PRINCIPAL_HEADER.ts'
 import {
     abortStopSignal,
@@ -40,6 +41,8 @@ import {
     APP_PACKAGE,
     type AppPackage,
     config,
+    configuredMount,
+    invalidateConfig,
     packageUnder,
     positiveSetting,
     publicUrl,
@@ -307,7 +310,7 @@ export async function enterApp(origin: AppOrigin): Promise<void> {
         enteredHomes(undefined)
         throw thrown
     }
-    config.invalidate()
+    invalidateConfig()
     enteredHomes(fileIfLoading)
 }
 
@@ -333,8 +336,11 @@ export async function bootEntered(
     // 42.2 — THE CONFIGURATION IS READ AS PART OF THE BOOT, so a configuration that does not resolve
     // is a boot that fails rather than a first request that does.
     let sources: AppSources | undefined
+    // 42.24 — THE BUILD THIS APP BOOTS, the one entered last, kept: a second build booted in the
+    // process enters its own, and every scope this app opens answers as this one (`build()`).
+    const booting = build()
     await compose(inOrder(HOOKS.starts), async () => {
-        config.invalidate()
+        invalidateConfig()
         await config
         sources = await load()
     })(undefined)
@@ -404,7 +410,7 @@ export async function bootEntered(
 
     const fetch: App['fetch'] = async (given, options) => {
         if (stopping) return plainAnswer('the app is stopping', 503)
-        const request = belowMount(given)
+        const request = belowMount(given, configuredMount(booting))
         if (request instanceof Response) return request
         // 16.94 — an answer already made, whose rungs and handler ran as the mux asked for it.
         const parked = takeParked(request)
@@ -462,6 +468,7 @@ export async function bootEntered(
         mcp: new McpSurface(booted.handlers, fetch),
         held: new Set(),
         followers: new Followers(),
+        build: booting,
     }
     noteBooted(answering)
 
@@ -543,7 +550,9 @@ export async function bootEntered(
         bound = undefined
         // 7.21 — the signal says stop for the whole of the stop, `onStop` included, and no longer.
         try {
-            await compose(inOrder(HOOKS.stops), async () => {})(undefined)
+            await compose(inOrder(HOOKS.stops, booting), async () => {})(
+                undefined,
+            )
         } finally {
             renewStopSignal()
             // 36.18 — what the stop itself wrote is sent before the app is gone.
@@ -700,8 +709,7 @@ function beating(answered: Response): Response {
  * root has one address. Every address abide writes is absolute under the mount, so none resolves
  * against the page's.
  */
-function belowMount(request: Request): Request | Response {
-    const mount = MOUNT.current()
+function belowMount(request: Request, mount: string): Request | Response {
     if (mount === '') return request
     const url = new URL(request.url)
     // A PATH RATHER THAN A URL: the origin this request names is the one it reached, which behind
@@ -711,7 +719,7 @@ function belowMount(request: Request): Request | Response {
             status: 308,
             headers: { location: `${mount}${url.search}` },
         })
-    const below = unmounted(url.pathname)
+    const below = unmountedFrom(mount, url.pathname)
     if (below === undefined || below === url.pathname) return request
     url.pathname = below
     return new Request(url, request)

@@ -23,6 +23,8 @@ const { kept, restore } = keptSeals()
 const realFetch = globalThis.fetch
 const realOpen = LOGIN_BROWSER.open
 let web: App
+// The Mac build a page of asks its own server, in 26.36.
+let mac: App
 // Every bearer the web build was sent, in order.
 const bearers: (string | null)[] = []
 
@@ -30,7 +32,8 @@ beforeAll(async () => {
     process.env.ABIDE_PRINCIPAL_SECRET = SECRET
     process.env.APP_LOGIN_URL = '/login'
     web = await inMemoryApp({})
-    // THE MAC BUILD reads `principal.at`; the app above only answers as the web build.
+    // THE MAC BUILD reads `principal.at`; the app above only answers as the web build (42.24).
+    mac = await inMemoryApp({}, [], 'macos')
     process.env.ABIDE_BUILD = 'macos'
     globalThis.fetch = (async (
         input: string | URL | Request,
@@ -58,6 +61,7 @@ afterAll(async () => {
     delete process.env.ABIDE_BUILD
     delete process.env.APP_LOGIN_URL
     await web.stop()
+    await mac.stop()
 })
 
 /** A seal of `claims` under the web build's secret, for a week. */
@@ -117,19 +121,20 @@ test('clear forgets the seal and login keeps a new one, each read again once don
 })
 
 // 26.36 — A PAGE ASKS ITS OWN SERVER: the document at `/__abide/principal/at`, and `clear` beside it,
-// each doing what this server's `principal.at` does. THE REVERT: drop `PRINCIPAL_AT_MOUNTS` from
-// `OWN_HANDLERS`; the document is answered `not found`, which reads as no JSON.
+// each doing what this server's `principal.at` does — the Mac build's, which reads the web one.
+// THE REVERT: drop `PRINCIPAL_AT_MOUNTS` from `OWN_HANDLERS`; the document is answered `not found`,
+// which reads as no JSON.
 test("a page's principal.at is read and cleared through its own server — 26.36", async () => {
     kept.set(WEB, sealOf({ name: 'ada' }))
     const asked = `url=${encodeURIComponent(WEB)}`
     const read = async () =>
         (await (
-            await web.fetch(
+            await mac.fetch(
                 new Request(`http://127.0.0.1/__abide/principal/at?${asked}`),
             )
         ).json()) as { authenticated: boolean; name?: string }
     expect(await read()).toMatchObject({ authenticated: true, name: 'ada' })
-    const cleared = await web.fetch(
+    const cleared = await mac.fetch(
         new Request('http://127.0.0.1/__abide/principal/at/clear', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },

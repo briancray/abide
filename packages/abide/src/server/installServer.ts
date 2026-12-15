@@ -6,6 +6,12 @@
 // `requestScope.ts`'s import (its comment says why), `RPC_SERVER.raw` per boot,
 // `RPC_SERVER.following` by each app's followers, and `LISTENING.timeout` by the dev worker alone.
 
+// FIRST, AHEAD OF EVERY `#shared` MODULE BELOW: a value abide builds at a module's top level — `health`
+// — is filed per request only where the provider this import installs is already in (11.32), and
+// built ahead of it, it was one value for the process, every app's `onHealth` read once.
+import './requestScope.ts'
+
+import { BUILD } from '#shared/build.ts'
 import { COOKIES } from '#shared/cookies.ts'
 import { CSP } from '#shared/csp.ts'
 import { HEALTH } from '#shared/health.ts'
@@ -33,6 +39,7 @@ import { sendTo } from './remote.ts'
 import { reportHealth } from './reportHealth.ts'
 import { installReporting } from './reporting.ts'
 import {
+    answeringBuild,
     handlerTook,
     request,
     requestAgent,
@@ -43,6 +50,8 @@ import { trace } from './trace.ts'
 export function installServer(): void {
     COOKIES.current = requestCookies
     MOUNT.current = configuredMount
+    // 42.24 — the build of the app answering, over the one entered last.
+    BUILD.current = answeringBuild
     // Every log line written inside a scope carries its trace id.
     TRACE.current = trace
     APP_NAME.derived = derivedAppName

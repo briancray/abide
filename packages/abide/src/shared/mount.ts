@@ -40,7 +40,14 @@ export function mounted(address: string): string {
  * the mount at all.
  */
 export function unmounted(pathname: string): string | undefined {
-    const mount = MOUNT.current()
+    return unmountedFrom(MOUNT.current(), pathname)
+}
+
+/** `unmounted`, below `mount` rather than the app's. */
+export function unmountedFrom(
+    mount: string,
+    pathname: string,
+): string | undefined {
     if (mount === '') return pathname
     if (pathname === mount) return '/'
     return pathname.startsWith(`${mount}/`)

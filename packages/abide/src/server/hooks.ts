@@ -10,11 +10,11 @@
 //
 // PROCESS-WIDE, like the modules that call them: each is evaluated once per process, so a second
 // `App` in it boots under the same hooks (42.12's sharing, from the other side) — save those a
-// platform directory's file filed, which the build entered reads only where it is that directory's
-// own (37.32).
+// platform directory's file filed, which the build answering (`build()`) reads only where it is
+// that directory's own (37.32, 42.24).
 
 import { build } from '#shared/build.ts'
-import type { Platform } from '#shared/BUILDS.ts'
+import type { Build, Platform } from '#shared/BUILDS.ts'
 import { type Failed, isFailed } from '#shared/Failed.ts'
 import { isAbort } from '#shared/isAbort.ts'
 import { namedLogger } from '#shared/log.ts'
@@ -30,7 +30,7 @@ import {
 } from '#shared/routePattern.ts'
 import type { Schema } from '#shared/Schema.ts'
 
-import { config } from './config.ts'
+import { invalidateConfig } from './config.ts'
 import type { LauncherOptions } from './launcherOptions.ts'
 import { currentRequestScope } from './requestScope.ts'
 
@@ -170,9 +170,11 @@ function byRoute(one: Filed<unknown>, two: Filed<unknown>): number {
     return 0
 }
 
-/** What `list` filed that the build entered reads (37.32), in 37.7's order. */
-export function inOrder<T>(list: readonly Filed<T>[]): T[] {
-    const entering = build()
+/** What `list` filed that `entering` reads (37.32) — the build answering, where none is named — in 37.7's order. */
+export function inOrder<T>(
+    list: readonly Filed<T>[],
+    entering: Build = build(),
+): T[] {
     const items: T[] = []
     for (const entry of list)
         if (entered(entry, entering)) items.push(entry.item)
@@ -345,10 +347,10 @@ export function onConfig(
     options?: ConfigOptions,
 ): () => void {
     const unfile = filed(HOOKS.config, { defaults: fn, options })
-    config.invalidate()
+    invalidateConfig()
     return () => {
         unfile()
-        config.invalidate()
+        invalidateConfig()
     }
 }
 

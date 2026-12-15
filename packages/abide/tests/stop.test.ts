@@ -259,6 +259,7 @@ test('App.stop drops the seed entries its renders left — 42.11', async () => {
         mcp: undefined as never,
         held,
         followers: new Followers(),
+        build: 'web' as const,
     }
     const handler = {}
     const scope = scopeFor(new Request('http://app.internal/'), undefined, app)

@@ -1,17 +1,24 @@
-// SECTION 27 — THE RESOLVED CONFIGURATION. One process-wide value (27.9) over three layers, the last
-// winning (27.2): what abide derives, what the app's `onConfig` defaulted, and the environment.
+// SECTION 27 — THE RESOLVED CONFIGURATION. One process-wide value per build (27.9) over three layers,
+// the last winning (27.2): what abide derives, what the app's `onConfig` defaulted, and the
+// environment.
 //
 // A `reactive` BODY, so `config.invalidate` is the core's own trigger and reruns all of it (27.5),
 // and a throw out of `onConfig` is the value's standing error, which a read throws (27.1).
+//
+// 42.24 — PER BUILD, `config` forwarding to the build answering's (`build()`): both builds of an app
+// booted in one process read each its own `onConfig` (37.32), where one value held whichever build
+// resolved it last.
 
 import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import { build } from '#shared/build.ts'
-import { atAppUrl, type Build } from '#shared/BUILDS.ts'
+import { atAppUrl, type Build, BUILDS } from '#shared/BUILDS.ts'
 import { dev as isDev } from '#shared/dev.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
+import type { HoldsCell } from '#shared/reactive/cellShape.ts'
 import { processWide } from '#shared/reactive/index.ts'
+import { forwardingPrototype } from '#shared/reactive/Reactive.ts'
 import { refuse } from '#shared/refuse.ts'
 import { runSchema } from '#shared/Schema.ts'
 import { UNNAMED } from '#shared/UNNAMED.ts'
@@ -81,7 +88,7 @@ const BUNDLE_LIBRARIES: Record<string, string> =
 /** Adds `values` to the derived layer, so every `onConfig` default and the env still win (27.2). */
 export function addDerived(values: Record<string, string>): void {
     Object.assign(ADDED, values)
-    config.invalidate()
+    invalidateConfig()
 }
 
 // 55.15 — A THREAD ANSWERS THE CONFIGURATION ITS CALL WAS MADE UNDER: it runs no `onConfig` and was
@@ -89,22 +96,37 @@ export function addDerived(values: Record<string, string>): void {
 // `config`, which resolves as it is built.
 let handed: Config | undefined
 
+// Each build's resolved configuration, resolved under that build's hooks whichever scope reruns it.
+const CONFIGS = {
+    web: processWide(() => resolve('web')),
+    macos: processWide(() => resolve('macos')),
+} satisfies Record<Build, unknown>
+
 /** The resolved configuration: abide's derived values, then `onConfig`'s defaults, then the env. */
-export const config = processWide(resolve)
+export const config: (typeof CONFIGS)['web'] = Object.create(
+    forwardingPrototype<unknown>(
+        () => CONFIGS[build()] as unknown as HoldsCell,
+    ),
+)
+
+/** 27.10 — every build's configuration resolved again on its next read. */
+export function invalidateConfig(): void {
+    for (const each of BUILDS) CONFIGS[each].invalidate()
+}
 
 THREAD_CONTEXT.set('config', {
     send: () => config.get(),
     receive(value) {
         handed = value as Config
-        config.invalidate()
+        invalidateConfig()
     },
 })
 
-function resolve(): Config {
+function resolve(entering: Build): Config {
     if (handed !== undefined) return handed
-    const document = unchecked()
+    const document = unchecked(entering)
     // 27.7 — LAST, each over the whole document, and what each accepts merged back over it.
-    for (const { options } of inOrder(HOOKS.config)) {
+    for (const { options } of inOrder(HOOKS.config, entering)) {
         const schema = options?.schema
         if (schema === undefined) continue
         const checked = runSchema(schema, document)
@@ -116,14 +138,14 @@ function resolve(): Config {
 }
 
 /** The document before any `onConfig` schema has checked it: 27.2's three layers, merged. */
-function unchecked(): Record<string, unknown> {
+function unchecked(entering: Build): Record<string, unknown> {
     const env: Env = { ...process.env }
     // 27.11 — handed what 27.3 derives under the environment, so a default can be built on
     // `APP_DATA_DIR` without deriving it a second time.
     const derivedValues = derived()
     const document: Record<string, unknown> = { ...derivedValues }
     // 27.6, 37.7 — EVERY `onConfig`'S DEFAULTS, merged over the ones before it.
-    for (const { defaults } of inOrder(HOOKS.config)) {
+    for (const { defaults } of inOrder(HOOKS.config, entering)) {
         const given = defaults?.({ ...derivedValues, ...env }) ?? {}
         // 27.4 — SYNCHRONOUS BY CONTRACT; a promise handed back is a contract broken, not a value.
         if (given instanceof Promise)
@@ -289,8 +311,10 @@ export function listSetting(name: string): string[] {
 let appUrlFor: string | undefined
 let appUrlIs: URL | undefined
 let mountIs = ''
-function appUrl(): URL | undefined {
-    const declared = atAppUrl(build()) ? config.peek()?.APP_URL : undefined
+function appUrl(entering: Build): URL | undefined {
+    const declared = atAppUrl(entering)
+        ? CONFIGS[entering].peek()?.APP_URL
+        : undefined
     const text = typeof declared === 'string' ? declared : ''
     if (text !== appUrlFor) {
         appUrlFor = text
@@ -308,7 +332,7 @@ function appUrl(): URL | undefined {
 let listedFor: string | undefined
 let listedAre: ReadonlySet<string> = new Set()
 function listedOrigins(): ReadonlySet<string> {
-    const base = appUrl()
+    const base = appUrl(build())
     const declared = config.peek()?.APP_ORIGINS
     const text = typeof declared === 'string' ? declared : ''
     const key = `${base?.origin ?? ''} ${text}`
@@ -361,7 +385,7 @@ export function releaseKey(): string | undefined {
 function declaredString(field: string): string | undefined {
     let declared: unknown
     try {
-        declared = unchecked()[field]
+        declared = unchecked(build())[field]
     } catch {
         // 27.1 — what `onConfig` threw is the boot's to report.
         return undefined
@@ -377,7 +401,7 @@ function declaredString(field: string): string | undefined {
  */
 export function ownOrigin(url: URL | string): string {
     const requested = (typeof url === 'string' ? new URL(url) : url).origin
-    const base = appUrl()
+    const base = appUrl(build())
     return base === undefined || listedOrigins().has(requested)
         ? requested
         : base.origin
@@ -389,8 +413,8 @@ export function isOwnOrigin(origin: string, url: URL | string): boolean {
 }
 
 // 36.2, 16.10 — THE MOUNT IS `APP_URL`'s PATH, trailing slash dropped, and the root where there is
-// none.
-export function configuredMount(): string {
-    appUrl()
+// none: `entering`'s, the build answering where none is named.
+export function configuredMount(entering: Build = build()): string {
+    appUrl(entering)
     return mountIs
 }

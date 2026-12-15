@@ -11,6 +11,7 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks' // bun implements AsyncLocalStorage and has no context-carrying api of its own
 
+import type { Build } from '#shared/BUILDS.ts'
 import { Cookies } from '#shared/cookies.ts'
 import type { Framed } from '#shared/framing.ts'
 import type { Params } from '#shared/matchRoute.ts'
@@ -125,6 +126,13 @@ export type AnsweringApp = {
     held: Set<() => void>
     /** Every subscription to this app's handlers, over its mux or as an event stream. 18.3. */
     followers: Followers
+    /** 42.24 — the build this app booted, which `build()` answers in every scope it opens. */
+    build: Build
+}
+
+/** 42.24 — the build of the app answering the scope current, or `undefined` outside every app's. */
+export function answeringBuild(): Build | undefined {
+    return STORAGE.getStore()?.app?.build
 }
 
 // `undefined` IS A STORE, not the absence of one: a value built outside every request runs its body
