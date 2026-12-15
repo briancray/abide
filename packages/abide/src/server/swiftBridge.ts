@@ -1,6 +1,6 @@
 import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
-import { SWIFT_REPLY } from './SWIFT_REPLY.ts'
+import { BRIDGE_REPLY } from './BRIDGE_REPLY.ts'
 
 // 38.245-38.250 — WHAT A `.swift` IMPORT IS, read off the compiler's own account of the package: the
 // symbol graph `swift build` writes beside each module lists every public function with its exact
@@ -678,7 +678,7 @@ ${decodes}
  *
  * 38.247 — NOTHING RUNS ON THE CALLER'S THREAD: a function is called on a global queue, an `async`
  * one and a stream in a detached task, and every answer goes back through `done`, a thread-safe
- * callback bun runs on its own thread, as one of `SWIFT_REPLY`'s kinds — read as the import's module
+ * callback bun runs on its own thread, as one of `BRIDGE_REPLY`'s kinds — read as the import's module
  * says its result is (`Decoding`). The bytes handed to `done` are
  * the caller's to free (`abide_swift_free`).
  */
@@ -720,13 +720,13 @@ func abideFailure(_ error: Error) -> Data {
 
 func abideAnswer(_ id: Int, _ done: AbideDone, _ body: @escaping () throws -> Data) {
     DispatchQueue.global().async {
-        do { abideReply(id, done, try body(), ${SWIFT_REPLY.answer}) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
+        do { abideReply(id, done, try body(), ${BRIDGE_REPLY.answer}) } catch { abideReply(id, done, abideFailure(error), ${BRIDGE_REPLY.failure}) }
     }
 }
 
 func abideAnswerLater(_ id: Int, _ done: AbideDone, _ body: @escaping () async throws -> Data) {
     Task.detached {
-        do { abideReply(id, done, try await body(), ${SWIFT_REPLY.answer}) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
+        do { abideReply(id, done, try await body(), ${BRIDGE_REPLY.answer}) } catch { abideReply(id, done, abideFailure(error), ${BRIDGE_REPLY.failure}) }
     }
 }
 
@@ -789,7 +789,7 @@ func abideStream(_ id: Int, _ done: AbideDone, _ body: @escaping (AbideStream) a
     abideStreamSet(id, stream)
     stream.attach(Task.detached {
         defer { abideStreamSet(id, nil) }
-        do { try await body(stream) } catch { abideReply(id, done, abideFailure(error), ${SWIFT_REPLY.failure}) }
+        do { try await body(stream) } catch { abideReply(id, done, abideFailure(error), ${BRIDGE_REPLY.failure}) }
     })
 }
 
@@ -799,10 +799,10 @@ func abideDrain<S: AsyncSequence>(_ sequence: S, _ raw: Bool, _ stream: AbideStr
     var iterator = sequence.makeAsyncIterator()
     while await stream.asked() {
         guard let element = try await iterator.next() else {
-            abideReply(id, done, Data(), ${SWIFT_REPLY.end})
+            abideReply(id, done, Data(), ${BRIDGE_REPLY.end})
             return
         }
-        abideReply(id, done, raw ? element as! Data : try JSONEncoder().encode(element), ${SWIFT_REPLY.answer})
+        abideReply(id, done, raw ? element as! Data : try JSONEncoder().encode(element), ${BRIDGE_REPLY.answer})
     }
 }
 

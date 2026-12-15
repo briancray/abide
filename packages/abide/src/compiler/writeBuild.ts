@@ -16,6 +16,7 @@ import { ENCODING_SUFFIX } from '#server/CLIENT_BUILD.ts'
 import { type ClientBundle, clientBundle } from '#server/clientBundle.ts'
 import { BROTLI_MAX_QUALITY, brotliOffLoop } from '#server/compressAnswer.ts'
 import { namesUnder } from '#server/namesUnder.ts'
+import { rustLibrary } from '#server/rustLibrary.ts'
 import type { Build } from '#shared/BUILDS.ts'
 
 import { compilationOf, compileApp, type CompiledApp } from './compileApp.ts'
@@ -35,6 +36,8 @@ export async function writeBuild(
     const began = Date.now()
     // 38.100 — before anything can fail, so a build that fails leaves no build.
     const files = await unmarkedBuild(out, made)
+    // 38.316 — the crate first, since each `.rs` import is the module its build writes.
+    await rustLibrary(root)
     const app = await compileApp(root, undefined, made)
     printDiagnoses(app.warnings, console.warn)
     if (

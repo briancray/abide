@@ -1,5 +1,5 @@
 // 16.29 — WHAT THE BROWSER'S BUNDLE SEES OF THE SERVER: no server file, `<name>.server.<extension>`,
-// no rpc file, `<name>.rpc.ts`, and no Swift (38.250), wherever it lies, so a secret or a database client cannot
+// no rpc file, `<name>.rpc.ts`, and no Swift or Rust (38.250, 38.314), wherever it lies, so a secret or a database client cannot
 // ride into the browser by being imported from the wrong file. A handler crosses as the wrapper the
 // compiler wrote in its place — an rpc file as its `rpc`'s wrapper (16.74), a private handler in
 // its server block's place (16.28); this is the fence around everything else.
@@ -37,7 +37,7 @@ const FENCED = ['file', COMPONENT_NAMESPACE, TEXT_NAMESPACE, STYLE_NAMESPACE]
 export function fenceServer(root: string): Bun.BunPlugin {
     // Anything whose own name could be one, a face's suffix included, decided by the file a face
     // stands for — a load it passes on falls through to the next plugin's, or the bundler's own.
-    const filter = /\.(?:server|rpc)\.[^/]*$|\.swift$/
+    const filter = /\.(?:server|rpc)\.[^/]*$|\.(?:swift|rs)$/
     return {
         name: 'abide-fence',
         setup(build) {
@@ -46,8 +46,16 @@ export function fenceServer(root: string): Bun.BunPlugin {
                     // 16.74 — an rpc file crosses as its wrapper, its face.
                     if (args.path.endsWith(RPC_FILE_SUFFIX)) return undefined
                     const path = realFileOf(args.path)
-                    const swift = path.endsWith('.swift')
-                    if (!swift && !isServerFile(path) && !isRpcFile(path))
+                    const native = path.endsWith('.swift')
+                        ? 'Swift'
+                        : path.endsWith('.rs')
+                          ? 'Rust'
+                          : undefined
+                    if (
+                        native === undefined &&
+                        !isServerFile(path) &&
+                        !isRpcFile(path)
+                    )
                         return undefined
                     const dependency = path.lastIndexOf('/node_modules/')
                     const below = belowRoot(root, path)
@@ -58,8 +66,8 @@ export function fenceServer(root: string): Bun.BunPlugin {
                               ? path
                               : path.slice(dependency + 1)
                     throw new Error(
-                        swift
-                            ? `abide: ${shown} is Swift, which runs on the server, and the browser's bundle imports it: import it from an rpc file or a <script server>. RULEBOOK 38.250.`
+                        native !== undefined
+                            ? `abide: ${shown} is ${native}, which runs on the server, and the browser's bundle imports it: import it from an rpc file or a <script server>. RULEBOOK ${native === 'Swift' ? '38.250' : '38.314'}.`
                             : `abide: ${shown} is ${isRpcFile(path) ? 'an rpc file no address directory holds' : 'a server file'}, and the browser's bundle imports it. RULEBOOK 16.29.`,
                     )
                 })

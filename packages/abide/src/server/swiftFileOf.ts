@@ -1,22 +1,16 @@
-import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs' // bun exposes no sync existence check, file read, realpath or stat of its own, and a checker's stand-in is answered synchronously
+import { existsSync, realpathSync } from 'node:fs' // bun exposes no sync existence check or realpath of its own, and a checker's stand-in is answered synchronously
 import { dirname } from 'node:path' // bun exposes no path helpers of its own
 
 import { NATIVE_BUNDLE_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
 import { buildDirectory } from './buildDirectory.ts'
+import { keptManifest } from './keptManifest.ts'
 import type { SwiftFile, SwiftManifest } from './swiftBridge.ts'
 
 /** Where `swiftLibraries` writes what each `.swift` file's import is, for the app under `root`. */
 export function swiftManifestPath(root: string): string {
     return `${buildDirectory(root)}/swift/bridge.json`
 }
-
-// The manifest each lookup reads, kept until its file is written again: the checker asks once per
-// `.swift` import on every snapshot it takes.
-const MANIFESTS = new Map<
-    string,
-    { modified: number; manifest: SwiftManifest }
->()
 
 /**
  * 38.245, 38.249 — what an import of the `.swift` file at `path` is, read off the last build of the
@@ -42,17 +36,9 @@ export function swiftFileOf(path: string): SwiftFile | Error {
         )
     let manifest: SwiftManifest
     try {
-        const written = swiftManifestPath(dirname(dirname(native)))
-        const modified = statSync(written).mtimeMs
-        let kept = MANIFESTS.get(written)
-        if (kept?.modified !== modified) {
-            kept = {
-                modified,
-                manifest: JSON.parse(readFileSync(written, 'utf8')),
-            }
-            MANIFESTS.set(written, kept)
-        }
-        manifest = kept.manifest
+        manifest = keptManifest<SwiftManifest>(
+            swiftManifestPath(dirname(dirname(native))),
+        )
     } catch {
         return new Error(
             `${path} is Swift, and the app's Swift package has not been built: \`abide dev\` and \`abide build --native\` build it.`,

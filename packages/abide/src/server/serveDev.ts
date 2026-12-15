@@ -46,6 +46,7 @@ import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { devHost } from './devHost.ts'
 import { DevLibraries } from './DevLibraries.ts'
+import { rustLibrary } from './rustLibrary.ts'
 import type { FromWorker, ToWorker } from './devWorker.ts'
 import type { Launcher } from './launcherOptions.ts'
 import {
@@ -233,6 +234,9 @@ export async function serveDev(
     // failure changes is what the worker serves. The throw drops the checker (`KeptChecker.run`).
     async function compile(): Promise<Compiled> {
         try {
+            // 38.316, 38.318 — either build's crate, before the compile types its `.rs` imports; a
+            // save that moved nothing under it runs no cargo.
+            await rustLibrary(options.root)
             const compiled = await checker.run((live) =>
                 // 38.269 — the native build under `--native`, and the web one otherwise.
                 compileApp(

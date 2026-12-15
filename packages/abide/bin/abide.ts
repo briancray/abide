@@ -48,6 +48,8 @@ import { RESERVED_PLIST_KEYS } from '#server/RESERVED_PLIST_KEYS.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
 import { sendRelease } from '#server/sendRelease.ts'
 import { serveDev } from '#server/serveDev.ts'
+import { RUST_LIBRARY_NAME } from '#server/RUST_CRATE.ts'
+import { rustLibrary } from '#server/rustLibrary.ts'
 import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
@@ -207,19 +209,36 @@ async function executables(
     values: Given['values'],
     directory: string,
 ): Promise<number> {
+    const platforms =
+        values.platforms?.split(',') ??
+        (values.target === undefined ? [undefined] : [values.target])
+    // 38.316, 38.317 — the crate for every platform before anything is written, so a target that is
+    // not installed costs nothing. The build below makes this machine's, which a `.rs` import is
+    // typed and loaded by.
+    const libraries: (string | undefined)[] = []
+    try {
+        for (const platform of platforms)
+            libraries.push(await rustLibrary(root, platform))
+    } catch (thrown) {
+        console.error(`abide build: ${messageOf(thrown)}`)
+        return 1
+    }
     const written = await writtenEntry(root, made, undefined)
     if (written === undefined) {
         console.error(`abide build: nothing under ${root} to build.`)
         return 1
     }
     const named = `${directory}/${executableName(packageUnder(root).name)}`
-    const platforms =
-        values.platforms?.split(',') ??
-        (values.target === undefined ? [undefined] : [values.target])
-    for (const platform of platforms) {
+    for (const [index, platform] of platforms.entries()) {
         const outfile =
             values.platforms === undefined ? named : `${named}-${platform}`
-        await compileExecutable(root, written, platform, outfile)
+        await compileExecutable(
+            root,
+            written,
+            platform,
+            outfile,
+            libraries[index],
+        )
         console.log(`abide build: ${outfile}`)
     }
     return 0
@@ -284,8 +303,11 @@ async function nativeApp(
     const staged = `${buildDirectory(root)}/swift/libraries`
     await rm(staged, { recursive: true, force: true })
     let libraries: string[]
+    // 38.309, 38.316 — the crate, for this Mac, embedded in the executable as the web build's is.
+    let rust: string | undefined
     try {
         libraries = await swiftLibraries(root, staged)
+        rust = await rustLibrary(root)
     } catch (thrown) {
         console.error(`abide build --native: ${messageOf(thrown)}`)
         return 1
@@ -349,6 +371,7 @@ async function nativeApp(
         entry,
         undefined,
         `${out}/Contents/MacOS/${executable}`,
+        rust,
     )
     // 38.243 — the .app as it would be signed, and the entitlements it would be signed with beside
     // it, for a signer of the author's own; no update, since 38.146 zips the build that is signed.
@@ -483,12 +506,16 @@ async function writtenEntry(
     return { entry, compilation: app }
 }
 
-/** One executable from `written`'s entry, for `platform` or this one, written to `outfile`. */
+/**
+ * One executable from `written`'s entry, for `platform` or this one, written to `outfile`, with the
+ * Rust library `library` names embedded in it where there is one.
+ */
 async function compileExecutable(
     root: string,
     written: { entry: string; compilation: Compilation },
     platform: string | undefined,
     outfile: string,
+    library: string | undefined,
 ): Promise<void> {
     // 34.16 — every `.abide` the app imports, as the unbundled build serves it.
     const plugins = [
@@ -507,10 +534,16 @@ async function compileExecutable(
         sourcemap: 'inline',
         outdir: `${out}/workers`,
     })
+    // 38.309 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
+    // finds it by name below the executable's root.
+    const embedded = `${out}/${RUST_LIBRARY_NAME}.library`
+    await rm(embedded, { force: true })
+    if (library !== undefined) await Bun.write(embedded, Bun.file(library))
     const compiled = await Bun.build({
         entrypoints: [
             written.entry,
             ...threads.outputs.map((output) => output.path),
+            ...(library === undefined ? [] : [embedded]),
         ],
         root: out,
         target: 'bun',

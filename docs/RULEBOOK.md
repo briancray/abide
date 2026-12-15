@@ -4576,6 +4576,58 @@ from Installed App, Pull from Production where `APP_URL` is set and the app's bu
 (38.281), and Show Data Folder. Each MUST stop the app before the folder is replaced and start it
 again after, and a built app's window MUST carry none.
 
+38.305 An import of a `.rs` file of the crate `src/lib/Cargo.toml` declares MUST be a module
+exporting, for each public function the file declares in a public module of the crate, a function
+of the same name that takes its parameters in order and answers a promise of what it returns, save
+where 38.311 answers a stream.
+
+38.306 A function 38.305 exports MUST carry a `bool`, an integer or floating-point number, a `char`,
+a `String` or `&str`, an `Option`, a `Vec` or a slice, a `Box`, a `HashMap` or a `BTreeMap` keyed by
+`String`, and a struct with named fields deriving serde's `Serialize` and `Deserialize` as its JSON
+value — a struct's fields named as its `rename_all` and `rename` attributes say, a `skip`ped field
+left out — `None` as `undefined`, and `Vec<u8>` or `&[u8]` as a `Uint8Array` wherever it lies.
+
+38.307 A Rust function a `.rs` import calls MUST run on a thread other than the one the app's
+JavaScript runs on.
+
+38.308 Where the Rust function answers an `Err` or panics, the promise a function of a `.rs` import
+answers MUST reject with the error's `Display` or the panic's message.
+
+38.309 The executable `abide build` writes MUST carry the library its `.rs` imports call, for each
+build and each platform it writes an executable for, and MUST read nothing outside itself to call
+it.
+
+38.310 The build MUST refuse an import of a `.rs` file that declares a public function that is
+generic, `async` or `unsafe`, that takes or answers a type 38.306 does not carry, or that shares its
+name with another, naming the function, and where the type is a struct, the field or the serde
+attribute 38.306 does not carry.
+
+38.311 Where the Rust function answers an `impl Iterator` or a `Box<dyn Iterator>` whose item is a
+type 38.306 carries, alone or as a `Result`'s `Ok`, the function 38.305 exports MUST answer a
+`ReadableStream` of its items, which an `Err` or a panic errors with its message.
+
+38.312 The bridge MUST take an item from an iterator 38.311 reads only when the `ReadableStream`
+pulls one.
+
+38.313 Cancelling a `ReadableStream` 38.311 answers MUST drop the iterator before another item is
+taken from it.
+
+38.314 The build MUST refuse an import of a `.rs` file outside the crate 38.305 names, or from code
+that runs in the browser, naming the file.
+
+38.315 `abide check` MUST type an import of a `.rs` file as the module 38.305 makes of it.
+
+38.316 Where `src/lib/Cargo.toml` stands, `abide build`, `abide dev` and the build a served app or
+`createApp` makes MUST build the crate for release outside the app's source, before the app; and
+where no Rust toolchain is installed MUST refuse, naming `https://rustup.rs`.
+
+38.317 `abide build --target` and `--platforms` MUST build the crate for each platform they name,
+and MUST refuse, before anything is written, a platform abide knows no Rust target for or whose
+target is not installed, naming `rustup target add` with the target.
+
+38.318 `abide dev` MUST NOT run cargo for a compile where no `.rs` or `.toml` file under `src/lib`
+has changed since the last.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
