@@ -118,3 +118,21 @@ no call. The call alone, awaited one after another: 10.3 / 10.5 µs; 20,000 in f
   crosses a 16 ms frame only past ~1,600 calls awaited one after another · a pool sized and kept
   alive across calls, and a name → index table in both halves (~+40 LOC) · da9a22f88 + the bridge
   table change · the thread spawn itself; writing one integer's JSON measured 0.05 µs
+
+## `abide dev` on an app with both builds (a save of a shared file)
+
+Whole op: not yet measured — time a save of a shared `.abide` to both builds' reload, and the
+startup to both windows, on the docs app.
+
+- each build's `serveDev` keeps its own `KeptChecker` and its own recursive watcher over the one
+  root, so a save of a shared file is type-checked and laid out twice and two checker processes are
+  held for the session; one kept checker (its layouts are already keyed by build, `openChecker`) and
+  one watcher dispatching each move to the builds that hold its path would do it once · ≤ one
+  compile of the shared tree per save and one checker's memory · share unmeasured · `serveDev`
+  split into a host owning the checker and watcher and a per-build server (~+80 LOC, a shared path
+  in `serveDev` and `devWorker`) · 500542010 · `abide build` and `abide check` already share one
+  checker across builds; the dev compile's own layers are the ones to time first
+- `dev` awaits the web build's `serveDev` before starting the Mac build's, though only the Mac
+  build's port depends on it; binding the web port first and compiling both at once hides one
+  compile from startup · ≤ one compile with its checker spawn, once per `abide dev` · share
+  unmeasured · ~+10 LOC · 500542010 · as above
