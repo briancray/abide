@@ -11,6 +11,7 @@ import Section from '#src/lib/Section.abide'
             path: 'packages/abide/tests/dev.test.ts',
             from: [
                 'test("dev() is true on abide dev\'s server and written into its bundle',
+                "test('a test makes dev() true by setting ABIDE_DEV=1",
             ],
         },
         {
@@ -32,6 +33,22 @@ import Section from '#src/lib/Section.abide'
             export function showResetButton(): boolean {
                 return dev()
             }
+        `} />
+    </Section>
+
+    <Section level={3} title="Run a test as abide dev">
+        <p>On a server, <code>dev()</code> reads <code>ABIDE_DEV</code> each time it is called,
+            and <code>abide dev</code> starts each build with it set to <code>1</code>. A test
+            sets it the same way, before what it checks; the data folder the app derives is then
+            the dev app's too.</p>
+        <Code language="ts" caption="test" code={`
+            import { expect, test } from 'bun:test'
+            import { dev } from '@abide/abide'
+
+            test('the reset button shows under abide dev', () => {
+                process.env.ABIDE_DEV = '1'
+                expect(dev()).toBe(true)
+            })
         `} />
     </Section>
 </Doc>

@@ -129,6 +129,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
 | `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
+| `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `dev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327 |
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
 | `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
@@ -1246,7 +1247,7 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `dev` | `() => boolean` | Whether the work running is `abide dev`'s. | 38.324 |
+| `dev` | `() => boolean` | Whether the work running is `abide dev`'s. | 38.324, 38.327 |
 
 # Storage
 

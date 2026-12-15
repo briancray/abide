@@ -4674,8 +4674,9 @@ did not sign as 38.143 checks it, and a release of any feed where `APP_RELEASE_K
 loads only from a `.app`'s `Contents/Frameworks` (38.236), which an executable has none of.
 
 38.324 `dev()` MUST answer `true` in what `abide dev` runs — its server, a thread that server starts,
-and a page it serves, in a browser or its Mac window — and `false` in everything a built app runs; in
-a browser, as its bundle was made, written into the bundle when it is made.
+and a page it serves, in a browser or its Mac window — and `false` in everything a built app runs,
+save off a browser where 38.327 reads `ABIDE_DEV` as `1`; in a browser, as its bundle was made, written into the
+bundle when it is made.
 
 38.325 In the window `abide dev` opens, a menu an `onMenu` files whose `label` is `Develop` MUST
 append its items to the Develop menu 38.301 names, as a group of their own after that menu's, and
@@ -4684,6 +4685,9 @@ MUST NOT stand as a second Develop menu.
 38.326 What 38.58 prints MUST name, above the addresses, the command the app was run by — `start`,
 none, or `dev` — with the build served as its flag where a flag named it or `abide dev` serves two,
 and MUST NOT name a command it was not run by.
+
+38.327 Off a browser, `dev()` MUST answer whether `ABIDE_DEV` is `1` as the environment holds it at
+the call, and `abide dev` MUST start each build's server with `ABIDE_DEV` set to `1`.
 
 # 39. Head and view transitions
 

@@ -14,6 +14,7 @@ import { spawned } from '@abide/harness/gate'
 import { dataDirectory } from '#server/config.ts'
 import { DEFAULT_PORT } from '#server/DEFAULT_PORT.ts'
 import { decodeMappings, segmentAt } from '#server/sourceMappings.ts'
+import { dev } from '#shared/dev.ts'
 
 import { addressOf, BIN } from './builtApp.ts'
 import { removeTemporaryModules, temporaryModule } from './temporaryModule.ts'
@@ -921,6 +922,23 @@ test("dev() is true on abide dev's server and written into its bundle — 38.324
         if (code.includes('ABIDE_DEV')) reads += 1
     }
     expect({ markup, reads }).toEqual({ markup: 1, reads: 0 })
+})
+
+// 38.327 — A TEST RUNS AS `abide dev` BY SETTING `ABIDE_DEV=1`, read at each call rather than once,
+// so setting it after `@abide/abide` was imported reaches the next `dev()`. THE REVERT: read
+// `process.env.ABIDE_DEV` once at the top of `shared/dev.ts`; `dev()` answers what this process
+// started with, false, after it is set.
+test('a test makes dev() true by setting ABIDE_DEV=1 — 38.327', () => {
+    const standing = process.env.ABIDE_DEV
+    try {
+        delete process.env.ABIDE_DEV
+        const before = dev()
+        process.env.ABIDE_DEV = '1'
+        expect({ before, after: dev() }).toEqual({ before: false, after: true })
+    } finally {
+        if (standing === undefined) delete process.env.ABIDE_DEV
+        else process.env.ABIDE_DEV = standing
+    }
 })
 
 // 16.141 — UNDER `abide dev` SERVING BOTH BUILDS, the Mac build's stand-in of a web rpc file reaches
