@@ -34,10 +34,7 @@ export class DevLibraries {
         const native = `${this.root}/${MACOS_BUNDLE_DIRECTORY}`
         const prebuilt = `${native}/Contents/Frameworks`
         const hasPrebuilt = await isDirectory(prebuilt)
-        if (
-            !hasPrebuilt &&
-            !(await Bun.file(`${native}/Package.swift`).exists())
-        ) {
+        if (!(await hasBundledLibraries(this.root))) {
             this.directory = undefined
             this.#stamp = undefined
             return
@@ -62,4 +59,16 @@ export class DevLibraries {
         this.#stamp = stamp
         this.directory = into
     }
+}
+
+/**
+ * 38.237 — whether the Mac build under `root` carries libraries of its own: a Swift package
+ * `src/macos/lib/Package.swift` builds, or a `src/macos/lib/Contents/Frameworks` built elsewhere.
+ */
+export async function hasBundledLibraries(root: string): Promise<boolean> {
+    const native = `${root}/${MACOS_BUNDLE_DIRECTORY}`
+    return (
+        (await isDirectory(`${native}/Contents/Frameworks`)) ||
+        (await Bun.file(`${native}/Package.swift`).exists())
+    )
 }
