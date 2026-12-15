@@ -3,12 +3,14 @@
 // each. The route GRAMMAR is `routePattern`'s, which the browser's router reads too; this half is the
 // build's and the server's alone, so it stays out of the client's closure.
 
+import { type Dirent, readdirSync } from 'node:fs' // bun has no synchronous directory listing of its own
+
 import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isPlatform, type Platform } from '#shared/BUILDS.ts'
 import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
 
+import { BRIDGED_LANGUAGES } from './bridgedFileOf.ts'
 import { RESERVED_DIRECTORIES } from './RESERVED_DIRECTORIES.ts'
-import { TOOLCHAIN_OUTPUTS } from './TOOLCHAIN_OUTPUTS.ts'
 
 /** Where a file sits in an app, which is what it is to every reader (`placeOf`). */
 export type Place = 'address' | 'public' | 'lib' | 'dependency' | 'skipped'
@@ -199,6 +201,18 @@ export function isDeclarationFile(path: string): boolean {
 }
 
 /**
+ * What a toolchain writes into the app's source when the author runs it there — cargo beside the
+ * crate, `swift build` or Xcode beside the Mac build's package — by its path below the root. abide
+ * builds both under the build directory, so no build reads these: no walk descends them, no source
+ * hash reads them and no save in them recompiles.
+ */
+export const TOOLCHAIN_OUTPUTS: ReadonlySet<string> = new Set(
+    Object.values(BRIDGED_LANGUAGES).flatMap((language) =>
+        language.outputs.map((output) => `${language.directory}/${output}`),
+    ),
+)
+
+/**
  * Whether a walk of the app passes over the entry `name` at `path` below the root: a dot file or
  * directory, `node_modules`, or what a toolchain wrote there (`TOOLCHAIN_OUTPUTS`).
  */
@@ -206,8 +220,32 @@ export function skipped(name: string, path = name): boolean {
     return (
         name.startsWith('.') ||
         name === 'node_modules' ||
-        TOOLCHAIN_OUTPUTS.includes(path)
+        TOOLCHAIN_OUTPUTS.has(path)
     )
+}
+
+/**
+ * Every file below `relative` under `root` (`''` for the root itself), by its path below `root`,
+ * past what `skipped` passes over — the one walk of the app's tree every reader of it takes. A
+ * directory that is not there holds nothing; any other failure to list one is thrown.
+ */
+export function* filesBelow(root: string, relative = ''): Generator<string> {
+    let entries: Dirent[]
+    try {
+        entries = readdirSync(relative === '' ? root : `${root}/${relative}`, {
+            withFileTypes: true,
+        })
+    } catch (thrown) {
+        const { code } = thrown as NodeJS.ErrnoException
+        if (code === 'ENOENT' || code === 'ENOTDIR') return
+        throw thrown
+    }
+    for (const entry of entries) {
+        const path = relative === '' ? entry.name : `${relative}/${entry.name}`
+        if (skipped(entry.name, path)) continue
+        if (entry.isDirectory()) yield* filesBelow(root, path)
+        else yield path
+    }
 }
 
 /**

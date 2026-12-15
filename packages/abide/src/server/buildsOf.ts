@@ -1,5 +1,3 @@
-import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
-
 import {
     type Build,
     BUILDS,
@@ -10,7 +8,7 @@ import {
 } from '#shared/BUILDS.ts'
 import { MACOS_DIRECTORY } from '#shared/NATIVE_FILES.ts'
 
-import { isNativePage, isRpcFile, placement, skipped } from './placement.ts'
+import { filesBelow, isNativePage, isRpcFile, placement } from './placement.ts'
 
 /**
  * Every build the app under `root` has, the web one first: the web one where a file stands outside
@@ -20,7 +18,7 @@ import { isNativePage, isRpcFile, placement, skipped } from './placement.ts'
 export function buildsOf(root: string): Build[] {
     const macos = holds(root, MACOS_DIRECTORY, anyFile)
     const builds: Build[] =
-        !macos || holds(root, '', anyFile, MACOS_DIRECTORY) ? ['web'] : []
+        !macos || holds(root, '', (path) => !path.startsWith(`${MACOS_DIRECTORY}/`)) ? ['web'] : []
     if (macos) builds.push('macos')
     return builds
 }
@@ -74,30 +72,12 @@ function isRoute(path: string): boolean {
     )
 }
 
-/**
- * Whether `relative`, a directory below `root` (`''` for the root itself), holds a file `match`
- * takes anywhere below it, by its path below `root` — a dot entry's, `node_modules`' and the
- * directory `except` names aside.
- */
+// Whether `relative`, a directory below `root` (`''` for the root itself), holds a file `match` takes.
 function holds(
     root: string,
     relative: string,
     match: (path: string) => boolean,
-    except?: string,
 ): boolean {
-    let entries: Dirent[]
-    try {
-        entries = readdirSync(relative === '' ? root : `${root}/${relative}`, {
-            withFileTypes: true,
-        })
-    } catch {
-        return false
-    }
-    for (const entry of entries) {
-        const path = relative === '' ? entry.name : `${relative}/${entry.name}`
-        if (skipped(entry.name, path) || entry.name === except) continue
-        if (entry.isDirectory() ? holds(root, path, match) : match(path))
-            return true
-    }
+    for (const path of filesBelow(root, relative)) if (match(path)) return true
     return false
 }

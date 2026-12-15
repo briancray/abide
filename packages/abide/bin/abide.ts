@@ -31,6 +31,7 @@ import {
 import { buildFiles, builtFiles } from '#server/appBuild.ts'
 import { appBundlePath } from '#server/appBundlePath.ts'
 import { banner } from '#server/banner.ts'
+import { BRIDGED_LANGUAGES } from '#server/bridgedFileOf.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import {
     buildsOf,
@@ -286,6 +287,20 @@ async function executables(
     directory: string,
     kept: AppChecker | undefined,
 ): Promise<number> {
+    // 38.323 — Swift's libraries load from a `.app`'s Frameworks alone, so the build that carries
+    // them refuses to be an executable where the app has any.
+    const swift = BRIDGED_LANGUAGES.swift
+    const holder = `${root}/${swift.directory}`
+    if (
+        swift.platform === made &&
+        ((await Bun.file(`${holder}/Package.swift`).exists()) ||
+            (await isDirectory(`${holder}/Contents/Frameworks`)))
+    ) {
+        console.error(
+            `abide build --${made} --headless: the app has Swift under src/${swift.directory}, whose libraries load only from the .app's Contents/Frameworks, which an executable has none of. Build the .app with abide build --${made}. RULEBOOK 38.323.`,
+        )
+        return 1
+    }
     const platforms = values.target?.split(',') ?? [undefined]
     // 38.313, 38.314 — the crate for every platform before anything is written, so a target that is
     // not installed costs nothing. The build below makes this machine's, which a `.rs` import is

@@ -4656,6 +4656,10 @@ the app filed answers true for.
 38.322 `POST /__abide/releases` MUST refuse, naming this clause, a feed the key `APP_RELEASE_KEY` names
 did not sign as 38.143 checks it, and a release of any feed where `APP_RELEASE_KEY` names no key.
 
+38.323 `abide build --macos --headless` MUST refuse where `src/macos/lib/Package.swift` or
+`src/macos/lib/Contents/Frameworks` stands, naming `abide build --macos`: what 38.237 builds from them
+loads only from a `.app`'s `Contents/Frameworks` (38.236), which an executable has none of.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

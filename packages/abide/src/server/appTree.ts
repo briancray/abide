@@ -2,9 +2,8 @@
 // app lies under a root, and where `abide dev` answers its public files from. The walk itself is the
 // compiler's (`#compiler/appFiles.ts`), and both skip what `placement.ts`'s `skipped` skips.
 
-import { type Dirent, readdirSync } from 'node:fs' // bun has no directory listing of its own
 
-import { isRpcFile, placeOf, skipped } from './placement.ts'
+import { filesBelow, isRpcFile, placeOf } from './placement.ts'
 
 /**
  * The public files as the server reads them: each address, without its leading `/`, to the file.
@@ -28,28 +27,11 @@ export function publishedUnder(
  * is as cheap as the tree allows.
  */
 export function holdsApp(root: string): boolean {
-    return holdsAppUnder(root, '')
-}
-
-// Whether `directory` holds a `.abide`, or an rpc file whose place is an address.
-function holdsAppUnder(directory: string, relative: string): boolean {
-    let entries: Dirent[]
-    try {
-        entries = readdirSync(directory, { withFileTypes: true })
-    } catch {
-        return false
-    }
-    for (const entry of entries) {
-        const path = `${relative}${entry.name}`
-        if (skipped(entry.name, path)) continue
-        if (entry.isDirectory()) {
-            if (holdsAppUnder(`${directory}/${entry.name}`, `${path}/`))
-                return true
-        } else if (
+    for (const path of filesBelow(root))
+        if (
             path.endsWith('.abide') ||
             (isRpcFile(path) && placeOf(path) === 'address')
         )
             return true
-    }
     return false
 }

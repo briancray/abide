@@ -56,7 +56,7 @@ test("an edit to the app's source is a new build, and no edit is the same one �
     expect(await sourceHash(app)).not.toBe(first)
 })
 
-// THE REVERT: drop `TOOLCHAIN_OUTPUTS` from `filesUnder` — rust-analyzer's `lib/target` and Xcode's
+// THE REVERT: drop `TOOLCHAIN_OUTPUTS` from `skipped` — rust-analyzer's `lib/target` and Xcode's
 // `macos/lib/.build` are hashed, and every write a toolchain makes there is a new build.
 test('what a toolchain writes beside the crate or the Swift package is no new build — 38.313', async () => {
     const app = temporaryModule({

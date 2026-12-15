@@ -5,6 +5,8 @@
 import { afterAll, expect, test } from 'bun:test'
 import { rmSync, utimesSync } from 'node:fs' // bun exposes no sync removal, nor a way to set a file's times, of its own
 
+import { spawned } from '@abide/harness/gate'
+
 import { buildFiles } from '#server/appBuild.ts'
 
 import { appFixture, buildApp } from './builtApp.ts'
@@ -122,4 +124,29 @@ test('building one build leaves the other in place — 38.269', async () => {
         ).filter((path) => path.includes('/'))
     expect(await filesOf('web')).toEqual(['web/About.abide'])
     expect(await filesOf('macos')).toEqual(['macos/Card.abide'])
+}, 60_000)
+
+// 38.323 — SWIFT'S LIBRARIES LOAD FROM A `.app` ALONE, so the Mac build refuses to be an executable
+// where the app has a Swift package, before writing anything.
+//
+// THE REVERT: drop the refusal from `executables` — the build reads the package's sources and
+// writes an executable that carries none of its libraries (exit 0, no 38.323).
+test('the Mac build is no executable where the app has Swift — 38.323', async () => {
+    const app = appFixture({
+        'index.abide': PAGE,
+        'macos/lib/Package.swift': '// swift-tools-version:5.9',
+    })
+    const built = await spawned([
+        'bun',
+        Bun.fileURLToPath(new URL('../bin/abide.ts', import.meta.url)),
+        'build',
+        '--root',
+        app,
+        '--out',
+        `${app}/.abide/dist`,
+        '--macos',
+        '--headless',
+    ])
+    expect(built.exitCode).toBe(1)
+    expect(built.stderr).toContain('RULEBOOK 38.323')
 }, 60_000)

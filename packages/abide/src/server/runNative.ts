@@ -166,7 +166,7 @@ export async function openWindow(
     const answers = new Map<number, (value: unknown) => void>()
     let calls = 0
     const call = <Answer>(
-        name: Extract<ToLauncher, { kind: 'call' }>['name'],
+        name: WindowCall['name'],
         address = '',
     ): Promise<Answer> =>
         new Promise((answered) => {
