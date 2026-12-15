@@ -4674,6 +4674,10 @@ loads only from a `.app`'s `Contents/Frameworks` (38.236), which an executable h
 and a page it serves, in a browser or its Mac window — and `false` in everything a built app runs; in
 a browser, as its bundle was made, written into the bundle when it is made.
 
+38.325 In the window `abide dev` opens, a menu an `onMenu` files whose `label` is `Develop` MUST
+append its items to the Develop menu 38.301 names, as a group of their own after that menu's, and
+MUST NOT stand as a second Develop menu.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

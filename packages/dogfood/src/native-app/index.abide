@@ -99,7 +99,9 @@ import Section from '#src/lib/Section.abide'
             <code>Dev</code> after it, so it keeps a data folder apart from the installed app's.
             Its window's Develop menu empties that folder, or replaces it with the installed
             app's data or with production's, and starts the app again on it. What the folder held
-            is kept beside it as <code>.backup</code>, so the last one can be undone by hand.</p>
+            is kept beside it as <code>.backup</code>, so the last one can be undone by hand. A
+            Develop menu the app files with <code>onMenu</code> adds its items to this one, below
+            abide's.</p>
         <p>Production answers its data at <code>/__abide/snapshot</code> only to whom the app's
             <code>onSnapshot</code> lets have it, so a developer logs in first. The same work from
             a terminal:</p>

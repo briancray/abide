@@ -17,7 +17,7 @@ import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
  * 38.149 — the `update` role under the app's name where `onLauncher` answers an `update`, labelled
  * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead. 38.294 — the
  * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to. 38.301 — the Develop
- * menu, in `abide dev`'s window alone.
+ * menu, in `abide dev`'s window alone, which an app's own Develop menu grows (38.325).
  */
 export function menuBar(
     appName: string,
@@ -29,7 +29,25 @@ export function menuBar(
     const application = (bar[0] as { items: NativeMenuItem[] }).items
     // Where the next group the application menu grows goes: after About's, and after each before it.
     let grown = application.indexOf('separator') + 1
+    const develop =
+        standing.develop === undefined
+            ? undefined
+            : developMenu(standing.develop.production)
     for (const menu of added) {
+        // 38.325 — an app's own Develop menu grows abide's, a group of its own after abide's items.
+        if (
+            develop !== undefined &&
+            menu !== 'separator' &&
+            menu.label === develop.label
+        ) {
+            if (menu.items !== undefined && menu.items.length !== 0)
+                develop.items = [
+                    ...(develop.items ?? []),
+                    'separator',
+                    ...menu.items,
+                ]
+            continue
+        }
         const named =
             menu === 'separator'
                 ? undefined
@@ -52,8 +70,7 @@ export function menuBar(
         } else named.items = [...(named.items ?? []), ...(menu.items ?? [])]
     }
     // 38.301 — the Develop menu last before Window, as a browser puts its own.
-    if (standing.develop !== undefined)
-        bar.push(developMenu(standing.develop.production))
+    if (develop !== undefined) bar.push(develop)
     bar.push(window)
     return bar
 }

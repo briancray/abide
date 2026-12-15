@@ -1189,3 +1189,36 @@ test("abide dev's window carries a Develop menu, last before Window, and a built
         'clearData pullInstalled pullProduction — showData',
     )
 })
+
+// 38.325 — AN APP'S OWN DEVELOP MENU GROWS ABIDE'S, a group of its own after abide's items, and in a
+// built app, which carries no Develop menu of abide's, stands as any menu of the app's does. THE
+// REVERT: drop the Develop arm from `menuBar`'s loop; the app's Develop stands before abide's, and
+// two menus are named Develop.
+test("an app's Develop menu grows abide's in abide dev's window — 38.325", () => {
+    const bar = (develop: { production: boolean } | undefined) =>
+        menuBar(
+            'Chartwell',
+            [{ label: 'Develop', items: [{ label: 'Replay setup' }] }],
+            {
+                connect: true,
+                update: undefined,
+                login: undefined,
+                dockFollowsWindow: false,
+                develop,
+            },
+        )
+            .filter((menu) => menu !== 'separator' && menu.label === 'Develop')
+            .map((menu) =>
+                menu === 'separator'
+                    ? ''
+                    : (menu.items ?? [])
+                          .map((item) =>
+                              item === 'separator' ? '—' : item.label,
+                          )
+                          .join('|'),
+            )
+    expect(bar({ production: false })).toEqual([
+        'Clear Data|Pull from Installed App|—|Show Data Folder|—|Replay setup',
+    ])
+    expect(bar(undefined)).toEqual(['Replay setup'])
+})
