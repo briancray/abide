@@ -52,7 +52,7 @@ export const BUNFIG =
 // the tarball (`bun pm pack` both, `npm pack` the second), so neither survives as a starter file —
 // and the Dockerfile names the bun that is running, which no file can.
 function filesFor(name: string): Record<string, string> {
-    // 38.46, 38.273 — where `abide build` writes the web build's executable.
+    // 38.46, 38.271 — where `abide build` writes the web build's executable.
     const executable = `dist/web/${executableName(name)}`
     return {
         'bunfig.toml': BUNFIG,

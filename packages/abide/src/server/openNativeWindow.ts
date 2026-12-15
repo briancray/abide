@@ -82,12 +82,12 @@ export type LauncherThread = {
     hasPage(address: string): Promise<boolean>
     /** 38.190 — asks the person to allow notifications, answering whether they are. */
     requestNotifications(): Promise<boolean>
-    /** 38.297 — the login item's label, `undefined` where there is none; `onLogin` is the window's to set. */
+    /** 38.294 — the login item's label, `undefined` where there is none; `onLogin` is the window's to set. */
     readonly login: string | undefined
     onLogin: () => void
-    /** 38.304 — `abide dev`'s Develop menu, `undefined` in a built app. */
+    /** 38.301 — `abide dev`'s Develop menu, `undefined` in a built app. */
     readonly develop: { production: boolean } | undefined
-    /** 38.285, 38.286, 38.297, 38.304 — performs the role, answering what to tell the person. */
+    /** 38.282, 38.283, 38.294, 38.301 — performs the role, answering what to tell the person. */
     perform(
         role: 'installCommandLine' | 'registerMcp' | 'login' | DevelopRole,
     ): Promise<string>
@@ -646,7 +646,7 @@ export function openNativeWindow(
         if (item.role === 'disconnect')
             return void launcher.forget().then(() => navigate(base))
         if (item.role === 'reload') return void send(view, 'reload')
-        // 38.285, 38.286, 38.297 — what it did, or why not, said on the window.
+        // 38.282, 38.283, 38.294 — what it did, or why not, said on the window.
         if (
             item.role === 'installCommandLine' ||
             item.role === 'registerMcp' ||

@@ -28,7 +28,7 @@ type BridgedLanguage = {
 }
 
 const LANGUAGES: Record<string, BridgedLanguage> = {
-    // 38.245, 38.250, 38.265 — the package `src/macos/lib/Package.swift` declares, at that path alone.
+    // 38.245, 38.250, 38.264 — the package `src/macos/lib/Package.swift` declares, at that path alone.
     swift: {
         name: 'Swift',
         built: 'swift',
@@ -48,14 +48,14 @@ const LANGUAGES: Record<string, BridgedLanguage> = {
                 : undefined
         },
     },
-    // 38.305, 38.314 — the crate `src/lib/Cargo.toml` declares: the nearest `Cargo.toml` above the
+    // 38.302, 38.311 — the crate `src/lib/Cargo.toml` declares: the nearest `Cargo.toml` above the
     // file, in the root's `lib`.
     rs: {
         name: 'Rust',
         built: 'rust',
         holder: `src/${RUST_CRATE_DIRECTORY}/Cargo.toml's crate`,
         kind: 'crate',
-        fenced: '38.314',
+        fenced: '38.311',
         builtBy: '`abide dev` and `abide build`',
         packageOf(real) {
             for (
@@ -89,7 +89,7 @@ export function bridgedManifestPath(
 }
 
 /**
- * 38.245, 38.249, 38.305, 38.310, 38.314 — what an import of the `.swift` or `.rs` file at `path` is,
+ * 38.245, 38.249, 38.302, 38.307, 38.311 — what an import of the `.swift` or `.rs` file at `path` is,
  * read off the last build of the package holding it; the refusal where no package holds it, or where
  * the package was never built.
  */

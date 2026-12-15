@@ -12,7 +12,7 @@ import { ran } from './ran.ts'
 import { RESERVED_PLIST_KEYS } from './RESERVED_PLIST_KEYS.ts'
 
 /**
- * 38.264 — the bundle `abide dev` runs its app and window as (`disclaimedExec`): the `Info.plist`
+ * 38.263 — the bundle `abide dev` runs its app and window as (`disclaimedExec`): the `Info.plist`
  * `abide build` writes, the app's own keys over abide's (38.225), around a copy of the bun running
  * the command, signed ad hoc so the platform reads the two as one app. Named as the app last said it
  * shows itself (`shown`), which only a booted app knows, so the first bundle ever written is named
@@ -31,7 +31,7 @@ export async function devHost(
 ): Promise<string | undefined> {
     if (process.platform !== 'darwin') return undefined
     const identity = packageUnder(root)
-    // 38.279 — an app of its own: not the installed one's executable, nor its identifier.
+    // 38.276 — an app of its own: not the installed one's executable, nor its identifier.
     const executable = `${executableName(identity.name)}-dev`
     const directory = `${buildDirectory(root)}/dev-host`
     const host = `${directory}/${executable}.app`

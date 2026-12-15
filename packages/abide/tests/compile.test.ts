@@ -1,5 +1,5 @@
 // 38.10 — `abide build --web`: the web build as ONE executable, named after the app, in the output's
-// `web` directory (38.273) — and holding everything it serves. The app's source and its build are deleted before
+// `web` directory (38.271) — and holding everything it serves. The app's source and its build are deleted before
 // the executable starts, so every answer below came out of the executable itself.
 //
 // THE REVERT: hand `runCompiled` the build's paths on disk rather than the entry's imports; every
@@ -133,9 +133,9 @@ afterAll(() => {
     removeTemporaryModules()
 })
 
-// 38.273 — THE WEB BUILD ALONE, in its own directory: `--web` names one build of an app that has
+// 38.271 — THE WEB BUILD ALONE, in its own directory: `--web` names one build of an app that has
 // two. THE REVERT: make every build the app has whatever is named; `native` is listed beside `web`.
-test('--web writes one file, named after the app without its scope, in the output web directory — 38.10, 38.46, 38.273', () => {
+test('--web writes one file, named after the app without its scope, in the output web directory — 38.10, 38.46, 38.271', () => {
     expect(listed).toEqual(['web', 'web/ledger'])
 })
 
@@ -234,9 +234,9 @@ test('--platforms is refused, naming --target — 38.48', async () => {
     expect(refused.stderr).toContain('--platforms is --target now')
 })
 
-// 38.274 — THE `.app` IS BUILT FOR THIS MAC: a platform named for it is refused before anything is
+// 38.272 — THE `.app` IS BUILT FOR THIS MAC: a platform named for it is refused before anything is
 // built. THE REVERT: drop the refusal from `build`; the `.app` is written and the exit is 0.
-test('--target is refused where the Mac app is built — 38.274', async () => {
+test('--target is refused where the Mac app is built — 38.272', async () => {
     const refused = await spawned([
         'bun',
         BIN,

@@ -13,7 +13,7 @@ import {
     type Reached,
 } from './bridgeFiles.ts'
 
-// 38.305-38.315 — WHAT A `.rs` IMPORT IS, read off the compiler's own account of the crate: the JSON
+// 38.302-38.312 — WHAT A `.rs` IMPORT IS, read off the compiler's own account of the crate: the JSON
 // rustdoc writes lists every item with its exact types, the file and lines it is declared at, every
 // trait each type implements, and the module tree, so no Rust is parsed here — save serde's own
 // attributes, which rustdoc drops, read from the source just before the struct or field it located.
@@ -27,7 +27,7 @@ import {
 // map or a struct's field — is the array of numbers serde writes, and the module says where it lies
 // (`Shape`) so the JS side turns it to and from a `Uint8Array`.
 //
-// 38.311-38.313 — AN ITERATOR IS PULLED: the thread a call runs on makes the iterator and then waits
+// 38.308-38.310 — AN ITERATOR IS PULLED: the thread a call runs on makes the iterator and then waits
 // for the reader to ask before each `next()`, so nothing is computed ahead of the stream's queue, and
 // a cancel drops the iterator where it waits.
 
@@ -146,7 +146,7 @@ function pascal(field: string): string {
  * The bridge's Rust and each file's module and declaration, from rustdoc's account of the app's
  * crate, whose files lie under `crate` and whose relative file names are below `workspace` (both real
  * paths), each read as `read` answers it. `library` is the bridge library a module calls into when it
- * runs from source (38.309).
+ * runs from source (38.306).
  */
 export function rustBridge(
     doc: RustDoc,
@@ -985,7 +985,7 @@ ${answer}
 /**
  * The bridge library's Rust: the helpers, and `abide_rust_call`.
  *
- * 38.307 — NOTHING RUNS ON THE CALLER'S THREAD: each call, and each iterator, runs on a thread of its
+ * 38.304 — NOTHING RUNS ON THE CALLER'S THREAD: each call, and each iterator, runs on a thread of its
  * own, and every answer goes back through `done`, a thread-safe callback bun runs on its own thread,
  * as one of `BRIDGE_REPLY`'s kinds. The bytes handed to `done` are the caller's to free
  * (`abide_rust_free`), which reads their length from just before them.

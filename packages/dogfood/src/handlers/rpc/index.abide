@@ -169,7 +169,7 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
                 "test('handler.at answers and refuses as the app at the URL does — 16.134'",
                 "test('a GET through handler.at is sent at each call — 16.136'",
                 "test('handler.at is refused where no server filled its transport — 16.135'",
-                "test('a call through handler.at carries the seal kept for its app — 38.290'",
+                "test('a call through handler.at carries the seal kept for its app — 38.287'",
             ],
         },
     ]}
@@ -245,7 +245,7 @@ import writeRunsAgain from './lib/WriteRunsAgain.abide' with { type: 'text' }
 
     <Section level={3} title="Call the same handler on another app with `at`">
         <p>Hand <code>at</code> the other app's URL. Each call goes there over the network, and
-            answers and refuses as a page's call does. The seal kept for that app (RULEBOOK 38.290)
+            answers and refuses as a page's call does. The seal kept for that app (RULEBOOK 38.287)
             signs the call in. This page shows it as code alone: the docs app is one app, so it
             has no second one to call.</p>
         <Code language="ts" caption="server" code={`

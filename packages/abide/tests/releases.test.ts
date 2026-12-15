@@ -1,4 +1,4 @@
-// 38.292-38.296, 38.324, 38.325 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by `abide build
+// 38.289-38.293, 38.321, 38.322 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by `abide build
 // --publish` (`sendRelease`), kept under `APP_DATA_DIR` from a caller `onRelease` lets send one and
 // signed by the key `APP_RELEASE_KEY` names, answered as the feed, the zip and the install script —
 // and the address the native app reads them under by default.
@@ -103,18 +103,18 @@ async function written(
     return { directory, feed }
 }
 
-// 38.296 — NOTHING KEPT, NOTHING ANSWERED. THE REVERT: answer the script whatever is kept; the
+// 38.293 — NOTHING KEPT, NOTHING ANSWERED. THE REVERT: answer the script whatever is kept; the
 // install address answers 200 before any build was sent.
-test('the releases and the install script answer 404 where nothing is kept — 38.296', async () => {
+test('the releases and the install script answer 404 where nothing is kept — 38.293', async () => {
     expect((await fetch(`${base}/__abide/releases/latest.json`)).status).toBe(
         404,
     )
     expect((await fetch(`${base}/__abide/install`)).status).toBe(404)
 })
 
-// 38.292, 38.293, 38.294 — A BUILD SENT IS KEPT AND ANSWERED, only forward, and only whole. THE
+// 38.289, 38.290, 38.291 — A BUILD SENT IS KEPT AND ANSWERED, only forward, and only whole. THE
 // REVERT: drop the version check in the keep; the older build is kept and the feed names 1.0.0.
-test('a build sent is kept, answered, and refused older or torn — 38.292, 38.293, 38.294', async () => {
+test('a build sent is kept, answered, and refused older or torn — 38.289, 38.290, 38.291', async () => {
     const first = await written('1.1.0', 'the app, zipped')
     expect(await sendRelease(base, first.directory, first.feed)).toBeUndefined()
     const feed = await (
@@ -144,16 +144,16 @@ test('a build sent is kept, answered, and refused older or torn — 38.292, 38.2
     expect(script).toContain(`releases='${base}/__abide/releases'`)
     expect(script).toContain('shasum -a 256 -c')
     expect(await sendRelease(undefined, first.directory, first.feed)).toContain(
-        'RULEBOOK 38.292',
+        'RULEBOOK 38.289',
     )
     await rm(first.directory, { recursive: true, force: true })
     await rm(older.directory, { recursive: true, force: true })
     await rm(torn.directory, { recursive: true, force: true })
 }, 30_000)
 
-// 38.324 — WHO MAY SEND IS THE APP'S, CLOSED WHERE IT FILES NO `onRelease`. THE REVERT: keep a release
+// 38.321 — WHO MAY SEND IS THE APP'S, CLOSED WHERE IT FILES NO `onRelease`. THE REVERT: keep a release
 // whatever `onRelease` answers; the app filing none keeps an anonymous build, and Theo's is kept.
-test('a release is kept only from a caller onRelease lets send one, and nowhere it files none — 38.324', async () => {
+test('a release is kept only from a caller onRelease lets send one, and nowhere it files none — 38.321', async () => {
     const sent = await written('2.0.0', 'the app, zipped')
     expect(await sendRelease(closedBase, sent.directory, sent.feed)).toContain(
         '404',
@@ -173,9 +173,9 @@ test('a release is kept only from a caller onRelease lets send one, and nowhere 
     await rm(sent.directory, { recursive: true, force: true })
 }, 30_000)
 
-// 38.325 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the
+// 38.322 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the
 // unsigned feed and the one another key signed are both kept, and the feed names 9.0.0.
-test('a release is refused unsigned, or signed by another key than APP_RELEASE_KEY — 38.325', async () => {
+test('a release is refused unsigned, or signed by another key than APP_RELEASE_KEY — 38.322', async () => {
     const unsigned = await written('9.0.0', 'a stranger app', PRIVATE_KEY, '')
     expect(
         await sendRelease(base, unsigned.directory, unsigned.feed),
@@ -190,11 +190,11 @@ test('a release is refused unsigned, or signed by another key than APP_RELEASE_K
     await rm(other.directory, { recursive: true, force: true })
 }, 30_000)
 
-// 38.293 — ONE KEEP AT A TIME. Two releases sent at once each passed the version check against the
+// 38.290 — ONE KEEP AT A TIME. Two releases sent at once each passed the version check against the
 // same kept feed, and whichever finished second removed the zip the other's feed names, leaving a feed
 // naming a zip that is not there. THE REVERT: drop the queue in `keepHandler`; some round's feed names
 // a zip that answers 404.
-test('releases sent at once are kept one at a time, so the feed always names a kept zip — 38.293', async () => {
+test('releases sent at once are kept one at a time, so the feed always names a kept zip — 38.290', async () => {
     for (let round = 0; round < 6; round++) {
         const pair = await Promise.all([
             written(`10.${round}.0`, `the app ${round}.0`),
@@ -216,9 +216,9 @@ test('releases sent at once are kept one at a time, so the feed always names a k
     }
 }, 60_000)
 
-// 38.295 — `onLauncher`'s `update`, ELSE THE RELEASES `APP_URL` KEEPS. THE REVERT: answer `named`
+// 38.292 — `onLauncher`'s `update`, ELSE THE RELEASES `APP_URL` KEEPS. THE REVERT: answer `named`
 // alone; an app with only `APP_URL` checks for no update.
-test("the native app's updates default to the releases APP_URL keeps — 38.295", () => {
+test("the native app's updates default to the releases APP_URL keeps — 38.292", () => {
     expect(updateAddress(undefined, 'https://app.test/health')).toBe(
         'https://app.test/health/__abide/releases',
     )

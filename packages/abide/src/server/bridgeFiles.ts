@@ -115,7 +115,7 @@ export function bridgedEntry(
 }
 
 /**
- * 38.249, 38.310 — whether `file` may export a function `name`: refused, as `shown` names the
+ * 38.249, 38.307 — whether `file` may export a function `name`: refused, as `shown` names the
  * function, where JavaScript reserves the name or the file declares it twice.
  */
 export function claimedName(

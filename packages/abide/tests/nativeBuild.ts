@@ -25,7 +25,7 @@ export async function removeWorkspaces(): Promise<void> {
 
 /**
  * `abide build --macos` on the app under `root`, writing the `.app` `out` names — which is
- * `<directory>/native/<Name>.app`, where 38.273 puts it below `--out <directory>` — with a fresh
+ * `<directory>/native/<Name>.app`, where 38.271 puts it below `--out <directory>` — with a fresh
  * update key and nothing of the machine's own to sign or notarize with, save what `environment` sets.
  */
 export async function nativeBuild(

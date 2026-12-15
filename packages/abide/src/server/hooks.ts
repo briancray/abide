@@ -283,7 +283,7 @@ export function onHealth(report: () => unknown | Promise<unknown>): () => void {
  * Files who may take a snapshot of the app's data folder (`/__abide/snapshot`); returns what
  * unfiles it.
  *
- * 38.300 — the snapshot is answered where any one filed answers `true` for the caller.
+ * 38.297 — the snapshot is answered where any one filed answers `true` for the caller.
  */
 export function onSnapshot(answer: Allows): () => void {
     return filed(HOOKS.snapshot, answer)
@@ -292,7 +292,7 @@ export function onSnapshot(answer: Allows): () => void {
 /**
  * Files who may send the native app's releases to `/__abide/releases`; returns what unfiles it.
  *
- * 38.324 — a release is kept only where any one filed answers `true` for the caller.
+ * 38.321 — a release is kept only where any one filed answers `true` for the caller.
  */
 export function onRelease(answer: Allows): () => void {
     return filed(HOOKS.release, answer)

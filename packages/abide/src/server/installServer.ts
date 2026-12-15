@@ -52,6 +52,6 @@ export function installServer(): void {
     RPC_SERVER.timeout = () => positiveSetting('ABIDE_RPC_TIMEOUT', undefined)
     RPC_SERVER.reached = recordInRender
     RPC_SERVER.handled = handlerTook
-    // 16.134 — `handler.at`'s calls, sent carrying the seal 38.290 keeps.
+    // 16.134 — `handler.at`'s calls, sent carrying the seal 38.287 keeps.
     RPC_SERVER.sendTo = sendTo
 }

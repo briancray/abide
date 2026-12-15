@@ -4,7 +4,7 @@ import { appOf } from './appOf.ts'
 
 /**
  * Links `executable` as `name` into `directory`, replacing a link of that name abide made — one into
- * a `.app` — and refusing anything else there. Answers what to tell the person. 38.285.
+ * a `.app` — and refusing anything else there. Answers what to tell the person. 38.282.
  */
 export async function installCommandLine(
     executable: string,
@@ -20,7 +20,7 @@ export async function installCommandLine(
             : undefined
         if (target === undefined || appOf(target) === undefined)
             throw new Error(
-                `${link} is already there, and was not made by an app — move it aside, then install again. RULEBOOK 38.285.`,
+                `${link} is already there, and was not made by an app — move it aside, then install again. RULEBOOK 38.282.`,
             )
         await rm(link)
     }

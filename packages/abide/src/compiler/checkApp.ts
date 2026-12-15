@@ -34,7 +34,7 @@ export async function checkApp(
     appRoot: string,
     kept?: AppChecker,
 ): Promise<Diagnosis[]> {
-    // 38.267 — every build the app has, as `abide build` makes it: a file both builds hold is typed
+    // 38.266 — every build the app has, as `abide build` makes it: a file both builds hold is typed
     // twice — the defaults each build's `onConfig` files differ — and what both say of it is said once.
     // ONE CHECKER FOR EVERY BUILD: opening one spawns the checker and loads the project, and its
     // layouts are kept per build, so the second build pays only for its own typing.

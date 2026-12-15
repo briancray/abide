@@ -23,13 +23,13 @@ import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** What an executable's entry hands its runner of the app it holds. */
 export type ExecutableOrigin = AppOrigin & {
-    /** 38.281 — whether the app's two builds answer differently, read as `abide build` wrote it. */
+    /** 38.278 — whether the app's two builds answer differently, read as `abide build` wrote it. */
     split: boolean
 }
 
 /**
  * `native` is whether the executable is the native app's: its commands reach the app its window
- * serves, or the one it connected to (38.280).
+ * serves, or the one it connected to (38.277).
  */
 export async function runCompiled(
     origin: ExecutableOrigin,
@@ -52,7 +52,7 @@ export async function runCompiled(
         },
     })
     const load = () => builtSources(parts)
-    // 38.280 — THE NATIVE APP IS ENTERED ONCE, before what its window remembers is read: that is under
+    // 38.277 — THE NATIVE APP IS ENTERED ONCE, before what its window remembers is read: that is under
     // `APP_DATA_DIR` as its `onConfig` sets it. A boot after boots in what this entered.
     let entered: Promise<void> | undefined
     const enter = (): Promise<void> => (entered ??= enterApp(origin))
@@ -89,13 +89,13 @@ export async function runCompiled(
     if (code !== undefined) process.exit(code)
 }
 
-// 38.284 — how long the app opened for a command has to start serving: a boot, not a build.
+// 38.281 — how long the app opened for a command has to start serving: a boot, not a build.
 const LAUNCH_TIMEOUT_MILLISECONDS = 30_000
 
 /**
  * What a command of the native app's executable reaches, its window's data under `directory`: the app
- * its launcher connected to last (38.280), else the server it serves (38.283) — the app opened in the
- * background where it serves none (38.284) — else, outside a `.app`, nothing, and the build is booted
+ * its launcher connected to last (38.277), else the server it serves (38.280) — the app opened in the
+ * background where it serves none (38.281) — else, outside a `.app`, nothing, and the build is booted
  * here.
  */
 async function reachedNatively(directory: string): Promise<string | undefined> {

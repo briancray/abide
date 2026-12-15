@@ -46,7 +46,7 @@ if (root !== undefined && !(await isWorkspaceRoot(root))) {
         spawnedBuild,
     )
     if (served !== undefined) {
-        // 38.276 — a test reads the build `createApp` boots, before any boots it (42.23).
+        // 38.274 — a test reads the build `createApp` boots, before any boots it (42.23).
         process.env.ABIDE_BUILD = served.origin.build
         // 27.17 — and its `.env.<build>`, before a test reads the configuration.
         await buildEnvironment(served.origin.build)

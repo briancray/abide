@@ -1,6 +1,6 @@
-// 38.319-38.322 — THE VISIONOS APP: a window onto a server, since Bun does not run on the device.
+// 38.316-38.319 — THE VISIONOS APP: a window onto a server, since Bun does not run on the device.
 // A SwiftUI scene holding a `WKWebView` on the address the app is built for — `APP_URL`, the address
-// a launcher's connect offers first (38.288) — compiled by `swiftc` against the visionOS SDK, its
+// a launcher's connect offers first (38.285) — compiled by `swiftc` against the visionOS SDK, its
 // `Info.plist` and entitlements abide's under the author's (`src/visionos/lib/`, 38.225's merge).
 //
 // NO XCODE PROJECT: one Swift file and a bundle of two files is what the app is, and `swiftc` makes
@@ -17,10 +17,10 @@ import { bundleEntries, plistOf } from './infoPlist.ts'
 import { mergedPlist } from './mergedPlist.ts'
 import { ran, ranAnyway } from './ran.ts'
 
-/** 38.319 — the visionOS release the app is built for, and the lowest it runs on. */
+/** 38.316 — the visionOS release the app is built for, and the lowest it runs on. */
 const VISION_OS = '2.0'
 
-/** 38.320 — the `Info.plist` key the app reads the address it opens from. */
+/** 38.317 — the `Info.plist` key the app reads the address it opens from. */
 const ADDRESS_KEY = 'AbideAddress'
 
 /** The keys abide writes that the author's `Info.plist` may not set. 38.226. */
@@ -43,9 +43,9 @@ type VisionApp = {
     /** The name the person sees. */
     name: string
     identity: AppPackage
-    /** 38.320 — the address the window opens. */
+    /** 38.317 — the address the window opens. */
     address: string
-    /** 38.322 — signed for the device with these, else built for the Simulator. */
+    /** 38.319 — signed for the device with these, else built for the Simulator. */
     signer: { identity: string; profile: string } | undefined
 }
 
@@ -59,7 +59,7 @@ export async function visionApp(app: VisionApp): Promise<string | Error> {
     const sdkPath = await visionSdk(sdk)
     if (sdkPath === undefined)
         return new Error(
-            `the visionOS app is built with Xcode's ${sdk} SDK, and xcrun finds none: install Xcode with visionOS from its Settings → Components. RULEBOOK 38.319.`,
+            `the visionOS app is built with Xcode's ${sdk} SDK, and xcrun finds none: install Xcode with visionOS from its Settings → Components. RULEBOOK 38.316.`,
         )
     const out = `${app.directory}/${app.name.replaceAll('/', '-')}.app`
     await rm(out, { recursive: true, force: true })
@@ -131,7 +131,7 @@ export async function visionApp(app: VisionApp): Promise<string | Error> {
 }
 
 /**
- * 38.323 — the visionOS Simulator device `abide dev --visionos` runs the app in: the first
+ * 38.320 — the visionOS Simulator device `abide dev --visionos` runs the app in: the first
  * available one of a visionOS runtime, or the refusal naming what to install.
  */
 export async function visionSimulator(): Promise<string | Error> {
@@ -151,7 +151,7 @@ export async function visionSimulator(): Promise<string | Error> {
         )
     } catch {
         return new Error(
-            'the visionOS app runs in Xcode’s Simulator, and xcrun simctl answered nothing: install Xcode. RULEBOOK 38.323.',
+            'the visionOS app runs in Xcode’s Simulator, and xcrun simctl answered nothing: install Xcode. RULEBOOK 38.320.',
         )
     }
     for (const [runtime, devices] of Object.entries(listed.devices))
@@ -159,11 +159,11 @@ export async function visionSimulator(): Promise<string | Error> {
             for (const device of devices)
                 if (device.isAvailable) return device.udid
     return new Error(
-        'the visionOS app runs in the Simulator, and no visionOS simulator is installed: add the visionOS platform in Xcode’s Settings → Components. RULEBOOK 38.323.',
+        'the visionOS app runs in the Simulator, and no visionOS simulator is installed: add the visionOS platform in Xcode’s Settings → Components. RULEBOOK 38.320.',
     )
 }
 
-/** 38.323 — boots `device`, opens the Simulator on it, and installs and launches the app at `app`. */
+/** 38.320 — boots `device`, opens the Simulator on it, and installs and launches the app at `app`. */
 export async function launchInSimulator(
     device: string,
     app: string,
@@ -188,7 +188,7 @@ export async function visionSdk(sdk: string): Promise<string | undefined> {
 }
 
 /**
- * 38.320 — the `Info.plist` abide writes the visionOS app with: its executable, identity and the
+ * 38.317 — the `Info.plist` abide writes the visionOS app with: its executable, identity and the
  * address it opens, for the device or the Simulator.
  */
 export function visionPlist(

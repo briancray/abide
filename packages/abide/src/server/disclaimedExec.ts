@@ -1,4 +1,4 @@
-// 38.264 — `abide dev`'s app and window RUN AS THE BUNDLE `devHost` WRITES: this entry replaces its
+// 38.263 — `abide dev`'s app and window RUN AS THE BUNDLE `devHost` WRITES: this entry replaces its
 // own process with the executable `argv[2]` names, given the rest of `argv`, as the process
 // responsible for itself. macOS asks for a privacy permission on behalf of the RESPONSIBLE process,
 // and one started from a terminal answers to that terminal, whose `Info.plist` names no reason for

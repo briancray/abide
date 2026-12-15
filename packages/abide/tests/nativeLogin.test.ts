@@ -98,8 +98,8 @@ test('a caller the proxy already names is handed the seal at once — 26.30', as
     expect(handed.searchParams.get('seal')).toBeString()
 })
 
-// 38.300 — AN APP FILING NO `onSnapshot` answers no snapshot at all. THE REVERT: answer it where no
+// 38.297 — AN APP FILING NO `onSnapshot` answers no snapshot at all. THE REVERT: answer it where no
 // `onSnapshot` is filed; this app's data folder is handed to anyone.
-test('an app filing no onSnapshot answers no snapshot — 38.300', async () => {
+test('an app filing no onSnapshot answers no snapshot — 38.297', async () => {
     expect((await Bun.fetch(`${base}/__abide/snapshot`)).status).toBe(404)
 })

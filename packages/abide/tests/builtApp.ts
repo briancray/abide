@@ -128,7 +128,7 @@ export async function serveApp(
     flags: string[] = [],
 ): Promise<{ app: string; base: string; stop: () => void }> {
     const app = appFixture(files)
-    // 38.268 — the build the shell serves under `--macos` is the one built under it.
+    // 38.267 — the build the shell serves under `--macos` is the one built under it.
     const built = await buildApp(
         app,
         undefined,

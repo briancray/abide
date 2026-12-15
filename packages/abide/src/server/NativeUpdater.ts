@@ -60,7 +60,7 @@ export class NativeUpdater {
     unreachableInARow: number
     /** Aborted as the app quits, so a check reading a feed does not hold the install up. */
     stopping: AbortController
-    /** 38.290 — the app whose kept seal each read carries, where the feed is that app's. */
+    /** 38.287 — the app whose kept seal each read carries, where the feed is that app's. */
     sealedFor: string | undefined
 
     constructor(
@@ -144,7 +144,7 @@ export class NativeUpdater {
         return now >= due ? this.check() : undefined
     }
 
-    /** One read of the update: carrying the seal kept for `sealedFor`, where there is one. 38.290. */
+    /** One read of the update: carrying the seal kept for `sealedFor`, where there is one. 38.287. */
     read(url: string | URL, init: RequestInit): Promise<Response> {
         return this.sealedFor === undefined
             ? fetch(url, init)

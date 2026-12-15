@@ -39,10 +39,10 @@ const CONNECT_TIMEOUT_MILLISECONDS = 5000
  */
 export class NativeSession {
     private readonly stateFile: string
-    /** 38.283 — where the address of the server this session serves is kept while it serves. */
+    /** 38.280 — where the address of the server this session serves is kept while it serves. */
     private readonly serverFile: string
     private readonly boot: () => Promise<App>
-    /** 38.281 — whether the app's two builds answer differently, so a connect to the web one is refused. */
+    /** 38.278 — whether the app's two builds answer differently, so a connect to the web one is refused. */
     private readonly split: boolean
     readonly remembered: Remembered
     /** What the window shows: the app served here, one elsewhere, or neither. */
@@ -67,7 +67,7 @@ export class NativeSession {
 
     /**
      * The session `directory`'s `native.json` remembers, or a fresh one where there is none. `split`
-     * is whether the app's two builds answer differently (38.281).
+     * is whether the app's two builds answer differently (38.278).
      */
     static async open(
         directory: string,
@@ -93,7 +93,7 @@ export class NativeSession {
         return this.current?.url
     }
 
-    /** 38.288 — what the connect form offers: the URL connected to last, else the app's public URL. */
+    /** 38.285 — what the connect form offers: the URL connected to last, else the app's public URL. */
     get connectOffered(): string {
         return this.remembered.url || (publicUrl() ?? '')
     }
@@ -155,7 +155,7 @@ export class NativeSession {
         }
         await Promise.all([
             this.remember(),
-            // 38.283 — what a command of the native executable reaches.
+            // 38.280 — what a command of the native executable reaches.
             Bun.write(
                 this.serverFile,
                 JSON.stringify({
@@ -195,7 +195,7 @@ export class NativeSession {
                 issues: {},
             })
         }
-        // 38.281 — the window shows the Mac build's pages, which a split app's web build lacks.
+        // 38.278 — the window shows the Mac build's pages, which a split app's web build lacks.
         if (this.split) {
             const reached = withoutSlash(url)
             const theirs = await buildAnswering(reached)
@@ -218,7 +218,7 @@ export class NativeSession {
         const leaving = this.current
         this.current = undefined
         if (leaving?.app === undefined) return
-        // 38.283 — forgotten before the stop, so no command reaches a server that is going.
+        // 38.280 — forgotten before the stop, so no command reaches a server that is going.
         await Bun.file(this.serverFile)
             .delete()
             .catch(() => undefined)
@@ -287,7 +287,7 @@ export class NativeSession {
 
 /**
  * The URL a launcher connected to last, as `directory`'s `native.json` remembers it, or `undefined`
- * where its last was a start or nothing. 38.280.
+ * where its last was a start or nothing. 38.277.
  */
 export async function rememberedConnect(
     directory: string,
@@ -301,16 +301,16 @@ export async function rememberedConnect(
         : undefined
 }
 
-/** What 38.283 keeps of the server the native app serves: its address, and the process serving it. */
+/** What 38.280 keeps of the server the native app serves: its address, and the process serving it. */
 type Served = { url: string; pid: number }
 
-// 38.283 — beside `native.json`.
+// 38.280 — beside `native.json`.
 function serverFileOf(directory: string): string {
     return `${directory}/server.json`
 }
 
 /**
- * The address of the server the native app serves, as 38.283 keeps it under `directory`, or
+ * The address of the server the native app serves, as 38.280 keeps it under `directory`, or
  * `undefined` where it serves none — or where the process that wrote it has ended without forgetting.
  */
 export async function servedNow(
@@ -331,7 +331,7 @@ export async function servedNow(
 
 /**
  * The server the native app serves, launching the app with `launch` where it serves none and waiting
- * up to `timeout` for it to start one. 38.284. Throws where it starts none in that time.
+ * up to `timeout` for it to start one. 38.281. Throws where it starts none in that time.
  */
 export async function launchedServer(
     directory: string,
@@ -348,7 +348,7 @@ export async function launchedServer(
         if (served !== undefined) return served
     }
     throw new Error(
-        `the app was opened and started nothing within ${timeout / 1000} seconds — start it from its window, then run this again. RULEBOOK 38.284.`,
+        `the app was opened and started nothing within ${timeout / 1000} seconds — start it from its window, then run this again. RULEBOOK 38.281.`,
     )
 }
 

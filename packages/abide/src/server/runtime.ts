@@ -29,7 +29,7 @@ export { fileRoute } from './hooks.ts'
 export { renderComponent } from './renderComponent.ts'
 // 38.245's run-time half: what the module a `.swift` import loads calls for each function.
 export { swiftCall, swiftStream } from './swiftCall.ts'
-// 38.305's run-time half: what the module a `.rs` import loads calls for each function.
+// 38.302's run-time half: what the module a `.rs` import loads calls for each function.
 export { rustCall, rustStream } from './rustCall.ts'
 
 // A compiled module is on a server as `@abide/abide/server` makes an app's module one — this entry

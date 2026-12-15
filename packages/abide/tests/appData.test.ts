@@ -1,4 +1,4 @@
-// 38.299-38.304 — AN APP'S DATA FOLDER TAKEN AND REPLACED WHOLE: the snapshot, the pull and the clear
+// 38.296-38.301 — AN APP'S DATA FOLDER TAKEN AND REPLACED WHOLE: the snapshot, the pull and the clear
 // `abide data` and `abide dev`'s Develop menu do, over folders of this test's own — never an app's.
 
 import { Database } from 'bun:sqlite'
@@ -35,10 +35,10 @@ async function folderWithData(
     return { dir, db }
 }
 
-// 38.300 — EVERY FILE, EACH DATABASE COPIED WHOLE while it is open, its side files left out. THE
+// 38.297 — EVERY FILE, EACH DATABASE COPIED WHOLE while it is open, its side files left out. THE
 // REVERT: read a database as any other file in `takeSnapshot`; the copy misses the row still in the
 // WAL, and the side files travel with it.
-test('a snapshot holds every file, and each database whole while it is open — 38.300', async () => {
+test('a snapshot holds every file, and each database whole while it is open — 38.297', async () => {
     const { dir, db } = await folderWithData('snapshot')
     const form = await takeSnapshot(dir)
     expect([...form.keys()].sort()).toEqual(['app.db', 'notes/today.txt'])
@@ -53,10 +53,10 @@ test('a snapshot holds every file, and each database whole while it is open — 
     db.close()
 })
 
-// 38.300 — A FILE GONE BETWEEN THE LISTING AND THE READ IS LEFT OUT, NOT THE REST: one ENOENT used to
+// 38.297 — A FILE GONE BETWEEN THE LISTING AND THE READ IS LEFT OUT, NOT THE REST: one ENOENT used to
 // end the scan, so every file after it was missing from the snapshot. THE REVERT: rethrow ENOENT in
 // `snapshotEntry`; the missing file throws rather than answering undefined.
-test('a file gone before it is read is left out of the snapshot, and the rest are kept — 38.300', async () => {
+test('a file gone before it is read is left out of the snapshot, and the rest are kept — 38.297', async () => {
     const dir = `${ROOT}/gone`
     await Bun.write(`${dir}/kept.txt`, 'kept')
     expect(await snapshotEntry(dir, 'gone.txt')).toBeUndefined()
@@ -64,9 +64,9 @@ test('a file gone before it is read is left out of the snapshot, and the rest ar
     expect(await entry?.text()).toBe('kept')
 })
 
-// 38.301, 38.299 — REPLACED, NEVER MERGED, and what was there kept as the one backup. THE REVERT: drop
+// 38.298, 38.296 — REPLACED, NEVER MERGED, and what was there kept as the one backup. THE REVERT: drop
 // the rename to `backupOf` in `replaced`; nothing is kept, and the old file is lost.
-test('a pull and a clear replace the folder, keeping what it held as its backup — 38.299, 38.301', async () => {
+test('a pull and a clear replace the folder, keeping what it held as its backup — 38.296, 38.298', async () => {
     const dir = `${ROOT}/replaced`
     await Bun.write(`${dir}/old.txt`, 'before')
     const form = new FormData()
@@ -82,23 +82,23 @@ test('a pull and a clear replace the folder, keeping what it held as its backup 
     expect(await Bun.file(`${backupOf(dir)}/old.txt`).exists()).toBe(false)
 })
 
-// 38.301 — A SNAPSHOT NAMING A PATH OUTSIDE THE FOLDER is refused, and the folder left as it was. THE
+// 38.298 — A SNAPSHOT NAMING A PATH OUTSIDE THE FOLDER is refused, and the folder left as it was. THE
 // REVERT: drop the `isBelow` test; `../escaped.txt` is written beside the folder.
-test('a snapshot naming a path outside the folder is refused — 38.301', async () => {
+test('a snapshot naming a path outside the folder is refused — 38.298', async () => {
     const dir = `${ROOT}/guarded`
     await Bun.write(`${dir}/stays.txt`, 'here')
     const form = new FormData()
     form.append('../escaped.txt', new File(['out'], 'escaped.txt'))
-    await expect(keepSnapshot(dir, form)).rejects.toThrow('38.301')
+    await expect(keepSnapshot(dir, form)).rejects.toThrow('38.298')
     expect(await Bun.file(`${ROOT}/escaped.txt`).exists()).toBe(false)
     expect(await Bun.file(`${dir}/stays.txt`).text()).toBe('here')
 })
 
 /** A stand-in for `fetch` answering every address with `answer`. */
-// 38.300, 38.303 — A SNAPSHOT PULLED FROM A SERVER is refused where it answers none, or is of the other
+// 38.297, 38.300 — A SNAPSHOT PULLED FROM A SERVER is refused where it answers none, or is of the other
 // build. THE REVERT: drop the `abide-build` test from `pulledSnapshot`; the web build's data is
 // pulled into the native one.
-test('a pulled snapshot is refused where none is answered, or it is the other build’s of a split app — 38.300, 38.303', async () => {
+test('a pulled snapshot is refused where none is answered, or it is the other build’s of a split app — 38.297, 38.300', async () => {
     const snapshot = (build: string) => () => {
         const form = new FormData()
         form.append('a.txt', new File(['a'], 'a.txt'))
@@ -121,7 +121,7 @@ test('a pulled snapshot is refused where none is answered, or it is the other bu
             true,
             answering(snapshot('web')),
         ),
-    ).rejects.toThrow('38.303')
+    ).rejects.toThrow('38.300')
     await expect(
         pulledSnapshot(
             'http://app.test',
@@ -129,13 +129,13 @@ test('a pulled snapshot is refused where none is answered, or it is the other bu
             true,
             answering(() => new Response('Not Found', { status: 404 })),
         ),
-    ).rejects.toThrow('38.300')
+    ).rejects.toThrow('38.297')
 })
 
-// 38.303 — WHERE THE BUILDS ANSWER ALIKE, EITHER BUILD'S DATA IS THIS ONE'S: the web build `APP_URL`
+// 38.300 — WHERE THE BUILDS ANSWER ALIKE, EITHER BUILD'S DATA IS THIS ONE'S: the web build `APP_URL`
 // serves is what Pull from Production and `abide data pull --from` read into the Mac build. THE
-// REVERT: refuse another build's snapshot whatever `split` says; both pulls below throw 38.303.
-test('an app whose builds answer alike pulls the other build’s snapshot, from the command and the Develop menu — 38.303, 38.304', async () => {
+// REVERT: refuse another build's snapshot whatever `split` says; both pulls below throw 38.300.
+test('an app whose builds answer alike pulls the other build’s snapshot, from the command and the Develop menu — 38.300, 38.301', async () => {
     const form = new FormData()
     form.append('pulled.txt', new File(['from production'], 'pulled.txt'))
     const server = Bun.serve({
@@ -162,10 +162,10 @@ test('an app whose builds answer alike pulls the other build’s snapshot, from 
     }
 })
 
-// 38.299, 38.304 — THE DEVELOP MENU NEVER TOUCHES THE INSTALLED APP'S FOLDER, and stops the app only
+// 38.296, 38.301 — THE DEVELOP MENU NEVER TOUCHES THE INSTALLED APP'S FOLDER, and stops the app only
 // once it has what replaces the folder. THE REVERT: drop the `dev === installed` test from
 // `developed`; Clear Data empties the installed app's data.
-test('the Develop menu refuses a folder the installed app keeps too, and pulls from the installed app — 38.299, 38.304', async () => {
+test('the Develop menu refuses a folder the installed app keeps too, and pulls from the installed app — 38.296, 38.301', async () => {
     let stopped = 0
     const stop = () => {
         stopped += 1
@@ -178,7 +178,7 @@ test('the Develop menu refuses a folder the installed app keeps too, and pulls f
             { dev: shared, installed: shared, production: undefined },
             stop,
         ),
-    ).rejects.toThrow('38.299')
+    ).rejects.toThrow('38.296')
     expect(await Bun.file(`${shared}/real.txt`).text()).toBe('real')
     const installed = `${ROOT}/installed`
     await Bun.write(`${installed}/real.txt`, 'from the installed app')

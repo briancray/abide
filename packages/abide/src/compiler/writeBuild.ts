@@ -1,5 +1,5 @@
 // THE UNBUNDLED BUILD: the compilation, the client bundle and the public files of one build, written
-// into its own directory below `out` (38.270). It is what the executable `abide build` writes
+// into its own directory below `out` (38.269). It is what the executable `abide build` writes
 // carries (38.5), what the shell, `call`, `openapi` and `mcp` boot (38.100), and what `createApp`
 // boots under `bun test` (42.16) — run in a process of its own by `unbundledBuild.ts`.
 
@@ -43,7 +43,7 @@ export async function writeBuild(
     const began = Date.now()
     // 38.100 — before anything can fail, so a build that fails leaves no build.
     const files = await unmarkedBuild(out, made)
-    // 38.316 — the crate first, since each `.rs` import is the module its build writes.
+    // 38.313 — the crate first, since each `.rs` import is the module its build writes.
     await rustLibrary(root)
     const app = await compileApp(root, kept, made)
     printDiagnoses(app.warnings, console.warn)

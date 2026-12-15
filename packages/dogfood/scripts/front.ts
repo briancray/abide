@@ -7,7 +7,7 @@
 // `bun scripts/front.ts [--dev] [--port N]`: under `--dev` the docs run `abide dev`, else `abide` with
 // no command over the build `bun run build` wrote (38.53) — never an executable, since a page reads
 // the docs' own source off disk, which an executable does not carry (38.44). Each starter runs the
-// executable `abide build --web` wrote (38.273). The port is `--port`, else `PORT`, else — as
+// executable `abide build --web` wrote (38.271). The port is `--port`, else `PORT`, else — as
 // `abide dev` and a served build choose — 3000
 // and the next free one under `--dev`, 3131 otherwise. The docs and the starters take free ones
 // behind it, and print nothing but what goes wrong: the address to open is the front's.

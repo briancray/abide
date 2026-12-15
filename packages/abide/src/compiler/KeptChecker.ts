@@ -29,7 +29,7 @@ export class KeptChecker {
     private readonly stood = new Map<string, string>()
     // 38.255 — WHAT ABIDE WRITES IS NOT A MOVE: the build directory stands inside the root where the
     // root is the package itself, and a compile writing `.abide/types/config.d.ts` there was heard as
-    // a change, replacing the worker a moment after every fresh start. 38.278 — nor one in a
+    // a change, replacing the worker a moment after every fresh start. 38.275 — nor one in a
     // directory the caller does not serve, which the caller names.
     private readonly ignored: string[]
     private checker: Promise<AppChecker> | undefined

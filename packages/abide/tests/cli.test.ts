@@ -128,10 +128,10 @@ test('a near miss names the command it was near — 38.114', async () => {
     )
 })
 
-// 38.275 — A COMMAND `abide build` REPLACED IS NAMED AS ITS REPLACEMENT, not as the nearest word: `start`
+// 38.273 — A COMMAND `abide build` REPLACED IS NAMED AS ITS REPLACEMENT, not as the nearest word: `start`
 // is within two edits of nothing, and `native` of nothing either. THE REVERT: empty
 // `REPLACED_COMMANDS`; `compile` and `native` print the whole usage, and `start` too.
-test('compile, native and start are refused, naming the abide build that replaced each — 38.275', async () => {
+test('compile, native and start are refused, naming the abide build that replaced each — 38.273', async () => {
     for (const [command, replacement] of [
         ['compile', '`abide build --web`'],
         ['native', '`abide build --macos`'],

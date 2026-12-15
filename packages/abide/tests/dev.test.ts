@@ -803,12 +803,12 @@ test('request.ip answers the peer the listener received under dev — 22.12', as
     ])
 })
 
-// 38.271 — `--headless` SEPARATES THE BUILD FROM THE WINDOW: the native build is served and no
+// 38.258 — `--headless` SEPARATES THE BUILD FROM THE WINDOW: the native build is served and no
 // window process is spawned, so a test or a machine with no screen can serve what the window would
 // show. Read off the process tree, since a window is a child of the command (38.262). THE REVERT:
 // `windowed = options.native === true` in `serveDev`; the command spawns `devWindow.ts` once the
 // app boots, and the list below holds one.
-test('abide dev --macos --headless serves the native build and opens no window — 38.271', async () => {
+test('abide dev --macos --headless serves the native build and opens no window — 38.258', async () => {
     const native = temporaryModule({
         'src/index.abide': '<p>shared</p>\n',
         'src/macos/only.abide': '<p>native only</p>\n',
@@ -850,12 +850,12 @@ test('abide dev --macos --headless serves the native build and opens no window �
     }
 }, 30_000)
 
-// 38.278 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
-// web build's, which has no native page, and the native build's above it, which has. 38.279 — the
+// 38.275 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
+// web build's, which has no native page, and the native build's above it, which has. 38.276 — the
 // native build as an app of its own, whose data is not the installed app's. THE REVERT: serve
 // `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV_MACOS` from the worker's
 // environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
-test('abide dev serves each build on its own port, the native one as an app of its own — 38.278, 38.279', async () => {
+test('abide dev serves each build on its own port, the native one as an app of its own — 38.275, 38.276', async () => {
     const both = temporaryModule({
         'package.json': JSON.stringify({ name: 'devboth', type: 'module' }),
         'src/index.abide': '<p>shared</p>\n',

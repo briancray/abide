@@ -162,12 +162,12 @@ export type AppHandle = {
     handlers: () => Promise<Mount[]>
     /** The app's build made this process's, and booted — or why there is nothing to boot. */
     boot: () => Promise<App | string>
-    /** 38.276 — the build `boot` boots, and the one a script `run` enters. */
+    /** 38.274 — the build `boot` boots, and the one a script `run` enters. */
     build: Build
-    /** 38.281 — whether the app's two builds answer differently (`isSplit`). */
+    /** 38.278 — whether the app's two builds answer differently (`isSplit`). */
     split: boolean
     /**
-     * 38.282 — `APP_URL` as the app configures it: its `onConfig` defaults, read once the build is
+     * 38.279 — `APP_URL` as the app configures it: its `onConfig` defaults, read once the build is
      * entered, under the environment. `undefined` where none is set.
      */
     publicUrl: () => Promise<string | undefined>
@@ -225,7 +225,7 @@ export function appOnDisk(
 /**
  * Enters `wanted`'s build of the app at `root` — built with `build` where nobody has — so what its
  * configuration answers (`config`, `publicUrl`, `shownName`) is the build's own; where there is no
- * build to enter, its `.env.<build>` alone (27.17). 38.87, 38.282, 38.321.
+ * build to enter, its `.env.<build>` alone (27.17). 38.87, 38.279, 38.318.
  */
 export async function enteredBuild(
     root: string,
@@ -275,7 +275,7 @@ export type AppOrigin = {
     hooks: (() => Promise<unknown>) | undefined
     /** 27.3's name and version. */
     package: AppPackage
-    /** 38.276 — the build entered, which `build()` reads. */
+    /** 38.274 — the build entered, which `build()` reads. */
     build: Build
 }
 

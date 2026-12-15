@@ -122,7 +122,7 @@ function walk(
     for (const entry of entries) {
         if (skipped(entry.name)) continue
         const path = `${relative}${entry.name}`
-        // 38.266 — a name the app's tree held before it was renamed, refused where it stands.
+        // 38.265 — a name the app's tree held before it was renamed, refused where it stands.
         const renamed =
             build === undefined ? undefined : renamedAt(relative, entry)
         if (renamed !== undefined) {
@@ -270,20 +270,20 @@ function refuseUnserved(
 /**
  * What the app's tree is told for an entry `RENAMED` names where it stands below `relative`, or
  * `undefined` for one it does not: a root directory renamed, or a Mac bundle file directly in the Mac
- * build's directory rather than its `lib`. 38.266.
+ * build's directory rather than its `lib`. 38.265.
  */
 function renamedAt(relative: string, entry: Dirent): string | undefined {
     if (relative === '' && entry.isDirectory()) {
         const now = RENAMED.directories[entry.name]
         return now === undefined
             ? undefined
-            : `abide: ${entry.name}/ is a directory renamed: move what it holds to ${now}. RULEBOOK 23.34, 38.266.`
+            : `abide: ${entry.name}/ is a directory renamed: move what it holds to ${now}. RULEBOOK 23.34, 38.265.`
     }
     if (
         relative === `${MACOS_DIRECTORY}/` &&
         RENAMED.bundleFiles.has(entry.name)
     )
-        return `abide: ${relative}${entry.name} is a file of the Mac app's bundle, which stands in ${MACOS_BUNDLE_DIRECTORY}. Move it to ${MACOS_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.265, 38.266.`
+        return `abide: ${relative}${entry.name} is a file of the Mac app's bundle, which stands in ${MACOS_BUNDLE_DIRECTORY}. Move it to ${MACOS_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.264, 38.265.`
     return undefined
 }
 

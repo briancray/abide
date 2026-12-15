@@ -480,10 +480,10 @@ test('a call to --url builds nothing where it is run — 38.7, 38.8', async () =
     ).toBe(false)
 })
 
-// 38.280 — A CALL THAT NAMES NO RUNNING APP BOOTS THE BUILD HERE, the one `--root` names, and is
+// 38.277 — A CALL THAT NAMES NO RUNNING APP BOOTS THE BUILD HERE, the one `--root` names, and is
 // answered by it. THE REVERT: send to `localhost:3000` in `sending` where nothing was reached, as
 // before; nothing answers there, and the call exits 1 on a refused connection.
-test('a call naming no running app is answered by the build booted here — 38.280', async () => {
+test('a call naming no running app is answered by the build booted here — 38.277', async () => {
     const env: Record<string, string | undefined> = { ...process.env }
     delete env.PORT
     delete env.APP_URL
@@ -495,10 +495,10 @@ test('a call naming no running app is answered by the build booted here — 38.2
     expect(answered.exitCode).toBe(0)
 }, 60_000)
 
-// 38.282 — `--url` GIVEN NO VALUE IS `APP_URL`, at the end of the line or before another flag, and is
+// 38.279 — `--url` GIVEN NO VALUE IS `APP_URL`, at the end of the line or before another flag, and is
 // refused naming it where none is set. THE REVERT: drop `withBareUrl` from `runCommands`; the parser
 // refuses `--url` with no argument, and the first call exits 1.
-test('--url given no value names APP_URL — 38.282', async () => {
+test('--url given no value names APP_URL — 38.279', async () => {
     const env: Record<string, string | undefined> = { ...process.env }
     delete env.APP_URL
     // FROM NO APP'S DIRECTORY, so `APP_URL` is the environment's alone: in an app's, it is what the
@@ -521,10 +521,10 @@ test('--url given no value names APP_URL — 38.282', async () => {
     expect(unset.stderr).toContain('--url given no value names APP_URL')
 })
 
-// 38.282 — `APP_URL` AS THE APP CONFIGURES IT: an `onConfig` default reaches a bare `--url` as the
+// 38.279 — `APP_URL` AS THE APP CONFIGURES IT: an `onConfig` default reaches a bare `--url` as the
 // environment does. THE REVERT: read `process.env.APP_URL` in `reached`; the default is never read and
 // the call is refused naming APP_URL.
-test("a bare --url reads APP_URL from the app's onConfig defaults — 38.282", async () => {
+test("a bare --url reads APP_URL from the app's onConfig defaults — 38.279", async () => {
     const env: Record<string, string | undefined> = { ...process.env }
     delete env.APP_URL
     const root = temporaryModule({
@@ -553,11 +553,11 @@ onConfig(() => ({ APP_URL: '${base}' }))
     expect(call.stdout).toBe('5\n')
 }, 30_000)
 
-// 38.281 — A SPLIT APP'S COMMAND LINE REFUSES THE OTHER BUILD'S SERVER, by the build its health
+// 38.278 — A SPLIT APP'S COMMAND LINE REFUSES THE OTHER BUILD'S SERVER, by the build its health
 // account names (25.6), and talks to its own. An app with a page in `macos/` is split. THE REVERT:
 // drop the `app.split` check from `reached`; the native build's call reaches the web server and
 // exits 0.
-test("a split app's command refuses a server of the other build — 38.281", async () => {
+test("a split app's command refuses a server of the other build — 38.278", async () => {
     using server = Bun.serve({
         port: 0,
         fetch: (request) =>
@@ -585,7 +585,7 @@ test("a split app's command refuses a server of the other build — 38.281", asy
     const native = await call()
     expect(native.exitCode).toBe(1)
     expect(native.stderr).toContain('serves the web build')
-    expect(native.stderr).toContain('38.281')
+    expect(native.stderr).toContain('38.278')
     const web = await call('--web')
     expect(web.stderr).toBe('')
     expect(web.stdout.trim()).toBe('"answered"')

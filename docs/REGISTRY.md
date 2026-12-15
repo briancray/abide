@@ -75,18 +75,18 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `src/macos/` | The platform directory of what the Mac build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
 | `src/web/` | The platform directory of what the web build alone carries. | 23.34, 23.35, 23.36, 23.38, 23.39, 35.25 |
 | `src/visionos/` | The platform directory of the visionOS app, which serves nothing: its packaging under `lib` alone. | 23.34, 23.35, 23.41 |
-| `src/visionos/lib/Info.plist` | The keys the visionOS app's `Info.plist` carries over abide's own. | 38.320 |
-| `src/visionos/lib/entitlements.plist` | The entitlements the visionOS app is signed with. | 38.322 |
+| `src/visionos/lib/Info.plist` | The keys the visionOS app's `Info.plist` carries over abide's own. | 38.317 |
+| `src/visionos/lib/entitlements.plist` | The entitlements the visionOS app is signed with. | 38.319 |
 | `src/windows/` · `src/linux/` | Platform directories reserved for apps of those platforms, holding nothing yet. | 23.34, 23.35, 23.41 |
 | `src/macos/launcher.abide` | The native launcher: the `onLauncher` it calls, and its page in place of the launcher's own where it has markup. | 23.37, 38.80, 38.82, 38.84, 38.85, 38.107 |
 | `src/macos/menubar.abide` | The page the menu bar extra's panel shows. | 23.37, 38.167, 38.168, 38.169, 38.171, 38.176 |
-| `src/macos/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.264, 38.265, 38.266 |
-| `src/macos/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.265, 38.266 |
-| `src/macos/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.265, 38.266 |
-| `src/macos/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.265, 38.266 |
+| `src/macos/lib/Info.plist` | The keys the native app's `Info.plist` carries over abide's own. | 38.225, 38.226, 38.227, 38.263, 38.264, 38.265 |
+| `src/macos/lib/entitlements.plist` | The entitlements the native app is signed with over abide's own. | 38.227, 38.228, 38.264, 38.265 |
+| `src/macos/lib/Contents/**` | The files copied into the native app's bundle, at their path below that directory. | 38.232, 38.233, 38.237, 38.264, 38.265 |
+| `src/macos/lib/Package.swift` | A Swift package whose dynamic libraries the native app carries. | 38.234, 38.235, 38.237, 38.238, 38.264, 38.265 |
 | `src/macos/lib/**/*.swift` | A Swift source of that package, whose public functions a server module imports by name. | 23.40, 38.245, 38.246, 38.247, 38.248, 38.249, 38.250, 38.251, 38.252, 38.253, 38.254, 38.256, 38.257 |
-| `src/lib/Cargo.toml` | A Rust crate whose library both builds carry. | 38.309, 38.316, 38.317, 38.318 |
-| `src/lib/**/*.rs` | A Rust source of that crate, whose public functions a server module imports by name. | 38.305, 38.306, 38.307, 38.308, 38.310, 38.311, 38.312, 38.313, 38.314, 38.315 |
+| `src/lib/Cargo.toml` | A Rust crate whose library both builds carry. | 38.306, 38.313, 38.314, 38.315 |
+| `src/lib/**/*.rs` | A Rust source of that crate, whose public functions a server module imports by name. | 38.302, 38.303, 38.304, 38.305, 38.307, 38.308, 38.309, 38.310, 38.311, 38.312 |
 | `src/public/icon-menubar.png` | The file answered at `/icon-menubar.png`, and the menu bar extra's icon. | 36.10, 38.166 |
 | `src/layout.abide` | The root layout, whose `<script server>` is the app's own, and whose `<html>` is the document its pages are served in. | 35.15, 35.16, 35.17, 37.1, 37.3, 39.4 |
 | `**/error.abide` | The page a refusal renders in. | 35.2, 35.3, 35.14, 35.18, 35.25 |
@@ -95,7 +95,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `bunfig.toml` | The file whose `[serve.static] plugins` the client is built with. | 38.43 |
 | `.env.macos` · `.env.web` | The values a platform's build reads over `.env`. | 27.17 |
 | `.abide/classes.txt` | The classes the app's `class:` directives write, one per line, for a stylesheet tool to read. | 34.36 |
-| `preload = ["@abide/abide/test"]` | The `[test]` preload a test imports the app's `.abide` files through. | 38.109, 38.223, 38.224, 38.277 |
+| `preload = ["@abide/abide/test"]` | The `[test]` preload a test imports the app's `.abide` files through. | 38.109, 38.223, 38.224, 38.267 |
 
 ## Routes
 
@@ -124,18 +124,18 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | Name | Type | Meaning | Rules |
 | --- | --- | --- | --- |
 | `PORT` | `number` | The listen port. | 36.1, 38.63, 38.64 |
-| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.282, 38.288, 38.321 |
+| `APP_URL` | `string \| null` | The app's public URL. | 36.2, 36.25, 19.17, 38.279, 38.285, 38.318 |
 | `APP_ORIGINS` | `string \| null` | The other origins the app answers at, separated by commas. | 36.2, 36.23, 36.24 |
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
-| `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.325 |
+| `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
 | `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
-| `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.264 |
+| `APP_LIBRARY_DIR` | `string \| null` | The directory holding the native app's own libraries. | 38.236, 38.237, 38.263 |
 | `ABIDE_UPDATE_KEY` | `string \| null` | The key `abide build` signs the native app's updates with. | 38.147 |
-| `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244, 38.322 |
-| `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide build` puts in the native app. | 38.229, 38.230, 38.231, 38.322 |
+| `ABIDE_SIGN_IDENTITY` | `string \| null` | The code signing identity `abide build` signs the native app with. | 38.218, 38.219, 38.240, 38.242, 38.244, 38.319 |
+| `ABIDE_PROVISIONING_PROFILE` | `string \| null` | The provisioning profile `abide build` puts in the native app. | 38.229, 38.230, 38.231, 38.319 |
 | `ABIDE_NOTARY_PROFILE` | `string \| null` | The `notarytool` keychain profile `abide build` notarizes the native app with. | 38.239, 38.240, 38.241, 38.244 |
 | `ABIDE_PRINCIPAL_SECRET` | `string \| null` | What seals the principal cookie. | 26.11, 36.5, 38.120, 38.175 |
 | `ABIDE_PRINCIPAL_TTL` | `number` | The principal cookie's life, in ms. | 26.15, 26.16 |
@@ -1018,7 +1018,7 @@ type Reached = { readonly [REACHED]: true }
 | `handler.patch` | `(args: Args, mutate: (value: Value) => void) => void`, `Sends<'PATCH', …>` where `methods` names its verb | The owner's mutation of the handler's value for those args in place, past every rung — over a value or a `memo`, only where `methods` names `PATCH`. | 11.76, 11.80, 16.111 |
 | `handler.readable` | `(args: Args) => ReadableStream<Value>` | The handler's value for those args now, then after each change. | 11.77 |
 | `handler.raw` | `(args: Args, init?: RequestInit) => Promise<Response>` | The handler's call, handed back as its raw `Response`. | 16.11, 16.42 |
-| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 38.290 |
+| `handler.at` | `(url: string) => Omit<typeof handler, 'set' \| 'patch'>` | The handler, as the app at that URL answers it. | 16.134, 16.135, 16.136, 38.287 |
 | `handler.method` | `Sent` | The verb a call is sent with. | 16.2, 16.111, 38.214 |
 | `handler.methods` | `readonly Answered[]` | Every verb it answers at its address, `rpc.method` first. | 16.111, 16.115, 16.116, 16.117 |
 | `handler.url` | `(args?: Args) => string` | The address, resolved against the mount. | 16.9, 16.10, 30.28 |
@@ -1049,7 +1049,7 @@ type Reached = { readonly [REACHED]: true }
 | `cache-control: public, max-age=0, stale-if-error=31536000` | a file under a `public` directory, where `ABIDE_OFFLINE` registers its worker | The same, for a file at an address the build never chose. | 21.23 |
 | `clear-site-data: "cache"` | an answer carrying `abide-principal`, where pages are kept offline | Drops what the browser's own cache kept for the caller signed in before. | 21.24 |
 | `abide-seal` | an answer refreshing a principal seal a request carried as a bearer | The seal sealed again, for the caller to keep in its place. | 26.29 |
-| `abide-build` | `/__abide/snapshot`'s answer | The build whose data the snapshot is. | 38.300, 38.303 |
+| `abide-build` | `/__abide/snapshot`'s answer | The build whose data the snapshot is. | 38.297, 38.300 |
 | `etag` | a file under a `public` directory | The answered bytes, addressed by their content. | 21.13, 21.14 |
 | `referrer-policy: strict-origin-when-cross-origin` | a page | The browsers' own default, written down. | 21.6 |
 | `vary` | wherever an answer depends on a request header | Names the header the answer varied on. | 21.7 |
@@ -1078,10 +1078,10 @@ type Reached = { readonly [REACHED]: true }
 
 | Command | Meaning | Rules |
 | --- | --- | --- |
-| `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.280, 38.281, 38.282 |
-| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.290, 38.291 |
-| `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.280 |
-| `abide [--macos] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.268, 38.280, 38.281, 38.282 |
+| `abide call <address> [args] [--url [<origin>]]` | One call to one handler. | 38.8, 38.61, 38.110, 38.209, 38.277, 38.278, 38.279 |
+| `abide login [--url [<origin>]]` | Logs in to the app in the browser, and keeps the login for the command line's calls to it. | 25.7, 38.287, 38.288 |
+| `abide watch <address> [args] [--url [<origin>]]` | A live subscription to one of the app's followed `GET`s. | 38.69, 38.277 |
+| `abide [--macos] [--web] [--url [<origin>]] [--port <n>] [--hostname <host>]` | The interactive shell — on the build it serves, or on the running app it reaches. | 37.8, 37.10, 37.11, 37.12, 38.6, 38.7, 38.20, 38.21, 38.22, 38.23, 38.25, 38.26, 38.27, 38.28, 38.29, 38.53, 38.54, 38.55, 38.58, 38.59, 38.60, 38.62, 38.95, 38.97, 38.100, 38.110, 38.123, 38.136, 38.139, 38.267, 38.277, 38.278, 38.279 |
 
 # Request
 
@@ -1197,7 +1197,7 @@ type Reached = { readonly [REACHED]: true }
 | `Env` | `Record<string, string \| undefined>` | The process environment as read, before coercion. | 27.2, 27.8 |
 | `config.invalidate` | `() => void` | The trigger over the resolved configuration. | 7.2, 27.5 |
 | `ConfigDefaults` | `(env: Env) => unknown` | The defaults function, synchronous by contract. | 27.4, 27.11 |
-| `ConfigField` | `{ name: string; label: string; description: string \| undefined; input: 'text' \| 'number' \| 'checkbox' \| 'password' \| 'url' \| 'select'; options: string[] \| undefined; required: boolean; value: string }` | One input the start form asks for. | 38.72, 38.289 |
+| `ConfigField` | `{ name: string; label: string; description: string \| undefined; input: 'text' \| 'number' \| 'checkbox' \| 'password' \| 'url' \| 'select'; options: string[] \| undefined; required: boolean; value: string }` | One input the start form asks for. | 38.72, 38.286 |
 
 ## `onConfig`
 
@@ -1239,8 +1239,8 @@ type Reached = { readonly [REACHED]: true }
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `build` | `() => 'macos' \| 'web'` | The build the work running was made for. | 38.276 |
-| `Build` | `'macos' \| 'web'` | A build's name. | 38.276 |
+| `build` | `() => 'macos' \| 'web'` | The build the work running was made for. | 38.274 |
+| `Build` | `'macos' \| 'web'` | A build's name. | 38.274 |
 
 # Storage
 
@@ -1442,13 +1442,13 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onSnapshot` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may take a snapshot of the app's data folder. | 37.13, 38.300 |
+| `onSnapshot` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may take a snapshot of the app's data folder. | 37.13, 38.297 |
 
 ## `onRelease`
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `onRelease` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may send the native app's releases to `/__abide/releases`. | 37.13, 38.324 |
+| `onRelease` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may send the native app's releases to `/__abide/releases`. | 37.13, 38.321 |
 
 ## `onHealth`
 
@@ -1484,9 +1484,9 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
-| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.293, 38.296, 38.324, 38.325 |
-| `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.294, 38.296 |
-| `/__abide/snapshot` | `'GET'` | A copy of the app's data folder, to whom an `onSnapshot` lets have it. | 38.300, 38.301 |
+| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.290, 38.293, 38.321, 38.322 |
+| `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.291, 38.293 |
+| `/__abide/snapshot` | `'GET'` | A copy of the app's data folder, to whom an `onSnapshot` lets have it. | 38.297, 38.298 |
 | `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
 | `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |
 | `UpdateFeed` | `{ version: string; file: string; sha256: string; required: boolean; notes: string \| null; signature: string }` | The signed feed `abide build` writes beside the zipped `.app`, which a native app reads its update from. | 38.143, 38.146, 38.147 |
@@ -1502,7 +1502,7 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `MenuItem` | `'separator' \| MenuEntry \| { label: string; key?: string; role?: MenuRole; href?: string; items?: MenuItem[] }` | One entry in the menu bar or in a menu under it. | 38.89, 38.90, 53.9 |
-| `MenuRole` | `'about' \| 'hide' \| 'hideOthers' \| 'showAll' \| 'quit' \| 'connect' \| 'disconnect' \| 'close' \| 'undo' \| 'redo' \| 'cut' \| 'copy' \| 'paste' \| 'selectAll' \| 'reload' \| 'fullscreen' \| 'minimize' \| 'zoom' \| 'front' \| 'window' \| 'update' \| 'installCommandLine' \| 'registerMcp' \| 'login'` | What the platform performs for a menu item. | 38.74, 38.89, 38.145, 38.149, 38.170, 38.177, 38.178, 38.285, 38.286, 38.287, 38.297 |
+| `MenuRole` | `'about' \| 'hide' \| 'hideOthers' \| 'showAll' \| 'quit' \| 'connect' \| 'disconnect' \| 'close' \| 'undo' \| 'redo' \| 'cut' \| 'copy' \| 'paste' \| 'selectAll' \| 'reload' \| 'fullscreen' \| 'minimize' \| 'zoom' \| 'front' \| 'window' \| 'update' \| 'installCommandLine' \| 'registerMcp' \| 'login'` | What the platform performs for a menu item. | 38.74, 38.89, 38.145, 38.149, 38.170, 38.177, 38.178, 38.282, 38.283, 38.284, 38.294 |
 | `menuItem` | `(item: { label: string; key?: string; href?: string }) => MenuEntry` | A menu item whose picks the page that filed it answers. | 38.91, 38.207 |
 | `MenuEntry` | `class MenuEntry { label: string; key: string \| undefined; href: string \| undefined }` | What `menuItem` makes. | 38.91 |
 | `MenuEntry.on` | `(answer: () => unknown) => () => void` | Files a function run each time the item is picked. | 38.91, 38.207, 38.208 |
@@ -1512,8 +1512,8 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `onLauncher` | `(options: () => LauncherOptions) => () => void` | The window the native app opens and the forms its launcher offers. | 38.80, 38.81, 38.83, 38.86, 38.102, 38.107, 38.156, 38.182, 38.187 |
-| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.295, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
-| `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101, 38.288 |
+| `LauncherOptions` | `{ width?: number; height?: number; minWidth?: number; minHeight?: number; maxWidth?: number; maxHeight?: number; titlebar?: 'standard' \| 'hidden' \| 'inset'; vibrancy?: 'titlebar' \| 'selection' \| 'menu' \| 'popover' \| 'sidebar' \| 'headerView' \| 'sheet' \| 'windowBackground' \| 'hudWindow' \| 'fullScreenUI' \| 'toolTip' \| 'contentBackground' \| 'underWindowBackground' \| 'underPageBackground'; appearance?: 'system' \| 'light' \| 'dark'; resizable?: boolean; fullScreen?: boolean; alwaysOnTop?: boolean; shadow?: boolean; rememberFrame?: boolean; inspector?: boolean; panelWidth?: number; panelHeight?: number; update?: string } & ({ start?: true \| 'immediately'; connect?: boolean } \| { start: false; connect?: true }) & ({ dock?: boolean; menuBarExtra?: boolean } \| { dock: 'window'; menuBarExtra: true })` | What an `onLauncher` may answer. | 38.80, 38.81, 38.142, 38.143, 38.144, 38.292, 38.150, 38.151, 38.152, 38.154, 38.157, 38.158, 38.159, 38.160, 38.161, 38.162, 38.163, 38.165, 38.166, 38.168, 38.172, 38.173, 38.182, 38.183, 38.184, 38.185, 38.187 |
+| `Launch` | `{ name: string; start: string \| undefined; connect: string \| undefined; fields: ConfigField[]; url: string; failure: { form: 'start' \| 'connect'; message: string; issues: Record<string, string[]> } \| undefined; focus: 'start' \| 'connect' \| undefined; icon: string \| undefined; accent: string \| undefined }` | The props a launch page is rendered with. | 38.82, 38.83, 38.87, 38.101, 38.285 |
 
 # AI
 
@@ -1747,16 +1747,16 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | Command | Meaning | Rules |
 | --- | --- | --- |
 | `abide scaffold <name> [--todo]` | Writes the least an app is, or with `--todo` a todo app. | 38.1, 38.220, 38.42, 38.103, 38.104, 38.106, 38.112, 38.122, 38.124, 38.131, 38.132, 38.195, 38.210, 27.16 |
-| `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222, 38.277 |
-| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.267 |
+| `abide run <file> [args…]` | Runs a script under the abide runtime. | 38.2, 38.57, 38.205, 38.222, 38.267 |
+| `abide check [dir…]` | The type-checker over a `.abide` tree. | 38.3, 38.31, 38.32, 38.33, 38.40, 38.105, 38.123, 38.138, 38.196, 38.197, 38.203, 38.204, 38.206, 38.210, 38.214, 38.217, 38.251, 38.266 |
 | `abide format [--check] [path…]` | The formatter over a `.abide` tree. | 38.25, 38.125, 38.126, 38.127, 38.128, 38.129, 38.137 |
-| `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.277 |
-| `abide dev [--macos] [--web] [--visionos] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.264, 38.269, 38.271, 38.278, 38.279, 38.304, 38.323 |
-| `abide build [--macos] [--web] [--visionos] [--headless] [--publish] [--out] [--target] [--required] [--notes <file>] [--unsigned]` | Every platform the app has, or the ones `--macos`, `--web` and `--visionos` name: each build as one standalone executable — the Mac one inside a `.app`, with the update that installs it — and the visionOS app. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.270, 38.272, 38.273, 38.274, 38.275, 38.283, 38.284, 38.292, 44.77, 44.80, 38.319, 38.320, 38.321, 38.322 |
-| `abide data clear [--macos] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.298, 38.299 |
-| `abide data pull [--from [<origin>]] [--macos] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.290, 38.298, 38.299, 38.301, 38.302, 38.303 |
-| `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.277, 38.280 |
-| `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.280, 44.126 |
+| `abide routes [--json]` | Every address the app answers, the file answering it, what each matcher takes, the rungs each handler names, and where each hook is filed. | 38.108, 38.123, 38.135, 38.267 |
+| `abide dev [--macos] [--web] [--visionos] [--headless] [--port <n>] [--hostname <host>]` | Watches the project and keeps every build the app has up, or the ones named, the Mac one in its window. | 16.23, 16.56, 37.8, 37.9, 38.4, 38.14, 38.15, 38.16, 38.17, 38.19, 38.24, 38.25, 38.26, 38.28, 38.30, 38.35, 38.36, 38.37, 38.38, 38.41, 38.43, 38.58, 38.63, 38.64, 38.65, 38.94, 38.96, 38.97, 38.123, 38.136, 38.221, 54.11, 38.235, 38.237, 38.238, 38.245, 38.255, 38.258, 38.259, 38.260, 38.261, 38.262, 38.263, 38.268, 38.275, 38.276, 38.301, 38.320 |
+| `abide build [--macos] [--web] [--visionos] [--headless] [--publish] [--out] [--target] [--required] [--notes <file>] [--unsigned]` | Every platform the app has, or the ones `--macos`, `--web` and `--visionos` name: each build as one standalone executable — the Mac one inside a `.app`, with the update that installs it — and the visionOS app. | 37.8, 37.10, 37.11, 37.12, 38.5, 38.10, 38.18, 38.25, 38.26, 38.27, 38.30, 38.43, 38.44, 38.45, 38.46, 38.47, 38.48, 38.49, 38.50, 38.51, 38.52, 38.56, 38.66, 38.67, 38.68, 38.70, 38.71, 38.72, 38.73, 38.74, 38.75, 38.76, 38.77, 38.78, 38.79, 38.80, 38.81, 38.82, 38.83, 38.84, 38.85, 38.86, 38.87, 38.88, 38.89, 38.90, 38.91, 38.92, 38.93, 38.94, 38.97, 38.101, 38.102, 38.123, 38.136, 38.139, 38.140, 38.146, 38.147, 38.174, 38.175, 38.176, 38.178, 38.179, 38.180, 38.181, 38.182, 38.186, 38.187, 38.188, 38.189, 38.190, 38.191, 38.192, 38.193, 38.194, 38.210, 38.218, 38.219, 38.225, 38.226, 38.227, 38.228, 38.229, 38.230, 38.231, 38.232, 38.233, 38.234, 38.235, 38.239, 38.240, 38.241, 38.242, 38.243, 38.244, 38.245, 38.249, 38.250, 38.269, 38.270, 38.271, 38.272, 38.273, 38.280, 38.281, 38.289, 44.77, 44.80, 38.316, 38.317, 38.318, 38.319 |
+| `abide data clear [--macos] [--web]` | Empties the data folder `abide dev` runs the build with, keeping it as its backup. | 38.295, 38.296 |
+| `abide data pull [--from [<origin>]] [--macos] [--web]` | Replaces that folder with the installed app's data, or with the snapshot the server `--from` names answers. | 38.287, 38.295, 38.296, 38.298, 38.299, 38.300 |
+| `abide openapi [--url [<origin>]]` | The OpenAPI document printed rather than served. | 38.9, 38.25, 38.110, 38.111, 38.123, 38.267, 38.277 |
+| `abide mcp [--url [<origin>]]` | The app's MCP server over stdio. | 38.9, 38.13, 38.25, 38.110, 38.123, 38.277, 44.126 |
 | `abide lsp` | The `.abide` language server, over stdio. | 38.11, 38.34, 38.39, 38.98, 38.116, 38.117, 38.118, 38.130 |
 | `--help` · `-h` · `abide help` | Usage, generated from the command list. | 38.12, 38.113, 38.114 |
 | `--version` · `-v` | The version of abide, or of the app a compiled executable holds. | 38.115 |

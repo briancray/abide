@@ -170,7 +170,7 @@ async function inventedImports(
         const path = match[3] as string
         // A Swift package needs a Swift toolchain wherever the app runs (38.235), and the docs app
         // runs on Linux, so a `.swift` import names a file it cannot carry. A crate needs a Rust
-        // toolchain wherever the app builds (38.316), which the docs app declares none of.
+        // toolchain wherever the app builds (38.313), which the docs app declares none of.
         if (skip(path) || path.endsWith('.swift') || path.endsWith('.rs'))
             continue
         const names: string[] = []

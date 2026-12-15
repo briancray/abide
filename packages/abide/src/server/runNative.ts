@@ -94,7 +94,7 @@ export type ToWindow =
           base: string
           background: [number, number, number] | null
           updates: boolean
-          /** 38.304 — `abide dev`'s Develop menu, and whether it pulls from production. */
+          /** 38.301 — `abide dev`'s Develop menu, and whether it pulls from production. */
           develop: { production: boolean } | undefined
       }
     | { kind: 'navigate'; address: string }
@@ -431,7 +431,7 @@ async function launch(
     const version = origin.package.version ?? UNVERSIONED
     // 38.142 — an app outside a `.app` has nothing to replace, and checks for nothing.
     const bundled = appOf(process.execPath)
-    // 38.295 — `onLauncher`'s `update`, else the releases `APP_URL` keeps (38.293).
+    // 38.292 — `onLauncher`'s `update`, else the releases `APP_URL` keeps (38.290).
     const appUrl = publicUrl()
     const update = updateAddress(options.update, appUrl)
     const updater =
@@ -456,7 +456,7 @@ async function launch(
             )
         return checked
     }
-    // 38.304 — a built app carries no Develop menu, so nothing asks these.
+    // 38.301 — a built app carries no Develop menu, so nothing asks these.
     const undeveloped = async (): Promise<undefined> => undefined
     const calls: WindowCalls = {
         ...SHARED_WINDOW_CALLS,
@@ -464,7 +464,7 @@ async function launch(
             await session.forget()
             return tellShown()
         },
-        // 38.297 — logged in to `APP_URL` in the browser, as `login` does.
+        // 38.294 — logged in to `APP_URL` in the browser, as `login` does.
         login: () => loggedIn(appUrl),
         installCommandLine: () =>
             commandLine(
@@ -513,13 +513,13 @@ async function launch(
         base,
         background: session.remembered.background,
         updates: updater !== undefined,
-        // 38.304 — a built app carries no Develop menu.
+        // 38.301 — a built app carries no Develop menu.
         develop: undefined,
     })
     await session.resume(options, offered())
     tellShown()
     tell({ kind: 'navigate', address: `${base}open` })
-    // 38.297 — asked once the app is up: a feed that takes its time does not hold the window.
+    // 38.294 — asked once the app is up: a feed that takes its time does not hold the window.
     void loginLabel(appUrl).then((label) => tell({ kind: 'login', label }))
     if (updater === undefined) return
     // 38.142 — as it launches, and whenever the wall clock says one is due: hourly, or sooner
@@ -532,7 +532,7 @@ async function launch(
     )
 }
 
-/** 38.297 — what logging in to `app` did, as a sentence for the window — or why not. */
+/** 38.294 — what logging in to `app` did, as a sentence for the window — or why not. */
 async function loggedIn(app: string | undefined): Promise<string> {
     if (app === undefined) return 'This app names no APP_URL to log in to.'
     try {
@@ -544,7 +544,7 @@ async function loggedIn(app: string | undefined): Promise<string> {
 }
 
 /**
- * 38.285, 38.286 — what picking `role` did, as a sentence for the window: the native executable linked
+ * 38.282, 38.283 — what picking `role` did, as a sentence for the window: the native executable linked
  * as `name` into `~/.local/bin`, or added to Claude Code as `name`'s MCP server — or why not.
  */
 async function commandLine(

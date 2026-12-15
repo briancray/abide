@@ -1,6 +1,6 @@
 // THE MAC APP'S FILES. Its two pages of its own sit in the root's `macos` directory, the Mac
 // build's (23.34), found by name rather than by route (23.37); its bundle's files sit in that
-// directory's `lib`, a fence (38.265); the icons are public files, so they are wherever the address
+// directory's `lib`, a fence (38.264); the icons are public files, so they are wherever the address
 // they answer at says (36.10).
 
 import type { Platform } from './BUILDS.ts'
@@ -8,7 +8,7 @@ import type { Platform } from './BUILDS.ts'
 /** The root's directory for what the Mac build alone carries. 23.34. */
 export const MACOS_DIRECTORY = 'macos' satisfies Platform
 
-/** Where the Mac app's bundle files sit: the Mac build's `lib`. 38.265. */
+/** Where the Mac app's bundle files sit: the Mac build's `lib`. 38.264. */
 export const MACOS_BUNDLE_DIRECTORY = `${MACOS_DIRECTORY}/lib`
 
 /** The `.abide` the native launcher renders. 38.80, 38.82. */

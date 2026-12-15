@@ -1,4 +1,4 @@
-// 38.281 — WHICH BUILD A RUNNING APP IS, as its health account names it (25.6): what a command, or the
+// 38.278 — WHICH BUILD A RUNNING APP IS, as its health account names it (25.6): what a command, or the
 // Mac launcher's connect, reads before it talks to an app whose two builds answer differently.
 
 import { type Build, isBuild } from '#shared/BUILDS.ts'
@@ -14,7 +14,7 @@ export async function buildAnswering(url: string): Promise<Build | undefined> {
     return isBuild(build) ? build : undefined
 }
 
-/** The refusal of a server of build `theirs` to a reader of build `ours`. 38.281. */
+/** The refusal of a server of build `theirs` to a reader of build `ours`. 38.278. */
 export function otherBuild(url: string, theirs: Build, ours: Build): string {
-    return `${url} serves the ${theirs} build, and this is the ${ours} build's. Their routes differ: reach the ${ours} build, or use the ${theirs} build's command line. RULEBOOK 38.281.`
+    return `${url} serves the ${theirs} build, and this is the ${ours} build's. Their routes differ: reach the ${ours} build, or use the ${theirs} build's command line. RULEBOOK 38.278.`
 }

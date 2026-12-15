@@ -115,7 +115,7 @@ public func joined(_ first: Data, _ separator: String, _ second: Data?) -> Data 
 
 public func doubled(by factor: Int, _ value: Int) async -> Int { value * factor }
 
-// 38.264 — the bundle the process runs as, the reason it names for Photos, and whether the platform
+// 38.263 — the bundle the process runs as, the reason it names for Photos, and whether the platform
 // reads the process as responsible for itself rather than for whatever started it.
 @_silgen_name("responsibility_get_pid_responsible_for_pid")
 func responsibleFor(_ pid: pid_t) -> pid_t
@@ -540,11 +540,11 @@ public func greeterAnswer(_ value: Int32) -> Int32 { value * 3 }
 // 38.237, 38.245 — UNDER `abide dev` THE SAME IMPORT, loaded by the worker's own plugin rather than
 // bundled: the worker reads the module the library's build wrote, and calls the library it built.
 // THE REVERT: drop the `.swift` `onLoad`; the worker loads the Swift source as JavaScript and the
-// rpc answers 500. 38.264 — AND AS THE BUNDLE `devHost` WRITES. THE REVERT: answer `[execPath, path]`
+// rpc answers 500. 38.263 — AND AS THE BUNDLE `devHost` WRITES. THE REVERT: answer `[execPath, path]`
 // from `hosted` whatever `host` holds; the worker is bun, `Bundle.main` names no identifier, and the
 // process answers to the one that started it.
 test.skipIf(!SWIFT)(
-    'abide dev serves a .swift import from the library it builds, as the bundle it writes — 38.237, 38.245, 38.264',
+    'abide dev serves a .swift import from the library it builds, as the bundle it writes — 38.237, 38.245, 38.263',
     async () => {
         const dev = Bun.spawn(
             [
@@ -569,9 +569,9 @@ test.skipIf(!SWIFT)(
             const answer = await fetch(`${base}/receipts?step=doubled`)
             expect(answer.status).toBe(200)
             expect(await answer.json()).toBe(42)
-            // 38.264 — run as the bundle `abide build` would write, its own keys included, and
+            // 38.263 — run as the bundle `abide build` would write, its own keys included, and
             // responsible for itself, so the platform asks with the reason that bundle names —
-            // 38.279, under an identifier of its own rather than the installed app's.
+            // 38.276, under an identifier of its own rather than the installed app's.
             const hosted = await fetch(`${base}/receipts?step=host`)
             expect(await hosted.json()).toEqual([
                 'abide.app.swift-app-dev',

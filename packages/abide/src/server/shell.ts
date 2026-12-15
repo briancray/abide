@@ -1,4 +1,4 @@
-// 38.7 — THE SHELL AGAINST A RUNNING APP, the one served here or the one a command reached (38.280): a line is a
+// 38.7 — THE SHELL AGAINST A RUNNING APP, the one served here or the one a command reached (38.277): a line is a
 // command, read with readline in a terminal's `LogPanel` or off a pipe, and what it lists, completes
 // and suggests is derived from the handler table alone — so all of that is pure, and the loop below
 // is the only part that needs a terminal. A call goes over http through `remote.ts`, as any client's.

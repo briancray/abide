@@ -113,7 +113,7 @@ affected code saying what it did, and tell the user.
   website carries under `src/web/`; everything else is in both (RULEBOOK 23.34). A shared file
   imports neither, and neither imports the other, save an rpc file of `src/web/` imported from
   `src/macos/`, which calls the website at `APP_URL` (23.38, 23.39). The `.app`'s `Info.plist`,
-  entitlements and Swift package live in `src/macos/lib/` (38.265).
+  entitlements and Swift package live in `src/macos/lib/` (38.264).
 - Put a module in the `lib/` beside the pages that use it, and in `src/lib/` only once pages in
   different directories share it. Within a `lib/`, group by what the code is about (`cart/`,
   `catalog/`), not by which side runs it — the `.server.ts` name already says that.

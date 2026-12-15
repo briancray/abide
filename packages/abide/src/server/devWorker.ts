@@ -112,11 +112,11 @@ export type FromWorker =
               | {
                     name: string
                     options: Launcher
-                    /** 38.304 — the folders the Develop menu works on, and the production it pulls from. */
+                    /** 38.301 — the folders the Develop menu works on, and the production it pulls from. */
                     develop: DevelopFolders
                 }
               | undefined
-          /** 38.264 — the name the app shows, which its bundle is named by; `undefined` before it boots. */
+          /** 38.263 — the name the app shows, which its bundle is named by; `undefined` before it boots. */
           name: string | undefined
       }
     | { kind: 'socket-send'; connection: number; text: string }
@@ -329,8 +329,8 @@ function nativeWindow(
         console.error(`abide dev: ${answered}. RULEBOOK 38.80.`)
     return {
         name: shownName(),
-        // 38.279 — this worker's folder is the ` Dev` app's; the installed app's is its own name's.
-        // 38.303, 38.304 — production only where the builds answer alike, so its data is this build's.
+        // 38.276 — this worker's folder is the ` Dev` app's; the installed app's is its own name's.
+        // 38.300, 38.301 — production only where the builds answer alike, so its data is this build's.
         develop: developFolders(
             APP_PACKAGE.current.name,
             undefined,

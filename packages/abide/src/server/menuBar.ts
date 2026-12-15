@@ -15,8 +15,8 @@ import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
  * platform puts an app's own. 38.83 — no Connect… where what `onLauncher` answers turns connecting
  * off.
  * 38.149 — the `update` role under the app's name where `onLauncher` answers an `update`, labelled
- * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead. 38.297 — the
- * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to. 38.304 — the Develop
+ * `update`. 38.184 — where the Dock follows the window, its Quit closes the window instead. 38.294 — the
+ * `login` role, labelled `login`, where the app at `APP_URL` can be logged in to. 38.301 — the Develop
  * menu, in `abide dev`'s window alone.
  */
 export function menuBar(
@@ -51,14 +51,14 @@ export function menuBar(
             grown += menu.items.length + 1
         } else named.items = [...(named.items ?? []), ...(menu.items ?? [])]
     }
-    // 38.304 — the Develop menu last before Window, as a browser puts its own.
+    // 38.301 — the Develop menu last before Window, as a browser puts its own.
     if (standing.develop !== undefined)
         bar.push(developMenu(standing.develop.production))
     bar.push(window)
     return bar
 }
 
-/** 38.304 — `abide dev`'s Develop menu: the data folder emptied, pulled into, and shown. */
+/** 38.301 — `abide dev`'s Develop menu: the data folder emptied, pulled into, and shown. */
 function developMenu(production: boolean): NativeMenuItem {
     return {
         label: 'Develop',
@@ -149,12 +149,12 @@ export type MenuStanding = {
     connect: boolean
     /** 38.149 — the update item's label, where there is a feed. */
     update: string | undefined
-    /** 38.297 — the login item's label, where `APP_URL` can be logged in to. */
+    /** 38.294 — the login item's label, where `APP_URL` can be logged in to. */
     login: string | undefined
     /** 38.184 — whether the Dock follows the window. */
     dockFollowsWindow: boolean
     /**
-     * 38.304 — `abide dev`'s Develop menu, and whether it pulls from production; `undefined` in a
+     * 38.301 — `abide dev`'s Develop menu, and whether it pulls from production; `undefined` in a
      * built app.
      */
     develop: { production: boolean } | undefined
@@ -175,7 +175,7 @@ function defaultMenu(
                           { label: update, role: 'update' },
                       ] as NativeMenuItem[])),
                 'separator',
-                // 38.285, 38.286 — the app as a command line, and as Claude Code's MCP server.
+                // 38.282, 38.283 — the app as a command line, and as Claude Code's MCP server.
                 {
                     label: 'Install Command Line Tool…',
                     role: 'installCommandLine',

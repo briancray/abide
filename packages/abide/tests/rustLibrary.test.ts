@@ -1,4 +1,4 @@
-// 38.305-38.318 — THE APP'S OWN RUST: a crate at `src/lib/Cargo.toml`, described by rustdoc, built
+// 38.302-38.315 — THE APP'S OWN RUST: a crate at `src/lib/Cargo.toml`, described by rustdoc, built
 // behind a bridge library, embedded in the executable `abide build` writes and called over `bun:ffi`
 // from a handler by import; typed by `abide check`, fenced from the browser, and rebuilt under
 // `abide dev` only when the crate moved. One app for every test, so the crate is built from nothing
@@ -42,7 +42,7 @@ serde = { version = "1", features = ["derive"] }
 `,
     'src/lib/src/lib.rs':
         'pub mod receipts;\npub mod streams;\npub mod refused;\n',
-    // 38.305-38.308 — Rust as written, imported by name.
+    // 38.302-38.305 — Rust as written, imported by name.
     'src/lib/src/receipts.rs': `use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt;
@@ -143,7 +143,7 @@ pub fn r#type() -> String {
     "not base64!".to_string()
 }
 `,
-    // 38.311-38.313 — iterators, pulled.
+    // 38.308-38.310 — iterators, pulled.
     'src/lib/src/streams.rs': `use std::sync::atomic::{AtomicUsize, Ordering};
 
 static MADE: AtomicUsize = AtomicUsize::new(0);
@@ -198,7 +198,7 @@ pub fn counted(count: u32) -> Result<impl Iterator<Item = u32>, String> {
     Ok(1..=count)
 }
 `,
-    // 38.310 — what no import crosses, in a file nothing imports, so the build stands.
+    // 38.307 — what no import crosses, in a file nothing imports, so the build stands.
     'src/lib/src/refused.rs': `use serde::{Deserialize, Serialize};
 
 pub async fn later() -> u8 { 1 }
@@ -308,7 +308,7 @@ function abide(command: string[]) {
     })
 }
 
-// 38.305-38.309, 38.311-38.313 — THE EXECUTABLE CALLS ITS OWN RUST, with the library the build left
+// 38.302-38.306, 38.308-38.310 — THE EXECUTABLE CALLS ITS OWN RUST, with the library the build left
 // beside it moved away: what it calls is the copy embedded in it. THE REVERT: drop the embedded
 // entrypoint from `compileExecutable`; the library does not open, and every step answers 500.
 // THE REVERT: call `abide_answer`'s body where it is called rather than on a thread of its own;
@@ -318,7 +318,7 @@ function abide(command: string[]) {
 // THE REVERT: loop on `items.next()` without `stream.asked()`; `pulled` reads 1000 made for one read.
 // THE REVERT: drop `bridgeStream`'s `opened?.cancel(id)`; `cancel` reads 0 endings.
 test.skipIf(!RUST)(
-    'abide build embeds the crate and the executable calls it by import — 38.305, 38.306, 38.307, 38.308, 38.309, 38.311, 38.312, 38.313',
+    'abide build embeds the crate and the executable calls it by import — 38.302, 38.303, 38.304, 38.305, 38.306, 38.308, 38.309, 38.310',
     async () => {
         const built = await abide(['build', '--web'])
         expect(built.stderr).not.toContain('error')
@@ -368,13 +368,13 @@ test.skipIf(!RUST)(
                     ['extra', [8]],
                 ],
             ])
-            // 38.307 — `held` blocks its thread until `release` signals: run on the thread JS runs
+            // 38.304 — `held` blocks its thread until `release` signals: run on the thread JS runs
             // on, it would hold the server too, and the release would never be answered.
             const holding = step('held')
             await Bun.sleep(200)
             expect(await step('release')).toBe('signalled')
             expect(await holding).toBe('released')
-            // 38.311-38.313 — no more made than the reader asked for (one read, one queued), a cancel
+            // 38.308-38.310 — no more made than the reader asked for (one read, one queued), a cancel
             // that drops the iterator, a panic after its items, an `Err` before any, and bytes as items.
             expect(await step('pulled')).toBeLessThanOrEqual(2)
             expect(await step('cancel')).toBe(1)
@@ -396,11 +396,11 @@ test.skipIf(!RUST)(
     300_000,
 )
 
-// 38.310 — WHAT NO IMPORT CROSSES is refused, naming the function and why, for the file declaring
+// 38.307 — WHAT NO IMPORT CROSSES is refused, naming the function and why, for the file declaring
 // it. THE REVERT: drop the `is_async` check; `later` is bridged, and the bridge fails to compile the
 // future it hands serde — exit 1 for every build of the crate.
 test.skipIf(!RUST)(
-    'an import of a file declaring what no import crosses is refused, naming each function — 38.310',
+    'an import of a file declaring what no import crosses is refused, naming each function — 38.307',
     async () => {
         expect(await rustLibrary(`${APP}/src`)).toBeDefined()
         const file = bridgedFileOf(`${APP}/src/lib/src/refused.rs`)
@@ -424,13 +424,13 @@ test.skipIf(!RUST)(
     240_000,
 )
 
-// 38.314, 38.315 — A `.rs` IMPORT IS TYPED by the declaration the crate's build wrote, and refused to
+// 38.311, 38.312 — A `.rs` IMPORT IS TYPED by the declaration the crate's build wrote, and refused to
 // the browser's bundle. THE REVERT: drop the `.rs.d.ts` stand-in from `ShadowHost`; the check
 // reports the module as not found rather than the two type errors. THE REVERT: drop `rs` from
 // `fenceServer`'s filter; the browser's bundle reaches `bun:ffi` through the module and fails there,
 // naming neither the file nor the clause.
 test.skipIf(!RUST)(
-    'abide check types a .rs import, and the browser bundle refuses one — 38.314, 38.315',
+    'abide check types a .rs import, and the browser bundle refuses one — 38.311, 38.312',
     async () => {
         await rustLibrary(`${APP}/src`)
         const typed = `${APP}/src/typed.rpc.ts`
@@ -482,13 +482,13 @@ const shown = reversed
     300_000,
 )
 
-// 38.316, 38.318 — A SAVE THAT MOVED NOTHING IN THE CRATE runs no cargo: the staged library is the
+// 38.313, 38.315 — A SAVE THAT MOVED NOTHING IN THE CRATE runs no cargo: the staged library is the
 // same file, found with no Rust toolchain on the path, and an edit to a `.rs` file builds a new one.
 // THE REVERT: drop the stamp comparison; the second build stages the library afresh, under a new
 // inode. THE REVERT: ask cargo for its version ahead of the stamp; the build with no toolchain on
 // the path is refused.
 test.skipIf(!RUST)(
-    'the crate is rebuilt only when a file of it moved — 38.316, 38.318',
+    'the crate is rebuilt only when a file of it moved — 38.313, 38.315',
     async () => {
         const staged = (await rustLibrary(`${APP}/src`)) as string
         const first = (await Bun.file(staged).stat()).ino
@@ -508,11 +508,11 @@ test.skipIf(!RUST)(
     240_000,
 )
 
-// 38.316 — TWO BUILDS AT ONCE, as `abide dev` serving both builds starts on every save, build the
+// 38.313 — TWO BUILDS AT ONCE, as `abide dev` serving both builds starts on every save, build the
 // crate once: the second waits for the first and finds its stamp. THE REVERT: call `builtLibrary`
 // directly; both run cargo and stage the library, and the second's is a new inode under the first's.
 test.skipIf(!RUST)(
-    'two builds of one crate at once build it once — 38.316',
+    'two builds of one crate at once build it once — 38.313',
     async () => {
         const source = `${APP}/src/lib/src/streams.rs`
         await Bun.write(source, `${await Bun.file(source).text()}\n`)
@@ -525,14 +525,14 @@ test.skipIf(!RUST)(
     240_000,
 )
 
-// 38.305, 38.307 — AN ANSWER THAT DOES NOT READ as its type rejects its call, and the buffer is
+// 38.302, 38.304 — AN ANSWER THAT DOES NOT READ as its type rejects its call, and the buffer is
 // freed. THE REVERT: drop the try around the decode; the throw escapes the callback and the call
 // never settles.
 // `r#type` is named by a keyword, which the bridge writes back raw — without it the crate fails to
 // build. A library that did not open is opened again on the next call. THE REVERT: keep the
 // failure as the bridge; the call to the library that is there is refused as the first was.
 test.skipIf(!RUST)(
-    'an answer that fails to decode rejects its call; a keyword-named function is called — 38.305, 38.307',
+    'an answer that fails to decode rejects its call; a keyword-named function is called — 38.302, 38.304',
     async () => {
         const staged = (await rustLibrary(`${APP}/src`)) as string
         expect(
@@ -559,11 +559,11 @@ test.skipIf(!RUST)(
     240_000,
 )
 
-// 38.317 — A PLATFORM WHOSE TARGET IS NOT THERE is refused before anything is written, naming the
+// 38.314 — A PLATFORM WHOSE TARGET IS NOT THERE is refused before anything is written, naming the
 // command that installs it. THE REVERT: drop the installed-targets check; cargo fails on the missing
 // standard library instead, naming nothing to run.
 test.skipIf(!RUST)(
-    'abide build refuses a platform whose Rust target is not installed — 38.317',
+    'abide build refuses a platform whose Rust target is not installed — 38.314',
     async () => {
         const installed = await spawned([
             'rustup',

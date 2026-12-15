@@ -650,12 +650,12 @@ test('a session switches between the app it started and one it connected to — 
     }
 })
 
-// 38.281 — A SPLIT APP'S WINDOW CONNECTS TO ITS NATIVE BUILD ALONE: a server whose health account
+// 38.278 — A SPLIT APP'S WINDOW CONNECTS TO ITS NATIVE BUILD ALONE: a server whose health account
 // names the web build is refused, the session showing what it showed; an unsplit app's connects to it.
-// 38.280 — what the window connected to is what a command of the native executable reaches. THE
+// 38.277 — what the window connected to is what a command of the native executable reaches. THE
 // REVERT: drop the `this.split` check from `NativeSession.connect`; the split session connects, and
 // `shown` reads the web server.
-test("a split app's launcher refuses to connect to its web build — 38.281, 38.280", async () => {
+test("a split app's launcher refuses to connect to its web build — 38.278, 38.277", async () => {
     const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
     const web = Bun.serve({
         hostname: '127.0.0.1',
@@ -680,11 +680,11 @@ test("a split app's launcher refuses to connect to its web build — 38.281, 38.
     }
 })
 
-// 38.283 — THE SERVER THE NATIVE APP SERVES IS KEPT WHILE IT SERVES: a start writes its address and
+// 38.280 — THE SERVER THE NATIVE APP SERVES IS KEPT WHILE IT SERVES: a start writes its address and
 // the process serving it beside `native.json`, a disconnect forgets it, and an address whose process
 // has ended is no server. THE REVERT: drop the `server.json` write from `NativeSession.start`;
 // `servedNow` reads `undefined` while the app serves.
-test('the native app keeps the address of the server it serves while it serves — 38.283', async () => {
+test('the native app keeps the address of the server it serves while it serves — 38.280', async () => {
     const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
     try {
         const session = await NativeSession.open(directory, async () =>
@@ -708,11 +708,11 @@ test('the native app keeps the address of the server it serves while it serves �
     }
 })
 
-// 38.284 — A COMMAND FINDING NO SERVER OPENS THE APP, and reaches the server it starts; one already
+// 38.281 — A COMMAND FINDING NO SERVER OPENS THE APP, and reaches the server it starts; one already
 // serving is reached without opening anything, and an app that starts none is refused naming the
 // clause. THE REVERT: drop the `launch()` call from `launchedServer`; the second ask waits out its
 // timeout and throws.
-test('a command opens the native app where it serves nothing, and reaches what it starts — 38.284', async () => {
+test('a command opens the native app where it serves nothing, and reaches what it starts — 38.281', async () => {
     const directory = `${tmpdir()}/abide-native-${crypto.randomUUID()}`
     const serving = (url: string) =>
         Bun.write(
@@ -742,7 +742,7 @@ test('a command opens the native app where it serves nothing, and reaches what i
             await launchedServer(directory, () => {}, 300).catch(
                 (thrown: Error) => thrown.message,
             ),
-        ).toContain('RULEBOOK 38.284')
+        ).toContain('RULEBOOK 38.281')
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
@@ -793,10 +793,10 @@ test('a start refuses a remembered port another process holds, naming it — 38.
     }
 })
 
-// 38.285 — THE COMMAND LINE IS LINKED INTO THE DIRECTORY, a link an app made before is replaced, and
+// 38.282 — THE COMMAND LINE IS LINKED INTO THE DIRECTORY, a link an app made before is replaced, and
 // a file the person put there is refused naming it. THE REVERT: remove whatever stands at the link in
 // `installCommandLine`; the person's own file is replaced and nothing throws.
-test('installing the command line links the executable, and refuses a file abide did not make — 38.285', async () => {
+test('installing the command line links the executable, and refuses a file abide did not make — 38.282', async () => {
     const directory = `${tmpdir()}/abide-bin-${crypto.randomUUID()}`
     const old = '/Applications/Old.app/Contents/MacOS/ledger'
     const now = '/Applications/Ledger.app/Contents/MacOS/ledger'
@@ -816,7 +816,7 @@ test('installing the command line links the executable, and refuses a file abide
             await installCommandLine(now, 'ledger', directory, directory).catch(
                 (thrown: Error) => thrown.message,
             ),
-        ).toContain('RULEBOOK 38.285')
+        ).toContain('RULEBOOK 38.282')
         expect(await Bun.file(`${directory}/ledger`).text()).toBe('#!/bin/sh\n')
         await rm(`${directory}/ledger`)
         await symlink('/usr/local/bin/other', `${directory}/ledger`)
@@ -824,17 +824,17 @@ test('installing the command line links the executable, and refuses a file abide
             await installCommandLine(now, 'ledger', directory, directory).catch(
                 (thrown: Error) => thrown.message,
             ),
-        ).toContain('RULEBOOK 38.285')
+        ).toContain('RULEBOOK 38.282')
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
 })
 
-// 38.286 — CLAUDE CODE IS TOLD THROUGH ITS OWN `claude mcp add`, once: a server of that name for this
+// 38.283 — CLAUDE CODE IS TOLD THROUGH ITS OWN `claude mcp add`, once: a server of that name for this
 // executable is already there, and one for anything else is refused naming the clause. A stand-in
 // `claude` keeps what it was added. THE REVERT: drop the `claude mcp get` check from `registerMcp`;
 // the second registration adds again and the stranger's server is overwritten.
-test('adding the app to Claude Code registers its mcp once, and refuses another of its name — 38.286', async () => {
+test('adding the app to Claude Code registers its mcp once, and refuses another of its name — 38.283', async () => {
     const directory = `${tmpdir()}/abide-claude-${crypto.randomUUID()}`
     const claude = `${directory}/claude`
     const state = `${directory}/state`
@@ -864,17 +864,17 @@ esac
             await registerMcp(claude, 'ledger', executable).catch(
                 (thrown: Error) => thrown.message,
             ),
-        ).toContain('RULEBOOK 38.286')
+        ).toContain('RULEBOOK 38.283')
     } finally {
         await rm(directory, { recursive: true, force: true })
     }
 })
 
-// 38.281 — AN APP IS SPLIT WHERE IT HAS BOTH BUILDS AND A BUILD DIRECTORY HOLDS A PAGE OR AN RPC FILE.
+// 38.278 — AN APP IS SPLIT WHERE IT HAS BOTH BUILDS AND A BUILD DIRECTORY HOLDS A PAGE OR AN RPC FILE.
 // The native app's own two pages, its bundle and a component are none. THE REVERT: answer
 // `buildsOf(root).length === 2` alone in `isSplit`; the app holding only the launcher and the bundle
 // reads as split.
-test('an app is split by a route in a build directory, never by the native app’s own files — 38.281', () => {
+test('an app is split by a route in a build directory, never by the native app’s own files — 38.278', () => {
     const app = (files: Record<string, string>) =>
         `${temporaryModule({ 'src/index.abide': '<main>x</main>', ...files })}/src`
     expect(isSplit(app({}))).toBe(false)
@@ -1127,11 +1127,11 @@ test('an address that is none opens in no window of the app — 38.176', () => {
     expect(opensInWindow('', 'https://x.test/app')).toBe(false)
 })
 
-// 38.288, 38.289 — THE PUBLIC URL IS SET AS THE APP IS BUILT, NOT ASKED OF WHOEVER STARTS IT: the
+// 38.285, 38.286 — THE PUBLIC URL IS SET AS THE APP IS BUILT, NOT ASKED OF WHOEVER STARTS IT: the
 // connect form offers it where nothing was connected to, and the start form leaves a default named
 // `APP_` off unless a schema declares it. THE REVERT: keep every default's name in `configFields`;
 // `APP_URL` is a field on the form. Drop `publicUrl()` from `connectOffered`; the form offers ''.
-test('the connect form offers APP_URL, and the start form asks for no APP_ default — 38.288, 38.289', async () => {
+test('the connect form offers APP_URL, and the start form asks for no APP_ default — 38.285, 38.286', async () => {
     const unfile = onConfig(() => ({
         APP_URL: 'https://app.test/health',
         NATIVE_TEST_REGION: 'eu',
@@ -1153,10 +1153,10 @@ test('the connect form offers APP_URL, and the start form asks for no APP_ defau
     }
 })
 
-// 38.304 — THE DEVELOP MENU STANDS IN `abide dev`'S WINDOW ALONE, last before Window, its Pull from
+// 38.301 — THE DEVELOP MENU STANDS IN `abide dev`'S WINDOW ALONE, last before Window, its Pull from
 // Production only where it has one. THE REVERT: drop the `develop` push from `menuBar`; no Develop
 // menu is listed.
-test("abide dev's window carries a Develop menu, last before Window, and a built app none — 38.304", () => {
+test("abide dev's window carries a Develop menu, last before Window, and a built app none — 38.301", () => {
     const labels = (develop: { production: boolean } | undefined) =>
         menuBar('Faster', [{ label: 'Mail', items: [{ label: 'Reply' }] }], {
             connect: true,

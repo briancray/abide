@@ -1,6 +1,6 @@
 // 26.30 — THE SEAL HANDED OVER: a browser logged in to the app sends the native app — or a command —
 // the seal it is logged in with, to the loopback address the one logging in listens at, which keeps
-// it (38.290) and sends it as a bearer (26.28) from then on.
+// it (38.287) and sends it as a bearer (26.28) from then on.
 //
 // ONLY TO LOOPBACK: the seal is the browser's login, and a `return` naming any other host would hand
 // it to whoever runs that host.

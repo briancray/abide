@@ -92,7 +92,7 @@ export type Compilation = {
     workers: Record<string, Record<string, WorkerExport>>
     /** 34.36 — every class a `class:name` directive writes, which the client build lists for a stylesheet tool. */
     classes: string[]
-    /** 38.276 — the build this compilation is of, which `build()` reads in its server and its browser. */
+    /** 38.274 — the build this compilation is of, which `build()` reads in its server and its browser. */
     build: Build
 }
 
@@ -550,9 +550,9 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
                     loader: 'ts',
                 }
             })
-            // 38.245, 38.249, 38.305, 38.310 — A `.swift` OR `.rs` FILE OF THE APP'S PACKAGE is the
+            // 38.245, 38.249, 38.302, 38.307 — A `.swift` OR `.rs` FILE OF THE APP'S PACKAGE is the
             // module the package's last build wrote for it; the browser's bundle never reaches it
-            // (`fenceServer`, 38.250, 38.314).
+            // (`fenceServer`, 38.250, 38.311).
             build.onLoad({ filter: BRIDGED_FILE }, (args) => {
                 const file = bridgedFileOf(args.path)
                 if (file instanceof Error) throw file

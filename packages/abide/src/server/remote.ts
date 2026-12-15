@@ -1,6 +1,6 @@
 // THE CLIENT FOR AN APP — what the shell (`shell.ts`), `call`, `watch`, `openapi` and `mcp` talk to it
-// with: over http to the app a command reached (38.280), or to the build booted in this process.
-// The seal `login` kept for the app is the bearer sent over https (38.290).
+// with: over http to the app a command reached (38.277), or to the build booted in this process.
+// The seal `login` kept for the app is the bearer sent over https (38.287).
 
 import { patchedCopy } from '#shared/applyPatch.ts'
 import { isTransient } from '#shared/Failed.ts'
@@ -23,13 +23,13 @@ export type { Send }
 
 /**
  * Sends to the running app at `url`, with no trailing slash, carrying the seal kept for it, and keeping
- * a seal it refreshes. 38.290.
+ * a seal it refreshes. 38.287.
  */
 export function sendTo(url: string): Send {
     return (address, init) => sealedFetch(url, `${url}${address}`, init)
 }
 
-/** Sends to `app`, booted in this process. 38.280. */
+/** Sends to `app`, booted in this process. 38.277. */
 export function sendHere(app: App): Send {
     return (address, init) =>
         app.fetch(new Request(`${IN_PROCESS_ORIGIN}${address}`, init))

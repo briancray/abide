@@ -73,9 +73,9 @@ export function compiledEntry(app: {
     /** 38.97 — each server module's map, by the `.abide` it is served at. */
     sourceMaps: SourceMaps
     package: AppPackage
-    /** 38.276 — the build the executable holds. */
+    /** 38.274 — the build the executable holds. */
     build: Build
-    /** 38.281 — whether the app's two builds answer differently. */
+    /** 38.278 — whether the app's two builds answer differently. */
     split: boolean
     manifest: unknown
     /** Every file under the build's `client/`, by name to the file. */

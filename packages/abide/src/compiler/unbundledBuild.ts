@@ -1,5 +1,5 @@
 // THE UNBUNDLED BUILD AS A PROCESS: `bun unbundledBuild.ts --root <app> --out <dir> [--web|--macos]` writes
-// one build of the app into its directory below `out` (38.270), and nothing else. It is what a
+// one build of the app into its directory below `out` (38.269), and nothing else. It is what a
 // process that may not import the compiler spawns — the server seam's test build (42.16) and the
 // tests that serve an app — where `abide build` would compile an executable nobody runs.
 

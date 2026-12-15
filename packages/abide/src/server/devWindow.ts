@@ -32,7 +32,7 @@ if (Bun.isMainThread)
         await menuBarIcon(new Map(given.icons)),
     )
 else {
-    // 38.304 — the listener holds the app, so it does what the Develop menu asks.
+    // 38.301 — the listener holds the app, so it does what the Develop menu asks.
     const develop = (message: WindowCall): Promise<unknown> =>
         fetch(`${given.origin}${DEV_WINDOW_ADDRESS}/develop/${message.name}`, {
             method: 'POST',
@@ -41,7 +41,7 @@ else {
             (answered) => answered.text(),
             (thrown: unknown) => messageOf(thrown),
         )
-    // 38.285, 38.286, 38.297 — the command line and its login are the built app's.
+    // 38.282, 38.283, 38.294 — the command line and its login are the built app's.
     const builtOnly = async (): Promise<string> =>
         'This is abide dev’s window: the command line is the built app’s — run abide build --macos, and pick this in the app it writes.'
     // `forget` has nothing remembered to forget, and `check` no update to check.

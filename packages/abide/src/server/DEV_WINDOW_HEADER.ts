@@ -1,2 +1,2 @@
-/** 38.304 — the header `abide dev`'s window process carries its credential to the listener in. */
+/** 38.301 — the header `abide dev`'s window process carries its credential to the listener in. */
 export const DEV_WINDOW_HEADER = 'abide-dev-window'

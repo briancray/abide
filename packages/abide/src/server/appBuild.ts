@@ -39,7 +39,7 @@ export type Builder = (
 
 /** Where each part of one build in `out` is. */
 export type BuildFiles = {
-    /** 38.270 — the build's own directory in `out`, named for it: two builds never write one file. */
+    /** 38.269 — the build's own directory in `out`, named for it: two builds never write one file. */
     directory: string
     /** The compilation — every `.abide` compiled, and the build's tables — and the marker. */
     compilation: string

@@ -1,4 +1,4 @@
-// 38.267 — `abide check` checks every build the app has, as `abide build` makes it, and says once what
+// 38.266 — `abide check` checks every build the app has, as `abide build` makes it, and says once what
 // two builds both say. THE REVERT: check the web build only where `src/web/` holds a file (the
 // covering builds this replaced); `label.abide`'s finding goes — only the web build reads
 // `NATIVE_LABEL` as unfiled. Drop the `seen` check from `checkApp`; `index.abide`'s is reported twice.
@@ -12,7 +12,7 @@ import { removeTemporaryModules } from './temporaryModule.ts'
 
 afterAll(removeTemporaryModules)
 
-test('check reports each build’s findings, and a shared one once — 38.267', async () => {
+test('check reports each build’s findings, and a shared one once — 38.266', async () => {
     const app = appFixture({
         'package.json': JSON.stringify({
             name: 'check-builds',

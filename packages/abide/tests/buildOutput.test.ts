@@ -96,13 +96,13 @@ test('a public file the app removed leaves the output with it — 38.66', async 
     ).toBe('kept')
 }, 60_000)
 
-// 38.270 — EACH BUILD IN A DIRECTORY OF ITS OWN: building the native build after the web one leaves
+// 38.269 — EACH BUILD IN A DIRECTORY OF ITS OWN: building the native build after the web one leaves
 // the web build's compilation as it was, so the web build and the native one never serve
 // one over the other or rebuild it.
 //
 // THE REVERT: name `buildFiles`' directory `out` alone; the native build's compilation replaces the
 // web one's, which then carries `macos/Card.abide`.
-test('building one build leaves the other in place — 38.270', async () => {
+test('building one build leaves the other in place — 38.269', async () => {
     const app = appFixture({
         'index.abide': PAGE,
         'macos/Card.abide': '<p>card</p>',

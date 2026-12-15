@@ -27,7 +27,7 @@ export type {
 export { ATTACHABLE, assistantMessage } from './assistantMessage.ts'
 // 33.23 — an element's attributes, typed as a component's props.
 export type { Attributes } from './Attributes.ts'
-// 38.276 — the build the work running was made for.
+// 38.274 — the build the work running was made for.
 export { type Build } from './BUILDS.ts'
 export { build } from './build.ts'
 // 53.61-53.78, 53.99-53.101 — a scroll-snap carousel resting on a selection, as parts.

@@ -53,7 +53,7 @@ export type MenuItem =
           items?: MenuItem[] | undefined
       }
 
-/** 38.304 — what `abide dev`'s Develop menu does: no `MenuRole`, since no page can name one. */
+/** 38.301 — what `abide dev`'s Develop menu does: no `MenuRole`, since no page can name one. */
 export type DevelopRole =
     'clearData' | 'pullInstalled' | 'pullProduction' | 'showData'
 
@@ -64,7 +64,7 @@ const DEVELOP_ROLES: ReadonlySet<string> = new Set([
     'showData',
 ])
 
-/** Whether `role` is one of the Develop menu's. 38.304. */
+/** Whether `role` is one of the Develop menu's. 38.301. */
 export function isDevelopRole(role: string | undefined): role is DevelopRole {
     return role !== undefined && DEVELOP_ROLES.has(role)
 }

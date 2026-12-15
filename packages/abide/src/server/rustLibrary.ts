@@ -11,7 +11,7 @@ import {
 import { rustBridge, type RustDoc } from './rustBridge.ts'
 import { sourceStamp } from './sourceStamp.ts'
 
-/** The Rust target each platform `--target` names builds for. 38.317. */
+/** The Rust target each platform `--target` names builds for. 38.314. */
 const TARGETS: Record<string, string> = {
     'linux-x64': 'x86_64-unknown-linux-gnu',
     'linux-arm64': 'aarch64-unknown-linux-gnu',
@@ -28,7 +28,7 @@ const TARGETS: Record<string, string> = {
 const BUILT = new Map<string, string>()
 
 /**
- * 38.305, 38.309, 38.316, 38.317 — builds the crate `src/lib/Cargo.toml` declares for release, outside
+ * 38.302, 38.306, 38.313, 38.314 — builds the crate `src/lib/Cargo.toml` declares for release, outside
  * the source tree, behind the bridge every `.rs` import calls through, for `platform` (one
  * `--target` names) or this machine; answers where the library is staged, `undefined` where the app
  * declares no crate. Writes what each file's import is beside the build (`bridgedManifestPath`). Throws
@@ -78,7 +78,7 @@ async function builtLibrary(
     }
     const staged = stagedLibrary(root, target)
     const crate = await realpath(crateDirectory)
-    // 38.318 — nothing is spawned for a save that moved nothing in the crate.
+    // 38.315 — nothing is spawned for a save that moved nothing in the crate.
     const { stamp, files } = await sourceStamp(
         crate,
         '**/*.{rs,toml}',
@@ -150,7 +150,7 @@ async function builtLibrary(
         throw new Error(
             `${manifest} declares no library, and a .rs import calls into the crate's library.`,
         )
-    // 38.305 — RUSTDOC'S JSON is unstable, so it is asked for as the compiler's own tools ask.
+    // 38.302 — RUSTDOC'S JSON is unstable, so it is asked for as the compiler's own tools ask.
     await ran(
         [
             'cargo',
@@ -197,7 +197,7 @@ path = "lib.rs"
 abide_app = { package = ${JSON.stringify(own.name)}, path = ${JSON.stringify(crate)} }
 serde_json = "1"
 
-# 38.308 — a panic is caught where it happens and answered as a failure.
+# 38.305 — a panic is caught where it happens and answered as a failure.
 [profile.release]
 panic = "unwind"
 

@@ -1,4 +1,4 @@
-// 38.290 — THE SEAL AN APP HANDED OVER (26.30), kept in the platform's keychain under the URL of the
+// 38.287 — THE SEAL AN APP HANDED OVER (26.30), kept in the platform's keychain under the URL of the
 // app that handed it, and sent as the bearer (26.28) of every call made to that app over https —
 // the command line's, the native app's update check's and `abide build --publish`'s.
 //
@@ -47,7 +47,7 @@ export async function keepRefreshed(
 
 /**
  * `url` fetched as a call to the app at `app`: carrying the seal kept for it, and keeping a seal the
- * answer refreshes. 38.290.
+ * answer refreshes. 38.287.
  */
 export async function sealedFetch(
     app: string,
@@ -94,7 +94,7 @@ export async function healthOf(
 const HEALTH_TIMEOUT_MILLISECONDS = 5000
 
 /**
- * 25.7, 38.291 — whether the app at `app` can be logged in to, as its health account says: `false`
+ * 25.7, 38.288 — whether the app at `app` can be logged in to, as its health account says: `false`
  * where it says it names no login page, and `undefined` where it says nothing a command can read,
  * which is not a no.
  */
@@ -107,7 +107,7 @@ export async function loginOffered(
 }
 
 /**
- * 38.297 — the label of the native app's login item: where `APP_URL` names an https app whose health
+ * 38.294 — the label of the native app's login item: where `APP_URL` names an https app whose health
  * account does not say it names no login page, `undefined` where not.
  */
 export async function loginLabel(
@@ -120,7 +120,7 @@ export async function loginLabel(
 }
 
 /**
- * 38.291 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
+ * 38.288 — logs in to the app at `app`: opens its login (26.30) with `open`, listening on loopback
  * for the seal it hands back, and keeps it. Rejects where none arrives within `within` milliseconds.
  */
 export async function logIn(
@@ -162,7 +162,7 @@ export async function logIn(
     }
     if (seal === undefined)
         throw new Error(
-            `no login reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.291.`,
+            `no login reached this machine within ${Math.round(within / 1000)} seconds. RULEBOOK 38.288.`,
         )
     await SEALS.set(base, seal)
 }

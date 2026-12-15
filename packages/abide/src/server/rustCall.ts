@@ -13,7 +13,7 @@ import { RUST_LIBRARY_NAME } from './RUST_CRATE.ts'
 let bridge: Bridge | undefined
 
 /**
- * 38.309 — the bridge library a `.rs` import calls into: the one embedded in the executable `abide
+ * 38.306 — the bridge library a `.rs` import calls into: the one embedded in the executable `abide
  * build` wrote, where the process is one, and otherwise `built`, where the app's last build of its
  * crate left it — which is what `abide dev`, a served build and `bun test` run.
  *
@@ -36,7 +36,7 @@ function bridgeFor(built: string): Bridge | Error {
 }
 
 /**
- * 38.305, 38.307 — calls the Rust function `name` (its path below the crate, as the bridge's dispatch
+ * 38.302, 38.304 — calls the Rust function `name` (its path below the crate, as the bridge's dispatch
  * names it) with `values`, each with its bytes where `shapes` says, answering what it returns, read as
  * `decoding` says. What emitted `.rs` modules call, `built` naming the library their build wrote.
  */
@@ -50,7 +50,7 @@ export function rustCall(
     return bridgeCall(bridgeFor(built), name, values, decoding, shapes)
 }
 
-/** 38.311-38.313 — calls the Rust function `name`, which answers an iterator, as a `ReadableStream`. */
+/** 38.308-38.310 — calls the Rust function `name`, which answers an iterator, as a `ReadableStream`. */
 export function rustStream(
     built: string,
     name: string,

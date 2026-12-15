@@ -1,8 +1,8 @@
-// 38.292-38.296 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --macos --publish` sends a
+// 38.289-38.293 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --macos --publish` sends a
 // build here, and the server keeps it under `APP_DATA_DIR` and answers the feed and the zip the native
 // app updates from (38.142), and the script that installs it. WHO MAY SEND is an `onRelease` the app
-// files, closed where it files none (38.324), and WHAT IS KEPT is a feed the key `APP_RELEASE_KEY` names
-// signed (38.325) — the key the native app checks the same feed against (38.143), so a host that can
+// files, closed where it files none (38.321), and WHAT IS KEPT is a feed the key `APP_RELEASE_KEY` names
+// signed (38.322) — the key the native app checks the same feed against (38.143), so a host that can
 // write here still cannot hand an installed copy a build `abide build` did not sign. Who may read or
 // install is the app's own middleware, which every `/__abide` address runs inside (20.7).
 //
@@ -61,9 +61,9 @@ function keptFeed(): Promise<KeptFeed | undefined> {
 let keeping: Promise<void> = Promise.resolve()
 
 /**
- * 38.293 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
- * zipped `.app` it names — from a caller an `onRelease` lets send one (38.324), signed by the key
- * `APP_RELEASE_KEY` names (38.325).
+ * 38.290 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
+ * zipped `.app` it names — from a caller an `onRelease` lets send one (38.321), signed by the key
+ * `APP_RELEASE_KEY` names (38.322).
  */
 const keepHandler = rpc.POST(
     async ({ feed, zip }: { feed: string; zip: Blob }) => {
@@ -87,7 +87,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     if (key === undefined)
         return refuse(
             503,
-            'APP_RELEASE_KEY names no key to check a release against. RULEBOOK 38.325.',
+            'APP_RELEASE_KEY names no key to check a release against. RULEBOOK 38.322.',
         )
     let given: unknown
     try {
@@ -99,7 +99,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
         () => 'APP_RELEASE_KEY is not a key abide build printed',
     )
     if (typeof verified === 'string')
-        return refuse(403, `${verified}. RULEBOOK 38.325.`)
+        return refuse(403, `${verified}. RULEBOOK 38.322.`)
     const { version, file, sha256 } = verified
     if (!ZIP_FILE.test(file))
         return refuse(400, 'feed is not the feed abide build wrote')
@@ -107,7 +107,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     if (kept !== undefined && Bun.semver.order(version, kept.version) <= 0)
         return refuse(
             409,
-            `${kept.version} is kept already. Raise the version past it. RULEBOOK 38.293.`,
+            `${kept.version} is kept already. Raise the version past it. RULEBOOK 38.290.`,
         )
     const hasher = new Bun.CryptoHasher('sha256')
     for await (const chunk of zip.stream()) hasher.update(chunk)
@@ -124,7 +124,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     return { version, file }
 }
 
-/** 38.293, 38.296 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
+/** 38.290, 38.293 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
 const fileHandler = rpc(async () => {
     const path = new URL(request().url).pathname
     const name = path.slice(path.lastIndexOf('/') + 1)
@@ -135,7 +135,7 @@ const fileHandler = rpc(async () => {
     return (await file.exists()) ? file : refuse(404)
 }, UNLISTED)
 
-/** 38.294, 38.296 — the script installing the kept build, or a 404 where none is kept. */
+/** 38.291, 38.293 — the script installing the kept build, or a 404 where none is kept. */
 const installHandler = rpc(async () => {
     if (!(await Bun.file(`${releasesDirectory()}/${FEED_FILE}`).exists()))
         return refuse(404)
@@ -146,7 +146,7 @@ const installHandler = rpc(async () => {
 }, UNLISTED)
 
 /**
- * 38.294 — the script `curl … | sh` runs: it reads the feed under `releases`, fetches the zip it
+ * 38.291 — the script `curl … | sh` runs: it reads the feed under `releases`, fetches the zip it
  * names, refuses one whose digest is not the feed's, and puts the `.app` in `/Applications` — or
  * `~/Applications` where that is not writable — then opens it.
  */
@@ -202,7 +202,7 @@ export function ownAddressOf(asked: string): string {
 }
 
 /**
- * 38.295 — the address the native app reads its updates under: `onLauncher`'s `update`, else the
+ * 38.292 — the address the native app reads its updates under: `onLauncher`'s `update`, else the
  * releases the app at `appUrl` keeps, else none.
  */
 export function updateAddress(

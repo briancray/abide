@@ -27,8 +27,8 @@ export type Platform = (typeof PLATFORMS)[number]
 /**
  * What each platform is, read wherever a platform is decided on rather than spelled per site:
  * what its directory may hold (everything, as a build's does; its packaging under `lib` alone; or
- * nothing yet — 23.41), whether its app is a window, which is made on macOS alone (38.77, 38.274,
- * 38.263), and whether `--headless` makes it without one (38.271).
+ * nothing yet — 23.41), whether its app is a window, which is made on macOS alone (38.77, 38.272,
+ * 38.258), and whether `--headless` makes it without one (38.258).
  */
 export const PLATFORM_FACTS: Readonly<
     Record<

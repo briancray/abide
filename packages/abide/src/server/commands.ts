@@ -54,7 +54,7 @@ export type Host = {
      */
     app: (given: Given) => AppHandle
     /**
-     * 38.280 — the running app a command reaches where `--url` names none: the native executable's,
+     * 38.277 — the running app a command reaches where `--url` names none: the native executable's,
      * as its window left it. `undefined` where the host remembers none, and the build is booted here.
      */
     reach: (() => Promise<string | undefined>) | undefined
@@ -100,7 +100,7 @@ export async function runCommands(
         }
     if (command === undefined)
         return await shellOn(host, host.app(given), given)
-    // 38.275 — a command `abide build` replaced is named as what replaced it.
+    // 38.273 — a command `abide build` replaced is named as what replaced it.
     let nearest: string | undefined =
         host.source === undefined ? undefined : RENAMED.commands[command]
     let nearestDistance =
@@ -186,7 +186,7 @@ function commandsOf(host: Host): Row[] {
             'every platform the app has, or the ones named, as an executable each — the Mac one as a .app',
             'build',
         ),
-        // 38.275 — `start` is the executable's: an app on disk is served by `abide dev`, or by
+        // 38.273 — `start` is the executable's: an app on disk is served by `abide dev`, or by
         // `abide` with no command.
         ...(host.source === undefined
             ? [
@@ -312,7 +312,7 @@ function usage(host: Host, commands: Row[]): string {
 
 /**
  * `argv` with a `--url` given no value — the last word, or one before another flag — written as
- * `--url=`, which the parser reads as the empty value 38.282 means `APP_URL` by.
+ * `--url=`, which the parser reads as the empty value 38.279 means `APP_URL` by.
  */
 function withBareUrl(argv: string[]): string[] {
     const written: string[] = []
@@ -361,7 +361,7 @@ function parseFlags(argv: string[]) {
             // NO DEFAULT EITHER: `Bun.serve` given none binds every interface (38.136).
             hostname: { type: 'string' },
             url: { type: 'string' },
-            // 38.302 — `abide data pull --from`: the server whose snapshot replaces the data folder.
+            // 38.299 — `abide data pull --from`: the server whose snapshot replaces the data folder.
             from: { type: 'string' },
             method: { type: 'string' },
             target: { type: 'string' },
@@ -370,17 +370,17 @@ function parseFlags(argv: string[]) {
             notes: { type: 'string' },
             // 38.243 — `abide build --macos --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
-            // 38.292 — `abide build --macos --publish`: the update sent to `APP_URL`.
+            // 38.289 — `abide build --macos --publish`: the update sent to `APP_URL`.
             publish: { type: 'boolean' },
-            // 38.258, 38.268, 38.272 — `abide dev --macos`, the Mac app's window on the Mac build;
+            // 38.258, 38.267, 38.270 — `abide dev --macos`, the Mac app's window on the Mac build;
             // `abide build --macos`, its .app.
             macos: { type: 'boolean' },
-            // 38.319 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
+            // 38.316 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
             // Simulator.
             visionos: { type: 'boolean' },
-            // 38.272 — `abide build --web`, the web executable.
+            // 38.270 — `abide build --web`, the web executable.
             web: { type: 'boolean' },
-            // 38.271, 38.273 — the Mac build with no window on it, served or written.
+            // 38.258, 38.271 — the Mac build with no window on it, served or written.
             headless: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
@@ -398,8 +398,8 @@ function parseFlags(argv: string[]) {
  * The running app a command talks to, with no trailing slash; `undefined` where it boots the build
  * here; or the exit code of a refusal.
  *
- * 38.280 — `--url`'s app, else the one `host.reach` remembers, else none. 38.282 — `--url` given no
- * value names `APP_URL`. 38.281 — an app whose builds answer differently is never talked to by the
+ * 38.277 — `--url`'s app, else the one `host.reach` remembers, else none. 38.279 — `--url` given no
+ * value names `APP_URL`. 38.278 — an app whose builds answer differently is never talked to by the
  * other build's command line.
  */
 async function reached(
@@ -447,7 +447,7 @@ function spoken(host: Host, given: Given): string {
 
 /**
  * How a command sends to the app it reached — or to the build booted here, where it reached none
- * (38.280) — or the exit code of a refusal.
+ * (38.277) — or the exit code of a refusal.
  */
 async function sending(
     host: Host,
@@ -525,7 +525,7 @@ async function start(
 }
 
 /**
- * The command line with no command: 38.7's shell, on the running app 38.280 reaches or on the app
+ * The command line with no command: 38.7's shell, on the running app 38.277 reaches or on the app
  * served here.
  *
  * 38.7 — REACHING ONE, BOOTS NOTHING. 38.53 — without, the app served and the shell on it, over http
@@ -633,9 +633,9 @@ async function watch(
 }
 
 /**
- * 38.299, 38.302 — `data clear` empties the data folder `abide dev` runs the build with, and `data
+ * 38.296, 38.299 — `data clear` empties the data folder `abide dev` runs the build with, and `data
  * pull` replaces it with the installed app's, or with the snapshot the server `--from` names answers
- * (38.300) — the folder replaced kept as its backup either way. Returns the exit code.
+ * (38.297) — the folder replaced kept as its backup either way. Returns the exit code.
  */
 async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
     const said = `${host.name} data`
@@ -647,7 +647,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
     const from = given.values.from
     if (action === 'pull' && from === undefined && app.build !== 'macos') {
         console.error(
-            `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
+            `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.299.`,
         )
         return 1
     }
@@ -658,7 +658,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
         )
         return 1
     }
-    // 38.299 — what the Develop menu does, read as the app configures its folders (`publicUrl`
+    // 38.296 — what the Develop menu does, read as the app configures its folders (`publicUrl`
     // enters it), the Mac build's under its ` Dev` name.
     await app.publicUrl()
     const folders = developFolders(
@@ -689,7 +689,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
 
 /**
  * The app a `--url` or `--from` names, with no trailing slash: its value, or `APP_URL` as the app
- * configures it where given none (38.282) — `undefined` where that is unset.
+ * configures it where given none (38.279) — `undefined` where that is unset.
  */
 async function urlNamed(
     app: AppHandle,
@@ -702,8 +702,8 @@ async function urlNamed(
 }
 
 /**
- * 38.291 — logs in to the app `--url` names, or else `APP_URL`, in the browser, and keeps the seal
- * it hands back (38.290); returns the exit code.
+ * 38.288 — logs in to the app `--url` names, or else `APP_URL`, in the browser, and keeps the seal
+ * it hands back (38.287); returns the exit code.
  */
 async function login(
     host: Host,
@@ -719,13 +719,13 @@ async function login(
     }
     if (!url.startsWith('https://')) {
         console.error(
-            `${host.name} login: ${url} is not https, and a login is sent over https alone. RULEBOOK 38.290.`,
+            `${host.name} login: ${url} is not https, and a login is sent over https alone. RULEBOOK 38.287.`,
         )
         return 1
     }
     if ((await loginOffered(url)) === false) {
         console.error(
-            `${host.name} login: ${url} names no login page (APP_LOGIN_URL). RULEBOOK 38.291.`,
+            `${host.name} login: ${url} names no login page (APP_LOGIN_URL). RULEBOOK 38.288.`,
         )
         return 1
     }
@@ -770,7 +770,7 @@ async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
 }
 
 /**
- * A fetch against a generated surface, on the app 38.280 reaches or on one booted here — or the exit
+ * A fetch against a generated surface, on the app 38.277 reaches or on one booted here — or the exit
  * code of a refusal.
  *
  * 38.9 — the app booted in this process derives it from the same route table the served one does.
@@ -794,7 +794,7 @@ async function surfaceAt(
 /**
  * `openapi`: prints the OpenAPI document — redirected to a file, where one is wanted.
  *
- * 38.9 — from the route table of the build reached (38.280).
+ * 38.9 — from the route table of the build reached (38.277).
  */
 async function openapi(
     host: Host,

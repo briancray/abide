@@ -1,4 +1,4 @@
-// 38.290, 38.291 — THE SEAL A COMMAND KEEPS: handed over in the browser, kept under the app's URL, and
+// 38.287, 38.288 — THE SEAL A COMMAND KEEPS: handed over in the browser, kept under the app's URL, and
 // sent to that app over https alone. The keychain is swapped for a map: nothing here touches it.
 
 import { afterEach, expect, test } from 'bun:test'
@@ -23,9 +23,9 @@ SEALS.set = async (app, seal) => {
 
 afterEach(() => kept.clear())
 
-// 38.290 — SENT TO THE APP IT WAS KEPT FOR, OVER HTTPS, and a refreshed one replaces it. THE REVERT:
+// 38.287 — SENT TO THE APP IT WAS KEPT FOR, OVER HTTPS, and a refreshed one replaces it. THE REVERT:
 // drop the https check in `sealedHeaders`; the http app is sent the seal.
-test('a kept seal is the bearer of a call to its app over https alone — 38.290', async () => {
+test('a kept seal is the bearer of a call to its app over https alone — 38.287', async () => {
     kept.set('https://app.test/health', 'sealed')
     kept.set('http://app.test/health', 'sealed')
     expect(await sealedHeaders('https://app.test/health/')).toEqual({
@@ -40,9 +40,9 @@ test('a kept seal is the bearer of a call to its app over https alone — 38.290
     expect(kept.get('https://app.test/health')).toBe('refreshed')
 })
 
-// 38.291 — `login` OPENS THE APP'S LOGIN WITH A LOOPBACK RETURN and keeps what comes back to it, or
+// 38.288 — `login` OPENS THE APP'S LOGIN WITH A LOOPBACK RETURN and keeps what comes back to it, or
 // gives up naming the clause. THE REVERT: drop `SEALS.set` from `logIn`; nothing is kept.
-test('logging in keeps the seal handed back to the loopback return — 38.291', async () => {
+test('logging in keeps the seal handed back to the loopback return — 38.288', async () => {
     let opened = ''
     let answered: Promise<Response> | undefined
     await logIn('https://app.test/health/', (address) => {
@@ -63,7 +63,7 @@ test('logging in keeps the seal handed back to the loopback return — 38.291', 
         'Logged in to https://app.test/health',
     )
     await expect(logIn('https://app.test', () => {}, 50)).rejects.toThrow(
-        'RULEBOOK 38.291',
+        'RULEBOOK 38.288',
     )
 })
 
@@ -77,10 +77,10 @@ const account = (login: unknown) => () =>
         login,
     })
 
-// 25.7, 38.291 — WHAT A HEALTH ACCOUNT SAYS OF LOGGING IN, and a proxy asking for a login first, or a
+// 25.7, 38.288 — WHAT A HEALTH ACCOUNT SAYS OF LOGGING IN, and a proxy asking for a login first, or a
 // server from before 25.7, is no answer rather than a no. THE REVERT: read a missing `login` as
 // `false` in `loginOffered`; the server from before 25.7 reads as a no, and `login` refuses it.
-test('the health account says whether the app can be logged in to, and a redirect says nothing — 25.7, 38.291', async () => {
+test('the health account says whether the app can be logged in to, and a redirect says nothing — 25.7, 38.288', async () => {
     const asked: string[] = []
     expect(
         await loginOffered(
@@ -109,9 +109,9 @@ test('the health account says whether the app can be logged in to, and a redirec
     ).toBeUndefined()
 })
 
-// 38.297 — THE LOGIN ITEM STANDS for an https APP_URL whose health does not say no. THE REVERT: drop
+// 38.294 — THE LOGIN ITEM STANDS for an https APP_URL whose health does not say no. THE REVERT: drop
 // the `false` test from `loginLabel`; the app naming no login page shows the item.
-test('the login item is labelled for an https app that does not say it has no login — 38.297', async () => {
+test('the login item is labelled for an https app that does not say it has no login — 38.294', async () => {
     expect(
         await loginLabel('https://app.test/health', answering(account(true))),
     ).toBe('Log In to app.test…')
@@ -126,11 +126,11 @@ test('the login item is labelled for an https app that does not say it has no lo
     ).toBeUndefined()
 })
 
-// 38.281, 38.290 — THE HEALTH ACCOUNT IS READ WITH THE SEAL KEPT FOR ITS APP, the one read behind both a
+// 38.278, 38.287 — THE HEALTH ACCOUNT IS READ WITH THE SEAL KEPT FOR ITS APP, the one read behind both a
 // command's build check and the Mac launcher's connect check: an app whose middleware keeps its
 // account behind a login answers the build only to a caller logged in. THE REVERT: fetch the account
 // in `healthOf` with `fetcher` alone rather than through `sealedFetch`; no bearer is sent.
-test('the health account is read carrying the seal kept for its app — 38.281, 38.290', async () => {
+test('the health account is read carrying the seal kept for its app — 38.278, 38.287', async () => {
     kept.set('https://app.test', 'sealed')
     let bearer = null as string | null
     const fetcher = (async (_address: string, init?: RequestInit) => {

@@ -72,12 +72,12 @@ export type DevOptions = {
     port?: number | undefined
     /** 38.136 — the interface the listener binds, every one where `undefined`. */
     hostname?: string | undefined
-    /** 38.269 — the build served: the web one where none is named. */
+    /** 38.268 — the build served: the web one where none is named. */
     build?: Build | undefined
-    /** 38.271 — `--headless`: the Mac build served with no window on it. */
+    /** 38.258 — `--headless`: the Mac build served with no window on it. */
     headless?: boolean | undefined
     /**
-     * 38.278 — a port another build of this `abide dev` took, which this one, named no port,
+     * 38.275 — a port another build of this `abide dev` took, which this one, named no port,
      * looks for a free one above.
      */
     above?: number | undefined
@@ -102,7 +102,7 @@ export type DevWindow = {
     credential: string
     /** 38.166 — the public files the menu bar extra may be drawn from, by address. */
     icons: [string, string][]
-    /** 38.304 — the Develop menu, and whether it pulls from production. */
+    /** 38.301 — the Develop menu, and whether it pulls from production. */
     develop: { production: boolean }
 }
 
@@ -175,7 +175,7 @@ export async function serveDev(
     // open, which is what a command that IS a server wants: the only ways out of `abide dev` are a
     // signal and a throw, exactly as for a served build.
     //
-    // 38.278 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
+    // 38.275 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
     // reloads the build that has it, alone.
     const checker = new KeptChecker(options.root, moved, undefined, [
         `${options.root}/${made === 'macos' ? 'web' : MACOS_DIRECTORY}`,
@@ -191,7 +191,7 @@ export async function serveDev(
     // 23.38 — the Mac build's alone: no other imports Swift.
     const libraries =
         made === 'macos' ? new DevLibraries(options.root) : undefined
-    // 38.264 — the bundle the app and the window run as, where there is native code or a window to
+    // 38.263 — the bundle the app and the window run as, where there is native code or a window to
     // ask the platform for a permission: brought up to date by each compile, as the libraries are.
     let host: string | undefined
     // The name the app last said it shows, which the bundle is named by from the compile after.
@@ -215,7 +215,7 @@ export async function serveDev(
     const credential = windowed ? randomToken(16, 'hex') : ''
     let window: Bun.Subprocess | undefined
     let waiting: Parameters<typeof openWindow>[0] | undefined
-    // 38.304 — what the last worker to boot said the Develop menu works on.
+    // 38.301 — what the last worker to boot said the Develop menu works on.
     let developing: DevelopFolders | undefined
     let published = new Map<string, string>()
 
@@ -233,11 +233,11 @@ export async function serveDev(
     // failure changes is what the worker serves. The throw drops the checker (`KeptChecker.run`).
     async function compile(): Promise<Compiled> {
         try {
-            // 38.316, 38.318 — either build's crate, before the compile types its `.rs` imports; a
+            // 38.313, 38.315 — either build's crate, before the compile types its `.rs` imports; a
             // save that moved nothing under it runs no cargo.
             await rustLibrary(options.root)
             const compiled = await checker.run((live) =>
-                // 38.269 — the build served.
+                // 38.268 — the build served.
                 compileApp(options.root, live, made),
             )
             // 14 and 32.14 — what the compiler has to say, on every compile.
@@ -310,7 +310,7 @@ export async function serveDev(
                 ...process.env,
                 APP_LIBRARY_DIR: libraries?.directory,
                 ABIDE_DEV_HOST: host,
-                // 38.279 — the Mac build, as an app of its own.
+                // 38.276 — the Mac build, as an app of its own.
                 ABIDE_DEV_MACOS: made === 'macos' ? '1' : undefined,
             },
             stdio: ['inherit', 'inherit', 'inherit'],
@@ -402,8 +402,8 @@ export async function serveDev(
         relay.endAll('abide dev replaced the app mid-response', true)
     }
 
-    // 38.304 — THE DEVELOP MENU'S ACTIONS, asked by the window's process with its credential: the app
-    // stopped, its data folder emptied or replaced (38.299, 38.302), and the app started again on it.
+    // 38.301 — THE DEVELOP MENU'S ACTIONS, asked by the window's process with its credential: the app
+    // stopped, its data folder emptied or replaced (38.296, 38.299), and the app started again on it.
     // Show Data Folder leaves the app as it is. Each answers the sentence the window shows.
     async function develop(
         request: Request,
@@ -458,7 +458,7 @@ export async function serveDev(
             origin: served.url.origin,
             credential,
             icons,
-            // 38.304 — production only where the app's builds answer alike, as the worker found.
+            // 38.301 — production only where the app's builds answer alike, as the worker found.
             develop: { production: native.develop.production !== undefined },
         }
         window = Bun.spawn(hosted('./devWindow.ts'), {
@@ -614,7 +614,7 @@ export async function serveDev(
     return served as unknown as Bun.Server<undefined>
 }
 
-// 38.278 — EVERY BUILD'S CLOSE, on the first signal: the command ends once all of them have closed,
+// 38.275 — EVERY BUILD'S CLOSE, on the first signal: the command ends once all of them have closed,
 // where a handler per build raising the signal again ended it with the other's checker still open.
 const CLOSES: (() => Promise<void>)[] = []
 

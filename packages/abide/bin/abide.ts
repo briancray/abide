@@ -112,7 +112,7 @@ const DISK: Host = {
     // 38.100 — built in this process rather than a child, where nobody built it, and said on
     // stderr: the command's stdout is its own — `openapi`'s document, `mcp`'s messages.
     app: ({ values }) => {
-        // 38.268 — the build named, or the one 42.23 names.
+        // 38.267 — the build named, or the one 42.23 names.
         const directories = directoriesOf(values)
         const handle = appOnDisk(
             directories,
@@ -127,7 +127,7 @@ const DISK: Host = {
             ? handle
             : { ...handle, boot: async () => RUNTIME_REFUSAL }
     },
-    // 38.280 — the source tree remembers no running app: a command names one with `--url`, or boots
+    // 38.277 — the source tree remembers no running app: a command names one with `--url`, or boots
     // the build here.
     reach: undefined,
     source: {
@@ -166,7 +166,7 @@ const SERVER_STYLESHEETS: Bun.BunPlugin = {
  * `abide build`: every build the app has, or the ones `--macos` and `--web` name, each as one
  * executable below `--out` — `dist` in the app's package where none is named. 38.10.
  *
- * 38.273 — the web build at `web/<name>`, the Mac one as `macos/<Name>.app` with its update
+ * 38.271 — the web build at `web/<name>`, the Mac one as `macos/<Name>.app` with its update
  * beside it in `macos/updates`, or under `--headless` as `macos/<name>` with no window.
  */
 async function build(
@@ -178,8 +178,8 @@ async function build(
     for (const platform of named ?? platformsOf(root)) {
         const refusal = unmakeable(platform, values)
         if (refusal === undefined) made.push(platform)
-        // 38.77, 38.274 — a platform named and not to be made here is refused; one the app has
-        // where none is named is passed over, saying so (38.272).
+        // 38.77, 38.272 — a platform named and not to be made here is refused; one the app has
+        // where none is named is passed over, saying so (38.270).
         else if (named !== undefined) {
             console.error(`abide build: ${refusal}`)
             return 1
@@ -214,7 +214,7 @@ async function build(
 /**
  * Why `platform` is not to be made or served on this machine with these flags, or `undefined` where
  * it is: a window is AppKit's or visionOS's, made on macOS alone, and for its own platform rather
- * than a `--target`. `abide build` and `abide dev` both ask it. 38.77, 38.263, 38.274.
+ * than a `--target`. `abide build` and `abide dev` both ask it. 38.77, 38.258, 38.272.
  */
 function unmakeable(
     platform: Platform,
@@ -232,7 +232,7 @@ function unmakeable(
 
 /**
  * The platforms `--web`, `--macos` and `--visionos` name, the web one first, or `undefined` where
- * none is named and a command takes every one the app has. 38.272, 38.278.
+ * none is named and a command takes every one the app has. 38.270, 38.275.
  */
 function platformsFlagged(values: Given['values']): Platform[] | undefined {
     const named = PLATFORMS.filter(
@@ -242,7 +242,7 @@ function platformsFlagged(values: Given['values']): Platform[] | undefined {
 }
 
 /**
- * 38.319, 38.321, 38.322 — the visionOS app, in `directory`: a window on `APP_URL` as the web build
+ * 38.316, 38.318, 38.319 — the visionOS app, in `directory`: a window on `APP_URL` as the web build
  * configures it, signed for the device where an identity and a provisioning profile are named, else
  * built for the Simulator.
  */
@@ -251,7 +251,7 @@ async function visionosApp(root: string, directory: string): Promise<number> {
     const address = publicUrl()
     if (address === undefined) {
         console.error(
-            'abide build --visionos: the visionOS app opens APP_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.321.',
+            'abide build --visionos: the visionOS app opens APP_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.318.',
         )
         return 1
     }
@@ -290,7 +290,7 @@ async function executables(
     kept: AppChecker | undefined,
 ): Promise<number> {
     const platforms = values.target?.split(',') ?? [undefined]
-    // 38.316, 38.317 — the crate for every platform before anything is written, so a target that is
+    // 38.313, 38.314 — the crate for every platform before anything is written, so a target that is
     // not installed costs nothing. The build below makes this machine's, which a `.rs` import is
     // typed and loaded by.
     const libraries: (string | undefined)[] = []
@@ -337,7 +337,7 @@ async function nativeApp(
     const executable = executableName(identity.name)
     const signer = envNamed('ABIDE_SIGN_IDENTITY')
     const notary = envNamed('ABIDE_NOTARY_PROFILE')
-    // 38.292 — nothing signed is nothing to send.
+    // 38.289 — nothing signed is nothing to send.
     if (values.unsigned === true && values.publish === true) {
         console.error(
             'abide build --macos: --publish sends the signed update, and --unsigned writes none. Drop one of the two.',
@@ -381,7 +381,7 @@ async function nativeApp(
     const staged = `${buildDirectory(root)}/swift/libraries`
     await rm(staged, { recursive: true, force: true })
     let libraries: string[]
-    // 38.309, 38.316 — the crate, for this Mac, embedded in the executable as the web build's is.
+    // 38.306, 38.313 — the crate, for this Mac, embedded in the executable as the web build's is.
     let rust: string | undefined
     try {
         // Two toolchains, neither waiting on the other.
@@ -512,12 +512,12 @@ async function nativeApp(
         `abide build --macos: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
     )
     if (values.publish === true) {
-        // 38.292 — `APP_URL` as the app configures it, read once `nativeName` entered the build.
+        // 38.289 — `APP_URL` as the app configures it, read once `nativeName` entered the build.
         const appUrl = publicUrl()
         const refused = await sendRelease(appUrl, updates, feed)
         if (refused !== undefined) {
             console.error(`abide build --macos: ${refused}`)
-            // 38.325 — what the web build's APP_RELEASE_KEY has to name for it to keep this build.
+            // 38.322 — what the web build's APP_RELEASE_KEY has to name for it to keep this build.
             console.error(
                 `abide build --macos: the web build keeps a release signed by the key its APP_RELEASE_KEY names; this build's is ${publicKey}`,
             )
@@ -639,7 +639,7 @@ async function compileExecutable(
         BUNDLED.set(written, bundled)
     }
     const { plugins, workers, threads } = await bundled
-    // 38.309 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
+    // 38.306 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
     // finds it by name below the executable's root.
     const embedded = `${out}/${RUST_LIBRARY_FILE}`
     await rm(embedded, { force: true })
@@ -1123,20 +1123,20 @@ async function dev(
     { values }: Given,
 ): Promise<number | undefined> {
     const { port, hostname, headless } = values
-    // 38.323 — `--visionos` runs the visionOS app in the Simulator on the web build, served too.
+    // 38.320 — `--visionos` runs the visionOS app in the Simulator on the web build, served too.
     const simulator =
         values.visionos === true ? await visionSimulator() : undefined
     if (simulator instanceof Error) {
         console.error(`abide dev --visionos: ${simulator.message}`)
         return 1
     }
-    // 38.278 — the builds named, else every one the app has, as `abide build` makes them; the
+    // 38.275 — the builds named, else every one the app has, as `abide build` makes them; the
     // visionOS app's is the web one's, served too.
     const named = platformsFlagged(values)
     const builds = (named ?? buildsOf(root)).filter(isBuild)
     if (simulator !== undefined && !builds.includes('web'))
         builds.unshift('web')
-    // 38.263 — the window is AppKit's, as the Mac app's is (38.77).
+    // 38.258 — the window is AppKit's, as the Mac app's is (38.77).
     for (const made of builds) {
         const refusal = unmakeable(made, values)
         if (refusal === undefined) continue
@@ -1144,7 +1144,7 @@ async function dev(
         return 1
     }
     process.env.NODE_ENV ??= 'development'
-    // 38.278 — the web build first, on the port 38.63 and 38.64 give it, and the Mac build on the
+    // 38.275 — the web build first, on the port 38.63 and 38.64 give it, and the Mac build on the
     // first free one above it: each in a worker of its own, and the window on the native one alone.
     let above: number | undefined
     for (const made of builds) {

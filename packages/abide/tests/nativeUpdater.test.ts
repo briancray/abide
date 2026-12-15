@@ -388,9 +388,9 @@ test('the first bundle makes the key, and every one after it reuses it — 38.14
 })
 
 // THE REVERT is `defaultMenu` adding the item whatever `update` is: the app with no feed shows
-// Check for Updates… too. 38.287 — the command line and Claude Code items stand in every app's; THE
+// Check for Updates… too. 38.284 — the command line and Claude Code items stand in every app's; THE
 // REVERT: drop them from `defaultMenu`, and neither role is listed.
-test("the update role stands under the app's name only where onLauncher names a feed — 38.149, 38.287, 38.297", () => {
+test("the update role stands under the app's name only where onLauncher names a feed — 38.149, 38.284, 38.294", () => {
     const roles = (update: string | undefined): string => {
         const [application] = menuBar('CRM', [], {
             connect: true,
@@ -410,7 +410,7 @@ test("the update role stands under the app's name only where onLauncher names a 
     expect(roles('Check for Updates…')).toBe(
         'about update — installCommandLine registerMcp — hide hideOthers showAll — quit',
     )
-    // 38.297 — the login item beside them, where there is a label for it. THE REVERT: drop it from
+    // 38.294 — the login item beside them, where there is a label for it. THE REVERT: drop it from
     // `defaultMenu`; no `login` role is listed.
     const [application] = menuBar('CRM', [], {
         connect: true,
@@ -452,11 +452,11 @@ test('onLauncher takes an update address, and refuses one that is not a URL — 
 // reason reads undefined. 38.218, 38.219 — with no identity named, signed ad hoc and said so. THE
 // REVERT: drop the warning; `signed ad hoc` is not in what it says.
 //
-// 38.272, 38.273 — GIVEN NEITHER `--macos` NOR `--web`, AN APP WITH A NATIVE BUILD GETS BOTH, each
+// 38.270, 38.271 — GIVEN NEITHER `--macos` NOR `--web`, AN APP WITH A NATIVE BUILD GETS BOTH, each
 // in its own directory of `dist` (38.46). THE REVERT: answer `['macos']` alone from `buildsNamed`;
 // `dist/web/faster-app` is not there.
 test.skipIf(process.platform !== 'darwin')(
-    'abide build names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named, and writes the web build beside it — 38.78, 38.87, 38.194, 38.218, 38.219, 38.272, 38.273',
+    'abide build names the bundle by APP_NAME and keeps its executable and identifier, signed ad hoc where no identity is named, and writes the web build beside it — 38.78, 38.87, 38.194, 38.218, 38.219, 38.270, 38.271',
     async () => {
         const app = temporaryModule({
             'package.json': JSON.stringify({

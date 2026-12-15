@@ -3,7 +3,7 @@ import { ranAnyway } from './ran.ts'
 /**
  * Adds `executable`'s `mcp` to the user scope of Claude Code's configuration as `name`, through the
  * `claude` at `claude` — Claude Code rewrites that file while it runs, so it is the one to write it.
- * Answers what to tell the person; refuses another server of that name. 38.286.
+ * Answers what to tell the person; refuses another server of that name. 38.283.
  */
 export async function registerMcp(
     claude: string,
@@ -15,7 +15,7 @@ export async function registerMcp(
         if (standing.written.includes(executable))
             return `Claude Code already has \`${name}\`.`
         throw new Error(
-            `Claude Code has another MCP server named \`${name}\` — remove it with \`claude mcp remove --scope user ${name}\`, then add again. RULEBOOK 38.286.`,
+            `Claude Code has another MCP server named \`${name}\` — remove it with \`claude mcp remove --scope user ${name}\`, then add again. RULEBOOK 38.283.`,
         )
     }
     const added = await ranAnyway([

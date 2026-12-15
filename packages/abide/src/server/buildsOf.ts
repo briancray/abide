@@ -7,8 +7,8 @@ import { isNativePage, isRpcFile, placement, skipped } from './placement.ts'
 
 /**
  * Every build the app under `root` has, the web one first: the web one where a file stands outside
- * `macos` or the Mac one is not there, and the Mac one where `macos` holds a file. 38.272,
- * 38.267, 38.278.
+ * `macos` or the Mac one is not there, and the Mac one where `macos` holds a file. 38.270,
+ * 38.266, 38.275.
  */
 export function buildsOf(root: string): Build[] {
     const macos = holds(root, MACOS_DIRECTORY, anyFile)
@@ -20,7 +20,7 @@ export function buildsOf(root: string): Build[] {
 
 /**
  * Every platform `abide build` makes for the app under `root`: its builds, and the visionOS app
- * where `visionos` holds a file. 38.272.
+ * where `visionos` holds a file. 38.270.
  */
 export function platformsOf(root: string): Platform[] {
     const platforms: Platform[] = buildsOf(root)
@@ -31,7 +31,7 @@ export function platformsOf(root: string): Platform[] {
 /**
  * Whether the app under `root` is split: it has both builds, and a build directory holds a route —
  * a page or an rpc file — so the two answer differently. The Mac app's own two pages are no route
- * of the app's (23.37). 38.281.
+ * of the app's (23.37). 38.278.
  */
 export function isSplit(root: string): boolean {
     if (buildsOf(root).length < 2) return false

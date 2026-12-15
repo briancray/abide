@@ -1,4 +1,4 @@
-// 38.276 — WHICH BUILD THE WORK RUNNING WAS MADE FOR, fixed when the build was made and never read
+// 38.274 — WHICH BUILD THE WORK RUNNING WAS MADE FOR, fixed when the build was made and never read
 // off a request: the Mac app's server and window, or the web one's server and browsers. A
 // browser's bundle has it written in (`clientBundle`'s define); a server has it from the
 // compilation it entered (`enterApp`), in the environment, where a thread it starts reads it too.

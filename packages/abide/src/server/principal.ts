@@ -190,8 +190,8 @@ async function documentOf(
 }
 
 /**
- * Whether this request's caller is one any hook of `hooks` allows: `onSnapshot`'s (38.300) and
- * `onRelease`'s (38.324) gate, closed where the app files none.
+ * Whether this request's caller is one any hook of `hooks` allows: `onSnapshot`'s (38.297) and
+ * `onRelease`'s (38.321) gate, closed where the app files none.
  */
 export async function allowedBy(
     hooks: Parameters<typeof inOrder<Allows>>[0],

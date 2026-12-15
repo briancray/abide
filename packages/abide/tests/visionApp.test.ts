@@ -1,4 +1,4 @@
-// 38.319-38.323 — THE VISIONOS APP: a window on `APP_URL`, built by `swiftc` against the visionOS SDK
+// 38.316-38.320 — THE VISIONOS APP: a window on `APP_URL`, built by `swiftc` against the visionOS SDK
 // where Xcode carries it, refused where the app configures no `APP_URL`, and run in the Simulator by
 // `abide dev --visionos` where one is installed.
 
@@ -15,10 +15,10 @@ afterAll(removeTemporaryModules)
 
 const IDENTITY = { name: 'garden', version: '1.2.0' }
 
-// 38.320 — THE ADDRESS THE WINDOW OPENS IS IN ITS `Info.plist`, beside the platform it was built for.
+// 38.317 — THE ADDRESS THE WINDOW OPENS IS IN ITS `Info.plist`, beside the platform it was built for.
 // THE REVERT: drop the address entry from `visionPlist`; the app opens `about:blank`, and the
 // address is not in the list.
-test('the visionOS app names the address it opens and the platform it was built for — 38.320', () => {
+test('the visionOS app names the address it opens and the platform it was built for — 38.317', () => {
     const simulator = visionPlist(
         {
             executable: 'garden',
@@ -46,9 +46,9 @@ test('the visionOS app names the address it opens and the platform it was built 
     ).toContain('<string>XROS</string>')
 })
 
-// 38.321 — THE APP OPENS `APP_URL`, so an app configuring none is refused before anything is built.
+// 38.318 — THE APP OPENS `APP_URL`, so an app configuring none is refused before anything is built.
 // THE REVERT: drop the refusal from `visionosApp`; the build goes on to a window on nothing.
-test('abide build --visionos is refused where the app configures no APP_URL — 38.321', async () => {
+test('abide build --visionos is refused where the app configures no APP_URL — 38.318', async () => {
     const refused = await spawned(
         [
             'bun',
@@ -63,16 +63,16 @@ test('abide build --visionos is refused where the app configures no APP_URL — 
         { env: { ...process.env, APP_URL: undefined } },
     )
     expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain('RULEBOOK 38.321')
+    expect(refused.stderr).toContain('RULEBOOK 38.318')
 })
 
-// 38.319, 38.320, 38.226 — `abide build --visionos` WRITES THE APP: its executable built for the
+// 38.316, 38.317, 38.226 — `abide build --visionos` WRITES THE APP: its executable built for the
 // Simulator, its `Info.plist` abide's under the author's, the address the window opens beside it.
 // Skipped where Xcode carries no visionOS SDK, which only a Mac with Xcode's visionOS platform does.
 // THE REVERT: build the executable for macOS (`-target arm64-apple-macos`); `file` reads a Mac
 // executable, and the platform test fails.
 test.skipIf((await visionSdk('xrsimulator')) === undefined)(
-    'abide build --visionos writes the app for the Simulator, opening APP_URL — 38.319, 38.320',
+    'abide build --visionos writes the app for the Simulator, opening APP_URL — 38.316, 38.317',
     async () => {
         const out = temporaryModule({})
         const built = await spawned(
@@ -123,11 +123,11 @@ test.skipIf((await visionSdk('xrsimulator')) === undefined)(
     120_000,
 )
 
-// 38.323 — WITH NO VISIONOS SIMULATOR INSTALLED, `abide dev --visionos` IS REFUSED NAMING WHAT TO
+// 38.320 — WITH NO VISIONOS SIMULATOR INSTALLED, `abide dev --visionos` IS REFUSED NAMING WHAT TO
 // INSTALL, before anything is served. Skipped where one is installed, which this case cannot read.
 // THE REVERT: drop the refusal from `dev`; the web build is served and the process stays up.
 test.skipIf(!((await visionSimulator()) instanceof Error))(
-    'abide dev --visionos is refused where no visionOS simulator is installed — 38.323',
+    'abide dev --visionos is refused where no visionOS simulator is installed — 38.320',
     async () => {
         const refused = await spawned(
             [
@@ -141,7 +141,7 @@ test.skipIf(!((await visionSimulator()) instanceof Error))(
             { deadline: 30_000 },
         )
         expect(refused.exitCode).toBe(1)
-        expect(refused.stderr).toContain('RULEBOOK 38.323')
+        expect(refused.stderr).toContain('RULEBOOK 38.320')
     },
     60_000,
 )

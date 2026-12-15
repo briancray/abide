@@ -71,7 +71,7 @@ export const RPC_SERVER: {
      * How a call reaches the app at a URL, with no trailing slash: over the wire, carrying the seal kept
      * for it and keeping one it refreshes.
      *
-     * 16.134, 38.290 — `null` in a browser, where `handler.at` is refused (16.135).
+     * 16.134, 38.287 — `null` in a browser, where `handler.at` is refused (16.135).
      */
     sendTo: ((app: string) => Send) | null
 } = {

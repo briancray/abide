@@ -160,10 +160,10 @@ test('a write into the build directory is not heard as a move, and a source writ
     }
 })
 
-// 38.278 — A SAVE UNDER THE OTHER BUILD'S DIRECTORY IS NO MOVE to the build that does not hold it, and
+// 38.275 — A SAVE UNDER THE OTHER BUILD'S DIRECTORY IS NO MOVE to the build that does not hold it, and
 // one beside it still is. THE REVERT: drop the caller's directories from `ignored` in the constructor;
 // the native file is heard, `native` true where false is due.
-test('a write under a directory the caller ignores is not heard, and a shared one is — 38.278', async () => {
+test('a write under a directory the caller ignores is not heard, and a shared one is — 38.275', async () => {
     const root = temporaryModule({
         'index.abide': '<p>shared</p>',
         'macos/only.abide': '<p>macos</p>',

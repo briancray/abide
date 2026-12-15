@@ -385,12 +385,12 @@ test("the launcher is no route and the menu bar extra's page answers in abide's 
     expect(tree).toEqual({ routes: ['/', '/__abide/menubar'], refused: '' })
 })
 
-// 38.266 — A BUNDLE FILE WHERE IT STOOD BEFORE IS REFUSED NAMING WHERE IT GOES, rather than a native
+// 38.265 — A BUNDLE FILE WHERE IT STOOD BEFORE IS REFUSED NAMING WHERE IT GOES, rather than a native
 // app built without it.
 //
 // THE REVERT: drop the `MOVED` check in `appFiles`; the plist is refused as a stray file in an
 // address directory (23.22), naming nowhere it belongs.
-test('a bundle file directly in src/macos is refused naming src/macos/lib — 38.266', async () => {
+test('a bundle file directly in src/macos is refused naming src/macos/lib — 38.265', async () => {
     const stale = await compiledTree(
         { 'macos/Info.plist': '<plist/>' },
         'macos',
@@ -399,19 +399,19 @@ test('a bundle file directly in src/macos is refused naming src/macos/lib — 38
     expect(stale.refused).toContain('Info.plist')
 })
 
-// 38.266 — THE MAC BUILD'S DIRECTORY OF BEFORE PLATFORMS IS REFUSED NAMING `src/macos/`, rather than read
+// 38.265 — THE MAC BUILD'S DIRECTORY OF BEFORE PLATFORMS IS REFUSED NAMING `src/macos/`, rather than read
 // as an address directory answering its pages at `/native/…` in every build.
 //
 // THE REVERT: drop the `native` row of `RENAMED.directories`; `native/Card.abide`
 // answers at `/native/Card` and nothing is refused.
-test('a native directory in the root is refused naming src/macos — 38.266', async () => {
+test('a native directory in the root is refused naming src/macos — 38.265', async () => {
     for (const build of ['macos', 'web'] as const) {
         const old = await compiledTree(
             { 'native/Card.abide': '<p>card</p>' },
             build,
         )
         expect(old.refused).toContain('src/macos')
-        expect(old.refused).toContain('RULEBOOK 23.34, 38.266')
+        expect(old.refused).toContain('RULEBOOK 23.34, 38.265')
     }
 })
 

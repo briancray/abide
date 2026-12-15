@@ -161,7 +161,7 @@ export class ShadowHost {
     }
 
     private standIn(name: string): string | undefined {
-        // 38.251, 38.315 — a `.swift` or `.rs` import is typed by the declaration its package's last
+        // 38.251, 38.312 — a `.swift` or `.rs` import is typed by the declaration its package's last
         // build wrote.
         if (name.endsWith('.d.ts') && BRIDGED_FILE.test(name.slice(0, -5))) {
             const file = bridgedFileOf(name.slice(0, -5))

@@ -65,7 +65,7 @@ const ADDED: Record<string, string> = {}
 
 // 38.236 — THE `.app`'S OWN `Frameworks`, where the process runs from one: the executable `abide
 // native` writes stands at `Contents/MacOS`. Read once, since the executable does not move under a
-// running process; declared above `config` for `ADDED`'s reason. 38.264 — save the bundle `abide dev`
+// running process; declared above `config` for `ADDED`'s reason. 38.263 — save the bundle `abide dev`
 // runs its app as, which `ABIDE_DEV_HOST` names and which holds no libraries: 38.237's stand.
 const BUNDLED =
     Bun.env.ABIDE_DEV_HOST === process.execPath
@@ -155,7 +155,7 @@ export function shownName(): string {
 }
 
 /**
- * 38.279 — `name`, or under `abide dev`'s Mac build the name of an app of its own: it keeps no
+ * 38.276 — `name`, or under `abide dev`'s Mac build the name of an app of its own: it keeps no
  * data, and shows no name, that the installed app does. `dev` is that build's, which the listener
  * marks its worker as (`ABIDE_DEV_MACOS`), and a thread inherits.
  */
@@ -170,7 +170,7 @@ function ownName(
  * 38.73 — where the native launcher remembers what it did: `APP_DATA_DIR` as the environment and
  * `onConfig`'s defaults set it, else the derived one — read before any schema, for `shownName`'s
  * reason, and before any start, since what a start sends is among what it remembers. `dev`: as
- * `abide dev`'s Mac build keeps it (38.279), where the reader is not that build's worker.
+ * `abide dev`'s Mac build keeps it (38.276), where the reader is not that build's worker.
  */
 export function launcherDataDirectory(
     dev = process.env.ABIDE_DEV_MACOS === '1',
@@ -337,7 +337,7 @@ function listedOrigins(): ReadonlySet<string> {
 }
 
 /**
- * 36.25, 38.282 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
+ * 36.25, 38.279 — the app's public URL, `APP_URL` as the configuration's layers give it, trailing
  * slash dropped, in either build; `undefined` where none is set. Read before any schema checks the
  * document, which may require what only the launcher's start form supplies.
  */
@@ -370,7 +370,7 @@ export function loginUrl(): string | undefined {
 }
 
 /**
- * 38.325 — `APP_RELEASE_KEY`, the public key a release sent to `/__abide/releases` must be signed by:
+ * 38.322 — `APP_RELEASE_KEY`, the public key a release sent to `/__abide/releases` must be signed by:
  * `undefined` where none is set.
  */
 export function releaseKey(): string | undefined {

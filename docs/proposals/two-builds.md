@@ -14,23 +14,23 @@ the web build that serves nothing. An app with no platform directory is one webs
 
 | # | Decision | RULEBOOK |
 | --- | --- | --- |
-| 1 | Platform directories at the root: `web`, `macos`, `visionos`; `windows` and `linux` reserved. A file under one is in that platform's build alone. | 23.34–23.37, 23.41, 38.265, 38.266 |
+| 1 | Platform directories at the root: `web`, `macos`, `visionos`; `windows` and `linux` reserved. A file under one is in that platform's build alone. | 23.34–23.37, 23.41, 38.264, 38.265 |
 | 2 | An import across a platform directory is a build error, save an rpc file of `src/web/` imported from `src/macos/`, which is a stand-in calling the web build. Swift only from `src/macos/`. | 23.38–23.40, 16.137–16.139 |
 | 3 | A platform directory's layout and error page stand inside the shared ones at their route; its hooks run after theirs. | 35.25, 35.12, 37.7 |
-| 4 | One flag per platform directory on `build` and `dev` (`--web`, `--macos`, `--visionos`); none means every platform the app has that this machine can make. `--target` names the executable's OS and architecture, several comma-separated. | 38.47, 38.48, 38.77, 38.269, 38.272, 38.274 |
-| 5 | `abide build` writes each build as one executable, the Mac one inside its `.app`; `compile`, `native` and `start` are refused. | 38.10, 38.46, 38.273, 38.275 |
-| 6 | `build()` answers `'macos'` or `'web'`; `abide check` checks every build; `createApp({ build })`. | 38.267, 38.268, 38.276, 38.277, 42.23 |
-| 7 | `abide dev` serves every build, the Mac one as an app of its own (` Dev`, its own data); `.env.macos` / `.env.web`. | 38.278, 38.279, 27.17 |
+| 4 | One flag per platform directory on `build` and `dev` (`--web`, `--macos`, `--visionos`); none means every platform the app has that this machine can make. `--target` names the executable's OS and architecture, several comma-separated. | 38.47, 38.48, 38.77, 38.268, 38.270, 38.272 |
+| 5 | `abide build` writes each build as one executable, the Mac one inside its `.app`; `compile`, `native` and `start` are refused. | 38.10, 38.46, 38.271, 38.273 |
+| 6 | `build()` answers `'macos'` or `'web'`; `abide check` checks every build; `createApp({ build })`. | 38.266, 38.267, 38.274, 42.23 |
+| 7 | `abide dev` serves every build, the Mac one as an app of its own (` Dev`, its own data); `.env.macos` / `.env.web`. | 38.275, 38.276, 27.17 |
 | 8 | `clients: { ui, mcp, cli, openapi }` became `publish: { mcp, cli, openapi }`. | 16.37, 20.1–20.3 |
-| 9 | Commands reach the right build: `--url`, else the native app's server or connect, else the build booted here. A split app refuses the other build's server; `/__abide/health` reports `build`. | 25.6, 38.280–38.282 |
-| 10 | The `.app` owns its server (`server.json`); a command finding none opens the app in the background. | 38.283, 38.284, 38.75 |
-| 11 | Menu roles: Install Command Line Tool, Add to Claude Code, Log In. | 38.285–38.287, 38.297, 44.126 |
-| 12 | `APP_URL` is the public URL in both builds; the Mac build serves on its own loopback. | 36.25, 38.288, 38.289 |
-| 13 | A `principal` seal carried as a bearer; `/__abide/login/native` hands one to `login`, kept in the keychain; `APP_LOGIN_URL` names the login page. `ABIDE_APP_TOKEN` and `ABIDE_APP_URL` are gone. | 25.7, 26.28–26.30, 36.26, 38.290, 38.291 |
-| 14 | The web build keeps the Mac app's releases: `abide build --macos --publish`, `/__abide/releases`, `/__abide/install`. | 38.292–38.296 |
-| 15 | The Develop menu in dev windows; `abide data clear` / `pull`; `/__abide/snapshot` behind `onSnapshot`. | 38.298–38.304 |
+| 9 | Commands reach the right build: `--url`, else the native app's server or connect, else the build booted here. A split app refuses the other build's server; `/__abide/health` reports `build`. | 25.6, 38.277–38.279 |
+| 10 | The `.app` owns its server (`server.json`); a command finding none opens the app in the background. | 38.280, 38.281, 38.75 |
+| 11 | Menu roles: Install Command Line Tool, Add to Claude Code, Log In. | 38.282–38.284, 38.294, 44.126 |
+| 12 | `APP_URL` is the public URL in both builds; the Mac build serves on its own loopback. | 36.25, 38.285, 38.286 |
+| 13 | A `principal` seal carried as a bearer; `/__abide/login/native` hands one to `login`, kept in the keychain; `APP_LOGIN_URL` names the login page. `ABIDE_APP_TOKEN` and `ABIDE_APP_URL` are gone. | 25.7, 26.28–26.30, 36.26, 38.287, 38.288 |
+| 14 | The web build keeps the Mac app's releases: `abide build --macos --publish`, `/__abide/releases`, `/__abide/install`. | 38.289–38.293 |
+| 15 | The Develop menu in dev windows; `abide data clear` / `pull`; `/__abide/snapshot` behind `onSnapshot`. | 38.295–38.301 |
 | 16 | `handler.at(url)`: the same handler, called on another app over the wire, carrying the seal kept for it. | 16.134–16.136 |
-| 17 | `abide build --visionos`: a SwiftUI window on `APP_URL`, run in the Simulator by `abide dev --visionos`. | 38.319–38.323, 38.281 |
+| 17 | `abide build --visionos`: a SwiftUI window on `APP_URL`, run in the Simulator by `abide dev --visionos`. | 38.316–38.320, 38.278 |
 
 ## Decisions taken on the way
 
@@ -38,7 +38,7 @@ the web build that serves nothing. An app with no platform directory is one webs
   the Mac app's directory, flag, build value and env file are all `macos`. "Native app" stays the
   prose for an app in its own window. A visionOS app is a native app that can only connect, so it
   needs no web-side "window app" and no `native/<platform>` nesting.
-- **What "split" is (38.281).** Both builds exist and a page or an rpc file stands in either
+- **What "split" is (38.278).** Both builds exist and a page or an rpc file stands in either
   platform directory. Only a split app refuses the other build's server, and a server that does not
   report its build is not refused.
 - **No command credential.** Every process that could read one beside `server.json` runs as the same
@@ -65,7 +65,7 @@ in the same process, never end to end:
 
 - the Log In, Install Command Line Tool, Add to Claude Code and Develop menu items in a real window;
 - `login` in a real browser, and a seal written to the real keychain;
-- a command opening the `.app` in the background (38.284);
+- a command opening the `.app` in the background (38.281);
 - `abide build --macos --publish` to a deployed web build, and the install script;
 - `handler.at` and the relay against a real https `APP_URL`;
 - the visionOS app in a Simulator (no visionOS runtime is installed here) or on a device.

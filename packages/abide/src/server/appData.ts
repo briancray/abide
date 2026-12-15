@@ -1,4 +1,4 @@
-// 38.298-38.303 — AN APP'S DATA FOLDER, TAKEN AND REPLACED WHOLE: what `/__abide/snapshot` answers,
+// 38.295-38.300 — AN APP'S DATA FOLDER, TAKEN AND REPLACED WHOLE: what `/__abide/snapshot` answers,
 // what `abide data` and `abide dev`'s Develop menu clear and pull into.
 //
 // A SNAPSHOT IS A FORM, one file per field named by its path below the folder: the standard body a
@@ -37,7 +37,7 @@ const SQLITE_HEADER = 'SQLite format 3\0'
 const DATABASE_SIDE_FILE = /-(wal|shm|journal)$/
 
 /**
- * 38.304 — what `abide dev`'s Develop menu works on: the folder the ` Dev` app keeps (38.279), the
+ * 38.301 — what `abide dev`'s Develop menu works on: the folder the ` Dev` app keeps (38.276), the
  * installed app's, and the production app it pulls from, where it has one.
  */
 export type DevelopFolders = {
@@ -47,7 +47,7 @@ export type DevelopFolders = {
 }
 
 /**
- * 38.279, 38.299 — the folders the Develop menu and `abide data` work on: the one `abide dev` runs
+ * 38.276, 38.296 — the folders the Develop menu and `abide data` work on: the one `abide dev` runs
  * the build with — the Mac build's under its ` Dev` name (`dev`, read from the process where not
  * given) — the installed app's, and the
  * production app a pull reaches, where there is one.
@@ -69,7 +69,7 @@ export function backupOf(directory: string): string {
     return `${directory}.backup`
 }
 
-/** 38.300 — every file under `directory`, each database copied whole, as a form by path. */
+/** 38.297 — every file under `directory`, each database copied whole, as a form by path. */
 export async function takeSnapshot(directory: string): Promise<FormData> {
     const relatives: string[] = []
     try {
@@ -117,7 +117,7 @@ function isMissing(thrown: unknown): boolean {
     return (thrown as { code?: string | undefined }).code === 'ENOENT'
 }
 
-/** 38.301 — replaces the folder at `directory` with what `form` holds, keeping it as its backup. */
+/** 38.298 — replaces the folder at `directory` with what `form` holds, keeping it as its backup. */
 export async function keepSnapshot(
     directory: string,
     form: FormData,
@@ -129,7 +129,7 @@ export async function keepSnapshot(
     for (const [relative, value] of form) {
         if (typeof value === 'string' || !isBelow(relative))
             throw new Error(
-                `the snapshot names ${JSON.stringify(relative)}, which is no file below the data folder. RULEBOOK 38.301.`,
+                `the snapshot names ${JSON.stringify(relative)}, which is no file below the data folder. RULEBOOK 38.298.`,
             )
         writes.push(Bun.write(`${staged}/${relative}`, value))
     }
@@ -137,7 +137,7 @@ export async function keepSnapshot(
     await replaced(directory, staged)
 }
 
-/** 38.299 — empties the folder at `directory`, keeping what it held as its backup. */
+/** 38.296 — empties the folder at `directory`, keeping what it held as its backup. */
 export async function clearData(directory: string): Promise<void> {
     await replaced(directory, undefined)
 }
@@ -189,7 +189,7 @@ async function databaseCopy(path: string): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 /**
- * 38.300, 38.303 — the snapshot the app at `app` answers, carrying the seal kept for it, refused where
+ * 38.297, 38.300 — the snapshot the app at `app` answers, carrying the seal kept for it, refused where
  * it answers none, or — where the app's builds do not answer alike (`split`) — one of another build
  * than `wanted`.
  */
@@ -208,19 +208,19 @@ export async function pulledSnapshot(
     if (!answer.ok)
         throw new Error(
             answer.status === 404
-                ? `${app} answers no snapshot to you — its onSnapshot lets nobody, or not you, have one (login first?). RULEBOOK 38.300.`
+                ? `${app} answers no snapshot to you — its onSnapshot lets nobody, or not you, have one (login first?). RULEBOOK 38.297.`
                 : `${app} answered ${answer.status} for its snapshot.`,
         )
     const answering = answer.headers.get(BUILD_HEADER)
     if (split && answering !== wanted)
         throw new Error(
-            `${app} is the ${answering ?? 'unknown'} build, and this is the ${wanted} one: its data is not this build's. RULEBOOK 38.303.`,
+            `${app} is the ${answering ?? 'unknown'} build, and this is the ${wanted} one: its data is not this build's. RULEBOOK 38.300.`,
         )
     return await answer.formData()
 }
 
 /**
- * 38.304 — what one of the Develop menu's pulls or its clear did to `folders.dev`, as a sentence for
+ * 38.301 — what one of the Develop menu's pulls or its clear did to `folders.dev`, as a sentence for
  * the window: the snapshot taken first, then `stop` — the app off the folder — then the folder
  * replaced. Throws where it cannot.
  */
@@ -231,10 +231,10 @@ export async function developed(
     wanted: Build = 'macos',
     split = false,
 ): Promise<string> {
-    // 38.299 — a folder `onConfig` set for both is the installed app's too, and never touched here.
+    // 38.296 — a folder `onConfig` set for both is the installed app's too, and never touched here.
     if (folders.dev === folders.installed)
         throw new Error(
-            `${folders.dev} is the installed app's data folder as well as abide dev's — the app sets APP_DATA_DIR for both. RULEBOOK 38.299.`,
+            `${folders.dev} is the installed app's data folder as well as abide dev's — the app sets APP_DATA_DIR for both. RULEBOOK 38.296.`,
         )
     if (action === 'clearData') {
         stop()
@@ -244,8 +244,8 @@ export async function developed(
     let form: FormData
     if (action === 'pullInstalled') form = await takeSnapshot(folders.installed)
     else if (action === 'pullProduction' && folders.production !== undefined)
-        // The menu's `production` is set only where the builds answer alike (`nativeWindow`, 38.304);
-        // `abide data pull --from` names its build and whether the app is split (38.303).
+        // The menu's `production` is set only where the builds answer alike (`nativeWindow`, 38.301);
+        // `abide data pull --from` names its build and whether the app is split (38.300).
         form = await pulledSnapshot(folders.production, wanted, split)
     else throw new Error(`abide dev's Develop menu has no ${action}.`)
     stop()
@@ -254,8 +254,8 @@ export async function developed(
 }
 
 /**
- * 38.300 — `GET /__abide/snapshot`: the app's data folder, to a caller an `onSnapshot` the app filed
- * lets have it, its `abide-build` header the build answering (38.303); a 404 to anyone else, so an app
+ * 38.297 — `GET /__abide/snapshot`: the app's data folder, to a caller an `onSnapshot` the app filed
+ * lets have it, its `abide-build` header the build answering (38.300); a 404 to anyone else, so an app
  * that files none does not say it has the address at all.
  */
 const snapshotHandler = rpc(async () => {

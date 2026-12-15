@@ -1,4 +1,4 @@
-// 38.300, 38.302, 38.303 — `/__abide/snapshot` OVER A SERVED APP, and `abide data` pulling it: the
+// 38.297, 38.299, 38.300 — `/__abide/snapshot` OVER A SERVED APP, and `abide data` pulling it: the
 // app's data folder, to a caller the app's `onSnapshot` lets have it. Every folder is this test's.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
@@ -54,7 +54,7 @@ afterAll(async () => {
 })
 
 // THE REVERT: answer the snapshot whatever `onSnapshot` says; Theo is handed the folder.
-test('the snapshot is answered to whom onSnapshot lets have it, naming its build — 38.300, 38.303', async () => {
+test('the snapshot is answered to whom onSnapshot lets have it, naming its build — 38.297, 38.300', async () => {
     const answer = await Bun.fetch(`${base}/__abide/snapshot`)
     expect(answer.status).toBe(200)
     expect(answer.headers.get('abide-build')).toBe('web')
@@ -69,7 +69,7 @@ test('the snapshot is answered to whom onSnapshot lets have it, naming its build
 })
 
 // THE REVERT: drop `keepSnapshot` from `data`; the folder still holds what it held before.
-test('abide data pull --from replaces the folder with the server’s snapshot, and clear empties it — 38.299, 38.302', async () => {
+test('abide data pull --from replaces the folder with the server’s snapshot, and clear empties it — 38.296, 38.299', async () => {
     const local = `${ROOT}/local`
     await Bun.write(`${local}/before.txt`, 'before')
     const env = { ...process.env, APP_DATA_DIR: local }

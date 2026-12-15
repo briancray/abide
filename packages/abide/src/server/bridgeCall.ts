@@ -309,7 +309,7 @@ export function bridgeCall(
 }
 
 /**
- * 38.252-38.254, 38.311-38.313 — calls the function `name`, which answers a sequence, and reads it as
+ * 38.252-38.254, 38.308-38.310 — calls the function `name`, which answers a sequence, and reads it as
  * a `ReadableStream` whose every pull asks the library for one element, and whose cancel cancels
  * what reads the sequence there. `find` is asked for the bridge when the stream starts.
  */

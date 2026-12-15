@@ -92,10 +92,10 @@ test('handler.at is refused where no server filled its transport — 16.135', ()
     expect(() => here.at('https://notes.test')).toThrow('RULEBOOK 16.135')
 })
 
-// 38.290 — THE SEAL KEPT FOR THE APP IS THE BEARER OF A CALL THROUGH `at`, and one the answer refreshes
+// 38.287 — THE SEAL KEPT FOR THE APP IS THE BEARER OF A CALL THROUGH `at`, and one the answer refreshes
 // replaces it. The keychain is a map and `fetch` answers here. THE REVERT: fill `RPC_SERVER.sendTo` with
 // a bare `fetch` in `installServer`; no `authorization` is sent.
-test('a call through handler.at carries the seal kept for its app — 38.290', async () => {
+test('a call through handler.at carries the seal kept for its app — 38.287', async () => {
     const kept = new Map([['https://sealed.test', 'sealed']])
     const keychain = { ...SEALS }
     SEALS.get = async (app) => kept.get(app) ?? null

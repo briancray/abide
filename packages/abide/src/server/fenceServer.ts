@@ -1,5 +1,5 @@
 // 16.29 — WHAT THE BROWSER'S BUNDLE SEES OF THE SERVER: no server file, `<name>.server.<extension>`,
-// no rpc file, `<name>.rpc.ts`, and no Swift or Rust (38.250, 38.314), wherever it lies, so a secret or a database client cannot
+// no rpc file, `<name>.rpc.ts`, and no Swift or Rust (38.250, 38.311), wherever it lies, so a secret or a database client cannot
 // ride into the browser by being imported from the wrong file. A handler crosses as the wrapper the
 // compiler wrote in its place — an rpc file as its `rpc`'s wrapper (16.74), a private handler in
 // its server block's place (16.28); this is the fence around everything else.
