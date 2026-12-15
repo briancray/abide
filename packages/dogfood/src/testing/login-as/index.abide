@@ -1,0 +1,56 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/ambients/principal', '/app/create-app', '/native-app']}
+    tests={[
+        {
+            path: 'packages/abide/tests/testPreload.test.ts',
+            from: [
+                "test('a login under test opens no browser, is answered by loginAs, and keeps its seal in memory",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Log the Mac app in to its web build from a test">
+        <p>Hold <code>loginAs(web, principal)</code> around the login. The web build you booted
+            answers it as signed in with that principal, so <code>principal.at().login()</code>
+            comes back logged in without a browser, and every call to the web build after it
+            carries the login.</p>
+        <Code language="ts" caption="server" code={`
+            import { expect, test } from 'bun:test'
+            import { principal } from '@abide/abide'
+            import { createApp } from '@abide/abide/server'
+            import { loginAs } from '@abide/abide/test'
+
+            test('the Mac app logs in to its web build', async () => {
+                // APP_URL is http://127.0.0.1:4310
+                await using web = await createApp({ build: 'web' })
+                await web.listen({ port: 4310, hostname: '127.0.0.1' })
+                await using mac = await createApp({ build: 'macos' })
+                const at = () => principal.at()
+                {
+                    using _login = loginAs(web, { login: 'ada' })
+                    await mac.run(() => at().login())
+                }
+                const who = await mac.run(async () => await at().resolved)
+                expect(who.login).toBe('ada')
+            })
+        `} />
+    </Section>
+
+    <Section level={3} title="Keep a test away from your real login">
+        <p>In a test, a login is kept in memory for the run alone. The keychain is never read or
+            written, so a test never sees a login you kept and leaves none behind. A login with
+            no <code>loginAs</code> held is refused instead of opening your browser.</p>
+        <Code language="ts" caption="server" code={`
+            await mac.run(() => principal.at().login())
+            // abide: Under bun test a login opens no browser.
+            // Hold loginAs(web, principal) for the app the login
+            // reaches. RULEBOOK 38.334.
+        `} />
+    </Section>
+</Doc>

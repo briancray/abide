@@ -1998,6 +1998,14 @@ const WRITTEN: readonly {
                 tagline: 'Wait for every load a press started.',
             },
             {
+                route: '/testing/login-as',
+                title: '`loginAs`',
+                description:
+                    'Log the Mac app in to its web build in `bun test`, as someone you name, without opening a browser or touching the keychain.',
+                where: 'test',
+                tagline: 'Log in from a test, as someone you name.',
+            },
+            {
                 route: '/testing/flush-sync',
                 title: '`flushSync`',
                 description:

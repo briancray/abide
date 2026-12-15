@@ -13,7 +13,7 @@ import {
     type Work,
 } from '../measure/index.ts'
 
-export { type Mounted, mount, settled } from '@abide/abide/test'
+export { loginAs, type Mounted, mount, settled } from '@abide/abide/test'
 
 const FIELDS = ['wakes', 'bindingRuns', 'descents'] as const
 

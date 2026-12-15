@@ -17,12 +17,26 @@ import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { buildEnvironment } from './buildEnvironment.ts'
 import { addDerived, APP_PACKAGE, packageUnder } from './config.ts'
 import { appRoot } from './createApp.ts'
+import { LOGIN_BROWSER, SEALS } from './heldSeals.ts'
+import { refusedLogin } from './loginAs.ts'
 import { openTestSession } from './requestScope.ts'
 
 // 38.200 — the loads `settled` waits on, kept from here on and in no process that did not load this.
 keepLoads()
 
 const root = appRoot(undefined)
+
+// 38.334 — A TEST KEEPS NO LOGIN A PERSON KEPT, AND OPENS NO BROWSER: seals are this process's memory
+// alone, and a login is refused until a `loginAs` names the app that answers it.
+const keptInMemory = new Map<string, string>()
+SEALS.get = async (app) => keptInMemory.get(app) ?? null
+SEALS.set = async (app, seal) => {
+    keptInMemory.set(app, seal)
+}
+SEALS.delete = async (app) => {
+    keptInMemory.delete(app)
+}
+LOGIN_BROWSER.open = refusedLogin
 
 // 38.224 — THE IDENTITY `createApp` BOOTS UNDER, the app's own `package.json` as `serveApp` reads it,
 // from before the first test: a database a test opens outside `createApp` is the file one inside
@@ -92,5 +106,6 @@ async function isWorkspaceRoot(directory: string): Promise<boolean> {
     return json.workspaces !== undefined
 }
 
+export { loginAs } from './loginAs.ts'
 export { settled } from './settled.ts'
 export { type Mounted, mount } from './testMount.ts'

@@ -1802,6 +1802,12 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 | --- | --- | --- | --- |
 | `settled` | `(options?: { timeout?: number }) => Promise<void>` | A wait until nothing a test started is still loading or pending. | 38.198, 38.199, 38.200 |
 
+## `loginAs`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `loginAs` | `(web: App, principal: Record<string, unknown>) => { [Symbol.dispose](): void }` | A test's browser for a login: the app, signed in as that principal. | 38.334, 38.288, 38.287 |
+
 ## `flushSync`
 
 | Name | Signature | Meaning | Rules |

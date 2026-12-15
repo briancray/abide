@@ -4746,6 +4746,11 @@ request it answered.
 38.333 The native app MUST read a feed answered 401, 403 or 404 as naming no update, and MUST NOT
 report or show it as a failure.
 
+38.334 Under `@abide/abide/test`, a seal 38.287 keeps MUST be kept in the process's memory alone,
+the keychain neither read nor written, and a login 38.288 opens MUST open no browser: it MUST be
+refused naming this clause where no `loginAs` is held, and where one is MUST be answered by the app
+`loginAs` names, as a request signed in with the principal it names, until it is disposed.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

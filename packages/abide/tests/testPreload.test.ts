@@ -1264,3 +1264,61 @@ test('written by a thread inside createApp, and read where the test wrote', asyn
         '0 true',
     )
 }, 90_000)
+
+// 38.334 — A LOGIN UNDER TEST: kept in memory and answered by the app `loginAs` names, opening no
+// browser. The app logs in to itself, served on loopback as its own `APP_URL`, and the keychain is a
+// stand-in that counts each ask. THE REVERT: drop the `SEALS` swap from `preload.ts`; the seal goes
+// to the keychain stand-in, `principal.at` reads signed out, and the run reports `0 pass`. THE
+// REVERT: hand `LOGIN_BROWSER.open` a browser that does nothing in place of `refusedLogin` (never
+// the platform's, which a revert would open); the first login waits out its five minutes rather
+// than refusing, and the run times out.
+test('a login under test opens no browser, is answered by loginAs, and keeps its seal in memory — 38.334', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'login-fixture',
+            type: 'module',
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/index.abide': '<main>home</main>',
+        'src/tests/login.test.ts': `import { expect, test } from 'bun:test'
+import { principal } from '@abide/abide'
+import { config, createApp } from '@abide/abide/server'
+import { loginAs } from '@abide/abide/test'
+
+const asked: string[] = []
+const secrets: typeof Bun.secrets = {
+    get: async () => { asked.push('get'); return null },
+    set: async () => { asked.push('set') },
+    delete: async () => { asked.push('delete'); return true },
+}
+Object.assign(Bun, { secrets })
+
+test('logged in by loginAs, read back by principal.at', async () => {
+    const free = Bun.serve({ port: 0, fetch: () => new Response() })
+    const { port } = free
+    await free.stop()
+    process.env.APP_URL = \`http://127.0.0.1:\${port}\`
+    process.env.APP_LOGIN_URL = '/signIn'
+    config.invalidate()
+    await using app = await createApp({ build: 'macos' })
+    await app.listen({ port, hostname: '127.0.0.1' })
+    await expect(app.run(() => principal.at().login())).rejects.toThrow('RULEBOOK 38.334')
+    {
+        using _ = loginAs(app, { id: 'ada' })
+        await app.run(() => principal.at().login())
+    }
+    expect(await app.run(async () => (await principal.at().resolved).id)).toBe('ada')
+})
+
+test('the keychain is never asked', () => {
+    expect(asked).toEqual([])
+})
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/login.test.ts'], {
+        cwd,
+    })
+    expect(`${ran.exitCode} ${ran.stderr.includes('2 pass')}`, ran.stderr).toBe(
+        '0 true',
+    )
+}, 90_000)

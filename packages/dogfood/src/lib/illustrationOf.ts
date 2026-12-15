@@ -1651,6 +1651,14 @@ const DRAWN: Readonly<Record<string, string>> = {
         arrow(62, 48, 84) +
         dot(114, 48, 22, 'fill-signal/20') +
         stroke('M103 48l7 7l14 -15'),
+    '/testing/login-as':
+        box(10, 26, 50, 44) +
+        text(18, 38, 30) +
+        on(18, 52, 34, 10) +
+        arrow(66, 48, 86) +
+        box(92, 26, 50, 44) +
+        dot(117, 48, 12, 'fill-signal/20') +
+        stroke('M111 48l5 5l9 -10'),
     '/testing/flush-sync':
         dot(16, 48, 7, 'fill-signal') +
         stroke('M26 48H36', 'stroke-ink/40') +
