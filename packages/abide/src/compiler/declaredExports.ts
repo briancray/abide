@@ -34,6 +34,7 @@ import {
 } from 'typescript/unstable/async'
 
 import type { Mount } from '#server/mountHandlers.ts'
+import { RENAMED } from '#server/RENAMED.ts'
 import type { CopyOptions } from '#shared/CopyOptions.ts'
 import { formatAt } from '#shared/formatAt.ts'
 import type { JsonValue } from '#shared/JsonValue.ts'
@@ -364,6 +365,7 @@ async function declaredBy(
         return declaredBy(checker, inner, abide)
     const pinned = await rpcVerbOf(checker, call, abide)
     if (pinned === null) return undefined
+    refuseRenamedOptions(call)
     const description = literalOption(call, 'description')
     // 16.111, 16.112, 16.117, 16.122 — the verbs it answers: the one its member names, the ones
     // `methods` names, or the ones its value does, and the members a source's copy writes by.
@@ -862,6 +864,23 @@ async function declaresGlobal(
     if (options === undefined) return false
     const global = optionNamed(options, 'global')
     return global?.kind === SyntaxKind.TrueKeyword
+}
+
+/**
+ * 20.24 — an option abide renamed, written in a handler call's inline options, refused naming what
+ * took its place: the runtime reads no such option, so the handler would be built as though it were
+ * not written.
+ */
+function refuseRenamedOptions(
+    call: Node & { arguments?: readonly Node[] | undefined },
+): void {
+    const options = inlineOptions(call)
+    if (options === undefined) return
+    for (const [name, now] of Object.entries(RENAMED.rpcOptions))
+        if (optionNamed(options, name) !== undefined)
+            throw new Error(
+                `abide: \`${name}\` is no option of \`rpc\` any more: it is ${now}. RULEBOOK 20.24.`,
+            )
 }
 
 /**

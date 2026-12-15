@@ -1988,6 +1988,9 @@ by, anchored, and a matcher's name MUST be no part of the path, the operation or
 20.23 `handler.tool` MUST be the name 20.12 gives its handler, read from its `handler.address` with the mount
 (16.10) taken off, and MUST be `undefined` while its `handler.address` is.
 
+20.24 An `rpc` whose options written at its call name `clients` MUST be a build error naming
+`publish`.
+
 # 21. Generated headers
 
 21.1 Every response MUST carry `x-content-type-options: nosniff`.

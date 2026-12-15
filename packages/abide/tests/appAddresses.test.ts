@@ -784,6 +784,24 @@ test('a handler is named on MCP and OpenAPI by its method and its route — 20.1
     expect(surfaceName('GET', '/')).toBe('get')
 })
 
+// 20.24 — THE OPTION `publish` REPLACED IS REFUSED NAMING IT, where the checker's own word is an
+// overload that matched nothing and the runtime reads no `clients`, so the handler would be listed
+// on every surface its `clients` kept it off. THE REVERT: drop `refuseRenamedOptions`' call from
+// `declaredBy`; the app compiles and '' is refused.
+test('an rpc option naming clients is refused naming publish — 20.24', async () => {
+    const refused = await refusal(
+        compileApp(
+            appFixture({
+                'index.abide': '<p>home</p>',
+                'read.rpc.ts':
+                    "import { rpc } from '@abide/abide/server'\n\nexport default rpc(() => 1, { clients: { mcp: false } })\n",
+            }),
+        ),
+    )
+    expect(refused).toContain('`publish: { mcp, cli, openapi }`')
+    expect(refused).toContain('RULEBOOK 20.24')
+})
+
 // THE REVERT: name the tool by `rpc.address` as it stands — under `/docs` it reads
 // `post_docs_figures_draw` where `post_figures_draw` is due.
 test('rpc.tool is the name MCP lists the handler by, under a mount too — 20.23', () => {
