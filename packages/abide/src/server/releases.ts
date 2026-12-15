@@ -1,0 +1,176 @@
+// 38.292-38.296 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: `abide build --native --publish` sends a
+// build here, and the server keeps it under `APP_DATA_DIR` and answers the feed and the zip the native
+// app updates from (38.142), and the script that installs it. Who may send, read or install is the
+// app's own middleware, which every `/__abide` address runs inside (20.7).
+//
+// THE ZIP FIRST, THEN THE FEED NAMING IT, so the feed never names a zip that is not there, and only
+// forward: an installed copy takes only a newer version (38.142), so an older one would reach nobody.
+
+import { readdir, rename, rm } from 'node:fs/promises' // bun exposes no listing, rename or removal of its own
+
+import { INSTALL_ADDRESS, RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
+import { mounted } from '#shared/mount.ts'
+import { refuse } from '#shared/refuse.ts'
+import { rpc } from '#shared/rpc.ts'
+
+import { config, ownOrigin } from './config.ts'
+import { mountedOwn } from './mountHandlers.ts'
+import { request } from './requestScope.ts'
+import { FEED_FILE } from './updateFeed.ts'
+
+const NO_SURFACE = {
+    publish: { mcp: false, cli: false, openapi: false },
+}
+
+/** A file name the feed may give its zip: one segment, no leading dot. */
+const ZIP_FILE = /^[\w][\w.-]*\.zip$/
+
+/** Where the releases are kept: `releases` under `APP_DATA_DIR`. */
+export function releasesDirectory(): string {
+    return `${config.get().APP_DATA_DIR}/releases`
+}
+
+/** The kept feed, or `undefined` where nothing is kept. */
+async function keptFeed(): Promise<
+    { version: string; file: string } | undefined
+> {
+    const kept = Bun.file(`${releasesDirectory()}/${FEED_FILE}`)
+    if (!(await kept.exists())) return undefined
+    return (await kept.json()) as { version: string; file: string }
+}
+
+/**
+ * 38.293 — keeps the build `abide build --publish` sent: `feed`, the feed it wrote, and `zip`, the
+ * zipped `.app` it names.
+ */
+const keepHandler = rpc.POST(
+    async ({ feed, zip }: { feed: string; zip: Blob }) => {
+        let given: { version?: unknown; file?: unknown; sha256?: unknown }
+        try {
+            given = JSON.parse(feed)
+        } catch {
+            return refuse(400, 'feed is not the feed abide build wrote')
+        }
+        const { version, file, sha256 } = given
+        if (
+            typeof version !== 'string' ||
+            typeof file !== 'string' ||
+            !ZIP_FILE.test(file) ||
+            typeof sha256 !== 'string'
+        )
+            return refuse(400, 'feed is not the feed abide build wrote')
+        const kept = await keptFeed()
+        if (kept !== undefined && Bun.semver.order(version, kept.version) <= 0)
+            return refuse(
+                409,
+                `${kept.version} is kept already. Raise the version past it. RULEBOOK 38.293.`,
+            )
+        const hasher = new Bun.CryptoHasher('sha256')
+        for await (const chunk of zip.stream()) hasher.update(chunk)
+        if (hasher.digest('hex') !== sha256)
+            return refuse(400, 'the zip is not the one the feed names')
+        const directory = releasesDirectory()
+        await Bun.write(`${directory}/${file}`, zip)
+        await Bun.write(`${directory}/${FEED_FILE}.part`, feed)
+        await rename(
+            `${directory}/${FEED_FILE}.part`,
+            `${directory}/${FEED_FILE}`,
+        )
+        for (const entry of await readdir(directory))
+            if (entry.endsWith('.zip') && entry !== file)
+                await rm(`${directory}/${entry}`, { force: true })
+        return { version, file }
+    },
+    NO_SURFACE,
+)
+
+/** 38.293, 38.296 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
+const fileHandler = rpc(async () => {
+    const name = new URL(request().url).pathname.slice(
+        new URL(request().url).pathname.lastIndexOf('/') + 1,
+    )
+    const kept = await keptFeed()
+    if (kept === undefined || (name !== FEED_FILE && name !== kept.file))
+        return refuse(404)
+    const file = Bun.file(`${releasesDirectory()}/${name}`)
+    return (await file.exists()) ? file : refuse(404)
+}, NO_SURFACE)
+
+/** 38.294, 38.296 — the script installing the kept build, or a 404 where none is kept. */
+const installHandler = rpc(async () => {
+    if ((await keptFeed()) === undefined) return refuse(404)
+    const releases = `${ownOrigin(request().url)}${mounted(RELEASES_ADDRESS)}`
+    return new Response(installScript(releases), {
+        headers: { 'content-type': 'text/x-shellscript; charset=utf-8' },
+    })
+}, NO_SURFACE)
+
+/**
+ * 38.294 — the script `curl … | sh` runs: it reads the feed under `releases`, fetches the zip it
+ * names, refuses one whose digest is not the feed's, and puts the `.app` in `/Applications` — or
+ * `~/Applications` where that is not writable — then opens it.
+ */
+export function installScript(releases: string): string {
+    const quoted = `'${releases.replaceAll("'", "'\\''")}'`
+    return `#!/bin/sh
+set -eu
+releases=${quoted}
+fail() {
+    echo "install: $1" >&2
+    exit 1
+}
+[ "$(uname -s)" = Darwin ] || fail "the app runs on macOS alone."
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+curl -fsSL "$releases/${FEED_FILE}" -o "$work/${FEED_FILE}" || fail "no build is published."
+file=$(plutil -extract file raw -o - "$work/${FEED_FILE}")
+sha256=$(plutil -extract sha256 raw -o - "$work/${FEED_FILE}")
+version=$(plutil -extract version raw -o - "$work/${FEED_FILE}")
+case "$file" in
+    */* | .*) fail "the feed names an unexpected file: $file" ;;
+esac
+echo "Downloading $file…"
+curl -fL --progress-bar "$releases/$file" -o "$work/$file"
+echo "$sha256  $work/$file" | shasum -a 256 -c - >/dev/null ||
+    fail "the download is not the build the feed names. Nothing was installed."
+ditto -x -k "$work/$file" "$work/app"
+set -- "$work"/app/*.app
+[ -d "$1" ] || fail "the download holds no app."
+name=$(basename "$1")
+destination=/Applications
+[ -w "$destination" ] || destination="$HOME/Applications"
+mkdir -p "$destination"
+rm -rf "$destination/$name"
+ditto "$1" "$destination/$name"
+echo "Installed $name $version in $destination."
+open "$destination/$name"
+`
+}
+
+/** The handlers abide mounts itself for releases: the keep, a kept file, and the install script. */
+export const RELEASE_MOUNTS = [
+    mountedOwn(RELEASES_ADDRESS, 'keepRelease', keepHandler, 'POST'),
+    mountedOwn(`${RELEASES_ADDRESS}/*`, 'releaseFile', fileHandler),
+    mountedOwn(INSTALL_ADDRESS, 'installScript', installHandler),
+] as const
+
+/** The key `OWN_HANDLERS` holds the handler of `asked` under: a kept file's is the releases' pattern. */
+export function ownAddressOf(asked: string): string {
+    return asked.startsWith(`${RELEASES_ADDRESS}/`)
+        ? `${RELEASES_ADDRESS}/*`
+        : asked
+}
+
+/**
+ * 38.295 — the address the native app reads its updates under: `onLauncher`'s `update`, else the
+ * releases the app at `appUrl` keeps, else none.
+ */
+export function updateAddress(
+    named: string | undefined,
+    appUrl: string | undefined,
+): string | undefined {
+    return (
+        named ??
+        (appUrl === undefined ? undefined : `${appUrl}${RELEASES_ADDRESS}`)
+    )
+}

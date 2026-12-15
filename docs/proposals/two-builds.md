@@ -325,21 +325,21 @@ landing:
 
 ---
 
-## 10. Releases
+## 10. Releases — LANDED
 
-### New
+38.N23–38.N27 are **38.292–38.296**; 38.142, 38.149 and 38.290 are amended. Decided in landing:
 
-- **38.N23** `abide build --native --publish` MUST send the zipped `.app` and its feed to
-  `APP_URL`'s `/__abide/releases`, carrying the seal 38.N22 keeps.
-- **38.N24** A server MUST keep what 38.N23 sends under `APP_DATA_DIR`, and MUST answer
-  `/__abide/releases/latest.json`, the zip it names, and `/__abide/install` from what it keeps.
-- **38.N25** `/__abide/install` MUST answer a script that fetches the zip the feed names, refuses one
-  whose digest differs, and installs the `.app` into `/Applications`.
-- **38.N26** The native app's `update` MUST default to `APP_URL`'s `/__abide/releases` where
-  `onLauncher` names none.
-- **38.N27** `/__abide/releases` and `/__abide/install` MUST answer 404 where nothing is kept.
-
-Who may send, read or install is the app's own middleware (20.7).
+- **The upload is an rpc form**: `feed`, the feed's text, and `zip`, the file, as any rpc taking a
+  file is sent. The server checks the feed's shape, the zip's digest and that the version moves
+  forward; the feed's signature is the native app's to check (38.143), since the server holds no
+  key.
+- **`--publish` with `--unsigned` is refused**: an unsigned build writes no update to send.
+- **The install script installs and opens the app**, as health's does, but saves nothing: the app
+  finds its updates at `APP_URL` (38.295) rather than at an address the script writes down.
+- **The update check carries the seal** only where its address is below `APP_URL`, the app the seal
+  was kept for.
+- **No per-person update tokens.** Who may read the feed, the zip and the script is the app's
+  middleware's (20.7); an app that wants a token in the path keeps its own handlers for it.
 
 ---
 

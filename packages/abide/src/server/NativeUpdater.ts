@@ -10,6 +10,7 @@ import { readdir, rename, rm } from 'node:fs/promises' // bun exposes no directo
 import { log } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
+import { keepRefreshed, sealedHeaders } from './heldSeals.ts'
 import { ran } from './ran.ts'
 import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
 
@@ -59,6 +60,8 @@ export class NativeUpdater {
     unreachableInARow: number
     /** Aborted as the app quits, so a check reading a feed does not hold the install up. */
     stopping: AbortController
+    /** 38.290 — the app whose kept seal each read carries, where the feed is that app's. */
+    sealedFor: string | undefined
 
     constructor(
         update: string,
@@ -66,6 +69,7 @@ export class NativeUpdater {
         app: string,
         version: string,
         onStaged: (staged: Staged | undefined) => void,
+        sealedFor: string | undefined = undefined,
     ) {
         this.feed = new URL(
             FEED_FILE,
@@ -81,6 +85,7 @@ export class NativeUpdater {
         this.due = 0
         this.unreachableInARow = 0
         this.stopping = new AbortController()
+        this.sealedFor = sealedFor
     }
 
     /**
@@ -139,6 +144,13 @@ export class NativeUpdater {
         return now >= due ? this.check() : undefined
     }
 
+    /** The headers each read carries: the seal kept for `sealedFor`, where there is one. */
+    sealed(): Promise<Record<string, string>> {
+        return this.sealedFor === undefined
+            ? Promise.resolve({})
+            : sealedHeaders(this.sealedFor)
+    }
+
     async checked(): Promise<Checked> {
         const { signal } = this.stopping
         const newest = this.staged?.version ?? this.version
@@ -146,6 +158,7 @@ export class NativeUpdater {
         try {
             const response = await fetch(this.feed, {
                 cache: 'no-store',
+                headers: await this.sealed(),
                 signal: AbortSignal.any([
                     signal,
                     AbortSignal.timeout(FEED_TIMEOUT),
@@ -156,6 +169,8 @@ export class NativeUpdater {
                     outcome: 'unreachable',
                     reason: `${this.feed} answered ${response.status}`,
                 }
+            if (this.sealedFor !== undefined)
+                await keepRefreshed(this.sealedFor, response)
             answered = await response.json()
         } catch (thrown) {
             return {
@@ -173,6 +188,7 @@ export class NativeUpdater {
                 ? { outcome: 'current' }
                 : { outcome: 'staged', staged: this.staged }
         const zip = await fetch(new URL(feed.file, this.feed), {
+            headers: await this.sealed(),
             signal: AbortSignal.any([signal, AbortSignal.timeout(ZIP_TIMEOUT)]),
         })
             .then((response) =>

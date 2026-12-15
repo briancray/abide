@@ -48,6 +48,10 @@ export const REPORT_ADDRESS = `${ABIDE_ADDRESS}/report`
 export const REPORT_LINES_ADDRESS = `${ABIDE_ADDRESS}/report/lines`
 /** Where a browser signed in to the app hands its seal to the native app or a command (26.30). */
 export const SIGNIN_ADDRESS = `${ABIDE_ADDRESS}/signin/native`
+/** Where a build of the native app is sent, and the feed and zip it updates from are kept (38.293). */
+export const RELEASES_ADDRESS = `${ABIDE_ADDRESS}/releases`
+/** Where the script installing the native app from what 38.293 keeps is answered (38.294). */
+export const INSTALL_ADDRESS = `${ABIDE_ADDRESS}/install`
 /** Where a browser takes, over http, an answer the socket mux began and could not carry (16.94). */
 export const PARKED_ADDRESS = `${ABIDE_ADDRESS}/parked`
 

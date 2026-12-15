@@ -3936,7 +3936,7 @@ gives it, to the user agent of every request each makes.
 being served, and in a browser those named in its own, and MUST answer `undefined` where the user agent names
 none or no request is being served.
 
-38.142 The native app given an `update` by `onLauncher` MUST read the feed under that address as
+38.142 The native app given an update address by 38.295 MUST read the feed under that address as
 it launches, when the `update` role is picked, an hour by the wall clock after the last read, a
 minute after a read that could not reach the feed — doubling with each that follows, up to the
 hour — and when the Mac wakes or the app comes to the front five minutes or more after the last
@@ -3965,7 +3965,7 @@ one.
 38.148 `pendingUpdate` MUST hold the update the native app has staged in the page its window or the
 menu bar extra's panel shows, and MUST be `undefined` on a server and in a page neither shows.
 
-38.149 The `update` role MUST stand in the application menu where `onLauncher` answers an `update`,
+38.149 The `update` role MUST stand in the application menu where 38.295 names an update address,
 and MUST NOT stand there otherwise.
 
 38.150 The window MUST NOT be resized above the `maxWidth` and `maxHeight` `onLauncher` answers.
@@ -4484,13 +4484,33 @@ the `registerMcp` role, below the groups 38.88 grows it by.
 the `onConfig` schema declares it (38.72).
 
 38.290 A seal 26.30 hands to `signin` MUST be kept in the platform's keychain under the URL of the
-app that handed it, MUST be sent as the bearer of each request the command line makes of that app
-over https, and of none over http, and MUST be replaced by one an answer refreshes (26.29).
+app that handed it, MUST be sent as the bearer of each request the command line, the native app's
+update check (38.142) and `abide build --publish` (38.292) make of that app over https, and of none
+over http, and MUST be replaced by one an answer refreshes (26.29).
 
 38.291 `signin` MUST open, in the browser, `/__abide/signin/native` on the app `--url` names, else on
 `APP_URL`, its `return` an address on loopback it listens at, MUST keep the seal sent there
 (38.290), and MUST be refused naming this clause where none is sent within five minutes, or where
 the app is not https.
+
+38.292 `abide build --native --publish` MUST send the update 38.146 writes to `/__abide/releases` on
+`APP_URL`, and MUST be refused naming this clause where `APP_URL` is unset, or naming the answer
+where it is refused.
+
+38.293 `POST /__abide/releases` MUST keep, under `APP_DATA_DIR`, the update it is sent, the zip
+before the feed naming it, MUST remove every zip the feed does not name, MUST refuse a feed whose
+version `Bun.semver.order` does not place after the one kept, and MUST refuse a zip whose digest is
+not the one the feed names; `/__abide/releases/latest.json` and `/__abide/releases/<file>` MUST
+answer the kept feed and the zip it names.
+
+38.294 `GET /__abide/install` MUST answer a script that fetches the zip the kept feed names, refuses
+one whose digest is not the feed's, and installs the `.app` it holds into `/Applications`, or
+`~/Applications` where that is not writable.
+
+38.295 The native app's update address MUST be `onLauncher`'s `update`, else `/__abide/releases` on
+`APP_URL`, else none.
+
+38.296 `/__abide/releases/**` and `/__abide/install` MUST answer 404 where 38.293 keeps nothing.
 
 # 39. Head and view transitions
 

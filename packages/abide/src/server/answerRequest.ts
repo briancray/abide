@@ -48,6 +48,7 @@ import { OFFLINE_STANDIN } from './OFFLINE_STANDIN.ts'
 import { beginPageRender } from './PageRender.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { PRINCIPAL_MOUNT } from './principal.ts'
+import { ownAddressOf, RELEASE_MOUNTS } from './releases.ts'
 import { boundPage, type Component, renderDocument } from './render.ts'
 import { REPORT_MOUNTS } from './reporting.ts'
 import {
@@ -289,7 +290,7 @@ function armOf(
     | { kind: 'routed'; routing: ReturnType<typeof routed> } {
     // 25.1, 25.3, 26.17, 44.67 — the principal, the account of the app and the browser's pairing are
     // handlers abide mounts.
-    const own = OWN_HANDLERS.get(asked)
+    const own = OWN_HANDLERS.get(ownAddressOf(asked))
     if (own !== undefined) return { kind: 'own', own }
     // 20.4, 20.8, 36.6 — a surface of abide's own.
     const surface = SURFACES.get(asked)
@@ -461,6 +462,7 @@ const OWN_HANDLERS = new Map([
     mountedOwn(HEALTH_ADDRESS, 'health', health),
     ...REPORT_MOUNTS,
     SIGNIN_MOUNT,
+    ...RELEASE_MOUNTS,
 ])
 
 // THE ADDRESSES ABIDE ANSWERS ITSELF, looked up once rather than asked in turn: each to its value,

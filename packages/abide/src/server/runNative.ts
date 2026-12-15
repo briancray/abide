@@ -19,6 +19,7 @@ import {
     addDerived,
     derived as appDerived,
     launcherDataDirectory,
+    publicUrl,
 } from './config.ts'
 import { configFields } from './configFields.ts'
 import { bootEntered, enterApp } from './createApp.ts'
@@ -44,6 +45,7 @@ import { NATIVE_COOKIE } from './nativeWindow.ts'
 import { type LauncherThread, openNativeWindow } from './openNativeWindow.ts'
 import { plainAnswer } from './plainAnswer.ts'
 import { registerMcp } from './registerMcp.ts'
+import { updateAddress } from './releases.ts'
 import { type ExecutableOrigin, runCompiled } from './runCompiled.ts'
 import { type BuildParts, builtSources } from './servedApp.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
@@ -385,15 +387,21 @@ async function launch(
     const version = origin.package.version ?? UNVERSIONED
     // 38.142 — an app outside a `.app` has nothing to replace, and checks for nothing.
     const bundled = appOf(process.execPath)
+    // 38.295 — `onLauncher`'s `update`, else the releases `APP_URL` keeps (38.293).
+    const appUrl = publicUrl()
+    const update = updateAddress(options.update, appUrl)
     const updater =
-        options.update === undefined || bundled === undefined
+        update === undefined || bundled === undefined
             ? undefined
             : new NativeUpdater(
-                  options.update,
+                  update,
                   publicKey,
                   bundled,
                   version,
                   (staged) => tell({ kind: 'staged', staged }),
+                  appUrl !== undefined && update.startsWith(`${appUrl}/`)
+                      ? appUrl
+                      : undefined,
               )
     // 38.143 — a feed that refused is reported, wherever the check was asked from.
     const reported = async (checking: Promise<Checked> | undefined) => {

@@ -30,7 +30,7 @@ import { banner } from '#server/banner.ts'
 import { buildDirectory } from '#server/buildDirectory.ts'
 import { buildsOf, defaultBuild, isSplit } from '#server/buildsOf.ts'
 import { type Given, type Host, runCommands } from '#server/commands.ts'
-import { packageUnder, shownName } from '#server/config.ts'
+import { packageUnder, publicUrl, shownName } from '#server/config.ts'
 import { appOnDisk, appRoot, enterApp, noAppHere } from '#server/createApp.ts'
 import { executableName } from '#server/executableName.ts'
 import { iconAccent } from '#server/iconAccent.ts'
@@ -46,11 +46,13 @@ import { ran } from '#server/ran.ts'
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { RESERVED_PLIST_KEYS } from '#server/RESERVED_PLIST_KEYS.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
+import { sendRelease } from '#server/sendRelease.ts'
 import { serveDev } from '#server/serveDev.ts'
 import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
 import { workerBundles } from '#server/workerBundles.ts'
+import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { Build } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
@@ -238,6 +240,13 @@ async function nativeApp(
     const executable = executableName(identity.name)
     const signer = process.env.ABIDE_SIGN_IDENTITY?.trim() || undefined
     const notary = process.env.ABIDE_NOTARY_PROFILE?.trim() || undefined
+    // 38.292 — nothing signed is nothing to send.
+    if (values.unsigned === true && values.publish === true) {
+        console.error(
+            'abide build --native: --publish sends the signed update, and --unsigned writes none. Drop one of the two.',
+        )
+        return 1
+    }
     // 38.240, 38.244 — refused before the build: neither can happen once it is written.
     if (values.unsigned === true) {
         const named =
@@ -397,6 +406,18 @@ async function nativeApp(
     console.log(
         `abide build --native: ${updates} — ${feed.file} and latest.json, for the address onLauncher's update names`,
     )
+    if (values.publish === true) {
+        // 38.292 — `APP_URL` as the app configures it, read once `nativeName` entered the build.
+        const appUrl = publicUrl()
+        const refused = await sendRelease(appUrl, updates, feed)
+        if (refused !== undefined) {
+            console.error(`abide build --native: ${refused}`)
+            return 1
+        }
+        console.log(
+            `abide build --native: sent ${feed.version} to ${appUrl}${RELEASES_ADDRESS}`,
+        )
+    }
     if (identity.version === undefined)
         console.warn(
             `abide build --native: package.json names no version, so the update reads 0.0.0, and no copy of the app installs it over its own. Set one, and raise it for each update.`,

@@ -180,7 +180,7 @@ function commandsOf(host: Host): Row[] {
             'dev',
         ),
         fromSource(
-            'build [--native] [--web] [--headless]',
+            'build [--native] [--web] [--headless] [--publish]',
             'every build the app has, or the ones named, as an executable each — the native one as a .app',
             'build',
         ),
@@ -287,6 +287,7 @@ function usage(host: Host, commands: Row[]): string {
   --required   marks the native app's update as one to install now
   --notes      a file whose text the native app's update carries, for the page to show
   --unsigned   writes the native .app unsigned, for a signer of your own, and no update
+  --publish    sends the native .app's update to the releases APP_URL keeps
   --native     the native build: build's .app, the shell's, and dev's in the native window
   --web        the web build: build's executable
   --headless   the native build with no window on it — build's executable, dev's server
@@ -353,6 +354,8 @@ function parseFlags(argv: string[]) {
             notes: { type: 'string' },
             // 38.243 — `abide build --native --unsigned`: the .app for a signer of the author's own.
             unsigned: { type: 'boolean' },
+            // 38.292 — `abide build --native --publish`: the update sent to `APP_URL`.
+            publish: { type: 'boolean' },
             // 38.258, 38.268, 38.272 — `abide dev --native`, the native window on the native build;
             // `abide build --native`, its .app.
             native: { type: 'boolean' },
