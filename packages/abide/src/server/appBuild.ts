@@ -29,6 +29,7 @@ import { namesUnder } from './namesUnder.ts'
 import { packageDirectory } from './packageDirectory.ts'
 import { ran } from './ran.ts'
 import { builtSources, serveApp, type ServedApp } from './servedApp.ts'
+import { TOOLCHAIN_OUTPUTS } from './TOOLCHAIN_OUTPUTS.ts'
 import { writeWhole } from './writeWhole.ts'
 
 /** What builds the app under `root` into `out`, as `build` carries it: spawned, or the CLI's own. */
@@ -318,12 +319,16 @@ export async function sourceHash(root: string): Promise<string> {
     return hasher.digest('hex').slice(0, 16)
 }
 
-// Sorted, so the hash does not depend on the order a directory lists in. Dot entries and
-// `node_modules` are skipped: neither is the app's source, and the builds live in one.
+// Sorted, so the hash does not depend on the order a directory lists in. Dot entries,
+// `node_modules` and what a toolchain wrote (`TOOLCHAIN_OUTPUTS`) are skipped: none is the app's
+// source, and the builds live in one.
 function filesUnder(directory: string): string[] {
     const found: string[] = []
     for (const name of namesUnder(directory))
-        if (!`/${name}`.includes('/node_modules/'))
+        if (
+            !`/${name}`.includes('/node_modules/') &&
+            !TOOLCHAIN_OUTPUTS.some((output) => name.startsWith(`${output}/`))
+        )
             found.push(`${directory}/${name}`)
     return found.sort()
 }

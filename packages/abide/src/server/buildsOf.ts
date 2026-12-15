@@ -92,8 +92,8 @@ function holds(
         return false
     }
     for (const entry of entries) {
-        if (skipped(entry.name) || entry.name === except) continue
         const path = relative === '' ? entry.name : `${relative}/${entry.name}`
+        if (skipped(entry.name, path) || entry.name === except) continue
         if (entry.isDirectory() ? holds(root, path, match) : match(path))
             return true
     }

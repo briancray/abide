@@ -1068,7 +1068,8 @@ async function format(within: string[], { values }: Given): Promise<number> {
             continue
         }
         for (const name of namesUnder(named, '**/*.abide'))
-            if (!name.split('/').some(skipped)) paths.push(`${named}/${name}`)
+            if (!name.split('/').some((part) => skipped(part)))
+                paths.push(`${named}/${name}`)
     }
     let changed = 0
     let errors = 0

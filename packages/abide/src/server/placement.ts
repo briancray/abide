@@ -8,6 +8,7 @@ import { isPlatform, type Platform } from '#shared/BUILDS.ts'
 import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
 
 import { RESERVED_DIRECTORIES } from './RESERVED_DIRECTORIES.ts'
+import { TOOLCHAIN_OUTPUTS } from './TOOLCHAIN_OUTPUTS.ts'
 
 /** Where a file sits in an app, which is what it is to every reader (`placeOf`). */
 export type Place = 'address' | 'public' | 'lib' | 'dependency' | 'skipped'
@@ -197,9 +198,16 @@ export function isDeclarationFile(path: string): boolean {
     return path.endsWith('.d.ts')
 }
 
-/** Whether a walk of the app passes over the entry `name`: a dot file or directory, or `node_modules`. */
-export function skipped(name: string): boolean {
-    return name.startsWith('.') || name === 'node_modules'
+/**
+ * Whether a walk of the app passes over the entry `name` at `path` below the root: a dot file or
+ * directory, `node_modules`, or what a toolchain wrote there (`TOOLCHAIN_OUTPUTS`).
+ */
+export function skipped(name: string, path = name): boolean {
+    return (
+        name.startsWith('.') ||
+        name === 'node_modules' ||
+        TOOLCHAIN_OUTPUTS.includes(path)
+    )
 }
 
 /**

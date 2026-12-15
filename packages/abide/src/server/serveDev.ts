@@ -56,6 +56,7 @@ import type { ReceivedFrom } from './requestScope.ts'
 import { askOver } from './responseRelay.ts'
 import { rustLibrary } from './rustLibrary.ts'
 import { SETTLE_MILLISECONDS } from './SETTLE_MILLISECONDS.ts'
+import { TOOLCHAIN_OUTPUTS } from './TOOLCHAIN_OUTPUTS.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
 
 /** What `abide dev` serves, and where. */
@@ -172,13 +173,14 @@ export async function serveDev(
     // signal and a throw, exactly as for a served build.
     //
     // 38.275 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
-    // reloads the build that has it, alone.
+    // reloads the build that has it, alone. Nor what a toolchain writes in the source, which no
+    // build reads (`TOOLCHAIN_OUTPUTS`).
     const checker = new KeptChecker(
         options.root,
         moved,
         undefined,
-        BUILDS.filter((build) => build !== made).map(
-            (build) => `${options.root}/${build}`,
+        [...BUILDS.filter((build) => build !== made), ...TOOLCHAIN_OUTPUTS].map(
+            (directory) => `${options.root}/${directory}`,
         ),
     )
     // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
@@ -234,9 +236,10 @@ export async function serveDev(
     // failure changes is what the worker serves. The throw drops the checker (`KeptChecker.run`).
     async function compile(): Promise<Compiled> {
         try {
-            // 38.313, 38.315 — either build's crate, before the compile types its `.rs` imports; a
-            // save that moved nothing under it runs no cargo.
-            await rustLibrary(options.root)
+            // 38.313, 38.315 — either build's crate, before the compile types its `.rs` imports, and
+            // the Mac build's Swift package beside it; a save that moved nothing under either runs
+            // no cargo and no swift build.
+            await Promise.all([rustLibrary(options.root), libraries?.rebuild()])
             const compiled = await checker.run((live) =>
                 // 38.268 — the build served.
                 compileApp(options.root, live, made),
@@ -244,7 +247,6 @@ export async function serveDev(
             // 14 and 32.14 — what the compiler has to say, on every compile.
             printDiagnoses(compiled.warnings, console.warn)
             watchDependencies(compiled.files)
-            await libraries?.rebuild()
             host =
                 windowed || libraries?.directory !== undefined
                     ? await devHost(options.root, shown)

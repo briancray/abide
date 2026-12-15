@@ -120,8 +120,8 @@ function walk(
         throw thrown
     }
     for (const entry of entries) {
-        if (skipped(entry.name)) continue
         const path = `${relative}${entry.name}`
+        if (skipped(entry.name, path)) continue
         // 38.265 — a name the app's tree held before it was renamed, refused where it stands.
         const renamed =
             build === undefined ? undefined : renamedAt(relative, entry)
@@ -244,7 +244,7 @@ function refuseUnserved(
     for (const file of new Bun.Glob('**/*').scanSync({
         cwd: `${root}/${platform}`,
     })) {
-        if (file.split('/').some(skipped)) continue
+        if (file.split('/').some((part) => skipped(part))) continue
         const path = `${platform}/${file}`
         if (holds === 'lib' && file.startsWith('lib/')) {
             if (file.endsWith('.swift'))

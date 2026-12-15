@@ -56,6 +56,19 @@ test("an edit to the app's source is a new build, and no edit is the same one �
     expect(await sourceHash(app)).not.toBe(first)
 })
 
+// THE REVERT: drop `TOOLCHAIN_OUTPUTS` from `filesUnder` — rust-analyzer's `lib/target` and Xcode's
+// `macos/lib/.build` are hashed, and every write a toolchain makes there is a new build.
+test('what a toolchain writes beside the crate or the Swift package is no new build — 38.313', async () => {
+    const app = temporaryModule({
+        'index.abide': '<main>page</main>',
+        'lib/Cargo.toml': '[package]\nname = "crate"\n',
+    })
+    const first = await sourceHash(app)
+    await Bun.write(`${app}/lib/target/debug/crate.d`, 'written by cargo')
+    await Bun.write(`${app}/macos/lib/.build/debug.yaml`, 'written by swift')
+    expect(await sourceHash(app)).toBe(first)
+})
+
 // THE REVERT: leave `bunfig.toml` out of `sourceHash` — a plugin added there keeps the old key.
 test("a plugin added to the package's bunfig is a new build — 42.16", async () => {
     const app = temporaryModule({

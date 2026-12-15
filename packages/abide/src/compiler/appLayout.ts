@@ -1,6 +1,7 @@
 import { relative as relativeTo } from 'node:path' // bun exposes no path helpers of its own
 
 import type { Compilation } from '#server/abideModules.ts'
+import { isDirectory } from '#server/isDirectory.ts'
 import {
     isServerFile,
     isWorkerFile,
@@ -18,7 +19,7 @@ import {
     OPENAPI_ADDRESS,
     PRINCIPAL_ADDRESS,
 } from '#shared/ADDRESSES.ts'
-import type { Build } from '#shared/BUILDS.ts'
+import { type Build, PLATFORMS } from '#shared/BUILDS.ts'
 import { LAUNCHER_PAGE, MENU_BAR_PAGE } from '#shared/NATIVE_FILES.ts'
 import {
     coversRoute,
@@ -220,17 +221,22 @@ export async function appLayout(
             matchers: {},
         })
     }
-    // 23.39 — each rpc file of the other build a build directory's file imports, to that build.
+    // 23.39 — each rpc file of the other build a build directory's file imports, to that build. An
+    // app with no platform directory has no line to cross, so nothing is scanned.
     const reached = new Map<string, Build>()
-    for (const { importer, texts } of crossings)
-        refuseCrossBuildImports(
-            root,
-            importer,
-            texts,
-            resolve,
-            refusals,
-            reached,
-        )
+    const platformed = await Promise.all(
+        PLATFORMS.map((platform) => isDirectory(`${root}/${platform}`)),
+    )
+    if (platformed.includes(true))
+        for (const { importer, texts } of crossings)
+            refuseCrossBuildImports(
+                root,
+                importer,
+                texts,
+                resolve,
+                refusals,
+                reached,
+            )
     const elsewhere: ElsewhereRpcFile[] = []
     for (const [relative, carried] of [...reached].sort(([one], [two]) =>
         one < two ? -1 : 1,

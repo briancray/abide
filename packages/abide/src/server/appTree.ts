@@ -40,8 +40,8 @@ function holdsAppUnder(directory: string, relative: string): boolean {
         return false
     }
     for (const entry of entries) {
-        if (skipped(entry.name)) continue
         const path = `${relative}${entry.name}`
+        if (skipped(entry.name, path)) continue
         if (entry.isDirectory()) {
             if (holdsAppUnder(`${directory}/${entry.name}`, `${path}/`))
                 return true
