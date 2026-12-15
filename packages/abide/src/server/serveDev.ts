@@ -41,7 +41,6 @@ import { ABIDE_DIRECTORY } from './ABIDE_DIRECTORY.ts'
 import type { Compilation } from './abideModules.ts'
 import { developed, type DevelopFolders } from './appData.ts'
 import { publishedUnder } from './appTree.ts'
-import { isSplit } from './buildsOf.ts'
 import { packageUnder } from './config.ts'
 import { DEFAULT_PORT } from './DEFAULT_PORT.ts'
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
@@ -466,12 +465,8 @@ export async function serveDev(
             origin: served.url.origin,
             credential,
             icons,
-            // 38.304 — production only where the app's builds answer alike (38.281).
-            develop: {
-                production:
-                    native.develop.production !== undefined &&
-                    !isSplit(options.root),
-            },
+            // 38.304 — production only where the app's builds answer alike, as the worker found.
+            develop: { production: native.develop.production !== undefined },
         }
         window = Bun.spawn(hosted('./devWindow.ts'), {
             env: {

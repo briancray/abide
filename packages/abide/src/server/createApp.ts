@@ -211,7 +211,10 @@ export function appOnDisk(
             return bootApp(served.origin, served.load)
         },
         build: wanted,
-        split: isSplit(root),
+        // Walked when read: most commands never ask.
+        get split() {
+            return isSplit(root)
+        },
         publicUrl: async () => {
             const served = await servedBuild(root, out, build, wanted)
             if (served === undefined) await buildEnvironment(wanted)

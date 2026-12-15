@@ -10,21 +10,15 @@ import {
 import { isRpcFile, placement, skipped } from './placement.ts'
 
 /**
- * Whether the app under `root` has the Mac build: its `macos` directory holds a file. 38.267.
- */
-export function hasMacos(root: string): boolean {
-    return holdsFile(`${root}/${MACOS_DIRECTORY}`)
-}
-
-/**
  * Every build the app under `root` has, the web one first: the web one where a file stands outside
  * `macos` or the Mac one is not there, and the Mac one where `macos` holds a file. 38.272,
  * 38.267, 38.278.
  */
 export function buildsOf(root: string): Build[] {
-    const native = hasMacos(root)
-    const builds: Build[] = !native || holdsOutsideMacos(root) ? ['web'] : []
-    if (native) builds.push('macos')
+    const macos = holds(root, MACOS_DIRECTORY, anyFile)
+    const builds: Build[] =
+        !macos || holds(root, '', anyFile, MACOS_DIRECTORY) ? ['web'] : []
+    if (macos) builds.push('macos')
     return builds
 }
 
@@ -34,58 +28,18 @@ export function buildsOf(root: string): Build[] {
  */
 export function platformsOf(root: string): Platform[] {
     const platforms: Platform[] = buildsOf(root)
-    if (holdsFile(`${root}/visionos`)) platforms.push('visionos')
+    if (holds(root, 'visionos', anyFile)) platforms.push('visionos')
     return platforms
-}
-
-// Whether the app under `root` holds a file outside its `macos` directory.
-function holdsOutsideMacos(root: string): boolean {
-    let entries: Dirent[]
-    try {
-        entries = readdirSync(root, { withFileTypes: true })
-    } catch {
-        return false
-    }
-    for (const entry of entries) {
-        if (skipped(entry.name) || entry.name === MACOS_DIRECTORY) continue
-        if (!entry.isDirectory()) return true
-        if (holdsFile(`${root}/${entry.name}`)) return true
-    }
-    return false
 }
 
 /**
  * Whether the app under `root` is split: it has both builds, and a build directory holds a route —
- * a page or an rpc file — so the two answer differently. The native app's own two pages are no
- * route of the app's (23.37). 38.281.
+ * a page or an rpc file — so the two answer differently. The Mac app's own two pages are no route
+ * of the app's (23.37). 38.281.
  */
 export function isSplit(root: string): boolean {
     if (buildsOf(root).length < 2) return false
-    for (const build of BUILDS) if (holdsRoute(root, build)) return true
-    return false
-}
-
-// Whether `relative`, a directory below `root`, holds a page or an rpc file anywhere below it.
-function holdsRoute(root: string, relative: string): boolean {
-    let entries: Dirent[]
-    try {
-        entries = readdirSync(`${root}/${relative}`, { withFileTypes: true })
-    } catch {
-        return false
-    }
-    for (const entry of entries) {
-        if (skipped(entry.name)) continue
-        const path = `${relative}/${entry.name}`
-        if (entry.isDirectory()) {
-            if (holdsRoute(root, path)) return true
-            continue
-        }
-        if (path === LAUNCHER_PAGE || path === MENU_BAR_PAGE) continue
-        const placed = placement(path)
-        if (placed.place !== 'address') continue
-        if (isRpcFile(path)) return true
-        if (path.endsWith('.abide') && placed.kind === 'page') return true
-    }
+    for (const build of BUILDS) if (holds(root, build, isRoute)) return true
     return false
 }
 
@@ -94,21 +48,45 @@ function holdsRoute(root: string, relative: string): boolean {
  * 42.23.
  */
 export function defaultBuild(root: string): Build {
-    return hasMacos(root) ? 'macos' : 'web'
+    return holds(root, MACOS_DIRECTORY, anyFile) ? 'macos' : 'web'
 }
 
-// Whether `directory` holds a file anywhere below it, a dot entry's and `node_modules`' aside.
-function holdsFile(directory: string): boolean {
+const anyFile = (): boolean => true
+
+// A page or an rpc file the app answers at, the Mac app's own two pages aside (23.37).
+function isRoute(path: string): boolean {
+    if (path === LAUNCHER_PAGE || path === MENU_BAR_PAGE) return false
+    const placed = placement(path)
+    if (placed.place !== 'address') return false
+    return (
+        isRpcFile(path) || (path.endsWith('.abide') && placed.kind === 'page')
+    )
+}
+
+/**
+ * Whether `relative`, a directory below `root` (`''` for the root itself), holds a file `match`
+ * takes anywhere below it, by its path below `root` — a dot entry's, `node_modules`' and the
+ * directory `except` names aside.
+ */
+function holds(
+    root: string,
+    relative: string,
+    match: (path: string) => boolean,
+    except?: string,
+): boolean {
     let entries: Dirent[]
     try {
-        entries = readdirSync(directory, { withFileTypes: true })
+        entries = readdirSync(relative === '' ? root : `${root}/${relative}`, {
+            withFileTypes: true,
+        })
     } catch {
         return false
     }
     for (const entry of entries) {
-        if (skipped(entry.name)) continue
-        if (!entry.isDirectory()) return true
-        if (holdsFile(`${directory}/${entry.name}`)) return true
+        if (skipped(entry.name) || entry.name === except) continue
+        const path = relative === '' ? entry.name : `${relative}/${entry.name}`
+        if (entry.isDirectory() ? holds(root, path, match) : match(path))
+            return true
     }
     return false
 }
