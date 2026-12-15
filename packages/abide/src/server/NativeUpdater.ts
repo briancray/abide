@@ -36,6 +36,8 @@ export const RETRY_INTERVAL = 60 * 1000
 /** 38.142 — how long after a check the app waking or coming to the front checks again. */
 export const NUDGE_INTERVAL = 5 * 60 * 1000
 const FEED_TIMEOUT = 30 * 1000
+/** 38.333 — the answers of a feed that is there but not for this caller, or not there at all. */
+const REFUSED_STATUSES = new Set([401, 403, 404])
 const OFFERED_ALWAYS = async (): Promise<boolean> => true
 const ZIP_TIMEOUT = 10 * 60 * 1000
 
@@ -170,6 +172,8 @@ export class NativeUpdater {
                     AbortSignal.timeout(FEED_TIMEOUT),
                 ]),
             })
+            // 38.333 — a feed refused to this caller is no update, said to nobody.
+            if (REFUSED_STATUSES.has(response.status)) return this.current()
             if (!response.ok)
                 return {
                     outcome: 'unreachable',

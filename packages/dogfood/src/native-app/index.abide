@@ -314,7 +314,8 @@ import Section from '#src/lib/Section.abide'
             heard.</p>
         <p><code>/__abide/install</code> answers a script that downloads the kept build, checks
             its digest and installs it in <code>/Applications</code>. Both answer 404 until a
-            build is published, and who may read or install is the app's own middleware.</p>
+            build is published, and anyone may read or install until
+            <a href="/app/on-install"><code>onInstall</code></a> says who.</p>
         <Code code={`
             # the web build's environment, once: the key abide build printed
             APP_RELEASE_KEY=<the public key abide build printed>

@@ -107,9 +107,10 @@ export const HOOKS = {
     reports: [] as Filed<(report: Report) => unknown>[],
     snapshot: [] as Filed<Allows>[],
     release: [] as Filed<Allows>[],
+    install: [] as Filed<Allows>[],
 }
 
-/** Whether a caller may have what a hook guards: `onSnapshot`'s and `onRelease`'s answer. */
+/** Whether a caller may have what a hook guards: `onSnapshot`'s, `onRelease`'s and `onInstall`'s answer. */
 export type Allows = (caller: Principal) => boolean | Promise<boolean>
 
 const ROOT = '/'
@@ -320,6 +321,17 @@ export function onSnapshot(answer: Allows): () => void {
  */
 export function onRelease(answer: Allows): () => void {
     return filed(HOOKS.release, answer)
+}
+
+/**
+ * Files who may install and update the native app — `/__abide/install` and the releases below
+ * `/__abide/releases`; returns what unfiles it.
+ *
+ * 38.331 — answered to every caller where none is filed, and to one any filed answers `true` for
+ * where one is.
+ */
+export function onInstall(answer: Allows): () => void {
+    return filed(HOOKS.install, answer)
 }
 
 /**

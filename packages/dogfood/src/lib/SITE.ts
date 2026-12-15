@@ -526,6 +526,14 @@ const WRITTEN: readonly {
                 tagline: "Who may publish the native app's updates.",
             },
             {
+                route: '/app/on-install',
+                title: '`onInstall`',
+                description:
+                    'Say who may install the native app from the web build and update it from there, by their login or a pass in the link.',
+                where: 'serverHook',
+                tagline: 'Who may install and update the native app.',
+            },
+            {
                 route: '/app/on-error',
                 title: '`onError`',
                 description:

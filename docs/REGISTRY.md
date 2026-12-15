@@ -1457,6 +1457,12 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | --- | --- | --- | --- |
 | `onRelease` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may send the native app's releases to `/__abide/releases`. | 37.13, 38.321 |
 
+## `onInstall`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `onInstall` | `(answer: (caller: Principal) => boolean \| Promise<boolean>) => () => void` | Who may install the native app from `/__abide/install` and update it from `/__abide/releases`. | 37.13, 38.331, 38.332 |
+
 ## `onHealth`
 
 | Name | Signature | Meaning | Rules |
@@ -1491,8 +1497,8 @@ type FirstIn<Steps> = Steps extends readonly [infer First, ...unknown[]] ? StepI
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
 | `pendingUpdate` | `Reactive<StagedUpdate \| undefined>` | The update the native app's window has staged, waiting for it to restart. | 38.142, 38.148, 41.32 |
-| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.290, 38.293, 38.321, 38.322 |
-| `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.291, 38.293 |
+| `/__abide/releases` | `'POST'` | Keeps an update of the native app `abide build --publish` sends, and answers its feed and zip below it. | 38.290, 38.293, 38.321, 38.322, 38.331, 38.333 |
+| `/__abide/install` | `'GET'` | The script installing the native app from the kept update. | 38.291, 38.293, 38.331, 38.332 |
 | `/__abide/snapshot` | `'GET'` | A copy of the app's data folder, to whom an `onSnapshot` lets have it. | 38.297, 38.298 |
 | `StagedUpdate` | `class StagedUpdate { version: string; required: boolean; notes: string \| undefined }` | What `pendingUpdate` holds. | 38.146, 38.148 |
 | `StagedUpdate.install` | `() => void` | Restarts the native app into the update. | 38.144, 38.145 |

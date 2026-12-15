@@ -1,0 +1,57 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/native-app', '/app/on-release', '/ambients/request']}
+    tests={[
+        {
+            path: 'packages/abide/tests/releases.test.ts',
+            from: [
+                "test('the feed, the zip and the install script answer a caller onInstall lets install",
+                "test('the install script fetches the feed and the zip with the query it was asked with",
+            ],
+        },
+        {
+            path: 'packages/abide/tests/nativeUpdater.test.ts',
+            from: ["test('a feed answering 401, 403 or 404 is no update"],
+        },
+    ]}
+>
+    <Section level={3} title="Let only people who logged in install and update the native app">
+        <p>The web build answers <code>/__abide/install</code>, the feed and the zip below
+            <code>/__abide/releases</code> to anyone while no hook is filed. With one filed it
+            answers only a caller the hook says yes to, and a 404 to everyone else. An installed
+            copy that logged in sends its login with every update check, and one that is refused
+            sees no update rather than an error.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { onInstall } from '@abide/abide/server'
+
+            onInstall((caller) => caller.authenticated)
+            </script>
+        `} />
+    </Section>
+
+    <Section level={3} title="Hand out a personal install link">
+        <p>The hook runs inside the request, so <code>request()</code> reads the address it was
+            asked at. The install script fetches the feed and the zip with the same query it was
+            fetched with, so the pass in <code>curl -fsSL '…/__abide/install?pass=k3v9' | sh</code>
+            reaches all three.</p>
+        <Code language="abide" caption="abide" code={`
+            <script server>
+            import { onInstall, request } from '@abide/abide/server'
+
+            // stand-in: the passes you handed out, one per person
+            const PASSES = new Set(Bun.env.INSTALL_PASSES?.split(',') ?? [])
+
+            onInstall((caller) => {
+                const pass = new URL(request().url).searchParams.get('pass')
+                return caller.authenticated || PASSES.has(pass ?? '')
+            })
+            </script>
+        `} />
+    </Section>
+</Doc>

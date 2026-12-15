@@ -4711,6 +4711,15 @@ its file, and MUST NOT list it as one of that build's own handlers.
 the feed under `/__abide/releases` on `APP_URL`, and MUST take each of `login` and `releases` as the
 last `Health` it read carrying that field answered it, and as true where none has.
 
+38.331 `GET /__abide/releases/**` and `GET /__abide/install` MUST answer 404 to a caller no `onInstall`
+the app filed answers true for, and MUST answer every caller where the app files none.
+
+38.332 The script `/__abide/install` answers MUST fetch the feed and the zip with the query of the
+request it answered.
+
+38.333 The native app MUST read a feed answered 401, 403 or 404 as naming no update, and MUST NOT
+report or show it as a failure.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

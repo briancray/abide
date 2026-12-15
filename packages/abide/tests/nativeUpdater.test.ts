@@ -355,6 +355,26 @@ test('a feed that cannot be reached stages nothing and is not a refusal — 38.1
     expect((await updater.check()).outcome).toBe('unreachable')
 })
 
+// 38.333 — A FEED REFUSED TO THIS CALLER IS NO UPDATE: an `onInstall` saying no, or nothing kept,
+// is neither shown as a failure nor tried again a minute later. THE REVERT: drop the
+// `REFUSED_STATUSES` test from `checked`; each reads `unreachable`, due a minute later.
+test('a feed answering 401, 403 or 404 is no update, read again in an hour — 38.333', async () => {
+    for (const status of [401, 403, 404]) {
+        using server = Bun.serve({
+            port: 0,
+            hostname: '127.0.0.1',
+            fetch: () => new Response('no', { status }),
+        })
+        const { updater } = await installed(
+            '1.0.0',
+            `${server.url}updates`,
+            await newUpdateKey(),
+        )
+        expect(outcome(await updater.check())).toBe('current')
+        expect(updater.due - updater.lastChecked).toBe(CHECK_INTERVAL)
+    }
+})
+
 // 38.292, 38.330 — A FEED `APP_URL`'S ACCOUNT SAYS IS NOT KEPT IS NOT READ, and is asked again at
 // the next check. THE REVERT: drop the `offered` test from `checked`; the feed is read.
 test('a feed whose web build keeps no release is not read, and is asked again each check — 38.292, 38.330', async () => {

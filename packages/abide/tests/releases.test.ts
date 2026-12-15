@@ -1,7 +1,8 @@
-// 38.289-38.293, 38.321, 38.322 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by `abide build
-// --publish` (`sendRelease`), kept under `APP_DATA_DIR` from a caller `onRelease` lets send one and
-// signed by the key `APP_RELEASE_KEY` names, answered as the feed, the zip and the install script —
-// and the address the native app reads them under by default.
+// 38.289-38.293, 38.321, 38.322, 38.331, 38.332 — THE NATIVE APP'S RELEASES, KEPT BY THE APP: sent by
+// `abide build --publish` (`sendRelease`), kept under `APP_DATA_DIR` from a caller `onRelease` lets
+// send one and signed by the key `APP_RELEASE_KEY` names, answered as the feed, the zip and the install
+// script to a caller `onInstall` lets install — and the address the native app reads them under by
+// default.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { mkdir, rm } from 'node:fs/promises' // bun exposes no directory creation or removal of its own
@@ -16,21 +17,31 @@ import {
     type UpdateFeed,
 } from '#server/updateFeed.ts'
 
-import { serveApp } from './builtApp.ts'
+import { serveApp, startApp } from './builtApp.ts'
 import { removeTemporaryModules } from './temporaryModule.ts'
 
 const data = `${tmpdir()}/abide-releases-${crypto.randomUUID()}`
 const closedData = `${tmpdir()}/abide-releases-closed-${crypto.randomUUID()}`
+const openData = `${tmpdir()}/abide-releases-open-${crypto.randomUUID()}`
 const PRIVATE_KEY = await newUpdateKey()
 const OTHER_KEY = await newUpdateKey()
 let base = ''
 let closedBase = ''
+let openBase = ''
 let stop = (): void => {}
 let stopClosed = (): void => {}
+let stopOpen = (): void => {}
 
-// Theo, named by the proxy in front, is the one caller `onRelease` refuses.
+// Theo, named by the proxy in front, is the one caller `onRelease` refuses, and the one `onInstall`
+// lets install only with the pass in the address.
 const LAYOUT = `<script server>
-import { middleware, onRelease, trustedIdentity } from '@abide/abide/server'
+import {
+    middleware,
+    onInstall,
+    onRelease,
+    request,
+    trustedIdentity,
+} from '@abide/abide/server'
 
 middleware(
     trustedIdentity({
@@ -40,6 +51,11 @@ middleware(
     }),
 )
 onRelease((caller) => caller.name !== 'theo')
+onInstall(
+    (caller) =>
+        caller.name !== 'theo' ||
+        new URL(request().url).searchParams.get('pass') === 'theo-may',
+)
 </script>
 
 <slot />
@@ -56,7 +72,12 @@ beforeAll(async () => {
         },
         ['--hostname', '127.0.0.1'],
     ))
-    ;({ base: closedBase, stop: stopClosed } = await serveApp(
+    let closedApp: string
+    ;({
+        app: closedApp,
+        base: closedBase,
+        stop: stopClosed,
+    } = await serveApp(
         { 'index.abide': '<main>home</main>' },
         {
             ...process.env,
@@ -64,14 +85,26 @@ beforeAll(async () => {
             APP_RELEASE_KEY: await publicKeyOf(PRIVATE_KEY),
         },
     ))
+    // The same app filing no hook, over a data folder a release was kept in before it started.
+    await Bun.write(
+        `${openData}/releases/latest.json`,
+        JSON.stringify({ version: '1.0.0', file: 'ledger-1.0.0.zip' }),
+    )
+    await Bun.write(`${openData}/releases/ledger-1.0.0.zip`, 'the app, zipped')
+    ;({ base: openBase, stop: stopOpen } = await startApp(closedApp, {
+        ...process.env,
+        APP_DATA_DIR: openData,
+    }))
 }, 60_000)
 
 afterAll(async () => {
     stop()
     stopClosed()
+    stopOpen()
     removeTemporaryModules()
     await rm(data, { recursive: true, force: true })
     await rm(closedData, { recursive: true, force: true })
+    await rm(openData, { recursive: true, force: true })
 })
 
 /**
@@ -182,6 +215,48 @@ test('a release is kept only from a caller onRelease lets send one, and nowhere 
     expect(theo.status).toBe(404)
     await rm(sent.directory, { recursive: true, force: true })
 }, 30_000)
+
+// 38.331 — WHO MAY INSTALL OR UPDATE IS THE APP'S, OPEN WHERE IT FILES NO `onInstall`: a `curl … | sh`
+// and an installed copy that never logged in read the feed of an app filing none. THE REVERT: drop the
+// `allowedBy(HOOKS.install, true)` tests from the file and install handlers; Theo is answered the
+// feed, the zip and the script. And answer `false` where none is filed; the open app answers 404.
+test('the feed, the zip and the install script answer a caller onInstall lets install, and everyone where none is filed — 38.331', async () => {
+    const theo = { headers: { 'x-forwarded-user': 'theo' } }
+    const feed = await (
+        await fetch(`${base}/__abide/releases/latest.json`)
+    ).json()
+    for (const address of [
+        '/__abide/releases/latest.json',
+        `/__abide/releases/${feed.file}`,
+        '/__abide/install',
+    ]) {
+        expect((await fetch(`${base}${address}`, theo)).status).toBe(404)
+        expect(
+            (await fetch(`${base}${address}?pass=theo-may`, theo)).status,
+        ).toBe(200)
+        expect((await fetch(`${base}${address}`)).status).toBe(200)
+    }
+    for (const address of [
+        '/__abide/releases/latest.json',
+        '/__abide/releases/ledger-1.0.0.zip',
+        '/__abide/install',
+    ])
+        expect((await fetch(`${openBase}${address}`)).status).toBe(200)
+}, 30_000)
+
+// 38.332 — THE SCRIPT CARRIES THE QUERY IT WAS ASKED WITH onto the feed and the zip it fetches, so a
+// pass `onInstall` reads in the address reaches both. THE REVERT: drop `$query` from the script's
+// `curl` lines; the feed and the zip are fetched without the pass, and Theo's install is refused.
+test('the install script fetches the feed and the zip with the query it was asked with — 38.332', async () => {
+    const script = await (
+        await fetch(`${base}/__abide/install?pass=theo-may`, {
+            headers: { 'x-forwarded-user': 'theo' },
+        })
+    ).text()
+    expect(script).toContain(`query='?pass=theo-may'`)
+    expect(script).toContain('"$releases/latest.json$query"')
+    expect(script).toContain('"$releases/$file$query"')
+})
 
 // 38.322 — ONLY A FEED THE RELEASE KEY SIGNED. THE REVERT: skip the signature check in the keep; the
 // unsigned feed and the one another key signed are both kept, and the feed names 9.0.0.

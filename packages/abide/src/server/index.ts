@@ -81,6 +81,7 @@ export {
     onHealth,
     onSnapshot,
     onRelease,
+    onInstall,
     onLauncher,
     onPairing,
     onPrincipal,

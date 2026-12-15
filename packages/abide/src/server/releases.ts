@@ -3,8 +3,9 @@
 // app updates from (38.142), and the script that installs it. WHO MAY SEND is an `onRelease` the app
 // files, closed where it files none (38.321), and WHAT IS KEPT is a feed the key `APP_RELEASE_KEY` names
 // signed (38.322) — the key the native app checks the same feed against (38.143), so a host that can
-// write here still cannot hand an installed copy a build `abide build` did not sign. Who may read or
-// install is the app's own middleware, which every `/__abide` address runs inside (20.7).
+// write here still cannot hand an installed copy a build `abide build` did not sign. WHO MAY READ OR
+// INSTALL is an `onInstall` the app files, open where it files none (38.331): a `curl … | sh` and an
+// installed copy that never logged in read them today.
 //
 // THE ZIP FIRST, THEN THE FEED NAMING IT, so the feed never names a zip that is not there, and only
 // forward: an installed copy takes only a newer version (38.142), so an older one would reach nobody.
@@ -131,8 +132,9 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
     return { version, file }
 }
 
-/** 38.290, 38.293 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
+/** 38.290, 38.293, 38.331 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
 const fileHandler = rpc(async () => {
+    if (!(await allowedBy(HOOKS.install, true))) return refuse(404, 'Not Found')
     const path = new URL(request().url).pathname
     const name = path.slice(path.lastIndexOf('/') + 1)
     const kept = await keptFeed()
@@ -142,11 +144,13 @@ const fileHandler = rpc(async () => {
     return (await file.exists()) ? file : refuse(404)
 }, UNLISTED)
 
-/** 38.291, 38.293 — the script installing the kept build, or a 404 where none is kept. */
+/** 38.291, 38.293, 38.331 — the script installing the kept build, or a 404 where none is kept. */
 const installHandler = rpc(async () => {
+    if (!(await allowedBy(HOOKS.install, true))) return refuse(404, 'Not Found')
     if ((await keptFeed()) === undefined) return refuse(404)
-    const releases = `${ownOrigin(request().url)}${mounted(RELEASES_ADDRESS)}`
-    return new Response(installScript(releases), {
+    const asked = new URL(request().url)
+    const releases = `${ownOrigin(asked.href)}${mounted(RELEASES_ADDRESS)}`
+    return new Response(installScript(releases, asked.search), {
         headers: { 'content-type': 'text/x-shellscript; charset=utf-8' },
     })
 }, UNLISTED)
@@ -154,13 +158,15 @@ const installHandler = rpc(async () => {
 /**
  * 38.291 — the script `curl … | sh` runs: it reads the feed under `releases`, fetches the zip it
  * names, refuses one whose digest is not the feed's, and puts the `.app` in `/Applications` — or
- * `~/Applications` where that is not writable — then opens it.
+ * `~/Applications` where that is not writable — then opens it. 38.332 — each fetch carries `query`,
+ * the one the script was asked with, so a token an `onInstall` reads there reaches the feed and the
+ * zip too.
  */
-function installScript(releases: string): string {
-    const quoted = `'${releases.replaceAll("'", "'\\''")}'`
+function installScript(releases: string, query: string): string {
     return `#!/bin/sh
 set -eu
-releases=${quoted}
+releases=${shellQuoted(releases)}
+query=${shellQuoted(query)}
 fail() {
     echo "install: $1" >&2
     exit 1
@@ -168,7 +174,7 @@ fail() {
 [ "$(uname -s)" = Darwin ] || fail "the app runs on macOS alone."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-curl -fsSL "$releases/${FEED_FILE}" -o "$work/${FEED_FILE}" || fail "no build is published."
+curl -fsSL "$releases/${FEED_FILE}$query" -o "$work/${FEED_FILE}" || fail "no build is published."
 file=$(plutil -extract file raw -o - "$work/${FEED_FILE}")
 sha256=$(plutil -extract sha256 raw -o - "$work/${FEED_FILE}")
 version=$(plutil -extract version raw -o - "$work/${FEED_FILE}")
@@ -176,7 +182,7 @@ case "$file" in
     */* | .*) fail "the feed names an unexpected file: $file" ;;
 esac
 echo "Downloading $file…"
-curl -fL --progress-bar "$releases/$file" -o "$work/$file"
+curl -fL --progress-bar "$releases/$file$query" -o "$work/$file"
 echo "$sha256  $work/$file" | shasum -a 256 -c - >/dev/null ||
     fail "the download is not the build the feed names. Nothing was installed."
 ditto -x -k "$work/$file" "$work/app"
@@ -191,6 +197,11 @@ ditto "$1" "$destination/$name"
 echo "Installed $name $version in $destination."
 open "$destination/$name"
 `
+}
+
+/** `text` as one single-quoted shell word. */
+function shellQuoted(text: string): string {
+    return `'${text.replaceAll("'", "'\\''")}'`
 }
 
 /** The handlers abide mounts itself for releases: the keep, a kept file, and the install script. */

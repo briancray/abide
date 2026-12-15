@@ -190,14 +190,18 @@ async function documentOf(
 }
 
 /**
- * Whether this request's caller is one any hook of `hooks` allows: `onSnapshot`'s (38.297) and
- * `onRelease`'s (38.321) gate, closed where the app files none.
+ * Whether this request's caller is one any hook of `hooks` allows: `onSnapshot`'s (38.297),
+ * `onRelease`'s (38.321) and `onInstall`'s (38.331) gate, answering `unfiled` where the app files
+ * none — closed for the first two, open for the third.
  */
 export async function allowedBy(
     hooks: Parameters<typeof inOrder<Allows>>[0],
+    unfiled = false,
 ): Promise<boolean> {
+    const filed = inOrder(hooks)
+    if (filed.length === 0) return unfiled
     const caller = await resolvePrincipal()
-    for (const allows of inOrder(hooks)) if (await allows(caller)) return true
+    for (const allows of filed) if (await allows(caller)) return true
     return false
 }
 
