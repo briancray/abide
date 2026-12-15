@@ -267,6 +267,29 @@ test('boots', async () => {
     expect(`${ran.exitCode} ${ran.stderr.includes('1 pass')}`).toBe('0 true')
 }, 90_000)
 
+// 38.267 — A BUILD NAMED BY NO FLAG IS THE ONE 42.23 NAMES, whichever entry builds it: the unbundled
+// build a test or a served build spawns reads `defaultBuild` as `abide` does. THE REVERT: hand
+// `buildFlagged` a fixed `'web'` in `unbundledBuild.ts`, and an app with `src/macos/` is built as
+// its web build, `.abide/macos` never written.
+test('the unbundled build makes the Mac build of an app with src/macos/ where no flag names one — 38.267', async () => {
+    const fresh = temporaryModule({
+        'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+        'src/macos/index.abide': '<main><p>the Mac build</p></main>',
+    })
+    const built = await spawned([
+        'bun',
+        UNBUNDLED_BUILD,
+        '--root',
+        `${fresh}/src`,
+        '--out',
+        `${fresh}/.abide`,
+    ])
+    expect(built.exitCode).toBe(0)
+    expect(
+        `${await Bun.file(`${fresh}/.abide/macos/compilation.json`).exists()} ${await Bun.file(`${fresh}/.abide/web/compilation.json`).exists()}`,
+    ).toBe('true false')
+}, 90_000)
+
 // 38.100 — AN APP NOBODY BUILT IS BUILT, by a served build and by `createApp` outside a test. THE
 // REVERT: drop the `build` call from `servedBuild`, and a served build reports nothing to serve while
 // `createApp` throws that it found nothing to build.

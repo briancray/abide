@@ -69,8 +69,8 @@ export type DevOptions = {
     port?: number | undefined
     /** 38.136 — the interface the listener binds, every one where `undefined`. */
     hostname?: string | undefined
-    /** 38.268 — the build served: the web one where none is named. */
-    build?: Build | undefined
+    /** 38.267 — the build served; the caller names it, from `defaultBuild` where the command named none. */
+    build: Build
     /** 38.258 — `--headless`: the Mac build served with no window on it. */
     headless?: boolean | undefined
     /**
@@ -133,7 +133,7 @@ type Carried =
 export async function serveDev(
     options: DevOptions,
 ): Promise<Bun.Server<undefined>> {
-    const made: Build = options.build ?? 'web'
+    const made: Build = options.build
     // 38.24, 38.35 — every request, asked of the worker there is and streamed back a chunk per read.
     // 16.23 — a request's idle timeout set on the request bun handed this listener.
     const relay = askOver((request, seconds) =>

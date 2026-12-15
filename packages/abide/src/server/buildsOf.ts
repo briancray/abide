@@ -53,11 +53,13 @@ export function isSplit(root: string): boolean {
 }
 
 /**
- * The build a reader that names none means: the Mac one where the app has it, else the web one.
- * 42.23.
+ * The build a reader that names none means: the Mac one where the app has it, else the web one —
+ * and the web one where there is no app. The one fallback every entry reads. 42.23.
  */
-export function defaultBuild(root: string): Build {
-    return holds(root, MACOS_DIRECTORY, anyFile) ? 'macos' : 'web'
+export function defaultBuild(root: string | undefined): Build {
+    return root !== undefined && holds(root, MACOS_DIRECTORY, anyFile)
+        ? 'macos'
+        : 'web'
 }
 
 const anyFile = (): boolean => true

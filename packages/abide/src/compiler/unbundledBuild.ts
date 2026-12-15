@@ -6,6 +6,7 @@
 import { resolve } from 'node:path' // bun exposes no path helpers of its own
 import { parseArgs } from 'node:util' // bun exposes no argv parser of its own yet
 
+import { defaultBuild } from '#server/buildsOf.ts'
 import { appRoot } from '#server/createApp.ts'
 import { buildFlagged } from '#shared/BUILDS.ts'
 
@@ -25,13 +26,15 @@ if (values.root === undefined || values.out === undefined) {
     console.error('unbundledBuild: --root and --out are both required.')
     process.exit(1)
 }
+// Absolute and real, as `abide` resolves `--root` (38.25): every path the build derives is read off
+// the root, and a relative one lands the client entry nowhere the document names.
+const root = appRoot(values.root) as string
 try {
     await writeBuild(
-        // Absolute and real, as `abide` resolves `--root` (38.25): every path the build derives is
-        // read off the root, and a relative one lands the client entry nowhere the document names.
-        { root: appRoot(values.root) as string, out: resolve(values.out) },
+        { root, out: resolve(values.out) },
         console.log,
-        buildFlagged(values, 'web'),
+        // 38.267 — the build named, else the one 42.23 names, as every other entry reads it.
+        buildFlagged(values, defaultBuild(root)),
     )
 } catch (thrown) {
     // 38.139 — a build that stops on a refusal says what it refused, and fails.

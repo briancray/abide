@@ -121,12 +121,7 @@ const DISK: Host = {
         const handle = appOnDisk(
             directories,
             (root, out, made) => writeBuild({ root, out }, console.error, made),
-            buildFlagged(
-                values,
-                directories === undefined
-                    ? 'web'
-                    : defaultBuild(directories.root),
-            ),
+            buildFlagged(values, defaultBuild(directories?.root)),
         )
         return RUNTIME_REFUSAL === undefined
             ? handle

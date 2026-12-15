@@ -133,8 +133,7 @@ export async function createApp(options?: {
 }): Promise<App> {
     const root = appRoot(undefined)
     // 42.23 — the build named, or the one `defaultBuild` names.
-    const build =
-        options?.build ?? (root === undefined ? 'web' : defaultBuild(root))
+    const build = options?.build ?? defaultBuild(root)
     const app = await appOnDisk(
         root === undefined
             ? undefined

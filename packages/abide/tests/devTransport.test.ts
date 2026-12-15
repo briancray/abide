@@ -435,7 +435,11 @@ Bun.serve = ((options: never) => {
     }
     return bound
 }) as typeof Bun.serve
-const server = await serveDev({ root: process.argv[2] as string, port: 0 })
+const server = await serveDev({
+    root: process.argv[2] as string,
+    port: 0,
+    build: 'web',
+})
 const answered = await fetch(new URL('/library/patient', server.url))
 console.log(JSON.stringify({ status: answered.status, set }))
 process.exit(0)

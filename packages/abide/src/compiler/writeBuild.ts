@@ -30,8 +30,8 @@ import { printDiagnoses } from './Diagnostics.ts'
  */
 export async function writeBuild(
     { root, out }: { root: string; out: string },
-    say: (line: string) => void = console.log,
-    made: Build = 'web',
+    say: (line: string) => void,
+    made: Build,
     kept?: AppChecker,
 ): Promise<CompiledApp | undefined> {
     process.env.NODE_ENV ??= 'production'
