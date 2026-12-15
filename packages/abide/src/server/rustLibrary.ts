@@ -24,9 +24,6 @@ const TARGETS: Record<string, string> = {
     'windows-arm64': 'aarch64-pc-windows-msvc',
 }
 
-// Where cargo writes inside a crate, which no build reads as a source.
-const CARGO_WRITES: ReadonlySet<string> = new Set(['target'])
-
 // What each crate was last built from, by its directory and target: under `abide dev` every save
 // compiles the app, and cargo takes a fraction of a second to find nothing to do.
 const BUILT = new Map<string, string>()
@@ -84,9 +81,9 @@ async function builtLibrary(
     const crate = await realpath(crateDirectory)
     // 38.315 — nothing is spawned for a save that moved nothing in the crate.
     const { stamp, files } = await sourceStamp(
-        crate,
+        root,
+        RUST_CRATE_DIRECTORY,
         (file) => file.endsWith('.rs') || file.endsWith('.toml'),
-        CARGO_WRITES,
     )
     const key = `${crate}\0${target ?? ''}`
     if (BUILT.get(key) === stamp && (await Bun.file(staged).exists()))

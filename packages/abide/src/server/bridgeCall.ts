@@ -7,6 +7,8 @@ import {
     toArrayBuffer,
 } from 'bun:ffi'
 
+import { messageOf } from '#shared/messageOf.ts'
+
 import { BRIDGE_REPLY } from './BRIDGE_REPLY.ts'
 import type { BridgedLanguage } from './bridgedFileOf.ts'
 
@@ -170,7 +172,7 @@ export function openedBridge(
         })
     } catch (thrown) {
         return new Error(
-            `the app's ${language.name} library did not open: ${(thrown as Error).message}`,
+            `the app's ${language.name} library did not open: ${messageOf(thrown)}`,
         )
     }
     const symbols = library.symbols as Record<

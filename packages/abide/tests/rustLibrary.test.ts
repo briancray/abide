@@ -41,7 +41,9 @@ edition = "2021"
 serde = { version = "1", features = ["derive"] }
 `,
     'src/lib/src/lib.rs':
-        'pub mod receipts;\npub mod streams;\npub mod refused;\n',
+        'pub mod receipts;\npub mod streams;\npub mod refused;\npub mod target;\n',
+    // A module named as cargo's output directory is, which is a source all the same.
+    'src/lib/src/target/mod.rs': 'pub fn aimed() -> u8 { 1 }\n',
     // 38.302-38.305 — Rust as written, imported by name.
     'src/lib/src/receipts.rs': `use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -486,7 +488,8 @@ const shown = reversed
 // same file, found with no Rust toolchain on the path, and an edit to a `.rs` file builds a new one.
 // THE REVERT: drop the stamp comparison; the second build stages the library afresh, under a new
 // inode. THE REVERT: ask cargo for its version ahead of the stamp; the build with no toolchain on
-// the path is refused.
+// the path is refused. THE REVERT: skip a directory named `target` at any depth; the edit to the
+// module `src/target` builds nothing.
 test.skipIf(!RUST)(
     'the crate is rebuilt only when a file of it moved — 38.313, 38.315',
     async () => {
@@ -500,10 +503,15 @@ test.skipIf(!RUST)(
             process.env.PATH = path
         }
         expect((await Bun.file(staged).stat()).ino).toBe(first)
+        const nested = `${APP}/src/lib/src/target/mod.rs`
+        await Bun.write(nested, `${await Bun.file(nested).text()}\n`)
+        await rustLibrary(`${APP}/src`)
+        const second = (await Bun.file(staged).stat()).ino
+        expect(second).not.toBe(first)
         const source = `${APP}/src/lib/src/streams.rs`
         await Bun.write(source, `${await Bun.file(source).text()}\n`)
         await rustLibrary(`${APP}/src`)
-        expect((await Bun.file(staged).stat()).ino).not.toBe(first)
+        expect((await Bun.file(staged).stat()).ino).not.toBe(second)
     },
     240_000,
 )

@@ -1,3 +1,4 @@
+import { offsetOf } from '#compiler/lineOf.ts'
 import { SERVER_RUNTIME_SPECIFIER } from '#shared/SPECIFIERS.ts'
 
 import { BRIDGE_REPLY } from './BRIDGE_REPLY.ts'
@@ -551,7 +552,11 @@ function serdeAttributes(
     const found: { key: string; value: string | undefined; text: string }[] = []
     for (const attribute of attributesBefore(
         source,
-        offsetOf(source, item.span.begin),
+        // rustdoc counts lines and columns from 1.
+        offsetOf(source, {
+            line: item.span.begin[0] - 1,
+            character: item.span.begin[1] - 1,
+        }),
     )) {
         const inside = /^#\s*\[\s*serde\s*\(([\s\S]*)\)\s*\]$/.exec(attribute)
         if (inside === null) continue
@@ -584,17 +589,6 @@ function serdeAttributes(
         }
     }
     return found
-}
-
-/** The offset of rustdoc's 1-based line and column in `source`. */
-function offsetOf(source: string, [line, column]: [number, number]): number {
-    let at = 0
-    for (let current = 1; current < line; current++) {
-        const next = source.indexOf('\n', at)
-        if (next === -1) return source.length
-        at = next + 1
-    }
-    return at + column - 1
 }
 
 /** `text` split at each comma outside quotes and brackets. */

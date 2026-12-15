@@ -9,7 +9,6 @@ import { sourceStamp } from './sourceStamp.ts'
 import { swiftLibraries } from './swiftLibraries.ts'
 
 const SWIFT_SOURCE = /\.(?:swift|h|m|mm|c|cpp|modulemap)$/
-const SWIFT_WRITES: ReadonlySet<string> = new Set(['.build', '.swiftpm'])
 
 /**
  * 38.237, 38.238 — the directory `abide dev` hands its app as `APP_LIBRARY_DIR`: the libraries
@@ -44,15 +43,15 @@ export class DevLibraries {
             return
         }
         // The package's sources and the libraries carried as built — not the Mac build's own
-        // modules beside them, nor what Xcode or `swift build` run in place write there.
+        // modules beside them.
         const { stamp } = await sourceStamp(
-            native,
+            this.root,
+            MACOS_BUNDLE_DIRECTORY,
             (file) =>
                 file.startsWith('Contents/Frameworks/') ||
                 file === 'Package.swift' ||
                 file === 'Package.resolved' ||
                 SWIFT_SOURCE.test(file),
-            SWIFT_WRITES,
         )
         if (stamp === this.#stamp) return
         const into = `${buildDirectory(this.root)}/macos/Frameworks`
