@@ -51,7 +51,7 @@ import { ran } from '#server/ran.ts'
 import { realOrAsGiven } from '#server/realOrAsGiven.ts'
 import { RESERVED_PLIST_KEYS } from '#server/RESERVED_PLIST_KEYS.ts'
 import { runtimeRefusal } from '#server/runtimeRefusal.ts'
-import { RUST_LIBRARY_NAME } from '#server/RUST_CRATE.ts'
+import { RUST_LIBRARY_FILE } from '#server/RUST_CRATE.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 import { sendRelease } from '#server/sendRelease.ts'
 import { serveDev } from '#server/serveDev.ts'
@@ -69,9 +69,9 @@ import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import {
     type Build,
     isBuild,
+    type Platform,
     PLATFORM_FACTS,
     PLATFORMS,
-    type Platform,
 } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
@@ -318,7 +318,7 @@ async function executables(
 }
 
 /**
- * The native build as a native app for this platform around its executable, in `directory`, and
+ * The Mac build as a native app for this platform around its executable, in `directory`, and
  * its update beside it.
  *
  * 38.10, 38.70 — the executable, started from `runNative`, inside a `.app` named after the app.
@@ -613,7 +613,7 @@ async function compileExecutable(
     })
     // 38.309 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
     // finds it by name below the executable's root.
-    const embedded = `${out}/${RUST_LIBRARY_NAME}.library`
+    const embedded = `${out}/${RUST_LIBRARY_FILE}`
     await rm(embedded, { force: true })
     if (library !== undefined) await Bun.write(embedded, Bun.file(library))
     const compiled = await Bun.build({
@@ -1116,7 +1116,7 @@ async function dev(
         return 1
     }
     process.env.NODE_ENV ??= 'development'
-    // 38.278 — the web build first, on the port 38.63 and 38.64 give it, and the native build on the
+    // 38.278 — the web build first, on the port 38.63 and 38.64 give it, and the Mac build on the
     // first free one above it: each in a worker of its own, and the window on the native one alone.
     let above: number | undefined
     for (const made of builds) {
@@ -1124,7 +1124,7 @@ async function dev(
             root,
             port: port === undefined ? undefined : Number(port),
             hostname,
-            native: made === 'macos',
+            build: made,
             headless,
             above,
         })

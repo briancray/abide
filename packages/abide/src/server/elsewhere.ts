@@ -8,7 +8,7 @@
 // the build that runs the handler lists it.
 //
 // THE WEB BUILD CANNOT REACH THE NATIVE ONE, which listens on its own machine (36.25), so a stand-in of
-// the native build's file refuses at each call instead (16.139).
+// the Mac build's file refuses at each call instead (16.139).
 
 import type { Build } from '#shared/BUILDS.ts'
 import { problemOf } from '#shared/Failed.ts'
@@ -23,7 +23,7 @@ const UNLISTED = { publish: { mcp: false, cli: false, openapi: false } }
 
 /**
  * The stand-in for the rpc file `build` answers at `address`, its call sending `verbs`' first: one
- * reaching `APP_URL` for the web build, and one refusing for the native build (16.137, 16.139).
+ * reaching `APP_URL` for the web build, and one refusing for the Mac build (16.137, 16.139).
  */
 export function elsewhere(
     build: Build,
@@ -63,7 +63,7 @@ function refusing(build: Build, address: string): Promise<Response> {
         build === 'macos'
             ? refuse(
                   501,
-                  `${address} is the native build's, and the web build cannot reach the native app, which listens on its own machine. Call it from the native build. RULEBOOK 16.139.`,
+                  `${address} is the Mac build's, and the web build cannot reach the Mac app, which listens on its own machine. Call it from the Mac build. RULEBOOK 16.139.`,
               )
             : refuse(
                   503,

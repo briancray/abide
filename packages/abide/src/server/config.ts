@@ -155,24 +155,33 @@ export function shownName(): string {
 }
 
 /**
- * 38.279 — `name`, or under `abide dev`'s native build the name of an app of its own, which the
- * listener marks its worker as (`ABIDE_DEV_NATIVE`), and a thread inherits: it keeps no data, and
- * shows no name, that the installed app does.
+ * 38.279 — `name`, or under `abide dev`'s Mac build the name of an app of its own: it keeps no
+ * data, and shows no name, that the installed app does. `dev` is that build's, which the listener
+ * marks its worker as (`ABIDE_DEV_MACOS`), and a thread inherits.
  */
-export function ownName(name: string): string {
-    return process.env.ABIDE_DEV_NATIVE === '1' ? `${name} Dev` : name
+function ownName(
+    name: string,
+    dev = process.env.ABIDE_DEV_MACOS === '1',
+): string {
+    return dev ? `${name} Dev` : name
 }
 
 /**
  * 38.73 — where the native launcher remembers what it did: `APP_DATA_DIR` as the environment and
  * `onConfig`'s defaults set it, else the derived one — read before any schema, for `shownName`'s
- * reason, and before any start, since what a start sends is among what it remembers.
+ * reason, and before any start, since what a start sends is among what it remembers. `dev`: as
+ * `abide dev`'s Mac build keeps it (38.279), where the reader is not that build's worker.
  */
-export function launcherDataDirectory(): string {
+export function launcherDataDirectory(
+    dev = process.env.ABIDE_DEV_MACOS === '1',
+): string {
+    const named = APP_PACKAGE.current.name ?? UNNAMED
     const directory = beforeSchema('APP_DATA_DIR')
-    return typeof directory === 'string' && directory !== ''
+    return typeof directory === 'string' &&
+        directory !== '' &&
+        directory !== dataDirectory(ownName(named))
         ? directory
-        : dataDirectory(ownName(APP_PACKAGE.current.name ?? UNNAMED))
+        : dataDirectory(ownName(named, dev))
 }
 
 /** One value of the document before any schema, or `undefined` where `onConfig`'s defaults threw. */

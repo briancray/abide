@@ -853,7 +853,7 @@ test('abide dev --macos --headless serves the native build and opens no window �
 // 38.278 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
 // web build's, which has no native page, and the native build's above it, which has. 38.279 — the
 // native build as an app of its own, whose data is not the installed app's. THE REVERT: serve
-// `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV_NATIVE` from the worker's
+// `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV_MACOS` from the worker's
 // environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
 test('abide dev serves each build on its own port, the native one as an app of its own — 38.278, 38.279', async () => {
     const both = temporaryModule({

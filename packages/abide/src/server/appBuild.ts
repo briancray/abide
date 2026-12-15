@@ -189,7 +189,7 @@ export async function spawnedBuild(
         root,
         '--out',
         out,
-        ...(build === 'macos' ? ['--macos'] : []),
+        `--${build}`,
     ]).catch((thrown: Error) => {
         throw new Error(
             `abide: could not build the app under ${root}.\n${thrown.message}`,

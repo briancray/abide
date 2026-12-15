@@ -27,6 +27,7 @@ import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
 import { parseAbide } from '#compiler/parseAbide.ts'
 import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
+import type { Build } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import {
     ICON_ADDRESSES,
@@ -73,9 +74,9 @@ export type DevOptions = {
     port?: number | undefined
     /** 38.136 — the interface the listener binds, every one where `undefined`. */
     hostname?: string | undefined
-    /** 38.269 — this serving is the native build's, and the web build's otherwise. */
-    native?: boolean | undefined
-    /** 38.271 — `--headless`: the native build served with no window on it. */
+    /** 38.269 — the build served: the web one where none is named. */
+    build?: Build | undefined
+    /** 38.271 — `--headless`: the Mac build served with no window on it. */
     headless?: boolean | undefined
     /**
      * 38.278 — a port another build of this `abide dev` took, which this one, named no port,
@@ -137,6 +138,7 @@ type Carried =
 export async function serveDev(
     options: DevOptions,
 ): Promise<Bun.Server<undefined>> {
+    const made: Build = options.build ?? 'web'
     // 38.24, 38.35 — every request, asked of the worker there is and streamed back a chunk per read.
     // 16.23 — a request's idle timeout set on the request bun handed this listener.
     const relay = askOver((request, seconds) =>
@@ -178,7 +180,7 @@ export async function serveDev(
     // 38.278 — AND NOT THE OTHER BUILD'S DIRECTORY, whose files this build never holds: a save there
     // reloads the build that has it, alone.
     const checker = new KeptChecker(options.root, moved, undefined, [
-        `${options.root}/${options.native ? 'web' : MACOS_DIRECTORY}`,
+        `${options.root}/${made === 'macos' ? 'web' : MACOS_DIRECTORY}`,
     ])
     // 38.99 — ABIDE'S OWN SOURCE IS THE APP'S TOO where it runs from a checkout rather than from an
     // install, as the docs app runs it from this repository: each worker loads the runtime afresh,
@@ -188,10 +190,9 @@ export async function serveDev(
     if (!ABIDE_DIRECTORY.includes('/node_modules/'))
         checker.watch(`${ABIDE_DIRECTORY}src/`, true)
 
-    // 23.38 — the native build's alone: no other imports Swift.
-    const libraries = options.native
-        ? new DevLibraries(options.root)
-        : undefined
+    // 23.38 — the Mac build's alone: no other imports Swift.
+    const libraries =
+        made === 'macos' ? new DevLibraries(options.root) : undefined
     // 38.264 — the bundle the app and the window run as, where there is native code or a window to
     // ask the platform for a permission: brought up to date by each compile, as the libraries are.
     let host: string | undefined
@@ -212,7 +213,7 @@ export async function serveDev(
 
     // 38.258, 38.260 — `--macos`'s window, its credential, and the public files of the compile
     // that last opened a worker, which the window's menu bar extra is drawn from.
-    const windowed = options.native === true && options.headless !== true
+    const windowed = made === 'macos' && options.headless !== true
     const credential = windowed ? randomToken(16, 'hex') : ''
     let window: Bun.Subprocess | undefined
     let waiting: Parameters<typeof openWindow>[0] | undefined
@@ -238,12 +239,8 @@ export async function serveDev(
             // save that moved nothing under it runs no cargo.
             await rustLibrary(options.root)
             const compiled = await checker.run((live) =>
-                // 38.269 — the native build under `--macos`, and the web one otherwise.
-                compileApp(
-                    options.root,
-                    live,
-                    options.native ? 'macos' : 'web',
-                ),
+                // 38.269 — the build served.
+                compileApp(options.root, live, made),
             )
             // 14 and 32.14 — what the compiler has to say, on every compile.
             printDiagnoses(compiled.warnings, console.warn)
@@ -275,7 +272,7 @@ export async function serveDev(
                     tables: {},
                     workers: {},
                     classes: [],
-                    build: options.native ? 'macos' : 'web',
+                    build: made,
                 },
                 published: new Map(),
                 failure,
@@ -319,8 +316,8 @@ export async function serveDev(
                 ...process.env,
                 APP_LIBRARY_DIR: libraries?.directory,
                 ABIDE_DEV_HOST: host,
-                // 38.279 — the native build, as an app of its own.
-                ABIDE_DEV_NATIVE: options.native ? '1' : undefined,
+                // 38.279 — the Mac build, as an app of its own.
+                ABIDE_DEV_MACOS: made === 'macos' ? '1' : undefined,
             },
             stdio: ['inherit', 'inherit', 'inherit'],
             serialization: 'advanced',

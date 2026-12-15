@@ -195,7 +195,7 @@ export class NativeSession {
                 issues: {},
             })
         }
-        // 38.281 — the window shows the native build's pages, which a split app's web build lacks.
+        // 38.281 — the window shows the Mac build's pages, which a split app's web build lacks.
         if (this.split) {
             const reached = withoutSlash(url)
             const theirs = await buildAnswering(reached)

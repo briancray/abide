@@ -47,7 +47,7 @@ export async function writeBuild(
         say(`abide build: no .abide sources or rpc files under ${root}`)
         return undefined
     }
-    // 38.6 — THE COMPILATION, KEPT WHOLE: `abide start` serves every `.abide` out of it at the
+    // 38.6 — THE COMPILATION, KEPT WHOLE: the executable's `start` serves every `.abide` out of it at the
     // file's own path, with no compiler, and a module's imports resolve from the source they name.
     const compilation = compilationOf(app)
     // 36.10 — the directories above `public` and the path below it ARE the address.
@@ -70,8 +70,8 @@ export async function writeBuild(
  * Copies the app's public files into the build output, each at its address, and returns how many.
  *
  * 38.18 — every `public` directory, copied into the built output at the address each file is
- * answered at, so `abide start` reads the address off the output's own layout. Copied rather than
- * left where it is, so `abide start` answers out of what the build produced and an app moving a
+ * answered at, so the executable's `start` reads the address off the output's own layout. Copied rather than
+ * left where it is, so the executable's `start` answers out of what the build produced and an app moving a
  * file after a build cannot change what is served.
  */
 async function copyPublic(
@@ -102,7 +102,7 @@ async function copyPublic(
  * Writes the client bundle (`clientBundle`) into the build, with its manifest and precompressed copies.
  *
  * 38.5 — the manifest beside the bundle, and every file in each encoding (`precompressed`). AN APP
- * OF HANDLERS ALONE is written no client, and its manifest anyway, so `abide start` reads one shape
+ * OF HANDLERS ALONE is written no client, and its manifest anyway, so the executable's `start` reads one shape
  * whatever the app holds.
  */
 async function writeClient(

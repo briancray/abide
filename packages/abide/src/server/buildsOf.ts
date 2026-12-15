@@ -12,7 +12,7 @@ import { isRpcFile, placement, skipped } from './placement.ts'
 /**
  * Whether the app under `root` has the Mac build: its `macos` directory holds a file. 38.267.
  */
-export function hasNative(root: string): boolean {
+export function hasMacos(root: string): boolean {
     return holdsFile(`${root}/${MACOS_DIRECTORY}`)
 }
 
@@ -22,8 +22,8 @@ export function hasNative(root: string): boolean {
  * 38.267, 38.278.
  */
 export function buildsOf(root: string): Build[] {
-    const native = hasNative(root)
-    const builds: Build[] = !native || holdsOutsideNative(root) ? ['web'] : []
+    const native = hasMacos(root)
+    const builds: Build[] = !native || holdsOutsideMacos(root) ? ['web'] : []
     if (native) builds.push('macos')
     return builds
 }
@@ -39,7 +39,7 @@ export function platformsOf(root: string): Platform[] {
 }
 
 // Whether the app under `root` holds a file outside its `macos` directory.
-function holdsOutsideNative(root: string): boolean {
+function holdsOutsideMacos(root: string): boolean {
     let entries: Dirent[]
     try {
         entries = readdirSync(root, { withFileTypes: true })
@@ -90,11 +90,11 @@ function holdsRoute(root: string, relative: string): boolean {
 }
 
 /**
- * The build a reader that names none means: the native one where the app has it, else the web one.
+ * The build a reader that names none means: the Mac one where the app has it, else the web one.
  * 42.23.
  */
 export function defaultBuild(root: string): Build {
-    return hasNative(root) ? 'macos' : 'web'
+    return hasMacos(root) ? 'macos' : 'web'
 }
 
 // Whether `directory` holds a file anywhere below it, a dot entry's and `node_modules`' aside.

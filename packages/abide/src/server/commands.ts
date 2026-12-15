@@ -310,7 +310,7 @@ function usage(host: Host, commands: Row[]): string {
   --macos      the Mac build: build's .app, the shell's, and dev's in the native window
   --web        the web build: build's executable
   --visionos   the visionOS app: build's window on APP_URL, and dev's in the Simulator
-  --headless   the native build with no window on it — build's executable, dev's server
+  --headless   the Mac build with no window on it — build's executable, dev's server
   --from       the server data pull takes a snapshot of — APP_URL given none
   --method     the method call sends, where the handler answers more than one
   --version    the version of abide
@@ -380,7 +380,7 @@ function parseFlags(argv: string[]) {
             unsigned: { type: 'boolean' },
             // 38.292 — `abide build --macos --publish`: the update sent to `APP_URL`.
             publish: { type: 'boolean' },
-            // 38.258, 38.268, 38.272 — `abide dev --macos`, the native window on the native build;
+            // 38.258, 38.268, 38.272 — `abide dev --macos`, the Mac app's window on the Mac build;
             // `abide build --macos`, its .app.
             macos: { type: 'boolean' },
             // 38.319 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
@@ -388,7 +388,7 @@ function parseFlags(argv: string[]) {
             visionos: { type: 'boolean' },
             // 38.272 — `abide build --web`, the web executable.
             web: { type: 'boolean' },
-            // 38.271, 38.273 — the native build with no window on it, served or written.
+            // 38.271, 38.273 — the Mac build with no window on it, served or written.
             headless: { type: 'boolean' },
             platforms: { type: 'string' },
             json: { type: 'boolean' },
@@ -667,7 +667,7 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
             if (from === undefined) {
                 if (app.build !== 'macos') {
                     console.error(
-                        `${said} pull: only the native build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
+                        `${said} pull: only the Mac build has an installed app to pull from — name a server with --from. RULEBOOK 38.302.`,
                     )
                     return 1
                 }
@@ -704,15 +704,14 @@ async function data(host: Host, app: AppHandle, given: Given): Promise<number> {
 
 /**
  * 38.279, 38.299 — the data folder `abide dev` runs `app`'s build with, and the one the installed app
- * keeps: read as the app configures them, the native build's under its ` Dev` name.
+ * keeps: read as the app configures them, the Mac build's under its ` Dev` name.
  */
 async function devDataFolders(
     app: AppHandle,
 ): Promise<{ dev: string; installed: string }> {
-    if (app.build === 'macos') process.env.ABIDE_DEV_NATIVE = '1'
     await app.publicUrl()
     return {
-        dev: launcherDataDirectory(),
+        dev: launcherDataDirectory(app.build === 'macos'),
         installed: dataDirectory(app.package.name ?? UNNAMED),
     }
 }
