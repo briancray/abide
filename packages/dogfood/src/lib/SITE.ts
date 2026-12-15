@@ -585,6 +585,16 @@ const WRITTEN: readonly {
                 tagline: 'Swift, entitlements and a signed app.',
                 guide: true,
             },
+            {
+                route: '/rust',
+                title: 'Calling Rust from the server',
+                nav: 'Rust code',
+                description:
+                    "Call a Rust crate's public functions from a handler, typed, run off the JavaScript thread and carried inside every executable the app builds.",
+                where: 'server',
+                tagline: 'Rust functions, imported by file.',
+                guide: true,
+            },
         ],
     },
     {

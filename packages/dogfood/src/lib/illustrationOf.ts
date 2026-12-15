@@ -1518,6 +1518,15 @@ const DRAWN: Readonly<Record<string, string>> = {
         arrow(74, 48, 92) +
         rect(100, 26, 44, 44, 'fill-signal/15 stroke-signal', 10) +
         check(116, 48),
+    '/rust':
+        box(12, 18, 56, 60) +
+        text(20, 32, 36) +
+        text(20, 44, 28) +
+        tint(20, 56, 40, 8, 2) +
+        arrow(74, 48, 92) +
+        rect(100, 26, 44, 44, 'fill-signal/15 stroke-signal', 10) +
+        dot(122, 48, 8, 'fill-none stroke-signal') +
+        stroke('M122 33v6M122 57v6M107 48h6M131 48h6'),
     '/native-app/is-native':
         box(14, 10, 132, 76) +
         tint(14, 10, 132, 18, 4) +

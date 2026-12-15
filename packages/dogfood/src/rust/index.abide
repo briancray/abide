@@ -1,0 +1,124 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc seeAlso={['/pages/files', '/native-app', '/handlers/rpc', '/cli/commands']}>
+    <Section title="Declare a crate in `src/lib/Cargo.toml`">
+        <p>A crate there is built with the app, by <code>abide dev</code>, <code>abide build</code>
+            and the build a served app makes, and its library goes inside every executable
+            <code>abide build</code> writes: the web build's and the Mac app's. It needs a Rust
+            toolchain from <code>https://rustup.rs</code>.</p>
+        <Code language="toml" caption="server" code={`
+            [package]
+            name = "text"
+            version = "0.1.0"
+            edition = "2021"
+
+            [dependencies]
+            serde = { version = "1", features = ["derive"] }
+        `} />
+    </Section>
+
+    <Section title="Import a public Rust function by its file">
+        <p>Each public function in a public module becomes a function of the same name that
+            answers a promise. This handler counts the words in a text.</p>
+        <Code language="ts" caption="server" code={`
+            // src/text/count.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { counted } from '../lib/src/count.rs'
+
+            export default rpc((args: { text: string }) => counted(args.text))
+        `} />
+        <p>The Rust it calls, in <code>src/lib/src/count.rs</code>:</p>
+        <Code language="rust" caption="server" code={`
+            use serde::{Deserialize, Serialize};
+
+            #[derive(Serialize, Deserialize)]
+            #[serde(rename_all = "camelCase")]
+            pub struct Counted {
+                pub word_count: usize,
+                pub longest: Option<String>,
+            }
+
+            pub fn counted(text: &str) -> Counted {
+                let words: Vec<&str> = text.split_whitespace().collect();
+                let longest = words.iter().max_by_key(|word| word.len());
+                let longest = longest.map(|word| word.to_string());
+                Counted { word_count: words.len(), longest }
+            }
+        `} />
+        <p>The call runs on a thread of its own, so a long one holds no request behind it. A
+            number, a string, a <code>bool</code>, an <code>Option</code>, a <code>Vec</code>, a
+            map keyed by <code>String</code> and a struct deriving serde's <code>Serialize</code>
+            and <code>Deserialize</code> cross as JSON, its fields named as its
+            <code>rename_all</code> and <code>rename</code> say, and <code>Vec&lt;u8&gt;</code> or
+            <code>&amp;[u8]</code> as a <code>Uint8Array</code> wherever it is.
+            <code>abide check</code> types the import from the crate's last build, so run
+            <code>abide dev</code> once before checking. A page that imports a <code>.rs</code>
+            file fails the build: Rust runs on the server only.</p>
+    </Section>
+
+    <Section title="Reject the promise with an `Err` or a panic">
+        <p>A function answering a <code>Result</code> resolves with its <code>Ok</code> and
+            rejects with its <code>Err</code>'s <code>Display</code>. A panic rejects with its
+            message rather than stopping the server.</p>
+        <Code language="rust" caption="server" code={`
+            pub fn parsed(text: &str) -> Result<u32, std::num::ParseIntError> {
+                text.trim().parse()
+            }
+        `} />
+        <Code language="ts" caption="server" code={`
+            // src/text/number.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { parsed } from '../lib/src/number.rs'
+
+            // 'invalid digit found in string' for args.text = 'twelve'
+            export default rpc((args: { text: string }) =>
+                parsed(args.text).catch((error: Error) => error.message),
+            )
+        `} />
+    </Section>
+
+    <Section title="Stream from Rust with an `Iterator`">
+        <p>A function answering an <code>impl Iterator</code> or a
+            <code>Box&lt;dyn Iterator&gt;</code> is imported as one answering a
+            <code>ReadableStream</code>. Rust takes the next item only when the reader pulls
+            one, and cancelling the reader drops the iterator, so this endless one computes only
+            the primes a reader takes.</p>
+        <Code language="rust" caption="server" code={`
+            pub fn primes() -> impl Iterator<Item = u64> {
+                (2u64..).filter(|n| (2..).take_while(|d| d * d <= *n).all(|d| n % d != 0))
+            }
+        `} />
+        <Code language="ts" caption="server" code={`
+            // src/text/primes.rpc.ts
+            import { rpc } from '@abide/abide/server'
+            import { primes } from '../lib/src/primes.rs'
+
+            export default rpc(() => primes())
+        `} />
+    </Section>
+
+    <Section title="Build the crate for another platform with `--target`">
+        <p><code>abide build --target</code> builds the crate for each platform it names, beside
+            the executable for it. Install each platform's Rust target first, and a linker for
+            it where it is not this machine's.</p>
+        <Code code={`
+            rustup target add x86_64-unknown-linux-gnu
+            abide build --web --target linux-x64
+        `} />
+    </Section>
+
+    <Section title="What a Rust import does not cross">
+        <p>The build refuses an import of a file declaring a public function it cannot call,
+            and names the function and why. That is an <code>async fn</code>, a generic one, an
+            <code>unsafe</code> one, or one answering a borrow. It is also one whose struct
+            carries a serde attribute that changes its JSON, like <code>flatten</code>. For an
+            async crate, call
+            its runtime's <code>block_on</code> inside a function that is not async. Each call
+            holds a thread while it runs, so thousands of calls waiting at once cost thousands
+            of threads.</p>
+    </Section>
+</Doc>
