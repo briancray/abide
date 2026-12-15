@@ -26,6 +26,7 @@ import {
     sendTo,
     watch as watchAddress,
 } from './remote.ts'
+import { RENAMED } from './RENAMED.ts'
 import { inScope, LISTENING } from './requestScope.ts'
 import { shell } from './shell.ts'
 import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
@@ -91,11 +92,17 @@ export async function runCommands(
         console.log(host.version)
         return 0
     }
+    // 38.48 — a flag renamed is named as what replaced it.
+    for (const [flag, now] of Object.entries(RENAMED.flags))
+        if (given.values[flag as keyof typeof given.values] !== undefined) {
+            console.error(`${host.name}: --${flag} is ${now}.`)
+            return 1
+        }
     if (command === undefined)
         return await shellOn(host, host.app(given), given)
     // 38.275 — a command `abide build` replaced is named as what replaced it.
     let nearest: string | undefined =
-        host.source === undefined ? undefined : REPLACED_COMMANDS[command]
+        host.source === undefined ? undefined : RENAMED.commands[command]
     let nearestDistance =
         nearest === undefined ? NEAREST_COMMAND_DISTANCE + 1 : 0
     for (const [name, , body] of commands) {
@@ -114,13 +121,6 @@ export async function runCommands(
             : `${host.name}: unknown command '${command}' — did you mean \`${host.name} ${nearest}\`?`,
     )
     return 1
-}
-
-// What `abide` answers for a command it no longer has: the one that does its work now.
-const REPLACED_COMMANDS: Record<string, string> = {
-    compile: 'build --web',
-    native: 'build --macos',
-    start: "build --web`, then the executable's `start",
 }
 
 // Two edits covers a dropped, doubled or swapped letter; three reaches unrelated words.

@@ -27,6 +27,7 @@ import {
     positionOf,
     skipped,
 } from '#server/placement.ts'
+import { RENAMED } from '#server/RENAMED.ts'
 import {
     PUBLIC_DIRECTORY,
     RESERVED_DIRECTORIES,
@@ -40,7 +41,6 @@ import {
 import {
     MACOS_BUNDLE_DIRECTORY,
     MACOS_DIRECTORY,
-    RETIRED_NATIVE_DIRECTORY,
 } from '#shared/NATIVE_FILES.ts'
 
 import type { Diagnostics } from './Diagnostics.ts'
@@ -122,31 +122,14 @@ function walk(
     for (const entry of entries) {
         if (skipped(entry.name)) continue
         const path = `${relative}${entry.name}`
-        // 38.266 — the bundle's files stand in the Mac build's `lib`.
-        if (
-            build !== undefined &&
-            relative === `${MACOS_DIRECTORY}/` &&
-            MOVED.has(entry.name)
-        ) {
-            refusals.at(
-                path,
-                new Error(
-                    `abide: ${path} is a file of the Mac app's bundle, which stands in ${MACOS_BUNDLE_DIRECTORY}. Move it to ${MACOS_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.265, 38.266.`,
-                ),
-            )
+        // 38.266 — a name the app's tree held before it was renamed, refused where it stands.
+        const renamed =
+            build === undefined ? undefined : renamedAt(relative, entry)
+        if (renamed !== undefined) {
+            refusals.at(path, new Error(renamed))
             continue
         }
         if (entry.isDirectory() && relative === '' && build !== undefined) {
-            // 38.266 — the Mac build's directory was `native` before it was named for its platform.
-            if (entry.name === RETIRED_NATIVE_DIRECTORY) {
-                refusals.at(
-                    path,
-                    new Error(
-                        `abide: ${path}/ is the Mac build's directory as it was named before platforms: move what it holds to src/${MACOS_DIRECTORY}/, and its bundle's files to src/${MACOS_BUNDLE_DIRECTORY}/. RULEBOOK 23.34, 38.266.`,
-                    ),
-                )
-                continue
-            }
             // 23.34 — another platform's directory is not this build's at all; one no build serves
             // holds only what 23.41 lets it, read on every build's walk.
             if (entry.name !== build && isPlatform(entry.name)) {
@@ -284,14 +267,25 @@ function refuseUnserved(
     }
 }
 
-/** 38.266 — the bundle's files, which stand in `src/macos/lib/` rather than directly in `src/macos/`. */
-const MOVED: ReadonlySet<string> = new Set([
-    'Info.plist',
-    'entitlements.plist',
-    'Package.swift',
-    'Contents',
-    'Sources',
-])
+/**
+ * What the app's tree is told for an entry `RENAMED` names where it stands below `relative`, or
+ * `undefined` for one it does not: a root directory renamed, or a Mac bundle file directly in the Mac
+ * build's directory rather than its `lib`. 38.266.
+ */
+function renamedAt(relative: string, entry: Dirent): string | undefined {
+    if (relative === '' && entry.isDirectory()) {
+        const now = RENAMED.directories[entry.name]
+        return now === undefined
+            ? undefined
+            : `abide: ${entry.name}/ is a directory renamed: move what it holds to ${now}. RULEBOOK 23.34, 38.266.`
+    }
+    if (
+        relative === `${MACOS_DIRECTORY}/` &&
+        RENAMED.bundleFiles.has(entry.name)
+    )
+        return `abide: ${relative}${entry.name} is a file of the Mac app's bundle, which stands in ${MACOS_BUNDLE_DIRECTORY}. Move it to ${MACOS_BUNDLE_DIRECTORY}/${entry.name}. RULEBOOK 38.265, 38.266.`
+    return undefined
+}
 
 /** Whether `path` names a module the app runs — neither a declaration, a test nor a bench. */
 function isModule(path: string): boolean {

@@ -402,7 +402,7 @@ test('a bundle file directly in src/macos is refused naming src/macos/lib — 38
 // 38.266 — THE MAC BUILD'S DIRECTORY OF BEFORE PLATFORMS IS REFUSED NAMING `src/macos/`, rather than read
 // as an address directory answering its pages at `/native/…` in every build.
 //
-// THE REVERT: drop the `RETIRED_NATIVE_DIRECTORY` arm of `appFiles`' walk; `native/Card.abide`
+// THE REVERT: drop the `native` row of `RENAMED.directories`; `native/Card.abide`
 // answers at `/native/Card` and nothing is refused.
 test('a native directory in the root is refused naming src/macos — 38.266', async () => {
     for (const build of ['macos', 'web'] as const) {

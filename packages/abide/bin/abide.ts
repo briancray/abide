@@ -168,13 +168,6 @@ async function build(
     { root }: AppDirectories,
     { values }: Given,
 ): Promise<number> {
-    // 38.48 — `--target` names every platform the executables are for, one or several.
-    if (values.platforms !== undefined) {
-        console.error(
-            'abide build: --platforms is --target now, which takes several platforms comma-separated.',
-        )
-        return 1
-    }
     const named = platformsFlagged(values)
     const made: Platform[] = []
     for (const platform of named ?? platformsOf(root)) {

@@ -11,9 +11,6 @@ export const MACOS_DIRECTORY = 'macos' satisfies Platform
 /** Where the Mac app's bundle files sit: the Mac build's `lib`. 38.265. */
 export const MACOS_BUNDLE_DIRECTORY = `${MACOS_DIRECTORY}/lib`
 
-/** 38.266 — the directory the Mac build's files stood in before it was named for its platform. */
-export const RETIRED_NATIVE_DIRECTORY = 'native'
-
 /** The `.abide` the native launcher renders. 38.80, 38.82. */
 export const LAUNCHER_PAGE = `${MACOS_DIRECTORY}/launcher.abide`
 
