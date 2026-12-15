@@ -50,9 +50,12 @@ export function remoteCopy(
         ).then(
             (response) => answerFrom(response, undefined, streams),
             (error: unknown) => {
-                // An abort is the load's own ending (16.49); anything else reached no server (16.79).
+                // An abort is the load's own ending (16.49); anything else reached no server, and
+                // says where and why (16.142).
                 if (signal?.aborted === true) throw error
-                return noAnswer()
+                return noAnswer(
+                    `${call.url} could not be reached: ${error instanceof Error ? error.message : String(error)}`,
+                )
             },
         )
         return { call, answer }

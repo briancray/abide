@@ -235,11 +235,14 @@ function headersOf(lines: string): Headers {
     return headers
 }
 
-/** The answer a call that reached no server stands in for: an empty 503, which `answered` refuses. */
-export function noAnswer(): Answer {
+/**
+ * The answer a call that reached no server stands in for: a 503, which `answered` refuses with `why`
+ * as its message where one is given (16.142), else its status's text.
+ */
+export function noAnswer(why = ''): Answer {
     return {
         status: 503,
-        statusText: '',
+        statusText: why,
         ok: false,
         framing: null,
         followable: false,

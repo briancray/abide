@@ -1618,6 +1618,10 @@ sent at each call, holding no answer from one call to the next.
 server, and called by a page through its own origin, the answer, refusal, stream or upload passed on
 as the web build answered it; and MUST be listed on no surface (20.1).
 
+16.142 A call `handler.at` (16.134) or a stand-in 16.137 names makes that reaches no server, and
+whose `signal` has not aborted, MUST refuse with `HttpError` at 503 whose message names the URL
+called and the reason the platform gave for not reaching it.
+
 16.138 The stand-in 16.137 names MUST refuse each call with 503, naming this clause, where no
 `APP_URL` is set and 16.141 names no web build.
 
