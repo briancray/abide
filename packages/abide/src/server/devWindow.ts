@@ -9,13 +9,18 @@
 // asks is answered as an app outside a `.app` with one start already made would answer it.
 
 import { DEV_LAUNCHER_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
-import { isDevelopRole } from '#shared/menuItem.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { reportUnexpected } from './hooks.ts'
-import { requestNotificationPermission } from './nativeNotifications.ts'
-import { menuBarIcon, openWindow, windowChannel } from './runNative.ts'
+import {
+    menuBarIcon,
+    openWindow,
+    SHARED_WINDOW_CALLS,
+    type WindowCall,
+    type WindowCalls,
+    windowChannel,
+} from './runNative.ts'
 import type { DevWindow } from './serveDev.ts'
 
 const given = JSON.parse(Bun.env.ABIDE_DEV_WINDOW ?? '') as DevWindow
@@ -27,41 +32,36 @@ if (Bun.isMainThread)
         await menuBarIcon(new Map(given.icons)),
     )
 else {
+    // 38.304 — the listener holds the app, so it does what the Develop menu asks.
+    const develop = (message: WindowCall): Promise<unknown> =>
+        fetch(`${given.origin}${DEV_WINDOW_ADDRESS}/develop/${message.name}`, {
+            method: 'POST',
+            headers: { [DEV_WINDOW_HEADER]: given.credential },
+        }).then(
+            (answered) => answered.text(),
+            (thrown: unknown) => messageOf(thrown),
+        )
+    // 38.285, 38.286, 38.297 — the command line and its login are the built app's.
+    const builtOnly = async (): Promise<string> =>
+        'This is abide dev’s window: the command line is the built app’s — run abide build --macos, and pick this in the app it writes.'
+    // `forget` has nothing remembered to forget, and `check` no update to check.
+    const nothing = async (): Promise<undefined> => undefined
+    const calls: WindowCalls = {
+        ...SHARED_WINDOW_CALLS,
+        clearData: develop,
+        pullInstalled: develop,
+        pullProduction: develop,
+        showData: develop,
+        installCommandLine: builtOnly,
+        registerMcp: builtOnly,
+        login: builtOnly,
+        forget: nothing,
+        check: nothing,
+    }
     const { tell, listen } = windowChannel()
     listen((message) => {
         if (message.kind === 'call') {
-            const answering =
-                message.name === 'hasPage'
-                    ? fetch(message.address, { method: 'HEAD' }).then(
-                          (answered) => answered.ok,
-                          () => false,
-                      )
-                    : message.name === 'notifications'
-                      ? requestNotificationPermission()
-                      : isDevelopRole(message.name)
-                        ? // 38.304 — the listener holds the app, so it does what the Develop menu asks.
-                          fetch(
-                              `${given.origin}${DEV_WINDOW_ADDRESS}/develop/${message.name}`,
-                              {
-                                  method: 'POST',
-                                  headers: {
-                                      [DEV_WINDOW_HEADER]: given.credential,
-                                  },
-                              },
-                          ).then(
-                              (answered) => answered.text(),
-                              (thrown: unknown) => messageOf(thrown),
-                          )
-                        : message.name === 'installCommandLine' ||
-                            message.name === 'registerMcp' ||
-                            message.name === 'login'
-                          ? // 38.285, 38.286, 38.297 — the command line and its login are the built app's.
-                            Promise.resolve(
-                                'This is abide dev’s window: the command line is the built app’s — run abide build --macos, and pick this in the app it writes.',
-                            )
-                          : // `forget` has nothing remembered to forget, and `check` no update to check.
-                            Promise.resolve(undefined)
-            void answering.then((value) =>
+            void calls[message.name](message).then((value) =>
                 tell({ kind: 'answer', call: message.call, value }),
             )
         } else if (message.kind === 'report') reportUnexpected(message.error)

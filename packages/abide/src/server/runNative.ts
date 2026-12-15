@@ -126,6 +126,29 @@ export type ToLauncher =
     | { kind: 'nudge' }
     | { kind: 'quit'; reopen: boolean }
 
+/** A call the window asks the launcher's thread, by name. */
+export type WindowCall = Extract<ToLauncher, { kind: 'call' }>
+
+/**
+ * How a host answers each call the window asks: every name, so a call added to `ToLauncher` fails
+ * to typecheck in whichever host — the built app here, `abide dev`'s in `devWindow` — forgot it.
+ */
+export type WindowCalls = Record<
+    WindowCall['name'],
+    (message: WindowCall) => Promise<unknown>
+>
+
+/** What every host answers alike. */
+export const SHARED_WINDOW_CALLS = {
+    hasPage: (message: WindowCall) =>
+        fetch(message.address, { method: 'HEAD' }).then(
+            (answered) => answered.ok,
+            () => false,
+        ),
+    // 38.190.
+    notifications: () => requestNotificationPermission(),
+} satisfies Partial<WindowCalls>
+
 /**
  * The main thread: starts the launcher's thread on this same entry, opens the window on what it
  * answers, and from then on is AppKit's. `abide dev --macos`'s window (`devWindow`) is this too,
@@ -433,33 +456,31 @@ async function launch(
             )
         return checked
     }
-    const answer = async (
-        message: Extract<ToLauncher, { kind: 'call' }>,
-    ): Promise<unknown> => {
-        if (message.name === 'forget') {
+    // 38.304 — a built app carries no Develop menu, so nothing asks these.
+    const undeveloped = async (): Promise<undefined> => undefined
+    const calls: WindowCalls = {
+        ...SHARED_WINDOW_CALLS,
+        forget: async () => {
             await session.forget()
             return tellShown()
-        }
-        // 38.190.
-        if (message.name === 'notifications')
-            return requestNotificationPermission()
+        },
         // 38.297 — logged in to `APP_URL` in the browser, as `login` does.
-        if (message.name === 'login') return loggedIn(appUrl)
-        if (
-            message.name === 'installCommandLine' ||
-            message.name === 'registerMcp'
-        )
-            return commandLine(
-                message.name,
+        login: () => loggedIn(appUrl),
+        installCommandLine: () =>
+            commandLine(
+                'installCommandLine',
                 executableName(origin.package.name),
-            )
-        if (message.name === 'hasPage')
-            return fetch(message.address, { method: 'HEAD' }).then(
-                (answered) => answered.ok,
-                () => false,
-            )
-        return reported(updater?.check())
+            ),
+        registerMcp: () =>
+            commandLine('registerMcp', executableName(origin.package.name)),
+        check: () => reported(updater?.check()),
+        clearData: undeveloped,
+        pullInstalled: undeveloped,
+        pullProduction: undeveloped,
+        showData: undeveloped,
     }
+    const answer = (message: WindowCall): Promise<unknown> =>
+        calls[message.name](message)
     listen((message) => {
         if (message.kind === 'call')
             answer(message)
