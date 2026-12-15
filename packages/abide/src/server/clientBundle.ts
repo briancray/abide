@@ -84,6 +84,8 @@ export async function clientBundle(
             ),
             // 38.274 — the build this bundle is of, written in rather than read in the browser.
             'process.env.ABIDE_BUILD': JSON.stringify(compilation.build),
+            // 38.324 — whether it is `abide dev`'s, written in the same way.
+            'process.env.ABIDE_DEV': JSON.stringify(mode === 'dev' ? '1' : ''),
         },
         ...(mode === 'build'
             ? {

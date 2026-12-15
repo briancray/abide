@@ -113,6 +113,14 @@ process.exit(3)
 </script>
 
 <main id="exit"/>`,
+        // 38.324 — `dev()`, read by the worker's server and written into the page's bundle.
+        'devmode/index.abide': `<script>
+import { dev } from '@abide/abide'
+</script>
+
+<p>dev is {String(dev())}</p>`,
+        'isDev.rpc.ts':
+            "import { dev } from '@abide/abide'\nimport { rpc } from '@abide/abide/server'\n\nexport default rpc(() => dev())\n",
         // 22.12 — where a call came from, which only the listener's process can see.
         'whereFrom.rpc.ts':
             "import { request, rpc } from '@abide/abide/server'\n\nexport default rpc(() => request.ip())\n",
@@ -853,7 +861,7 @@ test('abide dev --macos --headless serves the native build and opens no window �
 // 38.275 — WITH NEITHER FLAG, EVERY BUILD THE APP HAS, each from its own worker on its own port: the
 // web build's, which has no native page, and the native build's above it, which has. 38.276 — the
 // native build as an app of its own, whose data is not the installed app's. THE REVERT: serve
-// `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV_MACOS` from the worker's
+// `builds.slice(0, 1)` in `dev`; one address is printed. Drop `ABIDE_DEV` from the worker's
 // environment in `serveDev`; the native build's `APP_DATA_DIR` is the installed app's.
 test('abide dev serves each build on its own port, the native one as an app of its own — 38.275, 38.276', async () => {
     const both = temporaryModule({
@@ -913,3 +921,23 @@ test('abide dev serves each build on its own port, the native one as an app of i
         dev.kill()
     }
 }, 60_000)
+
+// 38.324 — `dev()` IS TRUE IN WHAT `abide dev` SERVES: its server reads it from the environment it
+// starts the worker with, and the page's bundle has it written in. THE REVERT: drop `ABIDE_DEV` from
+// the worker's environment in `serveDev`; the handler and the page answer false. Drop its define
+// from `clientBundle`; the chunk still reads `ABIDE_DEV` off a `process` a browser has none of.
+test("dev() is true on abide dev's server and written into its bundle — 38.324", async () => {
+    expect(await (await Bun.fetch(`${base}/isDev`)).json()).toBe(true)
+    const page = await (await Bun.fetch(`${base}/devmode`)).text()
+    expect(page).toContain('dev is true')
+    // Every script the page loads: the one carrying its markup reads `dev()`, and none reads the
+    // variable off a `process`.
+    let markup = 0
+    let reads = 0
+    for (const [script] of page.matchAll(/\/__abide\/client\/[^"]+\.js/g)) {
+        const code = await (await Bun.fetch(`${base}${script}`)).text()
+        if (code.includes('dev is ')) markup += 1
+        if (code.includes('ABIDE_DEV')) reads += 1
+    }
+    expect({ markup, reads }).toEqual({ markup: 1, reads: 0 })
+})

@@ -834,7 +834,7 @@ console.log(JSON.stringify({ order, label, error }))
 // browser bundle made of it, where it is written in rather than read. THE REVERT: drop the
 // `ABIDE_BUILD` line from `enterApp`; the native build's handler and page answer `web`. Drop the
 // define from `clientBundle`; each build's bundle still reads `ABIDE_BUILD` off a `process` a
-// browser has none of.
+// browser has none of — and `ABIDE_DEV` the same, where its define is dropped (38.324).
 test('build() reads the build on the server and is written into the browser bundle — 38.274', async () => {
     const split = temporaryModule({
         'package.json': JSON.stringify({
@@ -843,28 +843,40 @@ test('build() reads the build on the server and is written into the browser bund
             imports: { '#src/*': './src/*' },
         }),
         'src/index.abide': `<script>
-import { build } from '@abide/abide'
+import { build, dev } from '@abide/abide'
 </script>
-<p>made for {build()}</p>`,
+<p>made for {build()}</p>
+<p>dev is {String(dev())}</p>`,
         'src/macos/settings.abide': '<p>settings</p>',
         'src/made.rpc.ts': `import { build } from '@abide/abide'
 import { rpc } from '@abide/abide/server'
 export default rpc(() => build())
+`,
+        // 38.324 — and nothing a built app runs is `abide dev`'s.
+        'src/isDev.rpc.ts': `import { dev } from '@abide/abide'
+import { rpc } from '@abide/abide/server'
+export default rpc(() => dev())
 `,
         'host.ts': `import { createApp } from '@abide/abide/server'
 
 const app = await createApp({ build: process.argv[2] as 'macos' | 'web' })
 const page = await (await app.fetch(new Request('http://app.test/'))).text()
 const made = await (await app.fetch(new Request('http://app.test/made'))).json()
+const dev = await (await app.fetch(new Request('http://app.test/isDev'))).json()
 await app.stop()
-console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
+console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made, dev, pageDev: /dev is (\\w+)/.exec(page)?.[1] }))
 `,
     })
     const ran = async (build: 'macos' | 'web') => {
-        const read = await lastLinePrinted<{ page: string; made: string }>(
-            ['bun', `${split}/host.ts`, build],
-            { cwd: split, env: { ...process.env, NODE_ENV: 'production' } },
-        )
+        const read = await lastLinePrinted<{
+            page: string
+            made: string
+            dev: boolean
+            pageDev: string
+        }>(['bun', `${split}/host.ts`, build], {
+            cwd: split,
+            env: { ...process.env, NODE_ENV: 'production' },
+        })
         let reads = 0
         for (const file of new Bun.Glob(`.abide/${build}/client/*.js`).scanSync(
             split,
@@ -872,6 +884,9 @@ console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
             if (
                 (await Bun.file(`${split}/${file}`).text()).includes(
                     'ABIDE_BUILD',
+                ) ||
+                (await Bun.file(`${split}/${file}`).text()).includes(
+                    'ABIDE_DEV',
                 )
             )
                 reads += 1
@@ -880,9 +895,17 @@ console.log(JSON.stringify({ page: /made for (\\w+)/.exec(page)?.[1], made }))
     expect(await ran('macos')).toEqual({
         page: 'macos',
         made: 'macos',
+        dev: false,
+        pageDev: 'false',
         reads: 0,
     })
-    expect(await ran('web')).toEqual({ page: 'web', made: 'web', reads: 0 })
+    expect(await ran('web')).toEqual({
+        page: 'web',
+        made: 'web',
+        dev: false,
+        pageDev: 'false',
+        reads: 0,
+    })
 }, 90_000)
 
 // 27.17 — `.env.<build>` IS READ OVER `.env` IN THAT BUILD ALONE, and never over what the process was

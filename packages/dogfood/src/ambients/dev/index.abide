@@ -1,0 +1,37 @@
+<script>
+import Code from '#src/lib/Code.abide'
+import Doc from '#src/lib/Doc.abide'
+import Section from '#src/lib/Section.abide'
+</script>
+
+<Doc
+    seeAlso={['/ambients/build', '/ambients/is-server']}
+    tests={[
+        {
+            path: 'packages/abide/tests/dev.test.ts',
+            from: [
+                'test("dev() is true on abide dev\'s server and written into its bundle',
+            ],
+        },
+        {
+            path: 'packages/abide/tests/app.test.ts',
+            from: [
+                "test('build() reads the build on the server and is written into the browser bundle",
+            ],
+        },
+    ]}
+>
+    <Section level={3} title="Show what only a developer needs">
+        <p><code>dev()</code> is true in everything <code>abide dev</code> runs: its server, the
+            pages it serves, and the Mac build's window. It is false in everything a built app runs.
+            Like <code>build()</code>, the answer is fixed when the code is made, so a page's bundle
+            has it written in, and a setting or a request cannot change it.</p>
+        <Code language="ts" caption="shared" code={`
+            import { dev } from '@abide/abide'
+
+            export function showResetButton(): boolean {
+                return dev()
+            }
+        `} />
+    </Section>
+</Doc>

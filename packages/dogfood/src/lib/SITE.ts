@@ -444,6 +444,14 @@ const WRITTEN: readonly {
                 where: 'anywhere',
                 tagline: 'Made for the native app, or the web?',
             },
+            {
+                route: '/ambients/dev',
+                title: '`dev`',
+                description:
+                    "Tell whether the running code is `abide dev`'s rather than a built app's, to show what only a developer needs.",
+                where: 'anywhere',
+                tagline: 'Running under abide dev?',
+            },
         ],
     },
     {

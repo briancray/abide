@@ -1242,6 +1242,12 @@ type Reached = { readonly [REACHED]: true }
 | `build` | `() => 'macos' \| 'web'` | The build the work running was made for. | 38.274 |
 | `Build` | `'macos' \| 'web'` | A build's name. | 38.274 |
 
+## `dev`
+
+| Name | Signature | Meaning | Rules |
+| --- | --- | --- | --- |
+| `dev` | `() => boolean` | Whether the work running is `abide dev`'s. | 38.324 |
+
 # Storage
 
 ## `store`

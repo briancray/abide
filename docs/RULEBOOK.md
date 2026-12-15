@@ -4660,6 +4660,10 @@ did not sign as 38.143 checks it, and a release of any feed where `APP_RELEASE_K
 `src/macos/lib/Contents/Frameworks` stands, naming `abide build --macos`: what 38.237 builds from them
 loads only from a `.app`'s `Contents/Frameworks` (38.236), which an executable has none of.
 
+38.324 `dev()` MUST answer `true` in what `abide dev` runs — its server, a thread that server starts,
+and a page it serves, in a browser or its Mac window — and `false` in everything a built app runs; in
+a browser, as its bundle was made, written into the bundle when it is made.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.

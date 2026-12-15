@@ -8,6 +8,7 @@ import { homedir } from 'node:os' // bun exposes no home directory of its own
 
 import { build } from '#shared/build.ts'
 import { atAppUrl } from '#shared/BUILDS.ts'
+import { dev as isDev } from '#shared/dev.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { numberFromText } from '#shared/numberFromText.ts'
 import { processWide } from '#shared/reactive/index.ts'
@@ -155,12 +156,12 @@ export function shownName(): string {
 
 /**
  * 38.276 — `name`, or under `abide dev`'s Mac build the name of an app of its own: it keeps no
- * data, and shows no name, that the installed app does. `dev` is that build's, which the listener
- * marks its worker as (`ABIDE_DEV_MACOS`), and a thread inherits.
+ * data, and shows no name, that the installed app does. `dev`: whether the reader is `abide dev`'s
+ * worker serving the Mac build (`dev()`), or a thread it starts.
  */
 export function ownName(
     name: string,
-    dev = process.env.ABIDE_DEV_MACOS === '1',
+    dev = isDev() && build() === 'macos',
 ): string {
     return dev ? `${name} Dev` : name
 }
@@ -172,7 +173,7 @@ export function ownName(
  * `abide dev`'s Mac build keeps it (38.276), where the reader is not that build's worker.
  */
 export function launcherDataDirectory(
-    dev = process.env.ABIDE_DEV_MACOS === '1',
+    dev = isDev() && build() === 'macos',
 ): string {
     const named = APP_PACKAGE.current.name ?? UNNAMED
     const directory = declaredString('APP_DATA_DIR')

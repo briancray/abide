@@ -1278,6 +1278,13 @@ const DRAWN: Readonly<Record<string, string>> = {
         dot(114, 26, 3, 'fill-signal') +
         box(104, 56, 46, 28) +
         dot(114, 70, 3, 'fill-ink/40'),
+    '/ambients/dev':
+        box(10, 30, 50, 36) +
+        text(18, 46, 34) +
+        stroke('M60 48H96', 'stroke-ink/40') +
+        box(96, 30, 54, 36) +
+        dot(108, 48, 3, 'fill-signal') +
+        text(116, 46, 26),
     '/ambients/abort-signal':
         rect(14, 44, 132, 8, 'fill-ink/10', 4) +
         on(14, 44, 70, 8, 4) +

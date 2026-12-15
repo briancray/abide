@@ -30,6 +30,8 @@ export type { Attributes } from './Attributes.ts'
 // 38.274 — the build the work running was made for.
 export { type Build } from './BUILDS.ts'
 export { build } from './build.ts'
+// 38.324 — whether the work running is `abide dev`'s.
+export { dev } from './dev.ts'
 // 53.61-53.78, 53.99-53.101 — a scroll-snap carousel resting on a selection, as parts.
 export { type Carousel, type CarouselOptions, carousel } from './carousel.ts'
 // 51.30-51.41 — a sortable table's columns, its sort, and the order its rows are in.
