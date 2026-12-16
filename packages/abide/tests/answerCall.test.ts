@@ -1,11 +1,7 @@
 import { expect, test } from 'bun:test'
 
-import {
-    answerCall,
-    type ToWindow,
-    type WindowCall,
-    type WindowCalls,
-} from '#server/runNative.ts'
+import { answerCall } from '#server/answerCall.ts'
+import type { ToWindow, WindowCall, WindowCalls } from '#server/runNative.ts'
 
 // THE REVERT: drop `answerCall`'s catch — the call rejects, nothing is told, and the window waits
 // on its answer for good (0 answers, not 1). `abide dev`'s window answered that way until both

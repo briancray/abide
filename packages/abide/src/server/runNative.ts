@@ -14,6 +14,7 @@ import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
 import { principal } from '#shared/principal.ts'
 import { randomToken } from '#shared/randomToken.ts'
 
+import { answerCall } from './answerCall.ts'
 import { openWakePort } from './appKitLoop.ts'
 import { appOf } from './appOf.ts'
 import { serveLocally } from './bridgeRelay.ts'
@@ -604,20 +605,6 @@ async function commandLine(
     } catch (thrown) {
         return messageOf(thrown)
     }
-}
-
-/**
- * Answers the window's `message` from `calls` — and where the call threw, reports it and answers
- * `undefined`, so the window never waits on a call that failed.
- */
-export function answerCall(
-    calls: WindowCalls,
-    message: WindowCall,
-    tell: (message: ToWindow) => void,
-): Promise<void> {
-    return calls[message.name](message)
-        .catch((thrown: unknown) => reportUnexpected(thrown))
-        .then((value) => tell({ kind: 'answer', call: message.call, value }))
 }
 
 /**
