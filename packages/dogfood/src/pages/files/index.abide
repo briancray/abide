@@ -124,9 +124,9 @@ import Section from '#src/lib/Section.abide'
         <p>A file under <code>src/macos/</code> is in the Mac app alone, and one under
             <code>src/web/</code> in the website alone, each answering at its path below that
             directory. Everything else is in both, so a page outside them and one inside cannot share an
-            address, while each platform can have its own. <code>src/visionos/</code> holds the visionOS
-            app's <code>Info.plist</code> and entitlements under its <code>lib</code>, since that
-            app serves nothing. A file outside a platform directory cannot import one inside it,
+            address, while each platform can have its own. <code>src/ios/</code> and <code>src/visionos/</code>
+            hold the iOS and visionOS apps' <code>Info.plist</code> and entitlements under their
+            <code>lib</code>, since those apps serve nothing. A file outside a platform directory cannot import one inside it,
             and the two cannot import each other, save the website's rpc files, which the Mac app
             calls at <code>APP_URL</code>.</p>
         <Code code={`

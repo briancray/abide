@@ -27,8 +27,8 @@ export function buildsOf(root: string): Build[] {
 }
 
 /**
- * Every platform `abide build` makes for the app under `root`: its builds, and the visionOS app
- * where `visionos` holds a file. 38.270.
+ * Every platform `abide build` makes for the app under `root`: its builds, and each shell app whose
+ * platform directory holds a file. 38.270.
  */
 export function platformsOf(root: string): Platform[] {
     const platforms: Platform[] = buildsOf(root)

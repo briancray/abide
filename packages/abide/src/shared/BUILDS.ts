@@ -2,8 +2,8 @@
 // carries (23.34). Everything outside every one is in all of them.
 //
 // A BUILD is a platform whose work runs a server of the app's own — the web one's, and the Mac app's
-// on loopback. visionOS runs none (Bun does not run there): its app connects to a server, so its
-// directory holds packaging alone (23.41). `windows` and `linux` are reserved for apps of those
+// on loopback. visionOS and iOS run none (Bun does not run there): each is a shell app on a server,
+// so its directory holds packaging alone (23.41). `windows` and `linux` are reserved for apps of those
 // platforms, and carry nothing yet.
 
 /** Every build: a platform whose work serves the app. */
@@ -17,6 +17,7 @@ export const PLATFORMS = [
     'web',
     'macos',
     'visionos',
+    'ios',
     'windows',
     'linux',
 ] as const
@@ -59,6 +60,13 @@ export const PLATFORM_FACTS: Readonly<
     },
     visionos: {
         name: 'the visionOS app',
+        holds: 'lib',
+        window: true,
+        headless: false,
+        servedBy: 'web',
+    },
+    ios: {
+        name: 'the iOS app',
         holds: 'lib',
         window: true,
         headless: false,

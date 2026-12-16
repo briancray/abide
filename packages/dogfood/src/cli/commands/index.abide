@@ -54,7 +54,8 @@ import Terminal from '#src/lib/Terminal.abide'
             abide build --web
             ./dist/web/my-app start --port 8080
         `} />
-        <p>With no <code>--web</code>, <code>--macos</code> or <code>--visionos</code> it builds
+        <p>With no <code>--web</code>, <code>--macos</code>, <code>--visionos</code> or
+            <code>--ios</code> it builds
             every platform the app has that this machine can make. <code>--target</code> builds
             the executable for another machine; several, comma-separated, write one each, named
             with the platform.</p>

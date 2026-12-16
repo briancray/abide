@@ -177,12 +177,12 @@ function commandsOf(host: Host): Row[] {
             false,
         ],
         fromSource(
-            'dev [--macos [--headless]] [--visionos]',
+            'dev [--macos [--headless]] [--visionos] [--ios]',
             'serve with the compiler in the loop, and with --macos in the native window',
             'dev',
         ),
         fromSource(
-            'build [--macos] [--web] [--visionos] [--headless] [--publish]',
+            'build [--macos] [--web] [--visionos] [--ios] [--headless] [--publish]',
             'every platform the app has, or the ones named, as an executable each — the Mac one as a .app',
             'build',
         ),
@@ -302,6 +302,7 @@ function usage(host: Host, commands: Row[]): string {
   --macos      the Mac build: build's .app, the shell's, and dev's in the native window
   --web        the web build: build's executable
   --visionos   the visionOS app: build's window on APP_URL, and dev's in the Simulator
+  --ios        the iOS app: build's window on APP_URL, and dev's in the Simulator
   --headless   the Mac build with no window on it — build's executable, dev's server
   --from       the server data pull takes a snapshot of — APP_URL given none
   --method     the method call sends, where the handler answers more than one
@@ -378,6 +379,8 @@ function parseFlags(argv: string[]) {
             // 38.316 — `abide build --visionos`, the visionOS app; `abide dev --visionos`, it in the
             // Simulator.
             visionos: { type: 'boolean' },
+            // 38.316 — `abide build --ios`, the iOS app; `abide dev --ios`, it in the Simulator.
+            ios: { type: 'boolean' },
             // 38.270 — `abide build --web`, the web executable.
             web: { type: 'boolean' },
             // 38.258, 38.271 — the Mac build with no window on it, served or written.

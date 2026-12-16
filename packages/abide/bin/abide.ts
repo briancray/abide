@@ -6,6 +6,7 @@ import { lstat, mkdir, rm } from 'node:fs/promises' // bun exposes no symlink st
 import { dirname, relative, resolve } from 'node:path' // bun exposes no path helpers of its own
 
 import { agentNoteFindings } from '#compiler/agentNotes.ts'
+import { appFiles } from '#compiler/appFiles.ts'
 import { appMap, mapText } from '#compiler/appMap.ts'
 import { BuildRefusal } from '#compiler/BuildRefusal.ts'
 import { checkApp } from '#compiler/checkApp.ts'
@@ -15,7 +16,11 @@ import {
     openChecker,
 } from '#compiler/compileApp.ts'
 import { compiledEntry } from '#compiler/compiledEntry.ts'
-import { type Diagnosis, printDiagnoses } from '#compiler/Diagnostics.ts'
+import {
+    type Diagnosis,
+    Diagnostics,
+    printDiagnoses,
+} from '#compiler/Diagnostics.ts'
 import { formatAbide } from '#compiler/formatAbide.ts'
 import { paintingLauncher } from '#compiler/paintingLauncher.ts'
 import { scaffold } from '#compiler/scaffold.ts'
@@ -66,14 +71,15 @@ import { RUST_CRATE_DIRECTORY, RUST_LIBRARY_FILE } from '#server/RUST_CRATE.ts'
 import { rustLibrary } from '#server/rustLibrary.ts'
 import { sendRelease } from '#server/sendRelease.ts'
 import { serveDev } from '#server/serveDev.ts'
+import {
+    launchInSimulator,
+    shellApp,
+    type ShellPlatform,
+    shellSimulator,
+} from '#server/shellApp.ts'
 import { swiftLibraries } from '#server/swiftLibraries.ts'
 import { UNVERSIONED } from '#server/UNVERSIONED.ts'
 import { publicKeyOf, publishUpdate, updateKey } from '#server/updateFeed.ts'
-import {
-    launchInSimulator,
-    visionApp,
-    visionSimulator,
-} from '#server/visionApp.ts'
 import { workerBundles } from '#server/workerBundles.ts'
 import { RELEASES_ADDRESS } from '#shared/ADDRESSES.ts'
 import {
@@ -201,7 +207,7 @@ async function build(
             // A platform that is no build runs no server of its own: its app is a window onto the
             // build that serves it (38.316). A build is a window where it draws one, else executables.
             const code = !isBuild(platform)
-                ? await visionosApp(root, into)
+                ? await shellBuild(root, platform as ShellPlatform, into)
                 : windowed(platform, values.headless === true)
                   ? await nativeApp(root, values, into, kept)
                   : await executables(root, platform, values, into, kept)
@@ -215,7 +221,7 @@ async function build(
 
 /**
  * Why `platform` is not to be made or served on this machine with these flags, or `undefined` where
- * it is: a window is AppKit's or visionOS's, made on macOS alone, and for its own platform rather
+ * it is: a window is AppKit's, visionOS's or iOS's, made on macOS alone, and for its own platform rather
  * than a `--target`. `abide build` and `abide dev` both ask it. 38.77, 38.258, 38.272.
  */
 function unmakeable(
@@ -233,7 +239,7 @@ function unmakeable(
 }
 
 /**
- * The platforms `--web`, `--macos` and `--visionos` name, the web one first, or `undefined` where
+ * The platforms `--web`, `--macos`, `--visionos` and `--ios` name, the web one first, or `undefined` where
  * none is named and a command takes every one the app has. 38.270, 38.275.
  */
 function platformsFlagged(values: Given['values']): Platform[] | undefined {
@@ -244,18 +250,22 @@ function platformsFlagged(values: Given['values']): Platform[] | undefined {
 }
 
 /**
- * 38.316, 38.318, 38.319 — the visionOS app, in `directory`: a window on `APP_URL` as the web build
- * configures it, signed for the device where an identity and a provisioning profile are named, else
- * built for the Simulator.
+ * 38.316, 38.318, 38.319 — the shell app of `platform`, in `directory`: a window on `APP_URL` as the
+ * web build configures it, signed for the device where an identity and a provisioning profile are
+ * named, else built for the Simulator.
  */
-async function visionosApp(root: string, directory: string): Promise<number> {
+async function shellBuild(
+    root: string,
+    platform: ShellPlatform,
+    directory: string,
+): Promise<number> {
     // the build serving the window, whose `APP_URL` it opens
-    const served = PLATFORM_FACTS.visionos.servedBy as Build
+    const served = PLATFORM_FACTS[platform].servedBy as Build
     await enteredBuild(root, buildDirectory(root), undefined, served)
     const address = publicUrl()
     if (address === undefined) {
         console.error(
-            'abide build --visionos: the visionOS app opens APP_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.318.',
+            `abide build --${platform}: ${PLATFORM_FACTS[platform].name} opens APP_URL, and the app configures none. Set it in the environment or an onConfig default. RULEBOOK 38.318.`,
         )
         return 1
     }
@@ -263,23 +273,37 @@ async function visionosApp(root: string, directory: string): Promise<number> {
     const signer = envNamed('ABIDE_SIGN_IDENTITY')
     const profile = envNamed('ABIDE_PROVISIONING_PROFILE')
     const device = signer !== undefined && profile !== undefined
-    const built = await visionApp({
+    const built = await shellApp({
+        platform,
         root,
         directory,
         executable: executableName(identity.name),
         name: shownName(),
         identity,
         address,
+        inspectable: false,
+        icon: servedIcon(root, served),
         signer: device ? { identity: signer, profile } : undefined,
     })
     if (built instanceof Error) {
-        console.error(`abide build --visionos: ${built.message}`)
+        console.error(`abide build --${platform}: ${built.message}`)
         return 1
     }
     console.log(
-        `abide build --visionos: ${built}, for ${device ? 'the device' : 'the Simulator'}, opening ${address}`,
+        `abide build --${platform}: ${built}, for ${device ? 'the device' : 'the Simulator'}, opening ${address}`,
     )
     return 0
+}
+
+/**
+ * 38.336 — the app's own PNG the build serving a shell app answers at `/icon.png`, where it has one,
+ * found in the tree: a shell app is made without building that one.
+ */
+function servedIcon(root: string, served: Build): string | undefined {
+    const { published } = appFiles(root, new Diagnostics(root, true), served)
+    for (const [path, address] of published)
+        if (address === ICON_ADDRESSES.png) return `${root}/${path}`
+    return undefined
 }
 
 /**
@@ -1157,20 +1181,26 @@ async function dev(
     { values }: Given,
 ): Promise<number | undefined> {
     const { port, hostname, headless } = values
-    // 38.320 — `--visionos` runs the visionOS app in the Simulator on the web build, served too.
-    const simulator =
-        values.visionos === true ? await visionSimulator() : undefined
-    if (simulator instanceof Error) {
-        console.error(`abide dev --visionos: ${simulator.message}`)
-        return 1
-    }
-    // 38.275 — the builds named, else every one the app has, as `abide build` makes them; the
-    // visionOS app's is the web one's, served too.
+    // 38.320 — `--visionos` and `--ios` run each shell app in its Simulator on the build serving it,
+    // served too.
     const named = platformsFlagged(values)
+    const simulators: { platform: ShellPlatform; device: string }[] = []
+    for (const platform of named ?? [])
+        if (!isBuild(platform) && PLATFORM_FACTS[platform].holds === 'lib') {
+            const device = await shellSimulator(platform as ShellPlatform)
+            if (device instanceof Error) {
+                console.error(`abide dev --${platform}: ${device.message}`)
+                return 1
+            }
+            simulators.push({ platform: platform as ShellPlatform, device })
+        }
+    // 38.275 — the builds named, else every one the app has, as `abide build` makes them; a shell
+    // app's is the one serving it, served too.
     const builds = (named ?? buildsOf(root)).filter(isBuild)
-    const serving = PLATFORM_FACTS.visionos.servedBy as Build
-    if (simulator !== undefined && !builds.includes(serving))
-        builds.unshift(serving)
+    for (const { platform } of simulators) {
+        const serving = PLATFORM_FACTS[platform].servedBy as Build
+        if (!builds.includes(serving)) builds.unshift(serving)
+    }
     // 38.258 — the window is AppKit's, as the Mac app's is (38.77).
     for (const made of builds) {
         const refusal = unmakeable(made, values)
@@ -1196,28 +1226,28 @@ async function dev(
         })
         above = server.port
         if (made === 'web') web = server.url.origin
-        if (made === serving && simulator !== undefined) {
+        for (const { platform, device } of simulators) {
+            if (PLATFORM_FACTS[platform].servedBy !== made) continue
             const identity = packageUnder(root)
             const executable = executableName(identity.name)
-            const built = await visionApp({
+            const built = await shellApp({
+                platform,
                 root,
-                directory: `${buildDirectory(root)}/visionos`,
+                directory: `${buildDirectory(root)}/${platform}`,
                 executable,
                 // 38.276 — the dev app's own name, as the Mac build's is
                 name: ownName(executable, 'macos'),
                 identity,
                 address: `http://${LOOPBACK}:${server.port}`,
+                inspectable: true,
+                icon: servedIcon(root, made),
                 signer: undefined,
             })
             if (built instanceof Error) {
-                console.error(`abide dev --visionos: ${built.message}`)
+                console.error(`abide dev --${platform}: ${built.message}`)
                 return 1
             }
-            await launchInSimulator(
-                simulator,
-                built,
-                bundleIdentifier(executable),
-            )
+            await launchInSimulator(device, built, bundleIdentifier(executable))
         }
         console.log(
             banner(

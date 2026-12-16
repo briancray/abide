@@ -23,17 +23,11 @@ export const INFO_PLIST = `${MACOS_BUNDLE_DIRECTORY}/Info.plist`
 /** The entitlements the native app is signed with over abide's own. 38.228. */
 export const ENTITLEMENTS_PLIST = `${MACOS_BUNDLE_DIRECTORY}/entitlements.plist`
 
-/** The root's directory for the visionOS app's packaging alone. 23.41. */
-export const VISIONOS_DIRECTORY = 'visionos' satisfies Platform
+/** The keys a shell app's `Info.plist` carries over abide's own, below its platform directory. 38.317. */
+export const SHELL_INFO_PLIST = 'lib/Info.plist'
 
-/** Where the visionOS app's bundle files sit: that directory's `lib`. 23.41, 38.316. */
-export const VISIONOS_BUNDLE_DIRECTORY = `${VISIONOS_DIRECTORY}/lib`
-
-/** The keys the visionOS app's `Info.plist` carries over abide's own. 38.316. */
-export const VISIONOS_INFO_PLIST = `${VISIONOS_BUNDLE_DIRECTORY}/Info.plist`
-
-/** The entitlements the visionOS app is signed with over abide's own. 38.316. */
-export const VISIONOS_ENTITLEMENTS_PLIST = `${VISIONOS_BUNDLE_DIRECTORY}/entitlements.plist`
+/** The entitlements a shell app is signed with over abide's own, below its platform directory. 38.319. */
+export const SHELL_ENTITLEMENTS_PLIST = 'lib/entitlements.plist'
 
 /** The addresses of the native app's icon, the `.icns` first. 38.79. */
 export const ICON_ADDRESSES = { icns: '/icon.icns', png: '/icon.png' } as const

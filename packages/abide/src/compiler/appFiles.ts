@@ -233,8 +233,8 @@ function walk(
 }
 
 /**
- * 23.41 — a platform directory no build serves holds no route and nothing a server runs: visionOS's
- * holds its app's packaging under `lib`, and Swift there waits for a bridge a page calls it through;
+ * 23.41 — a platform directory no build serves holds no route and nothing a server runs: a shell
+ * app's holds its packaging under `lib`, and Swift there waits for a bridge a page calls it through;
  * `windows` and `linux` hold nothing yet. Refused at each file, by its path below
  * the root.
  */

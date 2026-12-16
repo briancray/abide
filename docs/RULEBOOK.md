@@ -132,7 +132,8 @@ REGISTRY.md because none of them is a name an app author writes.
 | dependency's `.abide` | A `.abide` file under a `node_modules` directory or outside the app's root. |
 | fence | A `public` or `lib` directory. |
 | build | What one of the app's servers carries: the Mac app's, on loopback in its own window, or the web one's. |
-| platform directory | The root's `macos`, `web`, `visionos`, `windows` or `linux` directory. |
+| platform directory | The root's `macos`, `web`, `visionos`, `ios`, `windows` or `linux` directory. |
+| shell app | The visionOS app or the iOS app: a window on a server it does not run. |
 | served build | The app the executable's `start` serves, or the one 38.53 serves where no running app is named. |
 | server file | A file named `<name>.server.<extension>`. |
 | worker file | A file named `<name>.worker.ts` under a `lib` directory, of the app's own or under a directory it mounts. |
@@ -2223,8 +2224,9 @@ that stand-in at the file's address. From a module under no platform directory, 
 23.40 A `.swift` file MUST be imported only by a module every platform carrying it has Swift on: a
 module under `src/macos/`.
 
-23.41 A file under `src/visionos/` outside its `lib`, a `.swift` file under it, and any file under
-`src/windows/` or `src/linux/` MUST be a build error naming the platform, which no build serves.
+23.41 A file under the platform directory of a shell app outside its `lib`, a `.swift` file under
+it, and any file under `src/windows/` or `src/linux/` MUST be a build error naming the platform,
+which no build serves.
 
 # 24. Tracing
 
@@ -3793,9 +3795,9 @@ launch served it on, and where another process holds that port MUST refuse to st
 
 38.76 Quitting the launcher MUST stop the app it serves through `App.stop` before the process exits.
 
-38.77 `abide build` MUST refuse to make the Mac build's `.app` or the visionOS app on a platform other
-than macOS, naming `--web`, where `--macos` or `--visionos` names it, and MUST pass it over, saying
-so, where no flag names a platform.
+38.77 `abide build` MUST refuse to make the Mac build's `.app` or a shell app on a platform other
+than macOS, naming `--web`, where `--macos`, `--visionos` or `--ios` names it, and MUST pass it over,
+saying so, where no flag names a platform.
 
 38.78 `abide build` MUST write the `.app` into its output's `macos` directory (38.271), named as
 38.87 names the app.
@@ -4508,15 +4510,15 @@ build 38.270 makes.
 38.269 `abide build` MUST write a build's compilation, manifest, client bundle and `public` files into
 a directory named for that build in the output directory beside the app (38.27), and MUST NOT write into another build's.
 
-38.270 `abide build` given none of `--macos`, `--web` and `--visionos` MUST make the Mac build where
-`src/macos/` holds a file, the web build where a file of the app's stands outside it, and the
-visionOS app where `src/visionos/` holds a file.
+38.270 `abide build` given none of `--macos`, `--web`, `--visionos` and `--ios` MUST make the Mac
+build where `src/macos/` holds a file, the web build where a file of the app's stands outside it,
+and each shell app where its platform directory holds a file.
 
 38.271 `abide build` MUST write each build into a directory of its output named for that build: the
 web build's executable as `web/<name>`, the Mac build's `.app` and its `updates` into `macos`,
 and under `--headless` the Mac build's executable, which opens no window, as `macos/<name>`.
 
-38.272 `abide build` MUST refuse `--target` where it makes the Mac build's `.app` or the visionOS app.
+38.272 `abide build` MUST refuse `--target` where it makes the Mac build's `.app` or a shell app.
 
 38.273 `abide` MUST refuse `compile`, `native` and `start` as unknown commands, naming as 38.114's
 near miss the `abide build` spelling that does each one's work.
@@ -4689,23 +4691,29 @@ target is not installed, naming `rustup target add` with the target.
 38.315 `abide dev` MUST NOT run cargo for a compile where no `.rs` or `.toml` file under `src/lib`
 has changed since the last.
 
-38.316 `abide build --visionos` MUST write the visionOS app into its output's `visionos` directory,
-its executable built by `swiftc` against Xcode's visionOS SDK, and MUST refuse, naming the SDK, where
-Xcode carries none.
+38.316 `abide build --visionos` and `abide build --ios` MUST write the visionOS app and the iOS app
+into their output's `visionos` and `ios` directories, each executable built by `swiftc` against
+Xcode's SDK for its platform, and MUST refuse, naming the SDK, where Xcode carries none.
 
-38.317 The visionOS app's window MUST open the address its `Info.plist` names under `AbideAddress`, and
-that `Info.plist` MUST be abide's with each key `src/visionos/lib/Info.plist` sets in place of
-abide's, save the executable, the identifier, the package type, the platforms and that address.
+38.317 A shell app's window MUST open the address its `Info.plist` names under `AbideAddress`, and
+that `Info.plist` MUST be abide's with each key the `lib/Info.plist` of its platform directory sets
+in place of abide's, save the executable, the identifier, the package type, the platforms, that
+address and `AbideInspectable`.
 
-38.318 `abide build --visionos` MUST write `APP_URL`, as the app's web build configures it, as the
-address 38.317 names, and MUST refuse, naming this clause, where the app configures none.
+38.318 `abide build --visionos` and `abide build --ios` MUST write `APP_URL`, as the app's web build
+configures it, as the address 38.317 names, and MUST refuse, naming this clause, where the app
+configures none.
 
-38.319 The visionOS app MUST be built for the device and signed with `ABIDE_SIGN_IDENTITY`, carrying
-`ABIDE_PROVISIONING_PROFILE`, where both are set, and for the Simulator signed ad hoc where they are
-not, with the entitlements `src/visionos/lib/entitlements.plist` holds.
+38.319 A shell app MUST be built for the device and signed with `ABIDE_SIGN_IDENTITY`, carrying
+`ABIDE_PROVISIONING_PROFILE`, where both are set, with the application identifier, the team and the
+debugging that profile grants, and each entitlement the `lib/entitlements.plist` of its platform
+directory sets in their place; and where they are not, for the Simulator, signed ad hoc with that
+file's entitlements alone.
 
-38.320 `abide dev --visionos` MUST serve the web build and run the visionOS app opening it in the
-first available visionOS Simulator, and MUST refuse, naming this clause, where none is installed.
+38.320 `abide dev --visionos` and `abide dev --ios` MUST serve the web build and run the shell app
+opening it, its page inspectable from Safari's Develop menu, in the first available Simulator of
+its platform, and MUST refuse, naming this clause, where none is installed; the app `abide build`
+writes MUST NOT be inspectable.
 
 38.321 `POST /__abide/releases` MUST keep nothing, and MUST answer 404, save to a caller an `onRelease`
 the app filed answers true for.
@@ -4759,6 +4767,20 @@ refused naming this clause where no `loginAs` is held, and where one is MUST be 
 
 38.335 The name and the `APP_DATA_DIR` 38.276 derives for `abide dev` MUST follow `ABIDE_DEV` as the
 process started with it, and MUST NOT move when it is set or removed after.
+
+38.336 The iOS app's icon MUST be drawn at every size the platform asks for from the PNG the web
+build answers at `/icon.png`, where the app has one.
+
+38.337 A page in a shell app MUST have the `navigator.setAppBadge`, `navigator.clearAppBadge`,
+`print` and `Notification` that 38.188, 38.189 and 38.190 give a page in the native app's window,
+the badge drawn on the app's icon, a count of 1 standing for a mark with no number, and `print`
+opening the platform's print panel on the page; the launcher, Dock and `.app` they name in that
+window stand for nothing here.
+
+38.338 A page in a shell app MUST show its `alert`, `confirm` and `prompt` as the platform's alert
+over the window, answering as 38.178 does, MUST hand a navigation to a scheme 38.174 names to the
+system, and MUST show a new window onto an address under the app's in the window and hand one onto
+anywhere else to the system.
 
 # 39. Head and view transitions
 
