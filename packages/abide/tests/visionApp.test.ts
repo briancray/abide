@@ -47,24 +47,28 @@ test('the visionOS app names the address it opens and the platform it was built 
 })
 
 // 38.318 — THE APP OPENS `APP_URL`, so an app configuring none is refused before anything is built.
-// THE REVERT: drop the refusal from `visionosApp`; the build goes on to a window on nothing.
-test('abide build --visionos is refused where the app configures no APP_URL — 38.318', async () => {
-    const refused = await spawned(
-        [
-            'bun',
-            BIN,
-            'build',
-            '--visionos',
-            '--root',
-            appFixture({ 'index.abide': '<main>garden</main>' }),
-            '--out',
-            temporaryModule({}),
-        ],
-        { env: { ...process.env, APP_URL: undefined } },
-    )
-    expect(refused.exitCode).toBe(1)
-    expect(refused.stderr).toContain('RULEBOOK 38.318')
-})
+// THE REVERT: drop the refusal from `visionosApp`; the build goes on to a window on nothing. On
+// macOS alone, where the visionOS app is made at all: elsewhere 38.77 refuses it first.
+test.skipIf(process.platform !== 'darwin')(
+    'abide build --visionos is refused where the app configures no APP_URL — 38.318',
+    async () => {
+        const refused = await spawned(
+            [
+                'bun',
+                BIN,
+                'build',
+                '--visionos',
+                '--root',
+                appFixture({ 'index.abide': '<main>garden</main>' }),
+                '--out',
+                temporaryModule({}),
+            ],
+            { env: { ...process.env, APP_URL: undefined } },
+        )
+        expect(refused.exitCode).toBe(1)
+        expect(refused.stderr).toContain('RULEBOOK 38.318')
+    },
+)
 
 // 38.316, 38.317, 38.226 — `abide build --visionos` WRITES THE APP: its executable built for the
 // Simulator, its `Info.plist` abide's under the author's, the address the window opens beside it.

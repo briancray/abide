@@ -224,10 +224,11 @@ function unmakeable(
 ): string | undefined {
     if (!windowed(platform, values.headless === true)) return undefined
     const app = PLATFORM_FACTS[platform].name
-    if (process.platform !== 'darwin')
-        return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, and \`--macos --headless\` the Mac build with no window.`
+    // The flags first: what they ask is refused on every machine, so it is said on every machine.
     if (values.target !== undefined)
         return `${app} is built for its own platform, so --target is the executables'; give --web, or --macos --headless.`
+    if (process.platform !== 'darwin')
+        return `${app} is made on macOS, and this is ${process.platform}. \`--web\` makes the web build for any platform, and \`--macos --headless\` the Mac build with no window.`
     return undefined
 }
 
