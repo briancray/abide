@@ -129,7 +129,7 @@ A property written `name?: T` in a signature takes `undefined` as it takes the p
 | `APP_LOGIN_URL` | `string \| null` | The address of the app's login page. | 25.7, 26.30, 36.26 |
 | `APP_RELEASE_KEY` | `string \| null` | The public key a release sent to `/__abide/releases` is signed by. | 38.322 |
 | `NODE_ENV` | `string` | The environment name, verbatim. | 36.3, 36.15 |
-| `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `dev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327 |
+| `ABIDE_DEV` | `'1' \| null` | Whether a server's work is `abide dev`'s, as `dev()` answers it: set by `abide dev`, and by a test that runs as it. | 38.327, 38.335 |
 | `APP_NAME` | `string` | The app's name, and `log`'s default namespace. | 27.3, 28.4, 38.87 |
 | `APP_VERSION` | `string` | The version beside that name. | 27.3 |
 | `APP_DATA_DIR` | `string` | The platform's per-user data directory. | 27.3, 36.4 |
@@ -1789,7 +1789,7 @@ type QueryOf<Defaults> = { [Name in keyof Defaults]: Defaults[Name] extends stri
 
 | Name | Signature | Meaning | Rules |
 | --- | --- | --- | --- |
-| `createApp` | `(options?: { build?: 'macos' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.24, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
+| `createApp` | `(options?: { build?: 'macos' \| 'web' \| undefined }) => Promise<App>` | The app built and booted, with no socket bound. | 42.23, 42.24, 42.25, 42.1, 42.2, 42.3, 42.4, 42.16, 42.22, 37.4, 37.6, 38.100 |
 | `App` | `interface App` | What a host, a test or a script holds the app as. | 42.12, 42.13 |
 | `App.fetch` | `(request: Request, options?: { principal?: Record<string, unknown>; caller?: string }) => Promise<Response>` | The whole request path, entered in process. | 42.5, 42.6, 42.20, 42.21 |
 | `App.run` | `<Result>(fn: () => Result \| Promise<Result>, options?: { request?: Request; principal?: Record<string, unknown>; caller?: string }) => Promise<Result>` | One scope around a function, and nothing else. | 42.7, 42.8, 42.19, 42.21, 11.38 |

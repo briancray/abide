@@ -96,6 +96,11 @@ export function addDerived(values: Record<string, string>): void {
 // `config`, which resolves as it is built.
 let handed: Config | undefined
 
+// 38.335 — THE DEV APP'S NAME AND FOLDER ARE THE PROCESS'S, read once as it starts: `dev()` answers at
+// each call (38.327), and a test setting `ABIDE_DEV` after a database opened would otherwise hand
+// every thread it starts a folder the open database is not in. Declared above `config`, which resolves as it is built.
+const STARTED_AS_DEV = isDev()
+
 // Each build's resolved configuration, resolved under that build's hooks whichever scope reruns it.
 const CONFIGS = {
     web: processWide(() => resolve('web')),
@@ -190,7 +195,7 @@ const DEV_SUFFIXES: Record<Build, string> = { macos: ' Dev', web: ' Web Dev' }
 
 /** The build `abide dev` runs this process as, or `undefined` where it is no dev server. */
 function devBuild(): Build | undefined {
-    return isDev() ? build() : undefined
+    return STARTED_AS_DEV ? build() : undefined
 }
 
 /**

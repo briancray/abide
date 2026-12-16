@@ -11,7 +11,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 
 import { spawned } from '@abide/harness/gate'
 
-import { dataDirectory } from '#server/config.ts'
+import { config, dataDirectory, invalidateConfig } from '#server/config.ts'
 import { DEFAULT_PORT } from '#server/DEFAULT_PORT.ts'
 import { decodeMappings, segmentAt } from '#server/sourceMappings.ts'
 import { dev } from '#shared/dev.ts'
@@ -945,6 +945,28 @@ test('a test makes dev() true by setting ABIDE_DEV=1 — 38.327', () => {
     } finally {
         if (standing === undefined) delete process.env.ABIDE_DEV
         else process.env.ABIDE_DEV = standing
+    }
+})
+
+// 38.335 — SETTING `ABIDE_DEV` IN A TEST MOVES `dev()` AND NOT THE DATA FOLDER: a database the test
+// opened before stays the one every thread it starts after is handed. THE REVERT: have `devBuild` in
+// `config.ts` read `isDev()` at the call; the folder becomes the ` Web Dev` app's once it is set.
+test('setting ABIDE_DEV after start leaves APP_DATA_DIR where it was — 38.335', () => {
+    const standing = process.env.ABIDE_DEV
+    try {
+        delete process.env.ABIDE_DEV
+        invalidateConfig()
+        const before = config.get().APP_DATA_DIR
+        process.env.ABIDE_DEV = '1'
+        invalidateConfig()
+        expect({ dev: dev(), folder: config.get().APP_DATA_DIR }).toEqual({
+            dev: true,
+            folder: before,
+        })
+    } finally {
+        if (standing === undefined) delete process.env.ABIDE_DEV
+        else process.env.ABIDE_DEV = standing
+        invalidateConfig()
     }
 })
 

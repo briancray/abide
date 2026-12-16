@@ -216,6 +216,13 @@ export async function processBuild(
             ),
         )
         TEST_BUILDS.set(`${build}:${root}`, built)
+        // 42.25 — A BUILD THAT FAILED IS NOT KEPT: a test that timed out has its child killed, and
+        // the next to ask builds again rather than reading that kill as the app's.
+        const kept = built
+        kept.catch(() => {
+            if (TEST_BUILDS.get(`${build}:${root}`) === kept)
+                TEST_BUILDS.delete(`${build}:${root}`)
+        })
     }
     return built
 }

@@ -15,6 +15,7 @@ import { keepLoads } from '#shared/reactive/producer.ts'
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { buildEnvironment } from './buildEnvironment.ts'
+import { buildsOf, defaultBuild } from './buildsOf.ts'
 import { addDerived, APP_PACKAGE, packageUnder } from './config.ts'
 import { appRoot } from './createApp.ts'
 import { LOGIN_BROWSER, SEALS } from './heldSeals.ts'
@@ -54,6 +55,11 @@ addDerived({ ABIDE_PRINCIPAL_SECRET: 'abide-test-principal-secret' })
 //
 // AND THE DEFAULTS THE APP FILES, which a test reads with no layout rendered and no `createApp` run.
 if (root !== undefined && !(await isWorkspaceRoot(root))) {
+    // 42.25 — EVERY OTHER BUILD STARTS HERE, before any test: a child a test starts is killed when
+    // that test times out, and a cold build outlasts bun's five seconds.
+    const standing = defaultBuild(root)
+    for (const each of buildsOf(root))
+        if (each !== standing) processBuild(root, true, each).catch(() => {})
     const served = await servedBuild(
         root,
         await processBuild(root, true),

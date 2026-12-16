@@ -1265,6 +1265,43 @@ test('written by a thread inside createApp, and read where the test wrote', asyn
     )
 }, 90_000)
 
+// 42.25 — A TEST THAT TIMES OUT WAITING ON A COLD BUILD ENDS ONLY ITSELF: the web build of an app
+// whose default is the Mac one starts in the preload, so the first test's timeout kills no child,
+// and the next test boots the build it was waiting on — the first passes where the preload finished
+// the build before it asked. THE REVERT: drop the loop over `buildsOf`
+// from `preload.ts` AND the `catch` that forgets a failed build in `processBuild`; the first test
+// kills the build it started (exit 143), and the second is handed that failure and refuses.
+test('a test timed out on a cold build leaves the next test the build — 42.25', async () => {
+    const cwd = temporaryModule({
+        'package.json': JSON.stringify({
+            name: 'cold-fixture',
+            type: 'module',
+        }),
+        'bunfig.toml': BUNFIG,
+        'src/web/index.abide': '<main>web</main>',
+        'src/macos/index.abide': '<main>mac</main>',
+        'src/tests/cold.test.ts': `import { expect, test } from 'bun:test'
+import { createApp } from '@abide/abide/server'
+
+test('times out waiting on the web build', async () => {
+    await using app = await createApp({ build: 'web' })
+}, 20)
+
+test('boots the web build the first was waiting on', async () => {
+    await using app = await createApp({ build: 'web' })
+    expect(await (await app.fetch(new Request('http://localhost/'))).text()).toContain('web')
+}, 60_000)
+`,
+    })
+    const ran = await spawned(['bun', 'test', './src/tests/cold.test.ts'], {
+        cwd,
+    })
+    expect(
+        `${ran.stderr.includes('Ran 2 tests')} ${ran.stderr.includes('(fail) boots')}`,
+        ran.stderr,
+    ).toBe('true false')
+}, 120_000)
+
 // 38.334 — A LOGIN UNDER TEST: kept in memory and answered by the app `loginAs` names, opening no
 // browser. The app logs in to itself, served on loopback as its own `APP_URL`, and the keychain is a
 // stand-in that counts each ask. THE REVERT: drop the `SEALS` swap from `preload.ts`; the seal goes

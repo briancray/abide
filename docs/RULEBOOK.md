@@ -4757,6 +4757,9 @@ the keychain neither read nor written, and a login 38.288 opens MUST open no bro
 refused naming this clause where no `loginAs` is held, and where one is MUST be answered by the app
 `loginAs` names, as a request signed in with the principal it names, until it is disposed.
 
+38.335 The name and the `APP_DATA_DIR` 38.276 derives for `abide dev` MUST follow `ABIDE_DEV` as the
+process started with it, and MUST NOT move when it is set or removed after.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -5263,6 +5266,9 @@ build where `src/macos/` holds a file and the web build where it holds none.
 answer that build's own pages, handlers and hooks, and none the other build alone carries, and the
 app booted first MUST go on answering as its own build: its `build()`, its `config`, its hooks and
 its mount.
+
+42.25 Under `bun test`, a build of the app a test's timeout ended MUST NOT be what a later
+`createApp` boots, and the preload MUST start every build of the app before the first test.
 
 # 43. The measurement harness
 
