@@ -1,5 +1,12 @@
 # @abide/abide
 
+## 0.170.1
+
+### Patch Changes
+
+- 670e4ff: `abide dev`'s ` Dev` name and data folder follow `ABIDE_DEV` as the process started with it (RULEBOOK 38.335). A test that set `ABIDE_DEV=1` after a database opened moved `APP_DATA_DIR` for every worker thread it started after, so a worker wrote one file while the test read another. `dev()` still answers at each call (38.327).
+- 670e4ff: Under `bun test`, a test that times out waiting on a cold build no longer fails every test after it (RULEBOOK 42.25). The preload starts every build the app has before the first test, so no test's timeout kills one, and a build that failed is built again for the next test that asks rather than kept.
+
 ## 0.170.0
 
 ### Minor Changes
