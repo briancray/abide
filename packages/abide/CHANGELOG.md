@@ -1,5 +1,15 @@
 # @abide/abide
 
+## 0.171.0
+
+### Minor Changes
+
+- 048ec7e: `abide build --ios` writes an iOS app — a window on the web build's `APP_URL`, for iPhone and iPad — and `abide dev --ios` runs it in the iOS Simulator against the dev server, its page inspectable from Safari. `src/ios/lib/` holds its `Info.plist` and entitlements, and its icon is drawn from `/icon.png`. The iOS and visionOS apps now share one shell: a page in either has the badge, `print` and `Notification` it has in the Mac window, shows `alert`, `confirm` and `prompt` as the platform's alerts, and hands links to other schemes and other sites to the system. A device build is signed with the application identifier, team and debugging its provisioning profile grants, so it installs on the device.
+
+### Patch Changes
+
+- 8b5f5c4: the page loads at once, the Simulator's window is optional, and a failed load says why ([`3b9127d`](https://github.com/briancray/abide/commit/3b9127db6af34b1cce75f8b3593aa3f4c6e51c21))
+
 ## 0.170.1
 
 ### Patch Changes
