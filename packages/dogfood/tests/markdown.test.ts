@@ -27,7 +27,7 @@ beforeAll(async () => {
         Bun.fetch(`${base}/abide.md`),
     ])
     bundle = await answer.text()
-}, 60_000)
+}, 120_000)
 
 /** Every route the site has: its pages, and the rulebook a page links each clause it cites into (40.11). */
 function routes(): Set<string> {

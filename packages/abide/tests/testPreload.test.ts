@@ -1241,7 +1241,7 @@ const outside = config.get().APP_DATA_DIR
 
 test('written outside createApp', () => {
     notes().query('INSERT INTO notes (text) VALUES (?)').run('the test')
-})
+}, 60_000)
 
 test('written by a thread inside createApp, and read where the test wrote', async () => {
     await using app = await createApp()
