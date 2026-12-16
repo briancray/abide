@@ -493,15 +493,20 @@ const shown = reversed
 
 // 38.313, 38.315 — A SAVE THAT MOVED NOTHING IN THE CRATE runs no cargo: the staged library is the
 // same file, found with no Rust toolchain on the path, and an edit to a `.rs` file builds a new one.
-// THE REVERT: drop the stamp comparison; the second build stages the library afresh, under a new
-// inode. THE REVERT: ask cargo for its version ahead of the stamp; the build with no toolchain on
+// THE REVERT: drop the stamp comparison; the second build stages the library afresh, a new file.
+// A NEW FILE IS ITS INODE AND ITS CHANGE TIME TOGETHER: Linux hands a file staged afresh the inode
+// the one it replaced just freed, so the inode alone reads the same across a rebuild. THE REVERT: ask cargo for its version ahead of the stamp; the build with no toolchain on
 // the path is refused. THE REVERT: skip a directory named `target` at any depth; the edit to the
 // module `src/target` builds nothing.
 test.skipIf(!RUST)(
     'the crate is rebuilt only when a file of it moved — 38.313, 38.315',
     async () => {
         const staged = (await rustLibrary(`${APP}/src`)) as string
-        const first = (await Bun.file(staged).stat()).ino
+        const fileOf = async () => {
+            const { ino, ctimeMs } = await Bun.file(staged).stat()
+            return `${ino}:${ctimeMs}`
+        }
+        const first = await fileOf()
         const path = process.env.PATH
         process.env.PATH = ''
         try {
@@ -509,16 +514,16 @@ test.skipIf(!RUST)(
         } finally {
             process.env.PATH = path
         }
-        expect((await Bun.file(staged).stat()).ino).toBe(first)
+        expect(await fileOf()).toBe(first)
         const nested = `${APP}/src/lib/src/target/mod.rs`
         await Bun.write(nested, `${await Bun.file(nested).text()}\n`)
         await rustLibrary(`${APP}/src`)
-        const second = (await Bun.file(staged).stat()).ino
+        const second = await fileOf()
         expect(second).not.toBe(first)
         const source = `${APP}/src/lib/src/streams.rs`
         await Bun.write(source, `${await Bun.file(source).text()}\n`)
         await rustLibrary(`${APP}/src`)
-        expect((await Bun.file(staged).stat()).ino).not.toBe(second)
+        expect(await fileOf()).not.toBe(second)
     },
     240_000,
 )
