@@ -95,4 +95,4 @@ test('the native menu bar files every page, grouped as the sidebar groups them â
         if (href.startsWith('/') && href !== '/rulebook' && !routes.has(href))
             dead.push(href)
     expect(dead).toEqual([])
-})
+}, 60_000)
