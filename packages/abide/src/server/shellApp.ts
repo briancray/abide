@@ -367,16 +367,29 @@ export async function shellSimulator(
     )
 }
 
-/** 38.320 — boots `device`, opens the Simulator on it, and installs and launches the app at `app`. */
+/**
+ * 38.320 — boots `device`, opens the Simulator on it, and installs and launches the app at `app`,
+ * answering why not where a step fails.
+ *
+ * THE SIMULATOR'S WINDOW BY ITS IDENTIFIER, AND ONLY WHERE THERE IS ONE: it lives inside Xcode, where
+ * Launch Services may not have it by name, and an Xcode may carry none — the device runs without it.
+ */
 export async function launchInSimulator(
     device: string,
     app: string,
     identifier: string,
-): Promise<void> {
-    await ranAnyway(['xcrun', 'simctl', 'boot', device])
-    await ran(['open', '-a', 'Simulator'])
-    await ran(['xcrun', 'simctl', 'install', device, app])
-    await ran(['xcrun', 'simctl', 'launch', device, identifier])
+): Promise<Error | undefined> {
+    try {
+        await ranAnyway(['xcrun', 'simctl', 'boot', device])
+        await ranAnyway(['open', '-b', 'com.apple.iphonesimulator'])
+        await ran(['xcrun', 'simctl', 'install', device, app])
+        await ran(['xcrun', 'simctl', 'launch', device, identifier])
+        return undefined
+    } catch (thrown) {
+        return new Error(
+            `the app did not open in the Simulator: ${messageOf(thrown)}`,
+        )
+    }
 }
 
 /** The path of the Apple SDK `sdk` names, or `undefined` where xcrun finds none. */
@@ -458,18 +471,33 @@ final class Shell: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationD
         view.navigationDelegate = self
         configuration.userContentController.add(self, name: "abidePage")
         center.delegate = self
-        Task {
-            install(await permission())
-            view.load(URLRequest(url: address))
+        // The page starts at what the person last chose, kept with the app's settings, and loads at
+        // once: the system's own answer can be slow to come, and is told the page when it does.
+        install(UserDefaults.standard.string(forKey: permissionKey) ?? "default")
+        NSLog("abide: opening %@", address.absoluteString)
+        view.load(URLRequest(url: address))
+        center.getNotificationSettings { settings in
+            let answer = switch settings.authorizationStatus {
+            case .notDetermined: "default"
+            case .denied: "denied"
+            default: "granted"
+            }
+            Task { @MainActor in
+                if UserDefaults.standard.string(forKey: self.permissionKey) ?? "default" != answer {
+                    self.answered(answer)
+                }
+            }
         }
     }
 
-    func permission() async -> String {
-        switch await center.notificationSettings().authorizationStatus {
-        case .notDetermined: return "default"
-        case .denied: return "denied"
-        default: return "granted"
-        }
+    let permissionKey = "AbideNotificationPermission"
+
+    // What the person chose: kept, installed for every page the view loads next, and told the page
+    // it shows.
+    func answered(_ permission: String) {
+        UserDefaults.standard.set(permission, forKey: permissionKey)
+        install(permission)
+        tell("permission", "\"\(permission)\"")
     }
 
     // The page bridge every page the view loads from now on starts with.
@@ -503,8 +531,7 @@ final class Shell: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationD
             Task {
                 let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
                 let answer = granted ? "granted" : "denied"
-                install(answer)
-                tell("permission", "\"\(answer)\"")
+                answered(answer)
             }
         case "notify":
             guard let data = rest.data(using: .utf8),
@@ -552,6 +579,15 @@ final class Shell: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationD
         }
     }
 
+    // A page that cannot load says why, where a blank window would not.
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        NSLog("abide: %@ did not load: %@", webView.url?.absoluteString ?? address.absoluteString, error.localizedDescription)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        NSLog("abide: %@ did not load: %@", webView.url?.absoluteString ?? address.absoluteString, error.localizedDescription)
+    }
+
     // A new window onto the app shows in the view; one onto anywhere else opens in the browser.
     func webView(
         _ webView: WKWebView,
@@ -572,7 +608,10 @@ final class Shell: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationD
     func ask(_ message: String, cancels: Bool, field: String?, answer: @escaping (Bool, String?) -> Void) {
         var shown = view.window?.rootViewController
         while let presented = shown?.presentedViewController { shown = presented }
-        guard let shown else { return answer(false, nil) }
+        guard let shown else {
+            NSLog("abide: no window to ask on: %@", message)
+            return answer(false, nil)
+        }
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         if let field { alert.addTextField { $0.text = field } }
         if cancels { alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in answer(false, nil) }) }

@@ -1247,7 +1247,15 @@ async function dev(
                 console.error(`abide dev --${platform}: ${built.message}`)
                 return 1
             }
-            await launchInSimulator(device, built, bundleIdentifier(executable))
+            const launched = await launchInSimulator(
+                device,
+                built,
+                bundleIdentifier(executable),
+            )
+            if (launched instanceof Error) {
+                console.error(`abide dev --${platform}: ${launched.message}`)
+                return 1
+            }
         }
         console.log(
             banner(
