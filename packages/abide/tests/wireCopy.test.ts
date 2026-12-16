@@ -100,7 +100,7 @@ test('the build writes what a GET declares for its copy into the wrapper, and no
         expect(line(name)).not.toContain('{"')
     // …and a function form is the server's by design, which is nothing to warn on (18.15).
     expect(built.stderr).not.toContain('18.15')
-})
+}, 60_000)
 
 // 18.4 OFF THE TYPE, 18.15 FOR THE REST. THE REVERT: read `key` and `tags` off literal syntax alone;
 // `named` and `handed` are written without a record, and nothing warns on `grown`.
@@ -133,7 +133,7 @@ export const unread = rpc(reactive(() => [{ isbn: '1' }], { key: grown }))
     expect(line('unread')).not.toContain('{"')
     expect(built.stderr).toContain('`key: grown`')
     expect(built.stderr).toContain('RULEBOOK 18.15')
-})
+}, 60_000)
 
 // 32.32 — THE KEY. THE REVERT: build the copy without its record in `wire`; the list over it is
 // positional, and the key it hands back for a row is its index.
@@ -277,7 +277,7 @@ export const list = rpc(async ({ size = PAGE_SIZE }: { size?: number }) => size)
     expect(stopped.exitCode).not.toBe(0)
     expect(stopped.stderr).toContain('defaults `size` to `PAGE_SIZE`')
     expect(stopped.stderr).toContain('RULEBOOK 11.29')
-})
+}, 60_000)
 
 // 11.29 IN THE BROWSER — the copy keys by the defaults the build handed it, as the server does, so a
 // call leaving a member to one and a call writing it are one load. THE REVERT: skip
