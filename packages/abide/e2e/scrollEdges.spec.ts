@@ -4,10 +4,9 @@
 // engines.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -43,19 +42,9 @@ let tall = reactive(false)
 .wide p { width: 300px; height: 10px; margin: 0; }
 </style>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-scroll-edges-${testInfo.project.name}`,
-        { 'layout.abide': BARE_LAYOUT, 'index.abide': PAGE },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('scroll-edges', {
+    'layout.abide': BARE_LAYOUT,
+    'index.abide': PAGE,
 })
 
 // 32.101, 32.103 — A LIST THAT FITS IS UNMARKED; ROWS ADDED PAST ITS HEIGHT MARK `bottom`, AND
@@ -65,7 +54,7 @@ test.afterAll(() => {
 test("rows added past a list's height mark it, and scrolling moves the mark — 32.101, 32.103", async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const list = page.locator('#list')
     await expect(list).not.toHaveAttribute('data-scrollable')
     await page.click('#add')
@@ -86,7 +75,7 @@ test("rows added past a list's height mark it, and scrolling moves the mark — 
 test('a child growing inside a scroller of fixed size marks it — 32.103', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const grown = page.locator('#grown')
     await expect(page.locator('#list')).not.toHaveAttribute('data-scrollable')
     await expect(grown).not.toHaveAttribute('data-scrollable')
@@ -100,7 +89,7 @@ test('a child growing inside a scroller of fixed size marks it — 32.103', asyn
 test('start and end follow the direction a scroller runs in — 32.102', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const ltr = page.locator('#ltr')
     const rtl = page.locator('#rtl')
     await expect(ltr).toHaveAttribute('data-scrollable', 'end')
@@ -125,7 +114,7 @@ test('start and end follow the direction a scroller runs in — 32.102', async (
 test('a scroller whose content grew inside a closed details is marked, and stays marked open — 32.103', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const inside = page.locator('#inside')
     await expect(page.locator('#ltr')).toHaveAttribute('data-scrollable', 'end')
     await expect(inside).not.toHaveAttribute('data-scrollable')

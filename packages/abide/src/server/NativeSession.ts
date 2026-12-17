@@ -4,6 +4,7 @@
 import { isFailed } from '#shared/Failed.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { randomToken } from '#shared/randomToken.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { buildAnswering, buildRefusal } from './buildAnswering.ts'
 import { configuredMount, publicUrl } from './config.ts'
@@ -15,7 +16,6 @@ import type { Launch } from './launcherPage.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
 import { ranAnyway } from './ran.ts'
 import { LISTENING } from './requestScope.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** What the launcher did last, and what its forms held, kept across launches. 38.73. */
 type Remembered = {

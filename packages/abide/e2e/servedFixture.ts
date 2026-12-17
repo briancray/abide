@@ -1,6 +1,7 @@
 import { existsSync, rmSync } from 'node:fs' // bun has no sync exists/rm of its own
 import { join } from 'node:path' // bun has no path helpers of its own
 
+import { test } from '@playwright/test'
 import type { Subprocess } from 'bun'
 
 import { addressOf } from '../tests/builtApp.ts'
@@ -50,6 +51,32 @@ export async function servedFixture(
     })
     await buildFixture(app, repo)
     return { app, ...(await startedFixture(app, env, 0, repo)) }
+}
+
+/**
+ * `servedFixture` for a whole spec file: `files` served from `e2e-<name>-<project>` before its first
+ * test and stopped after its last. The answer's `base` is the address once the suite's first test
+ * runs — read it inside a test, never at the top of the file.
+ */
+export function servedForSuite(
+    name: string,
+    files: Record<string, string>,
+    env: Record<string, string> = {},
+): { base: string } {
+    const served = { base: '' }
+    let server: Subprocess | undefined
+    // Playwright's "no fixtures" spelling — see `routing.spec.ts`.
+    test.beforeAll(async ({}, testInfo) => {
+        ;({ base: served.base, server } = await servedFixture(
+            `e2e-${name}-${testInfo.project.name}`,
+            files,
+            env,
+        ))
+    })
+    test.afterAll(() => {
+        server?.kill()
+    })
+    return served
 }
 
 /** Writes `files` below `app`, over what is there; `Bun.write` makes the directories. */

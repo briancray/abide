@@ -4,9 +4,8 @@
 // connections, and only a real one holds ~6 of them per origin, which is the cost being removed.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 test.describe.configure({ mode: 'default' })
 
@@ -37,18 +36,9 @@ const c = reactive(() => ticks({ n: 'c' }))
     <p id="c">{c.ready() ? c.length : 0}</p>
 </main>`
 
-let server: Subprocess | undefined
-let base = ''
-
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-stream-mux-${testInfo.project.name}`,
-        { 'data/ticks.rpc.ts': TICKS, 'streams/index.abide': PAGE },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('stream-mux', {
+    'data/ticks.rpc.ts': TICKS,
+    'streams/index.abide': PAGE,
 })
 
 // THE GATE: once every stream is flowing, the fetches the page holds open — the page's early calls
@@ -65,7 +55,7 @@ test(`a page reading ${STREAMS} streams holds no http connection while they stre
     })
     page.on('requestfinished', (request) => open.delete(request))
     page.on('requestfailed', (request) => open.delete(request))
-    await page.goto(`${base}/streams`)
+    await page.goto(`${suite.base}/streams`)
     // Flowing: each has landed several chunks since the page set up, and has hundreds to go.
     for (const id of ['#a', '#b', '#c'])
         await expect

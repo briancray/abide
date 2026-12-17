@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util' // bun exposes no argv parser of its own y
 import { MCP_ADDRESS, OPENAPI_ADDRESS } from '#shared/ADDRESSES.ts'
 import { BUILDS, PLATFORM_FACTS } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { importConfigured } from './abideModules.ts'
 import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
@@ -29,7 +30,6 @@ import {
 import { RENAMED } from './RENAMED.ts'
 import { inScope, LISTENING } from './requestScope.ts'
 import { shell } from './shell.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** What a command is handed: the words after the flags, the command's own first, and the flags. */
 export type Given = ReturnType<typeof parseFlags>

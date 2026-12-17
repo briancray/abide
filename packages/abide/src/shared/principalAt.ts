@@ -18,6 +18,7 @@ import {
 } from './ADDRESSES.ts'
 import { answeredValue } from './answerOf.ts'
 import { type Failed, isFailed, type Problem, problemOf } from './Failed.ts'
+import { httpBaseOf } from './httpBaseOf.ts'
 import { mounted } from './mount.ts'
 import type { Principal } from './principal.ts'
 import { processWide } from './reactive/index.ts'
@@ -91,11 +92,12 @@ async function posted(address: string, url: string | undefined): Promise<void> {
 
 /** 26.31 — `url` with no trailing slash, or what refuses it where it is no http or https URL. */
 export function appAddressOf(url: string): string | Error {
-    if (!/^https?:\/\//.test(url) || !URL.canParse(url))
-        return new Error(
+    return (
+        httpBaseOf(url) ??
+        new Error(
             `abide: \`principal.at\` was handed ${JSON.stringify(url)}, which is no http or https URL. RULEBOOK 26.31.`,
         )
-    return url.replace(/\/+$/, '')
+    )
 }
 
 /** Each app's, by its URL with no trailing slash, `''` for the web build's — and its document. */

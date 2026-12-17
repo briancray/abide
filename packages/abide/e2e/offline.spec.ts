@@ -5,10 +5,9 @@
 // BOTH ENGINES: playwright's webkit registers a service worker on `localhost` as chromium does.
 
 import { expect, type Page, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 import { untilSaved } from './untilSaved.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
@@ -22,20 +21,15 @@ let count = reactive(0)
 
 <main id="home"><h1>Home</h1><p id="n">{count}</p><button id="bump" onclick={() => { count = count + 1 }}>+</button><a id="to-about" href="/about">about</a><a id="to-never" href="/never">never</a><a id="to-note" href="/note">note</a></main>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    // 45.14 — OFF UNLESS ASKED FOR, so this app asks.
-    ;({ base, server } = await servedFixture(
-        `e2e-offline-${testInfo.project.name}`,
-        {
-            // 13.7 UNDER THE WORKER — a tagged list a write's page refreshes without
-            // reading it, and how many times the server was asked for it.
-            'data/lib/meetings.ts':
-                "export const meetings: string[] = ['dune']\nexport const asked = { count: 0 }\n",
-            'data/getMeetings.rpc.ts': `import { rpc } from '@abide/abide/server'
+// 45.14 — OFF UNLESS ASKED FOR, so this app asks.
+const suite = servedForSuite(
+    'offline',
+    {
+        // 13.7 UNDER THE WORKER — a tagged list a write's page refreshes without
+        // reading it, and how many times the server was asked for it.
+        'data/lib/meetings.ts':
+            "export const meetings: string[] = ['dune']\nexport const asked = { count: 0 }\n",
+        'data/getMeetings.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { asked, meetings } from './lib/meetings.ts'
 
 export default rpc(() => {
@@ -43,19 +37,19 @@ export default rpc(() => {
     return [...meetings]
 }, { tags: ['meetings'] })
 `,
-            'data/getMeetingsAsked.rpc.ts': `import { rpc } from '@abide/abide/server'
+        'data/getMeetingsAsked.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { asked } from './lib/meetings.ts'
 
 export default rpc(() => asked.count)
 `,
-            'data/addMeeting.rpc.ts': `import { rpc } from '@abide/abide/server'
+        'data/addMeeting.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { meetings } from './lib/meetings.ts'
 
 export default rpc.POST((args: { title: string }) => {
     meetings.push(args.title)
 })
 `,
-            'meetings/index.abide': `<script>
+        'meetings/index.abide': `<script>
 import { reactive } from '@abide/abide'
 import getMeetings from '#src/data/getMeetings.rpc.ts'
 
@@ -63,7 +57,7 @@ const meetings = reactive(() => getMeetings())
 </script>
 
 <main id="meetings"><p id="listed">{meetings.ready() ? meetings.join(',') : ''}</p><a id="to-new" href="/meetings/new">new</a></main>`,
-            'meetings/new/index.abide': `<script>
+        'meetings/new/index.abide': `<script>
 import { navigate, refresh } from '@abide/abide'
 import addMeeting from '#src/data/addMeeting.rpc.ts'
 
@@ -75,11 +69,10 @@ async function add() {
 </script>
 
 <main id="new"><button id="add" onclick={add}>add</button></main>`,
-            // 46 — A WRITE MADE OFFLINE, counted by the key it is sent under, so a call
-            // delivered twice says so.
-            'data/lib/added.ts':
-                'export const added = new Map<string, number>()\n',
-            'data/addNote.rpc.ts': `import { request, rpc } from '@abide/abide/server'
+        // 46 — A WRITE MADE OFFLINE, counted by the key it is sent under, so a call
+        // delivered twice says so.
+        'data/lib/added.ts': 'export const added = new Map<string, number>()\n',
+        'data/addNote.rpc.ts': `import { request, rpc } from '@abide/abide/server'
 import { added } from './lib/added.ts'
 
 export default rpc.POST((args: { text: string }) => {
@@ -88,12 +81,12 @@ export default rpc.POST((args: { text: string }) => {
     return { text: args.text, from: 'server' }
 })
 `,
-            'data/getAdded.rpc.ts': `import { rpc } from '@abide/abide/server'
+        'data/getAdded.rpc.ts': `import { rpc } from '@abide/abide/server'
 import { added } from './lib/added.ts'
 
 export default rpc(() => [...added.values()])
 `,
-            'outbox/index.abide': `<script>
+        'outbox/index.abide': `<script>
 import { outbox, reactive } from '@abide/abide'
 import addNote from '#src/data/addNote.rpc.ts'
 
@@ -106,15 +99,15 @@ async function add() {
 </script>
 
 <main id="outboxed"><button id="add" onclick={add}>add</button><p id="said">{said}</p><p id="waiting">{outbox().length}</p><p id="kept">{outbox().map((call) => call.value.from + (call.value.synced() ? ' saved' : ' not saved')).join(',')}</p></main>`,
-            'data/getNote.rpc.ts': `import { rpc } from '@abide/abide/server'
+        'data/getNote.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ({ text: 'a saved note' }))
 `,
-            'data/getTags.rpc.ts': `import { rpc } from '@abide/abide/server'
+        'data/getTags.rpc.ts': `import { rpc } from '@abide/abide/server'
 
 export default rpc(() => ['kept', 'offline'])
 `,
-            'note/index.abide': `<script>
+        'note/index.abide': `<script>
 import { reactive } from '@abide/abide'
 import getNote from '#src/data/getNote.rpc.ts'
 import getTags from '#src/data/getTags.rpc.ts'
@@ -124,20 +117,14 @@ const tags = reactive(() => getTags())
 </script>
 
 <main id="note"><p id="text">{note.text}</p><ul id="tags">{#for tag of tags.ready() ? tags : []}<li>{tag}</li>{/for}</ul></main>`,
-            'layout.abide': BARE_LAYOUT,
-            'index.abide': HOME,
-            'about/index.abide':
-                '<main id="about"><h1>About</h1><a id="to-home" href="/">home</a><a id="to-tab" href="/about?tab=2">tab</a></main>',
-            'never/index.abide':
-                '<main id="never"><h1>Never visited</h1></main>',
-        },
-        { ABIDE_OFFLINE: '1' },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
-})
+        'layout.abide': BARE_LAYOUT,
+        'index.abide': HOME,
+        'about/index.abide':
+            '<main id="about"><h1>About</h1><a id="to-home" href="/">home</a><a id="to-tab" href="/about?tab=2">tab</a></main>',
+        'never/index.abide': '<main id="never"><h1>Never visited</h1></main>',
+    },
+    { ABIDE_OFFLINE: '1' },
+)
 
 /**
  * Loads `path` online and waits until the worker controls the page and has saved it (45.3, 45.13).
@@ -147,7 +134,7 @@ async function visit(
     path: string,
     alsoSaved: string[] = [],
 ): Promise<void> {
-    await page.goto(`${base}${path}`)
+    await page.goto(`${suite.base}${path}`)
     await untilSaved(page, alsoSaved)
 }
 
@@ -164,7 +151,7 @@ test('a page visited online loads again offline, live — 45.3', async ({
     try {
         await page.reload()
         await expect(page.locator('#about h1')).toHaveText('About')
-        await page.goto(`${base}/`)
+        await page.goto(`${suite.base}/`)
         await page.click('#bump')
         await expect(page.locator('#n')).toHaveText('1')
     } finally {
@@ -181,7 +168,7 @@ test('a page never visited is answered offline with a page saying so — 45.11',
     await visit(page, '/')
     await context.setOffline(true)
     try {
-        const answer = await page.goto(`${base}/never`)
+        const answer = await page.goto(`${suite.base}/never`)
         expect(answer?.status()).toBe(503)
         await expect(page.locator('body')).toContainText("You're offline")
     } finally {
@@ -293,7 +280,7 @@ test('a call made offline survives a reload and is delivered once online — 46.
     }
     await expect(page.locator('#waiting')).toHaveText('0')
     const counts = (await (
-        await fetch(`${base}/data/getAdded`)
+        await fetch(`${suite.base}/data/getAdded`)
     ).json()) as number[]
     expect(counts).toEqual([1])
 })
@@ -337,7 +324,9 @@ test('a tagged list refreshed while no page read it is asked of the network on t
     page,
 }) => {
     const asked = async (): Promise<number> =>
-        (await (await fetch(`${base}/data/getMeetingsAsked`)).json()) as number
+        (await (
+            await fetch(`${suite.base}/data/getMeetingsAsked`)
+        ).json()) as number
     await visit(page, '/')
     await visit(page, '/meetings', ['/data/getMeetings'])
     await page.reload()

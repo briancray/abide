@@ -3,10 +3,9 @@
 // sign of a right-to-left scroll and what inline padding adds to a scroll width are a browser's to say.
 
 import { expect, type Page, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -83,32 +82,19 @@ const list = virtualList({
 .item.open { width: 192px; }
 </style>`
 
-let server: Subprocess | undefined
-let base = ''
-
 const fixture = (style: string, direction = 'ltr') =>
     ACROSS.replace('DIR', direction).replace('STYLE', style)
 
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-virtual-list-axis-${testInfo.project.name}`,
-        {
-            'layout.abide': BARE_LAYOUT,
-            'ltr/index.abide': fixture(SCROLLER),
-            'rtl/index.abide': fixture(SCROLLER, 'rtl'),
-            'grid/index.abide': fixture(SCROLLER + GRID),
-            'wrapped/index.abide': fixture(
-                `${SCROLLER}#wrap { width: max-content; overflow-y: auto; }`,
-            ),
-            'sized/index.abide': SIZED,
-            'window/index.abide': fixture(''),
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('virtual-list-axis', {
+    'layout.abide': BARE_LAYOUT,
+    'ltr/index.abide': fixture(SCROLLER),
+    'rtl/index.abide': fixture(SCROLLER, 'rtl'),
+    'grid/index.abide': fixture(SCROLLER + GRID),
+    'wrapped/index.abide': fixture(
+        `${SCROLLER}#wrap { width: max-content; overflow-y: auto; }`,
+    ),
+    'sized/index.abide': SIZED,
+    'window/index.abide': fixture(''),
 })
 
 // How far in from the side the list starts at an item stands, and how many stand.
@@ -137,7 +123,7 @@ for (const where of ['ltr', 'rtl', 'grid', 'wrapped', 'window'])
         page,
     }) => {
         await page.setViewportSize({ width: 1000, height: 600 })
-        await page.goto(`${base}/${where}`)
+        await page.goto(`${suite.base}/${where}`)
         await page.waitForTimeout(500)
         expect((await standing(page, 0)).made).toBeLessThan(60)
         await page.click('#far')
@@ -165,7 +151,7 @@ test('a list turned while it stands is measured along the other axis — 51.209'
     page,
 }) => {
     await page.setViewportSize({ width: 1000, height: 600 })
-    await page.goto(`${base}/ltr`)
+    await page.goto(`${suite.base}/ltr`)
     await page.waitForTimeout(300)
     await page.click('#far')
     await page.waitForTimeout(200)
@@ -200,7 +186,7 @@ test('items stand where their sizes put them, the open one in view or out of it 
     page,
 }) => {
     await page.setViewportSize({ width: 1000, height: 600 })
-    await page.goto(`${base}/sized`)
+    await page.goto(`${suite.base}/sized`)
     await page.waitForTimeout(500)
     // The furthest any item strays from where the sizes put it.
     const strays = (open: number) =>

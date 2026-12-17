@@ -22,6 +22,7 @@ import { forwardingPrototype } from '#shared/reactive/Reactive.ts'
 import { refuse } from '#shared/refuse.ts'
 import { runSchema } from '#shared/Schema.ts'
 import { UNNAMED } from '#shared/UNNAMED.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 import { THREAD_CONTEXT } from '#shared/worker/THREAD_CONTEXT.ts'
 
 import { appOf } from './appOf.ts'
@@ -29,7 +30,6 @@ import { executableName } from './executableName.ts'
 import { type Env, HOOKS, inOrder } from './hooks.ts'
 import { packageDirectory } from './packageDirectory.ts'
 import { UNVERSIONED } from './UNVERSIONED.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** The fields of an app's `package.json` 27.3 derives from. */
 export type AppPackage = {

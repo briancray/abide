@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { afterEach, expect, jest, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
@@ -14,23 +14,26 @@ function pointer(target: Element, type: string) {
     flushSync()
 }
 
-async function wait(ms: number) {
-    await Bun.sleep(ms)
+function wait(ms: number) {
+    jest.advanceTimersByTime(ms)
     flushSync()
 }
+
+afterEach(() => jest.useRealTimers())
 
 // 50.56 — THE REVERT: drop the popover part's `pointerenter`, and moving from Anchor onto Card closes
 // it under the pointer.
 test('the popover stays while the pointer moves onto it, and closes once it has left both — 50.56', async () => {
+    jest.useFakeTimers()
     using _peek = await mount(CloseOnLeave({}))
     pointer(name(), 'pointerenter')
-    await wait(350)
+    wait(350)
     expect(shown()).toBe(true)
     pointer(name(), 'pointerleave')
     pointer(card(), 'pointerenter')
-    await wait(250)
+    wait(250)
     expect(shown()).toBe(true)
     pointer(card(), 'pointerleave')
-    await wait(250)
+    wait(250)
     expect(shown()).toBe(false)
 })

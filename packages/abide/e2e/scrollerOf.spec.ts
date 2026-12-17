@@ -3,10 +3,9 @@
 // as tall as what it holds, are a browser's to say.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -61,27 +60,14 @@ nav { position: fixed; top: 0; }
 section { width: 3000px; height: 2000px; }
 </style>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-scroller-of-${testInfo.project.name}`,
-        {
-            'layout.abide': BARE_LAYOUT,
-            'page/index.abide': LIST.replace('STYLE', ''),
-            'pane/index.abide': LIST.replace(
-                'STYLE',
-                'height: 500px; overflow-y: auto;',
-            ),
-            'spy/index.abide': SPY,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('scroller-of', {
+    'layout.abide': BARE_LAYOUT,
+    'page/index.abide': LIST.replace('STYLE', ''),
+    'pane/index.abide': LIST.replace(
+        'STYLE',
+        'height: 500px; overflow-y: auto;',
+    ),
+    'spy/index.abide': SPY,
 })
 
 // THE REVERT: drop `isUnbounded` from `scrollerOf`, and every row is made: 5000.
@@ -90,7 +76,7 @@ for (const where of ['page', 'pane'])
         page,
     }) => {
         await page.setViewportSize({ width: 1000, height: 800 })
-        await page.goto(`${base}/${where}`)
+        await page.goto(`${suite.base}/${where}`)
         const rows = page.locator('.row')
         // Measured: the first 40 have given way to the view and what is past it, then rest.
         await page.waitForTimeout(500)
@@ -107,7 +93,7 @@ test('sections in a wrapper scrolling sideways are followed as the page scrolls 
     page,
 }) => {
     await page.setViewportSize({ width: 1000, height: 800 })
-    await page.goto(`${base}/spy`)
+    await page.goto(`${suite.base}/spy`)
     const current = page.locator('nav [data-current]')
     await expect(current).toHaveText('one')
     await page.waitForTimeout(300)

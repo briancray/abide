@@ -4,8 +4,7 @@
 
 import { MENU_BAR_ADDRESS } from '#shared/ADDRESSES.ts'
 import type { NativeMenuItem } from '#shared/menuItem.ts'
-
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 /**
  * The menu bar the window shows: the application, File, Edit, View and Window menus, and `added`.

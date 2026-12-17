@@ -4,10 +4,9 @@
 // only a browser answers.
 
 import { expect, type Page, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -124,24 +123,11 @@ main { margin: -8px 0; }
 .cell { height: 100px; }
 </style>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-virtual-list-${testInfo.project.name}`,
-        {
-            'layout.abide': BARE_LAYOUT,
-            'resized/index.abide': RESIZED,
-            'padded/index.abide': PADDED,
-            'grid/index.abide': GRID,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('virtual-list', {
+    'layout.abide': BARE_LAYOUT,
+    'resized/index.abide': RESIZED,
+    'padded/index.abide': PADDED,
+    'grid/index.abide': GRID,
 })
 
 // THE REVERT: call `derive` from the two `resized` listeners rather than the frame.
@@ -156,7 +142,7 @@ test('a layout switched and a window resized raise no resize loop — 51.206', a
         )
     })
     await page.setViewportSize({ width: 1600, height: 800 })
-    await page.goto(`${base}/resized`)
+    await page.goto(`${suite.base}/resized`)
     const list = page.locator('#list')
     // Mounted and measured: rows are left out below.
     await expect
@@ -190,7 +176,7 @@ test('a layout switched and a window resized raise no resize loop — 51.206', a
 test("a jump's section is current under a scroll padding — 51.64, 51.166", async ({
     page,
 }) => {
-    await page.goto(`${base}/padded`)
+    await page.goto(`${suite.base}/padded`)
     const jumps = page.locator('nav button')
     await expect(jumps.first()).toHaveAttribute('aria-current', 'true')
     for (const label of ['9', '14', '1', '7', '3']) {
@@ -209,7 +195,7 @@ test("a jump's section is current under a scroll padding — 51.64, 51.166", asy
 
 async function openGrid(page: Page): Promise<void> {
     await page.setViewportSize({ width: 1200, height: 800 })
-    await page.goto(`${base}/grid`)
+    await page.goto(`${suite.base}/grid`)
     await expect
         .poll(() =>
             page
@@ -345,7 +331,7 @@ test('rows measured after a jump keep its section current — 51.208', async ({
     page,
 }) => {
     await page.setViewportSize({ width: 1200, height: 800 })
-    await page.goto(`${base}/resized`)
+    await page.goto(`${suite.base}/resized`)
     await expect(page.locator('#jumps [data-current]')).toHaveText('0')
     for (const layout of ['grid', 'column']) {
         if (layout === 'column') await page.click('#switch')

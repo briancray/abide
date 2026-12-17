@@ -3,9 +3,8 @@
 // upload's progress, so only one can say the call hears it.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -150,29 +149,17 @@ async function upload(event: Event) {
 <p id="last">{heard.at(-1) ?? ''}</p>
 </main>`
 
-let server: Subprocess | undefined
-let base = ''
-
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-upload-${testInfo.project.name}`,
-        {
-            'data/put.rpc.ts': HANDLER,
-            'data/importing.rpc.ts': IMPORTING,
-            'data/release.rpc.ts': RELEASE,
-            'data/noting.rpc.ts': NOTING,
-            'heard/index.abide': HEARD,
-            'data/lib/gate.ts': GATE,
-            'data/echo.rpc.ts': ECHO,
-            'echo/index.abide': ECHOED,
-            'store/index.abide': PAGE,
-            'import/index.abide': STREAMED,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('upload', {
+    'data/put.rpc.ts': HANDLER,
+    'data/importing.rpc.ts': IMPORTING,
+    'data/release.rpc.ts': RELEASE,
+    'data/noting.rpc.ts': NOTING,
+    'heard/index.abide': HEARD,
+    'data/lib/gate.ts': GATE,
+    'data/echo.rpc.ts': ECHO,
+    'echo/index.abide': ECHOED,
+    'store/index.abide': PAGE,
+    'import/index.abide': STREAMED,
 })
 
 // THE REVERT: send through `fetch` in `answerOf`'s `fetched`, whatever the body or `onprogress`;
@@ -181,7 +168,7 @@ test("a picked file is a call's arg, and onprogress hears its body sent — 16.1
     page,
 }) => {
     const SIZE = 8 * 1024 * 1024
-    await page.goto(`${base}/store`)
+    await page.goto(`${suite.base}/store`)
     await page.locator('#pick').setInputFiles({
         name: 'library.sqlite',
         mimeType: 'application/x-sqlite3',
@@ -205,14 +192,14 @@ test("a picked file is a call's arg, and onprogress hears its body sent — 16.1
 test('a call carrying a file hands over its streamed answer as it lands — 16.32, 16.132', async ({
     page,
 }) => {
-    await page.goto(`${base}/import`)
+    await page.goto(`${suite.base}/import`)
     await page.locator('#pick').setInputFiles({
         name: 'export.zip',
         mimeType: 'application/zip',
         buffer: Buffer.alloc(1024, 1),
     })
     await expect(page.locator('#said')).toHaveText('received 1024')
-    await page.request.post(`${base}/data/release`, {
+    await page.request.post(`${suite.base}/data/release`, {
         headers: { 'content-type': 'application/json' },
         data: {},
     })
@@ -227,7 +214,7 @@ test('a call carrying a file reads a binary answer byte for byte — 16.34, 16.1
 }) => {
     const bytes = Buffer.alloc(1024)
     for (let at = 0; at < bytes.length; at += 1) bytes[at] = at % 256
-    await page.goto(`${base}/echo`)
+    await page.goto(`${suite.base}/echo`)
     await page.locator('#pick').setInputFiles({
         name: 'bytes.bin',
         mimeType: 'application/octet-stream',
@@ -242,7 +229,7 @@ test('a call carrying a file reads a binary answer byte for byte — 16.34, 16.1
 test('a call handed onprogress with no file hears its body sent and streams its answer — 16.32, 16.132', async ({
     page,
 }) => {
-    await page.goto(`${base}/heard`)
+    await page.goto(`${suite.base}/heard`)
     await page.locator('#send').click()
     await expect(page.locator('#said')).toHaveText('received 1024')
     const [sent, total] = (await page.textContent('#last'))
@@ -250,7 +237,7 @@ test('a call handed onprogress with no file hears its body sent and streams its 
         .map(Number) ?? [0, 0]
     expect(total).toBeGreaterThan(1024)
     expect(sent).toBe(total)
-    await page.request.post(`${base}/data/release`, {
+    await page.request.post(`${suite.base}/data/release`, {
         headers: { 'content-type': 'application/json' },
         data: {},
     })

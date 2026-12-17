@@ -11,10 +11,10 @@
 import type { Failed } from '#shared/Failed.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { overCeiling } from './overCeiling.ts'
 import { currentRequestScope } from './requestScope.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** The longest a part's headers may run before the body is refused as malformed. */
 const LONGEST_HEADERS = 16 * 1024

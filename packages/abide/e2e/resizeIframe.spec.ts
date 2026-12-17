@@ -4,10 +4,9 @@
 // both engines.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -56,25 +55,12 @@ import { middleware } from '@abide/abide/server'
 middleware(csp({ 'frame-ancestors': ["'self'"] }))
 </script>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-resize-iframe-${testInfo.project.name}`,
-        {
-            // 21.18 — a page refuses every frame by default; the two framed here admit their own site.
-            'layout.abide': `${FRAMED_BY_SELF}\n${BARE_LAYOUT}`,
-            'index.abide': PAGE,
-            'inner.abide': INNER,
-            'other.abide': OTHER,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('resize-iframe', {
+    // 21.18 — a page refuses every frame by default; the two framed here admit their own site.
+    'layout.abide': `${FRAMED_BY_SELF}\n${BARE_LAYOUT}`,
+    'index.abide': PAGE,
+    'inner.abide': INNER,
+    'other.abide': OTHER,
 })
 
 // The frame's used content height, unrounded: a page's text lays out to a fraction of a pixel in
@@ -87,7 +73,7 @@ const heightOf = (frame: Element): number =>
 test('a srcdoc frame takes its document’s height, and shrinks with it — 53.113, 53.114', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const written = page.locator('#written')
     await expect.poll(() => written.evaluate(heightOf)).toBe(300)
     await page.click('#shorten')
@@ -99,7 +85,7 @@ test('a srcdoc frame takes its document’s height, and shrinks with it — 53.1
 test('a border-box frame’s content box is as tall as its document — 53.113', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const boxed = page.locator('#boxed')
     await expect
         .poll(() => boxed.evaluate((frame) => frame.clientHeight - 12))
@@ -113,7 +99,7 @@ test('a border-box frame’s content box is as tall as its document — 53.113',
 test('a frame naming a page follows it as it grows and as it routes — 53.113', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const named = page.locator('#named')
     const inside = page.frameLocator('#named')
     const rootHeight = (): Promise<number> =>

@@ -3,9 +3,8 @@
 // has the history and the scroll.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -13,29 +12,17 @@ test.describe.configure({ mode: 'default' })
 const page = (name: string, next: string): string =>
     `<main id="${name}" style="height: 5000px"><a id="next" style="position: fixed; top: 0" href="/${next}">${next}</a></main>`
 
-let server: Subprocess | undefined
-let base = ''
-
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-scroll-memory-${testInfo.project.name}`,
-        {
-            'one/index.abide': page('one', 'two'),
-            'two/index.abide': page('two', 'three'),
-            'three/index.abide': page('three', 'one'),
-            'guarded/index.abide': `<script server>
+const suite = servedForSuite('scroll-memory', {
+    'one/index.abide': page('one', 'two'),
+    'two/index.abide': page('two', 'three'),
+    'three/index.abide': page('three', 'one'),
+    'guarded/index.abide': `<script server>
 import { middleware } from '@abide/abide/server'
 
 middleware(async () => new Response(null, { status: 302, headers: { location: '/one' } }))
 </script>
 
 <main id="guarded">guarded</main>`,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
 })
 
 // THE REVERT: record the scroll whatever page stands in `Router.left`; `two` is put back at 300, where
@@ -43,7 +30,7 @@ test.afterAll(() => {
 test('a step overtaken before it mounts keeps its entry’s scroll — 30.29', async ({
     page,
 }) => {
-    await page.goto(`${base}/one`)
+    await page.goto(`${suite.base}/one`)
     await page.waitForLoadState('networkidle')
     await page.locator('#next').click()
     await page.waitForSelector('#two')
@@ -79,7 +66,7 @@ test('a step overtaken before it mounts keeps its entry’s scroll — 30.29', a
 test('a reload inside a step keeps the scroll its entry held — 30.29, 30.30', async ({
     page,
 }) => {
-    await page.goto(`${base}/one`)
+    await page.goto(`${suite.base}/one`)
     await page.waitForLoadState('networkidle')
     await page.locator('#next').click()
     await page.waitForSelector('#two')
@@ -116,7 +103,7 @@ test('a reload inside a step keeps the scroll its entry held — 30.29, 30.30', 
 test('a reloaded page lands at its scroll as its markup is parsed, before it hydrates — 30.30, 30.52', async ({
     page,
 }) => {
-    await page.goto(`${base}/one`)
+    await page.goto(`${suite.base}/one`)
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => scrollTo(0, 1200))
     await page.route(/\/__abide\/client\/.*\.js$/, async (asked) => {
@@ -133,7 +120,7 @@ test('a reloaded page lands at its scroll as its markup is parsed, before it hyd
 test('a document load of the address standing loads it, fragment or none — 30.27', async ({
     page,
 }) => {
-    await page.goto(`${base}/one`)
+    await page.goto(`${suite.base}/one`)
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => {
         ;(window as { __KEPT__?: string }).__KEPT__ = 'yes'

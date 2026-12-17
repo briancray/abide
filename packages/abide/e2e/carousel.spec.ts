@@ -3,10 +3,9 @@
 // in both engines, since chromium reports its snaps (53.66) and webkit is measured once a frame (53.64).
 
 import { expect, type Page, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -114,25 +113,12 @@ const months = carousel({ items: MONTHS, align: 'start' })
 #host li { flex: 0 0 100px; height: 50px; scroll-snap-align: start; }
 </style>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-carousel-${testInfo.project.name}`,
-        {
-            'layout.abide': BARE_LAYOUT,
-            'index.abide': PAGE,
-            'viewer.abide': VIEWER,
-            'tour.abide': TOUR,
-            'months.abide': MONTHS,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('carousel', {
+    'layout.abide': BARE_LAYOUT,
+    'index.abide': PAGE,
+    'viewer.abide': VIEWER,
+    'tour.abide': TOUR,
+    'months.abide': MONTHS,
 })
 
 // How far an item's center sits from the scroller's, in whole pixels.
@@ -155,9 +141,9 @@ function offCenter(page: Page, id: string): Promise<number> {
 test('the page arrives resting on the selection, centered — 53.61, 53.62', async ({
     page,
 }) => {
-    const served = await (await fetch(`${base}/`)).text()
+    const served = await (await fetch(`${suite.base}/`)).text()
     expect(served).toMatch(/<li id="proposal"[^>]*data-current/)
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect.poll(() => offCenter(page, 'proposal')).toBe(0)
     await expect(page.locator('#current')).toHaveText('proposal')
 })
@@ -167,7 +153,7 @@ test('the page arrives resting on the selection, centered — 53.61, 53.62', asy
 test('a scroll moves current to the item it snaps to — 53.64, 53.66', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect.poll(() => offCenter(page, 'proposal')).toBe(0)
     // Chromium reports its snaps and webkit does not: each engine's path is the one it takes.
     const reports = await page.evaluate(() => {
@@ -195,7 +181,7 @@ test('a scroll moves current to the item it snaps to — 53.64, 53.66', async ({
 test('next steps to the item after, and reset scrolls back to the selection — 53.67, 53.68', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect.poll(() => offCenter(page, 'proposal')).toBe(0)
     await page.click('#next')
     await page.click('#next')
@@ -210,7 +196,7 @@ test('next steps to the item after, and reset scrolls back to the selection — 
 // 53.62 — A NEW SELECTION IS SCROLLED TO. THE REVERT: read `resting.peek()` in the rest's `watch`; the
 // scroller stays on `proposal`.
 test('a new selection scrolls the carousel to it — 53.62', async ({ page }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect.poll(() => offCenter(page, 'proposal')).toBe(0)
     await page.click('#pick')
     await expect.poll(() => offCenter(page, 'lead')).toBe(0)
@@ -225,7 +211,7 @@ test('a new selection scrolls the carousel to it — 53.62', async ({ page }) =>
 test('a carousel in a dialog opens resting on the item picked, each time — 53.62, 53.63', async ({
     page,
 }) => {
-    await page.goto(`${base}/viewer`)
+    await page.goto(`${suite.base}/viewer`)
     await page.click('#open-won')
     await expect.poll(() => offCenter(page, 'won')).toBe(0)
     await expect(page.locator('#current')).toHaveText('won')
@@ -245,7 +231,7 @@ test('a carousel in a dialog opens resting on the item picked, each time — 53.
 test('an autoplaying carousel steps by itself, and holds still under the pointer — 53.71, 53.74, 53.78', async ({
     page,
 }) => {
-    await page.goto(`${base}/tour`)
+    await page.goto(`${suite.base}/tour`)
     await expect(page.locator('#host')).toHaveAttribute('aria-live', 'off')
     await expect(page.locator('#current')).not.toHaveText('lead')
     await page.locator('#host').hover()
@@ -264,7 +250,7 @@ test('reduced motion arrives paused, and play starts it — 53.76, 53.77', async
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto(`${base}/tour`)
+    await page.goto(`${suite.base}/tour`)
     await expect(page.locator('#play')).toHaveAttribute('aria-pressed', 'false')
     await page.waitForTimeout(900)
     await expect(page.locator('#current')).toHaveText('lead')
@@ -280,7 +266,7 @@ test('reduced motion arrives paused, and play starts it — 53.76, 53.77', async
 test('a carousel aligned by its start shows three and a tenth, and steps one at a time to its end — 53.67, 53.99', async ({
     page,
 }) => {
-    await page.goto(`${base}/months`)
+    await page.goto(`${suite.base}/months`)
     const scrolled = () =>
         page.evaluate(() =>
             Math.round((document.getElementById('host') as Element).scrollLeft),

@@ -9,7 +9,7 @@
 
 import { ABIDE_DIRECTORY } from '#server/ABIDE_DIRECTORY.ts'
 import { executableName } from '#server/executableName.ts'
-import { withoutTrailingSlash } from '#server/withoutTrailingSlash.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import abidePackage from '../../package.json' with { type: 'json' }
 import { COMPILER_OPTIONS } from './writeDefaultProject.ts'

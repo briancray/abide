@@ -17,9 +17,9 @@
 import { decodedOrKept } from '#shared/decodedOrKept.ts'
 import { EXPORT, type LogRecord, type Span } from '#shared/log.ts'
 import { messageOf } from '#shared/messageOf.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { appIdentity } from './config.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 const FLUSH_MILLISECONDS = 1000
 const BATCH = 512

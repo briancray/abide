@@ -4,10 +4,9 @@
 // and an uncaught throw are, so only one can say the hook hears exactly those.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { pressUntil } from './pressUntil.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -84,23 +83,11 @@ async function claimCaught() {
 <p id="kept-said">{saving.error()?.message ?? ''}</p>
 </main>`
 
-let server: Subprocess | undefined
-let base = ''
-
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-on-error-${testInfo.project.name}`,
-        {
-            'data/claim.rpc.ts': HANDLER,
-            'data/answer.rpc.ts': ANSWERED,
-            'claims/layout.abide': LAYOUT,
-            'claims/index.abide': PAGE,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('on-error', {
+    'data/claim.rpc.ts': HANDLER,
+    'data/answer.rpc.ts': ANSWERED,
+    'claims/layout.abide': LAYOUT,
+    'claims/index.abide': PAGE,
 })
 
 // THE REVERT: drop the `unhandledrejection` listener in `onError.ts`, and the list stays empty —
@@ -108,7 +95,7 @@ test.afterAll(() => {
 test('a refusal nothing caught reaches the layout onError — 37.17', async ({
     page,
 }) => {
-    await page.goto(`${base}/claims`)
+    await page.goto(`${suite.base}/claims`)
     const items = page.locator('#heard li')
     await pressUntil(page, '#uncaught', async () => (await items.count()) > 0)
     // A loaded machine can land a second press while the first call is on the wire, and each is a
@@ -124,7 +111,7 @@ test('a refusal nothing caught reaches the layout onError — 37.17', async ({
 test('a refusal the page caught does not reach onError — 37.17', async ({
     page,
 }) => {
-    await page.goto(`${base}/claims`)
+    await page.goto(`${suite.base}/claims`)
     await pressUntil(
         page,
         '#caught',
@@ -141,7 +128,7 @@ test('a refusal the page caught does not reach onError — 37.17', async ({
 test('an effect that threw reaches onError once — 12.6, 12.7, 37.17', async ({
     page,
 }) => {
-    await page.goto(`${base}/claims`)
+    await page.goto(`${suite.base}/claims`)
     const items = page.locator('#heard li')
     await pressUntil(page, '#break', async () => (await items.count()) > 0)
     await page.waitForTimeout(100)
@@ -155,7 +142,7 @@ test('an effect that threw reaches onError once — 12.6, 12.7, 37.17', async ({
 test('a kept call refused under then(onDone) stays on error, and onError hears nothing — 2.15', async ({
     page,
 }) => {
-    await page.goto(`${base}/claims`)
+    await page.goto(`${suite.base}/claims`)
     await pressUntil(
         page,
         '#kept',
@@ -170,7 +157,7 @@ test('a kept call refused under then(onDone) stays on error, and onError hears n
 test('a follow-up that throws under then(onDone) reaches onError — 2.15, 37.17', async ({
     page,
 }) => {
-    await page.goto(`${base}/claims`)
+    await page.goto(`${suite.base}/claims`)
     const items = page.locator('#heard li')
     await pressUntil(page, '#follow-up', async () => (await items.count()) > 0)
     for (const said of await items.allTextContents())

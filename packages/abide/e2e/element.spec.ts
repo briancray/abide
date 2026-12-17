@@ -3,10 +3,9 @@
 // browser can answer — in both engines, since each ships its own observers.
 
 import { expect, type Page, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -97,23 +96,10 @@ let upright = reactive<{ width: number; height: number }>()
 .fold { height: 3000px; }
 </style>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-measured-${testInfo.project.name}`,
-        {
-            'layout.abide': BARE_LAYOUT,
-            'index.abide': PAGE,
-            'against.abide': MEASURED_AGAINST,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('measured', {
+    'layout.abide': BARE_LAYOUT,
+    'index.abide': PAGE,
+    'against.abide': MEASURED_AGAINST,
 })
 
 /**
@@ -122,7 +108,7 @@ test.afterAll(() => {
  */
 async function openSettled(page: Page): Promise<void> {
     await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect(page.locator('#rows')).toHaveText('40,40,40,40,40')
 }
 
@@ -145,10 +131,10 @@ function placedTop(page: Page): Promise<string> {
 test('elementSize writes the content box, and follows it — 32.79', async ({
     page,
 }) => {
-    const served = await (await fetch(`${base}/`)).text()
+    const served = await (await fetch(`${suite.base}/`)).text()
     expect(served).toMatch(/<p id="size"[^>]*>unmeasured<\/p>/)
     expect(served).not.toContain('bind:')
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect(page.locator('#size')).toHaveText('200x100')
     await page.click('#widen')
     await expect(page.locator('#size')).toHaveText('300x100')
@@ -177,7 +163,7 @@ test('every elementSize shares one ResizeObserver, and a row that leaves is unob
             }
         }
     })
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect(page.locator('#rows')).toHaveText('40,40,40,40,40')
     const counts = () =>
         page.evaluate(
@@ -199,7 +185,7 @@ test('every elementSize shares one ResizeObserver, and a row that leaves is unob
 test('elementVisible follows the element into the viewport — 32.80', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect(page.locator('#size')).toHaveText('200x100')
     await expect(page.locator('#seen')).toHaveText('false')
     await page.locator('#far').scrollIntoViewIfNeeded()
@@ -210,7 +196,7 @@ test('elementVisible follows the element into the viewport — 32.80', async ({
 // THE REVERT: drop the `change` listener in `media`; `#narrow` stays false at 500px.
 test('media follows the viewport — 23.30', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect(page.locator('#narrow')).toHaveText('false')
     await page.setViewportSize({ width: 500, height: 768 })
     await expect(page.locator('#narrow')).toHaveText('true')
@@ -222,7 +208,7 @@ test('media follows the viewport — 23.30', async ({ page }) => {
 test('elementRect follows a scroll and a window resize — 32.84', async ({
     page,
 }) => {
-    const served = await (await fetch(`${base}/`)).text()
+    const served = await (await fetch(`${suite.base}/`)).text()
     expect(served).toMatch(/<p id="top"[^>]*>unmeasured<\/p>/)
     await openSettled(page)
     const first = await placedTop(page)
@@ -282,7 +268,7 @@ test('media hydrates the arm the server painted and swaps it without a warning �
         if (message.text().includes('41.24')) warned.push(message.text())
     })
     await page.setViewportSize({ width: 500, height: 768 })
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     await expect(page.locator('#narrow-arm')).toHaveText('narrow')
     await expect(page.locator('#wide-arm')).toHaveCount(0)
     await expect(page.locator('#size')).toHaveText('200x100')
@@ -296,7 +282,7 @@ test('media hydrates the arm the server painted and swaps it without a warning �
 test("elementSize's box: 'border-box' writes the border box, in physical axes — 32.90", async ({
     page,
 }) => {
-    await page.goto(`${base}/against`)
+    await page.goto(`${suite.base}/against`)
     await expect(page.locator('#bordered')).toHaveText('224x124')
     await expect(page.locator('#upright')).toHaveText('224x124')
 })
@@ -326,7 +312,7 @@ test('elementVisible in a root follows a scroller, sharing one observer — 32.8
         }
     })
     await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/against`)
+    await page.goto(`${suite.base}/against`)
     await expect(page.locator('#head-seen')).toHaveText('true')
     await expect(page.locator('#tail-seen')).toHaveText('false')
     await page.evaluate(() => {
@@ -353,6 +339,6 @@ test('elementVisible in a root measures against the root, not the viewport — 3
     page,
 }) => {
     await page.setViewportSize({ width: 1024, height: 768 })
-    await page.goto(`${base}/against`)
+    await page.goto(`${suite.base}/against`)
     await expect(page.locator('#inside-seen')).toHaveText('true false')
 })

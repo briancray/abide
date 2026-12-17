@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 
 import { flushSync, tooltip, watch } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
@@ -25,7 +25,10 @@ beforeEach(() => {
         popover.remove()
     }
 })
-afterEach(() => stopHost?.())
+afterEach(() => {
+    stopHost?.()
+    jest.useRealTimers()
+})
 
 const anchor = () =>
     document.querySelector('[data-tooltip-anchor]') as HTMLElement
@@ -62,6 +65,7 @@ test('focus opens the hint at once and Escape closes it', async () => {
 // 50.24 — a hint waits its 300 ms delay. THE REVERT: hand `openOnHover` a delay of 0 in `tooltip.tip`,
 // and the hint is open halfway through the wait — `true` where `false` is due.
 test('a pointer resting on an item opens its hint', async () => {
+    jest.useFakeTimers()
     using _hint = await mount(HintOnHover({}))
     const item = anchor()
     item.dispatchEvent(
@@ -70,17 +74,17 @@ test('a pointer resting on an item opens its hint', async () => {
     item.dispatchEvent(
         new PointerEvent('pointerleave', { pointerType: 'mouse' }),
     )
-    await Bun.sleep(400)
+    jest.advanceTimersByTime(400)
     flushSync()
     expect(tip().matches(':popover-open')).toBe(false)
     item.dispatchEvent(
         new PointerEvent('pointerenter', { pointerType: 'mouse' }),
     )
     // Halfway through the wait: a timer of no delay has fired by now, and the hint's has not.
-    await Bun.sleep(150)
+    jest.advanceTimersByTime(150)
     flushSync()
     expect(tip().matches(':popover-open')).toBe(false)
-    await Bun.sleep(250)
+    jest.advanceTimersByTime(250)
     flushSync()
     expect(tip().matches(':popover-open')).toBe(true)
     expect(tip().textContent).toBe('Hint')

@@ -4,9 +4,8 @@
 // a browser with a real network races them, so only one can say the page adopted the arm it shows.
 
 import { expect, type Page, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason: this file runs in both
 // engines at once, and two tests of one project would each build into one tree.
@@ -105,28 +104,15 @@ import { late } from '../lib/late.ts'
 <main>{#if late.ready()}<p id="word">{late.word}</p>{:else}<p id="word">loading</p>{/if}</main>`,
 }
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    const files: Record<string, string> = {
-        'armed/index.abide': pageOver('getValue'),
-        'slow/index.abide': pageOver('getSlow'),
-        ...MODULE_VALUE,
-        ...MODULE_CALL,
-    }
-    for (const [name, text] of Object.entries(HANDLERS))
-        files[`data/${name}.rpc.ts`] = text
-    ;({ base, server } = await servedFixture(
-        `e2e-hydrate-${testInfo.project.name}`,
-        files,
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
-})
+const files: Record<string, string> = {
+    'armed/index.abide': pageOver('getValue'),
+    'slow/index.abide': pageOver('getSlow'),
+    ...MODULE_VALUE,
+    ...MODULE_CALL,
+}
+for (const [name, text] of Object.entries(HANDLERS))
+    files[`data/${name}.rpc.ts`] = text
+const suite = servedForSuite('hydrate', files)
 
 /** Every `abide:hydrate` line the page logs. */
 function hydrateWarnings(page: Page): string[] {
@@ -153,7 +139,7 @@ test('a value painted settled is settled where the page adopts — 41.25', async
         await new Promise((done) => setTimeout(done, 400))
         await route.continue()
     })
-    await page.goto(`${base}/armed`)
+    await page.goto(`${suite.base}/armed`)
     let pressed = ''
     for (let tries = 0; tries < 300 && pressed === ''; tries += 1) {
         await page.click('#act')
@@ -180,7 +166,7 @@ test('a value painted in flight is in flight where the page adopts — 41.27', a
         await new Promise((done) => setTimeout(done, 400))
         await route.continue()
     })
-    await page.goto(`${base}/slow`)
+    await page.goto(`${suite.base}/slow`)
     await expect(page.locator('#act')).toHaveText('buy settled')
     await page.click('#act')
     await expect.poll(() => page.textContent('#pressed')).toBe('buy')
@@ -196,7 +182,7 @@ test("a module's value whose build makes a call hydrates with no region rebuilt 
     page,
 }) => {
     const warned = hydrateWarnings(page)
-    await page.goto(`${base}/owner`)
+    await page.goto(`${suite.base}/owner`)
     await expect(page.locator('#inline b')).toHaveText('edit')
     await expect(page.locator('#deferred b')).toHaveText('edit')
     await page.waitForLoadState('networkidle')
@@ -219,9 +205,9 @@ test("a module's value painted settled is settled where the page adopts, however
         await new Promise((done) => setTimeout(done, 400))
         await route.continue()
     })
-    const served = await (await page.request.get(`${base}/early`)).text()
+    const served = await (await page.request.get(`${suite.base}/early`)).text()
     expect(served).toContain('<p id="word">settled</p>')
-    await page.goto(`${base}/early`)
+    await page.goto(`${suite.base}/early`)
     await page.waitForLoadState('networkidle')
     await expect(page.locator('#word')).toHaveText('settled')
     expect(warned).toEqual([])
@@ -243,9 +229,9 @@ test("a module's value painted in flight is in flight where the page adopts, how
         await new Promise((done) => setTimeout(done, 400))
         await route.continue()
     })
-    const served = await (await page.request.get(`${base}/late`)).text()
+    const served = await (await page.request.get(`${suite.base}/late`)).text()
     expect(served).toContain('<p id="word">loading</p>')
-    await page.goto(`${base}/late`)
+    await page.goto(`${suite.base}/late`)
     await expect(page.locator('#word')).toHaveText('settled')
     await page.waitForLoadState('networkidle')
     expect(warned).toEqual([])

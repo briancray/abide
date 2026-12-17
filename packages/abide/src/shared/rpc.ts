@@ -21,6 +21,7 @@ import { FACES } from './FACES.ts'
 import { type Failed, isFailed, isFailedNamed } from './Failed.ts'
 import { GLOBAL_GETS } from './GLOBAL_GETS.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
+import { httpBaseOf } from './httpBaseOf.ts'
 import { IN_PROCESS_ORIGIN } from './IN_PROCESS_ORIGIN.ts'
 import { isAsyncIterable } from './isAsyncIterable.ts'
 import { isServer } from './isServer.ts'
@@ -976,11 +977,11 @@ export function declare<Declared extends Method>(
                     throw new Error(
                         'abide: `handler.at` was called in a browser. It sends from a server, which holds the seal the other app signs it in by; call a handler of this app that calls `.at`. RULEBOOK 16.135.',
                     )
-                if (!/^https?:\/\//.test(url) || !URL.canParse(url))
+                const base = httpBaseOf(url)
+                if (base === undefined)
                     throw new Error(
                         `abide: \`handler.at\` was handed ${JSON.stringify(url)}, which is no http or https URL. RULEBOOK 16.134.`,
                     )
-                const base = url.replace(/\/+$/, '')
                 let copy = copies.get(base)
                 if (copy === undefined) {
                     const address = addressOf(rpc)

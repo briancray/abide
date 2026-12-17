@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test'
+import { afterEach, expect, jest, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
@@ -14,22 +14,25 @@ function pointer(target: Element, type: string, pointerType = 'mouse') {
     flushSync()
 }
 
-async function wait(ms: number) {
-    await Bun.sleep(ms)
+function wait(ms: number) {
+    jest.advanceTimersByTime(ms)
     flushSync()
 }
+
+afterEach(() => jest.useRealTimers())
 
 // 50.55 — THE REVERT: drop the timer from the anchor's `pointerenter`, and a pointer resting on Anchor
 // opens nothing.
 test('a mouse resting on the anchor opens the popover, and a touch does not — 50.55', async () => {
+    jest.useFakeTimers()
     using _peek = await mount(OpenOnHover({}))
     pointer(name(), 'pointerenter', 'touch')
-    await wait(350)
+    wait(350)
     expect(shown()).toBe(false)
     pointer(name(), 'pointerenter')
-    await wait(100)
+    wait(100)
     expect(shown()).toBe(false)
-    await wait(250)
+    wait(250)
     expect(shown()).toBe(true)
     expect(name().getAttribute('aria-expanded')).toBe('true')
 })

@@ -11,12 +11,12 @@ import { HEALTH_ADDRESS, LOGIN_ADDRESS } from '#shared/ADDRESSES.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { randomToken } from '#shared/randomToken.ts'
 import { refuse } from '#shared/refuse.ts'
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { LOOPBACK } from './LOOPBACK.ts'
 import { isLoopbackUrl } from './nativeLogin.ts'
 import { opened } from './opened.ts'
 import { SEAL_HEADER } from './SEAL_HEADER.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** 38.288 — how long `login` waits for the browser to hand the seal back: a person logging in. */
 const LOGIN_TIMEOUT_MILLISECONDS = 5 * 60 * 1000

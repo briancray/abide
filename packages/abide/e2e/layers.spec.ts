@@ -4,9 +4,8 @@
 // `preventDefault` kept the dialog open — in both engines, since each ships its own.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -38,22 +37,9 @@ let dialog: HTMLDialogElement | undefined
     <button id="hinted" {...tooltip.tip('Saves the deal')}>Save</button>
 </dialog>`
 
-let server: Subprocess | undefined
-let base = ''
-
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-layers-${testInfo.project.name}`,
-        {
-            'layout.abide': LAYOUT,
-            'index.abide': PAGE,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('layers', {
+    'layout.abide': LAYOUT,
+    'index.abide': PAGE,
 })
 
 // THE REVERT: close the hint from a `keydown` listener of its own on the document, as `tooltip` did —
@@ -61,7 +47,7 @@ test.afterAll(() => {
 test('an Escape closes the hint over a dialog, and the next the dialog — 50.25, 53.15', async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     // Opened from the keyboard, so the dialog's first control takes focus the browser shows, and its
     // hint opens on it (50.24).
     await page.locator('#open').focus()

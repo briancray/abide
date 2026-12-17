@@ -2,6 +2,7 @@ import { Database, type DatabaseOptions } from 'bun:sqlite'
 import { mkdirSync, readdirSync, rmSync } from 'node:fs' // bun exposes no directory creation or listing, nor synchronous removal, of its own
 import { dirname, resolve } from 'node:path' // bun exposes no path resolution of its own
 
+import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 import { THREAD_CONTEXT } from '#shared/worker/THREAD_CONTEXT.ts'
 
 import { config, derived } from './config.ts'
@@ -9,7 +10,6 @@ import { onStop } from './hooks.ts'
 import { isRunning } from './isRunning.ts'
 import type { TablesOf, Typed } from './MigratedTables.ts'
 import { type Sql, sqlOver } from './sql.ts'
-import { withoutTrailingSlash } from './withoutTrailingSlash.ts'
 
 /** 47.2, 47.3 — a name, opened as `<name>.sqlite`. A string neither a name nor a path is refused. */
 const NAME = /^[\w-]+$/

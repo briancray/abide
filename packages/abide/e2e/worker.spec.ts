@@ -6,10 +6,9 @@
 // the file itself, and `#said` reads `page` rather than `thread`.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { pressUntil } from './pressUntil.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
 // ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
 test.describe.configure({ mode: 'default' })
@@ -42,27 +41,15 @@ async function ask() {
 <p id="said">{said}</p>
 </main>`
 
-let server: Subprocess | undefined
-let base = ''
-
-test.beforeAll(async ({}, testInfo) => {
-    ;({ base, server } = await servedFixture(
-        `e2e-worker-${testInfo.project.name}`,
-        {
-            'lib/thread.worker.ts': THREAD,
-            'index.abide': PAGE,
-        },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
+const suite = servedForSuite('worker', {
+    'lib/thread.worker.ts': THREAD,
+    'index.abide': PAGE,
 })
 
 test("a page's call to a worker file runs in a thread of its own — 55.1, 55.5", async ({
     page,
 }) => {
-    await page.goto(`${base}/`)
+    await page.goto(`${suite.base}/`)
     const said = page.locator('#said')
     await pressUntil(
         page,
