@@ -71,6 +71,12 @@ export const DEV_ADDRESS = `${ABIDE_ADDRESS}/dev`
  */
 export const DEV_WINDOW_ADDRESS = `${DEV_ADDRESS}/window`
 
+/** 38.261 — where the launch page's forms lead back to the app, below the window's address. */
+export const DEV_OPEN_ADDRESS = `${DEV_WINDOW_ADDRESS}/open`
+
+/** Where the window's process asks for a Develop menu item, by its name below this. */
+export const DEV_DEVELOP_ADDRESS = `${DEV_WINDOW_ADDRESS}/develop`
+
 /** 38.261 — the launcher page, as `abide dev --macos`'s app answers it. */
 export const DEV_LAUNCHER_ADDRESS = `${DEV_ADDRESS}/launcher`
 

@@ -12,7 +12,7 @@ import {
 
 import { database as openDatabase } from '../database.ts'
 import { SQL_IDENTIFIER } from '../SQL_IDENTIFIER.ts'
-import { sqlLog } from './sqlLog.ts'
+import { madeIn, sqlLog } from './sqlLog.ts'
 
 /** 8.41 — one opener per string a store names, so a `Keyed` building a store per entry opens one file. */
 const OPENERS = new Map<string, () => Database>()
@@ -52,21 +52,13 @@ export function database<Stored>(
             : typeof database === 'function'
               ? database
               : () => database
-    // 8.25 — made in each `Database` the opener hands back, since a reopened `:memory:` holds none; and
-    // at the first `get` or `set` rather than here, so an opener reading `config.get()` is called no sooner
-    // than the app would call it.
-    let prepared: Database | undefined
-    const connection = (): Database => {
-        const db = acquire()
-        if (db !== prepared) {
-            db.run(
-                `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER)`,
-            )
-            // 8.25 — one made in a transaction goes with it where that rolls back.
-            if (!db.inTransaction) prepared = db
-        }
-        return db
-    }
+    // Made at the first `get` or `set` rather than here, so an opener reading `config.get()` is called
+    // no sooner than the app would call it.
+    const connection = madeIn(acquire, (db) =>
+        db.run(
+            `CREATE TABLE IF NOT EXISTS ${table} (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER)`,
+        ),
+    )
     // 8.44 — the row and the log kept under the former key, each where nothing is kept under this one.
     const moveFormer = formerKeyMover(key, (former, current) => {
         const db = connection()

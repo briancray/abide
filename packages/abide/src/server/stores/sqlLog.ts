@@ -78,6 +78,26 @@ export function logTables(db: Database, table: string): void {
 }
 
 /** 58.2 — the SQL answering `log`'s last number, kept or let go, given `log` as its one binding. */
+/**
+ * 8.25, 47.52 — the connection `acquire` hands back, `make` run in each `Database` it is new to: a
+ * reopened `:memory:` holds none of what the last one did, and one made inside a transaction is made
+ * again at the next use, since its rollback unmakes it.
+ */
+export function madeIn(
+    acquire: () => Database,
+    make: (db: Database) => void,
+): () => Database {
+    let prepared: Database | undefined
+    return () => {
+        const db = acquire()
+        if (db !== prepared) {
+            make(db)
+            if (!db.inTransaction) prepared = db
+        }
+        return db
+    }
+}
+
 export function lastSql(table: string, log: string): string {
     return `MAX(COALESCE((SELECT MAX(seq) FROM ${table}_log WHERE log = ${log}), 0), COALESCE((SELECT through FROM ${table}_trimmed WHERE log = ${log}), 0))`
 }
@@ -112,16 +132,10 @@ export function sqlLog(
     const listeners = new Set<() => void>()
     // 58.21 — each read waiting on this log.
     const waits = new Set<() => void>()
-    // Made in each `Database` the opener hands back; inside a transaction made again at the next use,
-    // since its rollback unmakes them.
-    let prepared: Database | undefined
     let origin: { db: Database; id: string } | undefined
+    const made = madeIn(acquire, (db) => logTables(db, table))
     const connection = (): Database => {
-        const db = acquire()
-        if (db !== prepared) {
-            logTables(db, table)
-            if (!db.inTransaction) prepared = db
-        }
+        const db = made()
         if (listeners.size > 0) {
             if (seen === undefined && !db.inTransaction) {
                 seen = lastOf(db)

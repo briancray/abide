@@ -25,7 +25,12 @@ import { compilationOf, compileApp } from '#compiler/compileApp.ts'
 import { printDiagnoses } from '#compiler/Diagnostics.ts'
 import { KeptChecker } from '#compiler/KeptChecker.ts'
 import { paintingLauncher } from '#compiler/paintingLauncher.ts'
-import { DEV_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
+import {
+    DEV_ADDRESS,
+    DEV_DEVELOP_ADDRESS,
+    DEV_OPEN_ADDRESS,
+    DEV_WINDOW_ADDRESS,
+} from '#shared/ADDRESSES.ts'
 import { type Build, BUILDS, windowed as isWindowed } from '#shared/BUILDS.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { MENU_BAR_ICONS } from '#shared/NATIVE_FILES.ts'
@@ -485,9 +490,10 @@ export async function serveDev(
     // and 38.261, the launcher page's forms led back to the app — answered without a window too,
     // as the page they are on is.
     function windowAnswer(asked: string): Response {
-        const rest = asked.slice(DEV_WINDOW_ADDRESS.length + 1)
-        const handing = windowed && rest === credential
-        if (rest !== 'open' && !handing) return plainAnswer('not found', 404)
+        const handing =
+            windowed && asked === `${DEV_WINDOW_ADDRESS}/${credential}`
+        if (asked !== DEV_OPEN_ADDRESS && !handing)
+            return plainAnswer('not found', 404)
         const headers = new Headers({
             location: '/',
             'cache-control': 'no-store',
@@ -536,10 +542,10 @@ export async function serveDev(
                 request.headers.get('upgrade') === 'websocket'
             // 22.12 — the peer, which only this process can see, crosses with the request.
             const from = listening.requestIP(request)
-            if (asked.startsWith(`${DEV_WINDOW_ADDRESS}/develop/`))
+            if (asked.startsWith(`${DEV_DEVELOP_ADDRESS}/`))
                 return develop(
                     request,
-                    asked.slice(DEV_WINDOW_ADDRESS.length + '/develop/'.length),
+                    asked.slice(DEV_DEVELOP_ADDRESS.length + 1),
                 )
             if (asked.startsWith(`${DEV_WINDOW_ADDRESS}/`))
                 return windowAnswer(asked)

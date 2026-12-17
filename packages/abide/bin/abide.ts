@@ -342,11 +342,14 @@ async function executables(
         return 1
     }
     const named = `${directory}/${executableName(packageUnder(root).name)}`
+    // The same bundles for every `--target`, so built once.
+    const bundled = await bundledWorkers(root, written)
     for (const [index, platform] of platforms.entries()) {
         const outfile = platforms.length === 1 ? named : `${named}-${platform}`
         await compileExecutable(
             root,
             written,
+            bundled,
             platform,
             outfile,
             libraries[index],
@@ -486,6 +489,7 @@ async function nativeApp(
     await compileExecutable(
         root,
         entry,
+        await bundledWorkers(root, entry),
         undefined,
         `${out}/Contents/MacOS/${executable}`,
         rust,
@@ -623,20 +627,12 @@ async function writtenEntry(
     return { entry, compilation: app }
 }
 
-/**
- * The plugins an executable of `written` is built with and its worker files, bundled once however
- * many `--target`s it is compiled for — the bundles are the same for every one.
- */
-const BUNDLED = new WeakMap<
-    { entry: string; compilation: Compilation },
-    ReturnType<typeof bundledWorkers>
->()
-
+/** The plugins an executable of `written` is built with, and its worker files bundled. */
 async function bundledWorkers(
     root: string,
     written: { entry: string; compilation: Compilation },
-    out: string,
 ) {
+    const out = dirname(written.entry)
     // 34.16 — every `.abide` the app imports, as the unbundled build serves it.
     const plugins = [
         serverStylesheets(`${out}/client`),
@@ -663,17 +659,12 @@ async function bundledWorkers(
 async function compileExecutable(
     root: string,
     written: { entry: string; compilation: Compilation },
+    { plugins, workers, threads }: Awaited<ReturnType<typeof bundledWorkers>>,
     platform: string | undefined,
     outfile: string,
     library: string | undefined,
 ): Promise<void> {
     const out = dirname(written.entry)
-    let bundled = BUNDLED.get(written)
-    if (bundled === undefined) {
-        bundled = bundledWorkers(root, written, out)
-        BUNDLED.set(written, bundled)
-    }
-    const { plugins, workers, threads } = await bundled
     // 38.306 — THE CRATE'S LIBRARY, EMBEDDED as a file of its own beside the entry, where `rustCall`
     // finds it by name below the executable's root.
     const embedded = `${out}/${RUST_LIBRARY_FILE}`

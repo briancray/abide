@@ -21,7 +21,7 @@
 import {
     DEV_ADDRESS,
     DEV_LAUNCHER_ADDRESS,
-    DEV_WINDOW_ADDRESS,
+    DEV_OPEN_ADDRESS,
 } from '#shared/ADDRESSES.ts'
 import { escapeText } from '#shared/escapeText.ts'
 import { messageOf } from '#shared/messageOf.ts'
@@ -360,7 +360,7 @@ function launchPreview(
     const answering = (async () => {
         const options = launcherOptions()
         const offers = typeof options === 'string' ? undefined : options
-        const back = `${DEV_WINDOW_ADDRESS}/open`
+        const back = DEV_OPEN_ADDRESS
         const launchPage =
             start.launcher === undefined
                 ? undefined

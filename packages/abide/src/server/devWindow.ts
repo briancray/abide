@@ -8,7 +8,11 @@
 // the app is the listener's, nothing is remembered and nothing is installed, so what the window
 // asks is answered as an app outside a `.app` with one start already made would answer it.
 
-import { DEV_LAUNCHER_ADDRESS, DEV_WINDOW_ADDRESS } from '#shared/ADDRESSES.ts'
+import {
+    DEV_DEVELOP_ADDRESS,
+    DEV_LAUNCHER_ADDRESS,
+    DEV_WINDOW_ADDRESS,
+} from '#shared/ADDRESSES.ts'
 import { messageOf } from '#shared/messageOf.ts'
 
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
@@ -34,7 +38,7 @@ if (Bun.isMainThread)
 else {
     // 38.301 — the listener holds the app, so it does what the Develop menu asks.
     const develop = (message: WindowCall): Promise<unknown> =>
-        fetch(`${given.origin}${DEV_WINDOW_ADDRESS}/develop/${message.name}`, {
+        fetch(`${given.origin}${DEV_DEVELOP_ADDRESS}/${message.name}`, {
             method: 'POST',
             headers: { [DEV_WINDOW_HEADER]: given.credential },
         }).then(

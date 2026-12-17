@@ -108,13 +108,7 @@ export function abideModules(
     root: string,
     compilation: Compilation,
 ): Bun.BunPlugin {
-    const held: Held = {
-        files: new Map(),
-        rpcFiles: new Map(),
-        elsewhere: new Map(),
-        tables: new Map(),
-        pages: new Map(),
-    }
+    const held = emptyHeld()
     addCompilation(realOrAsGiven(root), compilation, held)
     return modulesPlugin(held)
 }
@@ -133,13 +127,18 @@ type Held = {
     pages: Map<string, string>
 }
 
-const RUNTIME: Held = {
-    files: new Map(),
-    rpcFiles: new Map(),
-    elsewhere: new Map(),
-    tables: new Map(),
-    pages: new Map(),
+/** A `Held` holding nothing: every field made here, so the two that start empty share one shape. */
+function emptyHeld(): Held {
+    return {
+        files: new Map(),
+        rpcFiles: new Map(),
+        elsewhere: new Map(),
+        tables: new Map(),
+        pages: new Map(),
+    }
 }
+
+const RUNTIME = emptyHeld()
 let registered = false
 // The rpc files a registered `rpcFilesPlugin` already answers, by path: its filter is fixed,
 // but it reads each face from `RUNTIME`, so a later compilation of the same file needs no second one.

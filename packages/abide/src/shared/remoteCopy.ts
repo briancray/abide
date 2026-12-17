@@ -15,7 +15,7 @@ import { startingLoadCall } from './loadCall.ts'
 import { messageOf } from './messageOf.ts'
 import type { Method } from './rpc.ts'
 import type { Send } from './RPC_SERVER.ts'
-import { rpcRequest } from './rpcRequest.ts'
+import { rawInit, rpcRequest } from './rpcRequest.ts'
 
 /** What a remote copy is declared with: `declare`, handed in so this module does not import its own importer. */
 type Declarer = (
@@ -92,10 +92,7 @@ export function remoteCopy(
         init?: RequestInit,
     ): Promise<Response> => {
         const asked = rpcRequest(method, route, args)
-        const headers = new Headers(asked.init.headers)
-        for (const [name, value] of new Headers(init?.headers))
-            headers.set(name, value)
-        return send(asked.url, { ...asked.init, ...init, headers })
+        return send(asked.url, rawInit(asked, init))
     }
     return copy
 }

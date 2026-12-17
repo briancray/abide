@@ -86,7 +86,7 @@ import { checkArgs } from './refuse.ts'
 import { remoteCopy } from './remoteCopy.ts'
 import { RPC_SERVER } from './RPC_SERVER.ts'
 import { RPC_SOURCE } from './RPC_SOURCE.ts'
-import { rpcRequest } from './rpcRequest.ts'
+import { rawInit, rpcRequest } from './rpcRequest.ts'
 import type { Schema } from './Schema.ts'
 import { surfaceName } from './surfaceName.ts'
 import { valueSource } from './valueSource.ts'
@@ -1006,11 +1006,7 @@ export function declare<Declared extends Method>(
                 init?: RequestInit,
             ): Promise<Response> {
                 const asked = rpcRequest(method, routeAt(addressOf(rpc)), args)
-                // `Headers`, not a spread — the caller's may be a `Headers` itself, which spreads empty.
-                const headers = new Headers(asked.init.headers)
-                for (const [name, value] of new Headers(init?.headers))
-                    headers.set(name, value)
-                const given: RequestInit = { ...asked.init, ...init, headers }
+                const given = rawInit(asked, init)
                 // IN PROCESS ON A SERVER, through the app the process holds; OVER THE WIRE elsewhere.
                 if (RPC_SERVER.raw !== null)
                     return RPC_SERVER.raw(

@@ -769,40 +769,19 @@ async function call(host: Host, app: AppHandle, given: Given): Promise<number> {
 }
 
 /**
- * A fetch against a generated surface, on the app 38.277 reaches or on one booted here — or the exit
- * code of a refusal.
- *
- * 38.9 — the app booted in this process derives it from the same route table the served one does.
- */
-async function surfaceAt(
-    host: Host,
-    app: AppHandle,
-    given: Given,
-    address: string,
-): Promise<
-    | ((
-          init?: RequestInit & { headers?: Record<string, string> | undefined },
-      ) => Promise<Response>)
-    | number
-> {
-    const send = await sending(host, app, given)
-    if (typeof send === 'number') return send
-    return (init) => send(address, init ?? {})
-}
-
-/**
  * `openapi`: prints the OpenAPI document — redirected to a file, where one is wanted.
  *
- * 38.9 — from the route table of the build reached (38.277).
+ * 38.9 — from the route table of the build reached (38.277); an app booted in this process derives
+ * it from the same route table the served one does.
  */
 async function openapi(
     host: Host,
     app: AppHandle,
     given: Given,
 ): Promise<number> {
-    const ask = await surfaceAt(host, app, given, OPENAPI_ADDRESS)
-    if (typeof ask === 'number') return ask
-    const answer = await ask()
+    const send = await sending(host, app, given)
+    if (typeof send === 'number') return send
+    const answer = await send(OPENAPI_ADDRESS, {})
     if (!answer.ok) {
         console.error(
             `${host.name} openapi: the app answered ${answer.status}. The document lists every handler with openapi in its publish; none is.`,
@@ -830,11 +809,11 @@ async function mcp(host: Host, app: AppHandle, given: Given): Promise<number> {
         )
         return 0
     }
-    const ask = await surfaceAt(host, app, given, MCP_ADDRESS)
-    if (typeof ask === 'number') return ask
+    const send = await sending(host, app, given)
+    if (typeof send === 'number') return send
     for await (const line of console) {
         if (line.trim() === '') continue
-        const answer = await ask({
+        const answer = await send(MCP_ADDRESS, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: line,

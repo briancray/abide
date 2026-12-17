@@ -40,6 +40,15 @@ const LONGEST_URL = 2_048
  *
  * The half of 16.18 both ends read.
  */
+/** 16.42 — `asked`'s init with `init` laid over it, a header `init` names replacing `asked`'s. */
+export function rawInit(asked: RpcRequest, init?: RequestInit): RequestInit {
+    // `Headers`, not a spread — the caller's may be a `Headers` itself, which spreads empty.
+    const headers = new Headers(asked.init.headers)
+    for (const [name, value] of new Headers(init?.headers))
+        headers.set(name, value)
+    return { ...asked.init, ...init, headers }
+}
+
 export function argsInURL(method: Method): boolean {
     return method === 'GET' || method === 'DELETE'
 }
