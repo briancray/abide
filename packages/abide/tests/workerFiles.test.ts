@@ -129,6 +129,26 @@ export async function wrote(text: string): Promise<string> {
 }
 `
 
+// 55.18 — a `.rs` import in a thread: the crate's last build wrote what each of its files loads as,
+// here a module answering the thread it ran in, where the Rust as written is no module at all.
+const BRIDGED = `import { threadId } from 'node:worker_threads' // bun exposes no thread id of its own
+
+import { ranIn } from './src/shapes.rs'
+
+export async function bridged(): Promise<number[]> {
+    return [threadId, await ranIn()]
+}
+`
+
+const BRIDGE = JSON.stringify({
+    files: {
+        'src/shapes.rs': {
+            module: "import { threadId } from 'node:worker_threads'\nexport const ranIn = async () => threadId\n",
+            declaration: 'export declare function ranIn(): Promise<number>\n',
+        },
+    },
+})
+
 type Served = {
     configured: () => Promise<unknown>
     wrote: (text: string) => Promise<string>
@@ -159,6 +179,11 @@ const dir = temporaryModule({
     'lib/thread.worker.ts': THREAD,
     'lib/other.worker.ts': OTHER,
     'lib/served.worker.ts': SERVED,
+    'lib/bridged.worker.ts': BRIDGED,
+    'lib/Cargo.toml':
+        '[package]\nname = "shapes"\nversion = "0.1.0"\nedition = "2021"\n',
+    'lib/src/shapes.rs': 'pub fn ran_in() -> u64 { 0 }\n',
+    '.abide/rust/bridge.json': BRIDGE,
 })
 serveCompilation(dir, {
     files: {},
@@ -179,10 +204,17 @@ serveCompilation(dir, {
             'lib/served.worker.ts',
             SERVED,
         ) as Record<string, WorkerExport>,
+        'lib/bridged.worker.ts': workerExports(
+            'lib/bridged.worker.ts',
+            BRIDGED,
+        ) as Record<string, WorkerExport>,
     },
 })
 const thread = (await import(`${dir}/lib/thread.worker.ts`)) as Thread
 const served = (await import(`${dir}/lib/served.worker.ts`)) as Served
+const bridged = (await import(`${dir}/lib/bridged.worker.ts`)) as {
+    bridged: () => Promise<number[]>
+}
 
 // THE REVERT, besides the plugin's: keep one thread per file, started by its first call. The two
 // calls in flight together answer one thread id, and the count reads 2.
@@ -484,4 +516,12 @@ test('a configuration a thread cannot be handed rejects the call, naming the fie
     } finally {
         unfile()
     }
+})
+
+// 55.18 — A `.rs` OR `.swift` IMPORT IN A THREAD is the module its build wrote, run in that thread.
+// THE REVERT: drop the plugin from `workerHost`; the thread loads the Rust as written, a syntax
+// error, and the call rejects (55.9).
+test('a thread imports a .rs or .swift file as the module its build wrote — 55.18', async () => {
+    const [own, ranIn] = await bridged.bridged()
+    expect(ranIn).toBe(own as number)
 })

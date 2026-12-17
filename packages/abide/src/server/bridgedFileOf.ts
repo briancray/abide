@@ -144,3 +144,17 @@ export function bridgedFileOf(path: string): BridgedFile | Error {
         }
     )
 }
+
+/**
+ * 38.245, 38.302, 55.18 — the module an import of the `.swift` or `.rs` file at `path` loads as,
+ * wherever a runtime plugin answers one: the server's own thread, and a thread it starts.
+ */
+export function bridgedModuleOf(path: string): {
+    contents: string
+    loader: 'js'
+} {
+    const file = bridgedFileOf(path)
+    if (file instanceof Error) throw file
+    if (file.refusal !== undefined) throw new Error(file.refusal)
+    return { contents: file.module, loader: 'js' }
+}

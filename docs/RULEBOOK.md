@@ -8495,6 +8495,9 @@ names for the test file whose call started the thread.
 55.17 A call whose `config` the structured clone algorithm refuses MUST reject naming the field it
 refuses.
 
+55.18 A thread a server started from its sources MUST answer an import of a `.swift` or `.rs` file
+with the module 38.245 or 38.302 makes of it.
+
 # 56. Forms
 
 56.1 `form` MUST read the args of a submit off the `<form>` submitted as a post carries them, a name

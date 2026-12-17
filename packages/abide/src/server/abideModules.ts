@@ -30,7 +30,7 @@ import type { WorkerExport } from '#shared/worker/WorkerMessage.ts'
 
 import type { ServerTable } from './answerRequest.ts'
 import { belowRoot } from './belowRoot.ts'
-import { BRIDGED_FILE, bridgedFileOf } from './bridgedFileOf.ts'
+import { BRIDGED_FILE, bridgedModuleOf } from './bridgedFileOf.ts'
 import {
     type Asked,
     BOUND_NAMESPACE,
@@ -619,12 +619,9 @@ function modulesPlugin(served: Held): Bun.BunPlugin {
             // 38.245, 38.249, 38.302, 38.307 — A `.swift` OR `.rs` FILE OF THE APP'S PACKAGE is the
             // module the package's last build wrote for it; the browser's bundle never reaches it
             // (`fenceServer`, 38.250, 38.311).
-            build.onLoad({ filter: BRIDGED_FILE }, (args) => {
-                const file = bridgedFileOf(args.path)
-                if (file instanceof Error) throw file
-                if (file.refusal !== undefined) throw new Error(file.refusal)
-                return { contents: file.module, loader: 'js' }
-            })
+            build.onLoad({ filter: BRIDGED_FILE }, (args) =>
+                bridgedModuleOf(args.path),
+            )
             build.onLoad(
                 { filter: /.*/, namespace: CLIENT_NAMESPACE },
                 (args) => {
