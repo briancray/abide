@@ -132,7 +132,7 @@ export function wire(
         const stoodIn = (failed: Answer): unknown => {
             const value = (offline as (args: unknown) => unknown)(args)
             if (queued === undefined) {
-                whenOnline(args, retryIn)
+                whenOnline(args, request.key, retryIn)
                 return standIn(value)
             }
             return enqueue(queued, standing as { value: unknown }, value).then(
@@ -154,7 +154,7 @@ export function wire(
             // 16.85 — A COPY THE WORKER KEPT IS NOT THE SERVER'S ANSWER: held as written here, and
             // asked of the network once there is one.
             if (answer.kept) {
-                whenOnline(args, 0)
+                whenOnline(args, request.key, 0)
                 return standIn(answered(answer, request))
             }
             return answered(answer, request)
@@ -164,9 +164,15 @@ export function wire(
     }
     // 16.81, 16.85 — A COPY HOLDING A STAND-IN ASKS THE NETWORK AGAIN once there is one: now, past the
     // landing (or `delay` past it), where the browser says it is online, and when it says so otherwise.
-    const whenOnline = (args: unknown, delay: number): void => {
-        if (method !== 'GET') return
-        const again = (): void => entryOf(args).refresh()
+    // One reload armed a key, however many loads went unanswered before it fires.
+    const armed = new Set<string>()
+    const whenOnline = (args: unknown, key: string, delay: number): void => {
+        if (method !== 'GET' || armed.has(key)) return
+        armed.add(key)
+        const again = (): void => {
+            armed.delete(key)
+            entryOf(args).refresh()
+        }
         if (navigator.onLine) setTimeout(again, delay)
         else addEventListener('online', again, { once: true })
     }

@@ -93,6 +93,40 @@ test('a GET with no answer settles to its stand-in until the network answers —
     expect(note.synced()).toBe(true)
 })
 
+// 16.81 — ASKED AGAIN ONCE, however many loads went unanswered offline: each one armed a reload of its
+// own, and the network's return sent them all. Counted as sends, since every one settles the same.
+// THE REVERT: drop the `armed` test from the wire's `whenOnline`; 3 sends against 1.
+test('a GET loaded offline three times is asked again once when the browser is online — 16.81', async () => {
+    const getNote = wire('GET', '/rpc/getNote') as Caller
+    let onLine = false
+    Object.defineProperty(navigator, 'onLine', {
+        configurable: true,
+        get: () => onLine,
+    })
+    try {
+        network = false
+        const note = reach(
+            getNote,
+            { id: '3' },
+            { offline: () => ({ from: 'device' }) },
+        )
+        await note
+        for (let reload = 0; reload < 2; reload++) {
+            ;(note as unknown as { refresh(): void }).refresh()
+            await Bun.sleep(5)
+        }
+        network = true
+        onLine = true
+        sent.length = 0
+        dispatchEvent(new Event('online'))
+        await Bun.sleep(30)
+        expect(sent.filter((each) => each.path === '/rpc/getNote').length).toBe(1)
+        expect(note.get()).toEqual({ from: 'server', path: '/rpc/getNote' })
+    } finally {
+        delete (navigator as { onLine?: boolean }).onLine
+    }
+})
+
 // 16.81 — A STAND-IN IS FOR A COPY HOLDING NOTHING: a refresh that gets no answer keeps what the copy
 // was answered. THE REVERT: drop the `first` test from the wire's `settle`; the refresh trades the
 // server's note for the default.
