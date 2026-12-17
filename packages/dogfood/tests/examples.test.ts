@@ -8,18 +8,14 @@ import { spawned } from '@abide/harness/gate'
 
 import { DOGFOOD } from './docsPages.ts'
 
-// A process each: the suite mounts every example a page tests, past `spawned`'s 60 s on a CI runner,
-// and still inside this test's own 120 s, so a hang fails naming the command.
-test.concurrent(
-    'the docs app passes its own tests',
-    async () => {
-        // Its `test` script, which runs the files in parallel and isolates each one: an example's
-        // data lives in memory, and a file that changed it must not leave the next one a changed one.
-        const tested = await spawned(['bun', 'run', 'test'], {
-            cwd: DOGFOOD,
-            deadline: 110_000,
-        })
-        expect(tested.exitCode, tested.stderr).toBe(0)
-    },
-    120_000,
-)
+// The suite mounts every example a page tests, past `spawned`'s 60 s on a CI runner, and still
+// inside this test's own 120 s, so a hang fails naming the command.
+test('the docs app passes its own tests', async () => {
+    // Its `test` script, which runs the files in parallel and isolates each one: an example's
+    // data lives in memory, and a file that changed it must not leave the next one a changed one.
+    const tested = await spawned(['bun', 'run', 'test'], {
+        cwd: DOGFOOD,
+        deadline: 110_000,
+    })
+    expect(tested.exitCode, tested.stderr).toBe(0)
+}, 120_000)
