@@ -17,7 +17,7 @@ onConfig(() => ({
 
 middleware(serveDownloads)
 
-// Every docs page's policy; 'self' so the docs can frame invoice previews.
+// Every docs page's policy, framable by its own origin as the starters the editor frames are (front.ts).
 middleware(csp({ 'frame-ancestors': ["'self'"] }))
 </script>
 

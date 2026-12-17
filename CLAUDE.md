@@ -40,7 +40,7 @@ constants leaf, the file-naming rule and the ban on a test waiting on a child sy
 isolation — nothing it ships reaches abide, the docs app or the bridge — walked by RESOLUTION rather
 than by bundling — two earlier spellings each passed with an abide edge planted one module deep, so
 the test now carries a second test that the walk finds abide when abide is there; and
-`packages/dogfood/tests/examples.test.ts` holds the docs app to its own tests and its own check —
+`packages/dogfood/tests/examples.test.ts` and `check.test.ts` hold the docs app to its own tests and its own check —
 a page's Tests citing a case its own app fails is a page claiming what it does not do (RULEBOOK 40.25). WHAT IS NOT GATED IS JUDGMENT, and it is most of the file: whether a name
 is descriptive, whether a comment is load-bearing, whether the share was named before the layer was
 changed. a check produces CANDIDATES and the rule decides; where no check can produce one, the rule

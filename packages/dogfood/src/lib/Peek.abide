@@ -11,6 +11,7 @@ export const starter = starterFiles
 import { props, reactive } from '@abide/abide'
 
 import Code from './Code.abide'
+import { languageOf } from './highlight.ts'
 import { sideOf } from './sideOf.ts'
 
 const {
@@ -37,9 +38,6 @@ const file = reactive(
 )
 
 const baseName = (name: string) => name.slice(name.lastIndexOf('/') + 1)
-// A file's tab dot and its language, read off its name: the three a starter's files are written in.
-const languageOf = (name: string): string =>
-    name.endsWith('.abide') ? 'abide' : name.endsWith('.css') ? 'css' : 'ts'
 
 /** The line of `lines`, counted from 1, starting `prefix` once its indent is off, at or after `from`. */
 function lineOf(lines: readonly string[], prefix: string, from = 0): number {

@@ -17,6 +17,7 @@
 
 import { beforeAll, expect, test } from 'bun:test'
 
+import { REQUIREMENT } from '../src/rulebook/lib/rulebookClauses.ts'
 import {
     docsPages,
     renderedMarkdown,
@@ -118,11 +119,7 @@ test("no guide states a requirement in the rulebook's keywords", async () => {
     const offenders: string[] = []
     for (const page of await written()) {
         for (const sentence of sentences(page.body)) {
-            if (
-                /\b(MUST NOT|MUST|SHALL NOT|SHALL|SHOULD NOT|SHOULD|MAY)\b/.test(
-                    sentence,
-                )
-            )
+            if (REQUIREMENT.test(sentence))
                 offenders.push(
                     `${page.route}: ${sentence.trim().slice(0, 60)}…`,
                 )

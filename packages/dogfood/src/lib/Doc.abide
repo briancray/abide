@@ -130,7 +130,7 @@ function onGallery(section: SiteSection, label: string): string {
     return `${url(landingOf(section) as RouteLiteral)}#${slugify(label)}`
 }
 
-// Back to the top of the page, gliding unless the reader asked for less motion.
+// The reader asked for less motion: a jump and the way back to the top move at once, not gliding.
 const still = media('(prefers-reduced-motion: reduce)')
 function toTop(): void {
     scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })
@@ -141,11 +141,9 @@ if (documents && hasTypes(page.registry))
 if (documents && tests.length > 0)
     trailing.push({ id: 'tests', title: 'Tests', level: 2 })
 if (rules.length > 0) trailing.push({ id: 'rules', title: 'Rules', level: 2 })
-// A jump glides to its heading, save for a reader who asked for less motion.
-const stillness = media('(prefers-reduced-motion: reduce)')
 const toc = scrollSpy({
     items: () => [...headings, ...trailing],
-    behavior: () => (stillness ? 'auto' : 'smooth'),
+    behavior: () => (still ? 'auto' : 'smooth'),
 })
 </script>
 

@@ -4,7 +4,7 @@ import { Glob } from 'bun'
 import { SyntaxKind } from 'typescript/unstable/ast'
 
 import { tokenize } from '../../abide/src/compiler/tokenize.ts'
-import { docsPages, fencesOf } from './docsPages.ts'
+import { docsPages, DOGFOOD as APP, fencesOf } from './docsPages.ts'
 
 // 40.14 — AN EXAMPLE IS CAPTIONED WITH ITS SIDE: one of BRAND's four side words, which the markdown
 // twin's fence carries. An ADDRESS a reader cannot open is a claim: a page's Tests derive their captions from a
@@ -122,7 +122,6 @@ test('every example calls only names its fence imports or declares, or a global'
 // what one of them exports — a `.abide` exports its component as its default. A name the app does not
 // have is declared in the fence, where the reader sees it is the example's own. THE REVERT: import
 // `track` from `'../lib/analytics.ts'` in `/behaviors/toasts` and it is named.
-const APP = Bun.fileURLToPath(new URL('../', import.meta.url))
 
 /** Every file of the docs app, by file name. */
 async function appFilesByName(): Promise<Map<string, string[]>> {

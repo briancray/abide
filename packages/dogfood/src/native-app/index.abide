@@ -46,8 +46,8 @@ import Section from '#src/lib/Section.abide'
             <code>~/.local/bin</code> under the package's name, and Add to Claude Code… adds its
             <code>mcp</code> to Claude Code, so every session can call the app's handlers.</p>
         <Code code={`
-            ledger call invoices/getInvoice id=4310
-            ledger watch invoices/getTotals
+            abide-docs call pages/site/notes/getNote id=1
+            abide-docs watch pages/site/notes/listNotes
             claude mcp list
         `} />
     </Section>
@@ -65,10 +65,10 @@ import Section from '#src/lib/Section.abide'
             once it has logged them in. An app behind a proxy that logs people in first sets it to
             any page behind the proxy.</p>
         <Code code={`
-            APP_URL=https://example.com/ledger
+            APP_URL=https://example.com/docs
             APP_LOGIN_URL=/login
 
-            ledger login
+            abide-docs login
         `} />
     </Section>
 
@@ -110,7 +110,7 @@ import Section from '#src/lib/Section.abide'
         <Code code={`
             abide data clear
             abide data pull
-            abide data pull --from https://example.com/ledger
+            abide data pull --from https://example.com/docs
         `} />
         <Code language="ts" caption="server" code={`
             // src/layout.abide, in its <script server>
@@ -320,9 +320,9 @@ import Section from '#src/lib/Section.abide'
             # the web build's environment, once: the key abide build printed
             APP_RELEASE_KEY=<the public key abide build printed>
 
-            APP_URL=https://example.com/notes abide build --macos --publish
+            APP_URL=https://example.com/docs abide build --macos --publish
 
-            curl -fsSL https://example.com/notes/__abide/install | sh
+            curl -fsSL https://example.com/docs/__abide/install | sh
         `} />
     </Section>
 
@@ -339,7 +339,7 @@ import Section from '#src/lib/Section.abide'
             the profile grants. <code>abide dev --ios</code> and <code>abide dev --visionos</code>
             open it on the dev server in the Simulator, inspectable from Safari's Develop menu.</p>
         <Code code={`
-            APP_URL=https://notes.example.com abide build --ios
+            APP_URL=https://example.com/docs abide build --ios
 
             dist/ios/
               Notes.app

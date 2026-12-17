@@ -1,6 +1,6 @@
-// THE DOCS APP PASSES ITS OWN TESTS AND ITS OWN CHECK, run from its own directory under its own
-// `bunfig.toml`, which compiles its `.abide`. A page's Tests and the assistant's results tool show
-// what these report, so a red one here is a page claiming a case its own examples fail (40.25).
+// THE DOCS APP PASSES ITS OWN TESTS, run from its own directory under its own `bunfig.toml`, which
+// compiles its `.abide`. A page's Tests and the assistant's results tool show what these report, so
+// a red one here is a page claiming a case its own examples fail (40.25). Its check is check.test.ts.
 
 import { expect, test } from 'bun:test'
 
@@ -20,18 +20,6 @@ test.concurrent(
             deadline: 110_000,
         })
         expect(tested.exitCode, tested.stderr).toBe(0)
-    },
-    120_000,
-)
-
-test.concurrent(
-    'the docs app passes its own check',
-    async () => {
-        const checked = await spawned(['bun', 'run', 'check'], {
-            cwd: DOGFOOD,
-            deadline: 110_000,
-        })
-        expect(checked.exitCode, checked.stdout + checked.stderr).toBe(0)
     },
     120_000,
 )

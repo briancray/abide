@@ -4,7 +4,10 @@ import { SyntaxKind } from 'typescript/unstable/ast'
 
 import { tokenize } from '../../abide/src/compiler/tokenize.ts'
 import { registryRows } from '../src/lib/registryRows.ts'
-import { rulebookClauses } from '../src/rulebook/lib/rulebookClauses.ts'
+import {
+    REQUIREMENT,
+    rulebookClauses,
+} from '../src/rulebook/lib/rulebookClauses.ts'
 
 // REGISTRY.md holds signatures and RULEBOOK.md holds requirements, and the split is only worth
 // having if it STAYS split. Prose at the top of a document does not make it stay — a rule written
@@ -52,8 +55,6 @@ const TERMS = (() => {
     }
     return terms
 })()
-
-const REQUIREMENT = /\b(MUST NOT|MUST|SHALL NOT|SHALL|SHOULD NOT|SHOULD|MAY)\b/
 
 // RULEBOOK format rule 5 calls "because" the tell, and a check that greps the tell alone catches
 // the word rather than the rationale: nine clauses carried their reason behind `so that` instead,

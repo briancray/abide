@@ -9,10 +9,10 @@ import { languageOf } from '../src/lib/highlight.ts'
 import { slice } from '../src/lib/slice.ts'
 
 const SOURCE = `<script>
-import { state } from '@abide/abide'
+import { reactive } from '@abide/abide'
 
-const count = state(0)
-const handle = state('', { transform: (v) => v.trim() })
+const count = reactive(0)
+const handle = reactive('', { transform: (v) => v.trim() })
 </script>
 
 <label>
@@ -32,11 +32,13 @@ export const after = 1
 `
 
 test('an anchor slices one construct, whatever kind it is', () => {
-    expect(slice(SOURCE, ['const count'], 'x')).toBe('const count = state(0)')
+    expect(slice(SOURCE, ['const count'], 'x')).toBe(
+        'const count = reactive(0)',
+    )
     // The arrow's body closes on the same line, so the slice stops there rather than
     // running to the end of the enclosing `<script>`.
     expect(slice(SOURCE, ['const handle'], 'x')).toBe(
-        "const handle = state('', { transform: (v) => v.trim() })",
+        "const handle = reactive('', { transform: (v) => v.trim() })",
     )
     // A tag slice takes its children; a VOID one takes only itself.
     expect(slice(SOURCE, ['<label>'], 'x')).toBe(
@@ -83,7 +85,7 @@ test('several anchors join into one slice, and a gap is shown — 40.16', () => 
     // The elision marker takes the indent of the run it introduces.
     const both = slice(SOURCE, ['const count', '<input'], 'x')
     expect(both).toBe(
-        'const count = state(0)\n    …\n    <input bind:value={handle}>',
+        'const count = reactive(0)\n    …\n    <input bind:value={handle}>',
     )
 
     // Asked for backwards, returned in file order.
@@ -91,7 +93,7 @@ test('several anchors join into one slice, and a gap is shown — 40.16', () => 
 
     // Adjacent runs join with no marker, because nothing was left out.
     expect(slice(SOURCE, ['const count', 'const handle'], 'x')).toBe(
-        "const count = state(0)\nconst handle = state('', { transform: (v) => v.trim() })",
+        "const count = reactive(0)\nconst handle = reactive('', { transform: (v) => v.trim() })",
     )
 
     // A bad anchor is still a bad anchor when it has company.
@@ -103,7 +105,7 @@ test('several anchors join into one slice, and a gap is shown — 40.16', () => 
 // A CLASS THE DOCS' OWN PARTS WRITE AND THE BUILT STYLESHEET DOES NOT CARRY renders as unstyled text
 // in the middle of a designed page, and it reports nowhere: `.ex-meter` shipped that way, the request
 // counts reading as a stray paragraph under its card. Read against the BUILD, which `bun run test`
-// makes first, so a utility, a CRM `@utility` and a rule of `app.css` all count, and nothing else.
+// makes first, so a utility, an examples.css `@utility` and a rule of `app.css` all count, and nothing else.
 // THE REVERT: drop `.rules` from `app.css`, and `rules` is named.
 test('every class the docs parts write resolves in the built stylesheet', async () => {
     const out =
