@@ -10,9 +10,6 @@ import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
 import { servedForSuite } from './servedFixture.ts'
 import { untilSaved } from './untilSaved.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const HOME = `<script>
 import { reactive } from '@abide/abide'
 

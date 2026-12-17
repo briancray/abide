@@ -57,12 +57,16 @@ export async function servedFixture(
  * `servedFixture` for a whole spec file: `files` served from `e2e-<name>-<project>` before its first
  * test and stopped after its last. The answer's `base` is the address once the suite's first test
  * runs — read it inside a test, never at the top of the file.
+ *
+ * It sets the FILE to one worker per project: `fullyParallel` would hand a file's tests to two
+ * workers of one project, and each would build into the one tree its `beforeAll` names.
  */
 export function servedForSuite(
     name: string,
     files: Record<string, string>,
     env: Record<string, string> = {},
 ): { base: string } {
+    test.describe.configure({ mode: 'default' })
     const served = { base: '' }
     let server: Subprocess | undefined
     // Playwright's "no fixtures" spelling — see `routing.spec.ts`.

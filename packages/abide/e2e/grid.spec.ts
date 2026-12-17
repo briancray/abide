@@ -53,10 +53,7 @@ test('the hydration walk, per scheme, in this engine', async ({
                 const { runArms, walkArms } = (
                     globalThis as unknown as { __REPORT__: Report }
                 ).__REPORT__
-                const { walks, found, work } = walkArms(
-                    'data-variant',
-                    variants,
-                )
+                const { walks, work } = walkArms('data-variant', variants)
                 // THE WALK IS NOT HYDRATION. Finding a slot is the cheap half; RUNNING its
                 // binding — evaluating the expression and writing the node — is the half an app
                 // actually pays, and it is the denominator the walk's ratio has to be read
@@ -114,7 +111,7 @@ test('the hydration walk, per scheme, in this engine', async ({
                     rows: out,
                     bind: row.arms.bind as number,
                     workDisagreement: row.workDisagreement,
-                    found,
+                    work,
                     n: row.n,
                     floor: row.floor,
                 }
@@ -160,9 +157,9 @@ test('the hydration walk, per scheme, in this engine', async ({
                 `    under one frame; the walk would cross 16 ms at ~${crossing.toLocaleString()} cells`,
             )
         }
-        for (const variant in measured.found)
+        for (const variant in measured.work)
             expect(
-                measured.found[variant],
+                measured.work[variant]?.slotsFound,
                 `${variant} at ${cells} slots`,
             ).toBe(cells)
     }

@@ -8,9 +8,6 @@ import { expect, type Page, test } from '@playwright/test'
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 // The notices are kept from before the list mounts, so its first measurement is heard too.
 const RESIZED = `<script>
 import { onError, reactive, virtualList } from '@abide/abide'

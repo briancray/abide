@@ -8,9 +8,6 @@ import { expect, test } from '@playwright/test'
 import { pressUntil } from './pressUntil.ts'
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const HANDLER = `import { refuse, rpc } from '@abide/abide/server'
 
 export default rpc.POST(() => {

@@ -7,9 +7,6 @@ import { expect, test } from '@playwright/test'
 
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const LAYOUT = `<script>
 import { tooltip } from '@abide/abide'
 

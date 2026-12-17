@@ -10,9 +10,6 @@ import { expect, test } from '@playwright/test'
 import { pressUntil } from './pressUntil.ts'
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const THREAD = `// Where it ran, and a count streamed from there.
 export async function where(): Promise<string> {
     return typeof window === 'undefined' ? 'thread' : 'page'

@@ -3,43 +3,35 @@
 // sends — so what `stores.test.ts` can only show inert is shown here working.
 
 import { expect, test } from '@playwright/test'
-import type { Subprocess } from 'bun'
 
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
-import { servedFixture } from './servedFixture.ts'
+import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
-let server: Subprocess | undefined
-let base = ''
-let app = ''
 const SHOWN = 'Stores Shown'
 
-// Playwright's "no fixtures" spelling — see `routing.spec.ts`.
-test.beforeAll(async ({}, testInfo) => {
-    const directory = `e2e-stores-${testInfo.project.name}`
-    // The fixture's `package.json` names it, and 8.29 keeps every key under that name.
-    app = `${directory}-fixture`
-    ;({ base, server } = await servedFixture(
-        directory,
-        {
-            'layout.abide': BARE_LAYOUT,
-            'cookie/index.abide': `<script>
+// The name the fixture's `package.json` gives it, which 8.29 keeps every key under.
+const packageName = (): string =>
+    `e2e-stores-${test.info().project.name}-fixture`
+
+const suite = servedForSuite(
+    'stores',
+    {
+        'layout.abide': BARE_LAYOUT,
+        'cookie/index.abide': `<script>
 import { reactive, store } from '@abide/abide'
 
 let theme = reactive('system', { store: store.cookies('theme') })
 </script>
 
 <main id="cookie"><p id="theme">{theme}</p><button id="dark" onclick={() => { theme = 'dark' }}>dark</button><button id="light" onclick={() => { theme = 'light' }}>light</button></main>`,
-            'indexed/index.abide': `<script>
+        'indexed/index.abide': `<script>
 import { reactive, store } from '@abide/abide'
 
 let count = reactive(0, { store: store.indexedDB('count') })
 </script>
 
 <main id="indexed"><p id="count">{count.ready() ? count : 'loading'}</p><button id="bump" onclick={() => { count = count + 1 }}>+</button></main>`,
-            'visits/index.abide': `<script>
+        'visits/index.abide': `<script>
 import { ledger, reactive, store } from '@abide/abide'
 
 const visits = ledger<string>({ store: store.indexedDB('visits') })
@@ -47,7 +39,7 @@ const kept = reactive(() => visits())
 </script>
 
 <main id="visits"><p id="head">{kept.ready() ? kept.length : 0}</p><button id="visit" onclick={() => visits.append('visit')}>visit</button></main>`,
-            'drafts/index.abide': `<script>
+        'drafts/index.abide': `<script>
 import { ledger, reactive, store } from '@abide/abide'
 
 const drafts = ledger<string>({ store: store.indexedDB('drafts'), retain: 1 })
@@ -55,7 +47,7 @@ const kept = reactive(() => drafts())
 </script>
 
 <main id="drafts"><p id="last">{kept.ready() ? kept.at(-1)?.seq : 0}</p><button id="save" onclick={() => drafts.append('save', { key: 'k1' })}>save</button><button id="other" onclick={() => drafts.append('other')}>other</button></main>`,
-            'moved/index.abide': `<script>
+        'moved/index.abide': `<script>
 import { ledger, reactive, store } from '@abide/abide'
 
 let count = reactive(0, { store: store.indexedDB('moved') })
@@ -64,15 +56,10 @@ const kept = reactive(() => trail())
 </script>
 
 <main id="moved"><p id="count">{count.ready() ? count : 'loading'}</p><p id="trail">{kept.ready() ? kept.length : 'loading'}</p></main>`,
-        },
-        // 8.29 — a name to show that is not the package's, which every key is kept under all the same.
-        { APP_NAME: SHOWN },
-    ))
-})
-
-test.afterAll(() => {
-    server?.kill()
-})
+    },
+    // 8.29 — a name to show that is not the package's, which every key is kept under all the same.
+    { APP_NAME: SHOWN },
+)
 
 // 8.37: THE SERVER RENDERS THE COOKIE'S VALUE. The page's own HTML, fetched with the browser's
 // cookies and no script run, already says `dark` — the fallback never reaches the screen.
@@ -83,13 +70,13 @@ test('a cookie store’s value is what the server renders — 8.37, 8.29', async
     page,
     context,
 }) => {
-    await page.goto(`${base}/cookie`)
+    await page.goto(`${suite.base}/cookie`)
     await expect(page.locator('#theme')).toHaveText('system')
     await page.locator('#dark').click()
     await expect(page.locator('#theme')).toHaveText('dark')
     const names = (await context.cookies()).map((cookie) => cookie.name)
-    expect(names).toContain(encodeURIComponent(`${app}:theme`))
-    const html = await (await page.request.get(`${base}/cookie`)).text()
+    expect(names).toContain(encodeURIComponent(`${packageName()}:theme`))
+    const html = await (await page.request.get(`${suite.base}/cookie`)).text()
     expect(html).toContain('<p id="theme">dark</p>')
 })
 
@@ -99,8 +86,8 @@ test('a cookie store follows another document’s write — 8.40', async ({
 }) => {
     const first = await context.newPage()
     const second = await context.newPage()
-    await first.goto(`${base}/cookie`)
-    await second.goto(`${base}/cookie`)
+    await first.goto(`${suite.base}/cookie`)
+    await second.goto(`${suite.base}/cookie`)
     test.skip(
         !(await second.evaluate(() => 'cookieStore' in globalThis)),
         'this engine reports no cookie change (22.7)',
@@ -118,7 +105,7 @@ test('an IndexedDB store restores, and follows another document’s write — 8.
     context,
 }) => {
     const first = await context.newPage()
-    await first.goto(`${base}/indexed`)
+    await first.goto(`${suite.base}/indexed`)
     await expect(first.locator('#count')).toHaveText('0')
     await first.locator('#bump').click()
     await first.locator('#bump').click()
@@ -142,7 +129,7 @@ test('an IndexedDB store restores, and follows another document’s write — 8.
                             }
                         }
                     }),
-                `${app}:count`,
+                `${packageName()}:count`,
             ),
         )
         .toBe('{"value":2,"expires":null}')
@@ -150,7 +137,7 @@ test('an IndexedDB store restores, and follows another document’s write — 8.
     await expect(first.locator('#count')).toHaveText('2')
 
     const second = await context.newPage()
-    await second.goto(`${base}/indexed`)
+    await second.goto(`${suite.base}/indexed`)
     await expect(second.locator('#count')).toHaveText('2')
     await first.locator('#bump').click()
     await expect(first.locator('#count')).toHaveText('3')
@@ -165,7 +152,7 @@ test('a ledger in store.indexedDB is kept, and another tab’s append is heard �
     context,
 }) => {
     const first = await context.newPage()
-    await first.goto(`${base}/visits`)
+    await first.goto(`${suite.base}/visits`)
     await first.locator('#visit').click()
     await expect(first.locator('#head')).toHaveText('1')
     await first.locator('#visit').click()
@@ -173,7 +160,7 @@ test('a ledger in store.indexedDB is kept, and another tab’s append is heard �
     await first.reload()
     await expect(first.locator('#head')).toHaveText('2')
     const second = await context.newPage()
-    await second.goto(`${base}/visits`)
+    await second.goto(`${suite.base}/visits`)
     await expect(second.locator('#head')).toHaveText('2')
     await second.locator('#visit').click()
     await expect(second.locator('#head')).toHaveText('3')
@@ -186,7 +173,7 @@ test('a ledger in store.indexedDB is kept, and another tab’s append is heard �
 test('a trimmed IndexedDB ledger lets a key go with its entry — 58.10, 58.16', async ({
     page,
 }) => {
-    await page.goto(`${base}/drafts`)
+    await page.goto(`${suite.base}/drafts`)
     await page.locator('#save').click()
     await expect(page.locator('#last')).toHaveText('1')
     await page.locator('#other').click()
@@ -204,7 +191,7 @@ test('a trimmed IndexedDB ledger lets a key go with its entry — 58.10, 58.16',
 test('an IndexedDB value and ledger kept under the app’s name move to the package’s — 8.44', async ({
     page,
 }) => {
-    await page.goto(`${base}/cookie`)
+    await page.goto(`${suite.base}/cookie`)
     await page.evaluate(
         (former) =>
             new Promise<void>((resolve, reject) => {
@@ -242,7 +229,7 @@ test('an IndexedDB value and ledger kept under the app’s name move to the pack
             }),
         SHOWN,
     )
-    await page.goto(`${base}/moved`)
+    await page.goto(`${suite.base}/moved`)
     await expect(page.locator('#count')).toHaveText('5')
     await expect(page.locator('#trail')).toHaveText('2')
     const kept = await page.evaluate(
@@ -261,5 +248,5 @@ test('an IndexedDB value and ledger kept under the app’s name move to the pack
                 }
             }),
     )
-    expect(kept).toEqual([`${app}:moved`])
+    expect(kept).toEqual([`${packageName()}:moved`])
 })

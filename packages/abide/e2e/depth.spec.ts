@@ -62,7 +62,7 @@ test('the walk against tree depth, in this engine', async ({
                 const { runArms, walkArms } = (
                     globalThis as unknown as { __REPORT__: Report }
                 ).__REPORT__
-                const { walks, found, work } = walkArms('data-scheme', schemes)
+                const { walks, work } = walkArms('data-scheme', schemes)
                 // `markers` FIRST: it is the denominator, and the first arm is the A/A control.
                 const [row] = runArms(
                     [
@@ -85,7 +85,7 @@ test('the walk against tree depth, in this engine', async ({
                     structural: row.arms.structural as number,
                     claim: row.claims.cursor as string,
                     workDisagreement: row.workDisagreement,
-                    found,
+                    work,
                     n: row.n,
                     floor: row.floor,
                 }
@@ -106,10 +106,11 @@ test('the walk against tree depth, in this engine', async ({
             lines.push(
                 `    WORK DISAGREES — ${measured.workDisagreement.join('; ')}`,
             )
-        for (const scheme in measured.found)
-            expect(measured.found[scheme], `${scheme} in ${label}`).toBe(
-                bindings,
-            )
+        for (const scheme in measured.work)
+            expect(
+                measured.work[scheme]?.slotsFound,
+                `${scheme} in ${label}`,
+            ).toBe(bindings)
     }
     if (!BENCH_SIZING) console.log(lines.join('\n'))
 })

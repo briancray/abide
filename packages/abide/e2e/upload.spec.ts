@@ -6,9 +6,6 @@ import { expect, test } from '@playwright/test'
 
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const HANDLER = `import { rpc } from '@abide/abide/server'
 
 export default rpc.POST(async ({ label, archive }: { label: string; archive: File }) => ({

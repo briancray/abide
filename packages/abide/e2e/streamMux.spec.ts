@@ -7,8 +7,6 @@ import { expect, test } from '@playwright/test'
 
 import { servedForSuite } from './servedFixture.ts'
 
-test.describe.configure({ mode: 'default' })
-
 const STREAMS = 3
 
 const TICKS = `import { rpc } from '@abide/abide/server'

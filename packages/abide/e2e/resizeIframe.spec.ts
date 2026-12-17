@@ -8,9 +8,6 @@ import { expect, test } from '@playwright/test'
 import { BARE_LAYOUT } from '../bench/BARE_LAYOUT.ts'
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE SERVER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const PAGE = `<script>
 import { reactive, resizeIframe } from '@abide/abide'
 

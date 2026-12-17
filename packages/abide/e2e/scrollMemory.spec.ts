@@ -6,9 +6,6 @@ import { expect, test } from '@playwright/test'
 
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason.
-test.describe.configure({ mode: 'default' })
-
 const page = (name: string, next: string): string =>
     `<main id="${name}" style="height: 5000px"><a id="next" style="position: fixed; top: 0" href="/${next}">${next}</a></main>`
 

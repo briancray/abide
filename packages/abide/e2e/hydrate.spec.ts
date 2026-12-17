@@ -7,10 +7,6 @@ import { expect, type Page, test } from '@playwright/test'
 
 import { servedForSuite } from './servedFixture.ts'
 
-// ONE TREE AND ONE WORKER PER PROJECT, for `routing.spec.ts`'s reason: this file runs in both
-// engines at once, and two tests of one project would each build into one tree.
-test.describe.configure({ mode: 'default' })
-
 // One rpc file apiece (16.2), so each page imports its own as the file's default (16.74).
 const HANDLERS = {
     getValue: `import { rpc } from '@abide/abide/server'
