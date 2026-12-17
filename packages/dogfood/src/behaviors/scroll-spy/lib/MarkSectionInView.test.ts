@@ -1,24 +1,14 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { queuedFrames } from '../../../../tests/driveExamples.ts'
 import MarkSectionInView from './MarkSectionInView.abide'
 
 // The emulator lays nothing out, so the test is the browser: each section says where it stands in a
 // scroller 256 pixels tall, and each frame runs as a browser runs it.
-const frames: FrameRequestCallback[] = []
-const ORIGINAL = globalThis.requestAnimationFrame
-beforeEach(() => {
-    frames.length = 0
-    globalThis.requestAnimationFrame = (callback) => {
-        frames.push(callback)
-        return frames.length
-    }
-})
-afterEach(() => {
-    globalThis.requestAnimationFrame = ORIGINAL
-})
+const frames = queuedFrames()
 
 const TOPS: Record<string, number> = {
     'section-1': 0,
@@ -35,8 +25,7 @@ const marked = () =>
 
 function frame(): void {
     flushSync()
-    for (const callback of frames.splice(0)) callback(0)
-    flushSync()
+    frames.frame(0)
 }
 
 // Laid out: every section where `TOPS` says, in a scroller 256 tall and 768 long.

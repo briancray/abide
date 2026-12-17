@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { queuedFrames } from '../../../../tests/driveExamples.ts'
 import PickASpeed from './PickASpeed.abide'
-import { queuedFrames } from './queuedFrames.ts'
 
 const { frame } = queuedFrames()
 

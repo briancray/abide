@@ -2,9 +2,8 @@ import { expect, test } from 'bun:test'
 
 import { mount } from '@abide/harness/abide'
 
-import { pressOn } from '../../../../tests/driveExamples.ts'
+import { pressOn, queuedFrames } from '../../../../tests/driveExamples.ts'
 import PlayFromTheKeys from './PlayFromTheKeys.abide'
-import { queuedFrames } from './queuedFrames.ts'
 
 const { frame, waiting } = queuedFrames()
 const at = () => document.querySelector('p')?.textContent

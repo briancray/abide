@@ -4,19 +4,16 @@ import { flushSync } from '@abide/abide'
 import { measure, mount } from '@abide/harness/abide'
 import { atMost } from '@abide/harness/gate'
 
+import { queuedFrames } from '../../../../tests/driveExamples.ts'
 import OnlyAScreenful from './OnlyAScreenful.abide'
 
 // The emulator lays nothing out, so the test is the browser: it reports each size the shared resize
 // observer would, and runs each frame a browser would.
 const heard: ResizeObserverCallback[] = []
-const frames: FrameRequestCallback[] = []
-const ORIGINAL = {
-    observer: globalThis.ResizeObserver,
-    frame: globalThis.requestAnimationFrame,
-}
+const frames = queuedFrames()
+const ORIGINAL_OBSERVER = globalThis.ResizeObserver
 beforeEach(() => {
     heard.length = 0
-    frames.length = 0
     globalThis.ResizeObserver = class {
         constructor(callback: ResizeObserverCallback) {
             heard.push(callback)
@@ -25,14 +22,9 @@ beforeEach(() => {
         unobserve() {}
         disconnect() {}
     }
-    globalThis.requestAnimationFrame = (callback) => {
-        frames.push(callback)
-        return frames.length
-    }
 })
 afterEach(() => {
-    globalThis.ResizeObserver = ORIGINAL.observer
-    globalThis.requestAnimationFrame = ORIGINAL.frame
+    globalThis.ResizeObserver = ORIGINAL_OBSERVER
 })
 
 const scroller = () => document.querySelector('.overflow-auto') as HTMLElement
@@ -55,8 +47,7 @@ function report(target: Element, width: number, height: number): void {
 function frame(): void {
     for (const row of rows()) report(row, 600, 28)
     flushSync()
-    for (const callback of frames.splice(0)) callback(0)
-    flushSync()
+    frames.frame(0)
 }
 
 // A scroller 320 pixels tall, the list at its top, laid out once.

@@ -1,22 +1,18 @@
-import { afterAll, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { queuedFrames } from '../../../../tests/driveExamples.ts'
 import OffsetInBox from './OffsetInBox.abide'
 
 // The emulator lays nothing out: the box's top is answered here, scrolled up the viewport by
 // `scrolled`, and the item 40px below it. Frames run when the test says.
+const frames = queuedFrames()
+const frame = () => frames.frame(0)
 let scrolled = 0
-let queued: FrameRequestCallback[] = []
-const native = {
-    request: globalThis.requestAnimationFrame,
-    rect: Element.prototype.getBoundingClientRect,
-}
+const nativeRect = Element.prototype.getBoundingClientRect
 beforeEach(() => {
     scrolled = 0
-    queued = []
-    globalThis.requestAnimationFrame = (callback) => queued.push(callback)
     Element.prototype.getBoundingClientRect = function (this: Element) {
         const top = (this.tagName === 'DIV' ? 100 : 140) - scrolled
         return {
@@ -31,16 +27,9 @@ beforeEach(() => {
         } as DOMRect
     }
 })
-afterAll(() => {
-    globalThis.requestAnimationFrame = native.request
-    Element.prototype.getBoundingClientRect = native.rect
+afterEach(() => {
+    Element.prototype.getBoundingClientRect = nativeRect
 })
-const frame = () => {
-    const due = queued
-    queued = []
-    for (const callback of due) callback(0)
-    flushSync()
-}
 const read = (label: string) =>
     [...document.querySelectorAll('p')].find((line) =>
         line.textContent?.startsWith(label),

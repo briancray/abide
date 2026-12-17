@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
-import { queuedFrames } from './queuedFrames.ts'
+import { queuedFrames } from '../../../../tests/driveExamples.ts'
 import TwoClocksOnePlay from './TwoClocksOnePlay.abide'
 
 const { frame, waiting } = queuedFrames()
