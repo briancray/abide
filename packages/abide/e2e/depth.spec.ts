@@ -59,31 +59,10 @@ test('the walk against tree depth, in this engine', async ({
         })
         const measured = await page.evaluate(
             ({ schemes, sizing }) => {
-                const { runArms } = (
+                const { runArms, walkArms } = (
                     globalThis as unknown as { __REPORT__: Report }
                 ).__REPORT__
-                const walks: Record<string, () => void> = {}
-                const found: Record<string, number> = {}
-                for (const { scheme, script } of schemes) {
-                    const root = document.querySelector(
-                        `[data-scheme="${scheme}"]`,
-                    )
-                    const walk = new Function('scope', script) as (
-                        root: Element | null,
-                    ) => void
-                    walks[scheme] = () => walk(root)
-                    // An arm that found nothing is the fastest on the table.
-                    walk(root)
-                    let count = 0
-                    for (const slot of (
-                        globalThis as unknown as { __SLOTS__: unknown[] }
-                    ).__SLOTS__)
-                        if (slot != null) count += 1
-                    found[scheme] = count
-                }
-                const work: Record<string, Record<string, number>> = {}
-                for (const scheme in found)
-                    work[scheme] = { slotsFound: found[scheme] as number }
+                const { walks, found, work } = walkArms('data-scheme', schemes)
                 // `markers` FIRST: it is the denominator, and the first arm is the A/A control.
                 const [row] = runArms(
                     [
@@ -113,7 +92,7 @@ test('the walk against tree depth, in this engine', async ({
             },
             {
                 schemes: here.map((built) => ({
-                    scheme: built.scheme,
+                    name: built.scheme,
                     script: built.script,
                 })),
                 sizing: BENCH_SIZING,

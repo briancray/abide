@@ -50,37 +50,22 @@ test('the hydration walk, per scheme, in this engine', async ({
         })
         const measured = await page.evaluate(
             ({ variants, sizing }) => {
-                const { runArms } = (
+                const { runArms, walkArms } = (
                     globalThis as unknown as { __REPORT__: Report }
                 ).__REPORT__
-                const slotsOf = (): (Text | null)[] =>
-                    (globalThis as unknown as { __SLOTS__: (Text | null)[] })
-                        .__SLOTS__
-                const walks: Record<string, () => void> = {}
-                const found: Record<string, number> = {}
-                for (const { variant, script } of variants) {
-                    const root = document.querySelector(
-                        `[data-variant="${variant}"]`,
-                    )
-                    const walk = new Function('scope', script) as (
-                        root: Element | null,
-                    ) => void
-                    walks[variant] = () => walk(root)
-                    // EVERY ARM MUST FIND EVERY SLOT. An arm that walked nothing is the fastest
-                    // one on the table, and the only thing that tells it from a quick one is the
-                    // count.
-                    walk(root)
-                    let count = 0
-                    for (const slot of slotsOf()) if (slot != null) count += 1
-                    found[variant] = count
-                }
+                const { walks, found, work } = walkArms(
+                    'data-variant',
+                    variants,
+                )
                 // THE WALK IS NOT HYDRATION. Finding a slot is the cheap half; RUNNING its
                 // binding — evaluating the expression and writing the node — is the half an app
                 // actually pays, and it is the denominator the walk's ratio has to be read
                 // against. One bind arm, over the slots `no-markers` found: the writes are the
                 // same text nodes' whichever scheme found them.
                 walks['no-markers']?.()
-                const slots = slotsOf()
+                const slots = (
+                    globalThis as unknown as { __SLOTS__: (Text | null)[] }
+                ).__SLOTS__
                 let call = 0
                 const bind = (): void => {
                     call += 1
@@ -93,9 +78,6 @@ test('the hydration walk, per scheme, in this engine', async ({
                         if (node.data !== value) node.data = value
                     }
                 }
-                const work: Record<string, Record<string, number>> = {}
-                for (const variant in found)
-                    work[variant] = { slotsFound: found[variant] as number }
                 // `no-markers` FIRST: it is the denominator, and the first arm is the A/A control.
                 const [row] = runArms(
                     [
@@ -120,7 +102,7 @@ test('the hydration walk, per scheme, in this engine', async ({
                     nanoseconds: number
                     claim: string
                 }[] = []
-                for (const { variant } of variants) {
+                for (const { name: variant } of variants) {
                     const claim = row.claims[variant] as string
                     out.push({
                         variant,
@@ -139,7 +121,7 @@ test('the hydration walk, per scheme, in this engine', async ({
             },
             {
                 variants: here.map((built) => ({
-                    variant: built.variant,
+                    name: built.variant,
                     script: built.script,
                 })),
                 sizing: BENCH_SIZING,

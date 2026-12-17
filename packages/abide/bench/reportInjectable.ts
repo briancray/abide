@@ -9,6 +9,7 @@ import { batch, claimOf, emulatedDom, ratio } from '@abide/harness/report'
 
 import { runArms } from './armsRun.ts'
 import type { Report } from './buildBench.ts'
+import { walkArms } from './walkArms.ts'
 
 ;(globalThis as unknown as { __REPORT__: Report }).__REPORT__ = {
     batch,
@@ -16,4 +17,5 @@ import type { Report } from './buildBench.ts'
     emulatedDom,
     ratio,
     runArms,
+    walkArms,
 }
