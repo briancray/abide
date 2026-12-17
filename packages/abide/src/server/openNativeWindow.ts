@@ -862,6 +862,39 @@ function uiDelegateClass(): Id {
                     )
                 },
             },
+        // 38.194 — WebKit asks its UI delegate before it reaches the camera, the microphone or
+        // CoreLocation, and leaves a request no delegate answers pending: no position, no error,
+        // and `timeout` counts only from a grant. Granting hands the request to the platform, which
+        // asks the person with the bundle's reason (`infoPlist.ts`) and keeps their answer.
+        // WKPermissionDecisionGrant.
+        'webView:requestMediaCapturePermissionForOrigin:initiatedByFrame:type:decisionHandler:':
+            {
+                types: 'v@:@@@q@?',
+                args: [
+                    FFIType.ptr,
+                    FFIType.ptr,
+                    FFIType.ptr,
+                    FFIType.i64,
+                    FFIType.ptr,
+                ],
+                returns: FFIType.void,
+                run: (
+                    _view: Id,
+                    _origin: Id,
+                    _frame: Id,
+                    _type: bigint,
+                    decide: Id,
+                ) => callBlock(decide, [FFIType.i64], 1),
+            },
+        // WebKit SPI (WKUIDelegatePrivate), the geolocation twin of the one above.
+        '_webView:requestGeolocationPermissionForOrigin:initiatedByFrame:decisionHandler:':
+            {
+                types: 'v@:@@@@?',
+                args: [FFIType.ptr, FFIType.ptr, FFIType.ptr, FFIType.ptr],
+                returns: FFIType.void,
+                run: (_view: Id, _origin: Id, _frame: Id, decide: Id) =>
+                    callBlock(decide, [FFIType.i64], 1),
+            },
         'webView:createWebViewWithConfiguration:forNavigationAction:windowFeatures:':
             {
                 types: '@@:@@@@',
