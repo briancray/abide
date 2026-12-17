@@ -39,7 +39,6 @@ export const ATTACHABLE = [
     ...TEXT_EXTENSIONS,
 ].join(',')
 
-
 // 44.55 — what a URL's path names, which the API fetches itself.
 const URL_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
 

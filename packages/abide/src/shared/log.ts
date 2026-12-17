@@ -10,8 +10,8 @@
 // into the head, and the browser's own stored `debug` answers only where the document carries none.
 
 import { APP_META } from './APP_META.ts'
-import { documentMeta } from './documentMeta.ts'
 import { DEBUG_META } from './DEBUG_META.ts'
+import { documentMeta } from './documentMeta.ts'
 import { numberFromText } from './numberFromText.ts'
 import { paint } from './paint.ts'
 import { processWide, type Reactive } from './reactive/index.ts'
@@ -111,7 +111,6 @@ function keep(list: LogRecord[], record: LogRecord): void {
  * next load, as debug-npm's does.
  */
 let documentDebugRead: string | undefined
-
 
 function environment(name: string): string | undefined {
     if (typeof process !== 'undefined') return process.env[name]
