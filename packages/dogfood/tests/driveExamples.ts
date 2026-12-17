@@ -4,7 +4,9 @@ import { flushSync } from '@abide/abide'
 
 /**
  * A key pressed as a browser presses it — a `keydown` that bubbles and can be cancelled — on `on`, or
- * where focus is, with what it changed flushed. Returns whether a binding took it.
+ * where focus is when no `on` is given, with what it changed flushed. Returns whether a binding took it.
+ * An `on` that is there but null — a missed `querySelector` cast to `Element` — throws rather than
+ * pressing whatever has focus.
  */
 export function press(
     key: string,
@@ -17,7 +19,8 @@ export function press(
         cancelable: true,
         ...held,
     })
-    ;(on ?? document.activeElement ?? document.body).dispatchEvent(event)
+    const target = 'on' in init ? on : (document.activeElement ?? document.body)
+    ;(target as Element | Document).dispatchEvent(event)
     flushSync()
     return event.defaultPrevented
 }
