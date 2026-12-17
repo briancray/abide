@@ -12,6 +12,7 @@ import { isFailed } from './Failed.ts'
 import { answerChunks } from './framing.ts'
 import { HandlerRoute } from './HandlerRoute.ts'
 import { startingLoadCall } from './loadCall.ts'
+import { messageOf } from './messageOf.ts'
 import type { Method } from './rpc.ts'
 import type { Send } from './RPC_SERVER.ts'
 import { rpcRequest } from './rpcRequest.ts'
@@ -54,7 +55,7 @@ export function remoteCopy(
                 // says where and why (16.142).
                 if (signal?.aborted === true) throw error
                 return noAnswer(
-                    `${call.url} could not be reached: ${error instanceof Error ? error.message : String(error)}`,
+                    `${call.url} could not be reached: ${messageOf(error)}`,
                 )
             },
         )

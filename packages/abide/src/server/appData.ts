@@ -261,7 +261,7 @@ export async function developed(
  * that files none does not say it has the address at all.
  */
 const snapshotHandler = rpc(async () => {
-    if (!(await allowedBy(HOOKS.snapshot))) return refuse(404, 'Not Found')
+    if (!(await allowedBy(HOOKS.snapshot))) return refuse(404)
     const directory = (await config).APP_DATA_DIR
     return new Response(await takeSnapshot(directory), {
         headers: { [BUILD_HEADER]: build(), 'cache-control': 'no-store' },

@@ -33,7 +33,7 @@ export const SHELL_ENTITLEMENTS_PLIST = 'lib/entitlements.plist'
 export const ICON_ADDRESSES = { icns: '/icon.icns', png: '/icon.png' } as const
 
 /** 38.166 — the public file the menu bar extra is drawn from, as a template image. */
-export const MENU_BAR_ICON_ADDRESS = '/icon-menubar.png'
+const MENU_BAR_ICON_ADDRESS = '/icon-menubar.png'
 
 /**
  * 38.166 — the public files the menu bar extra may be drawn from, in the order it prefers them, each

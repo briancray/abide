@@ -12,6 +12,7 @@ import { isAsyncIterable } from '#shared/isAsyncIterable.ts'
 import { isRecord } from '#shared/isRecord.ts'
 import { mounted as underMount } from '#shared/mount.ts'
 import { parsedJson } from '#shared/parsedJson.ts'
+import { tokenName } from '#shared/pointerToken.ts'
 import { putOwn } from '#shared/putOwn.ts'
 import { collapsed } from '#shared/queryText.ts'
 import { deadlineOf } from '#shared/reactive/producer.ts'
@@ -344,7 +345,7 @@ function placeOf(args: unknown, pointer: string): object | undefined {
     let at: unknown = args
     for (let index = 0; index < tokens.length - 1; index += 1) {
         if (at === null || typeof at !== 'object') return undefined
-        const token = unescapedToken(tokens[index] as string)
+        const token = tokenName(tokens[index] as string)
         if (!Object.hasOwn(at, token)) return undefined
         at = (at as Record<string, unknown>)[token]
     }
@@ -352,12 +353,7 @@ function placeOf(args: unknown, pointer: string): object | undefined {
 }
 
 function lastToken(pointer: string): string {
-    return unescapedToken(pointer.slice(pointer.lastIndexOf('/') + 1))
-}
-
-/** RFC 6901 — `~1` is `/` and `~0` is `~`, undone in that order. */
-function unescapedToken(token: string): string {
-    return token.replaceAll('~1', '/').replaceAll('~0', '~')
+    return tokenName(pointer.slice(pointer.lastIndexOf('/') + 1))
 }
 
 /**

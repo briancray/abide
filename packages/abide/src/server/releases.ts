@@ -74,7 +74,7 @@ let keeping: Promise<void> = Promise.resolve()
  */
 const keepHandler = rpc.POST(
     async ({ feed, zip }: { feed: string; zip: Blob }) => {
-        if (!(await allowedBy(HOOKS.release))) return refuse(404, 'Not Found')
+        if (!(await allowedBy(HOOKS.release))) return refuse(404)
         // ONE KEEP AT A TIME: two sent at once would each pass the version check against the same
         // kept feed, and the cleanup of whichever finished second removes the zip the other's feed
         // names.
@@ -134,7 +134,7 @@ async function keep(feed: string, zip: Blob): Promise<unknown> {
 
 /** 38.290, 38.293, 38.331 — a kept file below `/__abide/releases`: the feed, or the zip it names. */
 const fileHandler = rpc(async () => {
-    if (!(await allowedBy(HOOKS.install, true))) return refuse(404, 'Not Found')
+    if (!(await allowedBy(HOOKS.install, true))) return refuse(404)
     const path = new URL(request().url).pathname
     const name = path.slice(path.lastIndexOf('/') + 1)
     const kept = await keptFeed()
@@ -146,7 +146,7 @@ const fileHandler = rpc(async () => {
 
 /** 38.291, 38.293, 38.331 — the script installing the kept build, or a 404 where none is kept. */
 const installHandler = rpc(async () => {
-    if (!(await allowedBy(HOOKS.install, true))) return refuse(404, 'Not Found')
+    if (!(await allowedBy(HOOKS.install, true))) return refuse(404)
     if ((await keptFeed()) === undefined) return refuse(404)
     const asked = new URL(request().url)
     const releases = `${ownOrigin(asked.href)}${mounted(RELEASES_ADDRESS)}`

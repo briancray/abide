@@ -12,7 +12,7 @@ import { cookieOf } from './cookieOf.ts'
 import { type AnsweringApp, request } from './requestScope.ts'
 
 /** The cookie the native app's window carries its credential in. 44.79. */
-export const NATIVE_COOKIE = 'abide-native-credential'
+const NATIVE_COOKIE = 'abide-native-credential'
 
 /**
  * The `set-cookie` handing the window `secret`: the host's and not the port's, so the app on

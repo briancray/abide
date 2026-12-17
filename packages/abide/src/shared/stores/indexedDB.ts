@@ -1,4 +1,5 @@
 import type { Logged, LogStore } from '../ledger.ts'
+import { LOG_PAGE } from '../LOG_PAGE.ts'
 import type { Store } from '../reactive/index.ts'
 import { requested } from '../requested.ts'
 import type { Schema } from '../Schema.ts'
@@ -156,7 +157,7 @@ function logFace(
                 db
                     .transaction(entries, 'readonly')
                     .objectStore(entries)
-                    .getAll(range(seq + 1, Number.MAX_SAFE_INTEGER), 256),
+                    .getAll(range(seq + 1, Number.MAX_SAFE_INTEGER), LOG_PAGE),
             )) as { seq: number; at: number; entry: string }[]
             const found: Logged<unknown>[] = []
             for (const row of rows)

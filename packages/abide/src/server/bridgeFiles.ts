@@ -36,7 +36,7 @@ export type BridgedEntry = {
 /** How a value of a function crosses, as far as its module and declaration need to know. */
 type Crossed = { ts: string; bytes: boolean; shape: string | undefined }
 
-export const IDENTIFIER = /^[A-Za-z_$][\w$]*$/
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/
 
 /**
  * What bytes cross as, either way: every answer's are a buffer of their own (`bridgeCall` copies

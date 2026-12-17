@@ -15,8 +15,6 @@
 // asks nothing past it (44.94). Where the bridge cannot make it, a turn does (44.99). `connect` keeps the
 // server of such calls open for whoever holds it, and no turn makes those (44.108).
 
-export type { BridgeStatus } from '#shared/BridgeStatus.ts'
-
 // The bridge a pairing command names is the one installed beside this abide: the release whose
 // relay this server speaks, and the one a native app runs in process.
 import bridgePackage from '@abide/bridge/package.json' with { type: 'json' }

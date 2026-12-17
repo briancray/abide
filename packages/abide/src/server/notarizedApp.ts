@@ -1,5 +1,3 @@
-import { rm } from 'node:fs/promises' // bun exposes no file removal of its own
-
 import { isRecord } from '#shared/isRecord.ts'
 import { messageOf } from '#shared/messageOf.ts'
 import { parsedJson } from '#shared/parsedJson.ts'
@@ -46,6 +44,8 @@ export async function notarizedApp(
     } catch (thrown) {
         return messageOf(thrown)
     } finally {
-        await rm(submission, { force: true })
+        await Bun.file(submission)
+            .delete()
+            .catch(() => undefined)
     }
 }

@@ -113,7 +113,7 @@ export type ToWindow =
     | { kind: 'ended'; code: number }
 
 /** What the window tells the launcher's thread; the first is where to wake it. */
-export type ToLauncher =
+type ToLauncher =
     | { kind: 'wake'; port: number }
     | {
           kind: 'call'

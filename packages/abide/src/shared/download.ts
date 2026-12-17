@@ -25,7 +25,7 @@ export function download(
     document.body.append(link)
     link.click()
     link.remove()
-    // A save may read the address long after the click — WebKit decides on a download, `abide
-    // native`'s included (38.192), on a later turn — so it is released well after any read starts.
+    // A save may read the address long after the click — WebKit decides on a download, a
+    // `--macos` build's included (38.192), on a later turn — so it is released well after any read starts.
     setTimeout(() => URL.revokeObjectURL(address), RELEASE_AFTER)
 }

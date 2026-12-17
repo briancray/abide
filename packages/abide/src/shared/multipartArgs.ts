@@ -5,6 +5,7 @@
 // can write the same body by hand.
 
 import { ARGS_PART } from './ARGS_PART.ts'
+import { pointerToken } from './pointerToken.ts'
 
 /** `args` as the form 16.126 sends them, or `undefined` where they hold no `Blob` and go as JSON. */
 export function multipartArgs(args: unknown): FormData | undefined {
@@ -56,7 +57,7 @@ function blobsIn(
     for (const key of Object.keys(value))
         blobsIn(
             (value as Record<string, unknown>)[key],
-            `${pointer}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`,
+            `${pointer}/${pointerToken(key)}`,
             found,
         )
 }

@@ -131,7 +131,7 @@ export interface App {
  * the build of its sources as they stand (42.16), which the test preload served already (38.109).
  */
 export async function createApp(options?: {
-    /** The build to boot: `native` or `web`. The native one where `src/macos/` holds a file, else web, where none is named. */
+    /** The build to boot: `macos` or `web`. The Mac one where `src/macos/` holds a file, else web, where none is named. */
     build?: Build | undefined
 }): Promise<App> {
     const root = appRoot(undefined)

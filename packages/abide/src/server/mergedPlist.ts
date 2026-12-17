@@ -1,5 +1,3 @@
-import { rm } from 'node:fs/promises' // bun exposes no file removal of its own
-
 import { ran } from './ran.ts'
 
 /**
@@ -55,7 +53,9 @@ export async function mergedPlist(
             target,
         ])
     } finally {
-        await rm(merged, { force: true })
+        await Bun.file(merged)
+            .delete()
+            .catch(() => undefined)
     }
     return undefined
 }
