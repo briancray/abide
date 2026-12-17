@@ -139,6 +139,7 @@ const panes = tabs({
     selected: showing,
 })
 const chosenFile = reactive(() => files.find((file) => file.name === chosen))
+const copiedFile = () => chosenFile?.text ?? ''
 const copiedAnswer = () =>
     showing === 'html'
         ? markup
@@ -622,7 +623,7 @@ function watchFrame(element: Element): () => void {
                 <div class="scroll" {...scrollEdges()}>
                     <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} />
                 </div>
-                <CopyCorner label="Copy the file" value={() => chosenFile?.text ?? ''} />
+                <CopyCorner label="Copy the file" value={copiedFile} />
             </div>
             {#if chosenFile && chosenFile.learn.length > 0}
                 <p class="editor-learn">Learn more:

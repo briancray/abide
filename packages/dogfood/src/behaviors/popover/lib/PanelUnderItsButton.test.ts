@@ -10,7 +10,7 @@ const opener = () => document.querySelector('button') as HTMLButtonElement
 const panel = () => document.querySelector('[popover]') as HTMLElement
 const shown = () => panel().matches(':popover-open')
 
-const press = (target: Element) =>
+const pointerDown = (target: Element) =>
     target.dispatchEvent(
         new PointerEvent('pointerdown', { bubbles: true, cancelable: true }),
     )
@@ -46,13 +46,13 @@ test('Escape, a press outside and a second press on the trigger each shut the pa
 
     opener().click()
     flushSync()
-    press(document.body)
+    pointerDown(document.body)
     flushSync()
     expect(shown()).toBe(false)
 
     opener().click()
     flushSync()
-    press(opener())
+    pointerDown(opener())
     opener().click()
     flushSync()
     expect(shown()).toBe(false)

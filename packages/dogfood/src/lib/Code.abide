@@ -56,6 +56,7 @@ const flush = reactive(() =>
             .split('\n'),
     ),
 )
+const copiedCode = () => flush
 
 // A TAG THE HIGHLIGHTER OR THE FOLD OPENS OR CLOSES. A comment or a string can run over several lines,
 // so a line that starts inside one reopens it and closes it at its end, each line whole on its own.
@@ -128,6 +129,6 @@ function unfold(event: Event): void {
 
 <figure class="snippet" data-caption={caption || undefined} data-twin={twin}>
     <!-- Outside the `pre`, so the twin, which reads a figure's `pre`, carries no button text. -->
-    <CopyCorner label="Copy the code" value={() => flush} />
+    <CopyCorner label="Copy the code" value={copiedCode} />
     <pre onclick={unfold}><code class="language-{language}" class:numbered={caption !== ''}>{raw(shownCode)}</code></pre>
 </figure>
