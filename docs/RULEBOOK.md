@@ -8303,8 +8303,9 @@ for.
 54.4 `authorize` MUST answer an authenticated caller it does not admit with a refusal named
 `Forbidden`, at status 403, carrying the `message` it was given.
 
-54.5 `readOnly` MUST hand a `GET`, a `HEAD` or an `OPTIONS` request to `next`, and MUST answer a
-request of any other method with a refusal named `ReadOnly`, at status 403, save one 54.6 admits.
+54.5 `readOnly` MUST hand a `GET`, a `HEAD`, an `OPTIONS` or a `QUERY` (16.114) request to `next`, and
+MUST answer a request of any other method with a refusal named `ReadOnly`, at status 403, save one
+54.6 admits.
 
 54.6 `readOnly` MUST hand to `next` a request addressed to the `handler.address` of a handler its
 `allow` lists.

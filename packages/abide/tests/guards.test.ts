@@ -173,7 +173,8 @@ test('readOnly refuses a write ReadOnly at 403 — 54.5', async () => {
 })
 
 // As the per-request lane hands it a request (37.20): addressed below the mount, by any method.
-// THE REVERT: drop the `allow` loop, and sign-in is refused — `POST signIn: refused`.
+// THE REVERT: drop the `allow` loop, and sign-in is refused — `POST signIn: refused`. Drop `QUERY`
+// from the safe methods, and a long read (16.114) is refused — `QUERY getOwn: refused`.
 test('readOnly hands a read and a write to an allowed handler to next — 54.5, 54.6', async () => {
     const rung = readOnly({ allow: [signIn] })
     const passed = async (method: string, address: string) => {
@@ -187,13 +188,14 @@ test('readOnly hands a read and a write to an allowed handler to next — 54.5, 
         [
             await passed('GET', '/team/getOwn'),
             await passed('HEAD', '/team/getOwn'),
+            await passed('QUERY', '/team/getOwn'),
             await passed('OPTIONS', '/team/archive'),
             await passed('POST', '/team/signIn'),
             await passed('POST', '/team/archive'),
             await passed('DELETE', '/team/archive'),
         ].join(' | '),
     ).toBe(
-        'GET getOwn: through | HEAD getOwn: through | OPTIONS archive: through | POST signIn: through | POST archive: refused | DELETE archive: refused',
+        'GET getOwn: through | HEAD getOwn: through | QUERY getOwn: through | OPTIONS archive: through | POST signIn: through | POST archive: refused | DELETE archive: refused',
     )
 })
 
