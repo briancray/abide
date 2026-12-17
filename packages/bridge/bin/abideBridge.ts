@@ -38,8 +38,10 @@ const positional: string[] = []
 let malformed = false
 for (let index = 0; index < args.length; index++) {
     const arg = args[index] as string
-    if (arg === '--claude') claude = args[++index]
-    else if (arg === '--full') full = true
+    if (arg === '--claude') {
+        claude = args[++index]
+        if (claude === undefined) malformed = true
+    } else if (arg === '--full') full = true
     else if (arg === '--env') {
         const assignment = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/s.exec(
             args[++index] ?? '',
