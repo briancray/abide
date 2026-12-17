@@ -1,8 +1,8 @@
-// A window call answered, apart from `runNative` so it is read with no AppKit loaded: a test of it
-// runs on every platform, where importing `runNative` opens the Objective-C runtime.
+// A window call answered, apart from `windowThread` so it is read with no AppKit loaded: a test of it
+// runs on every platform, where importing `windowThread` opens the Objective-C runtime.
 
 import { reportUnexpected } from './hooks.ts'
-import type { ToWindow, WindowCall, WindowCalls } from './runNative.ts'
+import type { ToWindow, WindowCall, WindowCalls } from './windowThread.ts'
 
 /**
  * Answers the window's `message` from `calls` — and where the call threw, reports it and answers

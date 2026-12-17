@@ -70,9 +70,9 @@ const ZOOM_BUTTON = 2
 /** What the window reaches of the launcher's thread, which holds the session and the updater. */
 export type LauncherThread = {
     /** The address of the app the window shows, `undefined` while it shows the launcher. */
-    readonly shown: string | undefined
+    shown: string | undefined
     /** 38.142 — `undefined` where nothing is checked for; `onStaged` is the window's to set. */
-    readonly updates:
+    updates:
         | {
               staged: Staged | undefined
               /** 38.292, 38.330 — whether the feed is offered, so the `update` item stands. */
@@ -90,11 +90,11 @@ export type LauncherThread = {
     /** 38.190 — asks the person to allow notifications, answering whether they are. */
     requestNotifications(): Promise<boolean>
     /** 38.294 — the login item's label, `undefined` where there is none. */
-    readonly login: string | undefined
+    login: string | undefined
     /** 38.330 — told that what `APP_URL` offers changed; the window's to set. */
     onOffered: () => void
     /** 38.301 — `abide dev`'s Develop menu, `undefined` in a built app. */
-    readonly develop: { production: boolean } | undefined
+    develop: { production: boolean } | undefined
     /** 38.282, 38.283, 38.294, 38.301 — performs the role, answering what to tell the person. */
     perform(
         role: 'installCommandLine' | 'registerMcp' | 'login' | DevelopRole,

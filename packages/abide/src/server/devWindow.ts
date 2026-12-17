@@ -17,6 +17,7 @@ import { messageOf } from '#shared/messageOf.ts'
 
 import { DEV_WINDOW_HEADER } from './DEV_WINDOW_HEADER.ts'
 import { reportUnexpected } from './hooks.ts'
+import type { DevWindow } from './serveDev.ts'
 import {
     menuBarIcon,
     openWindow,
@@ -24,8 +25,7 @@ import {
     type WindowCall,
     type WindowCalls,
     windowChannel,
-} from './runNative.ts'
-import type { DevWindow } from './serveDev.ts'
+} from './windowThread.ts'
 
 const given = JSON.parse(Bun.env.ABIDE_DEV_WINDOW ?? '') as DevWindow
 
