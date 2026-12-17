@@ -1,0 +1,59 @@
+<script>
+// THE STEPS PAIRING STILL NEEDS, as `pairing()` hands them: what the step says, and the command to
+// copy or the press that moves it on. Paired, it shows nothing. The palette's empty state already
+// says why to pair, so there the click step is the command alone (`clickMessage` false).
+import { copy, type pairing, type PairingStep, props } from '@abide/abide'
+
+const {
+    step,
+    command,
+    install,
+    copied,
+    start,
+    retry,
+    copyInstall,
+    clickMessage = false,
+} = props<
+    Pick<ReturnType<typeof pairing>, 'start' | 'retry' | 'copyInstall'> & {
+        step: PairingStep
+        command: string | undefined
+        install: string | undefined
+        copied: boolean
+        clickMessage?: boolean
+    }
+>()
+
+const WORDS = {
+    connecting: 'Connecting…',
+    slow: 'Still connecting to Claude Code.',
+    offline: 'You are offline. Pairing resumes once you are back.',
+    unavailable: 'Claude Code is unavailable here.',
+    click: 'Pair your Claude Code with this page with a click, or run this in a terminal:',
+    waiting:
+        'Pair your Claude Code with this page with a click, or run this in a terminal:',
+    install:
+        'No bridge app opened. Install it once, in a terminal, then pair again:',
+    paired: '',
+}
+
+const clicking = () => step === 'click' || step === 'waiting'
+</script>
+
+{#if step !== 'paired' && (clickMessage || !clicking())}
+    <p data-pairing="message">{WORDS[step]}</p>
+{/if}
+{#if step === 'slow'}
+    <button type="button" data-pairing="retry" onclick={retry}>Try again</button>
+{:else if step === 'install'}
+    <pre data-pairing="command">{install}</pre>
+    <button type="button" data-pairing="copy" onclick={copyInstall}>
+        {copied ? 'Copied' : 'Copy'}</button>
+    <button type="button" data-pairing="pair" onclick={start}>Pair again</button>
+{:else if clicking()}
+    <pre data-pairing="command">{command}</pre>
+    <button type="button" data-pairing="copy"
+        {...copy({ value: () => command ?? '' })}>Copy</button>
+    <button type="button" data-pairing="pair" disabled={step === 'waiting'}
+        onclick={start}>
+        {step === 'waiting' ? 'Pairing…' : 'Pair with a click'}</button>
+{/if}

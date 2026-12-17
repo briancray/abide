@@ -19,7 +19,6 @@ import {
     type AssistantMessage,
     type Command,
     commandPalette,
-    copy,
     keyLabel,
     navigate,
     pairing,
@@ -38,26 +37,12 @@ import permit from '#src/ask/permit.rpc.ts'
 import Conversation from './Conversation.abide'
 import { inline } from './inline.ts'
 import { ASK_ITEM } from './nativeMenus.ts'
+import PairingSteps from './PairingSteps.abide'
 import { openedIn } from './showFence.ts'
 import { groupOf, PAGES } from './sitePages.ts'
 
 // Whether the composer can ask yet, and the steps that get it there.
 const { status, step, copied, start, retry, copyInstall } = pairing()
-
-const command = () => status.peek()?.command ?? ''
-
-const WORDS = {
-    connecting: 'Connecting…',
-    slow: 'Still connecting to Claude Code.',
-    offline: 'You are offline. Pairing resumes once you are back.',
-    unavailable: 'Claude Code is unavailable here.',
-    click: 'Pair your Claude Code with this page with a click, or run this in a terminal:',
-    waiting:
-        'Pair your Claude Code with this page with a click, or run this in a terminal:',
-    install:
-        'No bridge app opened. Install it once, in a terminal, then pair again:',
-    paired: '',
-}
 
 const plain = (text: string) => text.replaceAll('`', '')
 
@@ -282,25 +267,8 @@ ASK_ITEM.on(() => {
         <div {...palette.empty} class="pairing" data-step={step}>
             <p>Nothing in the docs matches that. Connect your Claude Code to answer any abide
                 question.</p>
-            {#if step === 'click' || step === 'waiting'}
-                <pre data-pairing="command">{status?.command}</pre>
-                <button type="button" data-pairing="copy"
-                    {...copy({ value: command })}>Copy</button>
-                <button type="button" data-pairing="pair" disabled={step === 'waiting'}
-                    onclick={start}>
-                    {step === 'waiting' ? 'Pairing…' : 'Pair with a click'}</button>
-            {:else if step === 'install'}
-                <p data-pairing="message">{WORDS[step]}</p>
-                <pre data-pairing="command">{status?.install}</pre>
-                <button type="button" data-pairing="copy" onclick={copyInstall}>
-                    {copied ? 'Copied' : 'Copy'}</button>
-                <button type="button" data-pairing="pair" onclick={start}>Pair again</button>
-            {:else if step === 'slow'}
-                <p data-pairing="message">{WORDS[step]}</p>
-                <button type="button" data-pairing="retry" onclick={retry}>Try again</button>
-            {:else if step !== 'paired'}
-                <p data-pairing="message">{WORDS[step]}</p>
-            {/if}
+            <PairingSteps step={step} command={status?.command} install={status?.install}
+                copied={copied} start={start} retry={retry} copyInstall={copyInstall} />
         </div>
     {/if}
 </dialog>
@@ -320,24 +288,10 @@ ASK_ITEM.on(() => {
     {/if}
 
     <div class="pairing" data-step={step}>
-        {#if step !== 'paired'}
-            <p data-pairing="message">{WORDS[step]}</p>
-        {/if}
-        {#if step === 'slow'}
-            <button type="button" data-pairing="retry" onclick={retry}>Try again</button>
-        {:else if step === 'install'}
-            <pre data-pairing="command">{status?.install}</pre>
-            <button type="button" data-pairing="copy" onclick={copyInstall}>
-                {copied ? 'Copied' : 'Copy'}</button>
-            <button type="button" data-pairing="pair" onclick={start}>Pair again</button>
-        {:else if step === 'click' || step === 'waiting'}
-            <pre data-pairing="command">{status?.command}</pre>
-            <button type="button" data-pairing="copy"
-                {...copy({ value: command })}>Copy</button>
-            <button type="button" data-pairing="pair" disabled={step === 'waiting'}
-                onclick={start}>
-                {step === 'waiting' ? 'Pairing…' : 'Pair with a click'}</button>
-        {:else if step === 'paired'}
+        <PairingSteps step={step} command={status?.command} install={status?.install}
+            copied={copied} start={start} retry={retry} copyInstall={copyInstall}
+            clickMessage={true} />
+        {#if step === 'paired'}
             {#if status?.missing.length}
                 <p data-pairing="missing">Claude Code here cannot use
                     {status.missing.join(', ')}.</p>
