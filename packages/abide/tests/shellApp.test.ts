@@ -1,6 +1,7 @@
-// 38.316-38.320, 38.336, 38.337 — THE SHELL APPS: the visionOS app and the iOS app, each a window on
-// `APP_URL`, built by `swiftc` against the platform's SDK where Xcode carries it, refused where the app
-// configures no `APP_URL`, and run in the Simulator by `abide dev` where one is installed.
+// 38.316-38.320, 38.336, 38.337, 38.339 — THE SHELL APPS: the visionOS app and the iOS app, each a
+// window on `APP_URL`, built by `swiftc` against the platform's SDK where Xcode carries it, refused
+// where the app configures no `APP_URL`, and run in the Simulator by `abide dev` where one is
+// installed.
 
 import { afterAll, expect, test } from 'bun:test'
 
@@ -75,6 +76,24 @@ test('a shell app is inspectable where it is asked to be alone — 38.320', () =
     expect(
         shellPlist({ ...SHELL, platform: 'ios', inspectable: true }, false),
     ).toMatch(/<key>AbideInspectable<\/key>\s*<true\/>/)
+})
+
+// 38.339 — A PAGE IN A SHELL APP REACHES THE CAMERA, THE MICROPHONE AND THE PERSON'S LOCATION, which
+// the platform asks for with a reason the bundle names.
+// THE REVERT: drop `usageEntries` from `shellPlist`; neither platform names a reason, and the camera
+// ends the app the moment a page asks for it.
+test('both shell apps name the reasons the platform asks for the camera, the microphone and the location with — 38.339', () => {
+    for (const platform of ['visionos', 'ios'] as const) {
+        const plist = shellPlist({ ...SHELL, platform }, false)
+        for (const key of [
+            'NSCameraUsageDescription',
+            'NSMicrophoneUsageDescription',
+            'NSLocationWhenInUseUsageDescription',
+        ])
+            expect(plist).toMatch(
+                new RegExp(`<key>${key}</key>\\s*<string>[^<]+</string>`),
+            )
+    }
 })
 
 // 38.318 — THE APP OPENS `APP_URL`, so an app configuring none is refused before anything is built.

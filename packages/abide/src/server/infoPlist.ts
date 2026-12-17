@@ -60,8 +60,17 @@ export function infoPlist(
         ['LSMinimumSystemVersion', '<string>13.0</string>'],
         ['NSHighResolutionCapable', '<true/>'],
         ['NSPrincipalClass', '<string>NSApplication</string>'],
-        // 38.194 — the reasons the platform shows as it asks; WebKit offers a page none of the
-        // three where the bundle names no reason.
+        ...usageEntries(name),
+    ]
+    return plistOf(entries)
+}
+
+/**
+ * 38.194, 38.339 — the reasons the platform shows as it asks for the camera, the microphone and the
+ * person's location. WebKit offers a page none of the three where the bundle names no reason.
+ */
+export function usageEntries(name: string): [string, string][] {
+    return [
         [
             'NSCameraUsageDescription',
             `<string>${escapeText(name)} uses the camera when a page of it asks.</string>`,
@@ -79,7 +88,6 @@ export function infoPlist(
             `<string>${escapeText(name)} uses your location when a page of it asks.</string>`,
         ],
     ]
-    return plistOf(entries)
 }
 
 /** A property list whose root dictionary holds `entries`, each value already written as XML. */

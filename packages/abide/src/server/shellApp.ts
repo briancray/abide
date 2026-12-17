@@ -24,7 +24,12 @@ import {
 
 import { appBundlePath } from './appBundlePath.ts'
 import type { AppPackage } from './config.ts'
-import { bundleEntries, bundleIdentifier, plistOf } from './infoPlist.ts'
+import {
+    bundleEntries,
+    bundleIdentifier,
+    plistOf,
+    usageEntries,
+} from './infoPlist.ts'
 import { mergedPlist, plistValue } from './mergedPlist.ts'
 import { pageBridge } from './pageBridge.ts'
 import { ran, ranAnyway } from './ran.ts'
@@ -434,13 +439,15 @@ export function shellPlist(
         ['MinimumOSVersion', `<string>${facts.release}</string>`],
         ['UIDeviceFamily', `<array>${families}</array>`],
         ...facts.entries,
+        ...usageEntries(app.name),
         [ADDRESS_KEY, `<string>${escapeText(app.address)}</string>`],
         [INSPECTABLE_KEY, app.inspectable ? '<true/>' : '<false/>'],
     ])
 }
 
-// 38.317, 38.337, 38.338 — the app: one scene, the page at the address its `Info.plist` names, with
-// the page bridge installed in every page it loads and answered here. Raw, so Swift's `\(` stands.
+// 38.317, 38.337, 38.338, 38.339 — the app: one scene, the page at the address its `Info.plist`
+// names, with the page bridge installed in every page it loads and answered here. Raw, so Swift's
+// `\(` stands.
 const SHELL_SWIFT = String.raw`import SwiftUI
 import UIKit
 import UserNotifications
@@ -603,6 +610,19 @@ final class Shell: NSObject, WKScriptMessageHandler, WKUIDelegate, WKNavigationD
             UIApplication.shared.open(url)
         }
         return nil
+    }
+
+    // 38.339 — the camera and the microphone are the system's to ask for, with the bundle's reason,
+    // rather than WebKit's prompt before it. Location takes WebKit's prompt and then the system's:
+    // the delegate method that would skip it is private to WebKit.
+    func webView(
+        _ webView: WKWebView,
+        requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+        initiatedByFrame frame: WKFrameInfo,
+        type: WKMediaCaptureType,
+        decisionHandler: @escaping @MainActor (WKPermissionDecision) -> Void
+    ) {
+        decisionHandler(.grant)
     }
 
     func ask(_ message: String, cancels: Bool, field: String?, answer: @escaping (Bool, String?) -> Void) {

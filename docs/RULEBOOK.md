@@ -4782,6 +4782,9 @@ over the window, answering as 38.178 does, MUST hand a navigation to a scheme 38
 system, and MUST show a new window onto an address under the app's in the window and hand one onto
 anywhere else to the system.
 
+38.339 A page in a shell app MUST have the `navigator.mediaDevices` and `navigator.geolocation` that
+38.194 gives a page in the native app's window.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
