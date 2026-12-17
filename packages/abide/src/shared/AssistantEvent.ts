@@ -2,6 +2,8 @@
 // and the events `assistant` streams back to it — each as the Messages API has it. Types alone, so
 // the browser names what `ask()` hands it without reaching for the server's entry.
 
+import type { ImageType } from './IMAGE_TYPES.ts'
+
 /** Where the API caches the prompt up to a block: the Messages API's `cache_control`. */
 type CacheControl = { type: 'ephemeral'; ttl?: '5m' | '1h' | undefined }
 
@@ -18,8 +20,7 @@ export type ImageBlock = {
     source:
         | {
               type: 'base64'
-              media_type:
-                  'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'
+              media_type: ImageType
               data: string
           }
         | { type: 'url'; url: string }

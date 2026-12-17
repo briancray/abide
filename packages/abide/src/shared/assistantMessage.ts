@@ -10,7 +10,7 @@ import type {
     AssistantMessage,
     ImageBlock,
 } from './AssistantEvent.ts'
-import { IMAGE_TYPES } from './IMAGE_TYPES.ts'
+import { IMAGE_TYPES, type ImageType } from './IMAGE_TYPES.ts'
 import { MessageAccumulator } from './MessageAccumulator.ts'
 
 // The longest side, in pixels, a model looks at before it scales an image down itself.
@@ -39,7 +39,6 @@ export const ATTACHABLE = [
     ...TEXT_EXTENSIONS,
 ].join(',')
 
-type Shown = Extract<ImageBlock['source'], { type: 'base64' }>['media_type']
 
 // 44.55 — what a URL's path names, which the API fetches itself.
 const URL_IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.gif', '.webp']
@@ -199,16 +198,16 @@ async function imageOf(image: Blob, type: string): Promise<ImageBlock> {
     if (type !== 'image/gif' && typeof createImageBitmap === 'function') {
         const drawn = await drawnDown(image, type, shown).catch(() => undefined)
         if (drawn !== undefined)
-            return imageBlock(drawn.type as Shown, await base64Of(drawn))
+            return imageBlock(drawn.type as ImageType, await base64Of(drawn))
     }
     if (!shown)
         throw new Error(
             `abide: an image of ${type || 'no type'} could not be drawn as one a model is shown, ${[...IMAGE_TYPES].join(', ')}. RULEBOOK 44.54.`,
         )
-    return imageBlock(type as Shown, await base64Of(image))
+    return imageBlock(type as ImageType, await base64Of(image))
 }
 
-function imageBlock(mediaType: Shown, data: string): ImageBlock {
+function imageBlock(mediaType: ImageType, data: string): ImageBlock {
     return {
         type: 'image',
         source: { type: 'base64', media_type: mediaType, data },
