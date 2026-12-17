@@ -318,9 +318,13 @@ export function job<Input = undefined>(
         if (current.nextRun !== nextRun) write({ nextRun })
     }
 
+    // 54.20 — a stopped job's clock halts and leaves `CLOCKS`, after its run in flight so `App.stop`
+    // still waits on it (54.40); left filed, it looked again every interval at nothing it could run.
     const stop = async (): Promise<JobStatus> => {
         stopping.abort()
+        filed.halt()
         if (running !== undefined) await running
+        CLOCKS.delete(filed)
         return write({ nextRun: null })
     }
 
@@ -350,7 +354,7 @@ export function job<Input = undefined>(
                 })
             })
     }
-    CLOCKS.add({
+    const filed: Clock = {
         start: () => {
             if (clock.running) return
             clock.running = true
@@ -370,7 +374,8 @@ export function job<Input = undefined>(
             clock.timer = null
         },
         inFlight: () => running,
-    })
+    }
+    CLOCKS.add(filed)
     // 16.117 — read by `rpc`: its `GET` the status, and its `run` by `POST`.
     const source = (): RpcSource => ({
         read: status,

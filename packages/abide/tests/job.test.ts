@@ -209,6 +209,33 @@ test('a failed run of a job given no name is logged under job — 54.16', async 
     expect(logged).toEqual(['app:job'])
 })
 
+// 54.20 — A STOPPED JOB'S CLOCK IS STOPPED TOO: its looks could start no run, so each was a timer
+// armed for nothing, for the life of the process. Counted as the timers its interval arms.
+// THE REVERT: drop `filed.halt()` from `stop`; the stopped job arms its 13 ms look again and again.
+test('a stopped job arms no more looks — 54.20', async () => {
+    const quiet = job(() => undefined, {
+        name: 'quiet',
+        every: 13,
+        paused: () => true,
+    })
+    await serving(async () => {
+        await Bun.sleep(30)
+        await quiet.stop()
+        const armed: unknown[] = []
+        const unwrapped = globalThis.setTimeout
+        globalThis.setTimeout = ((handler: () => void, delay?: number) => {
+            if (delay === 13) armed.push(delay)
+            return unwrapped(handler, delay)
+        }) as typeof setTimeout
+        try {
+            await Bun.sleep(60)
+        } finally {
+            globalThis.setTimeout = unwrapped
+        }
+        expect(armed.length).toBe(0)
+    })
+})
+
 // THE REVERT: hand each look a run of its own rather than joining the one in flight, and `most` is 2.
 test('a job never run runs once the app opens, and again each interval, one at a time — 54.11, 54.12, 54.13', async () => {
     let inFlight = 0
