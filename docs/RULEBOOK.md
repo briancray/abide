@@ -131,7 +131,7 @@ REGISTRY.md because none of them is a name an app author writes.
 | implementation | Anything claiming conformance to this document. |
 | dependency's `.abide` | A `.abide` file under a `node_modules` directory or outside the app's root. |
 | fence | A `public` or `lib` directory. |
-| build | What one of the app's servers carries: the Mac app's, on loopback in its own window, or the web one's. |
+| build | What one of the app's servers carries: the Mac app's, on loopback in its own window and on the network where 38.340 opens it, or the web one's. |
 | platform directory | The root's `macos`, `web`, `visionos`, `ios`, `windows` or `linux` directory. |
 | shell app | The visionOS app or the iOS app: a window on a server it does not run. |
 | served build | The app the executable's `start` serves, or the one 38.53 serves where no running app is named. |
@@ -3463,7 +3463,8 @@ out — and MUST report a failed send on stderr once until a send succeeds, and 
 where not.
 
 36.25 In the Mac build, `APP_URL` MUST name the public app alone: the build's own origin, for
-36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at.
+36.2 and 36.24, and its mount, for 19.17 and 37.20, MUST be the loopback address it is served at,
+and for a request the network listener (38.340) receives, the origin that request names.
 
 36.26 `APP_LOGIN_URL` MUST be read as written where it is a URL, and as an address below the app's
 mount on its own origin where it is a path.
@@ -4785,6 +4786,25 @@ anywhere else to the system.
 38.339 A page in a shell app MUST have the `navigator.mediaDevices` and `navigator.geolocation` that
 38.194 gives a page in the native app's window.
 
+38.340 Where `onLauncher` answers `network` true or `'http'`, the native app MUST serve the app its
+launcher serves on a network listener as well, on every interface, beside the one 38.75 names, on
+the port that listener served at the last launch, and where another process holds that port MUST
+refuse to start, naming it.
+
+38.341 The network listener (38.340) MUST serve https with the certificate and key held by the
+files `APP_TLS_CERT` and `APP_TLS_KEY` name, read again whenever either file changes, and MUST
+serve plain http where either is unset.
+
+38.342 Where `onLauncher` answers `network: true`, the network listener (38.340) MUST refuse 403,
+naming this clause, a request carrying a seal while it serves plain http (38.341).
+
+38.343 Where `onLauncher` answers `network: true`, the network listener (38.340) MUST NOT set a
+seal's cookie in any answer while it serves plain http (38.341).
+
+38.344 The network listener (38.340) MUST refuse 421, naming this clause, a request whose `host`
+names no address of this machine's interfaces, not this machine's local host name, and no origin
+`APP_ORIGINS` lists.
+
 # 39. Head and view transitions
 
 39.1 A `<head>` element in a `.abide` file MUST contribute its children to the document head.
@@ -5945,6 +5965,9 @@ responsibility of the process running the bridge disclaimed for it.
 
 44.126 `abide mcp`, and the executable's, run under the native app's own bridge (44.77) for that same
 app MUST relay nothing, and say so on stderr.
+
+44.127 A request the network listener (38.340) receives MUST NOT read as from the native app's
+window, whatever credential it carries.
 
 # 45. Offline
 
