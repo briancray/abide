@@ -38,25 +38,32 @@ export async function servedFixture(
     files: Record<string, string>,
     env: Record<string, string> = {},
     repo = REPO,
-): Promise<{ app: string; base: string; server: Subprocess }> {
+): Promise<{
+    app: string
+    base: string
+    server: Subprocess
+    packageName: string
+}> {
     const app = join(repo, `.test-modules/${directory}`)
+    const packageName = `${directory}-fixture`
     rmSync(app, { recursive: true, force: true })
     await writeFixture(app, {
         'package.json': JSON.stringify({
-            name: `${directory}-fixture`,
+            name: packageName,
             type: 'module',
             imports: { '#src/*': './*' },
         }),
         ...files,
     })
     await buildFixture(app, repo)
-    return { app, ...(await startedFixture(app, env, 0, repo)) }
+    return { app, packageName, ...(await startedFixture(app, env, 0, repo)) }
 }
 
 /**
  * `servedFixture` for a whole spec file: `files` served from `e2e-<name>-<project>` before its first
  * test and stopped after its last. The answer's `base` is the address once the suite's first test
- * runs — read it inside a test, never at the top of the file.
+ * runs, and `packageName` the name its `package.json` gives it — read them inside a test, never at
+ * the top of the file.
  *
  * It sets the FILE to one worker per project: `fullyParallel` would hand a file's tests to two
  * workers of one project, and each would build into the one tree its `beforeAll` names.
@@ -65,13 +72,17 @@ export function servedForSuite(
     name: string,
     files: Record<string, string>,
     env: Record<string, string> = {},
-): { base: string } {
+): { base: string; packageName: string } {
     test.describe.configure({ mode: 'default' })
-    const served = { base: '' }
+    const served = { base: '', packageName: '' }
     let server: Subprocess | undefined
     // Playwright's "no fixtures" spelling — see `routing.spec.ts`.
     test.beforeAll(async ({}, testInfo) => {
-        ;({ base: served.base, server } = await servedFixture(
+        ;({
+            base: served.base,
+            packageName: served.packageName,
+            server,
+        } = await servedFixture(
             `e2e-${name}-${testInfo.project.name}`,
             files,
             env,

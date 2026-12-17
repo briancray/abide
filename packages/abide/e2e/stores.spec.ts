@@ -9,10 +9,6 @@ import { servedForSuite } from './servedFixture.ts'
 
 const SHOWN = 'Stores Shown'
 
-// The name the fixture's `package.json` gives it, which 8.29 keeps every key under.
-const packageName = (): string =>
-    `e2e-stores-${test.info().project.name}-fixture`
-
 const suite = servedForSuite(
     'stores',
     {
@@ -75,7 +71,7 @@ test('a cookie store’s value is what the server renders — 8.37, 8.29', async
     await page.locator('#dark').click()
     await expect(page.locator('#theme')).toHaveText('dark')
     const names = (await context.cookies()).map((cookie) => cookie.name)
-    expect(names).toContain(encodeURIComponent(`${packageName()}:theme`))
+    expect(names).toContain(encodeURIComponent(`${suite.packageName}:theme`))
     const html = await (await page.request.get(`${suite.base}/cookie`)).text()
     expect(html).toContain('<p id="theme">dark</p>')
 })
@@ -129,7 +125,7 @@ test('an IndexedDB store restores, and follows another document’s write — 8.
                             }
                         }
                     }),
-                `${packageName()}:count`,
+                `${suite.packageName}:count`,
             ),
         )
         .toBe('{"value":2,"expires":null}')
@@ -248,5 +244,5 @@ test('an IndexedDB value and ledger kept under the app’s name move to the pack
                 }
             }),
     )
-    expect(kept).toEqual([`${packageName()}:moved`])
+    expect(kept).toEqual([`${suite.packageName}:moved`])
 })

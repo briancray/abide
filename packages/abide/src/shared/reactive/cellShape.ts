@@ -69,16 +69,15 @@ export type Cap = {
     /**
      * Whether the window is holding back a body run.
      *
-     * 5.11 — against `holding`'s production. The two
-     * are separate flags because they can stand together: a stream has a body AND tells its
-     * chunks through the window (5.16), so one close can owe a run and a telling at once.
+     * 5.11 — against `holding`'s production. A separate flag from `holding` because the two can
+     * stand together: a stream has a body AND tells its chunks through the window (5.16), so one
+     * close can owe a run and a telling at once.
      */
     owed: boolean
     /**
      * Whether the window is holding back a refresh, started when it closes.
      *
-     * 5.23 — A RELOAD THE WINDOW IS HOLDING BACK: a refresh made inside it, started when it closes.
-     * Started there rather than owed like a run, because 7.11 reloads whether or not anything reads
+     * 5.23 — a refresh made inside the window. Started there rather than owed like a run, because 7.11 reloads whether or not anything reads
      * and an owed run waits for a read to pull it.
      */
     reloading: boolean
@@ -403,8 +402,7 @@ export class Cell {
      * The value this one adopted, or `null`.
      *
      * 11.12 — what its body handed back, where that was another `Reactive`. Nearly every value
-     * adopts none —
-     * one field rather than two, and the record is allocated only where there is one.
+     * adopts none: one field rather than two, and the record is allocated only where there is one.
      */
     declare adoption: Adoption | null
     /**
