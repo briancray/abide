@@ -212,6 +212,10 @@ test('a table is upserted, updated and deleted by key — 47.30', () => {
         () => deals.upsert({ stage: 'won', amount: 1 } as never),
         () => deals.update({ stage: 'won' } as never),
         () => deals.delete({}),
+        // THE REVERT: refusing on the keys given alone, these three delete every row instead.
+        () => deals.delete({ id: undefined } as never),
+        () => deals.delete({ id: { lt: undefined } }),
+        () => deals.delete({ id: {} } as never),
     ])
         try {
             write()
@@ -222,7 +226,7 @@ test('a table is upserted, updated and deleted by key — 47.30', () => {
                     : String(thrown),
             )
         }
-    expect(refusals).toEqual(['refused', 'refused', 'refused'])
+    expect(refusals).toEqual(Array(6).fill('refused'))
 })
 
 /** The ids `rows` holds, in id order. */

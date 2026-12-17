@@ -220,14 +220,6 @@ export function table<Row extends Record<string, unknown>>(
         wrote(db, each.length)
     }
     const remove = (match: Match<Row>): number => {
-        if (
-            match === undefined ||
-            match === null ||
-            Object.keys(match).length === 0
-        )
-            throw new Error(
-                `abide: a delete from table ${name} names no column, which would delete every row. RULEBOOK 47.30.`,
-            )
         const db = connection()
         return wrote(db, read.remove(db, match))
     }
@@ -537,6 +529,12 @@ function selects<Row>(
                     ),
                 )
             }
+        // 47.30 — refused on the conditions built rather than the keys given: a column named only
+        // with `undefined`, or a comparison holding none, puts no condition on a row.
+        if (verb === 'DELETE' && conditions.every((each) => each === '1'))
+            throw new Error(
+                `abide: a delete from table ${name} names no column, which would delete every row. RULEBOOK 47.30.`,
+            )
         const shape = `${verb}|${conditions.join(' AND ')}`
         let prepared = statements.get(shape)
         if (prepared === undefined) {
