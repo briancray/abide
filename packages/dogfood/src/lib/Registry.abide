@@ -55,6 +55,70 @@ export function clausesOf(registry: string): string[] {
         return ag - bg || an - bn
     })
 }
+
+// THE STAND-IN THE REGISTRY GIVES A TYPE'S VALUE (`handler.` for an `Rpc`): a section whose export
+// names a type of its own name, capitalized, and whose members of a value it makes all stand under
+// one prefix of more than a letter. What a call hands back is named by it where types are hidden.
+const STAND_INS = new Map<string, string>()
+{
+    const typesDocumented = new Set<string>()
+    const prefixes = new Map<string, Set<string>>()
+    for (const row of ROWS) {
+        const name = /^`([\w$]+)(?:\.([\w$]+))?`$/.exec(row.cells[0] ?? '')
+        if (name === null) continue
+        if (name[2] === undefined) {
+            if (/^[A-Z]/.test(name[1] as string))
+                typesDocumented.add(name[1] as string)
+            continue
+        }
+        const exported = row.section.replaceAll('`', '')
+        const prefix = name[1] as string
+        if (prefix === exported || prefix.length < 2 || /^[A-Z]/.test(prefix))
+            continue
+        const found = prefixes.get(row.section) ?? new Set<string>()
+        found.add(prefix)
+        prefixes.set(row.section, found)
+    }
+    for (const [section, found] of prefixes) {
+        const exported = section.replaceAll('`', '')
+        const type = `${exported.charAt(0).toUpperCase()}${exported.slice(1)}`
+        if (found.size === 1 && typesDocumented.has(type))
+            STAND_INS.set(type, [...found][0] as string)
+    }
+}
+const standInOf = (type: string) => STAND_INS.get(type)
+
+// EVERY TYPE REGISTRY DOCUMENTS, by name, with each section it stands in and the `###` it heads or
+// sits under: a row naming a type, or a `###` naming one. A name two sections document (`Args`) is
+// read as the page's own where the page documents it.
+type Typed = {
+    section: string
+    heading: string | undefined
+    // whether a row names it, so it has a card of its own in its page's Types
+    row: boolean
+}
+const TYPED = new Map<string, Typed[]>()
+function documented(name: string | undefined, typed: Typed): void {
+    if (name === undefined) return
+    const found = TYPED.get(name) ?? []
+    const there = found.findIndex((one) => one.section === typed.section)
+    // a row's card is where a name is documented in full, ahead of a heading it also names
+    if (there === -1) found.push(typed)
+    else if (typed.row && !found[there]?.row) found[there] = typed
+    TYPED.set(name, found)
+}
+for (const row of ROWS) {
+    documented(/^`([A-Z][\w$]*)`$/.exec(row.subsection ?? '')?.[1], {
+        section: row.section,
+        heading: row.subsection,
+        row: false,
+    })
+    documented(/^`([A-Z][\w$]*)`$/.exec(row.cells[0] ?? '')?.[1], {
+        section: row.section,
+        heading: row.subsection,
+        row: true,
+    })
+}
 </script>
 
 <script>
@@ -134,38 +198,6 @@ function cellsShown(
     return shown
 }
 
-// THE STAND-IN THE REGISTRY GIVES A TYPE'S VALUE (`handler.` for an `Rpc`): a section whose export
-// names a type of its own name, capitalized, and whose members of a value it makes all stand under
-// one prefix of more than a letter. What a call hands back is named by it where types are hidden.
-const STAND_INS = new Map<string, string>()
-{
-    const typesDocumented = new Set<string>()
-    const prefixes = new Map<string, Set<string>>()
-    for (const row of ROWS) {
-        const name = /^`([\w$]+)(?:\.([\w$]+))?`$/.exec(row.cells[0] ?? '')
-        if (name === null) continue
-        if (name[2] === undefined) {
-            if (/^[A-Z]/.test(name[1] as string))
-                typesDocumented.add(name[1] as string)
-            continue
-        }
-        const exported = row.section.replaceAll('`', '')
-        const prefix = name[1] as string
-        if (prefix === exported || prefix.length < 2 || /^[A-Z]/.test(prefix))
-            continue
-        const found = prefixes.get(row.section) ?? new Set<string>()
-        found.add(prefix)
-        prefixes.set(row.section, found)
-    }
-    for (const [section, found] of prefixes) {
-        const exported = section.replaceAll('`', '')
-        const type = `${exported.charAt(0).toUpperCase()}${exported.slice(1)}`
-        if (found.size === 1 && typesDocumented.has(type))
-            STAND_INS.set(type, [...found][0] as string)
-    }
-}
-const standInOf = (type: string) => STAND_INS.get(type)
-
 /**
  * A signature cell's code spans set as signatures, the prose between them as written; untyped, the
  * names it is read by alone, in the code's own ink.
@@ -184,38 +216,6 @@ function signatureCell(cell: string, typed: boolean): string {
         last = span.index + span[0].length
     }
     return html + inline(cell.slice(last))
-}
-
-// EVERY TYPE REGISTRY DOCUMENTS, by name, with each section it stands in and the `###` it heads or
-// sits under: a row naming a type, or a `###` naming one. A name two sections document (`Args`) is
-// read as the page's own where the page documents it.
-type Typed = {
-    section: string
-    heading: string | undefined
-    // whether a row names it, so it has a card of its own in its page's Types
-    row: boolean
-}
-const TYPED = new Map<string, Typed[]>()
-function documented(name: string | undefined, typed: Typed): void {
-    if (name === undefined) return
-    const found = TYPED.get(name) ?? []
-    const there = found.findIndex((one) => one.section === typed.section)
-    // a row's card is where a name is documented in full, ahead of a heading it also names
-    if (there === -1) found.push(typed)
-    else if (typed.row && !found[there]?.row) found[there] = typed
-    TYPED.set(name, found)
-}
-for (const row of ROWS) {
-    documented(/^`([A-Z][\w$]*)`$/.exec(row.subsection ?? '')?.[1], {
-        section: row.section,
-        heading: row.subsection,
-        row: false,
-    })
-    documented(/^`([A-Z][\w$]*)`$/.exec(row.cells[0] ?? '')?.[1], {
-        section: row.section,
-        heading: row.subsection,
-        row: true,
-    })
 }
 
 // EACH TYPE'S CARD IN TYPES has an anchor of its own, `types-` and its name, so a type a signature
