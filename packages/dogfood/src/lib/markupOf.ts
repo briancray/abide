@@ -8,11 +8,10 @@ import { VOID_ELEMENTS } from './VOID_ELEMENTS.ts'
 
 // Every name a part is spread under (49.3): `data-tabs-tab` is `tabs`'s tab, `data-tree` is `tree`'s
 // own; any other `data-` attribute is a state. The components spreading parts are the pages of the
-// two groups that document them, longest first so `data-toggle-group-item` is not `toggle`'s.
-const PARTED = new Set(['Behaviors', 'Element behaviors'])
+// `anatomy` groups that document them (40.40), longest first so `data-toggle-group-item` is not `toggle`'s.
 const COMPONENTS: string[] = []
 for (const group of SITE)
-    if (PARTED.has(group.group))
+    if (group.form === 'anatomy')
         for (const page of group.pages) {
             const name = /^`(\w+)`$/.exec(page.title)?.[1]
             if (name !== undefined) COMPONENTS.push(kebab(name))

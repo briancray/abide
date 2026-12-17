@@ -5007,8 +5007,8 @@ section's names work together, and MUST be listed in a group of its own, `Guides
 `authoring`.
 
 40.41 An example shown from a `.abide` file MUST show its fence, with a fence for each file it imports from beside it, beside its running frame, and
-beneath both the markup the mounted file made, read from the live document, and, on a page of the
-groups `Behaviors` and `Element behaviors`, the CSS reaching that markup — each part and state its
+beneath both the markup the mounted file made, read from the live document, and, on a page of a
+group whose form is `anatomy` (40.40), the CSS reaching that markup — each part and state its
 `data-` attributes carry as a selector, and `examples.css`'s rule for each class the
 file writes. A page of a group MUST take the margin before its column as well as the column, and
 show the rail after it as every page does.
@@ -5070,7 +5070,7 @@ page, which MUST NOT, and the first page of a section, which MUST link the first
 before it, or the home page where none is, and the first page of the section after it, labeled each
 with its section.
 
-40.57 A page of the groups `Behaviors` and `Element behaviors` whose name writes a `data-`
+40.57 A page of a group whose form is `anatomy` (40.40) whose name writes a `data-`
 attribute MUST render, as the last subheading of its Syntax, an Attributes table: a row per selector
 a stylesheet names one of its parts or states by — every `data-` attribute its parts carry among
 them, its own and those of each component it is built on — with what the selector marks and how a
