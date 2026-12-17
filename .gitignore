@@ -34,3 +34,7 @@ packages/abide/docs/
 
 # What Tailwind's class scanner traces where DEBUG is `*` or names tailwindcss:oxide
 tailwindcss-*.log
+
+# A windowed build of the docs app and the update feed beside it: the bundle and its zipped release.
+packages/dogfood/abide-docs.app/
+packages/dogfood/updates/
