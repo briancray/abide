@@ -451,8 +451,17 @@ export const LISTENING: {
 } = {
     server: undefined,
     timeout: (received, seconds) =>
-        LISTENING.server?.timeout(received, seconds),
+        (RECEIVED_BY.get(received) ?? LISTENING.server)?.timeout(
+            received,
+            seconds,
+        ),
 }
+
+/**
+ * The listener each request was received by, where an app listens on more than one (38.340): the
+ * one its timeout is set on, and the one `server` hands back while it is served. 42.9.
+ */
+export const RECEIVED_BY = new WeakMap<Request, Bun.Server<unknown>>()
 
 /** The scope a request or `App.run` opened, or `undefined` outside every one. */
 export function currentRequestScope(): RequestScope | undefined {
@@ -673,10 +682,14 @@ export const request: typeof requestBeingServed & { ip: typeof ip } =
  * `listen` on — there is no server to hand back, and that is a throw too.
  */
 export function server<WebSocketData = unknown>(): Bun.Server<WebSocketData> {
-    within('server')
-    if (LISTENING.server === undefined)
+    const scope = within('server')
+    const listening =
+        (scope.received === undefined
+            ? undefined
+            : RECEIVED_BY.get(scope.received)) ?? LISTENING.server
+    if (listening === undefined)
         throw new Error(
             'abide: server() was called in an app with no socket bound. App.listen is what binds one. RULEBOOK 42.9.',
         )
-    return LISTENING.server as Bun.Server<WebSocketData>
+    return listening as Bun.Server<WebSocketData>
 }

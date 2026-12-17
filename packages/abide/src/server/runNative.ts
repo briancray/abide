@@ -137,6 +137,7 @@ async function launch(
         dataDirectory,
         () => bootEntered(load),
         origin.split,
+        options.network,
     )
     // What the window holds of `session.shown`, told again whenever it moves.
     let toldShown: string | undefined

@@ -4791,9 +4791,9 @@ launcher serves on a network listener as well, on every interface, beside the on
 the port that listener served at the last launch, and where another process holds that port MUST
 refuse to start, naming it.
 
-38.341 A served build, and the network listener (38.340), MUST serve https with the certificate
-and key held by the files `APP_TLS_CERT` and `APP_TLS_KEY` name, read again whenever either file
-changes, and MUST serve plain http where either is unset.
+38.341 A served build, and the network listener (38.340), MUST listen with the files
+`APP_TLS_CERT` and `APP_TLS_KEY` name as `App.listen`'s `tls` (42.26), and with none where either
+is unset.
 
 38.342 Where `onLauncher` answers `network: true`, the network listener (38.340) MUST refuse 403,
 naming this clause, a request carrying a seal while it serves plain http (38.341).
@@ -5314,6 +5314,14 @@ its mount.
 
 42.25 Under `bun test`, a build of the app a test's timeout ended MUST NOT be what a later
 `createApp` boots, and the preload MUST start every build of the app before the first test.
+
+42.26 `App.listen` given `tls` MUST serve https with the certificate and key held by the files it
+names, read again whenever either file changes, and MUST go on serving the last that served where
+what the files hold does not.
+
+42.27 Each `App.listen` MUST bind a listener of its own beside those bound before it, `App.stop`
+MUST stop every one, and `server` MUST answer the listener that received the request being
+served, or the one `App.listen` bound last where no listener received it.
 
 # 43. The measurement harness
 

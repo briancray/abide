@@ -59,6 +59,24 @@ function carriesWindowCredential(given: Request): boolean {
     return cookieOf(given, NATIVE_COOKIE) === WINDOW.secret
 }
 
+/**
+ * 44.127 — drops the window's credential from `given`'s cookies, in place: a request the network
+ * listener receives never reads as the window's, whatever it carries.
+ */
+export function dropWindowCredential(given: Request): void {
+    const header = given.headers.get('cookie')
+    if (header === null || !header.includes(NATIVE_COOKIE)) return
+    // the other cookies as sent, rather than decoded by a `CookieMap` and encoded again
+    const kept: string[] = []
+    for (const part of header.split(';')) {
+        const trimmed = part.trim()
+        if (trimmed !== '' && !trimmed.startsWith(`${NATIVE_COOKIE}=`))
+            kept.push(trimmed)
+    }
+    if (kept.length === 0) given.headers.delete('cookie')
+    else given.headers.set('cookie', kept.join('; '))
+}
+
 /** Whether the request being answered is from the native app's window, by its credential. 44.79. */
 export function fromNativeWindow(): boolean {
     return carriesWindowCredential(request())

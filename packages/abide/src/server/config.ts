@@ -377,6 +377,21 @@ export function loginUrl(): string | undefined {
 }
 
 /**
+ * 38.341 — the files `APP_TLS_CERT` and `APP_TLS_KEY` name, which a served build and the native app's
+ * network listener serve https with: `undefined` where either is unset.
+ */
+export function tlsFiles(): { cert: string; key: string } | undefined {
+    const cert = declaredString('APP_TLS_CERT')
+    const key = declaredString('APP_TLS_KEY')
+    return cert === undefined || key === undefined ? undefined : { cert, key }
+}
+
+/** Whether `APP_URL` or `APP_ORIGINS` lists `origin`. 36.23, 38.344. */
+export function isListedOrigin(origin: string): boolean {
+    return listedOrigins().has(origin)
+}
+
+/**
  * 38.322 — `APP_RELEASE_KEY`, the public key a release sent to `/__abide/releases` must be signed by:
  * `undefined` where none is set.
  */

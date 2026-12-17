@@ -7,13 +7,14 @@ import { randomToken } from '#shared/randomToken.ts'
 import { withoutTrailingSlash } from '#shared/withoutTrailingSlash.ts'
 
 import { buildAnswering, buildRefusal } from './buildAnswering.ts'
-import { configuredMount, publicUrl } from './config.ts'
-import type { App } from './createApp.ts'
+import { configuredMount, publicUrl, tlsFiles } from './config.ts'
+import { type App, listenGuarded } from './createApp.ts'
 import { reportUnexpected } from './hooks.ts'
 import { isRunning } from './isRunning.ts'
 import type { Launcher } from './launcherOptions.ts'
 import type { Launch } from './launcherPage.ts'
 import { LOOPBACK } from './LOOPBACK.ts'
+import { networkGuard } from './networkGuard.ts'
 import { ranAnyway } from './ran.ts'
 import { LISTENING } from './requestScope.ts'
 
@@ -24,6 +25,8 @@ type Remembered = {
     values: Record<string, string>
     url: string
     port: number
+    /** 38.340 — the port the network listener served at the last launch. */
+    networkPort: number
     /** 38.156 — the page's background as sRGB bytes, `null` before a page has reported one. */
     background: [number, number, number] | null
     /** 38.175 — what seals the principal cookie where the app declares no secret, minted once. */
@@ -47,6 +50,8 @@ export class NativeSession {
     private readonly boot: () => Promise<App>
     /** 38.278 — whether the app's two builds answer differently, so a connect to the web one is refused. */
     private readonly split: boolean
+    /** 38.340 — whether a start opens a network listener too, and on what terms. */
+    private readonly network: boolean | 'http'
     readonly remembered: Remembered
     /** What the window shows: the app served here, one elsewhere, or neither. */
     private current: { url: string; app: App | undefined } | undefined
@@ -57,12 +62,14 @@ export class NativeSession {
         directory: string,
         boot: () => Promise<App>,
         split: boolean,
+        network: boolean | 'http',
         remembered: Remembered,
     ) {
         this.stateFile = stateFileOf(directory)
         this.serverFile = serverFileOf(directory)
         this.boot = boot
         this.split = split
+        this.network = network
         this.remembered = remembered
         this.current = undefined
         this.failure = undefined
@@ -70,23 +77,26 @@ export class NativeSession {
 
     /**
      * The session `directory`'s `native.json` remembers, or a fresh one where there is none. `split`
-     * is whether the app's two builds answer differently (38.278).
+     * is whether the app's two builds answer differently (38.278), and `network` what `onLauncher`
+     * answered for it (38.340).
      */
     static async open(
         directory: string,
         boot: () => Promise<App>,
         split = false,
+        network: boolean | 'http' = false,
     ): Promise<NativeSession> {
         const remembered: Remembered = {
             last: null,
             values: {},
             url: '',
             port: 0,
+            networkPort: 0,
             background: null,
             principalSecret: randomToken(32, 'hex'),
             ...(await rememberedIn(directory)),
         }
-        return new NativeSession(directory, boot, split, remembered)
+        return new NativeSession(directory, boot, split, network, remembered)
     }
 
     /** The address the window shows, `undefined` where it shows the launcher. */
@@ -135,20 +145,25 @@ export class NativeSession {
         try {
             await app.listen({ hostname: LOOPBACK, port })
         } catch (thrown) {
-            await app.stop().catch(reportUnexpected)
-            if (
-                port !== 0 &&
-                (thrown as { code?: unknown }).code === 'EADDRINUSE'
-            )
-                return this.refuse({
-                    form: 'start',
-                    message: `Port ${port}, which this app serves on, is held by ${await holderOf(port)}. Quit it, then start again.`,
-                    issues: {},
-                })
-            return this.refuse(refused(thrown))
+            return this.refuse(await stoppedOver(app, thrown, port))
         }
         const server = LISTENING.server as Bun.Server<unknown>
         this.remembered.port = server.port ?? 0
+        // 38.340 — THE NETWORK LISTENER, beside the window's on a port of its own: on every interface,
+        // behind its guard (38.342-38.344, 44.127), serving https where 38.341's files are set.
+        if (this.network !== false) {
+            const networkPort = this.remembered.networkPort
+            try {
+                this.remembered.networkPort =
+                    (await listenGuarded(
+                        app,
+                        { port: networkPort, tls: tlsFiles() },
+                        networkGuard(this.network),
+                    )) ?? 0
+            } catch (thrown) {
+                return this.refuse(await stoppedOver(app, thrown, networkPort))
+            }
+        }
         this.remembered.last = { start: kept }
         this.current = {
             url: `${server.url.origin}${configuredMount()}/`,
@@ -385,6 +400,25 @@ async function holderOf(port: number): Promise<string> {
         if (pid !== '') return `${command || 'a process'} (pid ${pid})`
     } catch {}
     return 'another process'
+}
+
+/**
+ * 38.75, 38.340 — the app a listener would not bind stopped, and the start's refusal: the holder of
+ * the remembered `port` where another process has it, else the error.
+ */
+async function stoppedOver(
+    app: App,
+    thrown: unknown,
+    port: number,
+): Promise<Failure> {
+    await app.stop().catch(reportUnexpected)
+    if (port !== 0 && (thrown as { code?: unknown }).code === 'EADDRINUSE')
+        return {
+            form: 'start',
+            message: `Port ${port}, which this app serves on, is held by ${await holderOf(port)}. Quit it, then start again.`,
+            issues: {},
+        }
+    return refused(thrown)
 }
 
 /** A start's refusal: 27.7's issues by field, or the error's message. */

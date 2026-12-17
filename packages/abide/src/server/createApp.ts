@@ -81,12 +81,14 @@ import {
     holdScope,
     inReleasedScope,
     LISTENING,
+    RECEIVED_BY,
     RECEIVED_FROM,
     rungsTook,
     serverTiming,
 } from './requestScope.ts'
 import { heldBody } from './streamEvent.ts'
 import { traceResponse, writeRequestSpan } from './trace.ts'
+import { watchFiles } from './watchFiles.ts'
 
 // 28.8 — one line per request.
 const REQUEST_NAMESPACE = 'abide:request'
@@ -119,6 +121,8 @@ export interface App {
         hostname?: string | undefined
         /** A unix socket's path, listened on in place of a port and a host. */
         unix?: string | undefined
+        /** The files holding the certificate and key https is served with — plain http where none is given. 42.26. */
+        tls?: { cert: string; key: string } | undefined
     }): Promise<void>
     stop(): Promise<void>
     [Symbol.asyncDispose](): Promise<void>
@@ -381,7 +385,10 @@ export async function bootEntered(
     let inFlight = 0
     let drained: (() => void) | undefined
     let stopping = false
-    let bound: Bun.Server<unknown> | undefined
+    // 42.9 — every listener `listen` bound, and what each stops watching as the app stops (42.26).
+    const bound = new Set<Bun.Server<unknown>>()
+    const unwatches: (() => void)[] = []
+    let opened: Mux | undefined
 
     // 42.19, 42.20, 42.21 — inside the scope, ahead of anything that reads either.
     const presume = (options: Presumed | undefined): void => {
@@ -507,6 +514,7 @@ export async function bootEntered(
     // 42.10 — stop accepting, drain, and only then the teardown `onStop` wraps (37.4).
     async function stopOnce(): Promise<void> {
         stopping = true
+        for (const unwatch of unwatches.splice(0)) unwatch()
         // 42.11 — every open socket is closed rather than left to the process's exit, and every
         // stream ended, which a listener's stop otherwise waits on for as long as it streams.
         mux?.closeAll(1001, 'the app is stopping')
@@ -516,7 +524,7 @@ export async function bootEntered(
         abortStopSignal()
         const settleJobs = stopJobs()
         const drain = (async () => {
-            await bound?.stop()
+            await Promise.all([...bound].map((server) => server.stop()))
             if (inFlight > 0)
                 await new Promise<void>((done) => {
                     drained = done
@@ -541,13 +549,15 @@ export async function bootEntered(
             }),
         ])
         clearTimeout(deadline)
-        if (!finished) await bound?.stop(true)
+        if (!finished)
+            await Promise.all([...bound].map((server) => server.stop(true)))
         // What the requests drained here left behind them.
         endHeld()
-        if (LISTENING.server === bound) LISTENING.server = undefined
+        if (LISTENING.server !== undefined && bound.has(LISTENING.server))
+            LISTENING.server = undefined
         // 16.42 — a stopped app answers no `raw` call made outside every request.
         if (RPC_SERVER.raw === answerRaw) RPC_SERVER.raw = null
-        bound = undefined
+        bound.clear()
         // 7.21 — the signal says stop for the whole of the stop, `onStop` included, and no longer.
         try {
             await compose(inOrder(HOOKS.stops, booting), async () => {})(
@@ -560,34 +570,51 @@ export async function bootEntered(
         }
     }
 
-    return {
-        fetch,
-        run,
-        // 42.9 — the socket, and what `server` hands back from then on.
-        async listen(options) {
-            // The upgrade carries its request to `open`, where the connection is made over the socket.
-            type Upgraded = {
-                request: Request
-                connection: MuxConnection | undefined
-            }
-            const server = Bun.serve<Upgraded>({
-                ...listenerOptions(options),
+    /**
+     * Binds a listener over `fetch` — `listen`'s, and the native app's network listener, whose
+     * `guard` answers in the app's place or passes the request on, and sees each answer it sends.
+     */
+    const bind = async (
+        options: Parameters<App['listen']>[0],
+        guard: ListenerGuard | undefined,
+    ): Promise<number | undefined> => {
+        // The upgrade carries its request to `open`, where the connection is made over the socket.
+        type Upgraded = {
+            request: Request
+            connection: MuxConnection | undefined
+        }
+        const serve = (
+            port: number | undefined,
+            tls: { cert: string; key: string } | undefined,
+        ): Bun.Server<unknown> => {
+            const secure = tls !== undefined
+            return Bun.serve<Upgraded>({
+                ...listenerOptions({ ...options, port }),
+                ...(tls === undefined ? {} : { tls }),
                 // 18.1, 37.3 — THE ONE MUX, upgraded where the app lane admitted it.
                 fetch: async (request, server) => {
+                    const refused = guard?.admit(request, secure)
+                    if (refused !== undefined) return refused
                     // 22.12 — where it came from, for `request.ip` to answer.
                     RECEIVED_FROM.set(request, server.requestIP(request))
+                    RECEIVED_BY.set(
+                        request,
+                        server as unknown as Bun.Server<unknown>,
+                    )
                     const answered = await fetch(request)
-                    return admitsMux(request, answered, booted)
-                        ? upgraded(server, request, {
-                              request,
-                              connection: undefined,
-                          })
-                        : answered
+                    if (admitsMux(request, answered, booted))
+                        return upgraded(server, request, {
+                            request,
+                            connection: undefined,
+                        })
+                    return guard === undefined
+                        ? answered
+                        : guard.answered(answered, secure)
                 },
                 websocket: {
                     ...muxSocketOptions(),
                     open(socket) {
-                        socket.data.connection = opened.connect(
+                        socket.data.connection = opened?.connect(
                             socket.data.request,
                             socket,
                         )
@@ -603,19 +630,109 @@ export async function bootEntered(
                         socket.data.connection?.drained()
                     },
                 },
-            })
-            bound = server as unknown as Bun.Server<unknown>
-            LISTENING.server = bound
-            // 54.11 — ONCE THE PORT IS THIS APP'S: a port taken throws above, and a job started ahead of it
-            // would have begun a run in an app that never opened. Read by `open`, which no connection
-            // reaches before this returns.
-            const opened = openMux()
+            }) as unknown as Bun.Server<unknown>
+        }
+        const files = options?.tls
+        let tls = files === undefined ? undefined : await tlsIn(files)
+        let server = serve(options?.port, tls)
+        bound.add(server)
+        // 42.9 — `server` outside a request answers what `listen` bound last; a guarded listener is
+        // handed back only to a request it received.
+        if (guard === undefined) LISTENING.server = server
+        // 54.11 — ONCE THE PORT IS THIS APP'S: a port taken throws above, and a job started ahead of it
+        // would have begun a run in an app that never opened. One mux however many listeners share it.
+        opened ??= openMux()
+        if (files === undefined) return server.port
+        // 42.26 — A RENEWED CERTIFICATE IS SERVED BY A LISTENER BOUND AGAIN ON THE SAME PORT: bun's
+        // `reload` keeps the certificate the server was made with. The old one stops accepting and
+        // finishes what it is answering; a certificate that will not serve leaves the last one serving.
+        unwatches.push(
+            watchFiles([files.cert, files.key], () => {
+                void (async () => {
+                    const renewed = await tlsIn(files).catch(() => undefined)
+                    if (
+                        stopping ||
+                        renewed === undefined ||
+                        (renewed.cert === tls?.cert && renewed.key === tls.key)
+                    )
+                        return
+                    const previous = server
+                    const port = previous.port
+                    void previous.stop()
+                    bound.delete(previous)
+                    try {
+                        server = serve(port, renewed)
+                        tls = renewed
+                    } catch (thrown) {
+                        reportUnexpected(thrown)
+                        server = serve(port, tls)
+                    }
+                    bound.add(server)
+                    if (LISTENING.server === previous) LISTENING.server = server
+                })()
+            }),
+        )
+        return server.port
+    }
+
+    const app = {
+        fetch,
+        run,
+        // 42.9 — the socket, and what `server` hands back from then on.
+        listen: async (options: Parameters<App['listen']>[0]) => {
+            await bind(options, undefined)
         },
         openMux,
         stop,
         // 42.14.
         [Symbol.asyncDispose]: stop,
     }
+    LISTEN_GUARDED.set(app, bind)
+    return app
+}
+
+/**
+ * What a listener's guard does with what it receives (38.340): answer a request in the app's place
+ * — or pass it on, changed in place — and the app's answer, as the listener sends it. `secure` is
+ * whether the listener serves https at the time.
+ */
+export type ListenerGuard = {
+    admit(request: Request, secure: boolean): Response | undefined
+    answered(response: Response, secure: boolean): Response
+}
+
+// The guarded bind of each app, which no `App` carries: a guard is the native app's network
+// listener's alone (38.340), and the interface is what a host or a test binds.
+const LISTEN_GUARDED = new WeakMap<
+    App,
+    (
+        options: Parameters<App['listen']>[0],
+        guard: ListenerGuard | undefined,
+    ) => Promise<number | undefined>
+>()
+
+/** Binds a listener of `app` behind `guard`, as `App.listen` binds one with none, answering its port. 38.340. */
+export function listenGuarded(
+    app: App,
+    options: Parameters<App['listen']>[0],
+    guard: ListenerGuard,
+): Promise<number | undefined> {
+    const bind = LISTEN_GUARDED.get(app)
+    if (bind === undefined)
+        throw new Error('abide: this App was not made by createApp.')
+    return bind(options, guard)
+}
+
+/** 42.26 — the certificate and key the files `files` names hold, read as text. */
+async function tlsIn(files: {
+    cert: string
+    key: string
+}): Promise<{ cert: string; key: string }> {
+    const [cert, key] = await Promise.all([
+        Bun.file(files.cert).text(),
+        Bun.file(files.key).text(),
+    ])
+    return { cert, key }
 }
 
 /**

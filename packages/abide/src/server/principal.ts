@@ -36,7 +36,7 @@ import { SEAL_HEADER } from './SEAL_HEADER.ts'
 import { signInChanged } from './signInChanged.ts'
 
 // 26.18.
-const PRINCIPAL_COOKIE = 'abide-principal'
+export const PRINCIPAL_COOKIE = 'abide-principal'
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 const PRINCIPAL_LOG = namedLogger('abide:principal')

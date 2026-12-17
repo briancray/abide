@@ -46,6 +46,8 @@ export type LauncherOptions = {
     inspector?: boolean | undefined
     panelWidth?: number | undefined
     panelHeight?: number | undefined
+    /** 38.340 — a network listener beside the window's, and 38.342, 38.343 — `'http'` lets a login cross it in the clear. */
+    network?: boolean | 'http' | undefined
 } & (
     | {
           start?: true | 'immediately' | undefined
@@ -82,6 +84,7 @@ export type Launcher = {
     start: boolean | 'immediately'
     connect: boolean
     update: string | undefined
+    network: boolean | 'http'
 }
 
 const SIZES = [
@@ -105,6 +108,7 @@ const SWITCHES = [
     'inspector',
     'dock',
     'menuBarExtra',
+    'network',
 ] as const
 const CHOICES: Record<string, readonly string[]> = {
     titlebar: ['standard', 'hidden', 'inset'],
@@ -113,6 +117,7 @@ const CHOICES: Record<string, readonly string[]> = {
     // 38.183, 38.187 — beside the booleans `SWITCHES` takes.
     dock: ['window'],
     start: ['immediately'],
+    network: ['http'],
 }
 
 /**
@@ -143,6 +148,7 @@ export function launcherOf(answered: unknown): Launcher | string {
         start: true,
         connect: true,
         update: undefined,
+        network: false,
     }
     if (answered === undefined) return launcher
     if (!isRecord(answered))

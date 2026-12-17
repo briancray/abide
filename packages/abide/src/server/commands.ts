@@ -16,6 +16,7 @@ import { processBuild, servedBuild, spawnedBuild } from './appBuild.ts'
 import { developed, developFolders } from './appData.ts'
 import { banner } from './banner.ts'
 import { buildAnswering, buildRefusal } from './buildAnswering.ts'
+import { tlsFiles } from './config.ts'
 import { type App, type AppHandle, appRoot, enterApp } from './createApp.ts'
 import { stopOnSignalOrFault } from './faultPolicy.ts'
 import { logIn, LOGIN_BROWSER } from './heldSeals.ts'
@@ -484,6 +485,8 @@ async function served(
     await booted.listen({
         port: port === undefined ? undefined : Number(port),
         hostname,
+        // 38.341 — https where `APP_TLS_CERT` and `APP_TLS_KEY` name the files.
+        tls: tlsFiles(),
     })
     stopOnSignalOrFault(booted)
     const server = LISTENING.server as Bun.Server<unknown>
