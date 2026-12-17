@@ -2469,9 +2469,8 @@ function releaseChunks(cell: Cell, stream: Stream): void {
 }
 
 /**
- * The streams holding a wake, all drained by one task.
+ * The streams holding a wake, all drained by one task — never a task per stream.
  *
- * THE STREAMS HOLDING A WAKE, and one task drains all of them — never a task per stream.
  * The pull is untouched: a read taken before the task runs materializes what has landed
  * (12.12), so what waits is only the telling.
  */
@@ -2847,10 +2846,9 @@ function failureOf(cell: Cell): unknown {
 }
 
 /**
- * `busy` without subscribing.
+ * `busy` without subscribing, for a caller that is not a reader.
  *
- * `busy` WITHOUT SUBSCRIBING, for a caller that is not a reader — `then` asks it and must not
- * become a probe edge of whatever body happens to be on the stack.
+ * `then` asks it and must not become a probe edge of whatever body happens to be on the stack.
  *
  * A VALUE WITH NOTHING UNDER IT ANSWERS FROM ITS OWN FIELD, here and in `readyNow`. The walks
  * already test this, one frame in — hoisting it costs nothing to the graph case and is the whole

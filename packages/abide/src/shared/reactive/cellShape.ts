@@ -22,9 +22,8 @@ export type Adoption = { source: Cell; stop: () => void }
 /**
  * The window a `throttle` or a `debounce` holds open, allocated only where one is declared.
  *
- * THE WINDOW A `throttle` OR A `debounce` HOLDS OPEN (RULEBOOK 5.8). One field on the
- * cell rather than one per window field, allocated only where a value declared one — the
- * shape `adoption` already uses, and for the same reason.
+ * RULEBOOK 5.8. One field on the cell rather than one per window field — the shape `adoption`
+ * already uses, and for the same reason.
  *
  * WHAT A WINDOW CAPS IS THE WAKE, NEVER THE PRODUCTION (5.9). Every write still mints and
  * the ordinal moves. What waits is the value a READER sees and the cascade that tells it so,
@@ -53,9 +52,8 @@ export type Cap = {
     /**
      * The production the window is holding back, while `holding` is set.
      *
-     * The production the window is holding back. `holding` is a field rather than a test
-     * against `held`, because `undefined` is a value an app can write and so cannot carry
-     * the absence.
+     * `holding` is a field rather than a test against `held`, because `undefined` is a value an
+     * app can write and so cannot carry the absence.
      */
     held: unknown
     holding: boolean
@@ -89,8 +87,6 @@ export type Cap = {
 
 /**
  * A value's store and the state of its writes, allocated only where a `store` was declared.
- *
- * A VALUE'S STORE AND WHAT ITS WRITES ARE DOING, allocated only where a `store` was declared.
  *
  * 8.10: ONE WRITE IN FLIGHT AND ONE PENDING. A production arriving while a write is out replaces
  * the pending value rather than queueing behind it: a slow store handed every intermediate is doing
@@ -155,18 +151,18 @@ export type Stream = {
      */
     materializedAt: number
     /**
-     * Whether `value` is a write rather than a materialization.
+     * Whether `value` is a write rather than a materialization, while `materializedAt` stands.
      *
-     * WHETHER `value` IS A WRITE rather than a materialization, while `materializedAt` stands. A value
-     * forwarding this stream serves the write the way it would have served a production (11.58).
+     * A value forwarding this stream serves the write the way it would have served a production
+     * (11.58).
      */
     written: boolean
     /**
      * How many chunks a reader has been told of.
      *
-     * HOW MANY CHUNKS A READER HAS BEEN TOLD OF. Every chunk as it lands, without a cap; with one,
-     * only what the window has released (5.17) — the rest are in `chunks` for a cursor (5.10) and
-     * out of what a read materializes until the release.
+     * Every chunk as it lands, without a cap; with one, only what the window has released (5.17) —
+     * the rest are in `chunks` for a cursor (5.10) and out of what a read materializes until the
+     * release.
      */
     visible: number
     /** The run in flight, told to return when a newer run supersedes it. */
@@ -174,9 +170,9 @@ export type Stream = {
     /**
      * Which run is current; only a new run moves it.
      *
-     * WHICH RUN IS CURRENT, and only a new run moves it. Apart from `generation`, which every
-     * write moves so that a load it overtook lands nowhere — a write over a stream stands beside
-     * the stream (9.11) rather than superseding it, and sharing the counter stopped the stream.
+     * Apart from `generation`, which every write moves so that a load it overtook lands nowhere — a
+     * write over a stream stands beside the stream (9.11) rather than superseding it, and sharing
+     * the counter stopped the stream.
      */
     run: number
     /**
@@ -194,9 +190,8 @@ export type Stream = {
     /**
      * The stream this one forwards, and `null` on a value that produces its own.
      *
-     * THE STREAM THIS ONE FORWARDS (11.15), and `null` on a value that produces its own. A
-     * value adopting a stream IS that stream to a cursor, a guard and an await, so it holds
-     * the adopted value's buffer and ring rather than copies — and this is what stops a
+     * 11.15. A value adopting a stream IS that stream to a cursor, a guard and an await, so it
+     * holds the adopted value's buffer and ring rather than copies — and this is what stops a
      * trigger on it starting its body as though the body were the generator.
      */
     source: Cell | null
@@ -316,9 +311,8 @@ export class Cell {
     /**
      * Whether a read may answer with `value`.
      *
-     * WHETHER A READ MAY ANSWER WITH `value`. Implies `landed`, and is false over a landed value
-     * a trigger, an abort or an adoption has stopped serving — which is the state `landed`
-     * alone cannot say.
+     * Implies `landed`, and is false over a landed value a trigger, an abort or an adoption has
+     * stopped serving — which is the state `landed` alone cannot say.
      */
     declare servable: boolean
     /**
@@ -455,11 +449,11 @@ export class Cell {
     /** `null` on every value whose body is not an async generator, which is nearly all. */
     declare stream: Stream | null
     /**
-     * Whether a read may ever take the field straight.
+     * Whether a read may ever take the field straight: no accumulation to materialize.
      *
-     * WHETHER A READ MAY EVER TAKE THE FIELD STRAIGHT: no accumulation to materialize. Derived by `simpleShape`, at construction and where a forwarded stream comes
-     * and goes. `setDirect` reads this one field where it
-     * would otherwise read one per mechanism that needs the read to go a frame in.
+     * Derived by `simpleShape`, at construction and where a forwarded stream comes and goes.
+     * `setDirect` reads this one field where it would otherwise read one per mechanism that needs
+     * the read to go a frame in.
      */
     declare plain: boolean
     /**
@@ -489,8 +483,7 @@ export class Cell {
     /**
      * The scope this value was built in, and so the one its body runs under.
      *
-     * 11.32 — THE SCOPE THIS VALUE WAS BUILT IN, and so the one its body runs under. `undefined` in a
-     * browser, and on a server for a value built outside any request.
+     * 11.32. `undefined` in a browser, and on a server for a value built outside any request.
      */
     declare scope: Scope | undefined
     /**
