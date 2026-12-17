@@ -323,7 +323,6 @@ function counted(count: number, one: string, many: string): string {
                 </div>
             </header>
         {/if}
-        <!-- The file showing, copied from the code's own corner: two sheets, a tick once copied. -->
         <CopyCorner label="Copy the file" value={copiedSource} />
         <div class="file-panel" {...(imported.length > 0 ? files.tab('abide').panel : {})}>
             <div class="scroll" {...scrollEdges()}>

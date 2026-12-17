@@ -622,7 +622,6 @@ function watchFrame(element: Element): () => void {
                 <div class="scroll" {...scrollEdges()}>
                     <Code language={languageOf(chosen)} caption={chosen} code={chosenFile?.text ?? ''} foldClasses={true} />
                 </div>
-                <!-- The file as written, copied from the code's own corner: two sheets, a tick once copied. -->
                 <CopyCorner label="Copy the file" value={() => chosenFile?.text ?? ''} />
             </div>
             {#if chosenFile && chosenFile.learn.length > 0}
