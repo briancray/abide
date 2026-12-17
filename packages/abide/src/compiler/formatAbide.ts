@@ -12,6 +12,7 @@ import {
     ELSE_IF,
     forSeparators,
     parseAbide,
+    sameTag,
 } from './parseAbide.ts'
 import { sameTemplate } from './sameTemplate.ts'
 import {
@@ -241,9 +242,10 @@ function piecesOf(source: string, codeBlocks: Set<number>): Piece[] {
             const close = source.indexOf('>', at)
             if (close === -1) break
             flushText(at)
-            // Folded as the open tag was, so `</Section>` closes `<Section>` and `</DIV>` closes `<div>`.
-            const name = foldedTag(source.slice(at + 2, close).trim())
-            if (open[open.length - 1] === name) {
+            // Matched as the parser matches it (`sameTag`), so `</card>` closes `<Card>` here too.
+            const name = source.slice(at + 2, close).trim()
+            const innermost = open[open.length - 1]
+            if (typeof innermost === 'string' && sameTag(innermost, name)) {
                 open.pop()
                 pieces.push({ kind: 'close' })
             }

@@ -1114,7 +1114,7 @@ function bodyOf(block: TemplateNode | InlineComponent): {
  * An HTML tag name is ASCII case-INSENSITIVE, so `</DIV>` closes a `<div>`. A component name is
  * TitleCase (32.17) and an exact match is a case of this one, so there is no second rule here.
  */
-function sameTag(left: string, right: string): boolean {
+export function sameTag(left: string, right: string): boolean {
     return left.toLowerCase() === right.toLowerCase()
 }
 

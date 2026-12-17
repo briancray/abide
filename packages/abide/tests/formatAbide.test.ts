@@ -169,6 +169,25 @@ test('the markup is indented by its element and block nesting — 38.127', async
 `)
 })
 
+// THE REVERT: match a close tag to its open one case-sensitively; `</card>` then closes nothing and
+// the `<div>` after it is indented one level too deep — `    <div>`.
+test('a close tag closes its element whatever its case, as the parser reads it — 38.127', async () => {
+    const { text } = await formatted(`<Card>
+<p>x</p>
+</card>
+<div>
+<span>y</span>
+</div>
+`)
+    expect(text).toBe(`<Card>
+    <p>x</p>
+</card>
+<div>
+    <span>y</span>
+</div>
+`)
+})
+
 // THE REVERT: drop `keepsKind`; the second span gains indentation, so 33.17 no longer drops the
 // newline between the two and the page grows a space it never had.
 test('a run 33.17 drops between two nodes gains no indentation — 38.127', async () => {
