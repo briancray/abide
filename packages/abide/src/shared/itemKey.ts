@@ -8,6 +8,7 @@
 
 import { type Live, live } from './live.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
+import { unowned } from './reactive/watch.ts'
 
 /** What tells one item from another: a string or a number, compared as it is and written as text only into an id. */
 export type ItemKey = string | number
@@ -115,6 +116,22 @@ export function keptFor<Key, Made>(
         made.set(key, held)
     }
     return held
+}
+
+/**
+ * 51.192 — whether `picked` holds a key, as one computed per key, so a pick wakes the parts whose key
+ * it moved in or out rather than every part reading the one set. Built unowned, as a part's spread
+ * is where it is first asked for and its rerun would stop it.
+ */
+export function pickedCells(
+    picked: Reactive<ReadonlySet<ItemKey>>,
+    shown: () => number,
+    listed: () => Iterable<ItemKey>,
+): (key: ItemKey) => Reactive<boolean> {
+    const cells = new Map<ItemKey, Reactive<boolean>>()
+    const make = (key: ItemKey) =>
+        unowned(() => reactive((): boolean => picked.get().has(key)))
+    return (key) => keptFor(cells, key, shown, listed, make)
 }
 
 /** The keys of `items` in order, as `keyOf` tells each apart: one computed every part reads (49.16). */

@@ -7366,7 +7366,9 @@ item it lists or holds carries that text as its `label`, ignoring case.
 
 51.192 `Listbox`'s `option`, `tree`'s `node` and `sortableTable`'s `row` MUST each answer the same
 listener for each event of a key at every call, and a change of which key is active, selected, in the
-tab order or expanded MUST wake the binding of only a part whose attributes it changes.
+tab order or expanded MUST wake the binding of only a part whose attributes it changes. A pick MUST
+likewise wake the binding of only a `combobox` or `select` option whose `data-selected` or
+`aria-selected` it changes.
 
 51.193 A press on `select`'s trigger MUST open its list where it is shut and shut it where it is
 open, and focus reaching the trigger MUST NOT open it.

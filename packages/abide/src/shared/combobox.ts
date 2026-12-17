@@ -12,6 +12,7 @@ import {
     keyerOf,
     type KeyOption,
     type LabelOption,
+    pickedCells,
     writtenBy,
 } from './itemKey.ts'
 import { type LabelRun, labelRuns, needlesOf } from './labelRuns.ts'
@@ -481,6 +482,16 @@ export function combobox<Item, Multiple extends boolean = false>(
         else if (one !== undefined) keys.add(key(one as Item))
         return keys
     })
+    // 51.192 — an option's own answer to whether it is picked, pruned to the keys listed.
+    const isPicked = pickedCells(
+        pickedKeys,
+        () => (listed.peek() ?? NOTHING).length,
+        () => {
+            const keys: ItemKey[] = []
+            for (const item of listed.peek() ?? NOTHING) keys.push(key(item))
+            return keys
+        },
+    )
 
     return {
         id,
@@ -558,20 +569,20 @@ export function combobox<Item, Multiple extends boolean = false>(
             return creating.get() as Item | undefined
         },
         option: (item) => {
-            const held = () => pickedKeys.get().has(key(item))
+            const picked = isPicked(key(item))
             return withPart(
                 list.option(item),
                 {
                     'data-combobox-option': '',
                     get 'data-selected'() {
-                        return held() ? '' : undefined
+                        return picked.get() ? '' : undefined
                     },
                 },
                 // 51.55 — where it picks many, what is selected is what is picked, as `select` says it.
                 many
                     ? {
                           get 'aria-selected'() {
-                              return held() ? 'true' : 'false'
+                              return picked.get() ? 'true' : 'false'
                           },
                       }
                     : {},

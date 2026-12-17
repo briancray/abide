@@ -10,6 +10,7 @@ import {
     keyerOf,
     type KeyOption,
     type LabelOption,
+    pickedCells,
     writtenBy,
 } from './itemKey.ts'
 import { type Listbox, listbox } from './listbox.ts'
@@ -19,6 +20,7 @@ import type { PlaceOptions } from './place.ts'
 import { popoverOn } from './popover.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
+import { untracked } from './reactive/tracking.ts'
 import { reactiveOver } from './reactiveOver.ts'
 import { typeahead } from './roving.ts'
 import { type Picked, toggled } from './Selection.ts'
@@ -135,6 +137,17 @@ export function select<Item, Multiple extends boolean = false>(
         for (const each of picks.get()) keys.add(key(each))
         return keys
     })
+    // 51.192 — an option's own answer to whether it is picked, pruned to the keys listed.
+    const isPicked = pickedCells(
+        pickedKeys,
+        () => untracked(listed, undefined, undefined).length,
+        () => {
+            const keys: ItemKey[] = []
+            for (const item of untracked(listed, undefined, undefined))
+                keys.push(key(item))
+            return keys
+        },
+    )
     const open = reactive(false)
     const trigger = reactive<HTMLElement | undefined>(undefined)
     // The key the arrows are on while the list is open, set to the first pick's as it opens (51.194).
@@ -314,19 +327,18 @@ export function select<Item, Multiple extends boolean = false>(
             return listed()
         },
         option: (item) => {
+            const picked = isPicked(key(item))
             const part = withPart(list.option(item), {
                 'data-select-option': '',
                 get 'data-selected'() {
-                    return pickedKeys.get().has(key(item)) ? '' : undefined
+                    return picked.get() ? '' : undefined
                 },
             })
             // Where it picks many, what is selected is what is picked, not the option the arrows are on.
             if (many)
                 withPart(part, {
                     get 'aria-selected'() {
-                        return pickedKeys.get().has(key(item))
-                            ? 'true'
-                            : 'false'
+                        return picked.get() ? 'true' : 'false'
                     },
                 })
             return part
