@@ -49,6 +49,8 @@ const UNREAD_SWEEP_MS = 30_000
  */
 class Following {
     id: number
+    /** The mux it was subscribed on, which unfollows it. */
+    mux: Mux
     address: string
     args: unknown
     version: number | undefined
@@ -64,13 +66,14 @@ class Following {
     unread: boolean
 
     constructor(
-        id: number,
+        mux: Mux,
         address: string,
         args: unknown,
         version: number | undefined,
         entry: () => unknown,
     ) {
-        this.id = id
+        this.id = mux.nextId++
+        this.mux = mux
         this.address = address
         this.args = args
         this.version = version
@@ -577,11 +580,11 @@ export function followRpc(
     lifeMs: number | undefined,
     entry: () => unknown,
 ): void {
-    const key = `${address} ${canonicalKey(args)}`
+    const key = followKey(address, args)
     let following = FOLLOWING.get(key)
     if (following === undefined) {
         const mux = muxFor(address)
-        following = new Following(mux.nextId++, address, args, version, entry)
+        following = new Following(mux, address, args, version, entry)
         FOLLOWING.set(key, following)
         mux.subscribe(following)
         sweepLater()
@@ -598,7 +601,7 @@ export function followRpc(
 
 /** Stops following the copy for `address` and `args`, which `followRpc` started. */
 function unfollowRpc(address: string, args: unknown): void {
-    const key = `${address} ${canonicalKey(args)}`
+    const key = followKey(address, args)
     const following = FOLLOWING.get(key)
     if (following === undefined) return
     unfollowAt(key, following)
@@ -607,7 +610,12 @@ function unfollowRpc(address: string, args: unknown): void {
 function unfollowAt(key: string, following: Following): void {
     FOLLOWING.delete(key)
     clearTimeout(following.expiry)
-    muxFor(following.address).unfollow(following.id)
+    following.mux.unfollow(following.id)
+}
+
+/** `FOLLOWING`'s key for the copy of `address` at `args`. */
+function followKey(address: string, args: unknown): string {
+    return `${address} ${canonicalKey(args)}`
 }
 
 let sweep: ReturnType<typeof setTimeout> | undefined
