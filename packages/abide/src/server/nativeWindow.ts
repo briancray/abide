@@ -9,7 +9,12 @@ import { randomToken } from '#shared/randomToken.ts'
 import { askerOf } from './askerOf.ts'
 import { CALLER_COOKIE } from './callerOf.ts'
 import { cookieOf } from './cookieOf.ts'
-import { type AnsweringApp, request } from './requestScope.ts'
+import {
+    type AnsweringApp,
+    request,
+    type RequestScope,
+    scopeFor,
+} from './requestScope.ts'
 
 /** The cookie the native app's window carries its credential in. 44.79. */
 const NATIVE_COOKIE = 'abide-native-credential'
@@ -72,8 +77,15 @@ export function noteBooted(app: AnsweringApp): void {
 }
 
 /** The app the window's latest request reached, or the one booted last. 44.100. */
-export function windowApp(): AnsweringApp | undefined {
-    return WINDOW.app
+/**
+ * 44.100, 44.113 — the window's asker and a scope over it in the window's app, for a call no request
+ * made; `undefined` outside the native app. The caller releases the scope.
+ */
+export function windowScope():
+    { asker: Request; scope: RequestScope } | undefined {
+    const asker = windowAsker()
+    if (asker === undefined || WINDOW.app === undefined) return undefined
+    return { asker, scope: scopeFor(asker, asker, WINDOW.app) }
 }
 
 /**

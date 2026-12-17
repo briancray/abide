@@ -39,14 +39,13 @@ import { askerOf } from './askerOf.ts'
 import { callerOf } from './callerOf.ts'
 import type { Presumed } from './createApp.ts'
 import { mcpFailure, type McpReply, McpSurface } from './generatedSurfaces.ts'
-import { windowApp, windowAsker } from './nativeWindow.ts'
+import { windowScope } from './nativeWindow.ts'
 import { signedInClaims } from './principal.ts'
 import {
-    type AnsweringApp,
     askingRequest,
     inOpenScope,
     releaseScope,
-    scopeFor,
+    type RequestScope,
     within,
 } from './requestScope.ts'
 
@@ -118,7 +117,7 @@ export async function* assistant(
     // 44.57 — A `global` VALUE'S RUN IS NO REQUEST'S, whichever request reached it first: the reader
     // leaving is not the end of an answer every other reader is reading.
     const asking = askingRequest()
-    const window = asking === undefined ? windowAsker() : undefined
+    const window = asking === undefined ? windowScope() : undefined
     if (window !== undefined) {
         yield* asWindow(window, messages, provider, options)
         return
@@ -379,19 +378,17 @@ export function forwardOf(tools: Toolbox): McpForward {
  * Called only inside the native app.
  */
 async function* asWindow(
-    asker: Request,
+    { asker, scope }: { asker: Request; scope: RequestScope },
     messages: AssistantMessage[],
     provider: Provider,
     options: AssistantOptions,
 ): AsyncGenerator<AssistantEvent> {
-    const app = windowApp() as AnsweringApp
     // 44.57 — the asker's own signal never aborts, so the app stopping ends the conversation, or the
     // caller's signal.
     const ended =
         options.signal === undefined
             ? abortSignal()
             : AbortSignal.any([abortSignal(), options.signal])
-    const scope = scopeFor(asker, asker, app)
     const conversation = converse(
         messages,
         provider,

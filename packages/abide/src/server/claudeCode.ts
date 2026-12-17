@@ -61,15 +61,13 @@ import { callerOf } from './callerOf.ts'
 import { config, listSetting, ownOrigin, settingOn } from './config.ts'
 import { mcpFailure } from './generatedSurfaces.ts'
 import { followedOwn, mountedOwn } from './mountHandlers.ts'
-import { fromNativeWindow, windowApp, windowAsker } from './nativeWindow.ts'
+import { fromNativeWindow, windowScope } from './nativeWindow.ts'
 import { signedInAs } from './principal.ts'
 import {
-    type AnsweringApp,
     askingRequest,
     inOpenScope,
     releaseScope,
     request,
-    scopeFor,
 } from './requestScope.ts'
 import { shellQuoted } from './shellQuoted.ts'
 
@@ -477,12 +475,12 @@ async function asAsker<Answer>(
     const owner = asking === undefined ? abortSignal() : asking.signal
     const signal = given === undefined ? owner : AbortSignal.any([owner, given])
     if (asking !== undefined) return body(signal)
-    const window = windowAsker()
+    const window = windowScope()
     if (window === undefined)
         throw new Error(
             'abide: an MCP tool was called outside a request, and there is no one to call it as — no request is being answered, and outside the native app there is no window to ask as. RULEBOOK 44.113.',
         )
-    const scope = scopeFor(window, window, windowApp() as AnsweringApp)
+    const { scope } = window
     try {
         return await inOpenScope(scope, () => body(signal))
     } finally {
