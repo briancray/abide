@@ -10,6 +10,7 @@
 // into the head, and the browser's own stored `debug` answers only where the document carries none.
 
 import { APP_META } from './APP_META.ts'
+import { documentMeta } from './documentMeta.ts'
 import { DEBUG_META } from './DEBUG_META.ts'
 import { numberFromText } from './numberFromText.ts'
 import { paint } from './paint.ts'
@@ -111,19 +112,13 @@ function keep(list: LogRecord[], record: LogRecord): void {
  */
 let documentDebugRead: string | undefined
 
-let documentAppRead: string | undefined
 
 function environment(name: string): string | undefined {
     if (typeof process !== 'undefined') return process.env[name]
     // 28.4 — the app's name, as the server wrote it into the document.
     if (name === 'APP_NAME') {
-        documentAppRead ??=
-            (typeof document === 'undefined'
-                ? undefined
-                : document
-                      .querySelector(`meta[name="${APP_META}"]`)
-                      ?.getAttribute('content')) ?? ''
-        return documentAppRead === '' ? undefined : documentAppRead
+        const app = documentMeta(APP_META)
+        return app === '' ? undefined : app
     }
     if (name !== 'DEBUG') return undefined
     documentDebugRead ??= documentDebug() ?? ''

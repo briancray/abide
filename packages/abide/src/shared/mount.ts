@@ -5,24 +5,12 @@
 // EVERY ABSOLUTE ADDRESS abide produces goes through `mounted`, and every one it matches through
 // `unmounted`, so an app that has never thought about a sub-path already serves under one.
 
+import { documentMeta } from './documentMeta.ts'
 import { MOUNT_META } from './MOUNT_META.ts'
 
 /** The app's mount, `''` for the root: the document's `<meta>` until a server fills the slot. */
-export const MOUNT: { current: () => string } = { current: documentMount }
-
-// READ ONCE PER DOCUMENT. A document abide did not render carries no `<meta>`, and a selector that
-// finds nothing has walked the whole document to say so — `url()` in a `{#for}` row paid that per
-// row, 10.3 ms against 1.4 ms for a 1000-row build in chromium. The server writes the tag ahead of
-// the script, so the first read already sees the answer every later one would.
-let documentMountRead: string | undefined
-
-function documentMount(): string {
-    if (typeof document === 'undefined') return ''
-    documentMountRead ??=
-        document
-            .querySelector(`meta[name="${MOUNT_META}"]`)
-            ?.getAttribute('content') ?? ''
-    return documentMountRead
+export const MOUNT: { current: () => string } = {
+    current: () => documentMeta(MOUNT_META),
 }
 
 /**

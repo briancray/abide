@@ -1,3 +1,4 @@
+import { documentMeta } from './documentMeta.ts'
 import { isRecord } from './isRecord.ts'
 import { appName } from './log.ts'
 import { PACKAGE_META } from './PACKAGE_META.ts'
@@ -8,8 +9,6 @@ import { UNNAMED } from './UNNAMED.ts'
 export const STORE_PACKAGE: { name: () => string | undefined } = {
     name: () => undefined,
 }
-
-let documentPackageRead: string | undefined
 
 /** The deadline a value written now with `ttl` runs out at, `null` where it never does (8.26). */
 export function expiresAfter(ttl: number): number | null {
@@ -32,13 +31,8 @@ export function storeKey(key: string): string {
 function packageName(): string {
     const named = STORE_PACKAGE.name()
     if (named !== undefined) return named
-    documentPackageRead ??=
-        (typeof document === 'undefined'
-            ? undefined
-            : document
-                  .querySelector(`meta[name="${PACKAGE_META}"]`)
-                  ?.getAttribute('content')) ?? ''
-    return documentPackageRead === '' ? UNNAMED : documentPackageRead
+    const meta = documentMeta(PACKAGE_META)
+    return meta === '' ? UNNAMED : meta
 }
 
 /**
