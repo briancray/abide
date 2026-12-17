@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import AskForText from './AskForText.abide'
 import AskYesOrNo from './AskYesOrNo.abide'
 import DrawTheDialog from './DrawTheDialog.abide'
@@ -34,13 +35,6 @@ async function ask(code: string) {
 async function answer(name: 'confirm' | 'cancel') {
     ;(part(name) as HTMLButtonElement).click()
     await settled()
-    flushSync()
-}
-
-function type(text: string) {
-    const input = part('input') as HTMLInputElement
-    input.value = text
-    input.dispatchEvent(new Event('input', { bubbles: true }))
     flushSync()
 }
 
@@ -108,7 +102,7 @@ test('OK stays disabled until the word is typed, and then confirms', async () =>
     using _type = await mount(TypeToConfirm({}))
     await ask("prompts.confirm({ mustType: 'Item 1' })")
     expect((part('confirm') as HTMLButtonElement).disabled).toBe(true)
-    type(' ITEM 1 ')
+    typeInto(part('input') as HTMLInputElement, ' ITEM 1 ')
     expect((part('confirm') as HTMLButtonElement).disabled).toBe(false)
     await answer('confirm')
     expect(dialog().open).toBe(false)
@@ -120,11 +114,11 @@ test('OK takes the text typed, and Cancel keeps the old name — 50.33', async (
     using _host = await mount(DrawTheDialog({}))
     using _text = await mount(AskForText({}))
     await ask("prompts.prompt('Name')")
-    type('Item 2')
+    typeInto(part('input') as HTMLInputElement, 'Item 2')
     await answer('cancel')
     expect(readout('Name')).toBe('Name: Item 1')
     await ask("prompts.prompt('Name')")
-    type('Item 2')
+    typeInto(part('input') as HTMLInputElement, 'Item 2')
     await answer('confirm')
     expect(readout('Name')).toBe('Name: Item 2')
     expect(dialog().open).toBe(false)

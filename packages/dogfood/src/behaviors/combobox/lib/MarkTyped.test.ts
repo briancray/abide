@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import MarkTyped from './MarkTyped.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -11,9 +11,7 @@ const input = () => document.querySelector('input') as HTMLInputElement
 // THE REVERT: render the label whole in `MarkTyped` — no option carries a mark.
 test('what was typed is marked in each option it lists — 51.106', async () => {
     using _picker = await mount(MarkTyped({}))
-    input().value = 'APP'
-    input().dispatchEvent(new Event('input'))
-    flushSync()
+    typeInto(input(), 'APP')
     expect(
         [...document.querySelectorAll('[role=option]')].map((option) =>
             option.textContent?.trim(),

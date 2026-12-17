@@ -1,17 +1,14 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import BoundValue from './BoundValue.abide'
 
 const shown = () => document.querySelector('p')?.textContent?.trim()
 
 async function type(text: string) {
-    const field = document.querySelector('input') as HTMLInputElement
-    field.value = text
-    field.dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
+    typeInto(document.querySelector('input') as HTMLInputElement, text)
     await settled()
 }
 

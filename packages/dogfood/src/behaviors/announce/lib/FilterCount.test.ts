@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import FilterCount from './FilterCount.abide'
 
 const region = () =>
@@ -13,21 +13,16 @@ const spoken = () =>
         (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
     )
 
-function type(text: string) {
-    const input = document.querySelector('input') as HTMLInputElement
-    input.value = text
-    input.dispatchEvent(new Event('input'))
-    flushSync()
-}
+const input = () => document.querySelector('input') as HTMLInputElement
 
 // THE REVERT: drop the `announce` from `filter`, and the region stays empty as the list narrows.
 test('a filter reads out how many match, each message in place of the last — 50.49, 50.51', async () => {
     using _filter = await mount(FilterCount({}))
     expect(region().getAttribute('aria-live')).toBe('polite')
     expect(readOut()).toBe('')
-    type('a')
+    typeInto(input(), 'a')
     expect(readOut()).toBe('2 of 3 match')
-    type('an')
+    typeInto(input(), 'an')
     expect(readOut()).toBe('1 of 3 match')
 })
 
@@ -35,10 +30,10 @@ test('a filter reads out how many match, each message in place of the last — 5
 // reuses the node the first one made — a screen reader hears nothing new.
 test('the same words said twice land twice, each replacing the last — 50.52', async () => {
     using _filter = await mount(FilterCount({}))
-    type('b')
+    typeInto(input(), 'b')
     const first = spoken()
     expect(readOut()).toBe('1 of 3 match')
-    type('ba')
+    typeInto(input(), 'ba')
     expect(readOut()).toBe('1 of 3 match')
     expect(spoken()).not.toBe(first)
 })

@@ -6,6 +6,7 @@ import { expect, test } from 'bun:test'
 import { type AssistantEvent, flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { typeInto } from '../../tests/driveExamples.ts'
 import Conversation from './Conversation.abide'
 
 /** A run's opening, as the Messages API streams it. */
@@ -51,12 +52,10 @@ const settled = async () => {
 
 /** Writes `question` in the composer and sends it. */
 function send(question: string) {
-    const input = document.querySelector(
-        '[data-chat-input]',
-    ) as HTMLTextAreaElement
-    input.value = question
-    input.dispatchEvent(new Event('input'))
-    flushSync()
+    typeInto(
+        document.querySelector('[data-chat-input]') as HTMLTextAreaElement,
+        question,
+    )
     document
         .querySelector('[data-chat-composer]')
         ?.dispatchEvent(new Event('submit', { cancelable: true }))

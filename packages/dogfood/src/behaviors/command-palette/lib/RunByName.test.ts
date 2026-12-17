@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
-import { press } from '../../../../tests/driveExamples.ts'
+import { press, typeInto } from '../../../../tests/driveExamples.ts'
 import MarkWords from './MarkWords.abide'
 import MatchKeywords from './MatchKeywords.abide'
 import OpenOnItsKey from './OpenOnItsKey.abide'
@@ -26,12 +26,6 @@ const ran = () =>
     [...document.querySelectorAll('p')]
         .find((line) => line.textContent?.startsWith('Ran:'))
         ?.textContent?.trim()
-
-function type(text: string) {
-    input().value = text
-    input().dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
-}
 
 async function open() {
     ;(document.querySelector('button') as HTMLButtonElement).click()
@@ -62,7 +56,7 @@ test('the palette opens on its key, lists what is typed and runs it', async () =
     await Promise.resolve()
     expect(dialog().getAttribute('aria-label')).toBe('Jump anywhere')
     expect(input().getAttribute('role')).toBe('combobox')
-    type('good')
+    typeInto(input(), 'good')
     expect(options()).toEqual(['Say goodbye'])
     press('Enter')
     expect(dialog().open).toBe(false)
@@ -75,17 +69,17 @@ test('typing lists the commands whose label or keywords hold every word', async 
     {
         using _keywords = await mount(MatchKeywords({}))
         await open()
-        type('wave')
+        typeInto(input(), 'wave')
         expect(options()).toEqual(['Say hello'])
-        type('say leave')
+        typeInto(input(), 'say leave')
         expect(options()).toEqual(['Say goodbye'])
-        type('zebra')
+        typeInto(input(), 'zebra')
         expect(options()).toEqual([])
     }
     using _empty = await mount(SayNothingMatches({}))
     await open()
     expect(dialog().querySelector('[role=status]')).toBeNull()
-    type('zz')
+    typeInto(input(), 'zz')
     expect(dialog().querySelector('[role=status]')?.textContent?.trim()).toBe(
         'Nothing matches.',
     )
@@ -125,7 +119,7 @@ test('Escape is left to the dialog', async () => {
 test('each word typed is marked in the labels it is in', async () => {
     using _marks = await mount(MarkWords({}))
     await open()
-    type('he say')
+    typeInto(input(), 'he say')
     expect(options()).toEqual(['Say hello'])
     expect(
         [...dialog().querySelectorAll('mark[data-command-palette-match]')].map(
@@ -141,9 +135,9 @@ test('commands built from what is typed are listed as it changes', async () => {
     using _palette = await mount(SearchForWhatIsTyped({}))
     await open()
     expect(options()).toEqual(['Say hello'])
-    type('lunch')
+    typeInto(input(), 'lunch')
     expect(options()).toEqual(['Search for lunch'])
-    type('lunch spots')
+    typeInto(input(), 'lunch spots')
     expect(options()).toEqual(['Search for lunch spots'])
     press('Enter')
     expect(ran()).toBe('Ran: Search for lunch spots')

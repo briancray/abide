@@ -3,7 +3,7 @@ import { afterEach, expect, jest, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
-import { pressOn } from '../../../../tests/driveExamples.ts'
+import { pressOn, typeInto } from '../../../../tests/driveExamples.ts'
 import SearchItems from './SearchItems.abide'
 
 // The example holds a search back 200 ms after the last keystroke (51.18).
@@ -17,12 +17,6 @@ const options = () =>
     }))
 const open = () => document.querySelector('[data-open]') !== null
 
-function typeNow(text: string) {
-    input().value = text
-    input().dispatchEvent(new Event('input'))
-    flushSync()
-}
-
 // The debounce runs on a fake clock, set before the mount so every one of its timers is on it; the
 // search it lets out answers on the real one.
 async function stopTyping() {
@@ -33,7 +27,7 @@ async function stopTyping() {
 }
 
 async function type(text: string) {
-    typeNow(text)
+    typeInto(input(), text)
     await stopTyping()
 }
 
@@ -69,7 +63,7 @@ test('a search in flight keeps the last options listed — 51.19, 51.23, 51.31',
     using _picker = await mount(SearchItems({}))
     await type('a')
     expect(options()).toHaveLength(2)
-    typeNow('zz')
+    typeInto(input(), 'zz')
     expect([
         options().length,
         document.querySelector('[data-busy]') !== null,

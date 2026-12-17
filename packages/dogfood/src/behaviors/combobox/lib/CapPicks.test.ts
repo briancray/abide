@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
-import { press } from '../../../../tests/driveExamples.ts'
+import { press, typeInto } from '../../../../tests/driveExamples.ts'
 import CapPicks from './CapPicks.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -16,22 +15,16 @@ const options = () =>
         option.textContent?.trim(),
     )
 
-function type(text: string) {
-    input().value = text
-    input().dispatchEvent(new Event('input'))
-    flushSync()
-}
-
 const enter = () => press('Enter', { on: input() })
 
 // THE REVERT: clear the typed text before `value.set` rather than after it settles, and the
 // refused "Cherry" is wiped from the field.
 test('a pick the schema refuses leaves the picks, the field and the list as they stood', async () => {
     using _picker = await mount(CapPicks({}))
-    type('Banana')
+    typeInto(input(), 'Banana')
     enter()
     expect(chips()).toEqual(['Apple', 'Banana'])
-    type('Cherry')
+    typeInto(input(), 'Cherry')
     enter()
     expect(chips()).toEqual(['Apple', 'Banana'])
     expect(input().value).toBe('Cherry')

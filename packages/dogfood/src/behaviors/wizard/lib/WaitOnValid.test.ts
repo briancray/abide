@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import GoBackToAStep from './GoBackToAStep.abide'
 import WaitOnValid from './WaitOnValid.abide'
 
@@ -15,9 +16,7 @@ test('the wizard goes on once a step is done', async () => {
     using _wait = await mount(WaitOnValid({}))
     expect([onStep(), next().disabled]).toEqual(['On step: 1', true])
     const name = document.querySelector('input') as HTMLInputElement
-    name.value = 'Text 1'
-    name.dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
+    typeInto(name, 'Text 1')
     expect(next().disabled).toBe(false)
     next().click()
     flushSync()

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
-import { press } from '../../../../tests/driveExamples.ts'
+import { press, typeInto } from '../../../../tests/driveExamples.ts'
 import OwnChips from './OwnChips.abide'
 
 const input = () => document.querySelector('input') as HTMLInputElement
@@ -11,12 +11,6 @@ const chips = () =>
     [...document.querySelectorAll('[data-combobox-chip]')].map((chip) =>
         chip.firstChild?.textContent?.trim(),
     )
-
-function type(text: string) {
-    input().value = text
-    input().dispatchEvent(new Event('input'))
-    flushSync()
-}
 
 function pick(name: string) {
     const option = [
@@ -30,7 +24,7 @@ function pick(name: string) {
 // THE REVERT: read `value` as one item, and the second pick replaces the first.
 test('picking adds an option, picking it again takes it out, and the list stays open — 51.33', async () => {
     using _picker = await mount(OwnChips({}))
-    type('a')
+    typeInto(input(), 'a')
     const apple = pick('Apple')
     expect(chips()).toEqual(['Apple'])
     // The list stays open, the typed text is cleared, and the pick is marked.

@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
-import { press } from '../../../../tests/driveExamples.ts'
+import { press, typeInto } from '../../../../tests/driveExamples.ts'
 import SearchKeysAndValues from './SearchKeysAndValues.abide'
 
 // A row's pointer, read back from the id the parts write on its item.
@@ -14,14 +13,8 @@ const shown = () => items().map(pointerOf)
 const at = (pointer: string) =>
     items().find((item) => pointerOf(item) === pointer) as HTMLElement
 const found = () => document.querySelector('.status')?.textContent?.trim()
-function search(text: string) {
-    const input = document.querySelector(
-        '[data-json-inspector-search]',
-    ) as HTMLInputElement
-    input.value = text
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
-}
+const searchField = () =>
+    document.querySelector('[data-json-inspector-search]') as HTMLInputElement
 
 const ROOT_OPEN = ['', '/name', '/count', '/done', '/note', '/tags', '/section']
 
@@ -30,7 +23,7 @@ const ROOT_OPEN = ['', '/name', '/count', '/done', '/note', '/tags', '/section']
 // `/section` carries `data-match`.
 test('a search shows its matches and what holds them, opened and marked', async () => {
     using _json = await mount(SearchKeysAndValues({}))
-    search('loaded')
+    typeInto(searchField(), 'loaded')
     expect(shown()).toEqual(['', '/section', '/section/status'])
     expect(found()).toBe('Found: 1')
     expect(at('/section/status').hasAttribute('data-match')).toBe(true)
@@ -38,7 +31,7 @@ test('a search shows its matches and what holds them, opened and marked', async 
     expect(at('/section/status').querySelector('mark')?.textContent).toBe(
         'loaded',
     )
-    search('')
+    typeInto(searchField(), '')
     expect(shown()).toEqual(ROOT_OPEN)
 })
 
@@ -48,13 +41,13 @@ test('a search shows its matches and what holds them, opened and marked', async 
 // once the search is cleared.
 test('a row shut during a search stays shut until the search changes', async () => {
     using _json = await mount(SearchKeysAndValues({}))
-    search('loaded')
+    typeInto(searchField(), 'loaded')
     at('/section').focus()
     press('ArrowLeft')
     expect(shown()).toEqual(['', '/section'])
-    search('loade')
+    typeInto(searchField(), 'loade')
     expect(shown()).toEqual(['', '/section', '/section/status'])
-    search('')
+    typeInto(searchField(), '')
     expect(shown()).toEqual(ROOT_OPEN)
 })
 
@@ -62,7 +55,7 @@ test('a row shut during a search stays shut until the search changes', async () 
 // the entries that match under a match, and `/tags` shows as a leaf.
 test('a matching row keeps everything it holds', async () => {
     using _json = await mount(SearchKeysAndValues({}))
-    search('tags')
+    typeInto(searchField(), 'tags')
     expect(shown()).toEqual(['', '/tags'])
     expect(at('/tags').getAttribute('aria-expanded')).toBe('false')
     at('/tags').focus()

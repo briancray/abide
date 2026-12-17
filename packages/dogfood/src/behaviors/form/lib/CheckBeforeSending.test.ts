@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import addValid from '../addValid.rpc.ts'
 import CheckBeforeSending from './CheckBeforeSending.abide'
 
@@ -13,11 +13,6 @@ const shown = () =>
     )
 const field = (name: string) =>
     document.querySelector(`input[name=${name}]`) as HTMLInputElement
-const typed = (name: string, value: string) => {
-    field(name).value = value
-    field(name).dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
-}
 const submit = async () => {
     ;(document.querySelector('form') as HTMLFormElement).requestSubmit()
     await settled()
@@ -28,7 +23,7 @@ const submit = async () => {
 // with none. THE REVERT: never hide `error`'s element — the name's shows too.
 test("a submit that does not fit shows field by field what the handler's refusal says", async () => {
     using _form = await mount(CheckBeforeSending({}))
-    typed('name', 'Item 2')
+    typeInto(field('name'), 'Item 2')
     await submit()
     let refusal: unknown
     try {
@@ -61,7 +56,7 @@ test('a refused submit moves focus to the first field with a message', async () 
 test('an edit checks the form again', async () => {
     using _form = await mount(CheckBeforeSending({}))
     await submit()
-    typed('name', 'Item 2')
+    typeInto(field('name'), 'Item 2')
     expect(shown()).toHaveLength(1)
     expect(field('name').hasAttribute('aria-invalid')).toBe(false)
     expect(field('amount').getAttribute('aria-invalid')).toBe('true')

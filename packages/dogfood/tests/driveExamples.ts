@@ -32,6 +32,19 @@ export const pressOn =
         press(key, { ...init, on: target() })
 
 /**
+ * Text typed as a browser types it — the field's value set and an `input` that bubbles — with what it
+ * changed flushed.
+ */
+export function typeInto(
+    field: HTMLInputElement | HTMLTextAreaElement,
+    text: string,
+): void {
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    flushSync()
+}
+
+/**
  * The animation frames a test asks for, held by id and run when the test says, each handed the time
  * it names — so a test reads what a frame does without waiting on a real one. Installed before each
  * test and put back after it.

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 
-import { flushSync } from '@abide/abide'
 import { mount, settled } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import saveCount from '../saveCount.rpc.ts'
 import CheckAValue from './CheckAValue.abide'
 import CheckWithAFunction from './CheckWithAFunction.abide'
@@ -18,9 +18,7 @@ test('a value that does not fit names its field, and one that fits has no issues
         'name',
     ])
     const field = document.querySelector('input') as HTMLInputElement
-    field.value = 'Ad'
-    field.dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
+    typeInto(field, 'Ad')
     expect(issues()).toBe('Issues: none')
 })
 

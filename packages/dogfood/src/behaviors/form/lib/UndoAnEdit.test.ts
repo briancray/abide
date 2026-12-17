@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import { flushSync } from '@abide/abide'
 import { mount } from '@abide/harness/abide'
 
+import { typeInto } from '../../../../tests/driveExamples.ts'
 import UndoAnEdit from './UndoAnEdit.abide'
 
 // 56.18, 56.22 — RESET PUTS THE FORM BACK AS IT OPENED, and is disabled while there is nothing to undo.
@@ -12,9 +13,7 @@ test('reset puts the form back as it opened', async () => {
     const name = document.querySelector('input[name=name]') as HTMLInputElement
     const reset = document.querySelector('button') as HTMLButtonElement
     expect(reset.disabled).toBe(true)
-    name.value = 'Item 2'
-    name.dispatchEvent(new Event('input', { bubbles: true }))
-    flushSync()
+    typeInto(name, 'Item 2')
     expect(reset.disabled).toBe(false)
     reset.click()
     flushSync()
