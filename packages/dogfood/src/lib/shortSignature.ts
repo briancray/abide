@@ -89,21 +89,25 @@ function returnedName(
     return (words.at(-1) as string).toLowerCase()
 }
 
-/** The parameters of the call a signature is, each as declared, or `undefined` for one that is not a call. */
-function parametersIn(code: string): string[] | undefined {
+/**
+ * The call a signature is, past any type parameters: its parameters, each as declared, and what it
+ * returns as written — or `undefined` for one that is not a call.
+ */
+function callOf(
+    code: string | undefined,
+): { parameters: string[]; returned: string } | undefined {
+    if (code === undefined) return undefined
     let callable = code.trim()
     if (callable.startsWith('<'))
         callable = callable.slice(closing(callable, 0) + 1).trim()
     if (!callable.startsWith('(')) return undefined
     const end = closing(callable, 0)
-    if (
-        !callable
-            .slice(end + 1)
-            .trim()
-            .startsWith('=>')
-    )
-        return undefined
-    return splitTop(callable.slice(1, end), ',')
+    const after = callable.slice(end + 1).trim()
+    if (!after.startsWith('=>')) return undefined
+    return {
+        parameters: splitTop(callable.slice(1, end), ','),
+        returned: after.slice(2).trim(),
+    }
 }
 
 /** A declared parameter's type, in short form, or `''` where it declares none. */
@@ -285,9 +289,7 @@ export function parametersTyped(
 ): { parameter: string; type: string }[] {
     const code = /`([^`]+)`/.exec(signature)?.[1]
     const typed: { parameter: string; type: string }[] = []
-    for (const declared of (code === undefined
-        ? undefined
-        : parametersIn(code)) ?? []) {
+    for (const declared of callOf(code)?.parameters ?? []) {
         const colon = topLevel(declared, ':')[0]
         if (colon === undefined) continue
         const type = typeNamedOrSpelled(declared.slice(colon + 1))
@@ -311,14 +313,8 @@ function typeNamedOrSpelled(written: string): string | undefined {
  * `readonly LabelRun[]`. `undefined` where the cell is not a call or returns none of these.
  */
 export function returnTyped(signature: string): string | undefined {
-    let callable = /`([^`]+)`/.exec(signature)?.[1]?.trim()
-    if (callable === undefined) return undefined
-    if (callable.startsWith('<'))
-        callable = callable.slice(closing(callable, 0) + 1).trim()
-    if (!callable.startsWith('(')) return undefined
-    const after = callable.slice(closing(callable, 0) + 1).trim()
-    if (!after.startsWith('=>')) return undefined
-    const returned = after.slice(2).trim()
+    const returned = callOf(/`([^`]+)`/.exec(signature)?.[1])?.returned
+    if (returned === undefined) return undefined
     const item = /^(?:readonly\s+)?(\w+)(?:<.*>)?\[\]$/s.exec(returned)?.[1]
     return item === undefined ? typeNamedOrSpelled(returned) : `${item}[]`
 }
