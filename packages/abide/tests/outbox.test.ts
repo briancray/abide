@@ -120,7 +120,9 @@ test('a GET loaded offline three times is asked again once when the browser is o
         sent.length = 0
         dispatchEvent(new Event('online'))
         await Bun.sleep(30)
-        expect(sent.filter((each) => each.path === '/rpc/getNote').length).toBe(1)
+        expect(sent.filter((each) => each.path === '/rpc/getNote').length).toBe(
+            1,
+        )
         expect(note.get()).toEqual({ from: 'server', path: '/rpc/getNote' })
     } finally {
         delete (navigator as { onLine?: boolean }).onLine
