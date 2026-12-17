@@ -4599,14 +4599,6 @@ function releaseOrphan(cell: Cell): void {
 
 RELEASING.unread = (source: Tracked): void => releaseOrphan(source as Cell)
 
-/**
- * 12.14 for a derived value built unowned, whose holder drops it: released now where nothing reads
- * it, else once its last reader leaves.
- */
-export function letGo(value: Reactive<unknown>): void {
-    orphan(cellOf(value))
-}
-
 /** Builds a `Reactive` over a new `Cell` and starts the work it is for (1.7). */
 export function createReactive<
     Stored,

@@ -19,6 +19,7 @@ import {
 import { type ItemKey, pickedCells } from '#shared/itemKey.ts'
 import { cellOf } from '#shared/reactive/cellShape.ts'
 import type { Reactive } from '#shared/reactive/index.ts'
+import { collectWatches } from '#shared/reactive/watch.ts'
 
 const ITEMS = Array.from({ length: 40 }, (_, at) => `item${at}`)
 
@@ -99,13 +100,14 @@ test('an accordion lets go of the parts of keys no longer listed', () => {
     expect(faq.item(0)).not.toBe(first)
 })
 
-// 51.192 — A PICKED CELL PRUNED FROM THE MAP LETS GO OF WHAT IT READS. Built unowned, nothing
-// stops it, so held only by the map it stayed on `picked`'s readers once dropped, and every later
-// pick marked each key the list had ever rendered. 200 keys read and their watches stopped, then
-// 10 others listed.
+// 51.192 — A PICKED CELL PRUNED FROM THE MAP LETS GO OF WHAT IT READS. Built unowned, nothing else
+// stops it: held only by the map, it stayed on `picked`'s readers once dropped, and every later pick
+// marked each key the list had ever rendered. 200 keys bound, then 10 others listed while the 200
+// are still bound — a part let go of while read is released when its last reader leaves — and a
+// cell read again after it is let go answers what is picked now.
 //
-// THE REVERT: drop `letGo` from `pickedCells`' `keptFor`; `picked` holds 210 readers where 10 are
-// due.
+// THE REVERT: build `pickedCells`' cells with `unowned` in place of `ownedPart`; `picked` holds
+// [210, 210] readers where [210, 10] are due.
 test('a picked cell pruned from the list stops reading the picked keys — 51.192', () => {
     const picked = reactive<ReadonlySet<ItemKey>>(new Set<ItemKey>())
     let listed: number[] = Array.from({ length: 200 }, (_, at) => at)
@@ -114,14 +116,25 @@ test('a picked cell pruned from the list stops reading the picked keys — 51.19
         () => listed.length,
         () => listed,
     )
+    const pruned = cellFor(0)
     const first = listed.map((key) => watch(() => void cellFor(key).get()))
     flushSync()
-    for (const stop of first) stop()
     listed = Array.from({ length: 10 }, (_, at) => 1000 + at)
     for (const key of listed) WATCHES.push(watch(() => void cellFor(key).get()))
     flushSync()
-    expect(cellOf(picked).readers.length).toBe(10)
+    const held = [liveReaders(picked)]
+    for (const stop of first) stop()
+    held.push(liveReaders(picked))
+    expect(held).toEqual([210, 10])
+    picked.set(new Set([0]))
+    expect(pruned.get()).toBe(true)
 })
+
+/** The readers `value` holds that are live: a released one is counted dead where it stands. */
+function liveReaders(value: unknown): number {
+    const cell = cellOf(value)
+    return cell.readers.length - cell.deadReaders
+}
 
 /** Spreads every part `partsOf(item)` answers, inside a watch per item; answers their stops. */
 function spreadEach<Item>(
@@ -143,42 +156,67 @@ function spreadEach<Item>(
     return stops
 }
 
+/** A listbox's option and a tree's node, each over `items` and the app's `selected`. */
+const PART_BUILDERS = [
+    (
+        items: Reactive<readonly number[]>,
+        selected: Reactive<number | undefined>,
+    ) => {
+        const box = listbox({ items, selected })
+        return (key: number) =>
+            box.option(key) as unknown as Record<string, unknown>
+    },
+    (
+        items: Reactive<readonly number[]>,
+        selected: Reactive<number | undefined>,
+    ) => {
+        const view = tree({ items, selected, children: () => undefined })
+        return (key: number) =>
+            view.node(key) as unknown as Record<string, unknown>
+    },
+]
+
 // 51.192 — THE SAME FOR A LISTBOX'S ROW AND A TREE'S NODE: each is built unowned, and its values
 // read the selection held by the app. 200 read and their watches stopped, then 10 others listed.
 //
-// THE REVERT: drop `dropRow` / `dropNode` from their `keepListed`; [210, 210] readers of `selected`
-// where [10, 10] are due.
+// THE REVERT: build their parts with `unowned` in place of `ownedPart`; [210, 210] readers of
+// `selected` where [10, 10] are due.
 test('a listbox row and a tree node pruned from the list stop reading the selection — 51.192', () => {
     const first = Array.from({ length: 200 }, (_, at) => at)
     const next = Array.from({ length: 10 }, (_, at) => 1000 + at)
     const held: number[] = []
-    for (const build of [
-        (
-            items: Reactive<readonly number[]>,
-            selected: Reactive<number | undefined>,
-        ) => {
-            const box = listbox({ items, selected })
-            return (key: number) =>
-                box.option(key) as unknown as Record<string, unknown>
-        },
-        (
-            items: Reactive<readonly number[]>,
-            selected: Reactive<number | undefined>,
-        ) => {
-            const view = tree({ items, selected, children: () => undefined })
-            return (key: number) =>
-                view.node(key) as unknown as Record<string, unknown>
-        },
-    ]) {
+    for (const build of PART_BUILDERS) {
         const items = reactive<readonly number[]>(first)
         const selected = reactive<number | undefined>(undefined)
         const partsOf = build(items, selected)
-        const own = cellOf(selected).readers.length
+        const own = liveReaders(selected)
         for (const stop of spreadEach(first, partsOf)) stop()
         items.set(next)
         flushSync()
         WATCHES.push(...spreadEach(next, partsOf))
-        held.push(cellOf(selected).readers.length - own)
+        held.push(liveReaders(selected) - own)
     }
     expect(held).toEqual([10, 10])
+})
+
+// 51.192 — AND EVERY PART LETS GO WHEN WHAT BUILT THE WIDGET ENDS. Too few keys to prune — 20 —
+// so only the owner's end reaches them: a component's setup, collected here as `mount` collects one.
+//
+// THE REVERT: drop `partsOwned` from `listbox` and `tree`; [21, 21] readers of `selected` stay
+// where [0, 0] are due.
+test('a listbox row and a tree node stop reading the selection once their owner ends — 51.192', () => {
+    const keys = Array.from({ length: 20 }, (_, at) => at)
+    const held: number[] = []
+    for (const build of PART_BUILDERS) {
+        const items = reactive<readonly number[]>(keys)
+        const selected = reactive<number | undefined>(undefined)
+        const setup: (() => void)[] = []
+        const outer = collectWatches(setup)
+        const partsOf = build(items, selected)
+        collectWatches(outer)
+        for (const stop of spreadEach(keys, partsOf)) stop()
+        for (const stop of setup) stop()
+        held.push(liveReaders(selected))
+    }
+    expect(held).toEqual([0, 0])
 })

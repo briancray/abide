@@ -8,8 +8,7 @@
 
 import { type Live, live } from './live.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
-import { letGo } from './reactive/Reactive.ts'
-import { unowned } from './reactive/watch.ts'
+import { type Disposer, owned, ownedBy } from './reactive/watch.ts'
 
 /** What tells one item from another: a string or a number, compared as it is and written as text only into an id. */
 export type ItemKey = string | number
@@ -85,22 +84,50 @@ export function keyerOf<Item, Key extends ItemKey>(
     }
 }
 
+// 51.192 — the stops of what each part `ownedPart` built derived, run as the part is let go.
+const PART_STOPS = new WeakMap<object, Disposer[]>()
+
+/**
+ * `make`'s part, built as `unowned` builds — a part's spread is where it is first asked for, and its
+ * rerun would stop what it built — with what it derives kept to be let go with it (51.192).
+ */
+export function ownedPart<Made extends object>(make: () => Made): Made {
+    const stops: Disposer[] = []
+    const made = ownedBy(stops, make)
+    if (stops.length > 0) PART_STOPS.set(made, stops)
+    return made
+}
+
+/** 51.192, 12.14 — what `part` derived stops reading, now where nothing reads it, else after. */
+function letPartGo(part: unknown): void {
+    if (typeof part !== 'object' && typeof part !== 'function') return
+    const stops = PART_STOPS.get(part as object)
+    if (stops === undefined) return
+    PART_STOPS.delete(part as object)
+    for (const stop of stops) stop()
+}
+
+/** Every part `made` holds let go when what is building it now ends: a setup, or a request. */
+export function partsOwned(made: Map<unknown, unknown>): void {
+    owned(() => {
+        for (const part of made.values()) letPartGo(part)
+    })
+}
+
 /**
  * Past 64 made and twice the `shown` count, lets go of every one whose key `listed` no longer names —
- * `listed` asked only then, so a list growing past 64 pays no walk of its keys per new one. `dropped`
- * hears each one let go, for what holding it in the map was all that kept from being released.
+ * `listed` asked only then, so a list growing past 64 pays no walk of its keys per new one.
  */
-export function keepListed<Key, Made>(
-    made: Map<Key, Made>,
+export function keepListed<Key>(
+    made: Map<Key, unknown>,
     shown: number,
     listed: () => Iterable<Key>,
-    dropped?: (stale: Made) => void,
 ): void {
     if (made.size <= 64 || made.size <= 2 * shown) return
     const kept = new Set(listed())
     for (const [key, stale] of made)
         if (!kept.has(key)) {
-            dropped?.(stale)
+            letPartGo(stale)
             made.delete(key)
         }
 }
@@ -115,11 +142,10 @@ export function keptFor<Key, Made>(
     shown: () => number,
     listed: () => Iterable<Key>,
     make: (key: Key) => Made,
-    dropped?: (stale: Made) => void,
 ): Made {
     let held = made.get(key)
     if (held === undefined) {
-        if (made.size > 64) keepListed(made, shown(), listed, dropped)
+        if (made.size > 64) keepListed(made, shown(), listed)
         held = make(key)
         made.set(key, held)
     }
@@ -128,9 +154,9 @@ export function keptFor<Key, Made>(
 
 /**
  * 51.192 — whether `picked` holds a key, as one computed per key, so a pick wakes the parts whose key
- * it moved in or out rather than every part reading the one set. Built unowned, as a part's spread
- * is where it is first asked for and its rerun would stop it — so a pruned one is let go (51.192), or
- * it stays on `picked`'s readers, and every pick after marks each key the list ever rendered.
+ * it moved in or out rather than every part reading the one set. Each is an `ownedPart`, let go when
+ * pruned or when the parts' owner ends, or it stays on `picked`'s readers, and every pick after marks
+ * each key the list ever rendered.
  */
 export function pickedCells(
     picked: Reactive<ReadonlySet<ItemKey>>,
@@ -138,9 +164,10 @@ export function pickedCells(
     listed: () => Iterable<ItemKey>,
 ): (key: ItemKey) => Reactive<boolean> {
     const cells = new Map<ItemKey, Reactive<boolean>>()
+    partsOwned(cells)
     const make = (key: ItemKey) =>
-        unowned(() => reactive((): boolean => picked.get().has(key)))
-    return (key) => keptFor(cells, key, shown, listed, make, letGo)
+        ownedPart(() => reactive((): boolean => picked.get().has(key)))
+    return (key) => keptFor(cells, key, shown, listed, make)
 }
 
 /** The keys of `items` in order, as `keyOf` tells each apart: one computed every part reads (49.16). */

@@ -306,7 +306,9 @@ export function sortableList<
         let made = parts.get(key)
         if (made !== undefined) return made
         // A long-lived list that has moved through many keys keeps only those still listed, as
-        // `listbox`'s rows do: the keys SHOWN, since an `order` names only those the app put.
+        // `listbox`'s rows do: the keys SHOWN, since an `order` names only those the app put. The part
+        // kept here spreads `choices`' row for the key, so the two maps must prune the same keys on
+        // the same miss, or this one would spread a row `listbox` has let go (51.192).
         keepListed(parts, (sorted.peek() ?? []).length, keys)
         made = {
             item: withPart({}, choices.option(entry), {

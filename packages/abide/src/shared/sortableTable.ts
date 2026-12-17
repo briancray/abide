@@ -10,12 +10,13 @@ import {
     keyerOf,
     type KeyOf,
     type KeyOption,
+    ownedPart,
+    partsOwned,
 } from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
-import { letGo } from './reactive/Reactive.ts'
-import { type Disposer, unowned } from './reactive/watch.ts'
+import type { Disposer } from './reactive/watch.ts'
 import { runOf } from './Selection.ts'
 import type { Sort } from './Sort.ts'
 import { cellText, sortRows } from './sortRows.ts'
@@ -110,11 +111,7 @@ export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
 }
 
 // A row's parts, and the row they were last asked for under its key.
-type KeptRow<Row> = {
-    row: Row
-    parts: SortableTableRow
-    isPicked: Reactive<boolean>
-}
+type KeptRow<Row> = { row: Row; parts: SortableTableRow }
 
 /** A table sorted by its headers and picked by its rows, as parts to spread onto markup of one's own. */
 export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
@@ -198,24 +195,17 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
     // ONE ROW PER KEY, KEPT ACROSS CALLS, as `listbox`'s option is (51.192): its checkbox's click is
     // the same function at every call, so a spread rerun binds no listener again, and whether it is
     // picked is its own boolean, so a pick wakes the rows whose box it changes rather than every row
-    // reading the one set. Built unowned, as a row's spread is where `row` is first called and its
-    // rerun would stop them.
+    // reading the one set. Each an `ownedPart`, let go when pruned or when the table's owner ends.
     const kept = new Map<ItemKey, KeptRow<Row>>()
-    const dropRow = (held: KeptRow<Row>): void => letGo(held.isPicked)
+    partsOwned(kept)
     function rowOf(row: Row): KeptRow<Row> {
         const each = key(row)
         let held = kept.get(each)
         if (held === undefined) {
             // A long-lived table whose rows have changed many times keeps only those still listed.
             const listed = sorted.peek() ?? []
-            keepListed(
-                kept,
-                listed.length,
-                () => listed.map(key),
-                // 51.192 — nothing else stops what was built unowned.
-                dropRow,
-            )
-            held = unowned(() => newRow(row, each))
+            keepListed(kept, listed.length, () => listed.map(key))
+            held = ownedPart(() => newRow(row, each))
             kept.set(each, held)
         } else held.row = row
         return held
@@ -224,7 +214,6 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
         const isPicked = reactive(() => picked.get().has(each))
         const held: KeptRow<Row> = {
             row,
-            isPicked,
             parts: {
                 row: {
                     'data-sortable-table-row': '',

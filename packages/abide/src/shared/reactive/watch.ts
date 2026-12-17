@@ -216,6 +216,24 @@ export function unowned<Result>(open: () => Result): Result {
     }
 }
 
+/**
+ * Runs `open` as `unowned` does — enclosed by no effect, owned by no setup or scope — but with every
+ * stop what it builds would hand its owner collected into `stops`, for a holder that decides alone
+ * when it ends (51.192).
+ */
+export function ownedBy<Result>(stops: Disposer[], open: () => Result): Result {
+    const previous = OWNING.stops
+    const previousFree = OWNING.free
+    OWNING.stops = stops
+    OWNING.free = false
+    try {
+        return openedUnder(null, open)
+    } finally {
+        OWNING.stops = previous
+        OWNING.free = previousFree
+    }
+}
+
 /** The effect whose run is on the stack, or `null` — what a watch opened now is enclosed by. */
 export function runningEffect(): Subscriber | null {
     return RUNNING.effect

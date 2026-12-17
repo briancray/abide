@@ -8,13 +8,13 @@ import {
     type KeyOption,
     listedKeys,
     listedOrFirst,
+    ownedPart,
+    partsOwned,
 } from './itemKey.ts'
 import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
-import { letGo } from './reactive/Reactive.ts'
-import { unowned } from './reactive/watch.ts'
 import { roving } from './roving.ts'
 import { type Picked, Selection } from './Selection.ts'
 
@@ -219,21 +219,17 @@ export function listbox<
     // 51.192 — ONE ROW PER KEY, KEPT ACROSS CALLS: its handlers are the same functions at every call, so
     // a spread rerun binds no listener again, and its `active` and `selected` are its own booleans, so a
     // step wakes the two rows whose answer changed rather than every row reading the one active key.
-    // Built unowned, as a row's spread is where `option` is first called and its rerun would stop them.
+    // Each an `ownedPart`, let go when pruned or when the widget's owner ends (51.192).
     const rows = new Map<ItemKey, OptionRow<Option>>()
-    // 51.192 — a pruned row's values are let go, as nothing else stops what was built unowned.
-    const dropRow = (row: OptionRow<Option>): void => {
-        letGo(row.active)
-        letGo(row.selected)
-    }
+    partsOwned(rows)
     function rowOf(option: Option): OptionRow<Option> {
         const each = key(option)
         let row = rows.get(each)
         if (row === undefined) {
             // A long-lived list that has filtered through many keys keeps only those still listed.
             const listed = order.peek() ?? []
-            keepListed(rows, listed.length, () => listed, dropRow)
-            row = unowned(() => newRow(option, each))
+            keepListed(rows, listed.length, () => listed)
+            row = ownedPart(() => newRow(option, each))
             rows.set(each, row)
         } else row.option = option
         return row
