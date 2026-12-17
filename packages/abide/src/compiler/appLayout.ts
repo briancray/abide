@@ -32,12 +32,7 @@ import { abideImportsOf } from './componentGraph.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import type { RpcFile } from './handlersUnder.ts'
 import { hookCalls, hooksIn } from './hookCalls.ts'
-import {
-    matchersOf,
-    type MountedTree,
-    type Routed,
-    segmentShape,
-} from './matchersOf.ts'
+import { matchersOf, type MountedTree, segmentShape } from './matchersOf.ts'
 import { mountsOf } from './mountsOf.ts'
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
 import { type ParsedSource, parseSources } from './readSources.ts'
@@ -259,7 +254,10 @@ export async function appLayout(
     const { routes, errors } = routesOf(sources, refusals)
     // 23.26 — every routed file's matchers, a layout's among them for 23.27's sake though no table
     // carries a layout's own.
-    const routed: Routed[] = []
+    const routed: Pick<
+        PlacedRpcFile,
+        'path' | 'relative' | 'position' | 'route'
+    >[] = []
     const relativeToPath = new Map<string, string>()
     for (const source of sources) {
         if (source.route === undefined) continue
@@ -412,11 +410,7 @@ async function withDependencies(
                 continue
             }
             mountedBy.set(mount.directory, position)
-            trees.push({
-                directory: mount.directory,
-                at: mount.at,
-                params: mount.params,
-            })
+            trees.push(mount)
             for (const worker of mount.workers)
                 if (!workers.includes(worker)) workers.push(worker)
             for (const placed of mount.rpcFiles) {
