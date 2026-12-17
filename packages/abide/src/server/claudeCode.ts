@@ -63,7 +63,6 @@ import { mcpFailure } from './generatedSurfaces.ts'
 import { followedOwn, mountedOwn } from './mountHandlers.ts'
 import { fromNativeWindow, windowApp, windowAsker } from './nativeWindow.ts'
 import { signedInAs } from './principal.ts'
-import { shellQuoted } from './shellQuoted.ts'
 import {
     type AnsweringApp,
     askingRequest,
@@ -72,6 +71,7 @@ import {
     request,
     scopeFor,
 } from './requestScope.ts'
+import { shellQuoted } from './shellQuoted.ts'
 
 /**
  * The Claude Code options a site may set for a turn, and the tools of the visitor's machine it asks
