@@ -22,6 +22,7 @@ import { config, ownOrigin, releaseKey } from './config.ts'
 import { HOOKS } from './hooks.ts'
 import { mountedOwn } from './mountHandlers.ts'
 import { allowedBy } from './principal.ts'
+import { shellQuoted } from './shellQuoted.ts'
 import { request } from './requestScope.ts'
 import { FEED_FILE, verifiedFeed } from './updateFeed.ts'
 import { writeWhole } from './writeWhole.ts'
@@ -197,11 +198,6 @@ ditto "$1" "$destination/$name"
 echo "Installed $name $version in $destination."
 open "$destination/$name"
 `
-}
-
-/** `text` as one single-quoted shell word. */
-function shellQuoted(text: string): string {
-    return `'${text.replaceAll("'", "'\\''")}'`
 }
 
 /** The handlers abide mounts itself for releases: the keep, a kept file, and the install script. */

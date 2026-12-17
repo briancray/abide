@@ -63,6 +63,7 @@ import { mcpFailure } from './generatedSurfaces.ts'
 import { followedOwn, mountedOwn } from './mountHandlers.ts'
 import { fromNativeWindow, windowApp, windowAsker } from './nativeWindow.ts'
 import { signedInAs } from './principal.ts'
+import { shellQuoted } from './shellQuoted.ts'
 import {
     type AnsweringApp,
     askingRequest,
@@ -399,7 +400,7 @@ function afterDashes(words: readonly string[]): string {
     for (const word of words)
         line += /^[\w@%+=:,./-]+$/.test(word)
             ? ` ${word}`
-            : ` '${word.replaceAll("'", "'\\''")}'`
+            : ` ${shellQuoted(word)}`
     return line
 }
 
