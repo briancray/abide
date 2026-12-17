@@ -76,7 +76,6 @@ export function noteBooted(app: AnsweringApp): void {
     if (WINDOW.asker === undefined) WINDOW.app = app
 }
 
-/** The app the window's latest request reached, or the one booted last. 44.100. */
 /**
  * 44.100, 44.113 — the window's asker and a scope over it in the window's app, for a call no request
  * made; `undefined` outside the native app. The caller releases the scope.
@@ -93,7 +92,7 @@ export function windowScope():
  * credential, which the process minted and so holds before the window does, and a caller of its own.
  * `undefined` outside the native app.
  */
-export function windowAsker(): Request | undefined {
+function windowAsker(): Request | undefined {
     if (WINDOW.asker !== undefined) return WINDOW.asker
     const credential = windowCredential()
     if (credential === undefined || WINDOW.app === undefined) return undefined

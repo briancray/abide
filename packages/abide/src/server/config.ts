@@ -73,9 +73,10 @@ export interface Config {
 const ADDED: Record<string, string> = {}
 
 // 38.236 — THE `.app`'S OWN `Frameworks`, where the process runs from one: the executable `abide
-// build --macos` writes stands at `Contents/MacOS`. Read once, since the executable does not move under a
-// running process; declared above `config` for `ADDED`'s reason. 38.263 — save the bundle `abide dev`
-// runs its app as, which `ABIDE_DEV_HOST` names and which holds no libraries: 38.237's stand.
+// build --macos` writes stands at `Contents/MacOS`. Read once, since the executable does not move
+// under a running process; declared above `config` for `ADDED`'s reason. 38.263 — save the bundle
+// `abide dev` runs its app as, which `ABIDE_DEV_HOST` names and which holds no libraries: 38.237's
+// stand.
 const BUNDLED =
     Bun.env.ABIDE_DEV_HOST === process.execPath
         ? undefined

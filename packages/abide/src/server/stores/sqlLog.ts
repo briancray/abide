@@ -77,7 +77,6 @@ export function logTables(db: Database, table: string): void {
     ).run(crypto.randomUUID())
 }
 
-/** 58.2 — the SQL answering `log`'s last number, kept or let go, given `log` as its one binding. */
 /**
  * 8.25, 47.52 — the connection `acquire` hands back, `make` run in each `Database` it is new to: a
  * reopened `:memory:` holds none of what the last one did, and one made inside a transaction is made
@@ -98,6 +97,7 @@ export function madeIn(
     }
 }
 
+/** 58.2 — the SQL answering `log`'s last number, kept or let go, given `log` as its one binding. */
 export function lastSql(table: string, log: string): string {
     return `MAX(COALESCE((SELECT MAX(seq) FROM ${table}_log WHERE log = ${log}), 0), COALESCE((SELECT through FROM ${table}_trimmed WHERE log = ${log}), 0))`
 }

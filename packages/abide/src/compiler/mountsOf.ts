@@ -26,7 +26,7 @@ type Placed = { path: string; position: string }
  * One directory a file mounts, and each `.abide` and each rpc file under it at the position it
  * takes in the app.
  */
-type DirectoryMount = {
+export type DirectoryMount = {
     specifier: string
     directory: string
     /** The position its files take below the root: the mounting file's directory, `/`-ended. */

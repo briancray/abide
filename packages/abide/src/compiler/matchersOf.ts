@@ -14,13 +14,16 @@ import { parseRoutePattern, type Segment } from '#shared/routePattern.ts'
 
 import type { PlacedRpcFile } from './appLayout.ts'
 import type { Diagnostics } from './Diagnostics.ts'
-import type { mountsOf } from './mountsOf.ts'
+import type { DirectoryMount } from './mountsOf.ts'
 import { matcherOf } from './paramFile.ts'
 
 /** A directory a file mounts (23.19), where it mounts, and the param files under it, by path. */
-export type MountedTree = Pick<
-    ReturnType<typeof mountsOf>[number],
-    'directory' | 'at' | 'params'
+export type MountedTree = Pick<DirectoryMount, 'directory' | 'at' | 'params'>
+
+/** A file with a route: its path, the name refusals give it, and the position it answers by. */
+export type RoutedFile = Pick<
+    PlacedRpcFile,
+    'path' | 'relative' | 'position' | 'route'
 >
 
 /** 19.1 — a segment with its parameter's name erased: the literal, or `[kind]`. */
@@ -37,11 +40,7 @@ export function segmentShape(segment: Segment): string {
  */
 export async function matchersOf(
     root: string,
-    /** Each file with a route: its path, the name refusals give it, and the position it answers by. */
-    routed: readonly Pick<
-        PlacedRpcFile,
-        'path' | 'relative' | 'position' | 'route'
-    >[],
+    routed: readonly RoutedFile[],
     params: readonly string[],
     trees: readonly MountedTree[],
     refusals: Diagnostics,

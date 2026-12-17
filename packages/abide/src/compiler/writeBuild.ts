@@ -24,7 +24,8 @@ import {
 import { printDiagnoses } from './Diagnostics.ts'
 
 /**
- * The build `made` of the app at `root`, written below `out`; answers the app it built, or `undefined` where there was nothing under `root`.
+ * The build `made` of the app at `root`, written below `out`; answers the app it built, or
+ * `undefined` where there was nothing under `root`.
  * `say` is where its summary goes; `kept` is a checker the caller holds across several builds and
  * closes itself.
  */

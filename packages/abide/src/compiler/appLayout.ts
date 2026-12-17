@@ -32,7 +32,12 @@ import { abideImportsOf } from './componentGraph.ts'
 import { type Diagnosis, Diagnostics } from './Diagnostics.ts'
 import type { RpcFile } from './handlersUnder.ts'
 import { hookCalls, hooksIn } from './hookCalls.ts'
-import { matchersOf, type MountedTree, segmentShape } from './matchersOf.ts'
+import {
+    matchersOf,
+    type MountedTree,
+    type RoutedFile,
+    segmentShape,
+} from './matchersOf.ts'
 import { mountsOf } from './mountsOf.ts'
 import { type AbideFile, scriptBodies } from './parseAbide.ts'
 import { type ParsedSource, parseSources } from './readSources.ts'
@@ -254,10 +259,7 @@ export async function appLayout(
     const { routes, errors } = routesOf(sources, refusals)
     // 23.26 — every routed file's matchers, a layout's among them for 23.27's sake though no table
     // carries a layout's own.
-    const routed: Pick<
-        PlacedRpcFile,
-        'path' | 'relative' | 'position' | 'route'
-    >[] = []
+    const routed: RoutedFile[] = []
     const relativeToPath = new Map<string, string>()
     for (const source of sources) {
         if (source.route === undefined) continue
@@ -457,7 +459,7 @@ export function placedSource(
 }
 
 /** Whether a page or an error page has anything to paint: a template, or a head. 23.3, 35.14. */
-export function paints(file: AbideFile): boolean {
+function paints(file: AbideFile): boolean {
     return file.template.length > 0 || file.head.length > 0
 }
 
