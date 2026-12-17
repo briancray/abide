@@ -7404,6 +7404,27 @@ test('a keyed guard asked before a key is reached wakes when that key starts loa
     stopReady()
 })
 
+// 3.18 OVER KEYS NOT YET REACHED, as the guard above: `k.stale` asked before the key is reached
+// subscribes to that key's mark once it is. THE REVERT: drop `askMembership()` from `stale` in
+// `Keyed.ts`; the guard never reads `true`.
+test('a keyed stale asked before a key is reached wakes when that key is invalidated — 3.18', async () => {
+    const lookup = keyedValue((args: { id: number }) =>
+        Promise.resolve(args.id),
+    )
+    const seen: boolean[] = []
+    const stop = watch(() => {
+        seen.push(lookup.stale())
+    })
+    flushSync()
+    await lookup({ id: 1 })
+    flushSync()
+    lookup.invalidate()
+    flushSync()
+    expect(seen.at(-1)).toBe(true)
+    expect(seen).toEqual([false, false, true])
+    stop()
+})
+
 // The other half of membership: an entry RELEASED takes its answer with it. A refused entry holds
 // `ready` false, and its eviction (11.45) moves no probe of its own — so a guard over the keyed
 // value goes on saying not-ready over a map that no longer holds anything unready. A `ttl` of 0 is

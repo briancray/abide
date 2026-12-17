@@ -667,6 +667,7 @@ export function createKeyed<
         },
         // ANY, as `busy` asks: one entry an invalidate marked is one the next read loads (3.16).
         stale: (pattern?: Partial<Args>): boolean => {
+            askMembership()
             for (const entry of entries.values())
                 if (matchesPattern(argsOf(entry), pattern) && entry.stale())
                     return true
