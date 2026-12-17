@@ -260,10 +260,7 @@ async function described(
     // A stream may never end: its headers say what it is, and reading it to its end would wait forever.
     if (/ndjson|event-stream/.test(type)) return { text, read: '(a stream)' }
     let read = await answer.text()
-    if (type.includes('json'))
-        try {
-            read = JSON.stringify(JSON.parse(read), null, 2)
-        } catch {}
+    if (type.includes('json')) read = pretty(read)
     if (read.length > LONGEST_BODY) read = `${read.slice(0, LONGEST_BODY)}\n…`
     return { text, read }
 }
