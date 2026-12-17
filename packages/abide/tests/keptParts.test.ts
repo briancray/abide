@@ -1,7 +1,7 @@
 // 51.192 — a `combobox`'s and a `select`'s options each read whether they are picked from a cell
-// of their own, a tab's parts are the same record at every call, and an accordion lets go of the
-// parts of keys no longer listed. Each option is read as a spread reads it, inside a watch that
-// asks for its part again on every run.
+// of their own, a tab's parts are the same record at every call, and parts let go of for keys no
+// longer listed are dropped and stop reading. Each option is read as a spread reads it, inside a
+// watch that asks for its part again on every run.
 
 import { afterEach, expect, test } from 'bun:test'
 
@@ -9,11 +9,16 @@ import {
     accordion,
     combobox,
     flushSync,
+    listbox,
     reactive,
     select,
     tabs,
+    tree,
     watch,
 } from '#shared'
+import { type ItemKey, pickedCells } from '#shared/itemKey.ts'
+import { cellOf } from '#shared/reactive/cellShape.ts'
+import type { Reactive } from '#shared/reactive/index.ts'
 
 const ITEMS = Array.from({ length: 40 }, (_, at) => `item${at}`)
 
@@ -92,4 +97,88 @@ test('an accordion lets go of the parts of keys no longer listed', () => {
     items.set(Array.from({ length: 10 }, (_, at) => 1000 + at))
     for (let at = 1000; at < 1010; at += 1) faq.item(at)
     expect(faq.item(0)).not.toBe(first)
+})
+
+// 51.192 — A PICKED CELL PRUNED FROM THE MAP LETS GO OF WHAT IT READS. Built unowned, nothing
+// stops it, so held only by the map it stayed on `picked`'s readers once dropped, and every later
+// pick marked each key the list had ever rendered. 200 keys read and their watches stopped, then
+// 10 others listed.
+//
+// THE REVERT: drop `letGo` from `pickedCells`' `keptFor`; `picked` holds 210 readers where 10 are
+// due.
+test('a picked cell pruned from the list stops reading the picked keys — 51.192', () => {
+    const picked = reactive<ReadonlySet<ItemKey>>(new Set<ItemKey>())
+    let listed: number[] = Array.from({ length: 200 }, (_, at) => at)
+    const cellFor = pickedCells(
+        picked,
+        () => listed.length,
+        () => listed,
+    )
+    const first = listed.map((key) => watch(() => void cellFor(key).get()))
+    flushSync()
+    for (const stop of first) stop()
+    listed = Array.from({ length: 10 }, (_, at) => 1000 + at)
+    for (const key of listed) WATCHES.push(watch(() => void cellFor(key).get()))
+    flushSync()
+    expect(cellOf(picked).readers.length).toBe(10)
+})
+
+/** Spreads every part `partsOf(item)` answers, inside a watch per item; answers their stops. */
+function spreadEach<Item>(
+    items: readonly Item[],
+    partsOf: (item: Item) => Record<string, unknown>,
+): (() => void)[] {
+    const stops = items.map((item) =>
+        watch(() => {
+            const parts = partsOf(item)
+            for (const name in parts) {
+                const part = parts[name]
+                if (typeof part === 'object' && part !== null)
+                    for (const attribute in part)
+                        void (part as Record<string, unknown>)[attribute]
+            }
+        }),
+    )
+    flushSync()
+    return stops
+}
+
+// 51.192 — THE SAME FOR A LISTBOX'S ROW AND A TREE'S NODE: each is built unowned, and its values
+// read the selection held by the app. 200 read and their watches stopped, then 10 others listed.
+//
+// THE REVERT: drop `dropRow` / `dropNode` from their `keepListed`; [210, 210] readers of `selected`
+// where [10, 10] are due.
+test('a listbox row and a tree node pruned from the list stop reading the selection — 51.192', () => {
+    const first = Array.from({ length: 200 }, (_, at) => at)
+    const next = Array.from({ length: 10 }, (_, at) => 1000 + at)
+    const held: number[] = []
+    for (const build of [
+        (
+            items: Reactive<readonly number[]>,
+            selected: Reactive<number | undefined>,
+        ) => {
+            const box = listbox({ items, selected })
+            return (key: number) =>
+                box.option(key) as unknown as Record<string, unknown>
+        },
+        (
+            items: Reactive<readonly number[]>,
+            selected: Reactive<number | undefined>,
+        ) => {
+            const view = tree({ items, selected, children: () => undefined })
+            return (key: number) =>
+                view.node(key) as unknown as Record<string, unknown>
+        },
+    ]) {
+        const items = reactive<readonly number[]>(first)
+        const selected = reactive<number | undefined>(undefined)
+        const partsOf = build(items, selected)
+        const own = cellOf(selected).readers.length
+        for (const stop of spreadEach(first, partsOf)) stop()
+        items.set(next)
+        flushSync()
+        WATCHES.push(...spreadEach(next, partsOf))
+        held.push(cellOf(selected).readers.length - own)
+    }
+    expect(held).toEqual([10, 10])
 })

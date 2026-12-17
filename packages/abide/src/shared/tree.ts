@@ -18,6 +18,7 @@ import { type Live, live } from './live.ts'
 import { madeId } from './madeId.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
+import { letGo } from './reactive/Reactive.ts'
 import { unowned } from './reactive/watch.ts'
 import { roving, typeahead } from './roving.ts'
 import { type Picked, Selection } from './Selection.ts'
@@ -298,27 +299,38 @@ export function tree<
     // whether it is open, picked and in the tab order are its own values, so a pick, a step or an
     // expand wakes the nodes whose answer it changes rather than every node reading the one walk.
     // Built unowned, as a node's spread is where `node` is first called and its rerun would stop them.
-    const nodes = new Map<ItemKey, TreeNode>()
+    // Each node's parts beside the values they read, which a pruned node lets go (51.192): nothing else
+    // stops what was built unowned.
+    const nodes = new Map<
+        ItemKey,
+        { parts: TreeNode; reads: readonly Reactive<unknown>[] }
+    >()
+    const dropNode = (node: { reads: readonly Reactive<unknown>[] }): void => {
+        for (const read of node.reads) letGo(read)
+    }
     function nodeOf(node: Node): TreeNode {
         const each = key(node)
-        let parts = nodes.get(each)
-        if (parts === undefined) {
+        let held = nodes.get(each)
+        if (held === undefined) {
             // A long-lived tree whose nodes have changed many times keeps only those still placed.
             const placed = walked.peek()?.placed
             if (placed !== undefined)
-                keepListed(nodes, placed.size, () => placed.keys())
-            parts = unowned(() => newNode(each))
-            nodes.set(each, parts)
+                keepListed(nodes, placed.size, () => placed.keys(), dropNode)
+            held = unowned(() => newNode(each))
+            nodes.set(each, held)
         }
-        return parts
+        return held.parts
     }
-    function newNode(each: ItemKey): TreeNode {
+    function newNode(each: ItemKey): {
+        parts: TreeNode
+        reads: readonly Reactive<unknown>[]
+    } {
         const place = reactive(() => walked.get().placed.get(each))
         const open = reactive(() => walked.get().open.has(each))
         const picked = reactive(() => selection.has(each))
         const tabbable = reactive(() => current.get() === each)
         const id = itemId(each)
-        return {
+        const parts: TreeNode = {
             item: {
                 role: 'treeitem',
                 'data-tree-item': '',
@@ -389,6 +401,7 @@ export function tree<
             },
             toggle: () => toggle(each),
         }
+        return { parts, reads: [place, open, picked, tabbable] }
     }
 
     return {

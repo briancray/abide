@@ -8,6 +8,7 @@
 
 import { type Live, live } from './live.ts'
 import { type Reactive, reactive } from './reactive/index.ts'
+import { letGo } from './reactive/Reactive.ts'
 import { unowned } from './reactive/watch.ts'
 
 /** What tells one item from another: a string or a number, compared as it is and written as text only into an id. */
@@ -86,16 +87,22 @@ export function keyerOf<Item, Key extends ItemKey>(
 
 /**
  * Past 64 made and twice the `shown` count, lets go of every one whose key `listed` no longer names —
- * `listed` asked only then, so a list growing past 64 pays no walk of its keys per new one.
+ * `listed` asked only then, so a list growing past 64 pays no walk of its keys per new one. `dropped`
+ * hears each one let go, for what holding it in the map was all that kept from being released.
  */
-export function keepListed<Key>(
-    made: Map<Key, unknown>,
+export function keepListed<Key, Made>(
+    made: Map<Key, Made>,
     shown: number,
     listed: () => Iterable<Key>,
+    dropped?: (stale: Made) => void,
 ): void {
     if (made.size <= 64 || made.size <= 2 * shown) return
     const kept = new Set(listed())
-    for (const stale of made.keys()) if (!kept.has(stale)) made.delete(stale)
+    for (const [key, stale] of made)
+        if (!kept.has(key)) {
+            dropped?.(stale)
+            made.delete(key)
+        }
 }
 
 /**
@@ -108,10 +115,11 @@ export function keptFor<Key, Made>(
     shown: () => number,
     listed: () => Iterable<Key>,
     make: (key: Key) => Made,
+    dropped?: (stale: Made) => void,
 ): Made {
     let held = made.get(key)
     if (held === undefined) {
-        if (made.size > 64) keepListed(made, shown(), listed)
+        if (made.size > 64) keepListed(made, shown(), listed, dropped)
         held = make(key)
         made.set(key, held)
     }
@@ -121,7 +129,8 @@ export function keptFor<Key, Made>(
 /**
  * 51.192 — whether `picked` holds a key, as one computed per key, so a pick wakes the parts whose key
  * it moved in or out rather than every part reading the one set. Built unowned, as a part's spread
- * is where it is first asked for and its rerun would stop it.
+ * is where it is first asked for and its rerun would stop it — so a pruned one is let go (51.192), or
+ * it stays on `picked`'s readers, and every pick after marks each key the list ever rendered.
  */
 export function pickedCells(
     picked: Reactive<ReadonlySet<ItemKey>>,
@@ -131,7 +140,7 @@ export function pickedCells(
     const cells = new Map<ItemKey, Reactive<boolean>>()
     const make = (key: ItemKey) =>
         unowned(() => reactive((): boolean => picked.get().has(key)))
-    return (key) => keptFor(cells, key, shown, listed, make)
+    return (key) => keptFor(cells, key, shown, listed, make, letGo)
 }
 
 /** The keys of `items` in order, as `keyOf` tells each apart: one computed every part reads (49.16). */

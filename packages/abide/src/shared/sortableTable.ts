@@ -14,6 +14,7 @@ import {
 import { type Live, live } from './live.ts'
 import { type Bindable, bindable } from './reactive/bindable.ts'
 import { type Reactive, reactive, watch } from './reactive/index.ts'
+import { letGo } from './reactive/Reactive.ts'
 import { type Disposer, unowned } from './reactive/watch.ts'
 import { runOf } from './Selection.ts'
 import type { Sort } from './Sort.ts'
@@ -109,7 +110,11 @@ export type SortableTableParts<Row, Key extends ItemKey = KeyOf<Row>> = {
 }
 
 // A row's parts, and the row they were last asked for under its key.
-type KeptRow<Row> = { row: Row; parts: SortableTableRow }
+type KeptRow<Row> = {
+    row: Row
+    parts: SortableTableRow
+    isPicked: Reactive<boolean>
+}
 
 /** A table sorted by its headers and picked by its rows, as parts to spread onto markup of one's own. */
 export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
@@ -196,13 +201,20 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
     // reading the one set. Built unowned, as a row's spread is where `row` is first called and its
     // rerun would stop them.
     const kept = new Map<ItemKey, KeptRow<Row>>()
+    const dropRow = (held: KeptRow<Row>): void => letGo(held.isPicked)
     function rowOf(row: Row): KeptRow<Row> {
         const each = key(row)
         let held = kept.get(each)
         if (held === undefined) {
             // A long-lived table whose rows have changed many times keeps only those still listed.
             const listed = sorted.peek() ?? []
-            keepListed(kept, listed.length, () => listed.map(key))
+            keepListed(
+                kept,
+                listed.length,
+                () => listed.map(key),
+                // 51.192 — nothing else stops what was built unowned.
+                dropRow,
+            )
             held = unowned(() => newRow(row, each))
             kept.set(each, held)
         } else held.row = row
@@ -212,6 +224,7 @@ export function sortableTable<Row, Key extends ItemKey = KeyOf<Row>>(
         const isPicked = reactive(() => picked.get().has(each))
         const held: KeptRow<Row> = {
             row,
+            isPicked,
             parts: {
                 row: {
                     'data-sortable-table-row': '',
