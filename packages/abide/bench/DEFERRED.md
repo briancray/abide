@@ -172,3 +172,14 @@ Whole op: one `GET` of the data folder, on an app whose database is ~100 MB — 
   unmeasured · ~+30 LOC, and a framework worker is not carried by a compiled executable unless it is
   its own entry (`runNative` starts its thread on `Bun.main` for that reason), so the worker would
   need the same trick · c1711503a · the copy itself, which grows with the database
+
+## A table's change read (`readable`, one change pulled)
+
+Whole op: one change written to a table and read off its `readable` — measured nowhere yet.
+
+- `prepare` (by way of `preparedConnection`) rebuilds the logged-column list and joins it into a
+  signature on every `connection()` call, only to find it matches the one `PREPARED` holds; and
+  `readable`'s pull reaches `connection()` once per change, beside every read and write through the
+  table · ≤ one `describe` map hit, one `Set` or array of the columns and one `join` per call ·
+  share unmeasured · ~+5 LOC, a signature kept per database and table and dropped where 47.40 logs
+  more or a migration moves the columns · 5271fe428 · the SQLite read itself
