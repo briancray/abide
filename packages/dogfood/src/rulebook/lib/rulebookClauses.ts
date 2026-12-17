@@ -22,14 +22,14 @@ export function rulebookClauses(
     return clauses
 }
 
+/** RFC 2119's keywords: what makes a line of the rulebook a requirement. */
+export const REQUIREMENT =
+    /\b(MUST NOT|MUST|SHALL NOT|SHALL|SHOULD NOT|SHOULD|MAY)\b/
+
 /**
  * Matches a clause number where prose cites one.
  *
  * A measurement carries the same digits, so a reader that cares tells the two apart by what
  * follows.
  */
-/** RFC 2119's keywords: what makes a line of the rulebook a requirement. */
-export const REQUIREMENT =
-    /\b(MUST NOT|MUST|SHALL NOT|SHALL|SHOULD NOT|SHOULD|MAY)\b/
-
 export const CITATION = /\b(\d{1,2}\.\d{1,3})\b/g
